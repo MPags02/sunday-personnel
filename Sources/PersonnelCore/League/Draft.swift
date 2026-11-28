@@ -223,8 +223,8 @@ public extension Career {
     }
 
     mutating func beginDraft() throws {
-        guard market?.phase == .freeAgency, var office = draft else { throw DealError.wrongPhase }
-        if market?.offers.isEmpty == false { try resolveMarketRound() }
+        guard let ledger = market, ledger.phase == .freeAgency, var office = draft else { throw DealError.wrongPhase }
+        if ledger.round <= 1 || !ledger.offers.isEmpty { try resolveMarketRound() }
         let standings = Standings.table(schedule)
         let rounds = clubs.map { club in schedule.filter { $0.week > 18 && $0.includes(club.id) }.map(\.week).max() ?? 0 }
         let champion = history.last?.champion

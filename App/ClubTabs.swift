@@ -118,6 +118,10 @@ struct ClubTabs: View {
                             NavigationLink("Browse free agents") { FreeAgentsRoom(club: club) }
                             Button("Resolve bidding round \(market.round)") { store.edit { try $0.resolveMarketRound() } }
                             Button("Start the draft") { store.edit { try $0.beginDraft() } }
+                            if market.round <= 1 {
+                                Text("Other clubs settle their opening bids before the first pick, even if you pass.")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
                         case .draft:
                             NavigationLink("Make your draft pick") { DraftRoom(club: club) }
                         case .camp:

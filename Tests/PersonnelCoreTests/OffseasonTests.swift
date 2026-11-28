@@ -2,6 +2,28 @@ import XCTest
 @testable import PersonnelCore
 
 final class OffseasonTests: XCTestCase {
+    func testPassingOnOpeningBidsStillLetsRivalsSignBeforeTheDraft() throws {
+        var manual = Career(seed: 418)
+        let user = manual.openings[0]
+        try manual.acceptJob(user)
+        manual.staffOffice?.secureJob = true
+        for _ in 1...22 { try manual.advanceWeek() }
+        try manual.openRetention()
+        try manual.openFreeAgency()
+        let before = manual.clubs[user].players
+        let oldSignings = manual.market?.signings ?? [:]
+        var automatic = manual
+        try manual.resolveMarketRound()
+        let deals = (manual.market?.signings ?? [:]).filter { oldSignings[$0.key] != $0.value }
+        XCTAssertFalse(deals.isEmpty)
+        XCTAssertTrue(deals.allSatisfy { $0.value.club != user })
+        XCTAssertEqual(manual.clubs[user].players, before)
+        try manual.beginDraft()
+        try automatic.beginDraft()
+        XCTAssertEqual(automatic, manual)
+        XCTAssertEqual(automatic.market?.round, 2)
+    }
+
     func testFilmAssignmentsHaveIndependentEvidenceAndSurviveReload() throws {
         var game = Career(seed: 931)
         let club = game.openings[0]

@@ -172,7 +172,8 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.actions = [Choice("freeAgency", "Open free agency", confirm: "Let players with unresolved expiring deals enter free agency?")]
     case .freeAgency:
         p.subtitle = "Bidding round \(m.round) · \(m.offers.filter { $0.clubID == t.id }.count) outstanding offer(s)."
-        p.actions = [Choice("resolve", "Resolve bidding round"), Choice("draft", "Start draft", confirm: "Resolve outstanding bids and move to the seven-round draft?")]
+        let advance = m.round <= 1 ? "Settle opening bids across the league and start the draft?" : "Resolve outstanding bids and move to the seven-round draft?"
+        p.actions = [Choice("resolve", "Resolve bidding round"), Choice("draft", "Start draft", confirm: advance)]
     case .draft:
         p.subtitle = "Your club is on the clock. Open Scouting to select a player."
         p.actions = [Choice("navigate", "Open draft board", option: "Scouting")]
