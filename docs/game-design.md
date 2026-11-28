@@ -1,33 +1,41 @@
 # Sunday Personnel
 
-## Whole-game design · Draft 0.1
+## Whole-game design · Draft 0.2
 
 **Design direction supplied by the player.** Build a football dynasty game with deeper scouting and recognizable playstyles. A quarterback's appetite for the deep ball can win or lose games depending on his skills and the players around him. Design the game as a whole before building individual pieces.
 
-**Proposal for discussion.** Play the general manager of a fictional professional club, from the first interview through retirement. Put together a team that can play a particular kind of football. Watch rivals find its weaknesses. Decide what you can afford to change. League sizes, authority, rules, and presentation below are working decisions for this draft.
+Play the general manager of a fictional professional club, from the first interview through retirement. Hire people with a vision for football, decide who belongs on their roster and live with the games they coach. Scouting remains uncertain throughout a career. Recent production, the quality of the tape and the number of actual bidders all matter when a player hits the market.
 
 ## 1. The job
 
-Start by choosing an offer. A contender has a veteran quarterback, an aging line and an owner expecting a playoff run. A rebuilding club has cap room and two high picks, but its coordinator may leave. A third offers patience and a thin roster. Each offer opens its depth chart, contract outlook, staff philosophy and ownership expectations before you sign.
+### Where offers come from
 
-The GM owns contracts, the draft, staffing and final roster decisions. The proposed split gives the head coach authority over Sunday play calls. The GM can agree season priorities with the staff, request a weekly emphasis, assign roles and delegate depth-chart maintenance. A coordinator can tell you the cost of a request. Asking the tight end to chip an edge rusher buys time and delays his release into the flat.
+Build the league first. Give each club a recent record, roster age by position, contracts, pick ownership, coaching history and an owner with a reason to hire. A vacancy can follow a retirement, a poached executive, conflict over an extension or a firing. The owner forms a mandate from those circumstances and their own patience and ambition. An impatient owner can expect the playoffs from a thin team. The interview should make that mismatch visible.
+
+Consider three owners who all expect a playoff berth. One just went 10–7 with a rookie quarterback and must replace the coordinator who developed him. Another narrowly missed with a strong secondary, a journeyman passer and two affordable years left on its defense. A third paid heavily for a veteran receiver, owes its next first-round pick and needs the existing offense to deliver. The shared mandate tells you how success will be judged. The club's history tells you what you can do about it.
+
+A rebuild can start rich in picks or already owing them. A patient owner can inherit a good roster. In an established career, vacancies arise from the league the player has actually lived through. When several credible offers exist, surface ones with materially different decisions. The interview card shows the owner's target and horizon, why the seat opened, major obligations and assets, and which staff are under contract. The GM can inspect the full club before accepting.
+
+### Who makes the decisions
+
+The GM hires and evaluates staff, runs scouting, controls contracts and the draft, and makes final roster decisions. The head coach and coordinators set the depth chart, practice assignments, personnel packages, weekly plan and Sunday calls by default. The GM can inspect the staff's reasoning before and after a game. Their meaningful levers are who they hire, who they acquire, who they retain and when they decide a partnership has run its course. Any occasional right to intervene in a lineup remains a design question.
 
 Winning championships matters. So do building a perennial playoff team, finding a late-round starter and watching an assistant succeed elsewhere. Owners evaluate results against the job they offered, the team's trajectory and the promises you made. A dismissal opens the job market in the same league. A sandbox career can turn job security off.
 
 ## 2. One football year
 
-The proposed league has 32 fictional clubs in two conferences, with four divisions of four per conference. Each club plays 17 games over 18 weeks. Four division winners and three wild cards per conference enter the playoffs. The top seed gets a bye. League setup records the roster and calendar rules with the save.
+The launch design uses 32 fictional clubs and generated players. The proposed schedule divides them into two conferences, with four divisions of four per conference. Each club plays 17 games over 18 weeks. Four division winners and three wild cards per conference enter the playoffs. The top seed gets a bye. League setup records the roster and calendar rules with the save.
 
 | Phase | What occupies the GM | What carries forward |
 | --- | --- | --- |
 | Season review and staff hiring | Meet the owner, identify costly weaknesses, retain or replace coaches and scouts. | A budget, new responsibilities and a plan for the staff to implement. |
 | Retention and free agency | Extend a starter, release or trade a veteran, compete for replacements, keep room for rookies. | Signed obligations, open roles and the price of changing course. |
 | Final scouting and draft | Allocate visits, compare the board with team needs, take calls, trade picks and make seven rounds of selections. | A rookie class with contracts, initial roles and dated scouting reports. |
-| Camp and preseason | Try packages, run position battles, manage workloads, make cuts and build a practice squad. | A 53-player active roster, developmental players and a Week 1 depth chart. |
+| Camp and preseason | Watch coaches test packages and position battles, review medical advice, make cuts and build a practice squad. | A 53-player active roster, developmental players and the staff's Week 1 depth chart. |
 | Regular season | Review the opponent, handle injuries, advance the week, inspect film, scout the next class and act before the trade deadline. | Standings, observed tendencies, development, medical histories and a changing market. |
 | Postseason and rollover | Chase a title or start planning, settle awards and seed the next hiring cycle. | Records, expiring deals, retirement decisions and the next draft order. |
 
-A quiet week should fit into a short phone session. Advance can stop for an unresolved starting position, an offer deadline or a user-pinned prospect's new report. The user chooses which optional events interrupt a multiweek sim. The draft clock waits for the human GM.
+A quiet week should fit into a short phone session. Advance can stop when an injury leaves a roster vacancy, an offer is expiring or a pinned prospect has new film. The user chooses which optional events interrupt a multiweek sim. The draft clock waits for the human GM.
 
 ## 3. What makes a player distinct
 
@@ -83,25 +91,36 @@ On runs, the call defines gap responsibilities and the back's landmark. Blockers
 
 ## 6. Coaching, development and availability
 
-The head coach hires into an agreed philosophy within the staff budget. The GM can retain, replace or promote staff. Coordinators have a concept mix, adjustment habits and trust in particular personnel. Position coaches influence practice gains and teach assignments. Scouts travel and evaluate. Medical staff report availability ranges and reinjury risk. Staff reputation and desired roles make successful assistants candidates elsewhere.
+The GM interviews head coaches and approves staff hires and promotions within the budget. The head coach sets the team's identity, names play callers and decides how much discretion each coordinator gets. An offensive head coach who calls plays preserves more continuity when the OC leaves. A head coach who handed over the offense may face a real change of identity with the same roster. Candidates bring teaching strengths, personnel preferences and evidence from past jobs. An assistant interviewing for a first head job has less evidence of how they will manage a full staff.
 
-A weekly plan can emphasize an opponent's weakness, use a different personnel package, or limit a recovering player's snaps. The staff previews the tradeoff and estimates who gains or loses work. Fatigue and injuries force substitutions. A slot receiver can earn 25 useful snaps without becoming the second outside receiver. After the game, planned and actual usage are visible together.
+### What hiring a scheme buys
+
+Coaches differ in the concepts they teach, who gets on the field, what matchups they seek and what they change when an opponent takes an option away. Two vertical coordinators may share a route tree. One uses extra protection and sends two receivers deep. Another spreads the field with an outlet and trusts the QB to beat pressure. The same tight end, tackle and QB get different assignments under each. A newly hired coordinator can call the new scheme immediately, but unfamiliar reads and protection calls take practice.
+
+| Staff choice | What changes on the field | Personnel consequence the GM can see |
+| --- | --- | --- |
+| The OC uses wide zone and builds play action off the same backfield look. | Tackles must reach moving defenders. The back presses the edge before cutting. A defense that flows hard to the run exposes space behind its linebackers. | A patient runner and a mobile guard may be worth more here. Watch failed reach blocks before blaming an unproductive back. |
+| The DC plays tight man coverage and sends a fifth rusher on passing downs. | Corners must survive isolated early. The extra rusher can force a hurried read, but a lost matchup leaves fewer defenders behind it. | A press corner gains work. A rangy safety cannot erase every loss. |
+| Another DC shows pressure, drops a linebacker into the throwing lane and rushes four. | A hurried QB may throw straight into coverage. A line that handles the four gives a patient QB time to find the vacated window. | A disciplined coverage linebacker and an edge who wins singles become valuable. |
+| The special teams coach favors directional punts and coverage speed. | The punter gives up some distance to pin the returner near the boundary. Poor placement opens the middle of the field. | A reserve gunner can justify the last active roster spot even with few defensive snaps. |
+
+Each week the staff reviews opponent film and chooses adjustments within what it has practiced. Adaptable coaches can change the mix earlier. A specialist may keep a struggling concept alive long enough to exploit a later look, or keep calling it past the point of usefulness. Injury, fatigue and game state change who actually plays. A slot receiver can earn 25 useful snaps as the third wideout. The pregame brief says what the coaches intend. The postgame report shows actual usage and examples of how the opponent answered. The GM can advance straight through both.
 
 Players grow with instruction, meaningful reps, health and age. Coaching can improve Mercer's pressure recognition faster than it changes his instinct to hunt a big play. Skill growth and tendencies evolve separately. A confidence change in the scout's report is dated separately from a coaching observation about real improvement. Veterans can lose burst while improving anticipation. Injury management trades availability today against recovery and future role security.
 
 ## 7. Roster building and the market
 
-Roster slots, cap room, draft capital and staff spending are distinct resources. Every contract shows term, annual salary, guaranteed money, signing bonus and an annual cap table. The proposed fictional cap spreads a signing bonus evenly across contract years. Cutting a player accelerates the remaining bonus into the current cap year and leaves guaranteed salary due on its original schedule. In a trade the old club takes its remaining bonus charge and the acquiring club assumes future salary and guarantees. A transaction preview shows both teams' current and future commitments before acceptance.
+Roster slots, cap room, draft capital and staff spending are distinct resources. On one offer screen the GM sets **average annual salary, guaranteed money, years and salary loading** (even, front-loaded or back-loaded). A yearly preview shows salary, cap hit and the cost to move on. The franchise tag is a separate retention decision before free agency. League rules supply its one-year price.
 
-For example, a three-year deal with a $9m signing bonus carries $3m of bonus each year. A release after year one, before the next season begins, puts the remaining $6m on the year-two cap. Any guaranteed year-two salary adds to that charge. The GM can weigh this cost against keeping the veteran through a rookie's development year.
+Clubs use their own scouting grades, recent performance and the role their coaches can offer to forecast a player's contribution. Each compares that forecast with replacements, cap room and other needs. The resulting bids shape the market. A player evaluates the money, security and the career he can reasonably expect at each destination. An apparent 92-overall receiver coming off a down year might get one strong bid, several cautious ones or an expensive bidding contest. The same short offer can appeal to a healthy player chasing his next contract and lose a player seeking financial security.
 
-Free agency runs in bidding rounds with an offer deadline. Players weigh guarantees, projected role, team outlook and their own priorities. The GM can make a cheaper contingency offer while a preferred option considers other clubs. The market resolves outstanding offers in order and checks cap room and roster space again before finalizing a signing. Waivers, practice-squad promotions, injury reserves, extensions and the trade deadline use the same roster ledger.
+The [contract and player market design](player-market.md) works through offers, player choices and the evidence a GM would see. Free agency runs in rounds with deadlines. Contingency offers settle in priority order with fresh cap and roster checks. Waivers, practice-squad promotions, injury reserves, extensions and the trade deadline use the same roster ledger.
 
 Rival GMs work with their own scouts, coaches, cap forecasts, job pressure and time horizon. A contender might pay for one year of tackle play. A rebuilding club might prefer a second-round pick and the cap room. Rivals make offers to each other, move on from failed picks and lose staff. The trade screen should explain an objection such as “Leaves us without a starting corner” and a counteroffer should address it. Difficulty can change the human's information and owner patience while league rules apply to everyone.
 
 ## 8. Game day, history and the phone
 
-Before kickoff, show one or two matchups the staff believes will shape the game and link to the evidence. Choose to watch drives, jump between consequential plays or simulate to the result. In the proposed GM role the coach owns in-game adjustments. Each viewing speed consumes the same play events. After the game, start with score, possessions and turning points. A stat opens the underlying plays. A film note opens the relevant player, assignment or matchup.
+Before kickoff, show one or two matchups the staff believes will shape the game and link to the evidence. Choose to watch drives, jump between consequential plays or simulate to the result. The coach owns in-game adjustments. Each viewing speed consumes the same play events. After the game, start with score, possessions and turning points. A stat opens the underlying plays. A film note opens the relevant player, assignment or matchup.
 
 | Destination | The question it answers |
 | --- | --- |
@@ -117,19 +136,19 @@ Save locally after a pick, an accepted deal and each week boundary. Resume at th
 
 ## 9. A season on paper
 
-You inherit Lake City with a strong receiver, a thin right side of the line and enough money for one established starter. You draft Mercer. Your scout's unresolved question about early pressure follows him into camp. The coordinator wants intermediate and deep crossing routes. The veteran QB runs the quick game well enough that starting the rookie immediately is a real choice.
+In one career you inherit Lake City with a strong receiver, a thin right side of the line and enough money for one established starter. You draft Mercer. Your scout's unresolved question about early pressure follows him into camp. The coordinator wants intermediate and deep crossing routes. Your veteran QB gets the ball out quickly, but the head coach starts Mercer after seeing him anticipate the long throws in camp.
 
-You start Mercer. In Week 4 the opponent brackets your outside receiver and beats the right tackle twice before the crossing route develops. One sack comes with a back open. On another the back was assigned to block. The box score charges both sacks to the offense. The film gives you two different offseason problems to consider.
+In Week 4 the opponent brackets your outside receiver and beats the right tackle twice before the crossing route develops. One sack comes with a back open. On another the back was assigned to block. The following week your coordinator calls more quick throws. Sacks fall, but your expensive boundary receiver sees fewer targets. Both developments matter when deciding what to buy at the deadline.
 
-You can ask for earlier reads, give the tackle help, start the veteran, or buy a lineman before the deadline. Each costs something in target share, developmental snaps, cap room or future picks. If an adjustment succeeds, opponents can respond by sitting underneath. By December the original scout report, actual usage and plays against comparable coverage give you evidence for the extension, staff and draft decisions ahead.
+You can spend a pick on a tackle, look for an affordable receiver who wins early, or keep your picks and evaluate the staff over a longer stretch. If you trade for the tackle, does the coordinator reopen the deep game? If the receiver reaches free agency, will another club see his declining totals as evidence of decline or see the separation on film and bid aggressively? The same set of plays informs your scouting report, the coaches' futures and a rival's budget.
 
-## 10. Decisions for design review
+## 10. Decisions and remaining questions
 
-| Question to settle together | Working proposal | Why the answer changes other systems |
+| Area | Agreed direction | Detail still open |
 | --- | --- | --- |
-| How much authority does a GM have on Sunday? | Set personnel and weekly priorities, then let the coaches call the game. | Defines coach value, game pacing, rival behavior and what the user can fairly be held responsible for. |
-| How much can a GM ever know about a player? | Show observed tendencies, estimates by role, confidence and the evidence behind them. Keep uncertainty after draft day. | Determines what scouts are worth, how trades are valued and how satisfying a draft miss feels. |
-| How much offseason bookkeeping is enjoyable? | Keep meaningful guarantees, bonus proration and future obligations, with optional delegation of routine depth deals. | Affects negotiation length, rival cap management and how quickly a career progresses. |
-| What world should ship first? | A fictional 32-club professional league, generated players, local saves and a premium one-time purchase as the business-model candidate. | Sets content needs, long-term save expectations and product scope. Pricing, custom league rules, roster sharing and cloud sync need a later decision. |
+| GM authority | The GM builds the roster and staff. Coaches own schemes, calls and game-day adjustments. | Working default gives coaches weekly priorities and lineup decisions. Is there a rare occasion when the GM can intervene? |
+| Scouting | Tendencies, role-based estimates, confidence and evidence stay visible. Uncertainty survives draft day. | How much detail should a scout need before publishing an overall grade? |
+| Contracts | Simple terms, salary loading and a franchise tag. Club valuations and player choices supply negotiation depth. | Tune the balance of recent form and projected ability. Review fictional guarantee and tag rules on paper. |
+| First release | Fictional 32-club professional league, generated players, local saves and a premium one-time purchase. | Exact price, custom rules, roster sharing and cloud sync can be decided later. |
 
-The design is ready to turn into build work when we agree on the GM's authority, what the player can know, the league and contract rules, and the shape of a satisfying season. Before that point, revise the paper examples against the choices an actual player would want to make.
+The next design review can follow one hiring cycle and one free-agent class on paper. Look for decisions where two informed GMs could reasonably disagree and for terms a player would actually choose. Review the rest of the career loop before moving into implementation.

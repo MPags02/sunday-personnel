@@ -1,0 +1,54 @@
+# What is a player worth?
+
+When a receiver gets 700 yards, his agent may see a year of missed throws. A rival scout may see a receiver who has stopped beating press coverage. His current club has to decide whether it can afford to find out. The GM should be able to explore those differences and make an offer in a few taps.
+
+## Making an offer
+
+Set years, average salary per year, total guaranteed money and a front-loaded, even or back-loaded schedule. Changing the shape redistributes the same total pay. Show the exact dollars by year and what the club would owe if it released or traded the player at each offseason. Offer the same controls for an extension. Signing early buys the player certainty and costs him a chance to hear other bids.
+
+**Working fictional cap rule.** Salary counts in the season it is due. Guaranteed dollars cover the earliest salary payments first. Consider three years at $10m per year with $12m guaranteed. An even deal pays $10m / $10m / $10m. After the first season, a release leaves $2m guaranteed against next year's cap. A front-loaded offer of $12m / $10m / $8m pays all the guarantees in year one. Back-loading to $8m / $10m / $12m leaves $4m guaranteed after year one. A trade transfers the future salary and its remaining guarantees to the acquiring club. The preview does the arithmetic.
+
+**Working franchise tag rule.** Before free agency, a club may reserve one expiring player on a one-year, fully guaranteed tender. Display the price, cap space it would consume and the extension deadline before the GM decides. A proposed price is the larger of the prior season's average of the five highest annual contract values at the position and 120% of the player's prior annual contract value. Reserve the full cap charge immediately. Signing an extension replaces that charge. At the deadline the tender becomes the season contract under these fictional rules. Repeat use on the same player raises the price through the prior-value floor. The GM gets continuity but pays for the risk and gives up the use of the tag on a teammate.
+
+## Where bids come from
+
+| Decision | What goes into it | What it produces |
+| --- | --- | --- |
+| How good does our staff think he is? | Role-specific grades and confidence, dated film, recent and multi-year performance, age and availability. For a wideout, compare separation, target quality and drops across healthy games. | A range of likely contributions. A 92 overall is the staff's current summary. An uncertain 92 and a well-established 92 can invite different commitments. |
+| What would he do here? | Project snaps and assignments under this coach, target competition, teammate quality, opponents and the cost of displacing the incumbent. Compare that with a cheaper veteran, an internal promotion or a plausible draft pick. | A club-specific upgrade over its next available option. An excellent third corner can be a starter in a nickel-heavy defense and an expensive reserve for another club. |
+| How far will we bid? | Recent comparable deals scaled to this year's cap, the value of the upgrade, injury and age risk, the club's time horizon, other needs and available cap across the term. | A maximum commitment and preferred structure. A rebuilding team with cap room may buy two valuable prime years. Another may spend the same room on three vacancies. |
+| What is the market today? | Actual interested teams, credible substitutes, other signings, remaining cap and time to camp. Players and agents estimate interest from comparable deals and the talks they have had. | An asking range, live offers and deadlines. When the only other starting tackle signs elsewhere, the seller can gain leverage. A club that signs its first choice withdraws its contingency bid. |
+| Which offer will the player take? | Guaranteed pay, timing of pay, security if released, injury exposure, career stage, chance of another payday, team outlook and credible opportunity to play. | Accept, counter, wait or walk. Profiles weight the tradeoffs differently. An agent can explain the decisive issue without revealing a rival's private bid ceiling. |
+
+Recent production has independent value as evidence of repeatable execution. A year of getting open and dropping catchable passes should change an evaluation. Fewer routes with a backup QB or a switch to blocking duty lowers the opportunity to produce. Use rates per relevant opportunity, examine the film and give a small sample less influence than sustained performance. An overall grade already informed by those snaps should update once. Feeding the same stat back as a second penalty would exaggerate the decline. Even where a scout still believes in the talent, weak public production can hurt the player's comparables and narrow the bidding field.
+
+When offers arrive, the player estimates how much of each deal he is likely to collect. A large unguaranteed final salary at age 35 may add little if the club already has his successor. For a younger player considering a one-year deal, weigh a breakout, an ordinary year and a lost season against the money already on the table. He can counter a long offer by asking for a larger guarantee, or counter the same club with a shorter term at a lower annual price. The GM decides whether the extra year of control is worth buying.
+
+## One receiver, three plausible destinations
+
+Imagine a 26-year-old receiver whose club grades him 92. His yards fell from 1,180 to 690 after a quarterback injury. Film still shows him separating downfield. He also dropped several catchable balls late in the season. The first fact helps his case, the second gives buyers a real reason to hesitate. Figures below are illustrative offers from one fictional offseason.
+
+| Offer | Why the team would make it | Why the receiver might take it |
+| --- | --- | --- |
+| One year at $16m, all guaranteed | A club with an accurate QB and an open outside role needs a starter now but has extensions due next spring. | At 27 he could return to market with a full season of featured routes. Another injury or poor year could cost him a long deal. |
+| Two years at $19m per year, $25m guaranteed, front-loaded | His current team expects the QB back and wants continuity. Its young receivers need another season. | He gets cash early, knows the offense and has protection beyond the first year. He also gives up the chance to sell a rebound immediately. |
+| Four years at $21m per year, $45m guaranteed | A third club has cap space, sees a durable outside starter on tape and faces a steep drop to the next available wideout. | Long-term security can outweigh a crowded target room or uncertain quarterback play. A player keen to bet on his next payday could still pass. |
+
+Those offers depend on who actually needs him. Remove the third bidder and the market can clear well below what similar grades earned last spring. Add two motivated rivals and the supposed discount can disappear. If the receiver takes the short deal, the next market reads the snaps he actually played. The coach can leave, another receiver can break out, or the bet can pay off.
+
+## Other markets that should emerge
+
+| Situation | The decision it should create |
+| --- | --- |
+| A modestly graded edge rusher posts 13 sacks. | One bidder sees a breakout. A club that charted free paths schemed by his coordinator sees fewer individual wins. A staff that can reproduce those looks has a reason to pay him anyway. |
+| An outside corner allows few catches and has zero interceptions. | Check how often opponents targeted him and who he covered. His old DC may bid early while a club scouting zone corners spends its money elsewhere. |
+| A 32-year-old center is still good enough to start. | A contender with protection-call problems might offer one fully guaranteed year. A younger line could offer two years at less per season. Family stability, security or a shot at a title can each decide the signing. |
+| An injured starting back is cleared late in free agency. | Medical confidence can improve after most clubs have spent their cap. A healthy committee and a cheap rookie weaken his leverage. He can take security as a reserve or wait for a starting vacancy in camp. |
+| A backup guard played well in 140 snaps on both sides of the line. | A club with two aging starters may guarantee a second year for versatility. The player might prefer a shorter offer from a team with a genuine starting vacancy. The small sample leaves both sides room to be wrong. |
+| A productive hometown safety can be tagged while the team's star tackle also expires. | Using the tag on either player lets the other test the market. A fair extension with one before the deadline changes the leverage of all three parties. |
+
+## What the GM sees
+
+The player page shows your scout's grade and confidence, recent production beside opportunity, and a salary range drawn from public comparables. During talks the agent might say, “He'll take one year here if you guarantee it. Your coordinator played three wideouts on most passing downs last year, and the outside job just opened.” Opportunity comes from the depth chart, the staff's history and competition for snaps. Future playing time remains the coach's decision.
+
+After a signing, publish the terms and the reason the player or agent gives. Retain the player's original projection beside his eventual usage for the club's offseason review. AI clubs and the human club negotiate with the same market, deadlines and cap rules.
