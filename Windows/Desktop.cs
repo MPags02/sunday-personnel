@@ -51,6 +51,7 @@ namespace SundayPersonnel {
         public Entry[] rows { get; set; }
         public ClubIdentity identity { get; set; }
         public ClubIdentity visiting { get; set; }
+        public CardFace[] comparisonCards { get; set; }
         public Choice[] actions { get; set; }
     }
 
@@ -383,7 +384,8 @@ namespace SundayPersonnel {
             return true;
         }
         void ShowForecast(Window owner, Page forecast, string caption, string note, string backLabel) {
-            var dialog = new Window { Title = caption, Width = Math.Min(650, SystemParameters.WorkArea.Width) };
+            bool passing = forecast.comparisonCards != null;
+            var dialog = new Window { Title = caption, Width = Math.Min(passing ? 780 : 650, SystemParameters.WorkArea.Width) };
             DecorateDialog(dialog, owner);
             var panel = new StackPanel { Margin = new Thickness(20) };
             var title = new TextBlock { Text = forecast.title, FontSize = 21, FontWeight = FontWeights.SemiBold };
@@ -397,22 +399,46 @@ namespace SundayPersonnel {
             for (int i = 0; i < lines.Count; i++) {
                 grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 for (int j = 0; j < lines[i].Length; j++) {
-                    var cell = new TextBlock { Text = lines[i][j], TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,3,9,4),
-                        FontWeight = i == 0 ? FontWeights.SemiBold : FontWeights.Normal };
+                    FrameworkElement cell;
+                    if (passing && i == 0 && j > 0) {
+                        cell = PassingCardHeader(forecast.comparisonCards[j-1]);
+                    } else {
+                        var label = Copy(lines[i][j], passing && i == 1 && j > 0 ? 20 : 14, "Ink", i == 0 || (passing && i == 1));
+                        var field = new Border { Child = label, Padding = new Thickness(passing ? 8 : 0,4,9,4),
+                            VerticalAlignment = VerticalAlignment.Stretch };
+                        if (passing && i % 2 == 1) field.SetResourceReference(Border.BackgroundProperty, "Alternate");
+                        cell = field;
+                    }
                     Grid.SetRow(cell, i); Grid.SetColumn(cell, j); grid.Children.Add(cell);
                 }
             }
             panel.Children.Add(grid);
             panel.Children.Add(new TextBlock { Text = note,
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,14,0,10) });
-            var back = new Button { Content = backLabel, IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right };
+            var back = new Button { Content = backLabel, IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(12,4,20,12) };
             back.Click += delegate { dialog.DialogResult = true; };
-            panel.Children.Add(back);
-            var scroll = new ScrollViewer { Content = panel, MaxHeight = SystemParameters.WorkArea.Height * 0.85,
+            var scroll = new ScrollViewer { Content = panel, MaxHeight = SystemParameters.WorkArea.Height * 0.78,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             scroll.SetResourceReference(ScrollViewer.BackgroundProperty, "Canvas");
-            dialog.Content = scroll;
+            var content = new DockPanel();
+            DockPanel.SetDock(back, Dock.Bottom); content.Children.Add(back);
+            content.Children.Add(scroll); dialog.Content = content;
             dialog.ShowDialog();
+        }
+
+        static FrameworkElement PassingCardHeader(CardFace card) {
+            var portrait = new Image { Source = card.Picture, Width = 42, Height = 48, Stretch = Stretch.UniformToFill };
+            AutomationProperties.SetName(portrait, card.name + " portrait");
+            var frame = new Border { Child = portrait, Width = 42, Height = 48, ClipToBounds = true,
+                Background = PortraitDrawing.Brush(card.portrait.ground), Margin = new Thickness(0,0,8,0) };
+            var header = new DockPanel { Margin = new Thickness(8,5,3,9) };
+            DockPanel.SetDock(frame, Dock.Left); header.Children.Add(frame);
+            var bio = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            bio.Children.Add(Copy(card.name,15,"Ink",true));
+            bio.Children.Add(Copy(card.affiliation,12,"Muted",false));
+            header.Children.Add(bio);
+            return header;
         }
     }
 }

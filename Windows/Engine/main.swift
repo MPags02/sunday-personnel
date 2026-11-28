@@ -71,6 +71,7 @@ struct Page: Encodable {
     var phase: String?
     var identity: ClubIdentity?
     var visiting: ClubIdentity?
+    var comparisonCards: [PlayerCardFace]?
 }
 
 struct DesktopError: LocalizedError {
@@ -127,21 +128,31 @@ func respond(_ r: Request) throws -> Page {
     var destination = r.screen ?? "Office"
     let id = r.playerID
     if r.action == "projectPasser" {
-        guard let club = game.userClub, let board = game.draft?.board,
-              let file = board.first(where: { $0.id == id && $0.athlete.position == .qb }) else {
+        guard let club = game.userClub, let office = game.draft,
+              let file = office.board.first(where: { $0.id == id && $0.athlete.position == .qb }) else {
             throw DesktopError("Choose a quarterback from the draft board.")
         }
         let room = game.passingEnvironment(for: club)
         var page = Page(screen: "Passing outlook", title: "\(file.athlete.name) in our offense",
                         subtitle: room.notes.joined(separator: "\n"))
         guard let first = room.projection(for: file) else { return page }
+        var cards = [PlayerCardFace(prospect: file, career: game, observer: club, draftYear: office.year)]
         let second: PassingProjection?
         if let key = r.option {
-            guard let rival = board.first(where: { String($0.id) == key && $0.athlete.position == .qb && $0.id != id }) else {
+            guard let rival = office.board.first(where: { String($0.id) == key && $0.athlete.position == .qb && $0.id != id }) else {
                 throw DesktopError("Choose a second quarterback to compare.")
             }
             second = room.projection(for: rival)
-        } else { second = room.startingProjection() }
+            cards.append(PlayerCardFace(prospect: rival, career: game, observer: club, draftYear: office.year))
+        } else {
+            second = room.startingProjection()
+            if let starter = game.clubs[club].depth(at: .qb).first(where: { $0.weeksOut == 0 }) {
+                cards.append(PlayerCardFace(starter, career: game.id, affiliation: game.clubs[club].name,
+                                            edition: "Starting quarterback", grade: String(Evaluation.grade(starter, observer: club)),
+                                            gradeLabel: "Staff grade", context: "QB1", contextLabel: "Depth"))
+            }
+        }
+        page.comparisonCards = cards
         let passers = [first, second].compactMap { $0 }
         page.columns = ["Measure"] + passers.map(\.name)
         page.rows = PassingProjection.measures.enumerated().map { index, measure in

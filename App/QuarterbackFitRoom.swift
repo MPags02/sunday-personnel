@@ -21,11 +21,25 @@ struct QuarterbackFitRoom: View {
                     ForEach(room.notes, id: \.self) { Text($0) }
                 }
                 if let first {
-                    Section("Compare with") {
-                        Picker("Quarterback", selection: $comparison) {
-                            Text(room.starterName.map { "\($0) · QB1" } ?? "Open QB job").tag(nil as Int?)
-                            ForEach(candidates) { Text($0.athlete.name).tag(Optional($0.id)) }
-                        }.accessibilityIdentifier("passing-comparator")
+                    Section("Quarterbacks") {
+                        HStack {
+                            PlayerHeadshot(athlete: prospect.athlete, career: career, affiliation: prospect.school)
+                            VStack(alignment: .leading) {
+                                Text(prospect.athlete.name).font(.headline)
+                                Text(prospect.school).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        HStack {
+                            if let rival = candidates.first(where: { $0.id == comparison }) {
+                                PlayerHeadshot(athlete: rival.athlete, career: career, affiliation: rival.school)
+                            } else if let starter = career.clubs[club].depth(at: .qb).first(where: { $0.weeksOut == 0 }) {
+                                PlayerHeadshot(athlete: starter, career: career, affiliation: career.clubs[club].name)
+                            }
+                            Picker("Compare with", selection: $comparison) {
+                                Text(room.starterName.map { "\($0) · QB1" } ?? "Open QB job").tag(nil as Int?)
+                                ForEach(candidates) { Text($0.athlete.name).tag(Optional($0.id)) }
+                            }.accessibilityIdentifier("passing-comparator")
+                        }
                     }
                     Section("Same practice calls") {
                         ForEach(PassingProjection.measures.indices, id: \.self) { i in

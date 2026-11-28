@@ -93,6 +93,7 @@ def test(engine, saves):
         before_report = save_path.read_bytes()
         projected = send("projectPasser", key=prospect["key"], option=other["key"])
         assert projected["columns"][1:] == [card["name"], other["scouting"]["name"]]
+        assert [c["portrait"] for c in projected["comparisonCards"]] == [prospect["card"]["portrait"], other["card"]["portrait"]]
         assert "practice calls against" in projected["subtitle"] and "broad estimate" in projected["context"]
         assert projected == send("projectPasser", key=prospect["key"], option=other["key"])
         assert before_report == save_path.read_bytes()
