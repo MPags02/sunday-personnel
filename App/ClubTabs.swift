@@ -371,6 +371,8 @@ struct AthleteCard: View {
                         if film.catchableTargets > 0 { LabeledContent("Catchable targets / drops", value: "\(film.catchableTargets) / \(film.drops)") }
                         if film.deepLooks > 0 { LabeledContent("Deep looks / attempts", value: "\(film.deepLooks) / \(film.deepAttempts)") }
                         if film.passBlocks > 0 { LabeledContent("Pressures allowed / blocks", value: "\(film.pressuresAllowed) / \(film.passBlocks)") }
+                        if let blocking = film.blockingReference { Text("Protection · " + blocking.summary) }
+                        if let rushing = film.rushingReference { Text("Rush · " + rushing.summary) }
                         if let reads = film.coverageReads { LabeledContent("Open windows allowed", value: "\(film.openWindowsAllowed ?? 0) / \(reads) reads") }
                         if let rushes = film.rushOpportunities { LabeledContent("Charted pass rushes", value: String(rushes)) }
                     }

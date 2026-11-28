@@ -270,12 +270,15 @@ public enum Evaluation {
             performance = min(7, max(-7, (0.44 - openings) * 22)) * min(1, Double(reads) / 110)
             evidence = "Allowed \(chart.openWindowsAllowed ?? 0) open windows on \(reads) primary reads. Gave up \(chart.catchesAllowed ?? 0) catches on \(chart.timesTargeted ?? 0) targets."
         } else if let chart = film.film, chart.passBlocks > 0 {
-            let rate = Double(chart.pressuresAllowed) / Double(chart.passBlocks)
-            performance = min(6, max(-6, (0.20 - rate) * 24)) * min(1, Double(chart.passBlocks) / 120)
+            let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
+            performance = min(6, max(-6, (expected - Double(chart.pressuresAllowed)) * 24 / Double(chart.passBlocks))) * min(1, Double(chart.passBlocks) / 120)
             evidence = "\(chart.pressuresAllowed) pressures in \(chart.passBlocks) charted protection matchups."
-        } else if let rushes = film.film?.rushOpportunities, rushes > 0 {
-            performance = min(6, max(-5, (Double(film.pressures) / Double(rushes) - 0.20) * 23)) * min(1, Double(rushes) / 100)
+                + (chart.blockingReference.map { " League comparison · " + $0.summary } ?? "")
+        } else if let chart = film.film, let rushes = chart.rushOpportunities, rushes > 0 {
+            let expected = chart.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
+            performance = min(6, max(-5, (Double(film.pressures) - expected) * 23 / Double(rushes))) * min(1, Double(rushes) / 100)
             evidence = "\(film.pressures) pressures on \(rushes) charted rushes, including \(film.defensiveSacks) sacks."
+                + (chart.rushingReference.map { " League comparison · " + $0.summary } ?? "")
         } else if player.position == .k && film.fieldGoalAttempts > 0 {
             performance = min(5, max(-6, (Double(film.fieldGoals) / Double(film.fieldGoalAttempts) - 0.77) * 18))
                 * min(1, Double(film.fieldGoalAttempts) / 25)

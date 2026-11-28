@@ -126,6 +126,9 @@ def test(engine, saves):
         assert "all four passing skills" in updated["context"] and "Current QB1" in updated["context"]
         send("pin", screen="Scouting", key=prospect["key"])
         send("week")
+        roster_film = send("view", screen="Roster")["rows"]
+        for pos in ("OT", "EDGE"):
+            assert any(row["cells"][1].startswith(pos) and "comparable snaps" in row["detail"] for row in roster_film)
         film = send("view", screen="Film")
         assert len(film["rows"]) > 30
         with (saves / (career + ".career")).open("rb") as file:

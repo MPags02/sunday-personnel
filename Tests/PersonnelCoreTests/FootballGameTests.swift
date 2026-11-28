@@ -29,6 +29,11 @@ final class FootballGameTests: XCTestCase {
             XCTAssertEqual(work.reduce(0) { $0 + $1.aidedSets }, passes.filter { $0.extraBlocker == true }.count)
             XCTAssertEqual(work.reduce(0) { $0 + $1.manReads }, passes.filter { $0.coverage == .press }.count)
             XCTAssertEqual(work.reduce(0) { $0 + $1.zoneReads }, passes.filter { $0.coverage != .press }.count)
+            let blocking = game.players.values.compactMap { $0.film?.blockingReference }
+            let rushing = game.players.values.compactMap { $0.film?.rushingReference }
+            XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, passes.count)
+            XCTAssertEqual(rushing.reduce(0) { $0 + $1.pressures }, passes.filter { $0.pass?.pressured == true }.count)
+            XCTAssertEqual(blocking.reduce(0) { $0 + $1.expected }, rushing.reduce(0) { $0 + $1.expected }, accuracy: 0.001)
             let id = try XCTUnwrap(runs.first?.defensiveUnit.first)
             let line = try XCTUnwrap(game.players[id])
             let defended = runs.filter { $0.defensiveUnit.contains(id) }.count

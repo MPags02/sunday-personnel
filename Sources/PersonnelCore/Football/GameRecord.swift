@@ -35,6 +35,7 @@ public struct FilmCounts: Codable, Equatable {
     public var deepLooks = 0, deepAttempts = 0, pressuredDropbacks = 0
     public var passBlocks = 0, pressuresAllowed = 0
     public var coverageReads, openWindowsAllowed, timesTargeted, catchesAllowed, rushOpportunities: Int?
+    public var blockingReference, rushingReference: PressureReference?
     public var assignments: ProAssignments?
     mutating func merge(_ other: FilmCounts) {
         firstReads += other.firstReads; wonWindow += other.wonWindow
@@ -48,9 +49,52 @@ public struct FilmCounts: Codable, Equatable {
             catchesAllowed = (catchesAllowed ?? 0) + (other.catchesAllowed ?? 0)
         }
         if let rushes = other.rushOpportunities { rushOpportunities = (rushOpportunities ?? 0) + rushes }
+        if let sample = other.blockingReference { blockingReference = sample.combined(with: blockingReference) }
+        if let sample = other.rushingReference { rushingReference = sample.combined(with: rushingReference) }
         if let work = other.assignments {
             if assignments == nil { assignments = work } else { assignments?.add(work) }
         }
+    }
+}
+
+/// League pressure rates on comparable calls. Only charted work enters the reference.
+public struct PressureReference: Codable, Equatable {
+    public private(set) var sets = 0, pressures = 0
+    private var expectedHundredths = 0
+
+    init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool) {
+        // Rounded frequencies from 75,774 enforced dropbacks. See docs/player-market.md.
+        let rate: Int
+        switch (deep, helped) {
+        case (true, false): rate = manPressure ? 49 : 41
+        case (true, true): rate = manPressure ? 42 : 28
+        case (false, false): rate = manPressure ? 18 : 10
+        case (false, true): rate = manPressure ? 9 : 4
+        }
+        sets = 1
+        pressures = pressured ? 1 : 0
+        expectedHundredths = rate
+    }
+    func combined(with other: Self?) -> Self {
+        guard let other else { return self }
+        var sum = self
+        sum.sets += other.sets
+        sum.pressures += other.pressures
+        sum.expectedHundredths += other.expectedHundredths
+        return sum
+    }
+    public var expected: Double { Double(expectedHundredths) / 100 }
+    public var summary: String {
+        let benchmark = String(format: "%.1f", expected)
+        return "\(pressures) pressures on \(sets) comparable snaps · \(benchmark) expected for the route depth, protection help and coverage."
+    }
+}
+
+extension Optional where Wrapped == PressureReference {
+    /// Older snaps retain their original benchmark when a season straddles an update.
+    func expectedPressures(total: Int, legacyRate: Double) -> Double {
+        let older = max(0, total - (self?.sets ?? 0))
+        return (self?.expected ?? 0) + Double(older) * legacyRate
     }
 }
 
@@ -155,6 +199,10 @@ public struct GameRecord: Codable, Equatable {
             for id in event.defensiveUnit { chart(id) { $0.runsFaced += 1; $0.wideZone += zone } }
         }
         if let pass = event.pass {
+            let reference: PressureReference?
+            if let help = event.extraBlocker, let shell = event.coverage {
+                reference = PressureReference(deep: pass.lookedDeep, helped: help, manPressure: shell == .press, pressured: pass.pressured)
+            } else { reference = nil }
             if let id = event.firstReadID {
                 var counts = players[id]?.film ?? FilmCounts()
                 counts.firstReads += 1
@@ -167,6 +215,7 @@ public struct GameRecord: Codable, Equatable {
                 }
                 var counts = players[id]?.film ?? FilmCounts()
                 counts.passBlocks += 1
+                if let reference { counts.blockingReference = reference.combined(with: counts.blockingReference) }
                 if pass.pressured { counts.pressuresAllowed += 1 }
                 players[id, default: PlayerLine()].film = counts
             }
@@ -186,6 +235,7 @@ public struct GameRecord: Codable, Equatable {
             if let id = event.rusherID {
                 var counts = players[id]?.film ?? FilmCounts()
                 counts.rushOpportunities = (counts.rushOpportunities ?? 0) + 1
+                if let reference { counts.rushingReference = reference.combined(with: counts.rushingReference) }
                 players[id, default: PlayerLine()].film = counts
                 if pass.pressured { players[id, default: PlayerLine()].pressures += 1 }
             }

@@ -66,10 +66,13 @@ struct CampDepth {
         if line.targets > 0 { football += Double(line.receivingYards - 6 * line.targets) / Double(line.targets + 10) }
         if line.rushes > 0 { football += Double(line.rushYards - 4 * line.rushes) / Double(line.rushes + 8) }
         if let f = line.film {
-            football += Double(f.passBlocks - 6 * f.pressuresAllowed) / Double(10 + f.passBlocks) * 3
+            let expectedAllowed = f.blockingReference.expectedPressures(total: f.passBlocks, legacyRate: 1.0 / 6)
+            football += (expectedAllowed - Double(f.pressuresAllowed)) / Double(10 + f.passBlocks) * 18
             football += Double(2 * f.wonWindow - f.firstReads) / Double(8 + f.firstReads) * 3
             football += Double((f.coverageReads ?? 0) - 2 * (f.openWindowsAllowed ?? 0)) / Double(8 + (f.coverageReads ?? 0)) * 3
-            football += Double(5 * line.pressures - (f.rushOpportunities ?? 0)) / Double(8 + (f.rushOpportunities ?? 0)) * 3
+            let rushes = f.rushOpportunities ?? 0
+            let expectedCreated = f.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
+            football += (Double(line.pressures) - expectedCreated) / Double(8 + rushes) * 15
         }
         if let p = line.punting { football += Double(p.net - p.expectedNet) / Double(12 + p.punts) * 0.35 }
         return max(-6, min(6, football))
@@ -140,6 +143,8 @@ public extension Career {
         guard let line = preseasonStatistics?[player.id], line.snaps > 0 else { return (notes + ["No preseason snaps"]).joined(separator: " · ") }
         notes += ["\(line.snaps) snaps", "\(line.specialSnaps ?? 0) on special teams"]
         notes += line.film?.assignments?.summary ?? []
+        if let sample = line.film?.blockingReference { notes.append("Protection · " + sample.summary) }
+        if let sample = line.film?.rushingReference { notes.append("Rush · " + sample.summary) }
         if line.attempts > 0 { notes.append("\(line.completions)/\(line.attempts) passing, \(line.passYards) yd, \(line.interceptions) INT") }
         if line.targets > 0 { notes.append("\(line.catches)/\(line.targets) receiving, \(line.receivingYards) yd") }
         if line.rushes > 0 { notes.append("\(line.rushYards) yd on \(line.rushes) carries") }

@@ -70,6 +70,50 @@ final class TradeStaffTests: XCTestCase {
         XCTAssertGreaterThan(b.estimate, a.estimate)
     }
 
+    func testSamePressureTotalCarriesDifferentValueDependingOnTheJob() throws {
+        let club = Career(seed: 1773).clubs[0]
+        func season(deep: Bool, blocking: Bool) -> PlayerLine {
+            var sample: PressureReference?
+            for i in 0..<120 {
+                let play = PressureReference(deep: deep, helped: !deep, manPressure: false, pressured: i < 24)
+                sample = play.combined(with: sample)
+            }
+            var line = PlayerLine()
+            var chart = FilmCounts()
+            line.snaps = 612
+            if blocking {
+                chart.passBlocks = 120
+                chart.pressuresAllowed = 24
+                chart.blockingReference = sample
+            } else {
+                line.pressures = 24
+                chart.rushOpportunities = 120
+                chart.rushingReference = sample
+            }
+            line.film = chart
+            return line
+        }
+        for position in [Position.ot,.edge] {
+            let player = try XCTUnwrap(club.depth(at: position).first)
+            let quick = season(deep: false, blocking: position == .ot), long = season(deep: true, blocking: position == .ot)
+            let difficult = position == .ot ? long : quick, easy = position == .ot ? quick : long
+            let higher = Evaluation.value(player, to: club, line: difficult, cap: 255_000)
+            let lower = Evaluation.value(player, to: club, line: easy, cap: 255_000)
+            XCTAssertGreaterThan(higher.estimate, lower.estimate)
+            XCTAssertGreaterThan(CampDepth.positionFilm(difficult), CampDepth.positionFilm(easy))
+            XCTAssertTrue(higher.evidence.contains("24 pressures on 120 comparable snaps"))
+        }
+        var old = PlayerLine(), chart = FilmCounts()
+        chart.passBlocks = 50
+        chart.pressuresAllowed = 10
+        old.film = chart
+        old.add(season(deep: true, blocking: true))
+        let mixed = try XCTUnwrap(old.film)
+        XCTAssertEqual(mixed.passBlocks, 170)
+        XCTAssertEqual(mixed.blockingReference?.sets, 120)
+        XCTAssertEqual(mixed.blockingReference.expectedPressures(total: 170, legacyRate: 0.20), 59.2, accuracy: 0.01)
+    }
+
     func testRivalCoordinatorGetsHeadJobAndBothClubsKeepACompleteStaff() throws {
         var game = Career(seed: 200)
         let club = game.openings[0]
