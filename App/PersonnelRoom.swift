@@ -163,6 +163,9 @@ struct FreeAgentsRoom: View {
                 let players = market.freeAgents.filter { $0.position == position }.sorted {
                     Evaluation.grade($0, observer: club) > Evaluation.grade($1, observer: club)
                 }
+                if market.phase == .freeAgency, let supply = career.draft?.remainingSupply[position] {
+                    LabeledContent("Draft alternatives", value: supply.summary)
+                }
                 if players.isEmpty { Text("No available players at this position.").foregroundStyle(.secondary) }
                 ForEach(players) { p in
                     NavigationLink {
@@ -328,6 +331,9 @@ struct DraftRoom: View {
                     }
                 }
                 let focus = position.flatMap { pos in PlayerRole.options(at: pos).first { $0.name == boardRole } }
+                if let position {
+                    LabeledContent("\(position.rawValue) draft supply", value: (board.remainingSupply[position] ?? DraftSupply()).summary)
+                }
                 let available = board.board.filter { $0.teamID == nil && (!pinnedOnly || $0.pinned) && (position == nil || $0.athlete.position == position) }
                     .sorted {
                         if order == .publicBoard { return ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }

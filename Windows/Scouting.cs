@@ -134,7 +134,12 @@ namespace SundayPersonnel {
             int pins = page.rows.Count(r => r.scouting.pinned);
             shortlist.Content = (onlyPinned ? "✓ Shortlist" : "Shortlist") + " (" + pins + ")";
             shortlist.SetResourceReference(Button.BackgroundProperty, onlyPinned ? "Selected" : "ButtonBg");
-            Control<TextBlock>("BoardCount").Text = rows.Length + " of " + page.rows.Length + " prospects";
+            string count = rows.Length + " of " + page.rows.Length + " prospects";
+            if (positions.SelectedIndex > 0) {
+                var available = page.rows.Where(r => r.scouting.position == position);
+                count += "  ·  " + available.Count(r => r.scouting.rank <= 96) + " " + position + " in public top 96";
+            }
+            Control<TextBlock>("BoardCount").Text = count;
             return rows;
         }
         static TextBlock Copy(string value, double size, string brush, bool bold) {

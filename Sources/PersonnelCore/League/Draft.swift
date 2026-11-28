@@ -47,12 +47,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
     }
 
     public var region: String {
-        switch school {
-        case "Great Lakes State", "Cedar Valley", "North Plains": return "North"
-        case "Eastern Mesa", "Western Basin", "Redwood Tech": return "West"
-        case "Gulf Coast A&M", "Pine Ridge State", "Highland College": return "South"
-        default: return "East"
-        }
+        CollegeProgram.regions[school] ?? "East"
     }
 
     public func report(observer: Int, professionalReps: Int = 0) -> (low: Int, high: Int) {
@@ -121,53 +116,7 @@ public struct DraftOffice: Codable, Equatable {
 
     init(year: Int, random: inout RandomSource) {
         self.year = year
-        board = []
-        let schools = ["Great Lakes State","Eastern Mesa","Redwood Tech","Cedar Valley","Gulf Coast A&M","North Plains",
-                       "Kingsport","St. Arden","Western Basin","Pine Ridge State","Port Union","Highland College"]
-        let weighted = Position.allCases.flatMap { Array(repeating: $0, count: $0.rosterSize) }
-        for index in 0..<272 {
-            let position = weighted[index % weighted.count]
-            let level = 43 + random.unit() * 19 + random.unit() * 27
-            let age = random.integer(20...24)
-            let player = RosterFactory.athlete(id: 1_000_000 + year * 1000 + index, position: position,
-                                               age: age, level: level, random: &random)
-            let snaps = random.integer(160...950)
-            let school = schools[random.integer(0...(schools.count - 1))]
-            let note: String
-            switch position {
-            case .qb: note = random.unit() < 0.5 ? "College staff leaned on play action." : "Worked mostly from spread sets."
-            case .wr,.te: note = random.unit() < 0.5 ? "Often drew safety help over the top." : "Saw most targets on early downs."
-            case .cb,.s,.lb: note = random.unit() < 0.5 ? "Mostly zone assignments on tape." : "Frequent isolated coverage assignments."
-            default: note = random.unit() < 0.5 ? "Played in a deep position rotation." : "Took most of the competitive snaps."
-            }
-            let production: String
-            switch position {
-            case .qb:
-                let attempts = Int(Double(snaps) * (0.39 + random.unit() * 0.20))
-                let rate = min(0.79, max(0.45, 0.60 + (player.skills.technique - 65) / 210 + (random.unit() - 0.5) * 0.18))
-                let yards = Int(Double(attempts) * rate * (9 + player.style.vertical * 5))
-                production = "\(Int(Double(attempts) * rate))/\(attempts) · \(yards) passing yards"
-            case .rb:
-                let carries = max(28, snaps / random.integer(3...5))
-                production = "\(carries) carries · \(Int(Double(carries) * (3.2 + random.unit() * 2.6))) rushing yards"
-            case .wr,.te:
-                let targets = snaps / random.integer(6...11)
-                let catches = Int(Double(targets) * (0.46 + random.unit() * 0.32))
-                production = "\(catches) catches on \(targets) targets · \(catches * random.integer(9...16)) yards"
-            case .ot,.og,.c:
-                let blocks = snaps / 2
-                production = "\(blocks) pass-blocking snaps · \(Int(Double(blocks) * (0.03 + random.unit() * 0.07))) pressures allowed"
-            case .edge,.dt:
-                let rushes = snaps / 2
-                production = "\(rushes) rushes · \(Int(Double(rushes) * (0.07 + random.unit() * 0.10))) pressures"
-            case .lb,.s,.cb: production = "\(snaps / random.integer(7...15)) tackles · \(random.integer(0...4)) interceptions"
-            case .k:
-                let tries = random.integer(10...28)
-                production = "\(tries - random.integer(1...6)) of \(tries) field goals"
-            case .p: production = "\(random.integer(32...65)) punts · \(random.integer(37...47)) net yards per punt"
-            }
-            board.append(Prospect(athlete: player, school: school, collegeSnaps: snaps, collegeNote: note, collegeProduction: production))
-        }
+        board = CollegeClass.generate(year: year, random: &random)
         rankPublicBoard()
     }
 
@@ -179,6 +128,34 @@ public struct DraftOffice: Codable, Equatable {
             scores[a] == scores[b] ? board[a].id < board[b].id : scores[a] > scores[b]
         }
         for (rank, index) in ranking.enumerated() { board[index].publicRank = rank + 1 }
+    }
+
+    public var remainingSupply: [Position: DraftSupply] {
+        var supply: [Position: DraftSupply] = [:]
+        for p in board where p.teamID == nil {
+            var group = supply[p.athlete.position] ?? DraftSupply()
+            group.total += 1
+            if let rank = p.publicRank {
+                if rank <= 96 { group.early += 1 }
+                else if rank <= 160 { group.middle += 1 }
+            }
+            supply[p.athlete.position] = group
+        }
+        return supply
+    }
+}
+
+public struct DraftSupply {
+    public var total = 0, early = 0, middle = 0
+    public var summary: String { "\(total) available · \(early) in public top 96 · \(middle) ranked 97–160" }
+
+    /// A club with early picks can wait for a rookie. The strength signal is
+    /// relative to normal demand at this position and uses only the public board.
+    func veteranBidFactor(at position: Position, earlyPicks: Int) -> Double {
+        guard earlyPicks > 0, position != .p, position != .k else { return 1 }
+        let usual = Double(position.rosterSize) * 96 / 53
+        let pressure = (usual - Double(early)) / usual
+        return 1 + max(-0.09, min(0.09, pressure * 0.10)) * min(1, Double(earlyPicks) / 2)
     }
 }
 

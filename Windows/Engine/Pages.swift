@@ -156,6 +156,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                  subtitle: market ? "Compare the player's evidence and projected role before making an offer." : "Players appear in depth order within each position. Select a player to review film and contract terms.",
                  columns: ["Player", market ? "Pos" : "Depth", "Grade", "Age", market ? "Estimate / yr" : "Contract"])
     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
+    let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
     for a in players {
         let pos = a.position.rawValue, depth = t.depth(at: a.position)
         let rank = depth.firstIndex(where: { $0.id == a.id }) ?? 0
@@ -165,6 +166,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         if m.rights[a.id] == t.id { contract = "Expiring" }
         let role = PlayerRole.preferred(at: a.position, in: t.plan)
         var detail = ["\(role.name)  ·  \(role.assignment)", v.fit, v.evidence, "Market estimate  ·  \(money(v.estimate)) per year"]
+        if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
         if let snaps = line.specialSnaps, snaps > 0 {
             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
@@ -298,11 +300,13 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         if a.pinned != b.pinned { return a.pinned }
         return (a.publicRank ?? a.id) < (b.publicRank ?? b.id)
     }
+    let supply = board.remainingSupply
     let depthNotes = Dictionary(uniqueKeysWithValues: Position.allCases.map { pos -> (Position, String) in
         let group = t.depth(at: pos)
         let signed = group.filter { (m.contracts[$0.id]?.years ?? 0) > 1 || m.extensions[$0.id] != nil }.count
-        guard let first = group.first else { return (pos, "No active \(pos.rawValue) on the depth chart.") }
-        return (pos, "\(first.name), age \(first.age), leads your \(pos.rawValue) depth chart. \(signed) of \(group.count) are signed beyond the current contract year.")
+        let lead = group.first.map { "\($0.name), age \($0.age), leads your \(pos.rawValue) depth chart. \(signed) of \(group.count) are signed beyond the current contract year." }
+            ?? "No active \(pos.rawValue) on the depth chart."
+        return (pos, lead + "\n\nDraft supply · " + (supply[pos] ?? DraftSupply()).summary)
     })
     for prospect in pool {
         let a = prospect.athlete, estimate = prospect.scoutingEstimate(observer: t.id)

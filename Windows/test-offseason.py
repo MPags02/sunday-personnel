@@ -99,13 +99,15 @@ def test(engine, saves):
         page = send("offer", screen="Free agents", key=player["key"], annual=900, years=1, guaranteed=750, option="Even")
         assert any("Your offer" in r["detail"] for r in page["rows"])
         send("resolve")
+        owned = sum(r["cells"][0] == "Draft pick" and r["cells"][2].startswith(str(page["year"] + 1) + " round ")
+                    for r in send("view", screen="Trade calls")["rows"])
         page = send("draft")
         signed = {}
         while page["phase"] == "Draft":
             prospect = page["rows"][0]
             signed[prospect["key"]] = prospect["card"]
             page = send("pick", screen="Scouting", key=prospect["key"])
-        assert len(signed) == 7 and page["phase"] == "Training camp"
+        assert len(signed) == owned and owned > 0 and page["phase"] == "Training camp"
         rookies = [r for r in send("view", screen="Roster")["rows"] if r["key"] in signed]
         assert len(rookies) == len(signed)
         for row in rookies:
@@ -114,7 +116,7 @@ def test(engine, saves):
             assert identity(college["portrait"]) == identity(pro["portrait"])
             assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Staff range"
             assert any(college["affiliation"] in note for note in row["careerNotes"])
-        print("All seven draftees kept their faces from their college cards to the pro roster.", flush=True)
+        print(f"All {owned} draftees kept their faces from their college cards to the pro roster.", flush=True)
         send("preseason")
         projection = send("view", screen="Cutdown")
         assert projection["rows"] and any("on special teams" in r["detail"] for r in projection["rows"])
@@ -150,7 +152,7 @@ def test(engine, saves):
         recovered = send("load", key=career)
         assert recovered["careerID"] == career and recovered["phase"] == "Training camp"
         stop()
-        print("Seven picks, camp cutdown, year two and exact roster reload passed.", flush=True)
+        print("All owned picks, camp cutdown, year two and exact roster reload passed.", flush=True)
     finally:
         if proc.poll() is None:
             proc.kill()

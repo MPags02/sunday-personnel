@@ -343,17 +343,20 @@ public extension Career {
         var rivalOffers: [Int: [MarketOffer]] = [:]
         let solicited = Set(m.offers.map(\.playerID))
         let rosterLimit = m.phase == .season ? 53 : 90
+        let draftSupply = freeAgency ? draft?.remainingSupply ?? [:] : [:]
         for id in clubs.indices where id != user && clubs[id].players.count < rosterLimit {
             let room = m.cap - m.committed(clubs[id])
             guard room >= 750 else { continue }
             let budget = max(750, room / (freeAgency ? 3 : 2))
             let healthy = Dictionary(grouping: clubs[id].players.filter { $0.weeksOut == 0 }, by: \.position)
+            let earlyPicks = freeAgency ? availablePicks(id).filter { $0.year == draft?.year && $0.round <= 3 }.count : 0
             let candidates = priority.filter { $0.weeksOut == 0 && (freeAgency || solicited.contains($0.id) ||
                 (healthy[$0.position]?.count ?? 0) < $0.position.startingJobs) }
             var bids: [(Double, MarketOffer)] = []
             for p in candidates {
                 let value = evaluation(of: p, for: id)
-                let salary = min(budget, max(750, value.estimate * random.integer(86...113) / 100))
+                let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: earlyPicks) ?? 1
+                let salary = min(budget, max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100)))
                 let term = m.phase == .season ? 1 : (p.age >= 30 ? random.integer(1...2) : random.integer(1...4))
                 let deal = try Deal(annual: salary, years: term, guaranteed: salary * term * random.integer(35...75) / 100, shape: .even)
                 let interest = value.expectedRole * (0.6 + random.unit() * 0.45) * min(1.0, Double(salary) / Double(value.estimate))
