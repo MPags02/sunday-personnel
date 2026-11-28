@@ -225,6 +225,7 @@ struct ScoutCard: Encodable {
     let age, snaps, low, high: Int
     let pinned: Bool
     let roles: [RoleRead]
+    let ratings: [ScoutedRating]
     let visits: [ScoutVisit]
 }
 
@@ -267,7 +268,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                              confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",
                              production: prospect.collegeProduction,
                              rank: prospect.publicRank, age: a.age, snaps: prospect.collegeSnaps, low: estimate.low, high: estimate.high,
-                             pinned: prospect.pinned, roles: roles, visits: prospect.visits)
+                             pinned: prospect.pinned, roles: roles, ratings: prospect.individualRatings(observer: t.id), visits: prospect.visits)
         let scheme = prospect.scoutingEstimate(observer: t.id, role: preferred)
         p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
                                                        "\(scheme.low)–\(scheme.high)", prospect.projectedRound],

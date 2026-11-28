@@ -39,14 +39,31 @@ def test(engine, saves):
         qb = qbs[1]["key"]
         page = send("raise", screen="Roster", key=qb)
         assert next(r for r in page["rows"] if r["key"] == qb)["cells"][1] == "QB1"
-        prospect = send("view", screen="Scouting")["rows"][0]
+        board = send("view", screen="Scouting")["rows"]
+        prospect = next(r for r in board if r["scouting"]["position"] == "QB")
         card = prospect["scouting"]
+        def ratings(card):
+            return {r["label"]: r for r in card["ratings"] if "low" in r}
+        assert all(not ratings(r["scouting"]) for r in board)
         scheme = next(r for r in card["roles"] if r["teamRole"])
         assert prospect["cells"][3] == f"{scheme['low']}–{scheme['high']}"
-        page = send("film", screen="Scouting", key=prospect["key"], option=next(a["option"] for a in prospect["actions"] if a["code"] == "film"))
+        page = send("film", screen="Scouting", key=prospect["key"], option="Vertical passer")
         assert "2 scouting visits" in page["subtitle"]
         scouted = next(r["scouting"] for r in page["rows"] if r["key"] == prospect["key"])
         assert len(scouted["visits"]) == 1 and scouted["visits"][0]["finding"]
+        film = ratings(scouted)
+        assert set(film) == {"Arm strength", "Ball placement"}
+        page = send("interview", screen="Scouting", key=prospect["key"])
+        interview = ratings(next(r["scouting"] for r in page["rows"] if r["key"] == prospect["key"]))
+        assert {k:v for k,v in interview.items() if k != "Coverage processing"} == film
+        assert interview["Coverage processing"]["evidence"] == "Interview"
+        page = send("workout", screen="Scouting", key=prospect["key"])
+        final_ratings = ratings(next(r["scouting"] for r in page["rows"] if r["key"] == prospect["key"]))
+        assert {"Mobility", "Stamina"} <= final_ratings.keys()
+        assert final_ratings["Ball placement"] == film["Ball placement"]
+        assert final_ratings["Coverage processing"] == interview["Coverage processing"]
+        assert all(25 <= v["low"] < v["high"] <= 99 for v in final_ratings.values())
+        assert "Position workout" in final_ratings["Arm strength"]["evidence"]
         send("pin", screen="Scouting", key=prospect["key"])
         send("week")
         assert len(send("view", screen="Film")["rows"]) > 30
@@ -54,7 +71,8 @@ def test(engine, saves):
         proc = launch()
         send("load", key=career)
         assert next(r for r in send("view", screen="Roster")["rows"] if r["key"] == qb)["cells"][1] == "QB1"
-        assert send("view", screen="Scouting")["rows"][0]["scouting"]["pinned"]
+        restored = send("view", screen="Scouting")["rows"][0]["scouting"]
+        assert restored["pinned"] and ratings(restored) == final_ratings
         assert send("seasonEnd")["phase"] == "Season review"
         print("Season review reached", flush=True)
         page = send("retention")

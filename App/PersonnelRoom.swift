@@ -390,6 +390,18 @@ struct ProspectCard: View {
                     LabeledContent("Staff estimate", value: "\(grade.low)–\(grade.high)")
                     LabeledContent("Confidence", value: grade.confidence)
                     Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
+                    DisclosureGroup("Individual ratings") {
+                        ForEach(p.individualRatings(observer: club)) { rating in
+                            VStack(alignment: .leading, spacing: 3) {
+                                if let low = rating.low, let high = rating.high {
+                                    LabeledContent(rating.label, value: "\(low)–\(high)")
+                                } else {
+                                    LabeledContent(rating.label, value: "Unscouted")
+                                }
+                                Text(rating.evidence).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
                 }
                 Section("Projected football roles") {
                     ForEach(PlayerRole.options(at: p.athlete.position), id: \.name) { role in

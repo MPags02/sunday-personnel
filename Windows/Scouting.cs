@@ -24,6 +24,14 @@ namespace SundayPersonnel {
         public int year { get; set; }
         public int week { get; set; }
     }
+    public class ScoutedRating {
+        public int id { get; set; }
+        public string label { get; set; }
+        public int? low { get; set; }
+        public int? high { get; set; }
+        public string evidence { get; set; }
+        public string Range { get { return low.HasValue ? low + "–" + high : "Unscouted"; } }
+    }
     public class ScoutCard {
         public string name { get; set; }
         public string position { get; set; }
@@ -40,6 +48,7 @@ namespace SundayPersonnel {
         public int low { get; set; }
         public int high { get; set; }
         public RoleRead[] roles { get; set; }
+        public ScoutedRating[] ratings { get; set; }
         public ScoutVisit[] visits { get; set; }
         public RoleRead Scheme { get { return roles.First(r => r.teamRole); } }
         public string DisplayRank { get { return (pinned ? "★ " : "") + (rank.HasValue ? rank.Value.ToString() : "—"); } }
@@ -48,7 +57,7 @@ namespace SundayPersonnel {
     internal sealed partial class Desktop {
         ComboBox positions, order;
         Button shortlist;
-        bool onlyPinned;
+        bool onlyPinned, showRatings;
         string compareKey, reportKey, lastBoard, search = "", boardSelection;
         bool IsScouting { get { return page != null && page.screen == "Scouting"; } }
         string SelectedKey() { var row = records.SelectedItem as Entry; return row == null ? null : row.key; }
@@ -75,7 +84,7 @@ namespace SundayPersonnel {
             }
             var board = page.careerID + "/" + page.year;
             if (board != lastBoard) {
-                onlyPinned = false; compareKey = null; boardSelection = null; search = ""; lastBoard = board;
+                onlyPinned = false; showRatings = false; compareKey = null; boardSelection = null; search = ""; lastBoard = board;
                 order.SelectedIndex = 0; positions.SelectedIndex = -1;
             }
             if (changed) filter.Text = search;
@@ -170,9 +179,22 @@ namespace SundayPersonnel {
             title.Text = s.name;
             SetActions(actions, row.actions.Where(a => a.code == "pin" || a.code == "pick").ToArray(), row.key);
             var reference = page.rows.FirstOrDefault(r => r.key == compareKey);
-            actions.Children.Add(MakeButton(reference == null ? "Compare…" : "End comparison", "compare", false, () => {
-                compareKey = reference == null ? row.key : null; ShowSelection();
+            actions.Children.Add(MakeButton(showRatings ? "Back to report" : "Individual ratings", "individual-ratings", showRatings, () => {
+                showRatings = !showRatings; compareKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); ShowSelection();
             }));
+            actions.Children.Add(MakeButton(reference == null ? "Compare…" : "End comparison", "compare", false, () => {
+                showRatings = false; compareKey = reference == null ? row.key : null; ShowSelection();
+            }));
+            if (showRatings) {
+                Section(body,"Individual skill projections");
+                var grid = new Grid();
+                foreach (double weight in new[] {1.0, .82, 1.45}) grid.ColumnDefinitions.Add(new ColumnDefinition {Width = new GridLength(weight, GridUnitType.Star)});
+                AddRatingLine(grid,new[] {"Skill","Estimate","Evidence / next look"},true);
+                foreach (var rating in s.ratings) AddRatingLine(grid,new[] {rating.label,rating.Range,rating.evidence},false);
+                body.Children.Add(grid);
+                Assignments(body,row);
+                return;
+            }
             if (reference != null) {
                 if (reference.key == row.key) {
                     body.Children.Add(Copy("Choose another prospect on the board to compare with " + s.name + ".", 14, "Accent", true));
@@ -209,6 +231,27 @@ namespace SundayPersonnel {
             Section(body,"College tape");
             if (!string.IsNullOrEmpty(s.production)) body.Children.Add(Copy(s.production,14,"Ink",true));
             body.Children.Add(Copy(s.snaps + " snaps. " + s.collegeNote,13,"Muted",false));
+            Assignments(body,row);
+            if (s.visits.Length > 1) {
+                Section(body,"Earlier findings");
+                foreach (var visit in s.visits.Reverse().Skip(1)) Visit(body,visit);
+            }
+            Section(body,"Your depth chart");
+            body.Children.Add(Copy(s.depthNote,13,"Muted",false));
+        }
+        static void AddRatingLine(Grid grid, string[] values, bool header) {
+            int row = grid.RowDefinitions.Count;
+            grid.RowDefinitions.Add(new RowDefinition {Height = GridLength.Auto});
+            for (int col = 0; col < values.Length; col++) {
+                var cell = new Border { Padding = new Thickness(4,6,5,6), BorderThickness = new Thickness(0,0,0,1) };
+                cell.SetResourceReference(Border.BorderBrushProperty,"Line");
+                if (header) cell.SetResourceReference(Border.BackgroundProperty,"HeaderBg");
+                cell.Child = Copy(values[col],header ? 12 : 14,header || col == 2 ? "Muted" : "Ink",header || col == 1);
+                Grid.SetColumn(cell,col); Grid.SetRow(cell,row); grid.Children.Add(cell);
+            }
+        }
+        void Assignments(StackPanel body, Entry row) {
+            var s = row.scouting;
             Section(body,"Scouting assignments");
             var visits = row.actions.Where(a => a.code == "film" || a.code == "workout" || a.code == "interview")
                 .OrderByDescending(a => a.code == "film" && a.option == s.Scheme.name).ToArray();
@@ -218,12 +261,6 @@ namespace SundayPersonnel {
             } else {
                 body.Children.Add(Copy(s.visits.Length >= s.roles.Length + 2 ? "Every available assignment is on file." : "Your staff has used its visits for this period.",13,"Muted",false));
             }
-            if (s.visits.Length > 1) {
-                Section(body,"Earlier findings");
-                foreach (var visit in s.visits.Reverse().Skip(1)) Visit(body,visit);
-            }
-            Section(body,"Your depth chart");
-            body.Children.Add(Copy(s.depthNote,13,"Muted",false));
         }
         static void Visit(StackPanel body, ScoutVisit visit) {
             body.Children.Add(Copy(visit.finding,14,"Ink",false));
@@ -252,6 +289,17 @@ namespace SundayPersonnel {
                 }
             }
             body.Children.Add(grid);
+            if (prior.position == current.position) {
+                Section(body,"Individual skill projections");
+                var skills = new Grid();
+                for (int i=0; i<3; i++) skills.ColumnDefinitions.Add(new ColumnDefinition());
+                AddRatingLine(skills,new[] {"Skill",prior.name,current.name},true);
+                foreach (var a in prior.ratings) {
+                    var b = current.ratings.First(r => r.id == a.id);
+                    AddRatingLine(skills,new[] {a.label,a.Range,b.Range},false);
+                }
+                body.Children.Add(skills);
+            }
         }
         string VisitResult(Entry before, string key, string action, Dictionary<string,object> fields) {
             var row = page.rows.FirstOrDefault(r => r.key == key);

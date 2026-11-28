@@ -106,6 +106,13 @@ try {
     Click film
     $null = WaitControl 'Latest finding' -ByName
     if ((WaitControl Status).Current.Name -notmatch 'Report filed') { throw 'Film assignment did not report the new range.' }
+    Click individual-ratings
+    $null = WaitControl 'Individual skill projections' -ByName
+    $null = WaitControl 'Ball placement' -ByName
+    $null = WaitControl 'Unscouted' -ByName
+    Click interview
+    $null = WaitControl 'Interview' -ByName
+    Click individual-ratings
     Click Shortlist
     SearchBoard 'no matching athlete 99999'
     Click reset-board

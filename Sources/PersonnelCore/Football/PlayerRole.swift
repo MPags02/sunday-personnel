@@ -25,6 +25,11 @@ public struct PlayerRole {
         player.skills[keyPath: primary] * 0.60 + player.skills[keyPath: supporting] * 0.40
     }
 
+    func filmWeight(for skill: KeyPath<Skills, Double>) -> Double {
+        if skill == primary { return 1 }
+        return skill == supporting ? 0.65 : 0
+    }
+
     func filmFinding(observed: Double) -> String { observed >= 69 ? film.strong : film.weak }
 
     public func estimate(_ player: Athlete, baseline: Int) -> Int {
