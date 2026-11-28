@@ -25,7 +25,8 @@ extension Career {
 
     private func claimRoom(_ waiver: WaiverPlayer, opening: SigningOpening, ledger: LeagueMarket) -> [Int] {
         let pay = waiver.salaries, dead = opening.releaseCharges
-        return (0..<max(pay.count, dead.count)).map { year in
+        let guaranteedYears = dead.lastIndex(where: { $0 > 0 }).map { $0 + 1 } ?? 0
+        return (0..<max(pay.count, guaranteedYears)).map { year in
             let salary = pay.indices.contains(year) ? pay[year] : 0
             let guarantees = dead.indices.contains(year) ? dead[year] : 0
             let room: Int

@@ -66,6 +66,18 @@ final class WaiverClaimTests: XCTestCase {
         XCTAssertEqual(game.market?.extensions[outgoing.id]?.guaranteed, 18_000)
     }
 
+    func testClaimPreviewEndsAtTheLastSalaryOrOutstandingGuarantee() throws {
+        var (game, club, _, pool, outgoing) = try wire()
+        var w = try XCTUnwrap(game.market?.reserves?.waivers.first { $0.id == pool[0].id })
+        let short = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
+        w = WaiverPlayer(athlete: w.athlete, formerClub: w.formerClub, contract: short, claims: [])
+        game.market?.contracts[outgoing.id] = try Deal(annual: 1_000, years: 4, guaranteed: 1_500, shape: .even)
+        game.market?.extensions[outgoing.id] = nil
+        XCTAssertEqual(try game.waiverRoom(w, for: club, releasing: outgoing.id).count, 2)
+        game.market?.extensions[outgoing.id] = short
+        XCTAssertEqual(try game.waiverRoom(w, for: club, releasing: outgoing.id).count, 5)
+    }
+
     func testCampClaimMustStillFundTheRemainingRoster() throws {
         var (game, club, _, pool, _) = try wire()
         game.market?.phase = .camp
