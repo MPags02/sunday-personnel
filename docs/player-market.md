@@ -49,6 +49,6 @@ Those offers depend on who actually needs him. Remove the third bidder and the m
 
 ## What the GM sees
 
-The player page shows your scout's grade and confidence, recent production beside opportunity, and a salary range drawn from public comparables. During talks the agent might say, “He'll take one year here if you guarantee it. Your coordinator played three wideouts on most passing downs last year, and the outside job just opened.” Opportunity comes from the depth chart, the staff's history and competition for snaps. Future playing time remains the coach's decision.
+The player page shows your scout's grade and confidence, recent production beside opportunity, and a salary range drawn from public comparables. During talks the agent might say, “He'll take one year here if you guarantee it. Your coordinator played three wideouts on most passing downs last year, and the outside job just opened.” The GM's depth chart tells the agent who stands ahead of his client. The coach's package history tells him how often that job actually gets on the field.
 
 After a signing, publish the terms and the reason the player or agent gives. Retain the player's original projection beside his eventual usage for the club's offseason review. AI clubs and the human club negotiate with the same market, deadlines and cap rules.

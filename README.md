@@ -6,7 +6,7 @@ Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is
 
 ## Project status
 
-**Whole-game design, draft 0.2.** Job offers grow out of each club's history. Coaches choose how to play. The GM builds the staff and roster and negotiates with players whose market can change faster than their underlying talent. Design review comes before implementation.
+**Whole-game design, draft 0.3.** Job offers grow out of each club's history. The GM hires the staff, builds the roster and sets the depth chart. Coaches decide how to use those players each week. Design review comes before implementation.
 
 | Read | What it covers |
 | --- | --- |

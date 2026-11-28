@@ -1,6 +1,6 @@
 # Sunday Personnel
 
-## Whole-game design · Draft 0.2
+## Whole-game design · Draft 0.3
 
 **Design direction supplied by the player.** Build a football dynasty game with deeper scouting and recognizable playstyles. A quarterback's appetite for the deep ball can win or lose games depending on his skills and the players around him. Design the game as a whole before building individual pieces.
 
@@ -18,7 +18,9 @@ A rebuild can start rich in picks or already owing them. A patient owner can inh
 
 ### Who makes the decisions
 
-The GM hires and evaluates staff, runs scouting, controls contracts and the draft, and makes final roster decisions. The head coach and coordinators set the depth chart, practice assignments, personnel packages, weekly plan and Sunday calls by default. The GM can inspect the staff's reasoning before and after a game. Their meaningful levers are who they hire, who they acquire, who they retain and when they decide a partnership has run its course. Any occasional right to intervene in a lineup remains a design question.
+The GM hires and evaluates staff, runs scouting, controls contracts and the draft, and makes final roster decisions. **Setting the depth chart is the GM's only direct coaching control.** The GM ranks starters and backups. The coaches own practice assignments, schemes, weekly priorities, personnel packages, rotations, play calls and game-day adjustments.
+
+Moving a rookie to QB1 makes him the starter when healthy. Moving a corner to CB3 gives him the next spot when the defense needs a third corner. A coordinator who plays nickel on most downs might give that CB3 more snaps than a starting linebacker. In both cases the GM's order holds. Injuries and fatigue bring in the next available player. A temporary substitution preserves the saved order when the starter returns.
 
 Winning championships matters. So do building a perennial playoff team, finding a late-round starter and watching an assistant succeed elsewhere. Owners evaluate results against the job they offered, the team's trajectory and the promises you made. A dismissal opens the job market in the same league. A sandbox career can turn job security off.
 
@@ -31,7 +33,7 @@ The launch design uses 32 fictional clubs and generated players. The proposed sc
 | Season review and staff hiring | Meet the owner, identify costly weaknesses, retain or replace coaches and scouts. | A budget, new responsibilities and a plan for the staff to implement. |
 | Retention and free agency | Extend a starter, release or trade a veteran, compete for replacements, keep room for rookies. | Signed obligations, open roles and the price of changing course. |
 | Final scouting and draft | Allocate visits, compare the board with team needs, take calls, trade picks and make seven rounds of selections. | A rookie class with contracts, initial roles and dated scouting reports. |
-| Camp and preseason | Watch coaches test packages and position battles, review medical advice, make cuts and build a practice squad. | A 53-player active roster, developmental players and the staff's Week 1 depth chart. |
+| Camp and preseason | Watch position battles, review the coaches' recommendations, make cuts, rank starters and backups, and build a practice squad. | A 53-player active roster, developmental players and the GM's Week 1 depth chart. |
 | Regular season | Review the opponent, handle injuries, advance the week, inspect film, scout the next class and act before the trade deadline. | Standings, observed tendencies, development, medical histories and a changing market. |
 | Postseason and rollover | Chase a title or start planning, settle awards and seed the next hiring cycle. | Records, expiring deals, retirement decisions and the next draft order. |
 
@@ -57,6 +59,8 @@ Position pages expose the relevant traits. Compare two players in a specific job
 ## 4. Scouting and the draft
 
 The incoming class appears during the season. Every GM can see the broad public board, college production and measurable testing as it becomes available. Scouts have position expertise, regional coverage and limited time. A report keeps its author, date, evidence, projection and important unknowns. The draft board can group prospects by role, conviction and cost to acquire.
+
+**Working proposal for prospect grades.** An early report can read “Possible starter. Wins outside against press. Few snaps against zone.” As scouts see him in different assignments, they can give a narrower estimate of current ability and say what changed their minds. Another game against press may strengthen that particular finding while leaving his feel for zone uncertain. A well-scouted veteran can still carry a numerical overall with confidence and recent evidence alongside it. Compare a few sample reports on paper before settling the display.
 
 | Evidence | What it can answer | Where uncertainty survives |
 | --- | --- | --- |
@@ -95,7 +99,7 @@ The GM interviews head coaches and approves staff hires and promotions within th
 
 ### What hiring a scheme buys
 
-Coaches differ in the concepts they teach, who gets on the field, what matchups they seek and what they change when an opponent takes an option away. Two vertical coordinators may share a route tree. One uses extra protection and sends two receivers deep. Another spreads the field with an outlet and trusts the QB to beat pressure. The same tight end, tackle and QB get different assignments under each. A newly hired coordinator can call the new scheme immediately, but unfamiliar reads and protection calls take practice.
+Coaches differ in the concepts they teach, the packages they draw from the depth chart, the matchups they seek and what they change when an opponent takes an option away. Two vertical coordinators may share a route tree. One uses extra protection and sends two receivers deep. Another spreads the field with an outlet and trusts the QB to beat pressure. The same tight end, tackle and QB get different assignments under each. A newly hired coordinator can call the new scheme immediately, but unfamiliar reads and protection calls take practice.
 
 | Staff choice | What changes on the field | Personnel consequence the GM can see |
 | --- | --- | --- |
@@ -136,7 +140,7 @@ Save locally after a pick, an accepted deal and each week boundary. Resume at th
 
 ## 9. A season on paper
 
-In one career you inherit Lake City with a strong receiver, a thin right side of the line and enough money for one established starter. You draft Mercer. Your scout's unresolved question about early pressure follows him into camp. The coordinator wants intermediate and deep crossing routes. Your veteran QB gets the ball out quickly, but the head coach starts Mercer after seeing him anticipate the long throws in camp.
+In one career you inherit Lake City with a strong receiver, a thin right side of the line and enough money for one established starter. You draft Mercer. Your scout's unresolved question about early pressure follows him into camp. The coordinator wants intermediate and deep crossing routes. Your veteran QB gets the ball out quickly. After watching Mercer anticipate those longer throws in camp, you move him to QB1. The coaches build their opening plan around him.
 
 In Week 4 the opponent brackets your outside receiver and beats the right tackle twice before the crossing route develops. One sack comes with a back open. On another the back was assigned to block. The following week your coordinator calls more quick throws. Sacks fall, but your expensive boundary receiver sees fewer targets. Both developments matter when deciding what to buy at the deadline.
 
@@ -146,8 +150,8 @@ You can spend a pick on a tackle, look for an affordable receiver who wins early
 
 | Area | Agreed direction | Detail still open |
 | --- | --- | --- |
-| GM authority | The GM builds the roster and staff. Coaches own schemes, calls and game-day adjustments. | Working default gives coaches weekly priorities and lineup decisions. Is there a rare occasion when the GM can intervene? |
-| Scouting | Tendencies, role-based estimates, confidence and evidence stay visible. Uncertainty survives draft day. | How much detail should a scout need before publishing an overall grade? |
+| GM authority | The GM builds the roster, hires the staff and sets the depth chart. Coaches handle weekly and game-day football decisions. | Settled. |
+| Scouting | Tendencies, role-based estimates, confidence and evidence stay visible. Uncertainty survives draft day. | Broad early projections and more specific estimates as evidence improves are a working proposal. The final grade display is open. |
 | Contracts | Simple terms, salary loading and a franchise tag. Club valuations and player choices supply negotiation depth. | Tune the balance of recent form and projected ability. Review fictional guarantee and tag rules on paper. |
 | First release | Fictional 32-club professional league, generated players, local saves and a premium one-time purchase. | Exact price, custom rules, roster sharing and cloud sync can be decided later. |
 
