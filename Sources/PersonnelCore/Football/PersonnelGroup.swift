@@ -1,0 +1,85 @@
+import Foundation
+
+enum PersonnelError: Error, Equatable {
+    case insufficientHealthyPlayers(Int)
+}
+
+/// Match-local snapshot. Depth order never mutates when a player rotates out.
+struct AvailableRoster {
+    let club: GameClub
+    let healthy: [Athlete]
+    let byPosition: [Position: [Athlete]]
+
+    init(_ club: GameClub) throws {
+        self.club = club
+        healthy = club.players.filter { $0.weeksOut == 0 }
+        guard healthy.count >= 11 else { throw PersonnelError.insufficientHealthyPlayers(club.id) }
+        byPosition = Dictionary(grouping: healthy, by: \.position)
+    }
+
+    func unit(_ slots: [Position], wear: [Int: Double]) -> [Athlete] {
+        var used = Set<Int>()
+        var result: [Athlete] = []
+        // Reserve natural-position starters before filling vacancies out of position.
+        var vacancies: [Int] = []
+        for position in slots {
+            let group = byPosition[position] ?? []
+            let available = group.filter { !used.contains($0.id) }
+            if let player = available.first(where: { wear[$0.id, default: 0] < 0.85 }) ?? available.first {
+                result.append(player)
+                used.insert(player.id)
+            } else {
+                vacancies.append(result.count)
+                result.append(healthy[0])
+            }
+        }
+        for slot in vacancies {
+            let emergency = healthy.first { !used.contains($0.id) }!
+            result[slot] = emergency
+            used.insert(emergency.id)
+        }
+        return result
+    }
+
+    func specialist(_ position: Position) -> Athlete {
+        byPosition[position]?.first ?? healthy.max { $0.skills.power < $1.skills.power }!
+    }
+}
+
+struct Formation {
+    let offense, defense: [Athlete]
+    let passer, back, target, outlet, edge, corner: Athlete
+    let protection, rush, cover, runBlock, pursuit: Double
+
+    init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
+         targetDraw: Double, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
+        let extra: Position = heavy ? .te : .wr
+        let offense = attackers.unit([.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te,extra], wear: offensiveWear)
+        let defense = defenders.unit([.edge,.dt,.dt,.edge,.lb,.lb,nickel ? .cb : .lb,.cb,.cb,.s,.s], wear: defensiveWear)
+        self.offense = offense
+        self.defense = defense
+        passer = offense[0]
+        back = offense[1]
+        let leftEdge = targetDraw < 0.5
+        let outside = leftEdge ? 7 : 8
+        let receiverIndex: Int
+        switch targetDraw {
+        case 0..<0.56: receiverIndex = outside
+        case 0.56..<0.76: receiverIndex = 9
+        default: receiverIndex = 10
+        }
+        target = offense[receiverIndex]
+        outlet = back
+        edge = defense[leftEdge ? 3 : 0]
+        corner = defense[receiverIndex >= 9 ? 6 : outside]
+        let tackle = offense[leftEdge ? 2 : 6].skills
+        let interior = (offense[3].skills.power + offense[4].skills.awareness + offense[5].skills.power) / 3
+        protection = tackle.technique * 0.47 + tackle.power * 0.25 + interior * 0.28
+        let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
+        rush = edge.skills.technique * 0.38 + edge.skills.speed * 0.34 + insideRush * 0.28
+        cover = corner.skills.technique * 0.55 + corner.skills.speed * 0.25 + defense[9].skills.awareness * 0.20
+        let zone = attackers.club.plan.offense == .zone
+        runBlock = zone ? (offense[3].skills.speed + tackle.technique + interior) / 3 : (tackle.power + interior * 2) / 3
+        pursuit = (insideRush + defense[4].skills.awareness + defense[5].skills.speed) / 3
+    }
+}

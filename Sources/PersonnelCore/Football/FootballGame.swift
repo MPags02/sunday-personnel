@@ -1,0 +1,293 @@
+import Foundation
+
+/// Step one snap for a live game, or drain this same state machine for a fast sim.
+public struct FootballGame {
+    private let rosters: [AvailableRoster]
+    private var random: RandomSource
+    private let playoff: Bool
+    private let openingReceiver: Int
+    private var side: Int
+    private var quarter = 1
+    private var seconds = 900
+    private var spot = 25
+    private var down = 1
+    private var lineToGain = 35
+    private var timeouts = [3, 3]
+    private var overtimePossessions: Set<Int> = []
+    private var wear: [Int: Double] = [:]
+    public private(set) var record: GameRecord
+
+    public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
+        rosters = try [AvailableRoster(home), AvailableRoster(away)]
+        var source = RandomSource(seed: seed)
+        openingReceiver = source.integer(0...1)
+        side = openingReceiver
+        random = source
+        self.playoff = playoff
+        record = GameRecord(homeID: home.id, awayID: away.id)
+    }
+
+    public mutating func finish() -> GameRecord {
+        while !record.final { _ = advance() }
+        return record
+    }
+
+    @discardableResult public mutating func advance() -> PlayEvent? {
+        guard !record.final else { return nil }
+        let attackers = rosters[side]
+        let defenders = rosters[1 - side]
+        let originalSide = side
+        let distance = lineToGain - spot
+        let margin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+        let late = quarter >= 4 && seconds <= 120
+        let trailing = margin < 0
+        let strength = attackers.club.plan
+        var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
+                              offenseID: attackers.club.id, down: down, toGo: distance, spot: spot,
+                              kind: .run, yards: 0)
+        let draw = random.unit()
+        let kicker = attackers.specialist(.k)
+        let kickDistance = 117 - spot
+        let withinRange = kickDistance <= 49 + Int(kicker.skills.power / 6.5)
+        let mustScoreTD = late && margin < -3 && margin >= -8 && seconds <= 70
+        let chaseFourth = (distance <= 2 && spot >= 40 && strength.aggression > draw)
+            || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
+        let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
+            && (quarter == 2 || (margin <= 0 && margin >= -3))
+        let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
+            && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
+        if !kneel && (endOfHalfKick || (down == 4 && withinRange && !chaseFourth)) {
+            let accuracy = chance(1.04 - max(0, Double(kickDistance - 28)) * 0.013
+                + (kicker.skills.technique - 65) * 0.006)
+            event.carrierID = kicker.id
+            if random.unit() < accuracy {
+                event.kind = .fieldGoal
+                event.detail = "\(kicker.name) made a \(kickDistance)-yard field goal."
+                score(3, for: side, event: &event)
+                changePossession(at: kickoffSpot())
+            } else {
+                event.kind = .missedKick
+                event.detail = "\(kicker.name) missed from \(kickDistance) yards."
+                changePossession(at: max(20, 107 - spot))
+            }
+        } else if down == 4 && !chaseFourth {
+            let punter = attackers.specialist(.p)
+            let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12)
+            let landing = spot + distance
+            let returnYards = landing >= 100 ? 0 : random.integer(0...14)
+            let nextSpot = landing >= 100 ? 20 : min(99, 100 - landing + returnYards)
+            event.kind = .punt
+            event.carrierID = punter.id
+            event.yards = min(distance, 100 - spot)
+            event.detail = landing >= 100 ? "\(punter.name) punted for a touchback." :
+                "\(punter.name) punted \(distance) yards. The return gained \(returnYards)."
+            changePossession(at: nextSpot)
+        } else if draw < 0.035 && !kneel {
+            let offensive = random.unit() < 0.57
+            event.kind = offensive ? .offensivePenalty : .defensivePenalty
+            event.yards = offensive ? -min(5, max(0, spot / 2)) : min(5, max(0, (100 - spot) / 2))
+            event.detail = offensive ? "False start. Replay the down." : "Offside. Five yards or half the distance."
+            spot += event.yards
+            if spot >= lineToGain { firstDown(&event) }
+        } else {
+            let nickelBase = defenders.club.plan.defense == .quarters ? 0.76 : 0.53
+            let nickel = random.unit() < nickelBase + (distance >= 8 && down >= 2 ? 0.15 : 0)
+            let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
+            let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+                                  targetDraw: random.unit(), offensiveWear: wear, defensiveWear: wear)
+            event.offensiveUnit = group.offense.map(\.id)
+            event.defensiveUnit = group.defense.map(\.id)
+            let passRate = strength.offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0)
+                + (late && trailing ? 0.21 : 0) - (distance <= 2 ? 0.18 : 0)
+            if kneel {
+                event.kind = .kneel
+                event.carrierID = group.passer.id
+                event.yards = -1
+                event.detail = "\(group.passer.name) took a knee."
+            } else if random.unit() < chance(passRate) {
+                resolvePass(group, attack: strength.offense, shell: defenders.club.plan.defense, event: &event)
+            } else {
+                resolveRun(group, zone: strength.offense == .zone, event: &event)
+            }
+            handleBall(&event)
+            updateWear(group)
+        }
+
+        let change = originalSide != side
+        var elapsed = random.integer(4...9)
+        let deadBall = change || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+        if !deadBall {
+            let lateHalf = (quarter == 2 || quarter == 4) && seconds <= 110
+            let outOfBounds = [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
+            if !outOfBounds {
+                let clockManager = trailing || quarter == 2 ? side : 1 - side
+                if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2) {
+                    timeouts[clockManager] -= 1
+                    event.timeoutTeam = rosters[clockManager].club.id
+                } else {
+                    elapsed += lateHalf && trailing ? random.integer(7...14) : random.integer(22...35)
+                }
+            }
+        }
+        record.append(event)
+        seconds = max(0, seconds - elapsed)
+        if quarter >= 5 && record.homePoints != record.awayPoints
+            && (overtimePossessions.count == 2 || event.points == 2) {
+            record.final = true
+        }
+        if seconds == 0 && !record.final { endPeriod() }
+        return event
+    }
+
+    private mutating func resolvePass(_ group: Formation, attack: Attack, shell: Coverage, event: inout PlayEvent) {
+        let matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: group.outlet,
+                                  protection: group.protection, rush: group.rush, coverage: group.cover,
+                                  attack: attack, shell: shell)
+        let pass = Passing.resolve(matchup, seed: random.next())
+        event.pass = pass
+        event.yards = pass.yards
+        event.passerID = group.passer.id
+        let receiver = pass.target == .outlet ? group.outlet : group.target
+        if pass.target != nil { event.targetID = receiver.id }
+        if pass.pressured { event.defenderID = group.edge.id }
+        let description: String
+        switch pass.result {
+        case .caught:
+            event.kind = .completion
+            description = "\(group.passer.name) found \(receiver.name)"
+        case .incomplete, .thrownAway:
+            event.kind = .incompletion
+            description = pass.result == .thrownAway ? "\(group.passer.name) threw it away" : "The pass to \(receiver.name) fell incomplete"
+        case .intercepted:
+            event.kind = .interception
+            event.defenderID = group.corner.id
+            description = "\(group.corner.name) intercepted \(group.passer.name)"
+        case .sacked:
+            event.kind = .sack
+            description = "\(group.edge.name) sacked \(group.passer.name)"
+        case .scrambled:
+            event.kind = .scramble
+            event.carrierID = group.passer.id
+            description = "\(group.passer.name) scrambled"
+        }
+        event.detail = description + ". " + pass.observation
+    }
+
+    private mutating func resolveRun(_ group: Formation, zone: Bool, event: inout PlayEvent) {
+        let back = group.back
+        let lane = random.unit() + (group.runBlock - group.pursuit) * 0.012
+        let patience = back.style.patience
+        let reads = (back.skills.awareness - 65) * 0.05
+        let yards: Double
+        if lane < 0.20 {
+            yards = -random.unit() * (zone ? 3.8 : 2.4) - patience + reads
+            event.detail = "\(back.name) met penetration before the cutback."
+        } else if lane > 0.82 && random.unit() < 0.35 {
+            yards = 8 + random.unit() * (10 + back.skills.speed * 0.20)
+            event.detail = "\(back.name) slipped the pursuit into open field."
+        } else {
+            yards = 1 + random.unit() * 5.3 + (zone ? patience * 1.9 : (back.skills.power - 55) * 0.055) + reads
+            event.detail = zone ? "\(back.name) pressed the edge and cut upfield." : "\(back.name) ran behind the interior line."
+        }
+        event.carrierID = back.id
+        event.yards = Int(yards.rounded())
+        if random.unit() < max(0.002, 0.011 - (back.skills.hands - 65) * 0.00035) {
+            event.kind = .fumble
+            event.defenderID = group.defense[4].id
+            event.detail += " \(group.defense[4].name) recovered a fumble."
+        } else {
+            event.kind = .run
+        }
+    }
+
+    private mutating func handleBall(_ event: inout PlayEvent) {
+        if event.kind == .interception {
+            let depth = event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10)
+            let catchSpot = spot + depth
+            changePossession(at: catchSpot >= 100 ? 20 : min(99, 100 - catchSpot + random.integer(0...13)))
+            return
+        }
+        event.yards = min(100 - spot, max(-spot, event.yards))
+        spot += event.yards
+        if event.kind == .fumble {
+            changePossession(at: spot >= 100 ? 20 : max(1, 100 - spot))
+        } else if spot >= 100 {
+            let extraPoint = random.unit() < chance(0.94 + (rosters[side].specialist(.k).skills.technique - 65) * 0.002)
+            score(extraPoint ? 7 : 6, for: side, event: &event)
+            event.detail += extraPoint ? " Touchdown and extra point." : " Touchdown. The extra point missed."
+            changePossession(at: kickoffSpot())
+        } else if spot <= 0 {
+            score(2, for: 1 - side, event: &event)
+            event.detail += " Safety."
+            changePossession(at: 35)
+        } else if spot >= lineToGain {
+            firstDown(&event)
+        } else if down == 4 {
+            event.detail += " Turnover on downs."
+            changePossession(at: 100 - spot)
+        } else {
+            down += 1
+        }
+    }
+
+    private func score(_ points: Int, for team: Int, event: inout PlayEvent) {
+        event.points = points
+        event.scoringTeam = rosters[team].club.id
+    }
+
+    private mutating func firstDown(_ event: inout PlayEvent) {
+        event.firstDown = true
+        down = 1
+        lineToGain = min(100, spot + 10)
+    }
+
+    private mutating func kickoffSpot() -> Int {
+        random.unit() < 0.61 ? 25 : random.integer(14...37)
+    }
+
+    private mutating func resetSeries(at yard: Int) {
+        spot = min(99, max(1, yard))
+        down = 1
+        lineToGain = min(100, spot + 10)
+    }
+
+    private mutating func changePossession(at yard: Int) {
+        if quarter >= 5 { overtimePossessions.insert(side) }
+        side = 1 - side
+        resetSeries(at: yard)
+    }
+
+    private mutating func endPeriod() {
+        if quarter == 4 || quarter >= 5 {
+            if record.homePoints != record.awayPoints || (quarter >= 5 && !playoff) {
+                if quarter < 5 || !playoff || overtimePossessions.count == 2 {
+                    record.final = true
+                    return
+                }
+            }
+        }
+        quarter += 1
+        seconds = quarter >= 5 ? (playoff ? 900 : 600) : 900
+        if quarter == 3 || quarter == 5 {
+            side = quarter == 3 ? 1 - openingReceiver : random.integer(0...1)
+            resetSeries(at: kickoffSpot())
+            timeouts = quarter == 3 ? [3, 3] : [2, 2]
+            wear = [:]
+        }
+    }
+
+    private mutating func updateWear(_ group: Formation) {
+        for key in Array(wear.keys) {
+            wear[key] = max(0, wear[key, default: 0] - 0.13)
+        }
+        for player in group.offense + group.defense {
+            let exertion: Double
+            switch player.position {
+            case .qb, .ot, .og, .c: exertion = 0.09
+            case .rb, .edge, .dt: exertion = 0.29
+            default: exertion = 0.21
+            }
+            wear[player.id, default: 0] += exertion * (1.25 - player.skills.stamina / 240)
+        }
+    }
+}
