@@ -93,7 +93,7 @@ public struct FootballGame {
             if spot >= lineToGain { firstDown(&event) }
         } else {
             let defensivePlan = defenders.club.plan
-            let nickelBase = defensivePlan.nickelRate ?? (defensivePlan.defense == .quarters ? 0.76 : 0.53)
+            let nickelBase = defensivePlan.baseNickelRate
             let nickel = random.unit() < nickelBase + (distance >= 8 && down >= 2 ? 0.15 : 0)
             let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,

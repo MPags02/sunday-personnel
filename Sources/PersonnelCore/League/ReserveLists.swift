@@ -147,7 +147,8 @@ public extension Career {
             let depth = Dictionary(grouping: clubs[id].players, by: \.position)
             for position in Position.allCases {
                 let group = depth[position] ?? []
-                guard group.filter({ $0.weeksOut == 0 }).count < position.startingJobs else { continue }
+                let jobs = position.startingJobs(in: clubs[id].plan)
+                guard group.filter({ $0.weeksOut == 0 }).count < jobs else { continue }
                 if clubs[id].players.count >= 53 {
                     guard let injury = group.filter({ $0.weeksOut >= 2 }).max(by: { $0.weeksOut < $1.weeksOut }) else { continue }
                     try placeOnIR(injury.id, for: id)
@@ -155,7 +156,7 @@ public extension Career {
                 if let reserve = market?.reserves?.practice[id]?.filter({ $0.position == position && $0.weeksOut == 0 }).max(by: { $0.grade < $1.grade }) {
                     try activateReserve(reserve.id, for: id)
                 }
-                if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < position.startingJobs { needsMarket = true }
+                if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < jobs { needsMarket = true }
             }
         }
         return needsMarket

@@ -19,7 +19,7 @@ extension Career {
         for position in Position.allCases {
             let depth = roster[position] ?? []
             let healthy = depth.filter { $0.weeksOut == 0 }
-            let jobs = position.startingJobs
+            let jobs = position.startingJobs(in: club.plan)
             let absent = (depth.filter { $0.weeksOut > 0 } + injuredReserve.filter { $0.position == position })
                 .sorted { $0.weeksOut == $1.weeksOut ? $0.id < $1.id : $0.weeksOut < $1.weeksOut }
             let missing = jobs - healthy.count
@@ -63,13 +63,14 @@ extension Career {
         var targets: [(club: Int, player: Athlete, score: Int)] = []
         for seller in clubs where seller.id != buyer.id && !committed.contains(seller.id) {
             let healthy = seller.depth(at: pos).filter { $0.weeksOut == 0 }
-            guard healthy.count > pos.startingJobs else { continue }
-            let reserves = healthy.dropFirst(pos.startingJobs)
+            let jobs = pos.startingJobs(in: seller.plan)
+            guard healthy.count > jobs else { continue }
+            let reserves = healthy.dropFirst(jobs)
             let successor = reserves.map(\.grade).max() ?? 0
             for (rank, player) in healthy.enumerated() {
                 guard let deal = market.contracts[player.id], deal.years > 0 else { continue }
                 let expiring = deal.years == 1 && market.extensions[player.id] == nil
-                guard rank >= pos.startingJobs || (expiring && successor >= player.grade - 3) else { continue }
+                guard rank >= jobs || (expiring && successor >= player.grade - 3) else { continue }
                 if need.purpose == .successor && (player.age > 26 || expiring) { continue }
                 let observed = Evaluation.grade(player, observer: buyer.id)
                 guard observed >= minimum else { continue }
@@ -83,7 +84,7 @@ extension Career {
         var expendable: [Athlete] = []
         for other in Position.allCases where other != pos {
             let healthy = buyer.depth(at: other).filter { $0.weeksOut == 0 }
-            expendable += healthy.dropFirst(other.startingJobs).filter { (market.contracts[$0.id]?.years ?? 0) > 0 }
+            expendable += healthy.dropFirst(other.startingJobs(in: buyer.plan)).filter { (market.contracts[$0.id]?.years ?? 0) > 0 }
         }
         expendable.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade < $1.grade }
         var packages: [TradeAssets] = buyer.players.count < 53 ? [TradeAssets()] : []

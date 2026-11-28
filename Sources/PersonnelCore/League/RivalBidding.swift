@@ -102,7 +102,7 @@ extension Career {
             }
             var bids: [(score: Double, position: Position, offer: MarketOffer)] = []
             for p in priority where p.weeksOut == 0 && !reserved.contains(p.position) {
-                guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs else { continue }
+                guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
                 let value = evaluation(of: p, for: id)
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
                 let ask = max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100))

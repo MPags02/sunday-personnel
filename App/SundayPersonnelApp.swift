@@ -181,7 +181,7 @@ private struct InterviewBrief: View {
                 if let last = owner.lastReview { Text(last) }
             }
             if let market = career.market {
-                let starters = Position.allCases.flatMap { team.depth(at: $0).prefix($0.startingJobs) }
+                let starters = Position.allCases.flatMap { team.depth(at: $0).prefix($0.startingJobs(in: team.plan)) }
                 let expiring = starters.filter { (market.contracts[$0.id]?.years ?? 0) <= 1 && market.extensions[$0.id] == nil }
                     .sorted { $0.grade > $1.grade }
                 Section("Roster decisions") {

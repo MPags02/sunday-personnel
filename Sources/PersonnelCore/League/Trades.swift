@@ -134,10 +134,11 @@ public extension Career {
         let positions = Set((departing + arriving).map(\.position))
         for pos in Position.allCases where positions.contains(pos) {
             let healthy = projected.depth(at: pos).filter { $0.weeksOut == 0 }
-            let starters = healthy.prefix(pos.startingJobs).map(\.name)
-            let open = pos.startingJobs - starters.count
+            let jobs = pos.startingJobs(in: projected.plan)
+            let starters = healthy.prefix(jobs).map(\.name)
+            let open = jobs - starters.count
             let top = starters + (open > 0 ? ["\(open) open \(open == 1 ? "job" : "jobs")"] : [])
-            let cover = healthy.dropFirst(pos.startingJobs).first.map { "Next up · " + $0.name } ?? "No healthy reserve."
+            let cover = healthy.dropFirst(jobs).first.map { "Next up · " + $0.name } ?? "No healthy reserve."
             lines.append("\(pos.rawValue) after trade · \(top.joined(separator: ", ")). \(cover)")
         }
         return lines
@@ -170,9 +171,10 @@ public extension Career {
             let left = seller.depth(at: p.position).filter { !sentPlayers.contains($0.id) && $0.weeksOut == 0 }.count
             let additions = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) && $0.position == p.position && $0.weeksOut == 0 }.count
             let healthy = left + additions
-            if healthy < p.position.startingJobs {
+            let jobs = p.position.startingJobs(in: seller.plan)
+            if healthy < jobs {
                 cost += Double(p.position.starterSalary) * 0.8
-                vacancy = "Moving \(p.name) leaves \(healthy) healthy \(p.position.rawValue) for \(p.position.startingJobs) starting job(s)."
+                vacancy = "Moving \(p.name) leaves \(healthy) healthy \(p.position.rawValue) for \(jobs) starting job(s)."
             }
         }
         let gap = Int(cost - incoming)

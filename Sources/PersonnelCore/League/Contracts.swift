@@ -77,7 +77,7 @@ public extension Position {
         switch self {
         case .wr: return plan.offense == .protected ? 2 : 3
         case .te: return plan.offense == .protected ? 2 : 1
-        case .cb: return (plan.nickelRate ?? 0.6) >= 0.62 ? 3 : 2
+        case .cb: return plan.baseNickelRate >= 0.62 ? 3 : 2
         default: return startingJobs
         }
     }

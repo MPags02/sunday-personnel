@@ -54,7 +54,7 @@ extension Career {
         let club = clubs[home].players.contains { $0.id == player } ? home : away
         guard let athlete = clubs[club].players.first(where: { $0.id == player }) else { return }
         let depth = clubs[club].depth(at: athlete.position).filter { $0.weeksOut == 0 }
-        let starters = depth.prefix(athlete.position.startingJobs).map(\.id)
+        let starters = depth.prefix(athlete.position.startingJobs(in: clubs[club].plan)).map(\.id)
         // Keep the medical review reproducible without taking a draw from another game or decision.
         var review = RandomSource(seed: random.state ^ UInt64(truncatingIfNeeded: player) ^ UInt64(event.id))
         let response = review.unit()

@@ -28,7 +28,7 @@ public extension Career {
         let prefs = advancePreferences ?? AdvancePreferences()
         while week < end && !seasonEnded {
             let available = Set(Position.allCases.flatMap { pos in
-                clubs[club].depth(at: pos).filter { $0.weeksOut == 0 }.prefix(pos.startingJobs).map(\.id)
+                clubs[club].depth(at: pos).filter { $0.weeksOut == 0 }.prefix(pos.startingJobs(in: clubs[club].plan)).map(\.id)
             })
             let calls = Set((tradeInbox ?? []).map(\.id))
             try advanceWeek()
@@ -79,13 +79,14 @@ public extension Career {
             var team = clubs[id]
             for position in Position.allCases {
                 let depth = team.depth(at: position).filter { $0.weeksOut == 0 }
-                let backups = Array(depth.dropFirst(position.startingJobs))
+                let jobs = position.startingJobs(in: team.plan)
+                let backups = Array(depth.dropFirst(jobs))
                 // In the opener the top reserves start. The dress rehearsal uses the
                 // regular chart. The finale gives the deepest active group its first series.
                 let starters: [Athlete]
                 switch gameNumber {
-                case 1: starters = Array(backups.prefix(position.startingJobs))
-                case 3: starters = Array(backups.suffix(position.startingJobs))
+                case 1: starters = Array(backups.prefix(jobs))
+                case 3: starters = Array(backups.suffix(jobs))
                 default: starters = []
                 }
                 for p in starters.reversed() { team.move(p.id, to: 0) }

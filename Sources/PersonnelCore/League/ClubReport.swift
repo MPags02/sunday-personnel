@@ -26,8 +26,9 @@ public extension Career {
         }
         for pos in Position.allCases {
             let depth = team.depth(at: pos)
-            let starters = Array(depth.prefix(pos.startingJobs))
-            let reserves = depth.dropFirst(pos.startingJobs)
+            let jobs = pos.startingJobs(in: team.plan)
+            let starters = Array(depth.prefix(jobs))
+            let reserves = depth.dropFirst(jobs)
             let expiring = starters.filter { (m.contracts[$0.id]?.years ?? 0) <= 1 && m.extensions[$0.id] == nil }
             if let lead = expiring.max(by: { $0.grade < $1.grade }), expiring.count > 1 {
                 let controlled = reserves.filter { (m.contracts[$0.id]?.years ?? 0) >= 2 }.count
@@ -40,7 +41,7 @@ public extension Career {
             }
             if let hurt = starters.max(by: { $0.weeksOut < $1.weeksOut }), hurt.weeksOut > 0 {
                 let healthy = depth.filter { $0.weeksOut == 0 }
-                if healthy.count <= pos.startingJobs {
+                if healthy.count <= jobs {
                     let cover = healthy.first.map { "\($0.name) leads the available group." } ?? "There is no healthy player at the position."
                     candidates.append((91 + min(8, hurt.weeksOut), "injury", pos,
                         "\(pos.rawValue) \(hurt.name) is projected to miss \(hurt.weeksOut) weeks. \(cover)"))

@@ -40,7 +40,7 @@ struct CampDepth {
                 let injuries = group.prefix(count).filter { $0.weeksOut > 0 }.count
                 let scheme: Double
                 switch pos {
-                case .cb: scheme = 6 * (club.plan.nickelRate ?? 0.5)
+                case .cb: scheme = 6 * club.plan.baseNickelRate
                 case .wr: scheme = club.plan.offense == .spread ? 4 : 0
                 case .te: scheme = club.plan.offense == .protected ? 4 : 0
                 case .rb: scheme = club.plan.offense == .zone ? 3 : 0

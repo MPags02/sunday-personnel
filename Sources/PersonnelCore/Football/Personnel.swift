@@ -92,6 +92,8 @@ public enum Coverage: String, Codable, CaseIterable {
 }
 
 public struct StaffPlan: Equatable, Codable {
+    var baseNickelRate: Double { nickelRate ?? (defense == .quarters ? 0.76 : 0.53) }
+
     public var offense: Attack
     public var defense: Coverage
     public var aggression: Double

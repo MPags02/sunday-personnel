@@ -64,7 +64,8 @@ struct AvailableRoster {
         let order: [Position] = [.c,.lb,.cb,.wr,.s,.te,.rb,.edge,.og,.dt,.ot]
         for position in order {
             let group = byPosition[position] ?? []
-            let reserves = Array(group.dropFirst(position.startingJobs)) + Array(group.prefix(position.startingJobs))
+            let jobs = position.startingJobs(in: club.plan)
+            let reserves = Array(group.dropFirst(jobs)) + Array(group.prefix(jobs))
             for player in reserves.prefix(position == .lb || position == .cb ? 2 : 1)
             where unit.count < 11 && !unit.contains(where: { $0.id == player.id }) {
                 unit.append(player)

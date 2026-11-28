@@ -47,7 +47,7 @@ public extension Career {
                 team.plan.blitzRate = min(0.85, (team.plan.blitzRate ?? 0.48) + 0.12 * defensiveAdjustment)
                 coverage = "The coordinator wants a fifth rusher against \(passer.name)’s longer reads. Corners will face more isolated assignments."
             } else if vertical {
-                team.plan.nickelRate = min(0.92, (team.plan.nickelRate ?? 0.55) + 0.16 * defensiveAdjustment)
+                team.plan.nickelRate = min(0.92, team.plan.baseNickelRate + 0.16 * defensiveAdjustment)
                 team.plan.blitzRate = max(0.06, (team.plan.blitzRate ?? 0.25) - 0.09 * defensiveAdjustment)
                 coverage = "The coordinator wants another defensive back on the field against \(passer.name)’s vertical game."
             }
