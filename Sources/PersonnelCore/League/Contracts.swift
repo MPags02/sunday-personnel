@@ -151,7 +151,8 @@ public enum Evaluation {
         return min(99, max(30, Int((Double(player.grade) + (random.unit() * 2 - 1) * margin).rounded())))
     }
 
-    public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65) -> Valuation {
+    public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
+                             projectedDepth: [Athlete]? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let observed = Double(grade(player, observer: club.id, evidence: film.snaps, scoutQuality: scoutQuality))
         let seats: Int
@@ -161,11 +162,35 @@ public enum Evaluation {
         case .cb: seats = (club.plan.nickelRate ?? 0.6) >= 0.62 ? 3 : 2
         default: seats = player.position.startingJobs
         }
-        let alternatives = club.depth(at: player.position).filter { $0.id != player.id }.prefix(seats)
-        let replacement = alternatives.map { grade($0, observer: club.id) }.min() ?? 45
-        let competition = alternatives.filter { grade($0, observer: club.id) > Int(observed) }.count
-        let opportunity = min(1, max(0.15, 0.83 + (observed - Double(replacement)) * 0.032
-            - Double(competition) / Double(seats) * 0.25))
+        let depth = projectedDepth ?? club.depth(at: player.position)
+        let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: club.id)) }
+        func role(after weeks: Int) -> Double {
+            let available = peers.lazy.filter { $0.player.weeksOut <= weeks }.prefix(seats)
+            guard available.count == seats else { return min(1, max(0.15, 0.83 + (observed - 45) * 0.032)) }
+            let replacement = available.map(\.grade).min() ?? 45
+            let ahead = available.filter { $0.grade > Int(observed) }.count
+            return min(1, max(0.15, 0.83 + (observed - Double(replacement)) * 0.032 - Double(ahead) / Double(seats) * 0.25))
+        }
+        let starters = peers.prefix(seats)
+        let returning = starters.filter { $0.player.weeksOut > 0 }
+        var opportunity = role(after: 0)
+        var roleNote = ""
+        if !returning.isEmpty {
+            // Price each stretch of the season at the depth expected to be available then.
+            let returns = Set(peers.map { min(17, $0.player.weeksOut) }.filter { $0 > 0 && $0 < 17 }).sorted()
+            var start = 0, weighted = 0.0
+            for end in returns + [17] {
+                weighted += Double(end - start) * role(after: start)
+                start = end
+            }
+            opportunity = weighted / 17
+            roleNote = " The club expects " + returning.map { "\($0.player.name) back in \($0.player.weeksOut) wk" }.joined(separator: " and ") + "."
+        }
+        if peers.count < seats && !depth.contains(where: { $0.id == player.id }) {
+            let open = seats - peers.count
+            roleNote += seats == 1 ? " The starting \(player.position.rawValue) job is open." :
+                " \(open) of \(seats) projected \(player.position.rawValue) starting jobs \(open == 1 ? "is" : "are") open."
+        }
         let fit: Double
         let description: String
         switch player.position {
@@ -244,7 +269,7 @@ public enum Evaluation {
         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
             * availability * horizon * Double(cap) / Double(LeagueMarket.standardCap)
         return Valuation(estimate: max(750, Int(estimate / 50) * 50), projectedGrade: projected,
-                         expectedRole: opportunity, fit: description, evidence: evidence)
+                         expectedRole: opportunity, fit: description + roleNote, evidence: evidence)
     }
 
     public static func appeal(of deal: Deal, to player: Athlete, club: GameClub, value: Valuation) -> Double {

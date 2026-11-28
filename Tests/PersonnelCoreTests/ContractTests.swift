@@ -2,6 +2,67 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractTests: XCTestCase {
+    func testARealVacancyCarriesStarterValueAlongsideStrongerTeammates() {
+        let league = Career(seed: 105)
+        let skills = Skills(power: 81, speed: 81, technique: 81, awareness: 81, hands: 81, stamina: 81)
+        let elite = Skills(power: 93, speed: 93, technique: 93, awareness: 93, hands: 93, stamina: 93)
+        for position in [Position.wr, .ot, .cb, .lb, .te, .qb] {
+            var team = league.clubs[30], candidate = league.clubs[2].depth(at: position)[0]
+            candidate.skills = skills
+            team.plan.offense = position == .te ? .protected : .spread
+            team.plan.nickelRate = 0.8
+            let seats = position == .te ? 2 : position.startingJobs
+            let incumbents = team.depth(at: position).prefix(seats)
+            team.players.removeAll { $0.position == position }
+            let empty = Evaluation.value(candidate, to: team, line: nil, cap: LeagueMarket.standardCap)
+            for (index, var peer) in incumbents.enumerated() {
+                peer.skills = elite
+                team.players.append(peer)
+                let quote = Evaluation.value(candidate, to: team, line: nil, cap: LeagueMarket.standardCap)
+                if index + 1 < seats {
+                    XCTAssertEqual(quote.estimate, empty.estimate)
+                    XCTAssertEqual(quote.expectedRole, empty.expectedRole)
+                    XCTAssertTrue(quote.fit.contains("open."))
+                } else {
+                    XCTAssertLessThan(quote.expectedRole, empty.expectedRole)
+                    XCTAssertLessThan(quote.estimate, empty.estimate)
+                }
+            }
+        }
+    }
+
+    func testTemporaryOpportunityFollowsTheStarterOntoInjuredReserve() throws {
+        var game = Career(seed: 553)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let position = Position.ot
+        let starter = game.clubs[club].depth(at: position)[0]
+        var candidate = game.clubs[(club + 1) % 32].depth(at: position)[0]
+        candidate.skills = Skills(power: 78, speed: 78, technique: 78, awareness: 78, hands: 78, stamina: 78)
+        let elite = Skills(power: 94, speed: 94, technique: 94, awareness: 94, hands: 94, stamina: 94)
+        let starters = Set(game.clubs[club].depth(at: position).prefix(2).map(\.id))
+        game.clubs[club].players.removeAll { $0.position == position && !starters.contains($0.id) }
+        for i in game.clubs[club].players.indices where starters.contains(game.clubs[club].players[i].id) {
+            game.clubs[club].players[i].skills = elite
+        }
+        let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == starter.id })
+        let healthy = game.evaluation(of: candidate, for: club)
+        game.clubs[club].players[index].weeksOut = 1
+        let short = game.evaluation(of: candidate, for: club)
+        game.clubs[club].players[index].weeksOut = 6
+        let long = game.evaluation(of: candidate, for: club)
+        XCTAssertGreaterThan(short.expectedRole, healthy.expectedRole)
+        XCTAssertGreaterThan(long.expectedRole, short.expectedRole)
+        XCTAssertTrue(long.fit.contains(starter.name))
+        try game.placeOnIR(starter.id)
+        let ir = game.evaluation(of: candidate, for: club)
+        XCTAssertEqual(ir, long)
+        game.market?.reserves?.injured[club] = []
+        let vacancy = game.evaluation(of: candidate, for: club)
+        XCTAssertGreaterThan(vacancy.estimate, ir.estimate)
+        XCTAssertTrue(vacancy.fit.contains("1 of 2"))
+    }
+
     func testCounterRemainsNegotiableAndSignsOnlyAfterARealOffer() throws {
         var game = Career(seed: 918)
         let club = game.openings[1]

@@ -197,11 +197,27 @@ public extension Career {
         if let current { evidence.add(current) }
         let scout = staffMember(.scouting, club: club)
         let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
-        let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? LeagueMarket.standardCap, scoutQuality: quality)
+        let returnees = market?.reserves?.injured[club]?.filter { $0.position == p.position } ?? []
+        var projectedDepth: [Athlete]?
+        if !returnees.isEmpty {
+            let ranks = market?.reserves?.depthBeforeInjury ?? [:]
+            var depth = clubs[club].depth(at: p.position)
+            let ordered = returnees.sorted { a, b in
+                let left = ranks[a.id] ?? Int.max, right = ranks[b.id] ?? Int.max
+                return left == right ? a.id < b.id : left < right
+            }
+            for returning in ordered {
+                let rank = ranks[returning.id] ?? depth.filter { $0.grade >= returning.grade }.count
+                depth.insert(returning, at: min(depth.count, max(0, rank)))
+            }
+            projectedDepth = depth
+        }
+        let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
+                                     scoutQuality: quality, projectedDepth: projectedDepth)
         let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 }
         // A single short absence carries little information. Repeated, substantial absences
         // temper the projected salary even after the player returns to full availability.
-        let missed = history.reduce(0) { $0 + $1.expectedWeeks }
+        let missed = history.reduce(0) { $0 + $1.weeksForValuation }
         let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, missed - 6)) * 0.007) : 1
         let asking = max(750, Int(Double(value.estimate) * durability / 50) * 50)
         let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury absence(s) in three seasons."

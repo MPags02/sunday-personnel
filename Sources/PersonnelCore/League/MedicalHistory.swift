@@ -23,6 +23,11 @@ struct MedicalFollowUp: Codable, Equatable {
 }
 
 extension InjuryRecord {
+    var weeksForValuation: Int {
+        if let followUp, followUp.clearance != nil { return followUp.elapsed }
+        return expectedWeeks
+    }
+
     static func recover(_ athlete: inout Athlete, weeks: Int, date: String, reports: inout [Int: [Self]]?) {
         let remaining = athlete.weeksOut
         guard remaining > 0 else { return }
