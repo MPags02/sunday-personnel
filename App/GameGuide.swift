@@ -21,6 +21,11 @@ struct GameGuide: View {
                 Text("Each career saves on this device after a decision or week. Opening a career restores the last save, with a previous save available for automatic recovery. Use Careers to switch leagues.")
                 Text("For a career with a guaranteed job, open Career options. In a standard career, ownership can dismiss you and another club can offer you a job in the same league.")
             }
+            Section("Privacy and support") {
+                Text("Career files and scouting notes are stored on this device. Support requests open in your browser.")
+                Link("Privacy policy", destination: URL(string: "https://github.com/MPags02/sunday-personnel/blob/main/docs/privacy.md")!)
+                Link("Get support on GitHub", destination: URL(string: "https://github.com/MPags02/sunday-personnel/issues")!)
+            }
         }.navigationTitle("Game guide")
     }
 }

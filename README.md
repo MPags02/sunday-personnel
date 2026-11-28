@@ -2,6 +2,8 @@
 
 A working title for a single-player American football front-office game for iPhone.
 
+For help with a career, describe the week, screen and decision that led to the issue. Reports are public. [Game support](https://github.com/MPags02/sunday-personnel/issues) · [Privacy policy](docs/privacy.md)
+
 Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is a free agent, your best receiver wins underneath, and your coordinator wants to stretch the field. Is this your franchise quarterback? Two clubs can look at the same player and have good reasons to make different picks.
 
 ## Project status
