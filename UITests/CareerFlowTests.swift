@@ -62,24 +62,29 @@ final class CareerFlowTests: XCTestCase {
         awaitIdle(app)
         tap(app.tabBars.buttons["Personnel"], app: app)
         tap(app.buttons["Reserve lists and waivers"], app: app)
-        let wire = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'waiver-'")).firstMatch
+        let wire = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'waiver-[0-9]+'")).firstMatch
         tap(wire, app: app)
+        let file = app.navigationBars.buttons["File claim"]
+        XCTAssertTrue(file.waitForExistence(timeout: 10))
+        XCTAssertFalse(file.isEnabled)
         tap(app.buttons["waiver-release"], app: app)
         let reserve = app.buttons.matching(NSPredicate(format: "label MATCHES '^[A-Z]+[0-9]+ · .+'")).firstMatch
         XCTAssertTrue(reserve.waitForExistence(timeout: 10))
         let name = try XCTUnwrap(reserve.label.components(separatedBy: " · ").last)
         tap(reserve, app: app)
         capture("Waiver claim", in: app)
-        tap(app.buttons["File claim"], app: app)
+        XCTAssertTrue(file.isEnabled)
+        tap(file, app: app)
         awaitIdle(app)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        tap(wire, app: app)
         let saved = app.staticTexts["filed-waiver-release"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 15))
+        tap(app.navigationBars.buttons["BackButton"], app: app)
+        tap(wire, app: app)
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         XCTAssertTrue(saved.label.contains(name))
         tap(app.buttons["Withdraw claim"], app: app)
         awaitIdle(app)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.navigationBars.buttons["BackButton"], app: app)
         tap(wire, app: app)
         let spot = app.buttons["waiver-release"]
         XCTAssertTrue(spot.waitForExistence(timeout: 10))
