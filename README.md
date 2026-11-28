@@ -6,7 +6,7 @@ Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is
 
 ## Project status
 
-**In development for iPhone.** Start a local career, consider three job offers, set your depth chart and follow a 32-club season through the championship. The same seeded football engine produces the play log and box score. The design documents describe the complete game, including features still in development.
+**In development for iPhone.** Take a GM job, hire coaches, set your depth chart and follow a 32-club league through the championship. Study college prospects during the season, negotiate with free agents, trade players and picks, draft seven rounds, and bring the club into its next year. Careers save locally after each decision. The same seeded football engine supplies the broadcast, film and box score.
 
 | Read | What it covers |
 | --- | --- |

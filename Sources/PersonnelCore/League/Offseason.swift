@@ -14,15 +14,30 @@ public struct RetiredPlayer: Identifiable, Equatable, Codable {
 
 public extension Career {
     mutating func openRetention() throws {
+        if market?.phase == .review { settleWaivers() }
+        if market?.phase == .review { updateComparables() }
         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
         m.phase = .retention
+        campGamesPlayed = 0
         m.round = 0
         m.cap = m.cap * 104 / 100
         m.tagged = []
+        m.taggedPlayers = [:]
+        m.frozenTagPrices = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
+            let salaries = clubs.flatMap { $0.depth(at: position) }.compactMap { m.contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
+            return (position.rawValue, salaries.reduce(0,+) / max(1, salaries.count))
+        })
         m.rights = [:]
         m.offers = []
         m.lastSeason = statistics
         m.news = []
+        if let lists = m.reserves {
+            for id in clubs.indices {
+                clubs[id].players.append(contentsOf: lists.injured[id] ?? [])
+                clubs[id].players.append(contentsOf: lists.practice[id] ?? [])
+            }
+            m.reserves = ReserveLists()
+        }
         reviewOffices()
         for id in clubs.indices {
             let charges = m.dead[id] ?? []
@@ -176,6 +191,12 @@ public extension Career {
     }
 
     mutating func startNextSeason() throws {
+        var next = self
+        try next.rollCalendar()
+        self = next
+    }
+
+    private mutating func rollCalendar() throws {
         guard let user = userClub, market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
         guard clubs[user].players.count == 53 else { throw CampError.roster }
         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }

@@ -63,7 +63,11 @@ struct CareerHome: View {
     var body: some View {
         Group {
             if let career = store.career {
-                if let club = career.userClub {
+                if career.staffOffice?.retired == true {
+                    NavigationStack {
+                        LeagueHistoryRoom().toolbar { Button("Careers") { store.career = nil } }
+                    }
+                } else if let club = career.userClub {
                     ClubTabs(career: career, club: club)
                 } else {
                     JobBoard(career: career)

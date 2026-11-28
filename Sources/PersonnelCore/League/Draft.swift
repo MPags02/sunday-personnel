@@ -9,6 +9,7 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
     public let method: ScoutMethod
     public let year, week: Int
     public let source, finding: String
+    public var weight: Int?
 }
 
 public struct Prospect: Identifiable, Codable, Equatable {
@@ -19,13 +20,14 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var pinned = false
     public var collegeSnaps: Int
     public var collegeNote: String
+    public var collegeProduction: String?
     public var teamID: Int?
     public var draftSlot: Int?
 
     public func report(observer: Int, professionalReps: Int = 0) -> (low: Int, high: Int) {
-        let evidence = visits.count * 160 + professionalReps
+        let evidence = visits.reduce(professionalReps) { $0 + ($1.weight ?? 160) }
         let midpoint = Evaluation.grade(athlete, observer: observer, evidence: evidence)
-        let uncertainty = max(2, 12 - visits.count * 3 - professionalReps / 180)
+        let uncertainty = max(2, 12 - evidence / 60)
         return (max(25, midpoint - uncertainty), min(99, midpoint + uncertainty))
     }
 
@@ -91,7 +93,33 @@ public struct DraftOffice: Codable, Equatable {
             case .cb,.s,.lb: note = random.unit() < 0.5 ? "Mostly zone assignments on tape." : "Frequent isolated coverage assignments."
             default: note = random.unit() < 0.5 ? "Played in a deep position rotation." : "Took most of the competitive snaps."
             }
-            board.append(Prospect(athlete: player, school: school, collegeSnaps: snaps, collegeNote: note))
+            let production: String
+            switch position {
+            case .qb:
+                let attempts = Int(Double(snaps) * (0.39 + random.unit() * 0.20))
+                let rate = min(0.79, max(0.45, 0.60 + (player.skills.technique - 65) / 210 + (random.unit() - 0.5) * 0.18))
+                let yards = Int(Double(attempts) * rate * (9 + player.style.vertical * 5))
+                production = "\(Int(Double(attempts) * rate))/\(attempts) · \(yards) passing yards"
+            case .rb:
+                let carries = max(28, snaps / random.integer(3...5))
+                production = "\(carries) carries · \(Int(Double(carries) * (3.2 + random.unit() * 2.6))) rushing yards"
+            case .wr,.te:
+                let targets = snaps / random.integer(6...11)
+                let catches = Int(Double(targets) * (0.46 + random.unit() * 0.32))
+                production = "\(catches) catches on \(targets) targets · \(catches * random.integer(9...16)) yards"
+            case .ot,.og,.c:
+                let blocks = snaps / 2
+                production = "\(blocks) pass-blocking snaps · \(Int(Double(blocks) * (0.03 + random.unit() * 0.07))) pressures allowed"
+            case .edge,.dt:
+                let rushes = snaps / 2
+                production = "\(rushes) rushes · \(Int(Double(rushes) * (0.07 + random.unit() * 0.10))) pressures"
+            case .lb,.s,.cb: production = "\(snaps / random.integer(7...15)) tackles · \(random.integer(0...4)) interceptions"
+            case .k:
+                let tries = random.integer(10...28)
+                production = "\(tries - random.integer(1...6)) of \(tries) field goals"
+            case .p: production = "\(random.integer(32...65)) punts · \(random.integer(37...47)) net yards per punt"
+            }
+            board.append(Prospect(athlete: player, school: school, collegeSnaps: snaps, collegeNote: note, collegeProduction: production))
         }
     }
 }
@@ -118,7 +146,11 @@ public extension Career {
         guard board.remainingVisits > 0 else { throw DraftError.noTime }
         guard !board.board[i].visits.contains(where: { $0.method == method }) else { throw DraftError.duplicate }
         let finding = board.board[i].observation(from: method)
-        let visit = ScoutVisit(method: method, year: year, week: week, source: "\(clubs[club].name) scouting staff", finding: finding)
+        let scout = staffMember(.scouting, club: club)
+        let specialist = scout?.specialty == board.board[i].athlete.position
+        let weight = (scout?.evaluation ?? 65) * 2 + (specialist ? 90 : 0)
+        let visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
+                               finding: finding, weight: weight)
         board.board[i].visits.append(visit)
         board.remainingVisits -= 1
         draft = board

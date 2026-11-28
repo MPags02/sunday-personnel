@@ -20,6 +20,7 @@ struct PersonnelRoom: View {
                     NavigationLink("Contracts and salaries") { PayrollRoom(club: club) }
                     NavigationLink("Free agents") { FreeAgentsRoom(club: club) }
                     NavigationLink("Trade desk") { TradeDesk(club: club) }
+                    NavigationLink("Reserve lists and waivers") { ReserveRoom(club: club) }
                     NavigationLink("College scouting and draft") { DraftRoom(club: club) }
                 }
                 if !m.offers.isEmpty {
@@ -262,6 +263,7 @@ struct ProspectCard: View {
                     Text("\(p.athlete.position.rawValue)  ·  \(p.school)  ·  Age \(p.athlete.age)")
                     Text(p.collegeNote)
                     LabeledContent("College snaps", value: String(p.collegeSnaps))
+                    if let production = p.collegeProduction { Text(production).font(.subheadline) }
                     LabeledContent("Staff estimate", value: "\(grade.low)–\(grade.high)")
                     Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
                 }

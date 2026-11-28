@@ -12,6 +12,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var yards: Int
     public var passerID, carrierID, targetID, defenderID: Int?
     public var firstReadID, blockerID, rusherID: Int?
+    public var injuredID, recoveryWeeks: Int?
     public var offensiveUnit: [Int] = []
     public var defensiveUnit: [Int] = []
     public var pass: PassEvidence?

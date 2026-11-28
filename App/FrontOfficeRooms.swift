@@ -197,6 +197,18 @@ struct LeagueHistoryRoom: View {
                         }
                     }
                 }
+                if let honors = game.honors, !honors.isEmpty {
+                    Section("Awards") {
+                        ForEach(honors.reversed()) { award in
+                            VStack(alignment: .leading) {
+                                Text(String(award.year)).font(.headline)
+                                Text("MVP · " + award.mvpName)
+                                Text("Defense · " + award.defenderName)
+                                Text("Rookie · " + award.rookieName)
+                            }
+                        }
+                    }
+                }
                 if let club = game.userClub {
                     let retired = (game.retirees ?? []).filter { $0.clubID == club }
                     if !retired.isEmpty {

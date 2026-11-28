@@ -1,0 +1,38 @@
+import XCTest
+@testable import PersonnelCore
+
+final class ReserveTests: XCTestCase {
+    func testReserveSalaryCountsAndPlayerReturns() throws {
+        var game = Career(seed: 448)
+        let user = game.openings[2]
+        try game.acceptJob(user)
+        let starter = game.clubs[user].depth(at: .wr)[0].id
+        let index = try XCTUnwrap(game.clubs[user].players.firstIndex { $0.id == starter })
+        game.clubs[user].players[index].weeksOut = 2
+        let cap = game.market!.committed(game.clubs[user])
+        try game.placeOnIR(starter)
+        XCTAssertEqual(game.market!.committed(game.clubs[user]), cap)
+        XCTAssertEqual(game.clubs[user].players.count, 52)
+        XCTAssertThrowsError(try game.activateReserve(starter))
+        try game.advanceWeek(); try game.advanceWeek()
+        try game.activateReserve(starter)
+        XCTAssertTrue(game.clubs[user].players.contains { $0.id == starter })
+        XCTAssertEqual(game.clubs[user].players.count, 53)
+    }
+
+    func testPracticePromotionAndWaiverSettlement() throws {
+        var game = Career(seed: 733)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        let rookie = try XCTUnwrap(game.clubs[user].players.first { $0.age <= 25 })
+        let developmental = try XCTUnwrap(game.market!.freeAgents.first { $0.age <= 25 })
+        try game.release(rookie.id)
+        XCTAssertTrue(game.market!.reserves!.waivers.contains { $0.id == rookie.id })
+        try game.signPracticePlayer(developmental.id)
+        XCTAssertFalse(game.clubs[user].players.contains { $0.id == developmental.id })
+        try game.activateReserve(developmental.id)
+        try game.advanceWeek()
+        XCTAssertTrue(game.market!.reserves!.waivers.isEmpty)
+        XCTAssertTrue(game.clubs[user].players.contains { $0.id == developmental.id })
+    }
+}

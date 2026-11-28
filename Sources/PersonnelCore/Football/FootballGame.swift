@@ -2,7 +2,7 @@ import Foundation
 
 /// Step one snap for a live game, or drain this same state machine for a fast sim.
 public struct FootballGame {
-    private let rosters: [AvailableRoster]
+    private var rosters: [AvailableRoster]
     private var random: RandomSource
     private let playoff: Bool
     private let openingReceiver: Int
@@ -95,7 +95,7 @@ public struct FootballGame {
             let nickel = random.unit() < nickelBase + (distance >= 8 && down >= 2 ? 0.15 : 0)
             let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
-                                  targetDraw: random.unit(), offensiveWear: wear, defensiveWear: wear)
+                                  targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear, defensiveWear: wear)
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
             let passRate = strength.offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0)
@@ -114,6 +114,19 @@ public struct FootballGame {
             }
             handleBall(&event)
             updateWear(group)
+            if random.unit() < 0.014 {
+                let offensive = random.unit() < 0.5
+                let unit = offensive ? group.offense : group.defense
+                let player = unit[random.integer(0...(unit.count - 1))]
+                let index = offensive ? originalSide : 1 - originalSide
+                if rosters[index].withdraw(player) {
+                    let treatment = rosters[index].club.plan.recovery ?? 0.65
+                    let weeks = max(0, Int(pow(random.unit(), 2) * 10 - treatment * 1.5))
+                    event.injuredID = player.id
+                    event.recoveryWeeks = weeks
+                    event.detail += " \(player.name) left the game injured."
+                }
+            }
         }
 
         let change = originalSide != side

@@ -1,10 +1,10 @@
 # From game design to an iPhone release
 
-## Current phase · Design together
+## Design agreement and implementation
 
 Use the [whole-game design](game-design.md) as the working agreement. Walk through two jobs with the same ownership target and different rosters, then follow a career through a dismissal and a new opening. For each major choice, establish what the GM knows, what the coaches control, what the GM gives up and when they can tell whether it worked.
 
-Before implementation, settle the launch feature list and write down the rules that cross multiple systems. Examples include when a traded contract changes hands and how a coverage disguise appears in a scouting report. Work through a cap ledger, a draft board and a game recap on paper. Discuss design questions in chat and record decisions in the design. Agree on the resulting design revision before opening implementation milestones.
+The agreed GM authority and first-release scope guide implementation. Keep the paper cap ledger, draft board and game recap as test cases for the simulation. Discuss design questions in chat and record decisions in the design.
 
 ## Proposed build order after design review
 

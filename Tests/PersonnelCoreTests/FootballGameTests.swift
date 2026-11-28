@@ -66,15 +66,24 @@ final class FootballGameTests: XCTestCase {
         var (home, away) = clubs()
         let starterID = home.depth(at: .qb)[1].id
         home.move(starterID, to: 0)
-        func passers(_ club: GameClub) throws -> Set<Int> {
+        func checkStarter(_ expected: Int, for club: GameClub) throws {
             var game = try FootballGame(home: club, away: away, seed: 170)
-            return Set(game.finish().events.filter { $0.offenseID == club.id }.compactMap(\.passerID))
+            var withdrawn = false
+            var played = false
+            for event in game.finish().events where event.offenseID == club.id {
+                if let passer = event.passerID {
+                    if withdrawn { XCTAssertNotEqual(passer, expected) }
+                    else { XCTAssertEqual(passer, expected); played = true }
+                }
+                if event.injuredID == expected { withdrawn = true }
+            }
+            XCTAssertTrue(played || withdrawn)
         }
-        XCTAssertEqual(try passers(home), [starterID])
+        try checkStarter(starterID, for: home)
         let index = try XCTUnwrap(home.players.firstIndex { $0.id == starterID })
         home.players[index].weeksOut = 1
-        XCTAssertEqual(try passers(home), [home.depth(at: .qb)[1].id])
+        try checkStarter(home.depth(at: .qb)[1].id, for: home)
         home.players[index].weeksOut = 0
-        XCTAssertEqual(try passers(home), [starterID])
+        try checkStarter(starterID, for: home)
     }
 }

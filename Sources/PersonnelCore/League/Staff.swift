@@ -137,6 +137,7 @@ public extension Career {
         clubs[id].plan.defense = dc.defense
         clubs[id].plan.adaptation = Double(caller.adaptation) / 100
         clubs[id].plan.directionalPunts = staffMember(.special, club: id)?.directionalPunts
+        clubs[id].plan.recovery = Double(staffMember(.medical, club: id)?.evaluation ?? 65) / 100
         offices[id].coach = head.name
     }
 

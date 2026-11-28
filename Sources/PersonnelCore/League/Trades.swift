@@ -85,9 +85,11 @@ public extension Career {
             guard total <= (m.phase == .season ? 53 : 90), total >= 11 else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs a roster spot.", difference: 0)
             }
-            let sentPay = sent.players.reduce(0) { $0 + (m.contracts[$1]?.current ?? 0) }
-            let acquiredPay = received.players.reduce(0) { $0 + (m.contracts[$1]?.current ?? 0) }
-            guard m.committed(roster) - sentPay + acquiredPay <= m.cap else {
+            let other = id == trade.seller ? trade.buyer : trade.seller
+            var projected = roster
+            projected.players.removeAll { sent.players.contains($0.id) }
+            projected.players.append(contentsOf: clubs[other].players.filter { received.players.contains($0.id) })
+            guard (0..<7).allSatisfy({ m.committed(projected, year: $0) <= m.cap }) else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0)
             }
         }

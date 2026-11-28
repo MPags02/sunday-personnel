@@ -24,6 +24,10 @@ public struct LeagueMarket: Codable, Equatable {
     public var offers: [MarketOffer] = []
     public var news: [String] = []
     public var lastSeason: [Int: PlayerLine] = [:]
+    public var comparables: [String: SalaryComparable]?
+    public var taggedPlayers: [Int: Int]?
+    public var frozenTagPrices: [String: Int]?
+    public var reserves: ReserveLists?
 
     init(clubs: [GameClub], random: inout RandomSource) {
         cap = 255_000
@@ -53,7 +57,8 @@ public struct LeagueMarket: Codable, Equatable {
     public func committed(_ club: GameClub, year: Int = 0) -> Int {
         let charges = dead[club.id] ?? []
         let deadCap = charges.indices.contains(year) ? charges[year] : 0
-        return deadCap + club.players.reduce(0) { sum, p in
+        let retained = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
+        return deadCap + (club.players + retained).reduce(0) { sum, p in
             let term = contracts[p.id]?.salaries ?? []
             if term.indices.contains(year) { return sum + term[year] }
             let extensionYear = year - term.count
@@ -65,7 +70,7 @@ public struct LeagueMarket: Codable, Equatable {
     public func tagPrice(_ p: Athlete, clubs: [GameClub]) -> Int {
         let peers = clubs.flatMap(\.players).filter { $0.position == p.position }
             .compactMap { contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
-        let average = peers.reduce(0,+) / max(1, peers.count)
+        let average = frozenTagPrices?[p.position.rawValue] ?? peers.reduce(0,+) / max(1, peers.count)
         return max(750, average, (contracts[p.id]?.originalAnnual ?? 750) * 120 / 100)
     }
 
@@ -109,6 +114,7 @@ public extension Career {
             market = LeagueMarket(clubs: clubs, random: &random)
             if seasonEnded { market?.phase = .review }
         }
+        if market?.comparables == nil { updateComparables() }
         if draft == nil { draft = DraftOffice(year: year + 1, random: &random) }
         if staffOffice == nil {
             staffOffice = StaffOffice(clubs: clubs, offices: offices, random: &random)
@@ -128,7 +134,14 @@ public extension Career {
         let prior = market?.lastSeason[p.id]
         var evidence = prior ?? PlayerLine()
         if let current { evidence.add(current) }
-        return Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? 255_000)
+        let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? 255_000)
+        let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
+        guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else { return value }
+        let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)
+        let neighborhood = min(Double(value.estimate) * 1.5, max(Double(value.estimate) * 0.62, comparable))
+        let estimate = Int((Double(value.estimate) * 0.79 + neighborhood * 0.21) / 50) * 50
+        return Valuation(estimate: max(750, estimate), projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+                         fit: value.fit, evidence: value.evidence + " Based on \(reference.count) comparable deals.")
     }
 
     mutating func release(_ playerID: Int) throws {
@@ -140,7 +153,11 @@ public extension Career {
         m.chargeRelease(contract, club: id)
         m.contracts[playerID] = nil
         m.rights[playerID] = nil
-        m.freeAgents.append(player)
+        if player.age <= 25 && contract.years > 0 {
+            var lists = m.reserves ?? ReserveLists()
+            lists.waivers.append(WaiverPlayer(athlete: player, formerClub: id, contract: contract, claims: []))
+            m.reserves = lists
+        } else { m.freeAgents.append(player) }
         m.appendNews("\(clubs[id].name) released \(player.name).")
         market = m
     }
@@ -149,16 +166,19 @@ public extension Career {
         guard let id = userClub, var m = market, let p = clubs[id].players.first(where: { $0.id == playerID }),
               let old = m.contracts[p.id], old.years <= 1, m.extensions[p.id] == nil else { throw DealError.notEligible }
         guard [.season,.retention].contains(m.phase) else { throw DealError.wrongPhase }
-        let newSeason = old.years
+        let replacesTag = m.phase == .retention && m.taggedPlayers?[id] == p.id
+        if replacesTag { m.contracts[p.id] = nil }
+        let newSeason = replacesTag ? 0 : old.years
         for (i, salary) in deal.salaries.enumerated() {
             guard salary <= signingRoom(m, club: clubs[id], signing: p.position, offset: i + newSeason) else { throw DealError.overCap }
         }
         let value = evaluation(of: p, for: id)
         let appeal = Evaluation.appeal(of: deal, to: p, club: clubs[id], value: value)
         guard appeal >= Double(value.estimate) * 1.02 else { throw NegotiationError.moreSecurity }
-        if old.years == 0 {
+        if old.years == 0 || replacesTag {
             m.contracts[p.id] = deal
             m.rights[p.id] = nil
+            if replacesTag { m.taggedPlayers?[id] = nil }
         } else { m.extensions[p.id] = deal }
         m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).")
         market = m
@@ -175,6 +195,8 @@ public extension Career {
         m.contracts[p.id] = try Deal(annual: price, years: 1, guaranteed: price, shape: .even)
         m.rights[p.id] = nil
         m.tagged.insert(id)
+        if m.taggedPlayers == nil { m.taggedPlayers = [:] }
+        m.taggedPlayers?[id] = p.id
         m.appendNews("\(clubs[id].name) used its franchise tag on \(p.name).")
         market = m
     }
@@ -195,6 +217,8 @@ public extension Career {
     }
 
     mutating func resolveMarketRound() throws {
+        guard userClub != nil, let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
+        settleWaivers()
         guard let user = userClub, var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
             throw DealError.wrongPhase
         }

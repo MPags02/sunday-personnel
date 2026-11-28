@@ -88,7 +88,7 @@ public enum Passing {
             - (receiver.skills.technique - 65) * 0.006
         let plannedRelease = window + 0.19 - (qb.skills.awareness - 65) * 0.004
         let blitz = matchup.shell == .press
-        let pressure = max(0.65, 1.70 + 3.65 * protectionDraw
+        let pressure = max(0.65, 1.43 + 3.52 * protectionDraw
             + (matchup.protection - matchup.rush) * 0.036
             + (maxProtect ? 0.42 : 0) - (blitz ? 0.33 : 0))
         let separation = chance(0.65 + (receiver.skills.technique - matchup.coverage) * 0.009
@@ -149,7 +149,8 @@ public enum Passing {
             dropped.drop = true
             return dropped
         }
-        let yards = outlet ? Int(gain * 8) : (longThrow ? 13 + Int(gain * 20) : 2 + Int(gain * 12))
+        let burst = open && gain > 0.87 ? Int(max(0, catcher.skills.speed - 43) * 0.33) : 0
+        let yards = (outlet ? Int(gain * 8) : (longThrow ? 13 + Int(gain * 20) : 2 + Int(gain * 12))) + burst
         var reception = outcome(.caught, min(yards, matchup.yardsToGoal))
         reception.catchable = true
         return reception

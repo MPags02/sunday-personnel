@@ -48,6 +48,10 @@ public struct Career: Codable, Equatable, Identifiable {
     public var emergencyID: Int?
     public var tradeInbox: [TradeProposal]?
     public var staffOffice: StaffOffice?
+    public var playerHistory: [Int: [PlayerSeason]]?
+    public var honors: [LeagueHonors]?
+    public var advancePreferences: AdvancePreferences?
+    public var campGamesPlayed: Int?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -131,17 +135,28 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     public mutating func advanceWeek() throws {
-        guard let userClub else { throw CareerError.chooseJob }
+        var next = self
+        try next.playWeek()
+        self = next
+    }
+
+    private mutating func playWeek() throws {
+        guard let userClub, staffOffice?.retired != true else { throw CareerError.chooseJob }
         guard !seasonEnded else { throw CareerError.seasonFinished }
+        settleWaivers()
         if market?.offers.isEmpty == false { try resolveMarketRound() }
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
         if week > 9 { tradeInbox = [] }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
+        var injuries: [Int: Int] = [:]
         for index in indices {
             let fixture = schedule[index]
             var match = try FootballGame(home: clubs[fixture.home], away: clubs[fixture.away],
                                          seed: random.next(), playoff: week > 18)
             let game = match.finish()
+            for play in game.events {
+                if let id = play.injuredID { injuries[id] = play.recoveryWeeks ?? 0 }
+            }
             schedule[index].homeScore = game.homePoints
             schedule[index].awayScore = game.awayPoints
             if fixture.includes(userClub) { latestGame = game }
@@ -149,7 +164,7 @@ public struct Career: Codable, Equatable, Identifiable {
                 for (id, line) in game.players { statistics[id, default: PlayerLine()].add(line) }
             }
         }
-        updateAvailability()
+        updateAvailability(injuries)
         draft?.remainingVisits = 3
         if (18...21).contains(week) { try addNextRound() }
         if week == 22 {
@@ -160,21 +175,27 @@ public struct Career: Codable, Equatable, Identifiable {
                                         runnerUp: title.home == winner ? title.away : title.home,
                                         standings: Standings.table(schedule)))
             market?.phase = .review
+            archiveStatistics()
         }
         week += 1
     }
 
-    private mutating func updateAvailability() {
-        let playedThisWeek = Set(schedule.filter { $0.week == week }.flatMap { [$0.home, $0.away] })
+    private mutating func updateAvailability(_ injuries: [Int: Int]) {
+        if var lists = market?.reserves {
+            for id in Array(lists.injured.keys) {
+                lists.injured[id] = lists.injured[id]?.map { player in
+                    var recovering = player
+                    recovering.weeksOut = max(0, player.weeksOut - 1)
+                    return recovering
+                }
+            }
+            market?.reserves = lists
+        }
         for club in clubs.indices {
             for index in clubs[club].players.indices {
                 if clubs[club].players[index].weeksOut > 0 { clubs[club].players[index].weeksOut -= 1 }
+                if let weeks = injuries[clubs[club].players[index].id] { clubs[club].players[index].weeksOut = weeks }
             }
-            guard playedThisWeek.contains(club), random.unit() < 0.33 else { continue }
-            let candidates = clubs[club].players.indices.filter { clubs[club].players[$0].weeksOut == 0 }
-            guard candidates.count > 22 else { continue }
-            let index = candidates[random.integer(0...(candidates.count - 1))]
-            clubs[club].players[index].weeksOut = random.integer(1...5)
         }
     }
 

@@ -7,8 +7,8 @@ enum PersonnelError: Error, Equatable {
 /// Match-local snapshot. Depth order never mutates when a player rotates out.
 struct AvailableRoster {
     let club: GameClub
-    let healthy: [Athlete]
-    let byPosition: [Position: [Athlete]]
+    private(set) var healthy: [Athlete]
+    private(set) var byPosition: [Position: [Athlete]]
 
     init(_ club: GameClub) throws {
         self.club = club
@@ -44,6 +44,13 @@ struct AvailableRoster {
     func specialist(_ position: Position) -> Athlete {
         byPosition[position]?.first ?? healthy.max { $0.skills.power < $1.skills.power }!
     }
+
+    mutating func withdraw(_ player: Athlete) -> Bool {
+        guard healthy.count > 11 else { return false }
+        healthy.removeAll { $0.id == player.id }
+        byPosition[player.position]?.removeAll { $0.id == player.id }
+        return true
+    }
 }
 
 struct Formation {
@@ -52,7 +59,7 @@ struct Formation {
     let protection, rush, cover, runBlock, pursuit: Double
 
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
-         targetDraw: Double, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
+         targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
         let extra: Position = heavy ? .te : .wr
         let offense = attackers.unit([.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te,extra], wear: offensiveWear)
         let defense = defenders.unit([.edge,.dt,.dt,.edge,.lb,.lb,nickel ? .cb : .lb,.cb,.cb,.s,.s], wear: defensiveWear)
@@ -60,7 +67,6 @@ struct Formation {
         self.defense = defense
         passer = offense[0]
         back = offense[1]
-        let leftEdge = targetDraw < 0.5
         let outside = targetDraw < 0.31 ? 7 : 8
         let receiverIndex: Int
         switch targetDraw {

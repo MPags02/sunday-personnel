@@ -1,0 +1,69 @@
+import Foundation
+
+public struct PlayerSeason: Equatable, Codable, Identifiable {
+    public var id: Int { year }
+    public let year, club: Int
+    public let line: PlayerLine
+}
+
+public struct LeagueHonors: Equatable, Codable, Identifiable {
+    public var id: Int { year }
+    public let year, mvp, defender, rookie: Int
+    public let mvpName, defenderName, rookieName: String
+}
+
+public struct SalaryComparable: Equatable, Codable {
+    public let median, count, cap: Int
+}
+
+public extension Career {
+    func priorSeasons(_ playerID: Int) -> [PlayerSeason] { playerHistory?[playerID] ?? [] }
+
+    mutating func archiveStatistics() {
+        guard honors?.contains(where: { $0.year == year }) != true else { return }
+        var archive = playerHistory ?? [:]
+        var offense: (Athlete, Double)?
+        var defense: (Athlete, Double)?
+        var rookie: (Athlete, Double)?
+        var names: [Int: (Athlete,Int)] = [:]
+        for club in clubs { for p in club.players { names[p.id] = (p, club.id) } }
+        for p in market?.freeAgents ?? [] { if names[p.id] == nil { names[p.id] = (p,-1) } }
+        for id in statistics.keys.sorted() {
+            guard let line = statistics[id], let (p, club) = names[id] else { continue }
+            archive[id, default: []].append(PlayerSeason(year: year, club: club, line: line))
+            let passing = Double(line.passYards) / 64 + Double(line.passTD * 3 - line.interceptions * 2)
+            let skill = Double(line.rushYards + line.receivingYards) / 15 + Double(line.rushTD + line.receivingTD) * 4
+            let defensive = Double(line.defensiveSacks * 4 + line.takeaways * 7) + Double(line.pressures) * 0.38
+            let value = max(skill, passing)
+            if value > (offense?.1 ?? -.infinity) { offense = (p,value) }
+            if defensive > (defense?.1 ?? -.infinity) { defense = (p,defensive) }
+            if (draftArchive?[id]?.draftSlot != nil && archive[id]?.count == 1) || (year == history.first?.year && p.age <= 22) {
+                if max(value, defensive) > (rookie?.1 ?? -.infinity) { rookie = (p,max(value,defensive)) }
+            }
+        }
+        playerHistory = archive
+        if let off = offense?.0, let def = defense?.0 {
+            var previous = honors ?? []
+            previous.append(LeagueHonors(year: year, mvp: off.id, defender: def.id, rookie: rookie?.0.id ?? -1,
+                                         mvpName: off.name, defenderName: def.name, rookieName: rookie?.0.name ?? "Unawarded"))
+            honors = previous
+        }
+    }
+
+    mutating func updateComparables() {
+        guard var ledger = market else { return }
+        var samples: [String: [Int]] = [:]
+        for club in clubs {
+            for player in club.players {
+                guard let deal = ledger.contracts[player.id], deal.years > 0 else { continue }
+                let band = "\(player.position.rawValue)-\(player.grade / 8)"
+                samples[band, default: []].append(deal.originalAnnual)
+            }
+        }
+        ledger.comparables = samples.mapValues { values in
+            let ordered = values.sorted()
+            return SalaryComparable(median: ordered[ordered.count / 2], count: ordered.count, cap: ledger.cap)
+        }
+        market = ledger
+    }
+}

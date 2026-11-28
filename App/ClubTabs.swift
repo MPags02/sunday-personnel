@@ -4,6 +4,9 @@ struct ClubTabs: View {
     @EnvironmentObject var store: FrontOffice
     let career: Career
     let club: Int
+    @State private var watchWeek: Int?
+    @State private var showBroadcast = false
+    @State private var confirmRetirement = false
 
     var body: some View {
         TabView {
@@ -23,6 +26,15 @@ struct ClubTabs: View {
             .tabItem { Label("Game day", systemImage: "football") }
             NavigationStack { LeagueRoom(career: career) }
                 .tabItem { Label("League", systemImage: "list.number") }
+        }
+        .onChange(of: career.week) { previous, current in
+            if watchWeek == previous && current != previous {
+                watchWeek = nil
+                showBroadcast = true
+            }
+        }
+        .sheet(isPresented: $showBroadcast) {
+            if let game = career.latestGame { BroadcastRoom(game: game, career: career) }
         }
     }
 
@@ -54,6 +66,17 @@ struct ClubTabs: View {
                     Button {
                         store.edit { try $0.advanceWeek() }
                     } label: { Label("Advance \(career.weekName.lowercased())", systemImage: "forward.fill") }
+                    if fixture != nil {
+                        Button("Watch this game", systemImage: "play.rectangle") {
+                            watchWeek = career.week
+                            store.edit { try $0.advanceWeek() }
+                        }
+                    }
+                    Menu("Advance several weeks") {
+                        Button("Four weeks") { store.edit { try $0.advance(to: $0.week + 4) } }
+                        Button("To the playoffs") { store.edit { try $0.advance(to: 19) } }
+                        Button("To season review") { store.edit { try $0.advance(to: 23) } }
+                    }
                 }
             } else if let finish = career.history.last {
                 Section("Season review") {
@@ -76,6 +99,9 @@ struct ClubTabs: View {
                             NavigationLink("Make your draft pick") { DraftRoom(club: club) }
                         case .camp:
                             LabeledContent("Active roster", value: "\(team.players.count) / 53")
+                            if (career.campGamesPlayed ?? 0) < 3 {
+                                Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
+                            }
                             Button("Have staff fill and trim the roster") { store.edit { try $0.completeCampRoster(for: club) } }
                             Button("Start next season") { store.edit { try $0.startNextSeason() } }
                         case .season: EmptyView()
@@ -97,8 +123,16 @@ struct ClubTabs: View {
                 LabeledContent("Coverage", value: team.plan.defense.rawValue)
                 NavigationLink("Manage staff") { StaffRoom(club: club) }
             }
+            Section("Career") {
+                NavigationLink("Career options") { CareerOptions() }
+                Button("Retire as GM") { confirmRetirement = true }
+            }
         }
         .navigationTitle("Front office")
+        .confirmationDialog("Retire from this career?", isPresented: $confirmRetirement) {
+            Button("Retire and archive career", role: .destructive) { store.edit { $0.retireGM() } }
+            Button("Continue career", role: .cancel) {}
+        }
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
     }
 }
@@ -151,6 +185,7 @@ struct DepthChart: View {
 }
 
 struct AthleteCard: View {
+    @EnvironmentObject var store: FrontOffice
     let athlete: Athlete
     let line: PlayerLine?
     var body: some View {
@@ -183,6 +218,26 @@ struct AthleteCard: View {
                     if line.targets > 0 { LabeledContent("Receiving", value: "\(line.catches)/\(line.targets) · \(line.receivingYards) yd") }
                     if line.pressures > 0 { LabeledContent("Pressures / sacks", value: "\(line.pressures) / \(line.defensiveSacks)") }
                     if line.fieldGoalAttempts > 0 { LabeledContent("Field goals", value: "\(line.fieldGoals)/\(line.fieldGoalAttempts)") }
+                    if let film = line.film {
+                        if film.firstReads > 0 { LabeledContent("Open on first read", value: "\(film.wonWindow) / \(film.firstReads)") }
+                        if film.catchableTargets > 0 { LabeledContent("Catchable targets / drops", value: "\(film.catchableTargets) / \(film.drops)") }
+                        if film.deepLooks > 0 { LabeledContent("Deep looks / attempts", value: "\(film.deepLooks) / \(film.deepAttempts)") }
+                        if film.passBlocks > 0 { LabeledContent("Pressures allowed / blocks", value: "\(film.pressuresAllowed) / \(film.passBlocks)") }
+                    }
+                }
+            }
+            if let career = store.career, let prospect = career.draftArchive?[athlete.id] {
+                Section("Original scouting file") {
+                    Text("\(prospect.school) · Pick \(prospect.draftSlot ?? 0)")
+                    Text(prospect.collegeNote)
+                    ForEach(prospect.visits) { visit in Text(visit.finding) }
+                }
+            }
+            if let seasons = store.career?.priorSeasons(athlete.id), !seasons.isEmpty {
+                Section("Career history") {
+                    ForEach(seasons.reversed()) { season in
+                        LabeledContent(String(season.year), value: "\(season.line.snaps) snaps · \(season.line.passTD + season.line.rushTD + season.line.receivingTD) TD")
+                    }
                 }
             }
         }.navigationTitle("Player file")
