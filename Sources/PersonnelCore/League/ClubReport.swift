@@ -113,7 +113,7 @@ public extension Career {
         let coach = staffMember(.head, club: id)?.name ?? office.coach
         add("Front office", ["\(office.mandate) · \(lastSeasonWins(for: id)) wins last season",
                              "\(coach) · \(club.plan.offense.rawValue) / \(club.plan.defense.rawValue)"])
-        add("Opening depth chart", (openingDepthReports?[id] ?? []).map(\.detail))
+        add("Opening depth chart", openingDepthHeadlines(for: id).map(\.detail))
         let matches = schedule.filter { $0.includes(id) }
         let recent = matches.filter(\.played).suffix(4).reversed().map { fixture -> String in
             let home = fixture.home == id, scored = home ? fixture.homeScore! : fixture.awayScore!

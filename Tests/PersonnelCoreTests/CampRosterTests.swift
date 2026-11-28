@@ -31,7 +31,8 @@ final class CampRosterTests: XCTestCase {
                 let decision = try XCTUnwrap(game.openingDepthReports?[rival]?.first { $0.starter == vertical })
                 XCTAssertEqual(decision.reserve, quick)
                 XCTAssertTrue(decision.detail.contains("vertical passer"))
-                XCTAssertTrue(game.clubReport(rival).contains { $0.lines.contains(decision.detail) })
+                let headlines = game.openingDepthHeadlines(for: rival).map(\.detail)
+                XCTAssertTrue(game.clubReport(rival).contains { $0.lines == headlines })
                 var next = game
                 next.year += 1
                 next.market?.phase = .season
@@ -81,6 +82,21 @@ final class CampRosterTests: XCTestCase {
         club.players = pair
         game.preseasonStatistics = [:]
         XCTAssertTrue(try XCTUnwrap(game.setRivalOpeningDepth(&club, previousSeason: [pair[1].id: passing]).first).detail.contains("Last season"))
+    }
+
+    func testClubHeadlinesIncludeCloseFilmDecisionsAndKeepTheOtherPlayerFiles() {
+        var game = Career(seed: 33)
+        let players = Array(game.clubs[0].players.prefix(10))
+        let causes: [OpeningDepthBasis] = [.role, .role, .season, .role, .preseason]
+        let decisions = causes.enumerated().map { index, basis in
+            OpeningDepthDecision(year: game.year, starter: players[index].id, reserve: players[index + 5].id,
+                                 detail: "Contest \(index)", basis: basis)
+        }
+        game.openingDepthReports = [0: decisions]
+        XCTAssertEqual(game.openingDepthHeadlines(for: 0).map(\.starter), [players[0].id, players[2].id, players[4].id])
+        XCTAssertEqual(game.openingDepthFile(for: players[1], club: 0).first, "Contest 1")
+        game.openingDepthReports?[0] = Array(decisions.prefix(2))
+        XCTAssertEqual(game.openingDepthHeadlines(for: 0), Array(decisions.prefix(2)))
     }
     func testSigningRoomFundsTheSameFlexibleFiftyThreeAsCutdown() throws {
         var game = Career(seed: 571)
