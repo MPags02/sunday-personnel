@@ -71,7 +71,11 @@ struct DepthComparison: View {
             ForEach([firstID, secondID].filter { $0 >= 0 }.uniqued(), id: \.self) { id in
                 if let p = group.first(where: { $0.id == id }) {
                     let value = career.evaluation(of: p, for: club)
-                    Section(p.name) {
+                    Section {
+                        Text(p.name)
+                            .font(.title2.bold())
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
                         LabeledContent("Job", value: "\(position.rawValue) \((group.firstIndex(of: p) ?? 0) + 1)")
                         LabeledContent(role.name, value: String(role.estimate(p, baseline: Int(value.projectedGrade.rounded()))))
                         LabeledContent("Age / cap charge", value: "\(p.age) / \(money(career.market?.contracts[id]?.current ?? 0))")
