@@ -302,7 +302,7 @@ struct DraftRoom: View {
     @State private var selectedProspect: Prospect?
     var body: some View {
         List {
-            if let board = store.career?.draft {
+            if let career = store.career, let board = career.draft {
                 Section {
                     LabeledContent("Scouting assignments left", value: String(board.remainingVisits))
                     if board.cursor < board.order.count {
