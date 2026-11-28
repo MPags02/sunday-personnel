@@ -66,13 +66,16 @@ struct CampDepth {
         if line.targets > 0 { football += Double(line.receivingYards - 6 * line.targets) / Double(line.targets + 10) }
         if line.rushes > 0 { football += Double(line.rushYards - 4 * line.rushes) / Double(line.rushes + 8) }
         if let f = line.film {
+            if let work = f.assignments?.checkdowns {
+                football += work.windowsDeniedAboveExpected * 14 / Double(work.targets + 12)
+            }
             if let work = f.assignments?.pickups {
                 football += work.contactsAboveExpected * 14 / Double(work.sets + 12)
             }
             let expectedAllowed = f.blockingReference.expectedPressures(total: f.passBlocks, legacyRate: 1.0 / 6)
             football += (expectedAllowed - Double(f.pressuresAllowed)) / Double(10 + f.passBlocks) * 18
             football += Double(2 * f.wonWindow - f.firstReads) / Double(8 + f.firstReads) * 3
-            football += Double((f.coverageReads ?? 0) - 2 * (f.openWindowsAllowed ?? 0)) / Double(8 + (f.coverageReads ?? 0)) * 3
+            football += (f.expectedOpenWindows(legacyRate: 0.50) - Double(f.openWindowsAllowed ?? 0)) / Double(8 + (f.coverageReads ?? 0)) * 6
             let rushes = f.rushOpportunities ?? 0
             let expectedCreated = f.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
             football += (Double(line.pressures) - expectedCreated) / Double(8 + rushes) * 15

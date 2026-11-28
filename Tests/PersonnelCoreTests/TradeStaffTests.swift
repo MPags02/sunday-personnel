@@ -2,6 +2,29 @@ import XCTest
 @testable import PersonnelCore
 
 final class TradeStaffTests: XCTestCase {
+    func testCheckdownFilmPricesTheDefenderWhoHadTheAssignment() throws {
+        let club = Career(seed: 815).clubs[0]
+        let player = try XCTUnwrap(club.depth(at: .s).first)
+        func tape(openings: Int, targets: Int) -> PlayerLine {
+            var line = PlayerLine(), film = FilmCounts(), work = ProAssignments()
+            work.checkdowns = CheckdownWork(targets: targets, openings: openings, catches: openings, picks: 0,
+                                           expectedOpenHundredths: 72 * targets)
+            film.assignments = work; line.film = film; line.snaps = 300
+            return line
+        }
+        let strong = tape(openings: 37, targets: 85), weak = tape(openings: 78, targets: 85)
+        let value = Evaluation.value(player, to: club, line: strong, cap: 255_000)
+        XCTAssertTrue(value.evidence.contains("37 catches on 85 throws"))
+        XCTAssertGreaterThan(value.estimate, Evaluation.value(player, to: club, line: weak, cap: 255_000).estimate)
+        XCTAssertGreaterThan(CampDepth.positionFilm(strong), CampDepth.positionFilm(weak))
+        XCTAssertGreaterThan(value.projectedGrade, Evaluation.value(player, to: club, line: tape(openings: 0, targets: 1), cap: 255_000).projectedGrade)
+        var measured = FilmCounts(), historical = FilmCounts(), assignments = ProAssignments()
+        measured.coverageReads = 30; historical.coverageReads = 20
+        assignments.coverageReference = CoverageReference(reads: 30, expectedHundredths: 1_700)
+        measured.assignments = assignments
+        historical.merge(measured)
+        XCTAssertEqual(historical.expectedOpenWindows(legacyRate: 0.44), 25.8, accuracy: 0.001)
+    }
     func testProtectionStaffPricesChipsIndependentlyOfReceivingTotals() throws {
         let game = Career(seed: 918)
         var protective = game.clubs[0], quick = protective

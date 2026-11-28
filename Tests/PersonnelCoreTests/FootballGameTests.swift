@@ -13,8 +13,8 @@ final class FootballGameTests: XCTestCase {
         var (home, away) = clubs()
         home.plan.offense = .zone
         away.plan.offense = .protected
-        var fouls = 0
-        for seed in 1...4 {
+        var fouls = 0, checkdownThrows = 0, deepSafetyReads = 0
+        for seed in 1...12 {
             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
             let game = match.finish()
             let runs = game.events.filter { $0.kind == .run || ($0.kind == .fumble && $0.passerID == nil) }
@@ -22,6 +22,32 @@ final class FootballGameTests: XCTestCase {
             let held = passes.filter { $0.extraBlocker == true }
             let helpers = Set(held.compactMap { $0.pass?.pickup?.playerID })
             let people = home.players + away.players
+            let outlets = passes.filter { $0.pass?.target == .outlet }
+            let deepSafeties = passes.filter { $0.pass?.deepSafetyID != nil }
+            checkdownThrows += outlets.count
+            deepSafetyReads += deepSafeties.count
+            let checkdowns = game.players.values.compactMap { $0.film?.assignments?.checkdowns }
+            XCTAssertEqual(checkdowns.reduce(0) { $0 + $1.targets }, outlets.count)
+            let references = game.players.values.compactMap { $0.film?.assignments?.coverageReference }
+            XCTAssertEqual(references.reduce(0) { $0 + $1.reads }, passes.count)
+            XCTAssertEqual(references.reduce(0) { $0 + $1.expectedHundredths },
+                           passes.reduce(0) { $0 + ($1.pass?.expectedFirstReadHundredths ?? 0) })
+            XCTAssertEqual(checkdowns.reduce(0) { $0 + $1.catches }, outlets.filter { $0.kind == .completion }.count)
+            XCTAssertEqual(checkdowns.reduce(0) { $0 + $1.picks }, outlets.filter { $0.kind == .interception }.count)
+            for play in outlets {
+                let defender = try XCTUnwrap(play.pass?.outletCoverage?.defenderID)
+                XCTAssertNotEqual(defender, play.coverID)
+                XCTAssertTrue(play.defensiveUnit.contains(defender))
+                XCTAssertTrue(play.detail.contains(try XCTUnwrap(people.first { $0.id == defender }).name))
+                if play.kind == .interception { XCTAssertEqual(play.defenderID, defender) }
+                XCTAssertNil(BoxStat.checkdowns.contribution(play, for: play.offenseID))
+                XCTAssertEqual(BoxStat.checkdowns.contribution(play, for: play.offenseID == home.id ? away.id : home.id), 1)
+            }
+            for play in deepSafeties {
+                XCTAssertNotEqual(play.pass?.deepSafetyID, play.runSupportID)
+                XCTAssertEqual(play.pass?.deepSafetyID, play.coverID)
+                XCTAssertEqual(people.first { $0.id == play.coverID }?.position, .s)
+            }
             XCTAssertEqual(Set(people.filter { helpers.contains($0.id) }.map(\.position)), [.rb,.te])
             for player in people where helpers.contains(player.id) {
                 let snaps = held.filter { $0.pass?.pickup?.playerID == player.id }
@@ -64,6 +90,8 @@ final class FootballGameTests: XCTestCase {
             XCTAssertEqual(try JSONDecoder().decode(PlayerLine.self, from: JSONEncoder().encode(season)), season)
         }
         XCTAssertGreaterThan(fouls, 0)
+        XCTAssertGreaterThan(checkdownThrows, 0)
+        XCTAssertGreaterThan(deepSafetyReads, 0)
     }
 
     func testGamePaceAndBackfieldRotationAcrossGames() throws {

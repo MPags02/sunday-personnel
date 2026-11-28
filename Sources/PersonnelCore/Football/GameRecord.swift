@@ -37,6 +37,11 @@ public struct FilmCounts: Codable, Equatable {
     public var coverageReads, openWindowsAllowed, timesTargeted, catchesAllowed, rushOpportunities: Int?
     public var blockingReference, rushingReference: PressureReference?
     public var assignments: ProAssignments?
+    func expectedOpenWindows(legacyRate: Double) -> Double {
+        let sample = assignments?.coverageReference
+        let older = max(0, (coverageReads ?? 0) - (sample?.reads ?? 0))
+        return (sample?.expected ?? 0) + Double(older) * legacyRate
+    }
     mutating func merge(_ other: FilmCounts) {
         firstReads += other.firstReads; wonWindow += other.wonWindow
         catchableTargets += other.catchableTargets; drops += other.drops
@@ -110,10 +115,34 @@ public struct PickupWork: Codable, Equatable {
     }
 
     public var summary: String {
-        "\(contacts) successful chips on \(sets) pickups. Bought time for the intended read on \(releases)."
+        "\(contacts) successful \(contacts == 1 ? "chip" : "chips") on \(sets) \(sets == 1 ? "pickup" : "pickups"). Bought time for the intended read on \(releases)."
     }
 
     var contactsAboveExpected: Double { Double(contacts) - Double(expectedHundredths) / 100 }
+}
+
+public struct CheckdownWork: Codable, Equatable {
+    public var targets = 0, openings = 0, catches = 0, picks = 0
+    var expectedOpenHundredths = 0
+    var windowsDeniedAboveExpected: Double { Double(expectedOpenHundredths) / 100 - Double(openings) }
+
+    mutating func add(_ other: Self) {
+        targets += other.targets
+        openings += other.openings
+        catches += other.catches
+        picks += other.picks
+        expectedOpenHundredths += other.expectedOpenHundredths
+    }
+
+    public var summary: String {
+        "Checkdown coverage · \(catches) \(catches == 1 ? "catch" : "catches") on \(targets) \(targets == 1 ? "throw" : "throws"), \(picks) \(picks == 1 ? "interception" : "interceptions"). Stayed with the outlet on \(targets - openings)."
+    }
+}
+
+public struct CoverageReference: Codable, Equatable {
+    public var reads = 0
+    var expectedHundredths = 0
+    public var expected: Double { Double(expectedHundredths) / 100 }
 }
 
 /// Counts assignments that survived enforcement. A defensive snap against a run
@@ -122,11 +151,20 @@ public struct ProAssignments: Codable, Equatable {
     public var carries = 0, blocks = 0, runsFaced = 0, wideZone = 0
     public var soloSets = 0, aidedSets = 0, manReads = 0, zoneReads = 0
     public var pickups: PickupWork?
+    public var checkdowns: CheckdownWork?
+    public var coverageReference: CoverageReference?
 
     mutating func add(_ other: Self) {
         carries += other.carries; blocks += other.blocks; runsFaced += other.runsFaced; wideZone += other.wideZone
         soloSets += other.soloSets; aidedSets += other.aidedSets; manReads += other.manReads; zoneReads += other.zoneReads
         if let chart = other.pickups { pickups = pickups ?? PickupWork(); pickups?.add(chart) }
+        if let chart = other.checkdowns { checkdowns = checkdowns ?? CheckdownWork(); checkdowns?.add(chart) }
+        if let sample = other.coverageReference {
+            var pooled = coverageReference ?? CoverageReference()
+            pooled.reads += sample.reads
+            pooled.expectedHundredths += sample.expectedHundredths
+            coverageReference = pooled
+        }
     }
 
     public var summary: [String] {
@@ -137,6 +175,11 @@ public struct ProAssignments: Codable, Equatable {
         if !runs.isEmpty { notes.append(runs.joined(separator: ", ") + " (\(wideZone) wide zone)") }
         if soloSets + aidedSets > 0 { notes.append("\(soloSets) unassisted pass sets · \(aidedSets) with protection help") }
         if let pickups { notes.append(pickups.summary) }
+        if let checkdowns { notes.append(checkdowns.summary) }
+        if let sample = coverageReference {
+            let expected = String(format: "%.1f", sample.expected)
+            notes.append("\(expected) open windows expected against an average defender on \(sample.reads) comparable first reads.")
+        }
         if manReads + zoneReads > 0 { notes.append("\(manReads) first-read assignments in man · \(zoneReads) in zone") }
         return notes
     }
@@ -224,6 +267,17 @@ public struct GameRecord: Codable, Equatable {
             for id in event.defensiveUnit { chart(id) { $0.runsFaced += 1; $0.wideZone += zone } }
         }
         if let pass = event.pass {
+            if let outlet = pass.outletCoverage {
+                chart(outlet.defenderID) { assignments in
+                    var work = assignments.checkdowns ?? CheckdownWork()
+                    work.targets += 1
+                    work.openings += outlet.open ? 1 : 0
+                    work.catches += event.kind == .completion ? 1 : 0
+                    work.picks += event.kind == .interception ? 1 : 0
+                    work.expectedOpenHundredths += outlet.expectedOpenHundredths
+                    assignments.checkdowns = work
+                }
+            }
             if let pickup = pass.pickup {
                 chart(pickup.playerID) { assignment in
                     var work = assignment.pickups ?? PickupWork()
@@ -276,7 +330,15 @@ public struct GameRecord: Codable, Equatable {
             }
             if let id = event.coverID {
                 if let shell = event.coverage {
-                    chart(id) { if shell == .press { $0.manReads += 1 } else { $0.zoneReads += 1 } }
+                    chart(id) { duties in
+                        if shell == .press { duties.manReads += 1 } else { duties.zoneReads += 1 }
+                        if let expected = pass.expectedFirstReadHundredths {
+                            var sample = duties.coverageReference ?? CoverageReference()
+                            sample.reads += 1
+                            sample.expectedHundredths += expected
+                            duties.coverageReference = sample
+                        }
+                    }
                 }
                 var counts = players[id]?.film ?? FilmCounts()
                 counts.coverageReads = (counts.coverageReads ?? 0) + 1

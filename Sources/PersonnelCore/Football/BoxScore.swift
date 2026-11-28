@@ -39,6 +39,7 @@ public extension PlayerLine {
         if let returnYards { parts.append("\(returnYards) return yards") }
         if let film, film.passBlocks > 0 { parts.append("\(film.pressuresAllowed) pressures on \(film.passBlocks) charted blocks") }
         if let work = film?.assignments?.pickups { parts.append(work.summary) }
+        if let work = film?.assignments?.checkdowns { parts.append(work.summary) }
         return parts.isEmpty ? "\(snaps) snaps" : parts.joined(separator: " · ")
     }
 }
@@ -53,12 +54,16 @@ public enum BoxStat: String, CaseIterable {
     case pressured = "Pressured dropbacks"
     case runSupport = "Safety in run support"
     case pickups = "Extra blocker pickups"
+    case deepSafety = "Deep safety assignments"
+    case checkdowns = "Checkdowns defended"
     case deep = "Deep attempts"
     case penalties = "Accepted penalties"
 
     /// A contributing play can be worth zero or negative yards. Keep it in the film list.
     public func contribution(_ play: PlayEvent, for club: Int) -> Int? {
         if self == .points { return play.scoringTeam == club && play.points > 0 ? play.points : nil }
+        if self == .deepSafety { return play.offenseID != club && play.pass?.deepSafetyID != nil ? 1 : nil }
+        if self == .checkdowns { return play.offenseID != club && play.pass?.outletCoverage != nil ? 1 : nil }
         if self == .penalties {
             let offense = play.offenseID == club
             return (offense && play.kind == .offensivePenalty) || (!offense && play.kind == .defensivePenalty) ? 1 : nil
@@ -75,7 +80,7 @@ public enum BoxStat: String, CaseIterable {
         case .runSupport: return play.runSupportID == nil ? nil : 1
         case .pickups: return play.pass?.pickup == nil ? nil : 1
         case .deep: return play.pass?.target == .downfield ? 1 : nil
-        case .points,.penalties: return nil
+        case .points,.penalties,.deepSafety,.checkdowns: return nil
         }
     }
 }

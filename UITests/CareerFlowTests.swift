@@ -196,6 +196,12 @@ final class CareerFlowTests: XCTestCase {
             "label CONTAINS 'Outlet stayed in protection' AND (label CONTAINS 'chipped' OR label CONTAINS 'pickup on' OR label CONTAINS 'got a hand on')")).firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         capture("Protection pickup film", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["box-stat-Deep safety assignments"], app: app)
+        XCTAssertTrue(app.navigationBars["Deep safety assignments"].waitForExistence(timeout: 15))
+        let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'took the deep assignment on'")).firstMatch
+        XCTAssertTrue(safety.waitForExistence(timeout: 10))
+        capture("Safety coverage film", in: app)
 
         app.terminate()
         app.launch()

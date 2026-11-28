@@ -86,7 +86,28 @@ struct AvailableRoster {
 struct Formation {
     let offense, defense: [Athlete]
     let passer, back, target, edge, corner, tackle: Athlete
-    let protection, rush, cover, runBlock, pursuit: Double
+    let protection, rush, runBlock, pursuit: Double
+
+    func coverageDuties(shell: Coverage, safetyDown: Bool, draw: inout RandomSource) -> CoverageDuties {
+        let left = offense[7].id == target.id || offense[9].id == target.id
+        let near = defense[left ? 9 : 10]
+        // The box safety has already committed. The other safety can still take the deep handoff.
+        let middle = safetyDown ? defense[10] : near
+        let inside = target.id == offense[9].id || target.id == offense[10].id
+        let deepShare: Double
+        switch shell {
+        case .quarters: deepShare = inside ? 0.77 : 0.48
+        case .disguise: deepShare = inside ? 0.58 : 0.34
+        case .press: deepShare = inside ? 0.29 : 0.14
+        }
+        let deep = draw.unit() < deepShare * (safetyDown ? 0.55 : 1) ? middle : corner
+        let shortRotation = inside && shell == .disguise && draw.unit() < (safetyDown ? 0.32 : 0.21)
+        let short = shortRotation ? defense[9] : corner
+        let underneathSafety = middle.id == defense[9].id ? defense[10] : defense[9]
+        let safetyShare = shell == .disguise ? 0.45 : shell == .quarters ? 0.20 : 0.13
+        let outlet = underneathSafety.id != short.id && draw.unit() < safetyShare ? underneathSafety : defense[left ? 4 : 5]
+        return CoverageDuties(short: short, deep: deep, outlet: outlet)
+    }
 
     func secondaryReceiver(keptIn: Bool, draw: Double) -> Athlete {
         let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id }
@@ -125,7 +146,6 @@ struct Formation {
         protection = tackle.technique * 0.47 + tackle.power * 0.25 + interior * 0.28
         let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
         rush = edge.skills.technique * 0.38 + edge.skills.speed * 0.34 + insideRush * 0.28
-        cover = corner.skills.technique * 0.55 + corner.skills.speed * 0.25 + defense[9].skills.awareness * 0.20
         let zone = attackers.club.plan.offense == .zone
         runBlock = zone ? (offense[3].skills.speed + tackle.technique + interior) / 3 : (tackle.power + interior * 2) / 3
         pursuit = (insideRush + defense[4].skills.awareness + defense[5].skills.speed) / 3

@@ -64,6 +64,43 @@ final class PassingTests: XCTestCase {
         XCTAssertGreaterThan(gained, 0)
     }
 
+    func testTheOutletAndDeepDefenderCanWinTheirOwnAssignments() {
+        var base = matchup()
+        base.holdsOutlet = false
+        var primary = base.receiver, safety = base.receiver, underneath = base.outlet
+        primary.position = .cb; primary.id = 4
+        safety.position = .s; safety.id = 5
+        underneath.position = .lb; underneath.id = 6
+        base.duties = CoverageDuties(short: primary, deep: safety, outlet: underneath)
+        var covered = base
+        covered.duties?.outlet.skills.technique = 99
+        covered.duties?.outlet.skills.awareness = 99
+        covered.duties?.outlet.skills.speed = 99
+        var deep = base
+        deep.duties?.deep.skills.technique = 99
+        deep.duties?.deep.skills.speed = 99
+        var closed = 0, brokeUp = 0, downfield = 0
+        for seed in UInt64(0)..<4_096 {
+            let old = Passing.resolve(base, seed: seed), short = Passing.resolve(covered, seed: seed)
+            let top = Passing.resolve(deep, seed: seed)
+            XCTAssertEqual(old.pressureTime, short.pressureTime)
+            XCTAssertEqual(old.pressureTime, top.pressureTime)
+            if old.target == .outlet {
+                XCTAssertEqual(short.target, .outlet)
+                XCTAssertEqual(short.outletCoverage?.defenderID, underneath.id)
+                if old.outletCoverage?.open == true && short.outletCoverage?.open == false { closed += 1 }
+                if old.result == .caught && short.result != .caught { brokeUp += 1 }
+            } else { XCTAssertEqual(old, short) }
+            if old.lookedDeep {
+                XCTAssertEqual(top.deepSafetyID, safety.id)
+                if old.separated && !top.separated { downfield += 1 }
+            } else { XCTAssertEqual(old, top) }
+        }
+        XCTAssertGreaterThan(closed, 0)
+        XCTAssertGreaterThan(brokeUp, 0)
+        XCTAssertGreaterThan(downfield, 0)
+    }
+
     func testSameRushExposesDeepPreferenceAndRewardsProtection() {
         var weak = matchup()
         weak.protection = 49

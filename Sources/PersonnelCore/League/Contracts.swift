@@ -322,11 +322,20 @@ public enum Evaluation {
             sample = min(1, Double(film.rushes) / 100)
             performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2))
             evidence = "\(film.rushYards) yards on \(film.rushes) carries."
-        } else if let chart = film.film, let reads = chart.coverageReads, reads > 0 {
-            let openings = Double(chart.openWindowsAllowed ?? 0) / Double(reads)
-            sample = min(1, Double(reads) / 110)
-            performance = min(7, max(-7, (0.44 - openings) * 22))
-            evidence = "Allowed \(chart.openWindowsAllowed ?? 0) open windows on \(reads) primary reads. Gave up \(chart.catchesAllowed ?? 0) catches on \(chart.timesTargeted ?? 0) targets."
+        } else if let chart = film.film, (chart.coverageReads ?? 0) + (chart.assignments?.checkdowns?.targets ?? 0) > 0 {
+            let reads = chart.coverageReads ?? 0, openings = chart.openWindowsAllowed ?? 0
+            let outlets = chart.assignments?.checkdowns
+            let exposure = Double(reads + (outlets?.targets ?? 0))
+            let primary = (chart.expectedOpenWindows(legacyRate: 0.44) - Double(openings)) * 22
+            sample = min(1, exposure / 110)
+            performance = min(7, max(-7, (primary + (outlets?.windowsDeniedAboveExpected ?? 0) * 20) / exposure))
+            var notes: [String] = []
+            if reads > 0 { notes.append("Allowed \(openings) open windows on \(reads) primary reads. Gave up \(chart.catchesAllowed ?? 0) catches on \(chart.timesTargeted ?? 0) targets.") }
+            if let sample = chart.assignments?.coverageReference {
+                notes.append(String(format: "%.1f expected open windows on %d comparable first reads.", sample.expected, sample.reads))
+            }
+            if let outlets { notes.append(outlets.summary) }
+            evidence = notes.joined(separator: " ")
         } else if let chart = film.film, chart.passBlocks > 0 {
             let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
             sample = min(1, Double(chart.passBlocks) / 120)

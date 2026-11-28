@@ -29,6 +29,8 @@ On a quarterback card, **Project in our offense** puts his scouted skills behind
 
 After a game, open **Film → Box score → Extra blocker pickups** to see which backs and tight ends helped the tackle. A play names the helper and edge rusher and tells you when the chip bought time for the quarterback's intended read. The same player's season file and contract evaluation carry his protection work forward.
 
+On the defensive side of the box score, **Deep safety assignments** shows which safety picked up a downfield route. **Checkdowns defended** follows the linebacker or safety responsible for the outlet. A defender’s contract report compares the windows he allowed with what an average defender could concede against those receivers on those calls.
+
 In free agency, use **Manage pending offers** to edit terms or move a player to first priority. A fallback offer at the same position withdraws if an earlier player signs with you. After the round, open **Last bidding round** from the office or free agency to see your results, the winning terms and why players took their deals.
 
 In the Windows contract dialog, **Review cap charges** shows each season's salary, room left after roster and draft reserves, and the guarantee owed if you release the player afterward. You can change the terms and review them again before placing a bid or offering an extension.
