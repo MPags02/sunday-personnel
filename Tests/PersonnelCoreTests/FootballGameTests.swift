@@ -9,6 +9,53 @@ final class FootballGameTests: XCTestCase {
         return (home, away)
     }
 
+    func testGamePaceAndBackfieldRotationAcrossGames() throws {
+        var (home, away) = clubs()
+        home.plan.offense = .zone
+        away.plan.offense = .spread
+        let backs = home.depth(at: .rb)
+        var scrimmage = 0, starterCarries = 0, reserveCarries = 0, runs = 0, breakaways = 0
+        for seed in 1...64 {
+            var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
+            let result = match.finish()
+            scrimmage += result.players.values.reduce(0) { $0 + $1.attempts + $1.sacksTaken + $1.rushes }
+            starterCarries += result.players[backs[0].id]?.rushes ?? 0
+            reserveCarries += backs.dropFirst().reduce(0) { $0 + (result.players[$1.id]?.rushes ?? 0) }
+            for play in result.events where play.kind == .run {
+                runs += 1
+                if play.yards >= 40 { breakaways += 1 }
+            }
+        }
+        let pace = Double(scrimmage) / 128
+        XCTAssertTrue((55...68).contains(pace), "Offensive plays per team per game: \(pace)")
+        XCTAssertGreaterThan(starterCarries, reserveCarries)
+        XCTAssertGreaterThan(reserveCarries * 4, starterCarries)
+        XCTAssertGreaterThan(breakaways, 0)
+        XCTAssertLessThan(breakaways * 50, runs)
+
+        let roster = try AvailableRoster(home)
+        var tired = Dictionary(uniqueKeysWithValues: backs.map { ($0.id, 1.10) })
+        tired[backs[1].id] = 0.91
+        XCTAssertEqual(roster.unit([.rb], wear: tired)[0].id, backs[1].id)
+        XCTAssertEqual(roster.unit([.rb], wear: [:])[0].id, backs[0].id)
+        var shared = home
+        for i in shared.players.indices where shared.players[i].position == .rb {
+            shared.players[i].skills = backs[0].skills
+        }
+        let equalDepth = try AvailableRoster(shared)
+        XCTAssertEqual(equalDepth.unit([.rb], wear: [backs[0].id: 0.90])[0].id, backs[1].id)
+        for i in shared.players.indices where shared.players[i].position == .rb && shared.players[i].id != backs[0].id {
+            shared.players[i].skills = Skills(power: 35, speed: 35, technique: 35, awareness: 35, hands: 35, stamina: 35)
+        }
+        let weakDepth = try AvailableRoster(shared)
+        XCTAssertEqual(weakDepth.unit([.rb], wear: [backs[0].id: 0.90])[0].id, backs[0].id)
+        for i in home.players.indices where home.players[i].position == .rb && home.players[i].id != backs[0].id {
+            home.players[i].weeksOut = 3
+        }
+        let thin = try AvailableRoster(home)
+        XCTAssertEqual(thin.unit([.rb], wear: tired)[0].id, backs[0].id)
+    }
+
     func testWatchingAndFastSimPlayTheSameGame() throws {
         let (home, away) = clubs()
         var watch = try FootballGame(home: home, away: away, seed: 193)

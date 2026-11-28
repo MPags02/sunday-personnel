@@ -9,12 +9,24 @@ struct AvailableRoster {
     let club: GameClub
     private(set) var healthy: [Athlete]
     private(set) var byPosition: [Position: [Athlete]]
+    private var rotationThresholds: [Int: Double]
 
     init(_ club: GameClub) throws {
         self.club = club
         healthy = club.players.filter { $0.weeksOut == 0 }
         guard healthy.count >= 11 else { throw PersonnelError.insufficientHealthyPlayers(club.id) }
         byPosition = Dictionary(grouping: healthy, by: \.position)
+        rotationThresholds = Self.backfieldThresholds(byPosition[.rb] ?? [])
+    }
+
+    private static func backfieldThresholds(_ backs: [Athlete]) -> [Int: Double] {
+        var limits: [Int: Double] = [:]
+        for back in backs {
+            guard let relief = backs.first(where: { $0.id != back.id }) else { continue }
+            let advantage = Double(back.grade - relief.grade)
+            limits[back.id] = min(0.95, max(0.78, 0.83 + advantage * 0.004))
+        }
+        return limits
     }
 
     func unit(_ slots: [Position], wear: [Int: Double]) -> [Athlete] {
@@ -25,7 +37,8 @@ struct AvailableRoster {
         for position in slots {
             let group = byPosition[position] ?? []
             let available = group.filter { !used.contains($0.id) }
-            if let player = available.first(where: { wear[$0.id, default: 0] < 0.85 }) ?? available.first {
+            if let player = available.first(where: { wear[$0.id, default: 0] < rotationThresholds[$0.id, default: 0.85] }) ??
+                available.min(by: { wear[$0.id, default: 0] < wear[$1.id, default: 0] }) {
                 result.append(player)
                 used.insert(player.id)
             } else {
@@ -65,6 +78,7 @@ struct AvailableRoster {
         guard healthy.count > 11 else { return false }
         healthy.removeAll { $0.id == player.id }
         byPosition[player.position]?.removeAll { $0.id == player.id }
+        if player.position == .rb { rotationThresholds = Self.backfieldThresholds(byPosition[.rb] ?? []) }
         return true
     }
 }

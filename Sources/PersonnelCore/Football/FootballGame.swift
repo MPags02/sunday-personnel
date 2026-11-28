@@ -17,6 +17,7 @@ public struct FootballGame {
     private var pendingKickoff = true
     private var overtimeDefensiveScore = false
     private var wear: [Int: Double] = [:]
+    private var workloadFloor: [Int: Double] = [:]
     public private(set) var record: GameRecord
 
     public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
@@ -117,7 +118,7 @@ public struct FootballGame {
                 resolveRun(group, zone: strength.offense == .zone, event: &event)
             }
             if !enforceLiveFoul(group, event: &event) { handleBall(&event) }
-            updateWear(group)
+            updateWear(group, play: event)
             if random.unit() < 0.014 {
                 let offensive = random.unit() < 0.5
                 let unit = offensive ? group.offense : group.defense
@@ -139,13 +140,17 @@ public struct FootballGame {
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4) && seconds <= 110
             let outOfBounds = [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
-            if !outOfBounds {
+            let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
+            if !outOfBounds || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
                 if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2) {
                     timeouts[clockManager] -= 1
                     event.timeoutTeam = rosters[clockManager].club.id
                 } else {
-                    elapsed += lateHalf && trailing ? random.integer(7...14) : random.integer(22...35)
+                    if lateHalf && trailing { elapsed += random.integer(7...14) }
+                    else if outOfBounds { elapsed += random.integer(15...25) }
+                    else if quarter >= 4 && margin > 0 && seconds <= 300 { elapsed += random.integer(35...40) }
+                    else { elapsed += random.integer(29...38) }
                 }
             }
         }
@@ -210,19 +215,29 @@ public struct FootballGame {
 
     private mutating func resolveRun(_ group: Formation, zone: Bool, event: inout PlayEvent) {
         let back = group.back
-        let lane = random.unit() + (group.runBlock - group.pursuit) * 0.012
+        let lane = random.unit() + (group.runBlock - group.pursuit) * 0.008
             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
         let patience = back.style.patience
-        let reads = (back.skills.awareness - 65) * 0.05
+        let linebacker = group.defense[4], safety = group.defense[9]
+        let reads = min(0.8, max(-0.8, (back.skills.awareness - linebacker.skills.awareness) * 0.025))
+        let tired = max(0, wear[back.id, default: 0] - 0.55)
+        let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
         let yards: Double
         if lane < 0.20 {
-            yards = -random.unit() * (zone ? 3.8 : 2.4) - patience + reads
+            yards = 0.75 - random.unit() * (zone ? 2.8 : 2.0) - patience * 0.35 + reads * 0.4
             event.detail = "\(back.name) met penetration before the cutback."
-        } else if lane > 0.82 && random.unit() < 0.35 {
-            yards = 8 + random.unit() * (10 + back.skills.speed * 0.20)
-            event.detail = "\(back.name) slipped the pursuit into open field."
+        } else if lane > 0.82 && random.unit() < escape {
+            let stride = random.unit()
+            let breakaway = min(0.18, max(0.04, 0.10 + (back.skills.speed - safety.skills.speed) * 0.0025))
+            if stride > 1 - breakaway {
+                yards = 35 + (stride - 1 + breakaway) / breakaway * (35 + back.skills.speed * 0.25)
+                event.detail = "\(back.name) outran \(safety.name) down the sideline."
+            } else {
+                yards = 8 + stride / (1 - breakaway) * (9 + back.skills.speed * 0.16)
+                event.detail = "\(back.name) beat \(safety.name)'s pursuit into open field."
+            }
         } else {
-            yards = 1 + random.unit() * 5.3 + (zone ? patience * 1.9 : (back.skills.power - 55) * 0.055) + reads
+            yards = 1.55 + random.unit() * 5.3 + (zone ? patience * 1.9 : (back.skills.power - 55) * 0.055) + reads
             event.detail = zone ? "\(back.name) pressed the edge and cut upfield." : "\(back.name) ran behind the interior line."
         }
         event.carrierID = back.id
@@ -453,15 +468,25 @@ public struct FootballGame {
         }
     }
 
-    private mutating func updateWear(_ group: Formation) {
+    private mutating func updateWear(_ group: Formation, play: PlayEvent) {
         for key in Array(wear.keys) {
-            wear[key] = max(0, wear[key, default: 0] - 0.13)
+            wear[key] = max(workloadFloor[key, default: 0], wear[key, default: 0] - 0.13)
+        }
+        let back = group.back
+        let carried = [.run, .fumble].contains(play.kind) && play.carrierID == back.id
+        let caught = play.kind == .completion && play.targetID == back.id
+        if back.position == .rb && (carried || caught) {
+            let line = record.players[back.id]
+            let touches = (line?.rushes ?? 0) + (line?.catches ?? 0) + 1
+            let freshTouches = 7 + (back.skills.stamina - 65) / 6
+            workloadFloor[back.id] = min(0.76, max(0, (Double(touches) - freshTouches) * 0.068))
         }
         for player in group.offense + group.defense {
             let exertion: Double
             switch player.position {
             case .qb, .ot, .og, .c: exertion = 0.09
-            case .rb, .edge, .dt: exertion = 0.29
+            case .rb: exertion = player.id == back.id && (carried || caught) ? 0.45 : 0.24
+            case .edge, .dt: exertion = 0.29
             default: exertion = 0.21
             }
             wear[player.id, default: 0] += exertion * (1.25 - player.skills.stamina / 240)
