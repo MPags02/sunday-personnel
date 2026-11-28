@@ -119,6 +119,7 @@ namespace SundayPersonnel {
             engine = Process.Start(start);
             careers.Click += delegate { Execute("shelf", null, null, null); };
             records.SelectionChanged += delegate { if (!drawing) ShowSelection(); };
+            records.SizeChanged += delegate { FitMatchupColumns(); };
             filter.TextChanged += delegate { if (!drawing) FilterRows(SelectedKey()); };
             window.ContentRendered += delegate { if (page == null && !busy) Execute("shelf", null, null, null); };
             window.Closing += delegate(object sender, CancelEventArgs e) {
@@ -223,10 +224,18 @@ namespace SundayPersonnel {
                         Binding = new Binding("cells[" + i + "]"), Width = new DataGridLength(weight, DataGridLengthUnitType.Star) });
                 }
             }
+            FitMatchupColumns();
             drawing = false;
             string selection = changed ? null : key;
             if (IsScouting && selection == null) selection = boardSelection;
             FilterRows(openSelectedPlayer ? key : selection);
+        }
+        void FitMatchupColumns() {
+            if (page == null || !page.screen.StartsWith("Box/") || records.Columns.Count != 4 ||
+                !Object.Equals(records.Columns[0].Header, "Time")) return;
+            // The selected result is already the heading in the adjacent snap chart.
+            records.Columns[2].Visibility = records.ActualWidth > 0 && records.ActualWidth < 500 ?
+                Visibility.Collapsed : Visibility.Visible;
         }
         void FilterRows(string key) {
             if (page == null) return;

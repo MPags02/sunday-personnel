@@ -187,6 +187,22 @@ try {
     Click room-Office
     Click seasonEnd
     Confirm
+    $null = WaitControl retention
+    Click room-Film
+    (WaitControl 'Box score' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    SearchBoard 'Gross passing yards'
+    (WaitControl 'Watch contributing plays' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'Back to box score' -ByName
+    $filmWindow = WindowRoot
+    $normalSize = $filmWindow.Current.BoundingRectangle
+    $resize = $filmWindow.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
+    $resize.Resize(760,545)
+    $gridBounds = (WaitControl Entries).Current.BoundingRectangle
+    if ($gridBounds.Height -lt 80 -or $gridBounds.Bottom -gt $filmWindow.Current.BoundingRectangle.Bottom) {
+        throw 'The film heading pushed the play list outside the smallest supported window.'
+    }
+    $resize.Resize($normalSize.Width,$normalSize.Height)
+    Click room-Office
     Click retention
     # If ownership changes the GM, take one of the newly opened jobs.
     $deadline = [DateTime]::UtcNow.AddSeconds(120)
