@@ -20,7 +20,6 @@ public extension Career {
         m.phase = .retention
         campGamesPlayed = 0
         m.round = 0
-        m.cap = m.cap * 104 / 100
         m.tagged = []
         m.taggedPlayers = [:]
         m.frozenTagPrices = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in

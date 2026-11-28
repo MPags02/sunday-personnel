@@ -76,7 +76,8 @@ public extension Career {
         let yearsAway = max(0, pick.year - year - 1)
         let uncertainty = 1 / Double(1 + yearsAway)
         let slotFactor = 1.0 + (0.5 - winRate) * 1.15 * uncertainty
-        return 29_000 * slotFactor / pow(Double(pick.round), 1.25) / (1 + Double(yearsAway) * 0.14)
+        let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
+        return 29_000 * capScale * slotFactor / pow(Double(pick.round), 1.25) / (1 + Double(yearsAway) * 0.14)
     }
 
     private func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int) throws -> Double {
@@ -93,7 +94,7 @@ public extension Career {
         }
         for id in assets.picks {
             guard let right = rights.first(where: { $0.id == id }) else { throw TradeError.ownership }
-            value += expectedPickValue(right) * Double(market?.cap ?? 255_000) / 255_000
+            value += expectedPickValue(right)
         }
         return value
     }
@@ -192,7 +193,7 @@ public extension Career {
             let salaryCost = try tradeValue(base, from: buyer, for: buyer)
             let budget = ceiling * 0.95 - salaryCost
             guard budget > 0 else { continue }
-            let available = availablePicks(buyer).map { ($0, expectedPickValue($0) * Double(market?.cap ?? 255_000) / 255_000) }
+            let available = availablePicks(buyer).map { ($0, expectedPickValue($0)) }
             if let pick = available.filter({ $0.1 <= budget }).max(by: { $0.1 < $1.1 }) { base.picks = [pick.0.id] }
             guard !base.empty else { continue }
             let proposal = TradeProposal(id: random.next(), buyer: buyer, seller: user, offered: base, wanted: wanted, year: year, week: week)

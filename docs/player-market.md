@@ -4,6 +4,8 @@ When a receiver gets 700 yards, his agent may see a year of missed throws. A riv
 
 ## Making an offer
 
+Each club has a fixed $255 million annual salary cap throughout a new career. A $20 million cap hit uses about 7.8% of the budget in any season. Player prices still respond to performance, opportunity, competing bids and the supply of replacements. Careers started under the earlier growth rule keep their last saved cap as their permanent ceiling.
+
 Set years, average salary per year, total guaranteed money and a front-loaded, even or back-loaded schedule. Changing the shape redistributes the same total pay. Show the exact dollars by year and what the club would owe if it released or traded the player at each offseason. Offer the same controls for an extension. Signing early buys the player certainty and costs him a chance to hear other bids.
 
 **Working fictional cap rule.** Salary counts in the season it is due. Guaranteed dollars cover the earliest salary payments first. Consider three years at $10m per year with $12m guaranteed. An even deal pays $10m / $10m / $10m. After the first season, a release leaves $2m guaranteed against next year's cap. A front-loaded offer of $12m / $10m / $8m pays all the guarantees in year one. Back-loading to $8m / $10m / $12m leaves $4m guaranteed after year one. A trade transfers the future salary and its remaining guarantees to the acquiring club. The preview does the arithmetic.

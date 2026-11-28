@@ -114,6 +114,8 @@ Players grow with instruction, meaningful reps, health and age. Coaching can imp
 
 ## 7. Roster building and the market
 
+Every club operates under the same fixed $255 million annual salary cap in a new career. A back-loaded deal claims a larger share of the same budget when its expensive years arrive.
+
 Roster slots, cap room, draft capital and staff spending are distinct resources. On one offer screen the GM sets **average annual salary, guaranteed money, years and salary loading** (even, front-loaded or back-loaded). A yearly preview shows salary, cap hit and the cost to move on. The franchise tag is a separate retention decision before free agency. League rules supply its one-year price.
 
 Clubs use their own scouting grades, recent performance and the role their coaches can offer to forecast a player's contribution. Each compares that forecast with replacements, cap room and other needs. The resulting bids shape the market. A player evaluates the money, security and the career he can reasonably expect at each destination. An apparent 92-overall receiver coming off a down year might get one strong bid, several cautious ones or an expensive bidding contest. The same short offer can appeal to a healthy player chasing his next contract and lose a player seeking financial security.

@@ -4,6 +4,7 @@ import XCTest
 final class DynastyTests: XCTestCase {
     func testThirtyYearCareerHasSolventClubsAndContinuousHistory() throws {
         var career = Career(seed: 6026)
+        XCTAssertEqual(career.market?.cap, 255_000)
         let user = career.openings[1]
         try career.acceptJob(user)
         career.staffOffice?.secureJob = true
@@ -11,6 +12,7 @@ final class DynastyTests: XCTestCase {
             for _ in 1...22 { try career.advanceWeek() }
             XCTAssertEqual(career.history.count, season + 1)
             try career.openRetention()
+            XCTAssertEqual(career.market?.cap, 255_000, "Cap changed entering offseason \(season + 1)")
             try career.openFreeAgency()
             try career.resolveMarketRound()
             try career.beginDraft()
@@ -24,6 +26,7 @@ final class DynastyTests: XCTestCase {
             try career.completeCampRoster(for: user)
             try career.startNextSeason()
             let market = try XCTUnwrap(career.market)
+            XCTAssertEqual(market.cap, 255_000)
             for club in career.clubs {
                 XCTAssertEqual(club.players.count, 53)
                 XCTAssertLessThanOrEqual(market.committed(club), market.cap)

@@ -18,8 +18,10 @@ public struct SigningReport: Equatable, Codable {
 }
 
 public struct LeagueMarket: Codable, Equatable {
+    /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
+    public static let standardCap = 255_000
     public var phase: LeaguePhase = .season
-    public var cap: Int
+    public let cap: Int
     public var contracts: [Int: Deal]
     public var extensions: [Int: Deal] = [:]
     public var dead: [Int: [Int]] = [:]
@@ -37,7 +39,7 @@ public struct LeagueMarket: Codable, Equatable {
     public var signings: [Int: SigningReport]?
 
     init(clubs: [GameClub], random: inout RandomSource) {
-        cap = 255_000
+        cap = Self.standardCap
         contracts = [:]
         for club in clubs {
             var prices: [Int] = []
@@ -143,7 +145,7 @@ public extension Career {
         if let current { evidence.add(current) }
         let scout = staffMember(.scouting, club: club)
         let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
-        let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? 255_000, scoutQuality: quality)
+        let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? LeagueMarket.standardCap, scoutQuality: quality)
         let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
         guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else { return value }
         let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)

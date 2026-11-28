@@ -175,7 +175,7 @@ public enum Evaluation {
         let availability = 1 - Double(min(8, player.weeksOut)) * 0.045
         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
-            * availability * horizon * Double(cap) / 255_000
+            * availability * horizon * Double(cap) / Double(LeagueMarket.standardCap)
         return Valuation(estimate: max(750, Int(estimate / 50) * 50), projectedGrade: projected,
                          expectedRole: opportunity, fit: description, evidence: evidence)
     }

@@ -54,7 +54,7 @@ struct PayrollRoom: View {
                         LabeledContent(offset == 0 ? "Current commitments" : "In \(offset) year(s)",
                                        value: money(market.committed(career.clubs[club], year: offset)))
                     }
-                    LabeledContent("League cap", value: money(market.cap))
+                    LabeledContent("Fixed annual cap", value: money(market.cap))
                 }
                 Picker("Position", selection: $filter) {
                     Text("All").tag(Optional<Position>.none)

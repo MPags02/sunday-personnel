@@ -56,6 +56,11 @@ final class CareerTests: XCTestCase {
         let disk = CareerDisk(directory: dir)
         var original = Career(seed: UInt64.max)
         try original.acceptJob(original.openings[0])
+        let market = try XCTUnwrap(original.market)
+        let encodedMarket = try JSONEncoder().encode(market)
+        var priorMarket = try XCTUnwrap(JSONSerialization.jsonObject(with: encodedMarket) as? [String: Any])
+        priorMarket["cap"] = 265_200  // The former 4% rule after one season.
+        original.market = try JSONDecoder().decode(LeagueMarket.self, from: JSONSerialization.data(withJSONObject: priorMarket))
         original.random = RandomSource(seed: UInt64.max)
         let file = dir.appendingPathComponent(original.id.uuidString).appendingPathExtension("career")
         let legacy = try JSONEncoder().encode(LegacyEnvelope(version: 1, career: original))
@@ -68,5 +73,10 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(try disk.load(original.id), restored)
         try Data([0]).write(to: file)
         XCTAssertEqual(try disk.load(original.id), original)
+        for _ in restored.week...22 { try restored.advanceWeek() }
+        try restored.openRetention()
+        XCTAssertEqual(restored.market?.cap, 265_200)
+        try disk.save(restored)
+        XCTAssertEqual(try disk.load(original.id).market?.cap, 265_200)
     }
 }
