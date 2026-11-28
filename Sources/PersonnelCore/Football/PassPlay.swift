@@ -1,0 +1,141 @@
+import Foundation
+
+public enum PassResult: String, Codable {
+    case caught, incomplete, intercepted, sacked, scrambled, thrownAway
+}
+
+public enum PassTarget: String, Codable {
+    case underneath, downfield, outlet
+}
+
+public struct PassEvidence: Codable, Equatable {
+    public let lookedDeep: Bool
+    public let target: PassTarget?
+    public let routeTime: Double
+    public let pressureTime: Double
+    public let actionTime: Double
+    public let separated: Bool
+    public let pressured: Bool
+    public let result: PassResult
+    public let yards: Int
+
+    public var observation: String {
+        if pressured {
+            switch result {
+            case .sacked: return lookedDeep ? "The rush got home while the quarterback waited on the deep route." : "The rush beat the release on the short concept."
+            case .scrambled: return "The quarterback escaped the rush and ran."
+            case .thrownAway: return "The quarterback recognized pressure and discarded the ball."
+            default: return "Pressure forced the quarterback to throw early."
+            }
+        }
+        if target == .outlet { return "Coverage held up downfield. The quarterback came back to the outlet." }
+        if target == .downfield { return separated ? "Protection held and the receiver separated downfield." : "The quarterback challenged tight coverage downfield." }
+        return separated ? "The receiver won early and gave the quarterback a clean window." : "The defender stayed attached through the short route."
+    }
+}
+
+public struct PassMatchup {
+    public var quarterback, receiver, outlet: Athlete
+    public var protection, rush, coverage: Double
+    public var attack: Attack
+    public var shell: Coverage
+
+    public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
+                rush: Double, coverage: Double, attack: Attack, shell: Coverage) {
+        self.quarterback = quarterback
+        self.receiver = receiver
+        self.outlet = outlet
+        self.protection = protection
+        self.rush = rush
+        self.coverage = coverage
+        self.attack = attack
+        self.shell = shell
+    }
+}
+
+public enum Passing {
+    /// Each opportunity reserves its draws up front so paired matchups face the same luck.
+    public static func resolve(_ matchup: PassMatchup, seed: UInt64) -> PassEvidence {
+        var random = RandomSource(seed: seed)
+        let preference = random.unit()
+        let protectionDraw = random.unit()
+        let timingDraw = random.unit()
+        let separationDraw = random.unit()
+        let pressureRead = random.unit()
+        let escape = random.unit()
+        let force = random.unit()
+        let ball = random.unit()
+        let turnover = random.unit()
+        let gain = random.unit()
+        let qb = matchup.quarterback
+        let receiver = matchup.receiver
+        let maxProtect = matchup.attack == .protected
+        let verticalBias: Double
+        switch matchup.attack {
+        case .quick: verticalBias = -0.22
+        case .spread: verticalBias = 0.14
+        case .protected: verticalBias = 0.20
+        case .zone: verticalBias = -0.05
+        }
+        let deep = preference < chance(0.08 + qb.style.vertical * 0.68 + verticalBias)
+        let window = (deep ? 2.52 : 1.37) + timingDraw * 0.72
+            - (receiver.skills.technique - 65) * 0.006
+        let plannedRelease = window + 0.19 - (qb.skills.awareness - 65) * 0.004
+        let blitz = matchup.shell == .press
+        let pressure = max(0.65, 1.70 + 3.65 * protectionDraw
+            + (matchup.protection - matchup.rush) * 0.036
+            + (maxProtect ? 0.42 : 0) - (blitz ? 0.33 : 0))
+        let separation = chance(0.65 + (receiver.skills.technique - matchup.coverage) * 0.009
+            + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
+            + (deep && matchup.shell == .quarters ? -0.17 : 0))
+        let open = separationDraw < separation
+        let pressured = pressure <= plannedRelease
+        var actionTime = plannedRelease
+        var target: PassTarget? = deep ? .downfield : .underneath
+        func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
+            PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
+                         actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+        }
+
+        if pressured {
+            actionTime = pressure
+            let recognition = chance(0.56 + (qb.skills.awareness - 65) * 0.013
+                - (qb.style.patience - 0.5) * 0.22 - (matchup.shell == .disguise ? 0.09 : 0))
+            if pressureRead < recognition {
+                if !maxProtect && pressure >= 1.35 {
+                    target = .outlet
+                } else {
+                    target = nil
+                    return outcome(.thrownAway, 0)
+                }
+            } else if escape < chance(0.12 + (qb.skills.speed - 60) * 0.012) {
+                target = nil
+                return outcome(.scrambled, 1 + Int(gain * 10))
+            } else if force < qb.style.risk * 0.45 && pressure >= window {
+                target = deep ? .downfield : .underneath
+            } else {
+                target = nil
+                return outcome(.sacked, -3 - Int(gain * 7))
+            }
+        } else if deep && !open && !maxProtect && force > qb.style.risk {
+            target = .outlet
+        }
+
+        let outlet = target == .outlet
+        let longThrow = target == .downfield
+        let catcher = outlet ? matchup.outlet : receiver
+        let accuracy = (qb.skills.technique - 65) * 0.006
+        let hands = (catcher.skills.hands - 65) * 0.004
+        let arm = longThrow ? (qb.skills.power - 65) * 0.006 : 0
+        let windowEffect = outlet ? 0 : (open ? 0.14 : -0.21)
+        let completion = chance((outlet ? 0.84 : (longThrow ? 0.49 : 0.69)) + accuracy + hands + arm
+            + windowEffect - (pressured ? 0.14 : 0))
+        if ball >= completion {
+            let interception = chance(0.04 + (open || outlet ? 0 : 0.065) + (pressured ? 0.04 : 0)
+                + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
+            return outcome(turnover < interception ? .intercepted : .incomplete, 0)
+        }
+        let yards = outlet ? 1 + Int(gain * 8) : (longThrow ? 13 + Int(gain * 24) : 3 + Int(gain * 11))
+        return outcome(.caught, yards)
+    }
+}

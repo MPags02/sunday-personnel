@@ -1,0 +1,131 @@
+import Foundation
+
+public enum Position: String, CaseIterable, Codable, Identifiable {
+    case qb = "QB", rb = "RB", wr = "WR", te = "TE", ot = "OT", og = "OG", c = "C"
+    case edge = "EDGE", dt = "DT", lb = "LB", cb = "CB", s = "S", k = "K", p = "P"
+    public var id: Self { self }
+
+    public var rosterSize: Int {
+        switch self {
+        case .qb: return 3
+        case .rb: return 4
+        case .wr, .cb: return 6
+        case .te: return 3
+        case .ot, .og, .dt, .s: return 4
+        case .c: return 2
+        case .edge: return 5
+        case .lb: return 6
+        case .k, .p: return 1
+        }
+    }
+}
+
+/// Ratings describe the player's position. For a QB, technique measures placement
+/// and awareness measures processing. For a tackle they measure hand use and recognition.
+public struct Skills: Codable, Equatable {
+    public var power, speed, technique, awareness, hands, stamina: Double
+    public init(power: Double, speed: Double, technique: Double, awareness: Double, hands: Double, stamina: Double) {
+        self.power = power
+        self.speed = speed
+        self.technique = technique
+        self.awareness = awareness
+        self.hands = hands
+        self.stamina = stamina
+    }
+
+    public func grade(at position: Position) -> Double {
+        switch position {
+        case .qb: return technique * 0.42 + awareness * 0.33 + power * 0.25
+        case .rb, .wr, .te: return speed * 0.3 + hands * 0.3 + technique * 0.25 + awareness * 0.15
+        case .ot, .og, .c, .dt: return power * 0.4 + technique * 0.4 + awareness * 0.2
+        case .cb, .s: return speed * 0.35 + technique * 0.35 + awareness * 0.3
+        case .lb, .edge: return power * 0.28 + speed * 0.26 + technique * 0.27 + awareness * 0.19
+        case .k, .p: return power * 0.45 + technique * 0.55
+        }
+    }
+}
+
+public struct Tendencies: Codable, Equatable {
+    public var vertical, risk, patience: Double
+    public init(vertical: Double, risk: Double, patience: Double) {
+        self.vertical = vertical
+        self.risk = risk
+        self.patience = patience
+    }
+}
+
+public struct Athlete: Identifiable, Codable, Equatable {
+    public var id: Int
+    public var name: String
+    public var position: Position
+    public var age: Int
+    public var skills: Skills
+    public var style: Tendencies
+    public var weeksOut: Int
+    public var grade: Int { Int(skills.grade(at: position).rounded()) }
+
+    public init(id: Int, name: String, position: Position, age: Int, skills: Skills, style: Tendencies, weeksOut: Int = 0) {
+        self.id = id
+        self.name = name
+        self.position = position
+        self.age = age
+        self.skills = skills
+        self.style = style
+        self.weeksOut = weeksOut
+    }
+}
+
+public enum Attack: String, Codable, CaseIterable {
+    case quick = "Quick game", spread = "Spread vertical", protected = "Max protection", zone = "Wide zone"
+    var passRate: Double {
+        switch self {
+        case .quick: return 0.61
+        case .spread: return 0.66
+        case .protected: return 0.55
+        case .zone: return 0.46
+        }
+    }
+}
+
+public enum Coverage: String, Codable, CaseIterable {
+    case press = "Pressure man", quarters = "Split safeties", disguise = "Disguised zone"
+}
+
+public struct StaffPlan: Equatable, Codable {
+    public var offense: Attack
+    public var defense: Coverage
+    public var aggression: Double
+    public init(offense: Attack, defense: Coverage, aggression: Double = 0.5) {
+        self.offense = offense
+        self.defense = defense
+        self.aggression = aggression
+    }
+}
+
+/// Roster order within each position is the GM's persistent depth order.
+public struct GameClub: Identifiable, Codable, Equatable {
+    public var id: Int
+    public var name: String
+    public var players: [Athlete]
+    public var plan: StaffPlan
+
+    public init(id: Int, name: String, players: [Athlete], plan: StaffPlan) {
+        self.id = id
+        self.name = name
+        self.players = players
+        self.plan = plan
+    }
+
+    public func depth(at position: Position) -> [Athlete] {
+        players.filter { $0.position == position }
+    }
+
+    public mutating func move(_ playerID: Int, to rank: Int) {
+        guard let index = players.firstIndex(where: { $0.id == playerID }) else { return }
+        let slots = players.indices.filter { players[$0].position == players[index].position }
+        var ordered = slots.map { players[$0] }
+        let player = ordered.remove(at: slots.firstIndex(of: index)!)
+        ordered.insert(player, at: min(max(0, rank), ordered.count))
+        for (slot, occupant) in zip(slots, ordered) { players[slot] = occupant }
+    }
+}

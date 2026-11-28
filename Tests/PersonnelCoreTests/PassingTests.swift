@@ -1,0 +1,77 @@
+import XCTest
+@testable import PersonnelCore
+
+final class PassingTests: XCTestCase {
+    private func matchup() -> PassMatchup {
+        let skills = Skills(power: 72, speed: 67, technique: 73, awareness: 70, hands: 74, stamina: 79)
+        let style = Tendencies(vertical: 0.88, risk: 0.54, patience: 0.67)
+        let qb = Athlete(id: 1, name: "Eli Mercer", position: .qb, age: 22, skills: skills, style: style)
+        let wr = Athlete(id: 2, name: "Felix Wynn", position: .wr, age: 24, skills: skills, style: style)
+        let back = Athlete(id: 3, name: "Silas Price", position: .rb, age: 26, skills: skills, style: style)
+        return PassMatchup(quarterback: qb, receiver: wr, outlet: back, protection: 70,
+                           rush: 70, coverage: 70, attack: .spread, shell: .disguise)
+    }
+
+    private func series(_ matchup: PassMatchup) -> [PassEvidence] {
+        (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
+    }
+
+    func testSameRushExposesDeepPreferenceAndRewardsProtection() {
+        var weak = matchup()
+        weak.protection = 49
+        var strong = weak
+        strong.protection = 88
+        var quick = weak
+        quick.quarterback.style.vertical = 0.10
+        let weakResults = series(weak)
+        let strongResults = series(strong)
+        let quickResults = series(quick)
+        let sacks = { (plays: [PassEvidence]) in plays.filter { $0.result == .sacked }.count }
+        XCTAssertGreaterThan(sacks(weakResults), sacks(strongResults))
+        XCTAssertGreaterThan(sacks(weakResults), sacks(quickResults))
+        XCTAssertGreaterThan(sacks(quickResults), 0)
+        XCTAssertGreaterThan(strongResults.filter { $0.yards >= 20 }.count, weakResults.filter { $0.yards >= 20 }.count)
+        XCTAssertEqual(weakResults.map(\.lookedDeep), strongResults.map(\.lookedDeep))
+        for snap in weakResults where snap.result == .sacked {
+            XCTAssertTrue(snap.pressured)
+            XCTAssertLessThanOrEqual(snap.pressureTime, snap.actionTime)
+        }
+    }
+
+    func testAbilityAndSurroundingsChangeIndependentPartsOfThePlay() {
+        let base = matchup()
+        let control = series(base)
+        var accurate = base
+        accurate.quarterback.skills.technique += 14
+        let placed = series(accurate)
+        XCTAssertEqual(control.map(\.pressured), placed.map(\.pressured))
+        XCTAssertGreaterThan(placed.filter { $0.result == .caught }.count, control.filter { $0.result == .caught }.count)
+
+        var alert = base
+        alert.quarterback.skills.awareness += 15
+        XCTAssertLessThan(series(alert).filter { $0.result == .sacked }.count, control.filter { $0.result == .sacked }.count)
+
+        var fast = base
+        fast.receiver.skills.speed += 20
+        XCTAssertGreaterThan(series(fast).filter(\.separated).count, control.filter(\.separated).count)
+
+        var capped = base
+        capped.shell = .quarters
+        XCTAssertLessThan(series(capped).filter { $0.separated && $0.lookedDeep }.count,
+                          control.filter { $0.separated && $0.lookedDeep }.count)
+    }
+
+    func testRosterSizeAndPersistentDepthOrder() throws {
+        var random = RandomSource(seed: 17)
+        var club = RosterFactory.club(id: 0, name: "Lake City", firstPlayerID: 1, random: &random)
+        XCTAssertEqual(club.players.count, 53)
+        XCTAssertEqual(Set(club.players.map(\.id)).count, 53)
+        let backup = club.depth(at: .qb)[1]
+        let others = club.depth(at: .wr)
+        club.move(backup.id, to: 0)
+        XCTAssertEqual(club.depth(at: .qb).first?.id, backup.id)
+        XCTAssertEqual(club.depth(at: .wr), others)
+        let stored = try JSONEncoder().encode(club)
+        XCTAssertEqual(try JSONDecoder().decode(GameClub.self, from: stored), club)
+    }
+}

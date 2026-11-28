@@ -1,0 +1,12 @@
+name: Check game
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  football:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test simulation and career rules
+        run: swift test -c release
