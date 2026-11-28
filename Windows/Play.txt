@@ -16,6 +16,11 @@ the franchise tag, then open free agency. You can make and resolve offers
 before the draft. Pick from Scouting each time your club is on the clock.
 In camp, set a legal 53-player roster and choose Start next season.
 
+At a full roster, select Make offer on a free agent and choose Release if
+signed. Review the guarantee, position depth and annual cap charges. The
+outgoing player stays on the team until the deal wins. If two bids depend
+on him, order them in Pending offers.
+
 The game saves every completed move and keeps the previous save as a backup.
 Open Careers and select Resume career to continue. To back up or move your
 careers, close the game and copy this folder from File Explorer:

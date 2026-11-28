@@ -5,6 +5,7 @@ import Foundation
 struct CampDepth {
     var order: [Position: [Athlete]]
     var slots: [Position: Int]
+    private let scores: [Int: Double]
 
     init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>) throws {
         let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
@@ -14,6 +15,7 @@ struct CampDepth {
             let score = Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + Self.filmAdjustment(film[p.id])
             return (p.id, score)
         })
+        self.scores = scores
         order = Dictionary(grouping: club.players, by: \.position).mapValues { group in
             group.sorted { a, b in
                 if protected.contains(a.id) != protected.contains(b.id) { return protected.contains(a.id) }
@@ -49,6 +51,52 @@ struct CampDepth {
             }
             if let best { slots[best, default: 0] += 1 }
         }
+    }
+
+    /// Price the whole proposed chart before releasing anyone. A guaranteed reserve can
+    /// cost less to keep than the minimum salary for the player taking his place.
+    mutating func affordableRoster(for club: GameClub, ledger: LeagueMarket, protected: Set<Int>) throws -> Set<Int> {
+        var seats: [(position: Position, player: Athlete?)] = []
+        for pos in Position.allCases {
+            let group = order[pos] ?? []
+            for i in 0..<slots[pos, default: 0] { seats.append((pos, i < group.count ? group[i] : nil)) }
+        }
+        var kept = Set(seats.compactMap { $0.player?.id })
+        // Incremental cost versus releasing this contract and hiring a minimum-salary player.
+        let costs = Dictionary(uniqueKeysWithValues: club.players.map { p in
+            let current = ledger.contracts[p.id], later = ledger.extensions[p.id]
+            let due = current?.releaseCharges.first ?? later?.releaseCharges.first ?? 0
+            return (p.id, (current?.salaries.first ?? later?.current ?? 0) - due - 750)
+        })
+        var spend = ledger.committed(club) + (53 - club.players.count) * 750
+        for p in club.players where !kept.contains(p.id) { spend -= costs[p.id]! }
+        while spend > ledger.cap {
+            let gap = spend - ledger.cap
+            let available: [Athlete?] = [nil] + club.players.filter { !kept.contains($0.id) }
+            var best: (seat: Int, player: Athlete?, saving: Int, lossPerDollar: Double)?
+            for (index, seat) in seats.enumerated() where !protected.contains(seat.player?.id ?? -1) {
+                for candidate in available {
+                    if let candidate, candidate.position != seat.position && slots[seat.position, default: 0] <= seat.position.minimumRosterDepth { continue }
+                    let saving = (seat.player.flatMap { costs[$0.id] } ?? 0) - (candidate.flatMap { costs[$0.id] } ?? 0)
+                    guard saving > 0 else { continue }
+                    let loss = (seat.player.flatMap { scores[$0.id] } ?? 48) - (candidate.flatMap { scores[$0.id] } ?? 48)
+                    let rate = loss / Double(min(saving, gap))
+                    if best == nil || rate < best!.lossPerDollar || (rate == best!.lossPerDollar && saving > best!.saving) {
+                        best = (index, candidate, saving, rate)
+                    }
+                }
+            }
+            guard let best else { throw protected.isEmpty ? CampError.cap : CampError.protected }
+            let previous = seats[best.seat]
+            if let p = previous.player { kept.remove(p.id) }
+            let pos = best.player?.position ?? previous.position
+            slots[previous.position, default: 0] -= 1
+            slots[pos, default: 0] += 1
+            seats[best.seat] = (pos, best.player)
+            if let p = best.player { kept.insert(p.id) }
+            spend -= best.saving
+        }
+        return kept
     }
 
     private static func filmAdjustment(_ line: PlayerLine?) -> Double {

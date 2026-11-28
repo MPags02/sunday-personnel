@@ -55,6 +55,7 @@ public enum DealError: String, Error, LocalizedError {
     case wrongPhase = "This transaction is unavailable in the current league phase."
     case expired = "The offer has expired."
     case fullRoster = "Make room on the roster before completing this transaction."
+    case replacementUnavailable = "Choose an active player under contract whose departure leaves the starting positions covered."
     case activeOffer = "His agent is pursuing an active-roster contract."
     public var errorDescription: String? { rawValue }
 }

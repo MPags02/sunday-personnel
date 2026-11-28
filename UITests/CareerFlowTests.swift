@@ -31,6 +31,27 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 90), .completed)
     }
 
+    func testFullRosterOfferRetainsItsNamedRelease() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
+        app.launch()
+        app.buttons["Start a career"].tap()
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        tap(app.tabBars.buttons["Personnel"], app: app)
+        tap(app.buttons["Free agents"], app: app)
+        let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).firstMatch
+        tap(player, app: app)
+        tap(app.buttons["conditional-release"], app: app)
+        let receiver = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'WR'")).firstMatch
+        tap(receiver, app: app)
+        let agreement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'stays on your roster until'")).firstMatch
+        XCTAssertTrue(agreement.waitForExistence(timeout: 10))
+        capture("Conditional roster spot", in: app)
+        tap(app.buttons["Submit offer"], app: app)
+        tap(app.buttons["Withdraw offer"], app: app)
+        XCTAssertTrue(app.buttons["Submit offer"].waitForExistence(timeout: 10))
+    }
+
     func testCompleteOffseasonFromTheOffice() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "731"
@@ -191,14 +212,14 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Box score"].waitForExistence(timeout: 20))
         capture("Box score", in: app)
         tap(app.buttons["box-stat-Extra blocker pickups"], app: app)
-        XCTAssertTrue(app.navigationBars["Extra blocker pickups"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Extra blocker pickups"].waitForExistence(timeout: 15))
         let chip = app.descendants(matching: .any).matching(NSPredicate(format:
             "label CONTAINS 'Outlet stayed in protection' AND (label CONTAINS 'chipped' OR label CONTAINS 'pickup on' OR label CONTAINS 'got a hand on')")).firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         capture("Protection pickup film", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["box-stat-Deep safety assignments"], app: app)
-        XCTAssertTrue(app.navigationBars["Deep safety assignments"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Deep safety assignments"].waitForExistence(timeout: 15))
         let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'took the deep assignment on'")).firstMatch
         XCTAssertTrue(safety.waitForExistence(timeout: 10))
         capture("Safety coverage film", in: app)

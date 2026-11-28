@@ -40,8 +40,9 @@ func pendingOffersPage(_ career: Career, _ club: GameClub, _ market: LeagueMarke
         let kind = bid.fallbackAtPosition == true ? "Fallback" : "Firm"
         let card = PlayerCardFace(player, career: career.id, affiliation: "Free agent", edition: "Contract offer",
             grade: String(Evaluation.grade(player, observer: club.id)), gradeLabel: "Staff grade", context: salary, contextLabel: "Offered per year")
+        let release = bid.releasing.map { id in club.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable." }
         return Entry(key: String(player.id), cells: [player.name, String(index + 1), player.position.rawValue, kind, salary],
-            detail: bid.deal.marketSummary + " · " + bid.deal.shape.rawValue, actions: actions, card: card)
+            detail: [bid.deal.marketSummary + " · " + bid.deal.shape.rawValue, release].compactMap { $0 }.joined(separator: "\n"), actions: actions, card: card)
     }
     if !offers.isEmpty { page.actions.append(Choice("resolve", "Resolve bidding round")) }
     else { page.subtitle = "You have no pending offers." }

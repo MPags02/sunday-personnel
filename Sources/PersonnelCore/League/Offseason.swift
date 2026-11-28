@@ -153,15 +153,25 @@ public extension Career {
                     if let terms, terms.originalAnnual <= salary * 110 / 100,
                        terms.salaries.enumerated().allSatisfy({ $0.element <= signingRoom(m, club: clubs[id], signing: p.position, offset: $0.offset) }) {
                         m.contracts[p.id] = terms
+                        m.appendNews("\(clubs[id].name) retained \(p.name) · \(terms.marketSummary).", clubs: [id], players: [p.id])
                         retained = true
                     }
                 }
                 if !retained && id != userClub && p.grade >= 86 && !m.tagged.contains(id) {
                     let tag = m.tagPrice(p, clubs: clubs)
-                    if tag <= room {
+                    let urgency = Double(max(0, min(5, offices[id].targetWins - 6))) * 0.03
+                    let limit = Int(Double(value.estimate) * (1 + 0.15 * value.expectedRole + urgency))
+                    if tag <= room && tag <= limit && value.expectedRole >= 0.6 {
                         m.contracts[p.id] = try Deal(annual: tag, years: 1, guaranteed: tag, shape: .even)
                         m.tagged.insert(id)
+                        if m.taggedPlayers == nil { m.taggedPlayers = [:] }
+                        m.taggedPlayers?[id] = p.id
+                        let pay = String(format: "$%.2fM", Double(tag) / 1_000)
+                        m.appendNews("\(clubs[id].name) used its franchise tag on \(p.name) for \(pay) fully guaranteed.", clubs: [id], players: [p.id])
                         retained = true
+                    } else if tag > limit && value.expectedRole >= 0.6 {
+                        let pay = String(format: "$%.2fM", Double(tag) / 1_000)
+                        m.appendNews("\(clubs[id].name) let \(p.name) test free agency. The \(pay) franchise tag exceeded its valuation for the role.", clubs: [id], players: [p.id])
                     }
                 }
                 if !retained {
@@ -190,27 +200,15 @@ public extension Career {
         guard var m = market, m.phase == .camp, clubs.indices.contains(id) else { throw DealError.wrongPhase }
         var club = clubs[id]
         let protected = id == userClub ? campProtected ?? [] : []
-        let choices = try CampDepth(club: club, film: preseasonStatistics ?? [:], protected: protected)
+        var choices = try CampDepth(club: club, film: preseasonStatistics ?? [:], protected: protected)
+        let kept = try choices.affordableRoster(for: club, ledger: m, protected: protected)
         var released = Set<Int>()
-        var cuts: [Athlete] = []
         for position in Position.allCases {
-            cuts.append(contentsOf: (choices.order[position] ?? []).dropFirst(choices.slots[position, default: 0]))
-        }
-        func remove(_ p: Athlete) {
-            club.players.removeAll { $0.id == p.id }
-            m.recordRelease(p, from: club)
-            released.insert(p.id)
-        }
-        for p in cuts { remove(p) }
-        // Release only when doing so actually finances the replacement and reduces the gap.
-        while m.committed(club) + (53 - club.players.count) * 750 > m.cap {
-            let savings = club.players.compactMap { p -> (Athlete, Int)? in
-                guard !protected.contains(p.id), let deal = m.contracts[p.id] else { return nil }
-                let saved = deal.current - (deal.releaseCharges.first ?? 0) - 750
-                return saved > 0 ? (p, saved) : nil
+            for p in choices.order[position] ?? [] where !kept.contains(p.id) {
+                club.players.removeAll { $0.id == p.id }
+                m.recordRelease(p, from: club)
+                released.insert(p.id)
             }
-            guard let victim = savings.max(by: { $0.1 < $1.1 }) else { throw protected.isEmpty ? CampError.cap : CampError.protected }
-            remove(victim.0)
         }
         let chart = Dictionary(grouping: club.players, by: \.position)
         var available = m.freeAgents

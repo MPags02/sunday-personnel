@@ -65,6 +65,7 @@ final class ContractTests: XCTestCase {
 
     func testCounterRemainsNegotiableAndSignsOnlyAfterARealOffer() throws {
         var game = Career(seed: 918)
+        game.week = 2 // Isolate the agent's counter between league-wide upgrade reviews.
         let club = game.openings[1]
         try game.acceptJob(club)
         let backup = try XCTUnwrap(game.clubs[club].depth(at: .lb).last)

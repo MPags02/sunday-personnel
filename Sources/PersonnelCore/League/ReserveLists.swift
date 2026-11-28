@@ -162,7 +162,7 @@ public extension Career {
         guard let club = userClub, var m = market, var lists = m.reserves,
               let index = lists.waivers.firstIndex(where: { $0.id == id }),
               lists.waivers[index].formerClub != club else { throw DealError.notEligible }
-        guard m.committed(clubs[club]) + lists.waivers[index].contract.current <= m.cap else { throw DealError.overCap }
+        guard canAssume(lists.waivers[index], club: clubs[club], ledger: m) else { throw DealError.overCap }
         guard clubs[club].players.count < (m.phase == .season ? 53 : 90) else { throw DealError.fullRoster }
         if !lists.waivers[index].claims.contains(club) { lists.waivers[index].claims.append(club) }
         m.reserves = lists
@@ -179,7 +179,7 @@ public extension Career {
                 let interested = id == userClub ? waiver.claims.contains(id) :
                     club.depth(at: waiver.athlete.position).count < waiver.athlete.position.startingJobs
                 if interested && club.players.count < (m.phase == .season ? 53 : 90) &&
-                    m.committed(club) + waiver.contract.current <= m.cap { winner = id; break }
+                    canAssume(waiver, club: club, ledger: m) { winner = id; break }
             }
             if let winner {
                 let repayment = waiver.contract.releaseCharges + (waiver.agreedExtension?.releaseCharges ?? [])
@@ -199,5 +199,12 @@ public extension Career {
         lists.waivers = []
         m.reserves = lists
         market = m
+    }
+
+    private func canAssume(_ waiver: WaiverPlayer, club: GameClub, ledger: LeagueMarket) -> Bool {
+        let salaries = waiver.contract.salaries + (waiver.agreedExtension?.salaries ?? [])
+        return salaries.enumerated().allSatisfy { year, salary in
+            ledger.committed(club, year: year) + salary <= ledger.cap
+        }
     }
 }

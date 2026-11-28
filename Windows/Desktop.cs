@@ -26,6 +26,7 @@ namespace SundayPersonnel {
         public int? guaranteed { get; set; }
         public string structure { get; set; }
         public bool? fallback { get; set; }
+        public int? releasing { get; set; }
     }
     public class Entry {
         public string key { get; set; }
@@ -312,10 +313,10 @@ namespace SundayPersonnel {
             });
         }
         Dictionary<string, object> ContractTerms(Window owner, Choice choice, string playerKey) {
-            var dialog = new Window { Title = choice.title, Width = 370 };
+            var dialog = new Window { Title = choice.title, Width = 410, MaxHeight = SystemParameters.WorkArea.Height };
             DecorateDialog(dialog, owner);
             var panel = new StackPanel { Margin = new Thickness(20) };
-            dialog.Content = panel;
+            dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             Func<string, string, TextBox> input = (name, value) => {
                 var box = new TextBox { Text = value, Padding = new Thickness(5) };
                 AutomationProperties.SetName(box, name);
@@ -332,7 +333,36 @@ namespace SundayPersonnel {
             panel.Children.Add(shape);
             var fallback = new CheckBox { IsChecked = choice.fallback == true, Margin = new Thickness(0,12,0,0),
                 Content = new TextBlock { Text = "Only if earlier offers at this position fall through", TextWrapping = TextWrapping.Wrap } };
+            var release = new ComboBox { MaxDropDownHeight = 290 };
+            var rosterOptions = new List<Entry>();
             if (choice.code == "offer") {
+                var explanation = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) };
+                explanation.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+                AutomationProperties.SetName(release, "Release if signed");
+                panel.Children.Add(new Label { Content = "Release if signed", Target = release });
+                panel.Children.Add(release);
+                panel.Children.Add(explanation);
+                release.SelectionChanged += delegate {
+                    explanation.Text = release.SelectedIndex >= 0 ? rosterOptions[release.SelectedIndex].detail : "";
+                };
+                dialog.Loaded += async delegate {
+                    panel.IsEnabled = false;
+                    try {
+                        var options = await ReadPage(new Dictionary<string, object> { {"action", "releaseOptions"}, {"key", playerKey} });
+                        if (!dialog.IsVisible) return;
+                        if (options.error != null) throw new InvalidOperationException(options.error);
+                        rosterOptions.AddRange(options.rows);
+                        int selected = rosterOptions.FindIndex(row => row.key == (choice.releasing.HasValue ? choice.releasing.Value.ToString() : ""));
+                        if (selected < 0) {
+                            selected = rosterOptions.Count;
+                            rosterOptions.Add(new Entry { key = choice.releasing.Value.ToString(), cells = new[] { "Agreed release unavailable" }, detail = "Choose another roster move to update these terms." });
+                        }
+                        release.ItemsSource = rosterOptions.Select(row => row.cells[0]).ToArray();
+                        release.SelectedIndex = selected;
+                    } catch (Exception error) {
+                        if (dialog.IsVisible) { Prompt(dialog, "Roster spot", error.Message, false); dialog.DialogResult = false; }
+                    } finally { panel.IsEnabled = true; }
+                };
                 AutomationProperties.SetName(fallback, "Fallback offer");
                 fallback.SetResourceReference(CheckBox.ForegroundProperty, "Ink");
                 panel.Children.Add(fallback);
@@ -351,7 +381,11 @@ namespace SundayPersonnel {
                     return null;
                 }
                 var terms = new Dictionary<string, object> { {"annual", salary}, {"years", years}, {"guaranteed", guaranteed}, {"option", shape.SelectedItem} };
-                if (choice.code == "offer") terms["fallback"] = fallback.IsChecked == true;
+                if (choice.code == "offer") {
+                    terms["fallback"] = fallback.IsChecked == true;
+                    var outgoing = release.SelectedIndex < 0 ? null : rosterOptions[release.SelectedIndex];
+                    if (outgoing != null && outgoing.key.Length > 0) terms["releasing"] = int.Parse(outgoing.key);
+                }
                 return terms;
             };
             preview.Click += async delegate {

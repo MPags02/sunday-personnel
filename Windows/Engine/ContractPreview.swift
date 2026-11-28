@@ -5,7 +5,7 @@ private func dollars(_ thousands: Int) -> String {
     return "$" + amount
 }
 
-func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal) throws -> Page {
+func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal, releasing: Int? = nil) throws -> Page {
     guard let id = game.userClub, var ledger = game.market else { throw DealError.notEligible }
     let club = game.clubs[id]
     let player: Athlete
@@ -25,9 +25,14 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal)
                     columns: ["Season", "Cap charge", "Room after deal", "Owed if cut afterward"])
     var over: [String] = []
     var unpaid = deal.guaranteed
+    var afterRelease: [Int]?
+    if !extending, let releasing {
+        let opening = try game.signingOpening(in: ledger, club: club, for: player, releasing: releasing)
+        afterRelease = game.offerRoom(in: ledger, opening: opening, position: player.position, years: deal.years)
+    }
     for (index, salary) in deal.salaries.enumerated() {
         let year = String(start + index)
-        let remaining = game.signingRoom(ledger, club: club, signing: player.position, offset: offset + index) - salary
+        let remaining = (afterRelease?[index] ?? game.signingRoom(ledger, club: club, signing: player.position, offset: offset + index)) - salary
         let room = remaining < 0 ? "Short " + dollars(-remaining) : dollars(remaining)
         if remaining < 0 { over.append(year) }
         unpaid = max(0, unpaid - salary)

@@ -16,6 +16,7 @@ struct GameGuide: View {
                 Text("Offer years, salary, guaranteed money and salary loading. Free agents weigh money, security and their chance to play. An offer settles when you resolve the round. Set a fallback when you only need one player at a position.")
                 Text("An agent can come back with different terms. Review a free agent’s reply in Personnel or an extension reply on his offer screen. Use the proposed terms or make your own offer while the negotiation is open.")
                 Text("Each club starts with a fixed $255 million annual cap in a new career. Use camp to watch reserves, review guarantees and reach a 53-player active roster.")
+                Text("In a free agent’s offer, choose Release if signed to name the player who would give up his spot. Review his remaining guarantee and the healthy players left at his position. If two offers use the same spot, your priority order decides which one gets the first chance.")
             }
             Section("Careers and saves") {
                 Text("Each career saves on this device after a decision or week. Opening a career restores the last save, with a previous save available for automatic recovery. Use Careers to switch leagues.")

@@ -68,7 +68,7 @@ final class ReserveTests: XCTestCase {
         XCTAssertFalse(game.clubs[user].players.contains { $0.id == developmental.id })
         try game.activateReserve(developmental.id)
         try game.advanceWeek()
-        XCTAssertTrue(game.market!.reserves!.waivers.isEmpty)
+        XCTAssertFalse(game.market!.reserves!.waivers.contains { $0.id == rookie.id })
         XCTAssertTrue(game.clubs[user].players.contains { $0.id == developmental.id })
     }
 

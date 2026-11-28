@@ -12,6 +12,8 @@ public struct MarketOffer: Identifiable, Codable, Equatable {
     public var playerID, clubID: Int
     public var deal: Deal
     public var fallbackAtPosition: Bool?
+    public var releasing: Int?
+    var releaseTerms: ReleaseTerms?
     var negotiationNote: String?
 }
 
@@ -20,6 +22,7 @@ public struct SigningReport: Equatable, Codable {
     public let terms: Deal
     public let reason: String
     public var previousTarget: Int?
+    public var releasedPlayerID: Int?
 }
 
 public struct AgentCounter: Equatable, Codable {
@@ -28,6 +31,7 @@ public struct AgentCounter: Equatable, Codable {
     public let extensionOffer: Bool
     public let terms: Deal
     public let reason: String
+    public var releasing: Int?
 }
 
 public struct LeagueTransaction: Codable, Equatable {
@@ -68,6 +72,7 @@ public struct LeagueMarket: Codable, Equatable {
     public var signings: [Int: SigningReport]?
     public var lastBiddingRound: SpringBiddingRound?
     public var counters: [Int: AgentCounter]?
+    var lastUpgradeReviewYear, lastUpgradeReviewWeek: Int?
 
     mutating func recordTrainingWeek(year: Int) {
         if trainingThisSeason?.year != year { trainingThisSeason = TrainingAttendance(year: year) }
@@ -219,7 +224,9 @@ public extension Career {
         }
     }
 
-    func evaluation(of p: Athlete, for club: Int) -> Valuation {
+    func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil) -> Valuation {
+        var team = clubs[club]
+        if let releasing { team.players.removeAll { $0.id == releasing } }
         let current = statistics[p.id]
         let prior = market?.lastSeason[p.id]
         var evidence = prior ?? PlayerLine()
@@ -230,7 +237,7 @@ public extension Career {
         var projectedDepth: [Athlete]?
         if !returnees.isEmpty {
             let ranks = market?.reserves?.depthBeforeInjury ?? [:]
-            var depth = clubs[club].depth(at: p.position)
+            var depth = team.depth(at: p.position)
             let ordered = returnees.sorted { a, b in
                 let left = ranks[a.id] ?? Int.max, right = ranks[b.id] ?? Int.max
                 return left == right ? a.id < b.id : left < right
@@ -242,7 +249,7 @@ public extension Career {
             projectedDepth = depth
         }
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
-        let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
+        let value = Evaluation.value(p, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
                                      scoutQuality: quality, projectedDepth: projectedDepth,
                                      priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason)
         let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 }
@@ -365,17 +372,15 @@ public extension Career {
         market = m
     }
 
-    mutating func makeOffer(to playerID: Int, deal: Deal, fallback: Bool = false) throws {
+    mutating func makeOffer(to playerID: Int, deal: Deal, fallback: Bool = false, releasing: Int? = nil) throws {
         guard let id = userClub, var m = market, let p = m.freeAgents.first(where: { $0.id == playerID }) else {
             throw DealError.notEligible
         }
         guard [.season,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
-        let limit = m.phase == .season ? 53 : 90
-        guard clubs[id].players.count < limit else { throw DealError.fullRoster }
-        for (year, salary) in deal.salaries.enumerated() {
-            guard salary <= signingRoom(m, club: clubs[id], signing: p.position, offset: year) else { throw DealError.overCap }
-        }
-        let offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback)
+        let opening = try signingOpening(in: m, club: clubs[id], for: p, releasing: releasing)
+        guard deal.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: deal.years)) else { throw DealError.overCap }
+        let offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback,
+                                releasing: releasing, releaseTerms: ReleaseTerms(releasing, ledger: m))
         if let i = m.offers.firstIndex(where: { $0.playerID == playerID && $0.clubID == id }) { m.offers[i] = offer }
         else { m.offers.append(offer) }
         m.counters?[playerID] = nil
@@ -405,6 +410,11 @@ public extension Career {
         let priority = m.freeAgents.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
         let limit = m.phase == .season ? 53 : 90
         var searches = try rivalMarketSearches(in: m, priority: priority, user: user, limit: limit)
+        if dueForUpgradeReview {
+            searches += try rivalReplacementSearches(in: m, priority: priority, user: user)
+            m.lastUpgradeReviewYear = year
+            m.lastUpgradeReviewWeek = week
+        }
         let agents = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
         let rank = Dictionary(uniqueKeysWithValues: priority.enumerated().map { ($1.id, $0) })
         var userOffers = m.offers
@@ -415,8 +425,9 @@ public extension Career {
             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
             for i in searches.indices where searches[i].active {
                 let club = clubs[searches[i].club], pos = searches[i].position
-                guard club.players.count < limit else { continue }
-                let room = (0..<4).map { signingRoom(m, club: club, signing: pos, offset: $0) }
+                guard let next = agents[searches[i].candidates[searches[i].cursor].playerID],
+                      let opening = try? signingOpening(in: m, club: club, for: next, releasing: searches[i].candidates[searches[i].cursor].releasing) else { continue }
+                let room = offerRoom(in: m, opening: opening, position: pos, years: 4)
                 for bid in searches[i].nextOffers(signed: signed, room: room) {
                     bids[bid.offer.playerID, default: []].append(bid.offer)
                     pursuers[bid.offer.playerID, default: []].append((i, bid.after))
@@ -437,7 +448,7 @@ public extension Career {
                         followups[club.id] = (first.id, "\(club.name) turned to \(player.name) after \(first.name) signed with \(clubs[lost.destination].name).")
                     }
                 }
-                let choice = settleBids(offers, for: player, user: user, filled: userFilled, limit: limit,
+                let choice = settleBids(offers, for: player, user: user, filled: userFilled,
                                         followups: followups, ledger: &m)
                 if let outcome = choice.userOutcome { outcomes[pid] = outcome }
                 if let buyer = choice.winner {
@@ -464,7 +475,7 @@ public extension Career {
         market = m
     }
 
-    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>, limit: Int,
+    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
                                      followups: [Int: (id: Int, note: String)], ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?) {
         let freeAgency = m.phase == .freeAgency
         var acceptable: [(offer: MarketOffer, appeal: OfferAppeal)] = []
@@ -477,18 +488,19 @@ public extension Career {
                 continue
             }
             let club = clubs[offer.clubID]
-            guard club.players.count < limit else {
-                if ours { userOutcome = .full }
+            guard offer.releaseTerms == ReleaseTerms(offer.releasing, ledger: m),
+                  let opening = try? signingOpening(in: m, club: club, for: p, releasing: offer.releasing) else {
+                if ours { userOutcome = offer.releasing == nil ? .full : .replacementUnavailable }
                 continue
             }
-            guard offer.deal.salaries.enumerated().allSatisfy({ $0.element <= signingRoom(m, club: club, signing: p.position, offset: $0.offset) }) else {
+            guard offer.deal.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: offer.deal.years)) else {
                 if ours { userOutcome = .cap }
                 continue
             }
             viable.append(offer)
             if ours { userOutcome = .declined }
-            let value = evaluation(of: p, for: club.id)
-            let appeal = Evaluation.assess(offer.deal, for: p, club: club, value: value)
+            let value = evaluation(of: p, for: club.id, releasing: offer.releasing)
+            let appeal = Evaluation.assess(offer.deal, for: p, club: opening.club, value: value)
             if appeal.total >= m.acceptanceTarget(for: value) { acceptable.append((offer, appeal)) }
         }
         acceptable.sort { $0.appeal.total > $1.appeal.total }
@@ -505,13 +517,20 @@ public extension Career {
             }
             if let note = winner.negotiationNote { reason += " " + note }
             if let followup = followups[winner.clubID] { reason += " " + followup.note }
+            if let outgoing = winner.releasing,
+               let index = clubs[winner.clubID].players.firstIndex(where: { $0.id == outgoing }) {
+                let released = clubs[winner.clubID].players.remove(at: index)
+                m.recordRelease(released, from: clubs[winner.clubID])
+                reason += " \(clubs[winner.clubID].name) released \(released.name) to make room."
+            }
             if m.signings == nil { m.signings = [:] }
             m.signings?[p.id] = SigningReport(year: year, week: week, club: winner.clubID,
-                bidders: viable.count, terms: winner.deal, reason: reason, previousTarget: followups[winner.clubID]?.id)
+                bidders: viable.count, terms: winner.deal, reason: reason, previousTarget: followups[winner.clubID]?.id,
+                releasedPlayerID: winner.releasing)
             clubs[winner.clubID].players.append(p)
             m.contracts[p.id] = winner.deal
             m.counters?[p.id] = nil
-            if freeAgency && winner.clubID != user {
+            if (freeAgency || winner.releasing != nil) && winner.clubID != user {
                 let depth = clubs[winner.clubID].depth(at: p.position)
                 let grade = Evaluation.grade(p, observer: winner.clubID)
                 if let place = depth.firstIndex(where: { $0.id != p.id && Evaluation.grade($0, observer: winner.clubID) < grade }) {
@@ -524,15 +543,17 @@ public extension Career {
         } else if filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
             m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
         } else if let declined = viable.first(where: { $0.clubID == user }) {
-            let value = evaluation(of: p, for: user)
+            let value = evaluation(of: p, for: user, releasing: declined.releasing)
             if let counter = Evaluation.counter(to: declined.deal, player: p, club: clubs[user], value: value,
                                                 target: m.acceptanceTarget(for: value), cap: m.cap) {
                 if m.counters == nil { m.counters = [:] }
                 m.counters?[p.id] = AgentCounter(club: user, year: year, week: week, round: m.round + (freeAgency ? 1 : 0),
-                    phase: m.phase, extensionOffer: false, terms: counter.terms, reason: counter.reason)
+                    phase: m.phase, extensionOffer: false, terms: counter.terms, reason: counter.reason, releasing: declined.releasing)
                 userOutcome = .countered
                 m.appendNews("\(p.name)'s agent sent \(clubs[user].name) a counteroffer.")
             }
+        } else if userOutcome == .replacementUnavailable {
+            m.appendNews("\(clubs[user].name)'s offer for \(p.name) lapsed because its agreed roster move was unavailable.", clubs: [user], players: [p.id])
         } else if offers.contains(where: { $0.clubID == user }) {
             m.appendNews("\(p.name) kept his options open after reviewing the offers.")
         }

@@ -3,6 +3,7 @@ import Foundation
 public enum BidOutcome: String, Codable {
     case signed = "Signed with your club", elsewhere = "Signed elsewhere", countered = "Agent countered"
     case declined = "Player declined", fallback = "Fallback withdrawn", cap = "Insufficient cap room", full = "Roster full"
+    case replacementUnavailable = "Agreed roster move unavailable"
 }
 
 public struct SpringBid: Codable, Equatable {

@@ -289,6 +289,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let bid = m.offers.first { $0.playerID == a.id && $0.clubID == t.id }
         if let bid {
             detail.append("Your offer  ·  " + offerText(bid.deal) + (bid.fallbackAtPosition == true ? "\nFallback at \(pos)." : ""))
+            if let id = bid.releasing { detail.append(t.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable.") }
         }
         if a.position == .qb {
             detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) deep attempts")
@@ -301,7 +302,11 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         var actions: [Choice] = []
         if market {
-            if [.season,.freeAgency,.camp].contains(m.phase) { actions.append(bid.map(Choice.editOffer) ?? Choice("offer", "Make offer", annual: v.estimate)) }
+            if [.season,.freeAgency,.camp].contains(m.phase) {
+                var offer = bid.map(Choice.editOffer) ?? Choice("offer", "Make offer", annual: v.estimate)
+                if bid == nil { offer.releasing = g.agentCounter(for: a.id, extending: false)?.releasing }
+                actions.append(offer)
+            }
             if [.season,.camp].contains(m.phase) && g.considersPracticeJob(a, club: t.id) { actions.append(Choice("practice", "Sign to practice squad")) }
             if bid != nil { actions.append(Choice("withdraw", "Withdraw offer")) }
         } else {

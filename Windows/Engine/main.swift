@@ -11,6 +11,7 @@ struct Request: Decodable {
     var years: Int?
     var guaranteed: Int?
     var fallback: Bool?
+    var releasing: Int?
     var rationale, openQuestion: String?
     var seed: UInt64?
     var playerID: Int { Int(key ?? "") ?? -1 }
@@ -28,6 +29,7 @@ struct Choice: Encodable {
     var years, guaranteed: Int?
     var structure: String?
     var fallback: Bool?
+    var releasing: Int?
     init(_ code: String, _ title: String, option: String? = nil, confirm: String? = nil, annual: Int? = nil) {
         self.code = code
         self.title = title
@@ -42,6 +44,7 @@ struct Choice: Encodable {
         choice.guaranteed = offer.deal.guaranteed
         choice.structure = offer.deal.shape.rawValue
         choice.fallback = offer.fallbackAtPosition == true
+        choice.releasing = offer.releasing
         return choice
     }
 }
@@ -163,8 +166,18 @@ func respond(_ r: Request) throws -> Page {
         page.context = (notes + [PassingEnvironment.method]).joined(separator: "\n\n")
         return page
     }
+    if r.action == "releaseOptions" {
+        guard let club = game.userClub, let ledger = game.market, let player = ledger.freeAgents.first(where: { $0.id == id }) else { throw DealError.notEligible }
+        let full = game.clubs[club].players.count >= (ledger.phase == .season ? 53 : 90)
+        var page = Page(screen: "Roster spot", title: player.name, subtitle: full ? "Your roster is full. Choose who gives up his spot if the player signs." : "The player you choose stays on your roster until this offer wins.")
+        page.rows = [Entry(key: "", cells: ["Keep current roster"], detail: page.subtitle)]
+        for option in game.releaseOptions(for: player, club: club) {
+            page.rows.append(Entry(key: String(option.id), cells: [option.label], detail: option.summary))
+        }
+        return page
+    }
     if r.action == "previewTerms" {
-        return try contractPreview(game, playerID: id, extending: destination == "Roster", deal: r.deal())
+        return try contractPreview(game, playerID: id, extending: destination == "Roster", deal: r.deal(), releasing: r.releasing)
     }
     if r.action == "tradeTarget" { destination = "Trade/" + (r.option ?? "") }
     if destination.hasPrefix("Trade/") {
@@ -248,7 +261,7 @@ func respond(_ r: Request) throws -> Page {
     case "release": try game.release(id)
     case "tag": try game.useTag(on: id)
     case "extend": try game.negotiateExtension(id, deal: r.deal())
-    case "offer": try game.makeOffer(to: id, deal: r.deal(), fallback: r.fallback == true)
+    case "offer": try game.makeOffer(to: id, deal: r.deal(), fallback: r.fallback == true, releasing: r.releasing)
     case "prioritize": game.prioritizeOffer(to: id)
     case "withdraw": game.withdrawOffer(to: id)
     case "practice": try game.signPracticePlayer(id)
@@ -269,7 +282,7 @@ func respond(_ r: Request) throws -> Page {
         let extending = destination == "Roster"
         guard let c = game.agentCounter(for: id, extending: extending) else { throw DealError.expired }
         if extending { try game.negotiateExtension(id, deal: c.terms) }
-        else { try game.makeOffer(to: id, deal: c.terms) }
+        else { try game.makeOffer(to: id, deal: c.terms, releasing: c.releasing) }
     default: throw DesktopError("Unknown desktop action.")
     }
     if !["view", "load", "seasonEnd", "advanceCalendar"].contains(r.action) {

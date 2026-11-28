@@ -31,6 +31,9 @@ struct PersonnelRoom: View {
                             VStack(alignment: .leading) {
                                 LabeledContent("\(rank + 1). \(name)", value: "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
                                 if offer.fallbackAtPosition == true { Text("Fallback offer at this position").font(.caption) }
+                                if let id = offer.releasing {
+                                    Text(career.clubs[club].players.first(where: { $0.id == id }).map { "Release \($0.name) if signed" } ?? "Agreed release unavailable").font(.caption)
+                                }
                                 Menu("Manage offer") {
                                     if rank > 0 { Button("Make first priority") { store.edit { $0.prioritizeOffer(to: offer.playerID) } } }
                                     Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: offer.playerID) } }
@@ -182,7 +185,7 @@ struct FreeAgentsRoom: View {
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
-                    }
+                    }.accessibilityIdentifier("free-agent-\(p.id)")
                 }
             }
         }.navigationTitle("Free agents")
@@ -200,11 +203,12 @@ struct DealEditor: View {
     @State private var shape = SalaryShape.even
     @State private var initialized = false
     @State private var fallback = false
+    @State private var releasing: Int?
 
     var body: some View {
         Form {
             if let career = store.career, let market = career.market {
-                let value = career.evaluation(of: player, for: club)
+                let value = career.evaluation(of: player, for: club, releasing: releasing)
                 let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
                                      guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
                 Section {
@@ -237,6 +241,9 @@ struct DealEditor: View {
                         Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
                     }
                 }
+                if !extending && market.freeAgents.contains(where: { $0.id == player.id }) {
+                    ConditionalReleaseSection(career: career, club: club, incoming: player, releasing: $releasing)
+                }
                 if let counter = career.agentCounter(for: player.id, extending: extending) {
                     Section("Agent counteroffer") {
                         Text(counter.reason)
@@ -251,6 +258,10 @@ struct DealEditor: View {
                         ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
                             VStack(alignment: .leading) {
                                 LabeledContent("Year \(i + 1)", value: money(salary))
+                                if let releasing, let opening = try? career.signingOpening(in: market, club: career.clubs[club], for: player, releasing: releasing) {
+                                    let room = career.offerRoom(in: market, opening: opening, position: player.position, years: deal.years)
+                                    LabeledContent("Room after signing", value: money(room[i] - salary)).font(.caption)
+                                }
                                 let remaining = max(0, deal.guaranteed - deal.salaries.prefix(i + 1).reduce(0, +))
                                 Text("If released afterward · \(money(remaining)) owed").font(.caption).foregroundStyle(.secondary)
                             }
@@ -264,13 +275,13 @@ struct DealEditor: View {
                     } else if extending && market.phase == .retention && market.renewedDuringRetention?.contains(player.id) == true {
                         Text("The player is under contract for the coming season.")
                     } else if market.offers.contains(where: { $0.playerID == player.id }) {
-                        Button("Update offer") { store.edit { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback) } }
+                        Button("Update offer") { store.edit { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback, releasing: releasing) } }
                         Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
                     } else {
                         Button(extending ? "Offer extension" : "Submit offer") {
                             store.edit {
                                 if extending { try $0.negotiateExtension(player.id, deal: deal) }
-                                else { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback) }
+                                else { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback, releasing: releasing) }
                             }
                         }
                     }
@@ -284,6 +295,9 @@ struct DealEditor: View {
                 if let offer = career.market?.offers.first(where: { $0.playerID == player.id && $0.clubID == club }) {
                     setTerms(offer.deal)
                     fallback = offer.fallbackAtPosition == true
+                    releasing = offer.releasing
+                } else if !extending {
+                    releasing = career.agentCounter(for: player.id, extending: false)?.releasing
                 }
                 initialized = true
             }
@@ -294,6 +308,31 @@ struct DealEditor: View {
         guarantee = Double(deal.guaranteed) / 1000
         years = deal.years
         shape = deal.shape
+    }
+}
+
+private struct ConditionalReleaseSection: View {
+    let career: Career
+    let club: Int
+    let incoming: Athlete
+    @Binding var releasing: Int?
+
+    var body: some View {
+        let options = career.releaseOptions(for: incoming, club: club)
+        let chosen = options.first { $0.id == releasing }
+        Section("Roster spot") {
+            Picker("Release if signed", selection: $releasing) {
+                Text("Keep current roster").tag(Optional<Int>.none)
+                if let releasing, chosen == nil { Text("Agreed release unavailable").tag(Optional(releasing)) }
+                ForEach(options) { option in Text(option.label).tag(Optional(option.id)) }
+            }.pickerStyle(.navigationLink).accessibilityIdentifier("conditional-release")
+            if let chosen {
+                Text(chosen.summary)
+                Text("\(chosen.player.name) stays on your roster until \(incoming.name) accepts.").foregroundStyle(.secondary)
+            } else if career.clubs[club].players.count >= (career.market?.phase == .season ? 53 : 90) {
+                Text("Your roster is full. Choose who gives up his spot if the player signs.")
+            }
+        }
     }
 }
 

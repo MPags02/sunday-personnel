@@ -45,6 +45,20 @@ def test(engine, saves):
         assert len(send("view", screen="Office")["rows"]) == 3
         page = send("job", screen=f"Interview/{user}", option=str(user))
         assert page["phase"] == "Season"
+        free = send("view", screen="Free agents")["rows"][0]
+        options = send("releaseOptions", key=free["key"])
+        assert "full" in options["subtitle"] and options["rows"][0]["key"] == ""
+        reserve = options["rows"][1]
+        assert "still guaranteed" in reserve["detail"] and "healthy at" in reserve["detail"]
+        send("offer", screen="Free agents", key=free["key"], annual=750, years=1, guaranteed=750, option="Even", releasing=int(reserve["key"]))
+        stop()
+        proc = launch()
+        send("load", key=career)
+        pending_bid = send("view", screen="Pending offers")["rows"][0]
+        assert next(a["releasing"] for a in pending_bid["actions"] if a["code"] == "offer") == int(reserve["key"])
+        assert reserve["cells"][0].split(" · ")[1] in pending_bid["detail"]
+        send("withdraw", screen="Pending offers", key=free["key"])
+        assert any(row["key"] == reserve["key"] for row in send("view", screen="Roster")["rows"])
         assert send("view", screen="Staff")["rows"][0]["cells"][2] == "Your club"
         assert any(row["cells"][0] == "Draft pick" for row in send("view", screen="Trade calls")["rows"])
         rival = (user + 1) % 32

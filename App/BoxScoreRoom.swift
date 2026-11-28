@@ -17,8 +17,15 @@ struct BoxScoreRoom: View {
                     let contributing = game.events.filter { stat.contribution($0, for: club) != nil }
                     let total = contributing.reduce(0) { $0 + (stat.contribution($1, for: club) ?? 0) }
                     NavigationLink {
-                        List(contributing) { play in FilmRow(play: play, career: career) }
-                            .navigationTitle(stat.rawValue)
+                        List {
+                            Section {
+                                ForEach(contributing) { play in FilmRow(play: play, career: career) }
+                            } header: {
+                                Text(stat.rawValue).font(.title2.bold()).foregroundStyle(.primary)
+                                    .textCase(nil).fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
+                        }.navigationTitle(career.clubs[club].name).navigationBarTitleDisplayMode(.inline)
                     } label: {
                         LabeledContent(stat.rawValue, value: String(total))
                     }
