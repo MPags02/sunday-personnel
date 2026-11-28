@@ -61,7 +61,7 @@ struct Formation {
         passer = offense[0]
         back = offense[1]
         let leftEdge = targetDraw < 0.5
-        let outside = leftEdge ? 7 : 8
+        let outside = targetDraw < 0.31 ? 7 : 8
         let receiverIndex: Int
         switch targetDraw {
         case 0..<0.56: receiverIndex = outside

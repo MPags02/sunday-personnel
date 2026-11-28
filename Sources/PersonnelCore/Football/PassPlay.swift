@@ -39,9 +39,10 @@ public struct PassMatchup {
     public var protection, rush, coverage: Double
     public var attack: Attack
     public var shell: Coverage
+    public var yardsToGoal: Int
 
     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
-                rush: Double, coverage: Double, attack: Attack, shell: Coverage) {
+                rush: Double, coverage: Double, attack: Attack, shell: Coverage, yardsToGoal: Int = 100) {
         self.quarterback = quarterback
         self.receiver = receiver
         self.outlet = outlet
@@ -50,6 +51,7 @@ public struct PassMatchup {
         self.coverage = coverage
         self.attack = attack
         self.shell = shell
+        self.yardsToGoal = yardsToGoal
     }
 }
 
@@ -72,12 +74,13 @@ public enum Passing {
         let maxProtect = matchup.attack == .protected
         let verticalBias: Double
         switch matchup.attack {
-        case .quick: verticalBias = -0.22
-        case .spread: verticalBias = 0.14
-        case .protected: verticalBias = 0.20
+        case .quick: verticalBias = -0.08
+        case .spread: verticalBias = 0.08
+        case .protected: verticalBias = 0.11
         case .zone: verticalBias = -0.05
         }
-        let deep = preference < chance(0.08 + qb.style.vertical * 0.68 + verticalBias)
+        let deep = matchup.yardsToGoal >= 12 && preference < chance(0.04 + qb.style.vertical * 0.40 + verticalBias)
+        let congestion = max(0, Double(20 - matchup.yardsToGoal) / 20)
         let window = (deep ? 2.52 : 1.37) + timingDraw * 0.72
             - (receiver.skills.technique - 65) * 0.006
         let plannedRelease = window + 0.19 - (qb.skills.awareness - 65) * 0.004
@@ -87,7 +90,7 @@ public enum Passing {
             + (maxProtect ? 0.42 : 0) - (blitz ? 0.33 : 0))
         let separation = chance(0.65 + (receiver.skills.technique - matchup.coverage) * 0.009
             + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
-            + (deep && matchup.shell == .quarters ? -0.17 : 0))
+            + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21)
         let open = separationDraw < separation
         let pressured = pressure <= plannedRelease
         var actionTime = plannedRelease
@@ -128,14 +131,14 @@ public enum Passing {
         let hands = (catcher.skills.hands - 65) * 0.004
         let arm = longThrow ? (qb.skills.power - 65) * 0.006 : 0
         let windowEffect = outlet ? 0 : (open ? 0.14 : -0.21)
-        let completion = chance((outlet ? 0.84 : (longThrow ? 0.49 : 0.69)) + accuracy + hands + arm
-            + windowEffect - (pressured ? 0.14 : 0))
+        let completion = chance((outlet ? 0.80 : (longThrow ? 0.40 : 0.61)) + accuracy + hands + arm
+            + windowEffect - (pressured ? 0.14 : 0) - congestion * 0.09)
         if ball >= completion {
             let interception = chance(0.04 + (open || outlet ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
             return outcome(turnover < interception ? .intercepted : .incomplete, 0)
         }
-        let yards = outlet ? 1 + Int(gain * 8) : (longThrow ? 13 + Int(gain * 24) : 3 + Int(gain * 11))
+        let yards = outlet ? Int(gain * 8) : (longThrow ? 13 + Int(gain * 20) : 2 + Int(gain * 12))
         return outcome(.caught, yards)
     }
 }

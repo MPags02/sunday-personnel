@@ -1,0 +1,123 @@
+import Foundation
+
+public struct Fixture: Codable, Equatable, Identifiable {
+    public let id: Int
+    public let week, home, away: Int
+    public var homeScore: Int?
+    public var awayScore: Int?
+    public var played: Bool { homeScore != nil }
+    public var winner: Int? {
+        guard let h = homeScore, let a = awayScore, h != a else { return nil }
+        return h > a ? home : away
+    }
+    public func includes(_ team: Int) -> Bool { home == team || away == team }
+}
+
+public enum CalendarMaker {
+    /// IDs are grouped into two conferences, four divisions each, four clubs per division.
+    /// Use last year's division finish to draw the three standing-based opponents.
+    public static func regularSeason(year: Int, finish: [Int]) -> [Fixture] {
+        precondition(finish.count == 32 && Set(finish) == Set(0..<32))
+        var rounds = Array(repeating: [(Int, Int)](), count: 17)
+        let rotation = year % 3 + 1
+        let other = [1,2,3].filter { $0 != rotation }
+        for conf in 0..<2 {
+            for div in 0..<4 {
+                let base = conf * 16 + div * 4
+                for shift in 1...3 {
+                    for slot in 0..<4 where slot < (slot ^ shift) {
+                        let first = base + slot, second = base + (slot ^ shift)
+                        rounds[shift - 1].append((first, second))
+                        rounds[shift + 13].append((second, first))
+                    }
+                }
+                let paired = div ^ rotation
+                if div < paired {
+                    for offset in 0..<4 {
+                        for slot in 0..<4 {
+                            let first = base + slot
+                            let second = conf * 16 + paired * 4 + (slot + offset) % 4
+                            rounds[3 + offset].append(offset.isMultiple(of: 2) ? (first, second) : (second, first))
+                        }
+                    }
+                }
+            }
+            // The two other division pairings form a four-division cycle, one home and one away.
+            let cycle = [0, other[0], other[0] ^ other[1], other[1]]
+            for i in 0..<4 {
+                let div = cycle[i], visiting = cycle[(i + 1) % 4]
+                for rank in 0..<4 {
+                    rounds[11 + i % 2].append((finish[conf * 16 + div * 4 + rank],
+                                                finish[conf * 16 + visiting * 4 + rank]))
+                }
+            }
+        }
+        for div in 0..<4 {
+            for slot in 0..<4 {
+                for offset in 0..<4 {
+                    let first = div * 4 + slot
+                    let second = 16 + ((div + year) % 4) * 4 + (slot + offset) % 4
+                    rounds[7 + offset].append(offset.isMultiple(of: 2) ? (first, second) : (second, first))
+                }
+                let first = finish[div * 4 + slot]
+                let second = finish[16 + ((div + year + 1) % 4) * 4 + slot]
+                rounds[13].append(year.isMultiple(of: 2) ? (first, second) : (second, first))
+            }
+        }
+        // Stagger the midseason byes by splitting one round across two weeks.
+        var fixtures: [Fixture] = []
+        for (round, games) in rounds.enumerated() {
+            for (index, game) in games.enumerated() {
+                let extraWeek = round > 7 || (round == 7 && index.isMultiple(of: 2))
+                let week = round + (extraWeek ? 2 : 1)
+                fixtures.append(Fixture(id: fixtures.count, week: week, home: game.0, away: game.1))
+            }
+        }
+        return fixtures
+    }
+}
+
+public struct TeamStanding: Codable, Equatable, Identifiable {
+    public let id: Int
+    public var wins = 0, losses = 0, ties = 0, pointsFor = 0, pointsAgainst = 0
+    var recordPoints: Int { 2 * wins + ties }
+    var differential: Int { pointsFor - pointsAgainst }
+    public var label: String { ties == 0 ? "\(wins)–\(losses)" : "\(wins)–\(losses)–\(ties)" }
+}
+
+public enum Standings {
+    public static func table(_ games: [Fixture]) -> [TeamStanding] {
+        var table = (0..<32).map { TeamStanding(id: $0) }
+        for game in games where game.week <= 18 {
+            guard let home = game.homeScore, let away = game.awayScore else { continue }
+            table[game.home].pointsFor += home
+            table[game.home].pointsAgainst += away
+            table[game.away].pointsFor += away
+            table[game.away].pointsAgainst += home
+            if home == away {
+                table[game.home].ties += 1
+                table[game.away].ties += 1
+            } else {
+                table[home > away ? game.home : game.away].wins += 1
+                table[home > away ? game.away : game.home].losses += 1
+            }
+        }
+        return table
+    }
+
+    public static func ranked(_ group: [TeamStanding]) -> [TeamStanding] {
+        group.sorted {
+            if $0.recordPoints != $1.recordPoints { return $0.recordPoints > $1.recordPoints }
+            if $0.differential != $1.differential { return $0.differential > $1.differential }
+            if $0.pointsFor != $1.pointsFor { return $0.pointsFor > $1.pointsFor }
+            return $0.id < $1.id
+        }
+    }
+
+    public static func seeds(_ table: [TeamStanding], conference: Int) -> [Int] {
+        let teams = table.filter { $0.id / 16 == conference }
+        let winners = (0..<4).map { division in ranked(teams.filter { $0.id / 4 % 4 == division })[0] }
+        let leaders = Set(winners.map(\.id))
+        return ranked(winners).map(\.id) + ranked(teams.filter { !leaders.contains($0.id) }).prefix(3).map(\.id)
+    }
+}

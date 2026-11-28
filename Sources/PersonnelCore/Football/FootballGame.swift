@@ -142,7 +142,7 @@ public struct FootballGame {
     private mutating func resolvePass(_ group: Formation, attack: Attack, shell: Coverage, event: inout PlayEvent) {
         let matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: group.outlet,
                                   protection: group.protection, rush: group.rush, coverage: group.cover,
-                                  attack: attack, shell: shell)
+                                  attack: attack, shell: shell, yardsToGoal: 100 - spot)
         let pass = Passing.resolve(matchup, seed: random.next())
         event.pass = pass
         event.yards = pass.yards
