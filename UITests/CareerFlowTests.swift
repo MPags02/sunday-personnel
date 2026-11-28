@@ -115,11 +115,30 @@ final class CareerFlowTests: XCTestCase {
         app.buttons["Start a career"].tap()
         let jobs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
         tap(jobs, app: app)
-        let multi = app.buttons["Advance several weeks"]
+        let calendarAction = app.buttons.matching(NSPredicate(
+            format: "label IN %@", ["Advance several weeks", "Open retention period"]
+        )).firstMatch
         let retain = app.buttons["Open retention period"]
         for _ in 0..<24 {
-            if retain.exists { break }
-            tap(multi, app: app)
+            // A calendar pause can shorten the office list (for example, on a bye).
+            // XCTest can report a partially covered row as hittable under the navigation bar.
+            var visible = false
+            for _ in 0..<12 {
+                let frame = calendarAction.exists ? calendarAction.frame : .zero
+                if !frame.isEmpty, frame.minY >= app.navigationBars.firstMatch.frame.maxY,
+                   frame.maxY <= app.tabBars.firstMatch.frame.minY, calendarAction.isHittable {
+                    visible = true
+                    break
+                }
+                if !frame.isEmpty, frame.midY < app.frame.midY {
+                    app.swipeDown(velocity: .slow)
+                } else {
+                    app.swipeUp(velocity: .slow)
+                }
+            }
+            XCTAssertTrue(visible, "The weekly calendar action must be clear of both bars.")
+            if calendarAction.label == "Open retention period" { break }
+            calendarAction.tap()
             tap(app.buttons["To season review"], app: app)
             awaitIdle(app)
         }
