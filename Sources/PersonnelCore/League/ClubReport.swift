@@ -15,6 +15,15 @@ public extension Career {
         guard let m = market else { return [] }
         let team = clubs[club]
         var candidates: [(urgency: Int, topic: String, position: Position, detail: String)] = []
+        let capRoom = m.cap - m.committed(team)
+        if capRoom < m.cap / 10,
+           let largest = team.players.max(by: { (m.contracts[$0.id]?.current ?? 0) < (m.contracts[$1.id]?.current ?? 0) }),
+           let deal = m.contracts[largest.id], deal.current > 0 {
+            let room = String(format: "$%.1fM", Double(capRoom) / 1000)
+            let hit = String(format: "$%.1fM", Double(deal.current) / 1000)
+            candidates.append((90 + max(0, 10 - capRoom * 100 / m.cap), "payroll", largest.position,
+                               "The club has \(room) in cap room. Its largest commitment is \(largest.position.rawValue) \(largest.name) at \(hit) this year."))
+        }
         for pos in Position.allCases {
             let depth = team.depth(at: pos)
             let starters = Array(depth.prefix(pos.startingJobs))
@@ -23,7 +32,10 @@ public extension Career {
             if let lead = expiring.max(by: { $0.grade < $1.grade }), expiring.count > 1 {
                 let controlled = reserves.filter { (m.contracts[$0.id]?.years ?? 0) >= 2 }.count
                 let goal = expiring.map(\.name).joined(separator: " and ")
-                candidates.append((49 + expiring.count * 8 + lead.grade / 5 - controlled * 3, "renewals", pos,
+                let payroll = expiring.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }
+                let pressure = min(10, max(0, payroll - capRoom / 4) / 1000)
+                let urgency = 64 + expiring.count * 7 + lead.grade / 5 + pressure - min(4, controlled) * 2
+                candidates.append((urgency, "renewals", pos,
                     "\(goal) are approaching free agency at \(pos.rawValue). \(controlled) reserves at that position have at least two years under contract."))
             }
             if let hurt = starters.max(by: { $0.weeksOut < $1.weeksOut }), hurt.weeksOut > 0 {
