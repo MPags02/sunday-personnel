@@ -1,0 +1,118 @@
+import Foundation
+
+public struct FilmFact: Identifiable, Equatable {
+    public let label, value: String
+    public var id: String { label }
+    public var line: String { "\(label): \(value)" }
+}
+
+public struct PlayFilm {
+    public var result: String
+    public var credits: [FilmFact] = []
+    public var chart: [FilmFact] = []
+}
+
+public extension Career {
+    /// Share one name lookup across a game, including players who have since moved or retired.
+    func filmNameLookup() -> (Int) -> String {
+        let names = currentPersonnel().mapValues { $0.player.name }
+        let history = playerHistory
+        return { id in names[id] ?? history?[id]?.last(where: { $0.name != nil })?.name ?? "Player #\(id)" }
+    }
+}
+
+public extension PlayEvent {
+    var targetDefender: Int? {
+        guard let pass, pass.target != nil, let targetID else { return nil }
+        if pass.target == .outlet { return pass.outletCoverage?.defenderID }
+        return targetID == firstReadID ? coverID : nil
+    }
+
+    var filmClock: String { String(format: "%@ %d:%02d", quarter > 4 ? "OT\(quarter - 4)" : "Q\(quarter)", seconds / 60, seconds % 60) }
+
+    func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil) -> PlayFilm {
+        var film = PlayFilm(result: "")
+        func player(_ label: String, _ id: Int?) -> FilmFact? { id.map { FilmFact(label: label, value: name($0)) } }
+        let distance = "\(abs(yards)) \(abs(yards) == 1 ? "yard" : "yards")"
+        if let pass {
+            switch pass.result {
+            case .caught: film.result = "Complete · \(distance)"
+            case .incomplete: film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
+            case .sacked: film.result = "Sack · loss of \(distance)"
+            case .scrambled: film.result = "QB scramble · \(distance)"
+            case .intercepted: film.result = "Interception"
+            case .thrownAway: film.result = "Throwaway"
+            }
+            if pass.target == .downfield || pass.target == .outlet {
+                film.result += pass.target == .downfield ? " · deep" : " · checkdown"
+            }
+            if let fact = player("Target", targetID) { film.credits.append(fact) }
+            else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
+            if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
+            if let id = targetDefender, let fact = player("Closest defender", id) { film.credits.append(fact) }
+            if let id = pass.breakupByID { film.chart.append(FilmFact(label: "Pass breakup", value: name(id))) }
+            if kind == .interception, defenderID != targetDefender || targetDefender == nil,
+               let pick = player("Intercepted by", defenderID) { film.credits.append(pick) }
+            if let safety = player("Deep safety", pass.deepSafetyID) {
+                if focus == .deepSafety && pass.deepSafetyID != targetDefender { film.credits.append(safety) }
+                else { film.chart.append(safety) }
+            }
+            if let pickup = pass.pickup {
+                let result = pickup.boughtRelease ? "bought time" : (pickup.madeContact ? "contact" : "missed")
+                let fact = FilmFact(label: "Pickup", value: "\(name(pickup.playerID)) · \(result)")
+                if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
+            }
+            film.chart += [player("Quarterback", targetID == nil ? nil : passerID), player("First read", firstReadID),
+                           player("Blocker", blockerID)].compactMap { $0 }
+            film.chart.append(FilmFact(label: "QB decision", value: String(format: "%.2f s", pass.actionTime)))
+            film.chart.append(FilmFact(label: "Route ready", value: String(format: "%.2f s", pass.routeTime)))
+            if pass.pressured { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.pressureTime))) }
+        } else if let kick = onside {
+            film.result = "Onside kick · \(kick.distance) yards"
+            film.credits = [FilmFact(label: "Recovery", value: name(kick.recovererID)), FilmFact(label: "Kicker", value: name(kick.kickerID))]
+            let ball = kick.recoveringClub == kick.kickingClub ? 100 - spot : spot
+            film.chart = [FilmFact(label: "Next series", value: ball == 50 ? "Midfield" : (ball < 50 ? "Own \(ball)" : "Opponent \(100 - ball)")),
+                          FilmFact(label: "Deficit at kick", value: "\(kick.deficit)"),
+                          FilmFact(label: "Timeouts", value: "\(kick.timeouts)")]
+        } else {
+            switch kind {
+            case .run, .kneel, .fumble:
+                let title = kind == .run ? "Run" : (kind == .kneel ? "Kneel" : "Fumble")
+                film.result = "\(title) · \(yards < 0 ? "loss of " : "")\(distance)"
+                film.credits = [player("Runner", carrierID), player("Recovered by", kind == .fumble ? defenderID : nil)].compactMap { $0 }
+                if let fact = player("Run support", runSupportID) {
+                    if focus == .runSupport { film.credits.append(fact) } else { film.chart.append(fact) }
+                }
+            case .punt, .kickoff:
+                let kick = kind == .punt ? "Punt" : "Kickoff"
+                if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
+                else if detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
+                else if detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
+                else { film.result = kick }
+                film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
+                if kind == .punt, let fact = player("Punter", carrierID) { film.chart.append(fact) }
+            case .fieldGoal, .missedKick:
+                film.result = "\(kind == .fieldGoal ? "Field goal" : "Missed field goal") · \(117 - spot) yards"
+                film.credits = [player("Kicker", carrierID)].compactMap { $0 }
+            default:
+                // Older penalty and play records keep their official call in the first sentence.
+                film.result = detail.components(separatedBy: ". ").first?.trimmingCharacters(in: CharacterSet(charactersIn: ".")) ?? kind.rawValue
+                if film.result.isEmpty { film.result = kind.rawValue.capitalized }
+            }
+        }
+        if points >= 6 {
+            film.result += " · touchdown"
+            if points == 7 { film.chart.append(FilmFact(label: "Extra point", value: "Good")) }
+            else if points == 8 { film.chart.append(FilmFact(label: "Two-point try", value: "Good")) }
+            else if detail.contains("extra point missed") { film.chart.append(FilmFact(label: "Extra point", value: "Missed")) }
+            else if detail.contains("Two-point try failed") { film.chart.append(FilmFact(label: "Two-point try", value: "Failed")) }
+        }
+        else if points == 2 && kind != .fieldGoal { film.result += " · safety" }
+        if let attack { film.chart.append(FilmFact(label: "Offense", value: attack.rawValue)) }
+        if let coverage { film.chart.append(FilmFact(label: "Coverage", value: coverage.rawValue)) }
+        if let staffReview { film.chart.append(FilmFact(label: "Staff review", value: staffReview)) }
+        if let injury = player("Injured", injuredID) { film.credits.append(injury) }
+        if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }
+        return film
+    }
+}

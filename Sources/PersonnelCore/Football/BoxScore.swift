@@ -37,6 +37,7 @@ public extension PlayerLine {
         if rushes > 0 { parts.append("\(rushes) carries · \(rushYards) yd") }
         if targets > 0 { parts.append("\(catches)/\(targets) receiving · \(receivingYards) yd") }
         if pressures > 0 || defensiveSacks > 0 { parts.append("\(pressures) pressures · \(defensiveSacks) sacks") }
+        if let count = passBreakups { parts.append("\(count) pass \(count == 1 ? "breakup" : "breakups")") }
         if fieldGoalAttempts > 0 { parts.append("\(fieldGoals)/\(fieldGoalAttempts) FG") }
         if let punting, punting.punts > 0 { parts.append(punting.summary) }
         if takeaways > 0 { parts.append("\(takeaways) takeaways") }
@@ -57,6 +58,7 @@ public enum BoxStat: String, CaseIterable {
     case sacks = "Sacks taken"
     case turnovers = "Turnovers lost"
     case pressured = "Pressured dropbacks"
+    case breakups = "Pass breakups"
     case runSupport = "Safety in run support"
     case pickups = "Extra blocker pickups"
     case deepSafety = "Deep safety assignments"
@@ -68,6 +70,7 @@ public enum BoxStat: String, CaseIterable {
     /// A contributing play can be worth zero or negative yards. Keep it in the film list.
     public func contribution(_ play: PlayEvent, for club: Int) -> Int? {
         if self == .points { return play.scoringTeam == club && play.points > 0 ? play.points : nil }
+        if self == .breakups { return play.offenseID != club && play.pass?.breakupByID != nil ? 1 : nil }
         if self == .deepSafety { return play.offenseID != club && play.pass?.deepSafetyID != nil ? 1 : nil }
         if self == .checkdowns { return play.offenseID != club && play.pass?.outletCoverage != nil ? 1 : nil }
         if self == .onside {
@@ -90,7 +93,7 @@ public enum BoxStat: String, CaseIterable {
         case .runSupport: return play.runSupportID == nil ? nil : 1
         case .pickups: return play.pass?.pickup == nil ? nil : 1
         case .deep: return play.pass?.target == .downfield ? 1 : nil
-        case .points,.penalties,.deepSafety,.checkdowns,.onside: return nil
+        case .points,.penalties,.deepSafety,.checkdowns,.onside,.breakups: return nil
         }
     }
 }

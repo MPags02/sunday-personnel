@@ -58,6 +58,7 @@ struct Entry: Encodable {
     var card: PlayerCardFace?
     var careerNotes: [String]?
     var clubID: Int?
+    var snapChart: [String]?
 }
 
 struct Page: Encodable {

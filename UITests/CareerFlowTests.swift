@@ -207,20 +207,20 @@ final class CareerFlowTests: XCTestCase {
         app.tabBars.buttons["Game day"].tap()
         XCTAssertTrue(app.navigationBars["Game film"].exists)
         tap(app.buttons["All plays"], app: app)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Q1'")).firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Q1'")).firstMatch.exists)
         tap(app.buttons["Box score"], app: app)
         XCTAssertTrue(app.navigationBars["Box score"].waitForExistence(timeout: 20))
         capture("Box score", in: app)
         tap(app.buttons["box-stat-Extra blocker pickups"], app: app)
         XCTAssertTrue(app.staticTexts["Extra blocker pickups"].waitForExistence(timeout: 15))
         let chip = app.descendants(matching: .any).matching(NSPredicate(format:
-            "label CONTAINS 'Outlet stayed in protection' AND (label CONTAINS 'chipped' OR label CONTAINS 'pickup on' OR label CONTAINS 'got a hand on')")).firstMatch
+            "label CONTAINS 'Pickup:'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         capture("Protection pickup film", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["box-stat-Deep safety assignments"], app: app)
         XCTAssertTrue(app.staticTexts["Deep safety assignments"].waitForExistence(timeout: 15))
-        let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'took the deep assignment on'")).firstMatch
+        let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Closest defender:'")).firstMatch
         XCTAssertTrue(safety.waitForExistence(timeout: 10))
         capture("Safety coverage film", in: app)
 

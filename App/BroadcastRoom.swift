@@ -12,6 +12,7 @@ struct BroadcastRoom: View {
     }
 
     var body: some View {
+        let name = career.filmNameLookup()
         NavigationStack {
             List {
                 Section {
@@ -42,11 +43,7 @@ struct BroadcastRoom: View {
                 if !visible.isEmpty {
                     Section("Play by play") {
                         ForEach(visible.suffix(15).reversed()) { event in
-                            VStack(alignment: .leading) {
-                                Text("Q\(event.quarter) · \(event.seconds / 60):\(String(format: "%02d",event.seconds % 60))")
-                                    .font(.caption.monospaced())
-                                Text(event.detail)
-                            }
+                            FilmRow(play: event, club: career.clubs[event.filmClubID].name, film: event.film(name: name))
                         }
                     }
                 }

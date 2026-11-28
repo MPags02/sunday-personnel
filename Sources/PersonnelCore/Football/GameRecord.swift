@@ -207,6 +207,7 @@ public struct PlayerLine: Codable, Equatable {
     public var rushes = 0, rushYards = 0, rushTD = 0
     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
     public var defensiveSacks = 0, takeaways = 0, pressures = 0
+    public var passBreakups: Int?
     public var fieldGoals = 0, fieldGoalAttempts = 0
     public var film: FilmCounts?
     public var returns: Int?
@@ -225,6 +226,7 @@ public struct PlayerLine: Codable, Equatable {
 
 public struct GameRecord: Codable, Equatable {
     public let homeID, awayID: Int
+    public var chartsPassBreakups: Bool?
     public var homePoints = 0, awayPoints = 0
     public var events: [PlayEvent] = []
     public var players: [Int: PlayerLine] = [:]
@@ -272,6 +274,9 @@ public struct GameRecord: Codable, Equatable {
             for id in event.defensiveUnit { chart(id) { $0.runsFaced += 1; $0.wideZone += zone } }
         }
         if let pass = event.pass {
+            if let id = pass.breakupByID, event.kind == .incompletion {
+                players[id, default: PlayerLine()].passBreakups = (players[id]?.passBreakups ?? 0) + 1
+            }
             if let outlet = pass.outletCoverage {
                 chart(outlet.defenderID) { assignments in
                     var work = assignments.checkdowns ?? CheckdownWork()

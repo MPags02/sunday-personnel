@@ -10,14 +10,10 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
         page.actions = [Choice("navigate", "Back to film archive", option: "Archive")]
         page.identity = ClubIdentity.all[entry.home]
         page.visiting = ClubIdentity.all[entry.away]
+        let name = game.filmNameLookup()
         page.rows = entry.plays.map { play in
-            let stamp = String(format: "Q%d  %d:%02d", play.quarter, play.seconds / 60, play.seconds % 60)
             let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
-            var detail = play.kind == .kickoff ? [play.detail] : ["Down \(play.down) and \(play.toGo)", play.detail]
-            if let attack = play.attack, let shell = play.coverage { detail.insert("\(attack.rawValue) against \(shell.rawValue)", at: 1) }
-            if let note { detail.insert(note, at: 0) }
-            return Entry(key: String(play.id), cells: [stamp, game.clubs[play.filmClubID].name, note == nil ? play.filmResult : "Staff film · " + play.filmResult, play.filmYards],
-                         detail: detail.joined(separator: "\n\n"))
+            return gameFilmRow(play, in: game, name: name, staffReview: note)
         }
         return page
     }

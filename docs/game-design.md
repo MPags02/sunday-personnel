@@ -180,6 +180,8 @@ You can spend a pick on a tackle, look for an affordable receiver who wins early
 
 ## 10. Decisions and remaining questions
 
+Film should read like a scorebook. Show the result, then label the target, the player who pressured the passer and the defender covering the actual target. A checkdown can have a different defender from the deep first read. A sack has no targeted receiver. Credit a breakup when the same throw and catch draws would have produced a catch against an open window. Keep drops, interceptions and ordinary misses distinct. Put scheme, assignments and timing in an optional snap chart. Older film can show the roles that were charted at the time.
+
 | Area | Agreed direction | Detail still open |
 | --- | --- | --- |
 | GM authority | The GM builds the roster, hires the staff and sets the depth chart. Coaches handle weekly and game-day football decisions. | Settled. |

@@ -298,6 +298,7 @@ extension PlayerLine {
         defensiveSacks += game.defensiveSacks
         takeaways += game.takeaways
         pressures += game.pressures
+        if let breakups = game.passBreakups { passBreakups = (passBreakups ?? 0) + breakups }
         fieldGoals += game.fieldGoals
         fieldGoalAttempts += game.fieldGoalAttempts
         if let punts = game.punting {

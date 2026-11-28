@@ -1,16 +1,14 @@
 import Foundation
 
-func gameFilmRow(_ play: PlayEvent, in career: Career) -> Entry {
-    let clock = String(format: "Q%d  %d:%02d", play.quarter, play.seconds / 60, play.seconds % 60)
-    var notes = [play.detail]
-    if let scheme = play.schemeSummary { notes.append(scheme) }
-    if let pass = play.pass {
-        notes.append(String(format: "Route ready %.2f s · pressure arrival %.2f s · QB decision %.2f s",
-                            pass.routeTime, pass.pressureTime, pass.actionTime))
-    }
-    if play.kind != .kickoff { notes.append("Down \(play.down) and \(play.toGo) · \(play.yards) yd") }
-    return Entry(key: String(play.id), cells: [clock, career.clubs[play.filmClubID].name, play.filmResult, play.filmYards],
-                 detail: notes.joined(separator: "\n\n"))
+func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
+                 focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
+    let film = play.film(name: name, focus: focus, staffReview: staffReview)
+    let club = career.clubs[play.filmClubID].name
+    let situation = play.kind == .kickoff ? "" : " · \(play.down) & \(play.toGo)"
+    let result = staffReview == nil ? film.result : "Staff film · " + film.result
+    let detail = ["\(play.filmClock)\(situation) · \(club)"] + film.credits.map(\.line)
+    return Entry(key: String(play.id), cells: [play.filmClock, club, result, play.filmYards],
+                 detail: detail.joined(separator: "\n"), snapChart: film.chart.map(\.line))
 }
 
 func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
@@ -27,7 +25,8 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
     page.visiting = ClubIdentity.all[game.awayID]
     if path.count == 4 {
         let plays: [PlayEvent]
-        if path[2] == "stat", let stat = BoxStat(rawValue: String(path[3])) {
+        let focus = path[2] == "stat" ? BoxStat(rawValue: String(path[3])) : nil
+        if let stat = focus {
             page.title = "\(team.name) · \(stat.rawValue)"
             plays = game.events.filter { stat.contribution($0, for: club) != nil }
         } else if path[2] == "player", let player = Int(path[3]), game.participants(for: club).contains(player) {
@@ -35,13 +34,15 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
             plays = game.events.filter { $0.includes(player: player) }
         } else { plays = [] }
         page.columns = ["Quarter", "Possession", "Result", "Yards"]
-        page.rows = plays.map { gameFilmRow($0, in: career) }
+        let name = career.filmNameLookup()
+        page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) }
         page.actions = [Choice("navigate", "Back to box score", option: base)]
         return page
     }
     page.actions = [Choice("navigate", "View \(career.clubs[other].name)", option: "Box/\(other)"),
                     Choice("navigate", "All plays", option: "Film")]
     for stat in BoxStat.allCases {
+        if stat == .breakups && game.chartsPassBreakups != true { continue }
         let values = game.events.compactMap { stat.contribution($0, for: club) }
         let count = values.count
         if stat == .onside && count == 0 { continue }

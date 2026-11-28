@@ -37,6 +37,7 @@ namespace SundayPersonnel {
         public CardFace card { get; set; }
         public string[] careerNotes { get; set; }
         public int? clubID { get; set; }
+        public string[] snapChart { get; set; }
         public ImageSource ClubMark { get { return ClubMarks.Get(clubID); } }
     }
     public class Page {
@@ -243,12 +244,16 @@ namespace SundayPersonnel {
             var row = records.SelectedItem as Entry;
             var report = Control<StackPanel>("ScoutReport");
             report.Children.Clear();
+            var chart = Control<Expander>("SnapChart");
+            chart.IsExpanded = false;
+            chart.Visibility = row != null && row.snapChart != null && row.snapChart.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Control<TextBlock>("SnapChartFacts").Text = row != null && row.snapChart != null ? String.Join("\n", row.snapChart) : "";
             ShowCard(row == null ? null : row.card);
             Control<TextBlock>("DetailTitle").Visibility = row != null && row.card != null ? Visibility.Collapsed : Visibility.Visible;
             if (IsScouting) { ShowProspect(row); return; }
             Control<TextBlock>("Detail").Visibility = Visibility.Visible;
             bool firstCareer = page.screen == "Careers" && page.rows.Length == 0;
-            Control<TextBlock>("DetailTitle").Text = row != null ? row.cells[0] : firstCareer ? "Your first job" : "No matching records";
+            Control<TextBlock>("DetailTitle").Text = row != null ? (row.snapChart != null ? row.cells[2] : row.cells[0]) : firstCareer ? "Your first job" : "No matching records";
             Control<TextBlock>("Detail").Text = row != null ? row.detail :
                 firstCareer ? "Start a new career to meet the clubs looking for a general manager." : filter.Text.Length > 0 ? "Clear the filter to see all records." : "";
             SetActions(Control<WrapPanel>("ItemActions"), row == null ? new Choice[0] : row.actions, row == null ? null : row.key);

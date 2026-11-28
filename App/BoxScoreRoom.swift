@@ -7,6 +7,7 @@ struct BoxScoreRoom: View {
 
     var body: some View {
         let club = away ? game.awayID : game.homeID
+        let name = career.filmNameLookup()
         let attemptedOnside = game.events.contains { $0.onside?.kickingClub == club }
         List {
             Picker("Club", selection: $away) {
@@ -14,13 +15,15 @@ struct BoxScoreRoom: View {
                 Text(career.clubs[game.homeID].name).tag(false)
             }
             Section("Team totals") {
-                ForEach(BoxStat.allCases.filter { $0 != .onside || attemptedOnside }, id: \.self) { stat in
+                ForEach(BoxStat.allCases.filter { ($0 != .onside || attemptedOnside) && ($0 != .breakups || game.chartsPassBreakups == true) }, id: \.self) { stat in
                     let contributing = game.events.filter { stat.contribution($0, for: club) != nil }
                     let total = contributing.reduce(0) { $0 + (stat.contribution($1, for: club) ?? 0) }
                     NavigationLink {
                         List {
                             Section {
-                                ForEach(contributing) { play in FilmRow(play: play, career: career) }
+                                ForEach(contributing) { play in
+                                    FilmRow(play: play, club: career.clubs[play.filmClubID].name, film: play.film(name: name, focus: stat))
+                                }
                             } header: {
                                 Text(stat.rawValue).font(.title2.bold()).foregroundStyle(.primary)
                                     .textCase(nil).fixedSize(horizontal: false, vertical: true)
@@ -70,19 +73,39 @@ struct BoxScoreRoom: View {
 
 struct FilmRow: View {
     let play: PlayEvent
-    let career: Career
+    let club: String
+    let film: PlayFilm
+    @State private var expanded = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("Q\(play.quarter)  \(play.seconds / 60):\(String(format: "%02d", play.seconds % 60))   ·   \(career.clubs[play.filmClubID].name)")
-                .font(.caption.monospaced()).foregroundStyle(.secondary)
-            Text(play.detail)
-            if let scheme = play.schemeSummary {
-                Text(scheme)
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            if play.kind != .kickoff {
-                Text("\(play.down) & \(play.toGo)  ·  \(play.yards) yd").font(.caption).foregroundStyle(.secondary)
-            }
-        }.padding(.vertical, 3).accessibilityElement(children: .combine)
+        if film.chart.isEmpty { summary }
+        else {
+            DisclosureGroup(isExpanded: $expanded) {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(film.chart) { fact in factRow(fact) }
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 3)
+            } label: { summary }
+            .accessibilityIdentifier("snap-\(play.id)")
+            .accessibilityHint("Show or hide the snap chart")
+        }
+    }
+
+    private var summary: some View {
+        let situation = play.kind == .kickoff ? play.filmClock : "\(play.filmClock) · \(play.down) & \(play.toGo)"
+        return VStack(alignment: .leading, spacing: 3) {
+            Text("\(situation) · \(club)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            Text(film.result).font(.headline).foregroundStyle(.primary)
+            ForEach(film.credits) { fact in factRow(fact) }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2).accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(verbatim: (["\(situation), \(club)", film.result] + film.credits.map(\.line)).joined(separator: ", ")))
+    }
+
+    private func factRow(_ fact: FilmFact) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(verbatim: fact.label + ":").foregroundStyle(.secondary)
+            Text(verbatim: fact.value).foregroundStyle(.primary)
+        }.font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: fact.line))
     }
 }

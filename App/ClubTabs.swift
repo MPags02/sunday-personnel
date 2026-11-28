@@ -445,6 +445,7 @@ struct GameRoom: View {
     var playerID: Int? = nil
     @State private var highlights = true
     var body: some View {
+        let name = career.filmNameLookup()
         List {
             Section("Final") {
                 ClubScoreLine(club: career.clubs[game.awayID], points: game.awayPoints, away: true)
@@ -464,9 +465,9 @@ struct GameRoom: View {
                     if let playerID {
                         return play.includes(player: playerID)
                     }
-                    return !highlights || play.points > 0 || [.interception, .fumble].contains(play.kind) || play.yards >= 20
+                    return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20
                 }) { play in
-                    FilmRow(play: play, career: career)
+                    FilmRow(play: play, club: career.clubs[play.filmClubID].name, film: play.film(name: name))
                 }
             }
         }.navigationTitle("Game film")

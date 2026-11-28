@@ -44,6 +44,7 @@ public struct PassEvidence: Codable, Equatable {
     public var pickup: ProtectionPickup?
     public var deepSafetyID: Int?
     public var outletCoverage: OutletCoverage?
+    public var breakupByID: Int?
     var expectedFirstReadHundredths: Int?
 
     public var observation: String {
@@ -234,13 +235,20 @@ public enum Passing {
             catchWindow = chart.open
             windowEffect = catchWindow ? 0.035 : -0.14
         }
-        let completion = chance((outlet ? 0.84 : (longThrow ? 0.43 : 0.64)) + accuracy + arm
-            + windowEffect - (pressured ? 0.14 : 0) - congestion * 0.09)
+        let base = (outlet ? 0.84 : (longThrow ? 0.43 : 0.64)) + accuracy + arm
+        let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
+        let completion = chance(base + windowEffect - (pressured ? 0.14 : 0) - congestion * 0.09)
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
             var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
             miss.catchable = false
+            // Credit the defender only when contesting this target changed a would-be catch.
+            let openWindow = chance(base + (outlet ? 0.035 : 0.14) - penalty)
+            let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
+            if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate {
+                miss.breakupByID = outlet ? outletChart?.defenderID : assigned?.id
+            }
             return miss
         }
         let dropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022 + (!open && !outlet ? 0.025 : 0))

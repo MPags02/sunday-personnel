@@ -32,6 +32,7 @@ public struct FootballGame {
         random = source
         self.playoff = playoff
         record = GameRecord(homeID: home.id, awayID: away.id)
+        record.chartsPassBreakups = true
     }
 
     public mutating func finish() -> GameRecord {

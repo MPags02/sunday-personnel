@@ -137,6 +137,10 @@
             <TextBlock x:Name="DetailTitle" FontFamily="Georgia" FontSize="25" FontWeight="Bold" TextWrapping="Wrap"/>
             <WrapPanel x:Name="ItemActions" Margin="0,6,0,5"/>
             <TextBlock x:Name="Detail" TextWrapping="Wrap" LineHeight="21"/>
+            <Expander x:Name="SnapChart" Header="Snap chart" Visibility="Collapsed" Foreground="{DynamicResource Ink}"
+                      Margin="0,9,0,0" AutomationProperties.AutomationId="SnapChart">
+              <TextBlock x:Name="SnapChartFacts" TextWrapping="Wrap" Foreground="{DynamicResource Ink}" LineHeight="21" Margin="8,5,0,0"/>
+            </Expander>
             <StackPanel x:Name="ScoutReport"/>
           </StackPanel></ScrollViewer>
         </Border>

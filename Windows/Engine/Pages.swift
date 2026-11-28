@@ -85,7 +85,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             p.identity = ClubIdentity.all[f.homeID]
             p.visiting = ClubIdentity.all[f.awayID]
             p.subtitle = "\(g.clubs[f.awayID].name) \(f.awayPoints)   at   \(g.clubs[f.homeID].name) \(f.homePoints)"
-            p.rows = f.events.map { gameFilmRow($0, in: g) }
+            let name = g.filmNameLookup()
+            p.rows = f.events.map { gameFilmRow($0, in: g, name: name) }
         } else { p.subtitle = "Game film appears after your club plays its first game." }
     case "Standings":
         p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
