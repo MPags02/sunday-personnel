@@ -3,6 +3,7 @@ import Foundation
 public enum CampError: String, LocalizedError {
     case roster = "Set a 53-player active roster before opening week. Camp staff can fill vacancies and recommend cuts."
     case cap = "Reduce salary commitments before opening week."
+    case protected = "The protected players leave too little room for a legal roster. Remove a protection or free cap space."
     public var errorDescription: String? { rawValue }
 }
 
@@ -22,6 +23,7 @@ public extension Career {
         m.newsWeek = 0
         campGamesPlayed = 0
         preseasonStatistics = [:]
+        campProtected = nil
         m.round = 0
         m.tagged = []
         m.taggedPlayers = [:]
@@ -155,50 +157,50 @@ public extension Career {
 
     /// The GM explicitly requests this for their own club. Rivals use the same roster and cap checks.
     mutating func completeCampRoster(for id: Int) throws {
-        if id == userClub && market?.phase == .camp && market?.offers.isEmpty == false { try resolveMarketRound() }
+        var next = self
+        if id == userClub && next.market?.phase == .camp && next.market?.offers.isEmpty == false { try next.resolveMarketRound() }
+        try next.applyCampCuts(for: id)
+        self = next
+    }
+
+    private mutating func applyCampCuts(for id: Int) throws {
         guard var m = market, m.phase == .camp, clubs.indices.contains(id) else { throw DealError.wrongPhase }
         var club = clubs[id]
-        var available = m.freeAgents
-        var chart = Dictionary(grouping: club.players, by: \.position)
+        let protected = id == userClub ? campProtected ?? [] : []
+        let choices = try CampDepth(club: club, film: preseasonStatistics ?? [:], protected: protected)
+        var released = Set<Int>()
         var cuts: [Athlete] = []
-        // Offer camp spots to experienced free agents and undrafted rookies before generating replacements.
         for position in Position.allCases {
-            let group = (chart[position] ?? []).sorted { a,b in
-                if a.grade != b.grade { return a.grade > b.grade }
-                return a.id < b.id
-            }
-            cuts.append(contentsOf: group.dropFirst(position.rosterSize))
+            cuts.append(contentsOf: (choices.order[position] ?? []).dropFirst(choices.slots[position, default: 0]))
         }
         func remove(_ p: Athlete) {
-            if let deal = m.contracts.removeValue(forKey: p.id) {
-                m.chargeRelease(deal, club: id)
-                if let agreed = m.extensions.removeValue(forKey: p.id) { m.chargeRelease(agreed, club: id, offset: deal.years) }
-            }
             club.players.removeAll { $0.id == p.id }
-            available.append(p)
+            m.recordRelease(p, from: club)
+            released.insert(p.id)
         }
         for p in cuts { remove(p) }
         // Release only when doing so actually finances the replacement and reduces the gap.
         while m.committed(club) + (53 - club.players.count) * 750 > m.cap {
             let savings = club.players.compactMap { p -> (Athlete, Int)? in
-                guard let deal = m.contracts[p.id] else { return nil }
+                guard !protected.contains(p.id), let deal = m.contracts[p.id] else { return nil }
                 let saved = deal.current - (deal.releaseCharges.first ?? 0) - 750
                 return saved > 0 ? (p, saved) : nil
             }
-            guard let victim = savings.max(by: { $0.1 < $1.1 }) else { throw CampError.cap }
+            guard let victim = savings.max(by: { $0.1 < $1.1 }) else { throw protected.isEmpty ? CampError.cap : CampError.protected }
             remove(victim.0)
         }
-        chart = Dictionary(grouping: club.players, by: \.position)
+        let chart = Dictionary(grouping: club.players, by: \.position)
+        var available = m.freeAgents
         available.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
         for position in Position.allCases {
-            let missing = max(0, position.rosterSize - (chart[position]?.count ?? 0))
+            let missing = max(0, choices.slots[position, default: 0] - (chart[position]?.count ?? 0))
             for _ in 0..<missing {
                 let remaining = 53 - club.players.count
                 let room = m.cap - m.committed(club) - (remaining - 1) * 750
                 guard room >= 750 else { throw CampError.cap }
                 let limit = min(room, max(750, room / max(1, remaining) / 2))
                 let candidate = available.firstIndex {
-                    $0.position == position && max(750, $0.position.starterSalary * max(0, $0.grade - 54) / 55) <= limit
+                    $0.position == position && !released.contains($0.id) && max(750, $0.position.starterSalary * max(0, $0.grade - 54) / 55) <= limit
                 }
                 let player: Athlete
                 if let candidate { player = available.remove(at: candidate) }
@@ -211,6 +213,7 @@ public extension Career {
                 let salary = min(limit, max(750, player.position.starterSalary * max(0, player.grade - 54) / 55))
                 m.contracts[player.id] = try Deal(annual: salary, years: 1, guaranteed: salary / 4, shape: .even)
                 club.players.append(player)
+                m.appendNews("\(club.name) signed \(player.name) to the opening roster.")
             }
         }
         guard club.players.count == 53 else { throw CampError.roster }
@@ -256,6 +259,7 @@ public extension Career {
             offices[row.id].targetWins = max(5, min(13, row.wins + random.integer(-1...2)))
         }
         market?.phase = .season
+        campProtected = nil
         market?.newsYear = year
         market?.newsWeek = 1
         market?.offers = []

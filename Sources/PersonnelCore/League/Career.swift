@@ -70,6 +70,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var calendarNotice: String?
     public var campGamesPlayed: Int?
     public var preseasonStatistics: [Int: PlayerLine]?
+    public var campProtected: Set<Int>?
     public var teamStatistics: [Int: [Int: PlayerLine]]?
     public var filmArchive: [FilmEntry]?
     public var injuriesByPlayer: [Int: [InjuryRecord]]?
@@ -218,7 +219,7 @@ public struct Career: Codable, Equatable, Identifiable {
         market?.newsWeek = week
     }
 
-    private mutating func updateAvailability(_ injuries: [Int: Int]) {
+    mutating func updateAvailability(_ injuries: [Int: Int]) {
         if var lists = market?.reserves {
             for id in Array(lists.injured.keys) {
                 lists.injured[id] = lists.injured[id]?.map { player in
@@ -285,6 +286,7 @@ extension PlayerLine {
         fieldGoals += game.fieldGoals
         fieldGoalAttempts += game.fieldGoalAttempts
         if let special = game.specialSnaps { specialSnaps = (specialSnaps ?? 0) + special }
+        if let stops = game.puntStops { puntStops = (puntStops ?? 0) + stops }
         if let count = game.returns {
             returns = (returns ?? 0) + count
             returnYards = (returnYards ?? 0) + (game.returnYards ?? 0)

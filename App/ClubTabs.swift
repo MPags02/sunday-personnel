@@ -106,7 +106,7 @@ struct ClubTabs: View {
                             if (career.campGamesPlayed ?? 0) < 3 {
                                 Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
                             }
-                            Button("Have staff fill and trim the roster") { store.edit { try $0.completeCampRoster(for: club) } }
+                            NavigationLink("Review proposed 53") { CutdownRoom(club: club) }
                             Button("Start next season") { store.edit { try $0.startNextSeason() } }
                         case .season: EmptyView()
                         }
@@ -306,6 +306,7 @@ struct AthleteCard: View {
                 Section("Regular season") {
                     LabeledContent("Snaps", value: String(line.snaps))
                     if let special = line.specialSnaps, special > 0 { LabeledContent("Special teams snaps", value: String(special)) }
+                    if let stops = line.puntStops, stops > 0 { LabeledContent("Punt coverage stops under 10 yards", value: String(stops)) }
                     if let count = line.returns, count > 0 { LabeledContent("Returns", value: "\(count) · \(line.returnYards ?? 0) yards") }
                     if line.attempts > 0 {
                         LabeledContent("Passing", value: "\(line.completions)/\(line.attempts) · \(line.passYards) yd")

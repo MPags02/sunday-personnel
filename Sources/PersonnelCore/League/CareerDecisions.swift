@@ -32,8 +32,12 @@ public extension Career {
 
     mutating func playPreseason() throws {
         guard let user = userClub, market?.phase == .camp, (campGamesPlayed ?? 0) < 3 else { throw DealError.wrongPhase }
-        let offset = 1 + ((year + (campGamesPlayed ?? 0) * 7) % 31)
-        let opponent = (user + offset) % 32
+        var next = self
+        try next.playCampWeek(user)
+        self = next
+    }
+
+    private mutating func playCampWeek(_ user: Int) throws {
         let gameNumber = (campGamesPlayed ?? 0) + 1
         func campTeam(_ id: Int) -> GameClub {
             var team = clubs[id]
@@ -52,23 +56,28 @@ public extension Career {
             }
             return team
         }
-        let home = campTeam(user), away = campTeam(opponent)
-        var match = try FootballGame(home: home, away: away, seed: random.next())
-        latestGame = match.finish()
-        campGamesPlayed = (campGamesPlayed ?? 0) + 1
-        if let game = latestGame {
-            if preseasonStatistics == nil { preseasonStatistics = [:] }
+        campGamesPlayed = gameNumber
+        if preseasonStatistics == nil { preseasonStatistics = [:] }
+        var injuries: [Int: Int] = [:]
+        for western in 0..<16 {
+            let eastern = 16 + (western + year + (gameNumber - 1) * 7) % 16
+            let westernHome = (western + gameNumber + year).isMultiple(of: 2)
+            let home = campTeam(westernHome ? western : eastern)
+            let away = campTeam(westernHome ? eastern : western)
+            var match = try FootballGame(home: home, away: away, seed: random.next())
+            let game = match.finish()
             for (id, line) in game.players { preseasonStatistics?[id, default: PlayerLine()].add(line) }
             for event in game.events {
                 guard let id = event.injuredID else { continue }
-                recordInjury(event, home: user, away: opponent, preseason: true)
-                let team = clubs[user].players.contains(where: { $0.id == id }) ? user : opponent
-                if let index = clubs[team].players.firstIndex(where: { $0.id == id }) {
-                    clubs[team].players[index].weeksOut = event.recoveryWeeks ?? 0
-                }
+                recordInjury(event, home: home.id, away: away.id, preseason: true)
+                injuries[id] = event.recoveryWeeks ?? 0
             }
-            market?.appendNews("Preseason \(campGamesPlayed ?? 1) · \(clubs[user].name) \(game.homePoints), \(clubs[opponent].name) \(game.awayPoints).")
+            if home.id == user || away.id == user {
+                latestGame = game
+                market?.appendNews("Preseason \(gameNumber) · \(home.name) \(game.homePoints), \(away.name) \(game.awayPoints).")
+            }
         }
+        updateAvailability(injuries)
     }
 
     mutating func retireGM() {

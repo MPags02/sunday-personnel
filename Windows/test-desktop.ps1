@@ -169,6 +169,8 @@ try {
     } until ($campReached -or [DateTime]::UtcNow -gt $deadline)
     if (!$campReached) { throw 'Draft did not reach training camp.' }
     Click preseason
+    Click room-Cutdown
+    $null = WaitControl 'Opening roster' -ByName
     Click camp
     Confirm
     Click next

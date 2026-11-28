@@ -29,6 +29,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     switch room {
     case "Roster": p = playerPage(g, t, m, market: false)
     case "Free agents": p = playerPage(g, t, m, market: true)
+    case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
     case "Scouting": p = draftPage(g, t, m)
     case "Staff": p = staffPage(g, t, m)
     case "Trade calls": p = tradePage(g, t)
@@ -70,7 +71,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     default: p = officePage(g, t, m)
     }
     p.context = "\(t.name)   /   \(g.year)   /   \(m.phase == .season ? g.weekName : m.phase.rawValue)   /   \(money(m.cap - m.committed(t))) cap room"
-    p.navigation = rooms
+    p.navigation = m.phase == .camp ? rooms + ["Cutdown"] : rooms
     p.careerID = g.id.uuidString
     p.year = g.year
     p.phase = m.phase.rawValue
@@ -100,7 +101,7 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.subtitle = "\(t.players.count) active players · \(g.campGamesPlayed ?? 0) of 3 preseason games played."
         if (g.campGamesPlayed ?? 0) < 3 { p.actions.append(Choice("preseason", "Play preseason game")) }
         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
-        p.actions += [Choice("camp", "Set 53 with staff", confirm: "Authorize staff to release and sign players to reach a legal 53-player roster?"), Choice("next", "Start next season")]
+        p.actions += [Choice("navigate", "Review proposed 53", option: "Cutdown"), Choice("next", "Start next season")]
     }
     let office = g.offices[t.id]
     var notes = [("Ownership", office.mandate, office.lastReview ?? office.reason),
@@ -117,6 +118,35 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     notes += m.news.suffix(35).reversed().map { ("League wire", $0, $0) }
     p.rows = notes.enumerated().map { Entry(key: String($0.offset), cells: [$0.element.0, $0.element.1], detail: $0.element.2) }
     return p
+}
+
+private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
+    var page = Page(screen: "Cutdown", title: "Opening roster", subtitle: "", columns: ["Player", "Pos", "Staff decision", "Cap hit"])
+    do {
+        let projection = try g.campProjection(for: team.id)
+        let cuts = projection.players.filter { $0.decision == .release }
+        let additions = projection.players.filter { $0.decision == .sign }
+        page.subtitle = "\(cuts.count) releases · \(additions.count) signings · \(money(projection.capRoom)) projected cap room"
+        page.actions = [Choice("camp", "Approve proposed 53", confirm: "Approve \(cuts.count) releases and \(additions.count) signings for the opening roster?")]
+        let ordered = cuts + additions + projection.players.filter { $0.decision == .keep }
+        page.rows = ordered.map { item in
+            let p = item.athlete, status = item.protected ? "Protected" : item.decision.rawValue
+            let face = PlayerCardFace(p, career: g.id, affiliation: team.name, edition: "\(g.year + 1) training camp",
+                                      grade: String(Evaluation.grade(p, observer: team.id)), gradeLabel: "Staff grade",
+                                      context: status, contextLabel: "Proposed 53")
+            let actions = item.decision == .sign ? [] : [Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot")]
+            return Entry(key: String(p.id), cells: [p.name,p.position.rawValue,status,money(item.capHit)],
+                         detail: "\(item.rosterNote)\n\n\(item.role) · \(item.evidence)\n\nOpening-year cap hit · \(money(item.capHit))\nCap charge if released · \(money(item.releaseCharge))",
+                         actions: actions, card: face)
+        }
+    } catch {
+        page.subtitle = error.localizedDescription
+        page.rows = team.players.filter { g.campProtected?.contains($0.id) == true }.map { p in
+            Entry(key: String(p.id), cells: [p.name,p.position.rawValue,"Protected",""], detail: "Release this protection to revise the projection.",
+                  actions: [Choice("unprotect", "Let staff decide")])
+        }
+    }
+    return page
 }
 
 private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
@@ -136,6 +166,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let role = PlayerRole.preferred(at: a.position, in: t.plan)
         var detail = ["\(role.name)  ·  \(role.assignment)", v.fit, v.evidence, "Market estimate  ·  \(money(v.estimate)) per year"]
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
+        if let snaps = line.specialSnaps, snaps > 0 {
+            detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
+        }
         if let d, !market { detail.append("Current contract  ·  " + offerText(d)) }
         if let d = m.extensions[a.id], !market { detail.append("Agreed extension  ·  " + offerText(d)) }
         if let bid = m.offers.first(where: { $0.playerID == a.id && $0.clubID == t.id }) { detail.append("Your offer  ·  " + offerText(bid.deal)) }
@@ -181,7 +214,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if line.rushes > 0 { stats.append("\(line.rushYards) rushing yd") }
             if line.targets > 0 { stats.append("\(line.receivingYards) receiving yd") }
             if line.pressures > 0 { stats.append("\(line.pressures) pressures") }
-            history.append("\(season.year) · \(g.clubs[season.club].name)\n" + stats.joined(separator: " · "))
+            let team = g.clubs.indices.contains(season.club) ? g.clubs[season.club].name : "Club unrecorded"
+            history.append("\(season.year) · \(team)\n" + stats.joined(separator: " · "))
         }
         p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade, String(a.age), market ? money(v.estimate) : contract],
                             detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history))

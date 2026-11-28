@@ -116,8 +116,20 @@ def test(engine, saves):
             assert any(college["affiliation"] in note for note in row["careerNotes"])
         print("All seven draftees kept their faces from their college cards to the pro roster.", flush=True)
         send("preseason")
+        projection = send("view", screen="Cutdown")
+        assert projection["rows"] and any("on special teams" in r["detail"] for r in projection["rows"])
+        proposed_cut = next(r for r in projection["rows"] if r["cells"][2] == "Release")
+        updated = send("protect", screen="Cutdown", key=proposed_cut["key"])
+        assert any(r["key"] == proposed_cut["key"] and r["cells"][2] == "Protected" for r in updated["rows"])
+        stop()
+        proc = launch()
+        send("load", key=career)
+        def opening_roster(page):
+            return {r["key"] for r in page["rows"] if r["cells"][2] != "Release"}
+        displayed = opening_roster(send("view", screen="Cutdown"))
+        assert len(displayed) == 53 and displayed == opening_roster(updated)
         send("camp")
-        assert len(send("view", screen="Roster")["rows"]) == 53
+        assert {r["key"] for r in send("view", screen="Roster")["rows"]} == displayed
         page = send("next")
         year = page["year"]
         assert year == 2027 and page["title"] == "Week 1"

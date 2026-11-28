@@ -163,7 +163,7 @@ The playable career now covers hiring through retirement. During an offseason pl
 
 ## 11. Where the playable game needs more work
 
-The observations below come from the shared football and league rules, the two interfaces, and three fresh careers run through the Windows engine (seeds 31, 418 and 731). The design changes are proposals. The GM's authority, the fixed cap and the simple contract controls remain the agreed foundation.
+The baseline observations below come from the shared football and league rules, the two interfaces, and three fresh careers run through the Windows engine at revision 4711ed7 (seeds 31, 418 and 731). The GM's authority, the fixed cap and the simple contract controls remain the agreed foundation.
 
 | Area | Where the current game runs thin | What the GM should experience |
 | --- | --- | --- |
@@ -183,3 +183,7 @@ The observations below come from the shared football and league rules, the two i
 3. **Rival clubs and season history.** Connect standings, roster changes, staff moves and archived film through team and player pages on both platforms. Starting from a rival's record, a tester should be able to explain one move, see its cost and discover how it played out.
 
 Build each piece against this whole-game design. Revisit the order when play reveals a larger gap. A quiet week that advances in one action is also a successful outcome.
+
+### Implemented since the review
+
+In camp, both platforms preview all 53 players and the proposed releases and signings. The GM can protect a player, see the revised depth and cap room, and approve the plan. Staff weigh scheme fit, preseason production, health, special-teams work and positional cover. All 32 clubs participate when a preseason week is played. Existing injuries progress a week and new injuries enter the medical record. Punt returns now account for the returner, blockers, coverage players and placement. Short stops credit the coverage player on film and in the camp report.

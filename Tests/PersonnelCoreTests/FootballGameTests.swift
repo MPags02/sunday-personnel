@@ -29,11 +29,27 @@ final class FootballGameTests: XCTestCase {
         var points = 0
         var totalSnaps = 0
         var observed: Set<PlayKind> = []
+        var fairCatches = 0, coverageStops = 0
         for seed in 0..<160 {
             var game = try FootballGame(home: home, away: away, seed: UInt64(seed), playoff: true)
             let result = game.finish()
             XCTAssertNotEqual(result.homePoints, result.awayPoints)
             let plays = result.events
+            let stops = plays.compactMap(\.puntStopID)
+            XCTAssertEqual(stops.count, result.players.values.reduce(0) { $0 + ($1.puntStops ?? 0) })
+            coverageStops += stops.count
+            for punt in plays where punt.kind == .punt {
+                if let stop = punt.puntStopID {
+                    XCTAssertTrue(punt.offensiveUnit.contains(stop))
+                    XCTAssertTrue(punt.defensiveUnit.contains(try XCTUnwrap(punt.returnerID)))
+                    XCTAssertLessThan(try XCTUnwrap(punt.returnYards), 10)
+                }
+                if punt.detail.contains("fair catch") {
+                    fairCatches += 1
+                    XCTAssertNil(punt.returnerID)
+                    XCTAssertNil(punt.returnYards)
+                }
+            }
             if plays.contains(where: { $0.quarter >= 5 }) { gamesInOvertime += 1 }
             XCTAssertEqual(result.homePoints, plays.filter { $0.scoringTeam == home.id }.reduce(0) { $0 + $1.points })
             XCTAssertEqual(result.awayPoints, plays.filter { $0.scoringTeam == away.id }.reduce(0) { $0 + $1.points })
@@ -70,6 +86,8 @@ final class FootballGameTests: XCTestCase {
         }
         print("160 playoff fixtures: \(gamesInOvertime) overtime, \(Double(points) / 320) points/team, \(Double(totalSnaps) / 160) events/game")
         XCTAssertGreaterThan(gamesInOvertime, 0)
+        XCTAssertGreaterThan(coverageStops, 0)
+        XCTAssertGreaterThan(fairCatches, 0)
         XCTAssertTrue(observed.isSuperset(of: [.punt, .fieldGoal, .missedKick, .interception, .fumble,
                                                .defensivePenalty, .offensivePenalty, .scramble, .kneel, .sack]))
     }

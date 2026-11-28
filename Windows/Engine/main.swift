@@ -131,9 +131,11 @@ func respond(_ r: Request) throws -> Page {
     case "workout": try game.scout(id, method: .workout)
     case "interview": try game.scout(id, method: .interview)
     case "preseason": try game.playPreseason()
+    case "protect", "unprotect": try game.setCampProtection(id, keep: r.action == "protect")
     case "camp":
         guard let club = game.userClub else { throw CareerError.chooseJob }
         try game.completeCampRoster(for: club)
+        destination = "Office"
     case "next": try game.startNextSeason()
     case "raise", "lower":
         guard let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }),

@@ -54,7 +54,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Start the draft"], app: app)
         awaitIdle(app)
         tap(app.buttons["Make your draft pick"], app: app)
-        let camp = app.buttons["Have staff fill and trim the roster"]
+        let camp = app.buttons["Review proposed 53"]
         var selections = 0
         while selections < 24 {
             if camp.exists { break }
@@ -74,6 +74,8 @@ final class CareerFlowTests: XCTestCase {
         }
         XCTAssertGreaterThan(selections, 0)
         tap(camp, app: app)
+        tap(app.buttons["Approve proposed 53"], app: app)
+        tap(app.buttons["Confirm opening roster"], app: app)
         awaitIdle(app)
         tap(app.buttons["Start next season"], app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 90))

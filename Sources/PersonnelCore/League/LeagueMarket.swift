@@ -124,6 +124,19 @@ public struct LeagueMarket: Codable, Equatable {
         for year in charges.indices { amounts[year] += charges[year] }
         dead[club] = amounts
     }
+
+    mutating func recordRelease(_ player: Athlete, from club: GameClub) {
+        let contract = contracts.removeValue(forKey: player.id)
+        let agreed = extensions.removeValue(forKey: player.id)
+        rights[player.id] = nil
+        if let contract { chargeRelease(contract, club: club.id) }
+        if let agreed { chargeRelease(agreed, club: club.id, offset: contract?.years ?? 0) }
+        if let contract, player.age <= 25, contract.years > 0 {
+            if reserves == nil { reserves = ReserveLists() }
+            reserves?.waivers.append(WaiverPlayer(athlete: player, formerClub: club.id, contract: contract, agreedExtension: agreed, claims: []))
+        } else { freeAgents.append(player) }
+        appendNews("\(club.name) released \(player.name).")
+    }
 }
 
 public extension Career {
@@ -207,21 +220,11 @@ public extension Career {
 
     internal mutating func release(_ playerID: Int, from id: Int) throws {
         guard var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }),
-              let contract = m.contracts[playerID] else { throw DealError.notEligible }
+              m.contracts[playerID] != nil else { throw DealError.notEligible }
         guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
         guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
         let player = clubs[id].players.remove(at: i)
-        m.chargeRelease(contract, club: id)
-        let agreed = m.extensions.removeValue(forKey: playerID)
-        if let agreed { m.chargeRelease(agreed, club: id, offset: contract.years) }
-        m.contracts[playerID] = nil
-        m.rights[playerID] = nil
-        if player.age <= 25 && contract.years > 0 {
-            var lists = m.reserves ?? ReserveLists()
-            lists.waivers.append(WaiverPlayer(athlete: player, formerClub: id, contract: contract, agreedExtension: agreed, claims: []))
-            m.reserves = lists
-        } else { m.freeAgents.append(player) }
-        m.appendNews("\(clubs[id].name) released \(player.name).")
+        m.recordRelease(player, from: clubs[id])
         market = m
     }
 

@@ -1,0 +1,71 @@
+import SwiftUI
+
+struct CutdownRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    @Environment(\.dismiss) private var dismiss
+    let club: Int
+    @State private var confirm = false
+    @State private var approved = false
+
+    var body: some View {
+        List {
+            if let career = store.career {
+                switch Result(catching: { try career.campProjection(for: club) }) {
+                case .success(let plan):
+                    Section {
+                        LabeledContent("Projected cap room", value: money(plan.capRoom))
+                        Button("Approve proposed 53") { confirm = true }
+                    }
+                    let groups: [CampPlayer.Decision] = [.release, .sign, .keep]
+                    ForEach(groups, id: \.rawValue) { decision in
+                        let players = plan.players.filter { $0.decision == decision }
+                        if !players.isEmpty {
+                            Section("\(decision.rawValue) · \(players.count)") {
+                                ForEach(players) { item in
+                                    DisclosureGroup {
+                                        Text(item.rosterNote)
+                                        Text(item.evidence)
+                                        LabeledContent("Opening cap hit", value: money(item.capHit))
+                                        LabeledContent("Cap charge if released", value: money(item.releaseCharge))
+                                        if item.decision != .sign {
+                                            Button(item.protected ? "Let staff decide" : "Protect roster spot") {
+                                                store.edit { try $0.setCampProtection(item.id, keep: !item.protected) }
+                                            }
+                                        }
+                                    } label: {
+                                        HStack {
+                                            PlayerHeadshot(athlete: item.athlete, career: career, affiliation: career.clubs[club].name)
+                                            VStack(alignment: .leading) {
+                                                Text(item.athlete.name).font(.headline)
+                                                Text("\(item.athlete.position.rawValue) · \(item.protected ? "Protected" : item.role)").font(.caption)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                case .failure(let error):
+                    Text(error.localizedDescription)
+                    ForEach(career.clubs[club].players.filter { career.campProtected?.contains($0.id) == true }) { p in
+                        Button("Remove protection from \(p.name)") { store.edit { try $0.setCampProtection(p.id, keep: false) } }
+                    }
+                    NavigationLink("Review cap and contracts") { PayrollRoom(club: club) }
+                }
+            }
+        }.navigationTitle("Opening roster")
+            .confirmationDialog("Approve staff releases and signings?", isPresented: $confirm) {
+                Button("Confirm opening roster") {
+                    approved = true
+                    store.edit { try $0.completeCampRoster(for: club) }
+                }
+            }
+            .onChange(of: store.busy) { prior, busy in
+                if prior && !busy && approved {
+                    approved = false
+                    if store.error == nil { dismiss() }
+                }
+            }
+    }
+
+}

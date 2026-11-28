@@ -1,0 +1,150 @@
+import Foundation
+
+/// The staff secures two-deep coverage where possible, then allocates the remaining
+/// places across positions. Keeping an extra returner can cost a spot in another room.
+struct CampDepth {
+    var order: [Position: [Athlete]]
+    var slots: [Position: Int]
+
+    init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>) throws {
+        let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
+            let role = PlayerRole.preferred(at: p.position, in: club.plan)
+            let grade = role.estimate(p, baseline: Evaluation.grade(p, observer: club.id))
+            let youth = Double(max(0, 25 - p.age)) * 0.65
+            let score = Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + Self.filmAdjustment(film[p.id])
+            return (p.id, score)
+        })
+        order = Dictionary(grouping: club.players, by: \.position).mapValues { group in
+            group.sorted { a, b in
+                if protected.contains(a.id) != protected.contains(b.id) { return protected.contains(a.id) }
+                if scores[a.id] != scores[b.id] { return scores[a.id]! > scores[b.id]! }
+                return a.id < b.id
+            }
+        }
+        slots = [:]
+        for pos in Position.allCases {
+            let floor = min(pos.rosterSize, max(pos.startingJobs + 1, pos.rosterSize - 1))
+            let guaranteed = order[pos]?.filter { protected.contains($0.id) }.count ?? 0
+            slots[pos] = max(floor, guaranteed)
+        }
+        let reserved = slots.values.reduce(0,+)
+        guard reserved <= 53 else { throw CampError.protected }
+        for _ in reserved..<53 {
+            var best: Position?
+            var bestValue = -Double.infinity
+            for pos in Position.allCases where pos != .k && pos != .p {
+                let count = slots[pos, default: 0], group = order[pos] ?? []
+                let next = count < group.count ? scores[group[count].id]! : 48
+                let extra = count - (pos.rosterSize - 1)
+                let injuries = group.prefix(count).filter { $0.weeksOut > 0 }.count
+                let scheme: Double
+                switch pos {
+                case .cb: scheme = 6 * (club.plan.nickelRate ?? 0.5)
+                case .wr: scheme = club.plan.offense == .spread ? 4 : 0
+                case .te: scheme = club.plan.offense == .protected ? 4 : 0
+                case .rb: scheme = club.plan.offense == .zone ? 3 : 0
+                default: scheme = 0
+                }
+                let value = next - Double(extra) * 13 + Double(min(injuries, 2)) * 4 + scheme
+                if value > bestValue { best = pos; bestValue = value }
+            }
+            if let best { slots[best, default: 0] += 1 }
+        }
+    }
+
+    private static func filmAdjustment(_ line: PlayerLine?) -> Double {
+        guard let line else { return 0 }
+        var football = 0.0
+        if line.attempts > 0 {
+            football += Double(line.passYards - line.attempts * 6 + line.passTD * 10 - line.interceptions * 32) / Double(line.attempts + 22)
+        }
+        if line.targets > 0 { football += Double(line.receivingYards - 6 * line.targets) / Double(line.targets + 10) }
+        if line.rushes > 0 { football += Double(line.rushYards - 4 * line.rushes) / Double(line.rushes + 8) }
+        if let f = line.film {
+            football += Double(f.passBlocks - 6 * f.pressuresAllowed) / Double(10 + f.passBlocks) * 3
+            football += Double(2 * f.wonWindow - f.firstReads) / Double(8 + f.firstReads) * 3
+            football += Double((f.coverageReads ?? 0) - 2 * (f.openWindowsAllowed ?? 0)) / Double(8 + (f.coverageReads ?? 0)) * 3
+            football += Double(5 * line.pressures - (f.rushOpportunities ?? 0)) / Double(8 + (f.rushOpportunities ?? 0)) * 3
+        }
+        let teams = min(3, Double(line.specialSnaps ?? 0) / 8) + min(4, Double(line.puntStops ?? 0) * 1.5)
+        return max(-6, min(6, football)) + teams
+    }
+}
+
+public struct CampPlayer: Identifiable {
+    public enum Decision: String { case keep = "Keep", release = "Release", sign = "Sign" }
+    public let athlete: Athlete
+    public let decision: Decision
+    public let protected: Bool
+    public let role: String
+    public let rosterNote: String
+    public let evidence: String
+    public let capHit, releaseCharge: Int
+    public var id: Int { athlete.id }
+}
+
+public struct CampProjection {
+    public let players: [CampPlayer]
+    public let capRoom: Int
+}
+
+public extension Career {
+    mutating func setCampProtection(_ id: Int, keep: Bool) throws {
+        guard let club = userClub, market?.phase == .camp, clubs[club].players.contains(where: { $0.id == id }) else { throw DealError.notEligible }
+        var picks = campProtected ?? []
+        if keep {
+            guard picks.insert(id).inserted else { return }
+            var trial = self
+            trial.campProtected = picks
+            try trial.completeCampRoster(for: club)
+        } else { picks.remove(id) }
+        campProtected = picks
+    }
+
+    func campProjection(for club: Int) throws -> CampProjection {
+        guard market?.phase == .camp, clubs.indices.contains(club) else { throw DealError.wrongPhase }
+        var next = self
+        try next.completeCampRoster(for: club)
+        let team = next.clubs[club], ledger = next.market!
+        let old = Set(clubs[club].players.map(\.id)), kept = Set(team.players.map(\.id))
+        let all = clubs[club].players + team.players.filter { !old.contains($0.id) }
+        let rows: [CampPlayer] = all.map { p in
+            let decision: CampPlayer.Decision = !old.contains(p.id) ? .sign : kept.contains(p.id) ? .keep : .release
+            let deal = decision == .release ? market?.contracts[p.id] : ledger.contracts[p.id]
+            let role = PlayerRole.preferred(at: p.position, in: team.plan).name
+            let evidence = campEvidence(for: p)
+            let depth = team.depth(at: p.position)
+            let note: String
+            if let rank = depth.firstIndex(where: { $0.id == p.id }) {
+                note = "Projects as \(p.position.rawValue)\(rank + 1) on a depth chart carrying \(depth.count) at the position."
+            } else {
+                let available = depth.filter { $0.weeksOut == 0 }
+                let cover = available.last.map { "\($0.name) would be the last healthy \(p.position.rawValue) on the chart." }
+                    ?? "The proposed depth chart has no healthy \(p.position.rawValue)."
+                let destination = p.age <= 25 && (deal?.years ?? 0) > 0 ? "Subject to waivers." : "Would enter free agency."
+                note = "\(cover) \(destination)"
+            }
+            return CampPlayer(athlete: p, decision: decision, protected: campProtected?.contains(p.id) == true && club == userClub,
+                              role: role, rosterNote: note, evidence: evidence, capHit: deal?.current ?? 0, releaseCharge: deal?.releaseCharges.first ?? 0)
+        }
+        return CampProjection(players: rows, capRoom: ledger.cap - ledger.committed(team))
+    }
+
+    private func campEvidence(for player: Athlete) -> String {
+        var notes = [player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Healthy"]
+        guard let line = preseasonStatistics?[player.id], line.snaps > 0 else { return (notes + ["No preseason snaps"]).joined(separator: " · ") }
+        notes += ["\(line.snaps) snaps", "\(line.specialSnaps ?? 0) on special teams"]
+        if line.attempts > 0 { notes.append("\(line.completions)/\(line.attempts) passing, \(line.passYards) yd, \(line.interceptions) INT") }
+        if line.targets > 0 { notes.append("\(line.catches)/\(line.targets) receiving, \(line.receivingYards) yd") }
+        if line.rushes > 0 { notes.append("\(line.rushYards) yd on \(line.rushes) carries") }
+        if let f = line.film {
+            if f.passBlocks > 0 { notes.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) blocks") }
+            if let reads = f.coverageReads, reads > 0 { notes.append("\(f.openWindowsAllowed ?? 0) windows allowed on \(reads) reads") }
+            if let rushes = f.rushOpportunities, rushes > 0 { notes.append("\(line.pressures) pressures on \(rushes) rushes") }
+        }
+        if let returns = line.returns, returns > 0 { notes.append("\(line.returnYards ?? 0) yd on \(returns) returns") }
+        if let stops = line.puntStops, stops > 0 { notes.append("\(stops) punt coverage stops under 10 yards") }
+        if line.fieldGoalAttempts > 0 { notes.append("\(line.fieldGoals)/\(line.fieldGoalAttempts) field goals") }
+        return notes.joined(separator: " · ")
+    }
+}

@@ -77,24 +77,7 @@ public struct FootballGame {
                 changePossession(at: max(20, 107 - spot))
             }
         } else if down == 4 && !chaseFourth {
-            let punter = attackers.specialist(.p)
-            event.offensiveUnit = attackers.kickingUnit(with: punter).map(\.id)
-            event.defensiveUnit = defenders.kickingUnit(with: returner(for: 1 - side)).map(\.id)
-            let directional = strength.directionalPunts == true
-            let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
-            let landing = spot + distance
-            let returnYards = landing >= 100 ? 0 : random.integer(0...(directional && punter.skills.technique >= 65 ? 6 : 14))
-            if landing < 100 {
-                event.returnerID = returner(for: 1 - side).id
-                event.returnYards = returnYards
-            }
-            let nextSpot = landing >= 100 ? 20 : min(99, 100 - landing + returnYards)
-            event.kind = .punt
-            event.carrierID = punter.id
-            event.yards = min(distance, 100 - spot)
-            event.detail = landing >= 100 ? "\(punter.name) punted for a touchback." :
-                "\(punter.name) punted \(distance) yards. The return gained \(returnYards)."
-            changePossession(at: nextSpot)
+            resolvePunt(&event)
         } else if draw < 0.035 && !kneel {
             let offensive = random.unit() < 0.57
             event.kind = offensive ? .offensivePenalty : .defensivePenalty
@@ -329,6 +312,54 @@ public struct FootballGame {
         let roster = rosters[index]
         let candidates = [.wr,.rb,.cb].flatMap { (pos: Position) in roster.byPosition[pos] ?? [] }
         return candidates.max { $0.skills.speed + 0.4 * $0.skills.hands < $1.skills.speed + 0.4 * $1.skills.hands } ?? roster.healthy[0]
+    }
+
+    private mutating func resolvePunt(_ event: inout PlayEvent) {
+        let punter = rosters[side].specialist(.p), receiver = 1 - side
+        let runner = returner(for: receiver)
+        let coverage = rosters[side].kickingUnit(with: punter)
+        let returning = rosters[receiver].kickingUnit(with: runner)
+        let directional = rosters[side].club.plan.directionalPunts == true
+        let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
+        let landing = min(100, spot + distance)
+        event.kind = .punt
+        event.carrierID = punter.id
+        event.yards = landing - spot
+        event.offensiveUnit = coverage.map(\.id)
+        event.defensiveUnit = returning.map(\.id)
+        if landing == 100 {
+            event.detail = "\(punter.name) punted for a touchback."
+            changePossession(at: 20)
+            return
+        }
+        func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
+        let gunners = coverage.filter { $0.id != punter.id }.sorted { pursuit($0) > pursuit($1) }.prefix(2)
+        let gunner = Array(gunners)[random.integer(0...(gunners.count - 1))]
+        let blockers = returning.filter { $0.id != runner.id }
+        let blocking = blockers.reduce(0.0) { $0 + $1.skills.technique } / Double(blockers.count)
+        let placement = directional ? (punter.skills.technique - 35) * 0.13 : 0
+        let space = Double(random.integer(-12...15)) + (blocking - pursuit(gunner)) * 0.24 - placement
+        let start = 100 - landing
+        if space + (runner.style.risk - 0.5) * 12 < -4 {
+            event.detail = "\(runner.name) called for a fair catch at his own \(start) with \(gunner.name) closing."
+            changePossession(at: start)
+            return
+        }
+        let escape = chance(0.025 + (runner.skills.speed - gunner.skills.speed) * 0.003 + space * 0.002)
+        let daylight = random.unit() < escape ? random.integer(18...89) : 0
+        let gain = max(1 - start, min(landing, Int((4 + space * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded()) + daylight))
+        event.returnerID = runner.id
+        event.returnYards = gain
+        event.detail = "\(punter.name) punted \(distance) yards. \(runner.name) returned it \(gain) yards."
+        if gain == landing {
+            touchdown(for: receiver, event: &event)
+        } else {
+            if gain < 10 {
+                event.puntStopID = gunner.id
+                event.detail += " \(gunner.name) made the stop."
+            }
+            changePossession(at: start + gain)
+        }
     }
 
     private mutating func touchdown(for scoringSide: Int, event: inout PlayEvent) {

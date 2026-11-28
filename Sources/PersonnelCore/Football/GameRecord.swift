@@ -15,6 +15,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var coverID: Int?
     public var injuredID, recoveryWeeks: Int?
     public var returnerID, returnYards: Int?
+    public var puntStopID: Int?
     public var attack: Attack?
     public var coverage: Coverage?
     public var extraBlocker: Bool?
@@ -60,6 +61,7 @@ public struct PlayerLine: Codable, Equatable {
     public var returnYards: Int?
     public var returnTD: Int?
     public var specialSnaps: Int?
+    public var puntStops: Int?
     public init() {}
 }
 
@@ -81,6 +83,9 @@ public struct GameRecord: Codable, Equatable {
                 let prior = players[id]?.specialSnaps ?? 0
                 players[id, default: PlayerLine()].specialSnaps = prior + 1
             }
+        }
+        if let gunner = event.puntStopID {
+            players[gunner, default: PlayerLine()].puntStops = (players[gunner]?.puntStops ?? 0) + 1
         }
         if let returner = event.returnerID {
             var line = players[returner] ?? PlayerLine()
