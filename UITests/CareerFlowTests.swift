@@ -1,9 +1,11 @@
 import XCTest
+import UIKit
 
 final class CareerFlowTests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {
@@ -133,5 +135,26 @@ final class CareerFlowTests: XCTestCase {
         app.tabBars.buttons["Team"].tap()
         XCTAssertTrue(app.buttons[promotedID].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
+    }
+
+    func testCompareQuarterbacksAtAccessibilityTextSize() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "650"
+        app.launch()
+        let title = app.staticTexts["Sunday Personnel"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        let regularHeight = title.frame.height
+        app.terminate()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
+        app.launch()
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        XCTAssertGreaterThan(title.frame.height, regularHeight * 1.2)
+        tap(app.buttons["Start a career"], app: app)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        tap(app.tabBars.buttons["Team"], app: app)
+        tap(app.buttons["Compare players"], app: app)
+        XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 20))
+        capture("Depth comparison at accessibility text size", in: app)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
     }
 }

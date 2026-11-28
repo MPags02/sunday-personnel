@@ -91,6 +91,7 @@ struct CareerHome: View {
                         Section {
                             Text("Sunday Personnel").font(.system(.largeTitle, design: .serif).weight(.bold))
                             Button("Start a career", systemImage: "plus.circle.fill") { store.newCareer() }
+                            NavigationLink("Game guide") { GameGuide() }
                         }
                         if !store.saves.isEmpty {
                             Section("Saved careers") {
@@ -131,6 +132,10 @@ struct JobBoard: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Text("Choose an owner you want to work for. You hire the staff, build the roster and set the depth chart. Your coaches call the games.")
+                        .font(.subheadline)
+                }
                 ForEach(career.openings, id: \.self) { id in
                     let team = career.clubs[id]
                     let office = career.offices[id]
