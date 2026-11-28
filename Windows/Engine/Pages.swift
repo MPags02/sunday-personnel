@@ -76,14 +76,11 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Possession", "Result", "Yards"])
         if g.filmArchive?.isEmpty == false { p.actions.append(Choice("navigate", "Film archive", option: "Archive")) }
         if let f = g.latestGame {
+            p.actions.append(Choice("navigate", "Box score", option: "Box/\(f.homeID == id ? f.homeID : f.awayID)"))
             p.identity = ClubIdentity.all[f.homeID]
             p.visiting = ClubIdentity.all[f.awayID]
             p.subtitle = "\(g.clubs[f.awayID].name) \(f.awayPoints)   at   \(g.clubs[f.homeID].name) \(f.homePoints)"
-            p.rows = f.events.map { play in
-                let stamp = String(format: "Q%d  %d:%02d", play.quarter, play.seconds / 60, play.seconds % 60)
-                return Entry(key: String(play.id), cells: [stamp, g.clubs[play.offenseID].name, play.kind.rawValue, String(play.yards)],
-                             detail: "Down \(play.down) and \(play.toGo) · \(play.attack?.rawValue ?? "Special teams")\n\n\(play.detail)")
-            }
+            p.rows = f.events.map { gameFilmRow($0, in: g) }
         } else { p.subtitle = "Game film appears after your club plays its first game." }
     case "Standings":
         p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
@@ -95,6 +92,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         }
     default:
         if room == "Archive" || room.hasPrefix("Archive/") { p = filmArchivePage(g, room: room) }
+        else if room.hasPrefix("Box/"), let game = g.latestGame { p = boxScorePage(g, game: game, room: room) }
         else if room == "Schedule" || room.hasPrefix("Schedule/") { p = schedulePage(g, room: room, user: id) }
         else if let rivalID, g.clubs.indices.contains(rivalID) { p = rivalPage(g, g.clubs[rivalID], m, observer: id) }
         else { p = officePage(g, t, m) }

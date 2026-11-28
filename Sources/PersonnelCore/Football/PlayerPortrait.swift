@@ -91,11 +91,11 @@ public struct PlayerCardFace: Encodable {
     public let portrait: PlayerPortrait
 
     public init(_ athlete: Athlete, career: UUID, affiliation: String, edition: String,
-                grade: String, gradeLabel: String, context: String, contextLabel: String) {
+                grade: String, gradeLabel: String, context: String, contextLabel: String, away: Bool = false) {
         name = athlete.name; position = athlete.position.rawValue; age = athlete.age
         self.affiliation = affiliation; self.edition = edition
         self.grade = grade; self.gradeLabel = gradeLabel; self.context = context; self.contextLabel = contextLabel
-        portrait = PlayerPortrait(career: career, player: athlete.id, affiliation: affiliation)
+        portrait = PlayerPortrait(career: career, player: athlete.id, affiliation: affiliation, away: away)
     }
 
     public init(prospect p: Prospect, career: Career, observer: Int, draftYear: Int) {

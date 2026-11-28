@@ -1,6 +1,7 @@
 """Exercise the shipped Windows engine in an isolated career directory."""
 import json
 import os
+import plistlib
 from pathlib import Path
 import subprocess
 import sys
@@ -104,7 +105,28 @@ def test(engine, saves):
         assert "Position workout" in final_ratings["Arm strength"]["evidence"]
         send("pin", screen="Scouting", key=prospect["key"])
         send("week")
-        assert len(send("view", screen="Film")["rows"]) > 30
+        film = send("view", screen="Film")
+        assert len(film["rows"]) > 30
+        with (saves / (career + ".career")).open("rb") as file:
+            played = plistlib.load(file)["career"]["latestGame"]
+        route = next(a["option"] for a in film["actions"] if a["title"] == "Box score")
+        for club in [user, played["awayID"] if played["homeID"] == user else played["homeID"]]:
+            box = send("view", screen=route)
+            assert box["screen"] == f"Box/{club}"
+            totals = {r["key"]: r for r in box["rows"]}
+            points = played["homePoints"] if played["homeID"] == club else played["awayPoints"]
+            assert int(totals["stat-Points"]["cells"][1]) == points
+            sacks = [str(p["id"]) for p in played["events"] if p["offenseID"] == club and p["kind"] == "sack"]
+            assert int(totals["stat-Sacks taken"]["cells"][1]) == len(sacks)
+            if sacks:
+                clips = send("view", screen=totals["stat-Sacks taken"]["actions"][0]["option"])
+                assert [p["key"] for p in clips["rows"]] == sacks
+                assert all("QB decision" in p["detail"] for p in clips["rows"])
+            blocker = next(r for r in box["rows"] if r["cells"][2] in ("OT", "OG"))
+            snaps = send("view", screen=blocker["actions"][0]["option"])
+            assert len(snaps["rows"]) == int(blocker["cells"][1].split()[0])
+            assert snaps["actions"][0]["option"] == route
+            route = box["actions"][0]["option"]
         archived = send("view", screen="Archive")["rows"][0]
         film_route = archived["actions"][0]["option"]
         stored_film = send("view", screen=film_route)["rows"]

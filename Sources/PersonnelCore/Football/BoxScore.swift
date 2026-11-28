@@ -1,5 +1,40 @@
 import Foundation
 
+public extension GameRecord {
+    func participants(for club: Int) -> [Int] {
+        guard club == homeID || club == awayID else { return [] }
+        var ids = Set<Int>()
+        for play in events { ids.formUnion(play.offenseID == club ? play.offensiveUnit : play.defensiveUnit) }
+        return ids.filter { players[$0] != nil }.sorted { a, b in
+            let first = players[a]?.snaps ?? 0, second = players[b]?.snaps ?? 0
+            return first == second ? a < b : first > second
+        }
+    }
+}
+
+public extension PlayEvent {
+    func includes(player: Int) -> Bool {
+        offensiveUnit.contains(player) || defensiveUnit.contains(player) ||
+        [passerID, targetID, carrierID, defenderID, returnerID].contains(player)
+    }
+}
+
+public extension PlayerLine {
+    var boxSummary: String {
+        var parts: [String] = []
+        if attempts > 0 { parts.append("\(completions)/\(attempts) passing · \(passYards) yd") }
+        if rushes > 0 { parts.append("\(rushes) carries · \(rushYards) yd") }
+        if targets > 0 { parts.append("\(catches)/\(targets) receiving · \(receivingYards) yd") }
+        if pressures > 0 || defensiveSacks > 0 { parts.append("\(pressures) pressures · \(defensiveSacks) sacks") }
+        if fieldGoalAttempts > 0 { parts.append("\(fieldGoals)/\(fieldGoalAttempts) FG") }
+        if let punting, punting.punts > 0 { parts.append(punting.summary) }
+        if takeaways > 0 { parts.append("\(takeaways) takeaways") }
+        if let returnYards { parts.append("\(returnYards) return yards") }
+        if let film, film.passBlocks > 0 { parts.append("\(film.pressuresAllowed) pressures on \(film.passBlocks) charted blocks") }
+        return parts.isEmpty ? "\(snaps) snaps" : parts.joined(separator: " · ")
+    }
+}
+
 public enum BoxStat: String, CaseIterable {
     case points = "Points"
     case passing = "Gross passing yards"

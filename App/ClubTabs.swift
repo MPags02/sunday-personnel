@@ -440,8 +440,7 @@ struct GameRoom: View {
                 }
                 ForEach(game.events.filter { play in
                     if let playerID {
-                        return play.offensiveUnit.contains(playerID) || play.defensiveUnit.contains(playerID)
-                            || [play.passerID, play.targetID, play.carrierID, play.defenderID, play.returnerID].contains(playerID)
+                        return play.includes(player: playerID)
                     }
                     return !highlights || play.points > 0 || [.interception, .fumble].contains(play.kind) || play.yards >= 20
                 }) { play in

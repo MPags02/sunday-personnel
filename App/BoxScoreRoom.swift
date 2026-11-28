@@ -47,27 +47,15 @@ struct BoxScoreRoom: View {
     private struct PlayerRow {
         let id: Int
         let name, summary: String
-        let snaps: Int
     }
 
     private func participants(for club: Int) -> [PlayerRow] {
-        var ids = Set<Int>()
-        for play in game.events { ids.formUnion(play.offenseID == club ? play.offensiveUnit : play.defensiveUnit) }
         let people = career.currentPersonnel()
-        return ids.compactMap { id in
+        return game.participants(for: club).compactMap { id in
             guard let line = game.players[id] else { return nil }
-            var parts: [String] = []
-            if line.attempts > 0 { parts.append("\(line.completions)/\(line.attempts) passing · \(line.passYards) yd") }
-            if line.rushes > 0 { parts.append("\(line.rushes) carries · \(line.rushYards) yd") }
-            if line.targets > 0 { parts.append("\(line.catches)/\(line.targets) receiving · \(line.receivingYards) yd") }
-            if line.pressures > 0 { parts.append("\(line.pressures) pressures · \(line.defensiveSacks) sacks") }
-            if line.fieldGoalAttempts > 0 { parts.append("\(line.fieldGoals)/\(line.fieldGoalAttempts) FG") }
-            if line.takeaways > 0 { parts.append("\(line.takeaways) takeaways") }
-            if let yards = line.returnYards { parts.append("\(yards) return yards") }
-            if parts.isEmpty { parts = ["\(line.snaps) snaps"] }
             let name = people[id]?.player.name ?? career.priorSeasons(id).last?.name ?? "Player \(id)"
-            return PlayerRow(id: id, name: name, summary: parts.joined(separator: " · "), snaps: line.snaps)
-        }.sorted { $0.snaps == $1.snaps ? $0.id < $1.id : $0.snaps > $1.snaps }
+            return PlayerRow(id: id, name: name, summary: line.boxSummary)
+        }
     }
 }
 
