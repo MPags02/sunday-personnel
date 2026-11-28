@@ -47,9 +47,16 @@ struct DepthComparison: View {
     let position: Position
     @State private var firstID = -1
     @State private var secondID = -1
+    @State private var roleIndex = 0
     var body: some View {
         let group = career.clubs[club].depth(at: position)
+        let roles = PlayerRole.options(at: position)
+        let role = roles[roleIndex]
         List {
+            Picker("Football role", selection: $roleIndex) {
+                ForEach(roles.indices, id: \.self) { i in Text(roles[i].name).tag(i) }
+            }
+            Text(role.assignment).font(.subheadline)
             Picker("First player", selection: $firstID) {
                 ForEach(group) { p in Text(p.name).tag(p.id) }
             }
@@ -61,7 +68,7 @@ struct DepthComparison: View {
                     let value = career.evaluation(of: p, for: club)
                     Section(p.name) {
                         LabeledContent("Job", value: "\(position.rawValue) \((group.firstIndex(of: p) ?? 0) + 1)")
-                        LabeledContent("Projected staff grade", value: String(Int(value.projectedGrade.rounded())))
+                        LabeledContent(role.name, value: String(role.estimate(p, baseline: Int(value.projectedGrade.rounded()))))
                         LabeledContent("Age / cap charge", value: "\(p.age) / \(money(career.market?.contracts[id]?.current ?? 0))")
                         Text(value.fit)
                         Text(value.evidence).foregroundStyle(.secondary)

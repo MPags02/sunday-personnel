@@ -9,7 +9,7 @@ public struct AdvancePreferences: Equatable, Codable {
 
 public extension Career {
     /// Finish one week at a time and stop at a decision, deadline or requested destination.
-    mutating func advance(to destinationWeek: Int) throws {
+    mutating func advance(to destinationWeek: Int, checkpoint: ((Career) throws -> Void)? = nil) throws {
         guard let club = userClub else { throw CareerError.chooseJob }
         let end = min(23, max(week + 1, destinationWeek))
         let prefs = advancePreferences ?? AdvancePreferences()
@@ -17,10 +17,16 @@ public extension Career {
             let starters = Position.allCases.flatMap { clubs[club].depth(at: $0).prefix($0.startingJobs) }
             let available = Set(starters.filter { $0.weeksOut == 0 }.map(\.id))
             try advanceWeek()
-            if prefs.starterInjury && clubs[club].players.contains(where: { available.contains($0.id) && $0.weeksOut > 0 }) { break }
-            if prefs.tradeCalls && tradeInbox?.isEmpty == false { break }
-            if week == 9 || week == 19 { break }
-            if prefs.scoutingUpdates && draft?.board.contains(where: { $0.pinned && $0.visits.count < 3 }) == true { break }
+            if week == 9 { calendarNotice = "The trade deadline falls at the end of this week." }
+            else if week == 19 { calendarNotice = "The playoff field is set." }
+            else if prefs.starterInjury, let injured = clubs[club].players.first(where: { available.contains($0.id) && $0.weeksOut > 0 }) {
+                calendarNotice = "\(injured.name) is out for \(injured.weeksOut) week(s). Review your depth chart."
+            } else if prefs.tradeCalls && tradeInbox?.isEmpty == false { calendarNotice = "A rival made an offer. Review the trade desk." }
+            else if prefs.scoutingUpdates && draft?.board.contains(where: { $0.pinned && $0.visits.count < 3 }) == true {
+                calendarNotice = "Scouting time is available for the pinned players on your board."
+            }
+            try checkpoint?(self)
+            if calendarNotice != nil { break }
         }
     }
 

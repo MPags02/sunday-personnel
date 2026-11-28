@@ -52,4 +52,17 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertThrowsError(try game.advanceWeek())
         XCTAssertEqual(game, before)
     }
+
+    func testMultiweekAdvanceSavesEachBoundaryAndIdentifiesDeadline() throws {
+        var game = Career(seed: 783)
+        try game.acceptJob(game.openings[1])
+        var prefs = AdvancePreferences()
+        prefs.starterInjury = false
+        prefs.tradeCalls = false
+        game.advancePreferences = prefs
+        var boundaries: [Int] = []
+        try game.advance(to: 23, checkpoint: { boundaries.append($0.week) })
+        XCTAssertEqual(boundaries, Array(2...9))
+        XCTAssertTrue(game.calendarNotice?.contains("deadline") == true)
+    }
 }

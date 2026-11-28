@@ -51,6 +51,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var playerHistory: [Int: [PlayerSeason]]?
     public var honors: [LeagueHonors]?
     public var advancePreferences: AdvancePreferences?
+    public var calendarNotice: String?
     public var campGamesPlayed: Int?
     public var teamStatistics: [Int: [Int: PlayerLine]]?
     public var filmArchive: [FilmEntry]?
@@ -147,8 +148,10 @@ public struct Career: Codable, Equatable, Identifiable {
     private mutating func playWeek() throws {
         guard let userClub, staffOffice?.retired != true else { throw CareerError.chooseJob }
         guard !seasonEnded else { throw CareerError.seasonFinished }
+        calendarNotice = nil
         settleWaivers()
-        if market?.offers.isEmpty == false { try resolveMarketRound() }
+        let rivalVacancy = try prepareRivalRosters()
+        if rivalVacancy || market?.offers.isEmpty == false { try resolveMarketRound() }
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
         if week > 9 { tradeInbox = [] }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }

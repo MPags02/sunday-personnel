@@ -51,6 +51,7 @@ struct ClubTabs: View {
                     Text("\(standings[club].label)  ·  \(career.offices[club].mandate)").font(.subheadline)
                 }.foregroundStyle(.white).padding(.vertical, 12)
             }.listRowBackground(Ink.green)
+            if let notice = career.calendarNotice { Section("Calendar stopped") { Text(notice) } }
             if let fixture {
                 let other = fixture.home == club ? fixture.away : fixture.home
                 Section("This week") {
@@ -156,7 +157,7 @@ private struct AdvanceCalendar: View {
 
     private func advance(to week: Int) {
         dismiss()
-        store.edit { try $0.advance(to: week) }
+        store.advanceCalendar(to: week)
     }
 }
 
@@ -258,11 +259,12 @@ struct AthleteCard: View {
                game.players[athlete.id] != nil {
                 NavigationLink("Watch this player's film") { GameRoom(game: game, career: career, playerID: athlete.id) }
             }
-            if let career = store.career, let prospect = career.draftArchive?[athlete.id] {
+            if let career = store.career, let prospect = career.draftArchive?[athlete.id] ?? career.draft?.selected.first(where: { $0.id == athlete.id }) {
                 Section("Original scouting file") {
                     Text("\(prospect.school) · Pick \(prospect.draftSlot ?? 0)")
                     Text(prospect.collegeNote)
                     if let rationale = prospect.selectionRationale { Text("Draft-day note · " + rationale) }
+                    if let question = prospect.openQuestion { Text("Question from draft night · " + question) }
                     ForEach(prospect.visits) { visit in Text(visit.finding) }
                 }
             }

@@ -208,6 +208,7 @@ public extension Career {
         guard clubs[user].players.count == 53 else { throw CampError.roster }
         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
+        try fillRivalPracticeSquads()
         if let chosen = draft?.selected {
             var archive = draftArchive ?? [:]
             for p in chosen { archive[p.id] = p }

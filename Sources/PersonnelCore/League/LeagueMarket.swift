@@ -157,7 +157,12 @@ public extension Career {
     }
 
     mutating func release(_ playerID: Int) throws {
-        guard let id = userClub, var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }),
+        guard let id = userClub else { throw DealError.notEligible }
+        try release(playerID, from: id)
+    }
+
+    internal mutating func release(_ playerID: Int, from id: Int) throws {
+        guard var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }),
               let contract = m.contracts[playerID] else { throw DealError.notEligible }
         guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
         guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
@@ -261,13 +266,14 @@ public extension Career {
             let room = m.cap - m.committed(clubs[id])
             guard room >= 750 else { continue }
             let budget = max(750, room / (freeAgency ? 3 : 2))
-            let candidates = priority.filter { freeAgency || solicited.contains($0.id) ||
-                clubs[id].depth(at: $0.position).filter { $0.weeksOut == 0 }.count < $0.position.startingJobs }
+            let healthy = Dictionary(grouping: clubs[id].players.filter { $0.weeksOut == 0 }, by: \.position)
+            let candidates = priority.filter { $0.weeksOut == 0 && (freeAgency || solicited.contains($0.id) ||
+                (healthy[$0.position]?.count ?? 0) < $0.position.startingJobs) }
             var bids: [(Double, MarketOffer)] = []
             for p in candidates {
                 let value = evaluation(of: p, for: id)
                 let salary = min(budget, max(750, value.estimate * random.integer(86...113) / 100))
-                let term = p.age >= 30 ? random.integer(1...2) : random.integer(1...4)
+                let term = m.phase == .season ? 1 : (p.age >= 30 ? random.integer(1...2) : random.integer(1...4))
                 let deal = try Deal(annual: salary, years: term, guaranteed: salary * term * random.integer(35...75) / 100, shape: .even)
                 let interest = value.expectedRole * (0.6 + random.unit() * 0.45) * min(1.0, Double(salary) / Double(value.estimate))
                 bids.append((interest, MarketOffer(playerID: p.id, clubID: id, deal: deal)))

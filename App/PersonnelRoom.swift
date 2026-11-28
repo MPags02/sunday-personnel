@@ -256,8 +256,10 @@ struct DraftRoom: View {
                 Section {
                     LabeledContent("Scouting assignments left", value: String(board.remainingVisits))
                     if board.cursor < board.order.count {
-                        LabeledContent("On the clock", value: "Pick \(board.cursor + 1)")
-                    }
+                        let pick = board.order[board.cursor]
+                        LabeledContent("On the clock", value: "Round \(pick.round) · Pick \(board.cursor + 1)")
+                        NavigationLink("Trade this pick") { TradeDesk(club: club) }
+                    } else if !board.order.isEmpty { Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete") }
                     Picker("Position", selection: $position) {
                         Text("All").tag(Optional<Position>.none)
                         ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
@@ -270,9 +272,7 @@ struct DraftRoom: View {
                         return a == b ? $0.id < $1.id : a > b
                     }
                 ForEach(available) { p in
-                    NavigationLink {
-                        ProspectCard(club: club, prospectID: p.id)
-                    } label: {
+                    NavigationLink(value: p.id) {
                         VStack(alignment: .leading) {
                             Text(p.athlete.name).font(.headline)
                             Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
@@ -289,6 +289,7 @@ struct DraftRoom: View {
                 }
             }
         }.navigationTitle("Draft board")
+            .navigationDestination(for: Int.self) { id in ProspectCard(club: club, prospectID: id) }
             .onChange(of: store.career?.draft?.cursor) { _, cursor in
                 guard UIAccessibility.isVoiceOverRunning, let cursor, let board = store.career?.draft else { return }
                 let text = cursor == board.order.count ? "Draft complete." : "Your club is on the clock at pick \(cursor + 1)."
@@ -299,8 +300,11 @@ struct DraftRoom: View {
 
 struct ProspectCard: View {
     @EnvironmentObject var store: FrontOffice
+    @Environment(\.dismiss) private var dismiss
     let club, prospectID: Int
     @State private var rationale = ""
+    @State private var question = ""
+    @State private var submitted = false
     var body: some View {
         List {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
@@ -312,7 +316,20 @@ struct ProspectCard: View {
                     LabeledContent("College snaps", value: String(p.collegeSnaps))
                     if let production = p.collegeProduction { Text(production).font(.subheadline) }
                     LabeledContent("Staff estimate", value: "\(grade.low)–\(grade.high)")
+                    let width = grade.high - grade.low
+                    LabeledContent("Confidence", value: width <= 12 ? "Well supported" : (width <= 19 ? "Developing" : "Limited evidence"))
                     Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
+                }
+                Section("Projected football roles") {
+                    ForEach(PlayerRole.options(at: p.athlete.position), id: \.name) { role in
+                        VStack(alignment: .leading) {
+                            LabeledContent(role.name, value: "\(role.estimate(p.athlete, baseline: grade.low))–\(role.estimate(p.athlete, baseline: grade.high))")
+                            Text(role.assignment).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    if let scout = career.staffMember(.scouting, club: club), scout.scoutingRegion == p.region {
+                        Text("\(scout.name) covers this school's region.").font(.caption)
+                    }
                 }
                 Section("Scouting file") {
                     ForEach(p.visits) { visit in
@@ -333,9 +350,16 @@ struct ProspectCard: View {
                     Text("Selected by \(career.clubs[owner].name) with pick \(p.draftSlot ?? 0).")
                 } else if career.market?.phase == .draft && board.cursor < board.order.count && board.order[board.cursor].owner == club {
                     TextField("Why make this pick? (optional)", text: $rationale, axis: .vertical)
-                    Button("Draft \(p.athlete.name)") { store.edit { try $0.chooseProspect(p.id, rationale: rationale) } }.fontWeight(.bold)
+                    TextField("What do you want to learn in camp?", text: $question, axis: .vertical)
+                    Button("Draft \(p.athlete.name)") {
+                        submitted = true
+                        store.edit { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
+                    }.fontWeight(.bold).accessibilityIdentifier("draft-player")
                 }
             }
         }.navigationTitle("Scouting report")
+            .onChange(of: store.career?.draft?.cursor) { _, _ in
+                if submitted && store.career?.draft?.board.first(where: { $0.id == prospectID })?.teamID != nil { dismiss() }
+            }
     }
 }

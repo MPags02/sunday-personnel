@@ -17,6 +17,7 @@ final class ReserveTests: XCTestCase {
         try game.advanceWeek(); try game.advanceWeek()
         try game.activateReserve(starter)
         XCTAssertTrue(game.clubs[user].players.contains { $0.id == starter })
+        XCTAssertEqual(game.clubs[user].depth(at: .wr).first?.id, starter)
         XCTAssertEqual(game.clubs[user].players.count, 53)
     }
 
@@ -34,5 +35,19 @@ final class ReserveTests: XCTestCase {
         try game.advanceWeek()
         XCTAssertTrue(game.market!.reserves!.waivers.isEmpty)
         XCTAssertTrue(game.clubs[user].players.contains { $0.id == developmental.id })
+    }
+
+    func testRivalSearchesForAnInjuryReplacementWithoutAHumanBid() throws {
+        var game = Career(seed: 919)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        let rival = (user + 1) % 32
+        let starter = try XCTUnwrap(game.clubs[rival].depth(at: .k).first)
+        let i = try XCTUnwrap(game.clubs[rival].players.firstIndex { $0.id == starter.id })
+        game.clubs[rival].players[i].weeksOut = 4
+        try game.advanceWeek()
+        XCTAssertTrue(game.market?.reserves?.injured[rival]?.contains { $0.id == starter.id } == true)
+        XCTAssertTrue(game.clubs[rival].depth(at: .k).contains { $0.id != starter.id && $0.weeksOut == 0 })
+        XCTAssertLessThanOrEqual(game.market!.committed(game.clubs[rival]), game.market!.cap)
     }
 }

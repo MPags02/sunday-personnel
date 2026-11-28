@@ -41,12 +41,24 @@ struct SundayPersonnelApp: App {
         }
     }
 
-    private func run(_ operation: @escaping () throws -> Career) {
+    func advanceCalendar(to week: Int) {
+        guard let current = career else { return }
+        run(recovering: current.id) { [disk] in
+            var next = current
+            try next.advance(to: week, checkpoint: { try disk.save($0) })
+            return next
+        }
+    }
+
+    private func run(recovering id: UUID? = nil, _ operation: @escaping () throws -> Career) {
         guard !busy else { return }
         busy = true
         Task {
             do { career = try await Task.detached(priority: .userInitiated) { try operation() }.value }
-            catch { self.error = error.localizedDescription }
+            catch {
+                if let id, let saved = await Task.detached(operation: { [disk] in try? disk.load(id) }).value { career = saved }
+                self.error = error.localizedDescription
+            }
             list()
             busy = false
         }

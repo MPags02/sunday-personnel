@@ -1,9 +1,19 @@
 import XCTest
 
 final class CareerFlowTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+    }
+
     private func tap(_ element: XCUIElement, app: XCUIApplication, timeout: TimeInterval = 40) {
+        _ = element.waitForExistence(timeout: 3)
+        for _ in 0..<6 where !element.exists || !element.isHittable { app.swipeUp() }
+        if !element.exists || !element.isHittable {
+            for _ in 0..<6 where !element.exists || !element.isHittable { app.swipeDown() }
+        }
         XCTAssertTrue(element.waitForExistence(timeout: timeout))
-        for _ in 0..<5 where !element.isHittable { app.swipeUp() }
+        XCTAssertTrue(element.isHittable)
         element.tap()
     }
 
@@ -33,23 +43,26 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Resolve bidding round 1"], app: app)
         tap(app.buttons["Start the draft"], app: app)
         awaitIdle(app)
-        let board = app.buttons["Make your draft pick"]
+        tap(app.buttons["Make your draft pick"], app: app)
+        let camp = app.buttons["Have staff fill and trim the roster"]
         var selections = 0
-        while board.exists && selections < 24 {
-            tap(board, app: app)
+        while selections < 24 {
+            if camp.exists { break }
+            if app.staticTexts["draft-complete"].exists {
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+                break
+            }
+            XCTAssertTrue(app.navigationBars["Draft board"].waitForExistence(timeout: 30))
             let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
             tap(candidate, app: app)
             let film = app.buttons["Assign game film"]
             if film.exists && film.isEnabled { tap(film, app: app); awaitIdle(app) }
-            let select = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Draft ' AND label != 'Draft board'")).firstMatch
-            tap(select, app: app)
+            tap(app.buttons["draft-player"], app: app)
             awaitIdle(app)
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            app.navigationBars.buttons.element(boundBy: 0).tap()
             selections += 1
         }
         XCTAssertGreaterThan(selections, 0)
-        tap(app.buttons["Have staff fill and trim the roster"], app: app)
+        tap(camp, app: app)
         awaitIdle(app)
         tap(app.buttons["Start next season"], app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 90))

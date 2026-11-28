@@ -25,6 +25,16 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var teamID: Int?
     public var draftSlot: Int?
     public var selectionRationale: String?
+    public var openQuestion: String?
+
+    public var region: String {
+        switch school {
+        case "Great Lakes State", "Cedar Valley", "North Plains": return "North"
+        case "Eastern Mesa", "Western Basin", "Redwood Tech": return "West"
+        case "Gulf Coast A&M", "Pine Ridge State", "Highland College": return "South"
+        default: return "East"
+        }
+    }
 
     public func report(observer: Int, professionalReps: Int = 0) -> (low: Int, high: Int) {
         let evidence = visits.reduce(professionalReps) { $0 + ($1.weight ?? 160) }
@@ -154,7 +164,8 @@ public extension Career {
         let role: StaffRole = method == .film ? .scouting : (method == .workout ? .development : .head)
         let scout = staffMember(role, club: club)
         let specialist = scout?.specialty == board.board[i].athlete.position
-        let weight = (scout?.evaluation ?? 65) * 2 + (specialist ? 90 : 0)
+        let localFile = scout?.scoutingRegion == board.board[i].region
+        let weight = (scout?.evaluation ?? 65) * 2 + (specialist ? 90 : 0) + (localFile ? 45 : 0)
         let p = board.board[i].athlete
         let signal = method == .interview ? p.skills.awareness : (method == .workout ? max(p.skills.power, p.skills.speed) : p.skills.technique)
         let adjustment = min(5, max(-5, (Int(signal) - p.grade) / 4))
@@ -194,12 +205,16 @@ public extension Career {
         try advanceDraft()
     }
 
-    mutating func chooseProspect(_ id: Int, rationale: String? = nil) throws {
+    mutating func chooseProspect(_ id: Int, rationale: String? = nil, openQuestion: String? = nil) throws {
         guard let club = userClub, let office = draft, office.cursor < office.order.count,
               office.order[office.cursor].owner == club else { throw DraftError.wrongPick }
-        if let i = office.board.firstIndex(where: { $0.id == id && $0.teamID == nil }), let rationale {
-            let note = rationale.trimmingCharacters(in: .whitespacesAndNewlines)
-            draft?.board[i].selectionRationale = note.isEmpty ? nil : String(note.prefix(280))
+        if let i = office.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) {
+            func note(_ input: String?) -> String? {
+                let trimmed = (input ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty ? nil : String(trimmed.prefix(280))
+            }
+            draft?.board[i].selectionRationale = note(rationale)
+            draft?.board[i].openQuestion = note(openQuestion)
         }
         try recordPick(id)
         try advanceDraft()

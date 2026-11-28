@@ -36,7 +36,7 @@ final class OffseasonTests: XCTestCase {
             XCTAssertEqual(office.order[office.cursor].owner, club)
             let candidate = try XCTUnwrap(office.board.first(where: { $0.teamID == nil }))
             picked.append(candidate.id)
-            try game.chooseProspect(candidate.id)
+            try game.chooseProspect(candidate.id, rationale: "Fits a role we expect to use.", openQuestion: "Can he handle a faster opponent?")
         }
         XCTAssertEqual(picked.count, owned)
         XCTAssertEqual(game.draft?.selected.count, 224)
@@ -45,6 +45,7 @@ final class OffseasonTests: XCTestCase {
         XCTAssertEqual(game.year, firstYear + 1)
         XCTAssertEqual(game.week, 1)
         XCTAssertNotNil(game.draftArchive?[picked[0]])
+        XCTAssertEqual(game.draftArchive?[picked[0]]?.openQuestion, "Can he handle a faster opponent?")
         for team in game.clubs {
             XCTAssertEqual(team.players.count, 53)
             XCTAssertLessThanOrEqual(game.market!.committed(team), game.market!.cap)

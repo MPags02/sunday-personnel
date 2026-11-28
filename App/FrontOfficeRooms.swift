@@ -68,7 +68,7 @@ private struct StaffSearch: View {
         case .offense: return "\(member.attack.rawValue) · Adaptability \(member.adaptation)"
         case .defense: return "\(member.defense.rawValue) · Teaching \(member.teaching)"
         case .special: return member.directionalPunts ? "Favors directional punts and boundary coverage." : "Favors distance and open-field coverage."
-        case .scouting: return "\(member.specialty.rawValue) specialist · Evaluation \(member.evaluation)"
+        case .scouting: return "\(member.scoutingRegion) region · \(member.specialty.rawValue) specialist · Evaluation \(member.evaluation)"
         case .development: return "Teaching \(member.teaching) · \(member.specialty.rawValue) background"
         case .medical: return "Availability assessment \(member.evaluation)"
         }

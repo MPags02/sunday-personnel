@@ -20,6 +20,7 @@ public struct StaffMember: Identifiable, Equatable, Codable {
     public var callsOffense: Bool
     public var directionalPunts: Bool
     public var mentor: String?
+    public var scoutingRegion: String { ["North", "West", "South", "East"][id % 4] }
     public var wins = 0, games = 0
     public var salary: Int { role.base + (teaching + adaptation + evaluation - 150) * role.base / 150 }
 

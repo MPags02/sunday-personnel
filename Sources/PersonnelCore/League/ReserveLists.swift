@@ -12,22 +12,37 @@ public struct WaiverPlayer: Identifiable, Equatable, Codable {
 public struct ReserveLists: Equatable, Codable {
     public var practice: [Int: [Athlete]] = [:]
     public var injured: [Int: [Athlete]] = [:]
+    public var depthBeforeInjury: [Int: Int]?
     public var waivers: [WaiverPlayer] = []
 }
 
 public extension Career {
     mutating func placeOnIR(_ id: Int) throws {
-        guard let club = userClub, let index = clubs[club].players.firstIndex(where: { $0.id == id && $0.weeksOut >= 2 }),
+        guard let club = userClub else { throw DealError.notEligible }
+        try placeOnIR(id, for: club)
+    }
+
+    internal mutating func placeOnIR(_ id: Int, for club: Int) throws {
+        guard let index = clubs[club].players.firstIndex(where: { $0.id == id && $0.weeksOut >= 2 }),
               market?.phase == .season else { throw DealError.notEligible }
+        let position = clubs[club].players[index].position
+        let rank = clubs[club].players[..<index].filter { $0.position == position }.count
         let player = clubs[club].players.remove(at: index)
         var lists = market?.reserves ?? ReserveLists()
+        if lists.depthBeforeInjury == nil { lists.depthBeforeInjury = [:] }
+        lists.depthBeforeInjury?[id] = rank
         lists.injured[club, default: []].append(player)
         market?.reserves = lists
         market?.appendNews("\(player.name) moved to injured reserve with \(player.weeksOut) weeks projected recovery.")
     }
 
     mutating func activateReserve(_ id: Int) throws {
-        guard let club = userClub, var m = market, var lists = m.reserves else { throw DealError.notEligible }
+        guard let club = userClub else { throw DealError.notEligible }
+        try activateReserve(id, for: club)
+    }
+
+    internal mutating func activateReserve(_ id: Int, for club: Int) throws {
+        guard var m = market, var lists = m.reserves else { throw DealError.notEligible }
         guard clubs[club].players.count < (m.phase == .season ? 53 : 90) else { throw DealError.fullRoster }
         let player: Athlete
         if let index = lists.injured[club]?.firstIndex(where: { $0.id == id && $0.weeksOut == 0 }) {
@@ -36,13 +51,19 @@ public extension Career {
             player = lists.practice[club]!.remove(at: index)
         } else { throw DealError.notEligible }
         clubs[club].players.append(player)
+        if let rank = lists.depthBeforeInjury?.removeValue(forKey: id) { clubs[club].move(id, to: rank) }
         m.reserves = lists
         m.appendNews("\(clubs[club].name) activated \(player.name).")
         market = m
     }
 
     mutating func signPracticePlayer(_ id: Int) throws {
-        guard let club = userClub, var m = market, [.camp,.season].contains(m.phase),
+        guard let club = userClub else { throw DealError.notEligible }
+        try signPracticePlayer(id, for: club)
+    }
+
+    internal mutating func signPracticePlayer(_ id: Int, for club: Int) throws {
+        guard var m = market, [.camp,.season].contains(m.phase),
               let index = m.freeAgents.firstIndex(where: { $0.id == id && $0.age <= 25 }) else { throw DealError.notEligible }
         var lists = m.reserves ?? ReserveLists()
         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
@@ -53,6 +74,60 @@ public extension Career {
         m.reserves = lists
         m.appendNews("\(player.name) joined the \(clubs[club].name) practice squad.")
         market = m
+    }
+
+    internal mutating func fillRivalPracticeSquads() throws {
+        for id in clubs.indices where id != userClub {
+            guard let ledger = market else { return }
+            let club = clubs[id]
+            let room = ledger.cap - ledger.committed(club)
+            let count = min(3, max(0, (room - 1_500) / 750))
+            guard count > 0 else { continue }
+            let positions = Position.allCases.sorted { a,b in
+                let qualityA = club.depth(at: a).last?.grade ?? 0
+                let qualityB = club.depth(at: b).last?.grade ?? 0
+                return qualityA == qualityB ? a.rawValue < b.rawValue : qualityA < qualityB
+            }
+            var signed = 0
+            for position in positions where signed < count {
+                let candidates = market?.freeAgents.filter { $0.position == position && $0.age <= 25 && $0.grade <= 64 } ?? []
+                guard let player = candidates.max(by: { $0.grade < $1.grade }) else { continue }
+                try signPracticePlayer(player.id, for: id)
+                signed += 1
+            }
+        }
+    }
+
+    /// A rival can seek a temporary starter when injuries exhaust its normal depth.
+    internal mutating func prepareRivalRosters() throws -> Bool {
+        var needsMarket = false
+        for id in clubs.indices where id != userClub {
+            for returning in market?.reserves?.injured[id] ?? [] where returning.weeksOut == 0 {
+                if clubs[id].players.count >= 53 {
+                    let backups = clubs[id].depth(at: returning.position)
+                    // Keep the healthy starter if he has won the job. Reopen a slot only if the
+                    // returning player is a better choice than the least valuable active reserve.
+                    guard let replacement = backups.min(by: { $0.grade < $1.grade }), returning.grade >= replacement.grade else { continue }
+                    try release(replacement.id, from: id)
+                }
+                try activateReserve(returning.id, for: id)
+                let rank = clubs[id].depth(at: returning.position).filter { $0.grade > returning.grade }.count
+                clubs[id].move(returning.id, to: rank)
+            }
+            let depth = Dictionary(grouping: clubs[id].players, by: \.position)
+            for position in Position.allCases {
+                let group = depth[position] ?? []
+                guard group.filter({ $0.weeksOut == 0 }).count < position.startingJobs else { continue }
+                if clubs[id].players.count >= 53 {
+                    guard let injury = group.filter({ $0.weeksOut >= 2 }).max(by: { $0.weeksOut < $1.weeksOut }) else { continue }
+                    try placeOnIR(injury.id, for: id)
+                }
+                if let reserve = market?.reserves?.practice[id]?.filter({ $0.position == position }).max(by: { $0.grade < $1.grade }) {
+                    try activateReserve(reserve.id, for: id)
+                } else { needsMarket = true }
+            }
+        }
+        return needsMarket
     }
 
     mutating func claim(_ id: Int) throws {
