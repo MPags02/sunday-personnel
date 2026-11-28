@@ -157,4 +157,4 @@ You can spend a pick on a tackle, look for an affordable receiver who wins early
 | Contracts | Simple terms, salary loading and a franchise tag. Club valuations and player choices supply negotiation depth. | Tune the balance of recent form and projected ability. Review fictional guarantee and tag rules on paper. |
 | First release | Fictional 32-club professional league, generated players, local saves and a premium one-time purchase. | Exact price, custom rules, roster sharing and cloud sync can be decided later. |
 
-The next design review can follow one hiring cycle and one free-agent class on paper. Look for decisions where two informed GMs could reasonably disagree and for terms a player would actually choose. Review the rest of the career loop before moving into implementation.
+The playable career now covers hiring through retirement. During an offseason playtest, track one player from the initial report or valuation to a final roster decision. Record which evidence changed the decision and whether the next season gave the GM a way to judge it.

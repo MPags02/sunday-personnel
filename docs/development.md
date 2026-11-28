@@ -6,7 +6,7 @@ Use the [whole-game design](game-design.md) as the working agreement. Walk throu
 
 The agreed GM authority and first-release scope guide implementation. Keep the paper cap ledger, draft board and game recap as test cases for the simulation. Discuss design questions in chat and record decisions in the design.
 
-## Proposed build order after design review
+## Playable milestones and how to check them
 
 | Piece | Outcome when built | Evidence that it works |
 | --- | --- | --- |
@@ -35,8 +35,12 @@ Repeat with a weak receiving corps and a defense that caps vertical routes. A de
 - **Market and player choice.** Keep the receiver and his evidence fixed. Remove a rival bidder, then remove the best replacement instead. Compare the offers that actually materialize. Give the same offers to a young receiver seeking another payday and an older one prioritizing guarantees. The selection and explanation should fit the player's circumstances.
 - **Contract accounting.** Walk through the same three-year contract with each loading choice, then release or trade the player after year one. Reconcile guarantees and both teams' cap previews. Walk a tagged player through extension and deadline outcomes.
 
-## Proposed Mac and Apple workflow
+## Mac builds and iPhone playtests
 
 Use Swift for the football and league rules, with a SwiftUI iPhone interface. Keep game rules independent of the interface so a Mac can run large season simulations. Reproducible seeds, versioned saves and a common event log let the team reproduce a reported sequence of plays. The public repository holds source, original design material and fictional test data.
 
-During implementation, run the app in Xcode's iPhone simulator, then verify touch, performance, VoiceOver and save/resume on a physical phone. Choose the app's final name and bundle identifier before registering it for distribution. The Apple Developer team can sign builds and distribute betas through TestFlight once the career loop is ready for testers. [Running on a simulator or device](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices) · [TestFlight](https://developer.apple.com/testflight/)
+The Mac build tests the football rules, advances a dynasty for 30 seasons, opens a save made by an earlier version and produces an installable Simulator app. It also compiles an unsigned device archive. Download the Simulator app from a successful run. [Check game](https://github.com/MPags02/sunday-personnel/actions/workflows/check.yml)
+
+The iPhone Simulator playtest hires a GM, promotes a backup, checks the saved depth chart after relaunch and takes a club through the offseason. Its artifacts include the scouting report, draft board and box score as they appeared on the phone. [Play on iPhone](https://github.com/MPags02/sunday-personnel/actions/workflows/iphone.yml)
+
+For the human playtest, have a GM finish one offseason unaided and identify a player whose style changed a roster decision. On a physical iPhone, verify touch, VoiceOver and save/resume. The project uses the bundle identifier `com.mpags02.SundayPersonnel`. The owner can select their Apple Developer team in Xcode to sign the device build and distribute a beta through TestFlight. [Running on a simulator or device](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices) · [TestFlight](https://developer.apple.com/testflight/)
