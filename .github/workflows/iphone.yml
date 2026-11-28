@@ -1,0 +1,32 @@
+name: Play on iPhone
+on:
+  push:
+    paths:
+      - 'App/**'
+      - 'UITests/**'
+      - 'SundayPersonnel.xcodeproj/**'
+      - '.github/workflows/iphone.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  play:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise a career on the simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for runtime, group in reversed(list(devices.items())) if "iOS-" in runtime for d in group if d["name"].startswith("iPhone")))')
+          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iPhone-playtest
+          path: ${{ runner.temp }}/Screenshots

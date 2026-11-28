@@ -11,6 +11,8 @@ struct ClubTabs: View {
                 .tabItem { Label("Office", systemImage: "briefcase") }
             NavigationStack { DepthChart(career: career, club: club, editable: true) }
                 .tabItem { Label("Team", systemImage: "person.3") }
+            NavigationStack { PersonnelRoom(career: career, club: club) }
+                .tabItem { Label("Personnel", systemImage: "person.text.rectangle") }
             NavigationStack {
                 if let game = career.latestGame { GameRoom(game: game, career: career) }
                 else {
@@ -57,6 +59,28 @@ struct ClubTabs: View {
                 Section("Season review") {
                     LabeledContent("Champion", value: career.clubs[finish.champion].name)
                     LabeledContent("Your record", value: standings[club].label)
+                }
+                if let market = career.market {
+                    Section(market.phase.rawValue) {
+                        switch market.phase {
+                        case .review:
+                            Button("Open retention period") { store.edit { try $0.openRetention() } }
+                        case .retention:
+                            NavigationLink("Review expiring contracts") { PayrollRoom(club: club) }
+                            Button("Open free agency") { store.edit { try $0.openFreeAgency() } }
+                        case .freeAgency:
+                            NavigationLink("Browse free agents") { FreeAgentsRoom(club: club) }
+                            Button("Resolve bidding round \(market.round)") { store.edit { try $0.resolveMarketRound() } }
+                            Button("Start the draft") { store.edit { try $0.beginDraft() } }
+                        case .draft:
+                            NavigationLink("Make your draft pick") { DraftRoom(club: club) }
+                        case .camp:
+                            LabeledContent("Active roster", value: "\(team.players.count) / 53")
+                            Button("Have staff fill and trim the roster") { store.edit { try $0.completeCampRoster(for: club) } }
+                            Button("Start next season") { store.edit { try $0.startNextSeason() } }
+                        case .season: EmptyView()
+                        }
+                    }
                 }
             }
             let injured = team.players.filter { $0.weeksOut > 0 }

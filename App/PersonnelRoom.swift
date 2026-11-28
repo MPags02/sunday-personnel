@@ -1,0 +1,289 @@
+import SwiftUI
+
+func money(_ thousands: Int) -> String {
+    (Double(thousands) / 1_000).formatted(.currency(code: "USD").precision(.fractionLength(1...2))) + "m"
+}
+
+struct PersonnelRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let career: Career
+    let club: Int
+    var body: some View {
+        List {
+            if let m = career.market {
+                Section {
+                    LabeledContent("Cap room", value: money(m.cap - m.committed(career.clubs[club])))
+                    LabeledContent("Active roster", value: "\(career.clubs[club].players.count)")
+                    if m.phase != .season { LabeledContent("League phase", value: m.phase.rawValue) }
+                }
+                Section {
+                    NavigationLink("Contracts and salaries") { PayrollRoom(club: club) }
+                    NavigationLink("Free agents") { FreeAgentsRoom(club: club) }
+                    NavigationLink("College scouting and draft") { DraftRoom(club: club) }
+                }
+                if !m.offers.isEmpty {
+                    Section("Outstanding offers") {
+                        ForEach(m.offers) { offer in
+                            let name = m.freeAgents.first { $0.id == offer.playerID }?.name ?? "Free agent"
+                            LabeledContent(name, value: "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
+                        }
+                    }
+                }
+                if !m.news.isEmpty {
+                    Section("Transaction wire") {
+                        ForEach(Array(m.news.suffix(16).reversed().enumerated()), id: \.offset) { _, message in Text(message) }
+                    }
+                }
+            }
+        }.navigationTitle("Personnel")
+    }
+}
+
+struct PayrollRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    @State private var filter: Position?
+    var body: some View {
+        List {
+            if let career = store.career, let market = career.market {
+                Section("Cap outlook") {
+                    ForEach(0..<3) { offset in
+                        LabeledContent(offset == 0 ? "Current commitments" : "In \(offset) year(s)",
+                                       value: money(market.committed(career.clubs[club], year: offset)))
+                    }
+                    LabeledContent("League cap", value: money(market.cap))
+                }
+                Picker("Position", selection: $filter) {
+                    Text("All").tag(Optional<Position>.none)
+                    ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                }
+                ForEach(career.clubs[club].players.filter { filter == nil || $0.position == filter }) { p in
+                    NavigationLink {
+                        PlayerContract(club: club, playerID: p.id)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading) { Text(p.name); Text(p.position.rawValue).font(.caption) }
+                            Spacer()
+                            Text(money(market.contracts[p.id]?.current ?? 0)).monospacedDigit()
+                        }
+                    }
+                }
+            }
+        }.navigationTitle("Payroll")
+    }
+}
+
+struct PlayerContract: View {
+    @EnvironmentObject var store: FrontOffice
+    @Environment(\.dismiss) var dismiss
+    let club, playerID: Int
+    @State private var release = false
+    var body: some View {
+        List {
+            if let career = store.career, let m = career.market,
+               let p = career.clubs[club].players.first(where: { $0.id == playerID }),
+               let deal = m.contracts[p.id] {
+                Section(p.name) {
+                    LabeledContent("Position", value: p.position.rawValue)
+                    LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
+                    ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
+                        LabeledContent("Year \(i + 1)", value: money(salary))
+                    }
+                    if let next = m.extensions[p.id] {
+                        Text("Extension agreed · \(next.years) years at \(money(next.originalAnnual)) per year.")
+                    }
+                }
+                if deal.years <= 1 && m.extensions[p.id] == nil && [.retention,.season].contains(m.phase) {
+                    NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
+                }
+                if m.rights[p.id] == club && !m.tagged.contains(club) {
+                    let price = m.tagPrice(p, clubs: career.clubs)
+                    Button("Apply franchise tag · \(money(price))") { store.edit { try $0.useTag(on: p.id) } }
+                }
+                if [.season,.camp,.freeAgency,.retention].contains(m.phase) && m.extensions[p.id] == nil {
+                    Section {
+                        LabeledContent("Owed after release", value: money(deal.releaseCharges.reduce(0,+)))
+                        Button("Release player", role: .destructive) { release = true }
+                    }
+                }
+            } else { Text("Player has left the roster.") }
+        }.navigationTitle("Contract")
+            .confirmationDialog("Release this player?", isPresented: $release) {
+                Button("Release", role: .destructive) { store.edit { try $0.release(playerID) } }
+                Button("Keep player", role: .cancel) {}
+            }
+    }
+}
+
+struct FreeAgentsRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    @State private var position: Position = .wr
+    var body: some View {
+        List {
+            Picker("Position", selection: $position) {
+                ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
+            }
+            if let career = store.career, let market = career.market {
+                let players = market.freeAgents.filter { $0.position == position }.sorted {
+                    Evaluation.grade($0, observer: club) > Evaluation.grade($1, observer: club)
+                }
+                if players.isEmpty { Text("No available players at this position.").foregroundStyle(.secondary) }
+                ForEach(players) { p in
+                    NavigationLink {
+                        DealEditor(player: p, club: club, extending: false)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(p.name).font(.headline)
+                            Text("Age \(p.age) · Staff grade \(Evaluation.grade(p, observer: club))")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }.navigationTitle("Free agents")
+    }
+}
+
+struct DealEditor: View {
+    @EnvironmentObject var store: FrontOffice
+    let player: Athlete
+    let club: Int
+    let extending: Bool
+    @State private var annual = 1.0, guarantee = 1.0
+    @State private var years = 1
+    @State private var shape = SalaryShape.even
+    @State private var initialized = false
+
+    var body: some View {
+        Form {
+            if let career = store.career, let market = career.market {
+                let value = career.evaluation(of: player, for: club)
+                let deal = try? Deal(annual: Int(min(150_001, max(0, annual * 1_000)).rounded()), years: years,
+                                     guaranteed: Int(min(1_050_001, max(0, guarantee * 1_000)).rounded()), shape: shape)
+                Section(player.name) {
+                    LabeledContent("Staff valuation", value: money(value.estimate) + " / yr")
+                    Text(value.fit)
+                    Text(value.evidence).foregroundStyle(.secondary)
+                    LabeledContent("Available cap", value: money(market.cap - market.committed(career.clubs[club])))
+                }
+                Section("Offer") {
+                    Stepper("Years · \(years)", value: $years, in: 1...7)
+                    LabeledContent("Annual salary ($m)") { TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                    LabeledContent("Total guarantee ($m)") { TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                    Picker("Salary loading", selection: $shape) {
+                        ForEach(SalaryShape.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                }
+                if let deal {
+                    Section("Annual cap charges") {
+                        ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
+                            LabeledContent("Year \(i + 1)", value: money(salary))
+                        }
+                    }
+                    if let extensionDeal = market.extensions[player.id], extending {
+                        Text("Extension signed for \(extensionDeal.years) years.")
+                    } else if market.offers.contains(where: { $0.playerID == player.id }) {
+                        Text("Offer submitted. The player will decide when the market advances.")
+                    } else {
+                        Button(extending ? "Offer extension" : "Submit offer") {
+                            store.edit {
+                                if extending { try $0.offerExtension(player.id, deal: deal) }
+                                else { try $0.makeOffer(to: player.id, deal: deal) }
+                            }
+                        }
+                    }
+                } else { Text("Enter a valid salary and a guarantee within the total contract value.") }
+            }
+        }.navigationTitle(extending ? "Extension" : "Contract offer")
+            .task {
+                guard !initialized, let career = store.career else { return }
+                annual = Double(career.evaluation(of: player, for: club).estimate) / 1000
+                guarantee = annual
+                initialized = true
+            }
+    }
+}
+
+struct DraftRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    @State private var position: Position? = nil
+    @State private var pinnedOnly = false
+    var body: some View {
+        List {
+            if let board = store.career?.draft {
+                Section {
+                    LabeledContent("Scouting assignments left", value: String(board.remainingVisits))
+                    if board.cursor < board.order.count {
+                        LabeledContent("On the clock", value: "Pick \(board.cursor + 1)")
+                    }
+                    Picker("Position", selection: $position) {
+                        Text("All").tag(Optional<Position>.none)
+                        ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    }
+                    Toggle("Pinned players only", isOn: $pinnedOnly)
+                }
+                let available = board.board.filter { $0.teamID == nil && (!pinnedOnly || $0.pinned) && (position == nil || $0.athlete.position == position) }
+                    .sorted { $0.report(observer: club).high > $1.report(observer: club).high }
+                ForEach(available) { p in
+                    NavigationLink {
+                        ProspectCard(club: club, prospectID: p.id)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(p.athlete.name).font(.headline)
+                            Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if !board.selected.isEmpty {
+                    Section("Selections") {
+                        ForEach(board.selected.reversed()) { p in
+                            Text("#\(p.draftSlot ?? 0)   \(p.athlete.name) · \(p.athlete.position.rawValue)")
+                        }
+                    }
+                }
+            }
+        }.navigationTitle("Draft board")
+    }
+}
+
+struct ProspectCard: View {
+    @EnvironmentObject var store: FrontOffice
+    let club, prospectID: Int
+    var body: some View {
+        List {
+            if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
+                let grade = p.report(observer: club)
+                Section {
+                    Text(p.athlete.name).font(.system(.title, design: .serif).bold())
+                    Text("\(p.athlete.position.rawValue)  ·  \(p.school)  ·  Age \(p.athlete.age)")
+                    Text(p.collegeNote)
+                    LabeledContent("College snaps", value: String(p.collegeSnaps))
+                    LabeledContent("Staff estimate", value: "\(grade.low)–\(grade.high)")
+                    Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
+                }
+                Section("Scouting file") {
+                    ForEach(p.visits) { visit in
+                        VStack(alignment: .leading) {
+                            Text(visit.method.rawValue).font(.headline)
+                            Text(visit.finding)
+                            Text("\(visit.source) · Week \(visit.week)").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    if p.teamID == nil {
+                        ForEach(ScoutMethod.allCases.filter { method in !p.visits.contains { $0.method == method } }, id: \.self) { method in
+                            Button("Assign \(method.rawValue.lowercased())") { store.edit { try $0.scout(p.id, method: method) } }
+                                .disabled(board.remainingVisits == 0)
+                        }
+                    }
+                }
+                if let owner = p.teamID {
+                    Text("Selected by \(career.clubs[owner].name) with pick \(p.draftSlot ?? 0).")
+                } else if career.market?.phase == .draft && board.cursor < board.order.count && board.order[board.cursor].owner == club {
+                    Button("Draft \(p.athlete.name)") { store.edit { try $0.chooseProspect(p.id) } }.fontWeight(.bold)
+                }
+            }
+        }.navigationTitle("Scouting report")
+    }
+}
