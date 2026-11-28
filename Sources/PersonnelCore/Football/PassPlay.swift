@@ -42,9 +42,10 @@ public struct PassMatchup {
     public var attack: Attack
     public var shell: Coverage
     public var yardsToGoal: Int
+    public var holdsOutlet: Bool?
 
     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
-                rush: Double, coverage: Double, attack: Attack, shell: Coverage, yardsToGoal: Int = 100) {
+                rush: Double, coverage: Double, attack: Attack, shell: Coverage, yardsToGoal: Int = 100, holdsOutlet: Bool? = nil) {
         self.quarterback = quarterback
         self.receiver = receiver
         self.outlet = outlet
@@ -54,6 +55,7 @@ public struct PassMatchup {
         self.attack = attack
         self.shell = shell
         self.yardsToGoal = yardsToGoal
+        self.holdsOutlet = holdsOutlet
     }
 }
 
@@ -74,7 +76,7 @@ public enum Passing {
         let catchDraw = random.unit()
         let qb = matchup.quarterback
         let receiver = matchup.receiver
-        let maxProtect = matchup.attack == .protected
+        let maxProtect = matchup.holdsOutlet ?? (matchup.attack == .protected)
         let verticalBias: Double
         switch matchup.attack {
         case .quick: verticalBias = -0.08

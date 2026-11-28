@@ -80,9 +80,15 @@ public enum CalendarMaker {
 public struct TeamStanding: Codable, Equatable, Identifiable {
     public let id: Int
     public var wins = 0, losses = 0, ties = 0, pointsFor = 0, pointsAgainst = 0
+    public var against: [Int: OpponentRecord]?
+    var percentage: Double { Double(recordPoints) / Double(max(1, 2 * (wins + losses + ties))) }
     var recordPoints: Int { 2 * wins + ties }
     var differential: Int { pointsFor - pointsAgainst }
     public var label: String { ties == 0 ? "\(wins)–\(losses)" : "\(wins)–\(losses)–\(ties)" }
+}
+
+public struct OpponentRecord: Codable, Equatable {
+    public var games = 0, points = 0
 }
 
 public enum Standings {
@@ -94,6 +100,13 @@ public enum Standings {
             table[game.home].pointsAgainst += away
             table[game.away].pointsFor += away
             table[game.away].pointsAgainst += home
+            for (id, rival, points) in [(game.home,game.away,home == away ? 1 : (home > away ? 2 : 0)),
+                                        (game.away,game.home,away == home ? 1 : (away > home ? 2 : 0))] {
+                var records = table[id].against ?? [:]
+                records[rival, default: OpponentRecord()].games += 1
+                records[rival, default: OpponentRecord()].points += points
+                table[id].against = records
+            }
             if home == away {
                 table[game.home].ties += 1
                 table[game.away].ties += 1
@@ -106,11 +119,22 @@ public enum Standings {
     }
 
     public static func ranked(_ group: [TeamStanding]) -> [TeamStanding] {
-        group.sorted {
-            if $0.recordPoints != $1.recordPoints { return $0.recordPoints > $1.recordPoints }
-            if $0.differential != $1.differential { return $0.differential > $1.differential }
-            if $0.pointsFor != $1.pointsFor { return $0.pointsFor > $1.pointsFor }
-            return $0.id < $1.id
+        let groups = Dictionary(grouping: group, by: \.percentage)
+        return groups.keys.sorted(by: >).flatMap { percentage -> [TeamStanding] in
+            let tied = groups[percentage]!
+            let members = Set(tied.map(\.id))
+            let headToHead = tied.map { row -> (id: Int, games: Int, points: Int) in
+                let matches = (row.against ?? [:]).filter { members.contains($0.key) }
+                return (row.id, matches.values.reduce(0) { $0 + $1.games }, matches.values.reduce(0) { $0 + $1.points })
+            }
+            let comparable = Set(headToHead.map(\.games)).count == 1 && (headToHead.first?.games ?? 0) > 0
+            let tiePoints = Dictionary(uniqueKeysWithValues: headToHead.map { ($0.id,$0.points) })
+            return tied.sorted {
+                if comparable, tiePoints[$0.id] != tiePoints[$1.id] { return tiePoints[$0.id]! > tiePoints[$1.id]! }
+                if $0.differential != $1.differential { return $0.differential > $1.differential }
+                if $0.pointsFor != $1.pointsFor { return $0.pointsFor > $1.pointsFor }
+                return $0.id < $1.id
+            }
         }
     }
 

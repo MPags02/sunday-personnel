@@ -138,6 +138,9 @@ public extension Career {
         clubs[id].plan.adaptation = Double(caller.adaptation) / 100
         clubs[id].plan.directionalPunts = staffMember(.special, club: id)?.directionalPunts
         clubs[id].plan.recovery = Double(staffMember(.medical, club: id)?.evaluation ?? 65) / 100
+        clubs[id].plan.extraProtection = min(0.93, (caller.attack == .protected ? 0.66 : 0.16) + Double(caller.teaching - 60) / 180)
+        clubs[id].plan.blitzRate = (dc.defense == .press ? 0.49 : 0.16) + Double(dc.adaptation - 65) / 180
+        clubs[id].plan.nickelRate = (dc.defense == .quarters ? 0.73 : 0.51) + Double(dc.teaching - 65) / 200
         offices[id].coach = head.name
     }
 

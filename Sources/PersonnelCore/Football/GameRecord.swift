@@ -2,7 +2,7 @@ import Foundation
 
 public enum PlayKind: String, Codable {
     case run, completion, incompletion, interception, sack, scramble, fumble, kneel
-    case punt, fieldGoal, missedKick, offensivePenalty, defensivePenalty
+    case kickoff, punt, fieldGoal, missedKick, offensivePenalty, defensivePenalty
 }
 
 public struct PlayEvent: Codable, Equatable, Identifiable {
@@ -13,6 +13,10 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var passerID, carrierID, targetID, defenderID: Int?
     public var firstReadID, blockerID, rusherID: Int?
     public var injuredID, recoveryWeeks: Int?
+    public var returnerID, returnYards: Int?
+    public var attack: Attack?
+    public var coverage: Coverage?
+    public var extraBlocker: Bool?
     public var offensiveUnit: [Int] = []
     public var defensiveUnit: [Int] = []
     public var pass: PassEvidence?
@@ -43,6 +47,9 @@ public struct PlayerLine: Codable, Equatable {
     public var defensiveSacks = 0, takeaways = 0, pressures = 0
     public var fieldGoals = 0, fieldGoalAttempts = 0
     public var film: FilmCounts?
+    public var returns: Int?
+    public var returnYards: Int?
+    public var returnTD: Int?
     public init() {}
 }
 
@@ -59,6 +66,13 @@ public struct GameRecord: Codable, Equatable {
             if scorer == homeID { homePoints += event.points } else { awayPoints += event.points }
         }
         for id in event.offensiveUnit + event.defensiveUnit { players[id, default: PlayerLine()].snaps += 1 }
+        if let returner = event.returnerID {
+            var line = players[returner] ?? PlayerLine()
+            line.returns = (line.returns ?? 0) + 1
+            line.returnYards = (line.returnYards ?? 0) + (event.returnYards ?? 0)
+            if event.points >= 6 { line.returnTD = (line.returnTD ?? 0) + 1 }
+            players[returner] = line
+        }
         if let pass = event.pass {
             if let id = event.firstReadID {
                 var counts = players[id]?.film ?? FilmCounts()
@@ -114,7 +128,7 @@ public struct GameRecord: Codable, Equatable {
             case .run, .scramble, .fumble, .kneel:
                 players[carrier, default: PlayerLine()].rushes += 1
                 players[carrier, default: PlayerLine()].rushYards += event.yards
-                if event.points >= 6 { players[carrier, default: PlayerLine()].rushTD += 1 }
+                if event.points >= 6 && event.scoringTeam == event.offenseID { players[carrier, default: PlayerLine()].rushTD += 1 }
             case .fieldGoal, .missedKick:
                 players[carrier, default: PlayerLine()].fieldGoalAttempts += 1
                 if event.kind == .fieldGoal { players[carrier, default: PlayerLine()].fieldGoals += 1 }

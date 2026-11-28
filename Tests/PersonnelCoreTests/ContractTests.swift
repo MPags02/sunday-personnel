@@ -2,6 +2,33 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractTests: XCTestCase {
+    func testAProveItDealCanWinOnOpportunityWhileSecurityCanWinForAnotherPlayer() throws {
+        var rng = RandomSource(seed: 1914)
+        var featured = RosterFactory.club(id: 0, name: "Coast", firstPlayerID: 1, random: &rng)
+        var crowded = RosterFactory.club(id: 1, name: "River", firstPlayerID: 101, random: &rng)
+        let starter = try XCTUnwrap(featured.players.firstIndex(where: { $0.position == .qb }))
+        featured.players[starter].skills = Skills(power: 96, speed: 75, technique: 96, awareness: 94, hands: 75, stamina: 84)
+        let other = try XCTUnwrap(crowded.players.firstIndex(where: { $0.position == .qb }))
+        crowded.players[other].skills = Skills(power: 62, speed: 61, technique: 55, awareness: 51, hands: 60, stamina: 64)
+        let short = try Deal(annual: 16_000, years: 1, guaranteed: 16_000, shape: .even)
+        let long = try Deal(annual: 21_000, years: 4, guaranteed: 45_000, shape: .even)
+        let role = Valuation(estimate: 26_000, projectedGrade: 92, expectedRole: 1, fit: "", evidence: "")
+        let reserve = Valuation(estimate: 21_000, projectedGrade: 88, expectedRole: 0.48, fit: "", evidence: "")
+        var shortPreferences = 0, securityPreferences = 0
+        for id in 1...150 {
+            var p = RosterFactory.athlete(id: id, position: .wr, age: 26, level: 92, random: &rng)
+            let shortAppeal = Evaluation.appeal(of: short, to: p, club: featured, value: role)
+            let longAppeal = Evaluation.appeal(of: long, to: p, club: crowded, value: reserve)
+            if shortAppeal > longAppeal { shortPreferences += 1 }
+            p.age = 32
+            if Evaluation.appeal(of: long, to: p, club: crowded, value: reserve) >
+                Evaluation.appeal(of: short, to: p, club: featured, value: role) { securityPreferences += 1 }
+        }
+        XCTAssertGreaterThan(shortPreferences, 0)
+        XCTAssertLessThan(shortPreferences, 150)
+        XCTAssertGreaterThan(securityPreferences, 100)
+    }
+
     func testMoneyShapesAndReleaseGuarantees() throws {
         for (shape, owed) in [(SalaryShape.front, 0), (.even, 2_000), (.back, 4_000)] {
             var deal = try Deal(annual: 10_000, years: 3, guaranteed: 12_000, shape: shape)

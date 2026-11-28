@@ -106,6 +106,7 @@ public struct Career: Codable, Equatable, Identifiable {
         statistics = [:]
         random = rng
         prepareManagement()
+        inheritRecentDeals()
     }
 
     static func divisionFinish(_ table: [TeamStanding]) -> [Int] {
@@ -244,6 +245,11 @@ extension PlayerLine {
         pressures += game.pressures
         fieldGoals += game.fieldGoals
         fieldGoalAttempts += game.fieldGoalAttempts
+        if let count = game.returns {
+            returns = (returns ?? 0) + count
+            returnYards = (returnYards ?? 0) + (game.returnYards ?? 0)
+            returnTD = (returnTD ?? 0) + (game.returnTD ?? 0)
+        }
         if let observed = game.film {
             var total = film ?? FilmCounts()
             total.merge(observed)

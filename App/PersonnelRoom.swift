@@ -238,6 +238,7 @@ struct DraftRoom: View {
                             Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
+                    .accessibilityIdentifier("prospect-\(p.id)")
                 }
                 if !board.selected.isEmpty {
                     Section("Selections") {

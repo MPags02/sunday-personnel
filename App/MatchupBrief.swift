@@ -1,0 +1,84 @@
+import SwiftUI
+
+struct MatchupBrief: View {
+    let game: Career
+    let club, opponent: Int
+    var body: some View {
+        List {
+            let offense = game.clubs[club]
+            let defense = game.clubs[opponent]
+            if let qb = available(offense, .qb), let tackle = available(offense, .ot), let edge = available(defense, .edge) {
+                Section("Protection") {
+                    Text("\(tackle.name) against \(edge.name)").font(.headline)
+                    let gap = tackle.skills.technique - edge.skills.technique
+                    Text(gap < -5 ? "Our staff expects the edge to win early. Long-developing routes leave the quarterback exposed." :
+                            gap > 5 ? "Our staff expects the tackle to buy time. The receiver still has to separate before the rush arrives." :
+                            "The staff sees an even matchup. Protection help could decide which routes develop.")
+                    Text(qb.style.vertical > 0.55 ? "\(qb.name) tends to wait for a downfield window." : "\(qb.name) usually looks for an earlier release.")
+                    if let film = game.statistics[tackle.id]?.film {
+                        LabeledContent("Pressures allowed", value: "\(film.pressuresAllowed) in \(film.passBlocks) blocks")
+                    }
+                }
+            }
+            if let wideout = available(offense, .wr), let corner = available(defense, .cb) {
+                Section("Outside matchup") {
+                    Text("\(wideout.name) against \(corner.name)").font(.headline)
+                    Text(defense.plan.defense == .quarters ? "The defense often keeps two safeties high. Watch for the receiver to win underneath." :
+                            defense.plan.defense == .press ? "Expect isolated releases when the fifth rusher comes." :
+                            "The defense changes the picture after the snap. Watch whether the quarterback moves to his outlet.")
+                }
+            }
+            Section("Staff tendencies") {
+                LabeledContent("Attack", value: offense.plan.offense.rawValue)
+                LabeledContent("Extra protection", value: (offense.plan.extraProtection ?? 0.2).formatted(.percent.precision(.fractionLength(0))))
+                LabeledContent("Opponent pressure calls", value: (defense.plan.blitzRate ?? 0.25).formatted(.percent.precision(.fractionLength(0))))
+            }
+        }.navigationTitle("Matchup brief")
+    }
+
+    private func available(_ club: GameClub, _ position: Position) -> Athlete? {
+        club.depth(at: position).first { $0.weeksOut == 0 }
+    }
+}
+
+struct DepthComparison: View {
+    let career: Career
+    let club: Int
+    let position: Position
+    @State private var firstID = -1
+    @State private var secondID = -1
+    var body: some View {
+        let group = career.clubs[club].depth(at: position)
+        List {
+            Picker("First player", selection: $firstID) {
+                ForEach(group) { p in Text(p.name).tag(p.id) }
+            }
+            Picker("Second player", selection: $secondID) {
+                ForEach(group) { p in Text(p.name).tag(p.id) }
+            }
+            ForEach([firstID, secondID].filter { $0 >= 0 }.uniqued(), id: \.self) { id in
+                if let p = group.first(where: { $0.id == id }) {
+                    let value = career.evaluation(of: p, for: club)
+                    Section(p.name) {
+                        LabeledContent("Job", value: "\(position.rawValue) \((group.firstIndex(of: p) ?? 0) + 1)")
+                        LabeledContent("Projected staff grade", value: String(Int(value.projectedGrade.rounded())))
+                        LabeledContent("Age / cap charge", value: "\(p.age) / \(money(career.market?.contracts[id]?.current ?? 0))")
+                        Text(value.fit)
+                        Text(value.evidence).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }.navigationTitle("Compare \(position.rawValue)s")
+            .onAppear {
+                firstID = group.first?.id ?? -1
+                secondID = group.dropFirst().first?.id ?? firstID
+            }
+    }
+}
+
+private extension Array where Element: Hashable {
+    func uniqued() -> [Element] {
+        var seen = Set<Element>()
+        return filter { seen.insert($0).inserted }
+    }
+}

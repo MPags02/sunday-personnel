@@ -28,6 +28,7 @@ final class OffseasonTests: XCTestCase {
         }
         try game.openFreeAgency()
         try game.resolveMarketRound()
+        let owned = game.availablePicks(club).filter { $0.year == firstYear + 1 }.count
         try game.beginDraft()
         var picked: [Int] = []
         while game.market?.phase == .draft {
@@ -37,7 +38,7 @@ final class OffseasonTests: XCTestCase {
             picked.append(candidate.id)
             try game.chooseProspect(candidate.id)
         }
-        XCTAssertEqual(picked.count, 7)
+        XCTAssertEqual(picked.count, owned)
         XCTAssertEqual(game.draft?.selected.count, 224)
         try game.completeCampRoster(for: club)
         try game.startNextSeason()

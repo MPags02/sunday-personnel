@@ -98,6 +98,9 @@ public struct StaffPlan: Equatable, Codable {
     public var adaptation: Double?
     public var directionalPunts: Bool?
     public var recovery: Double?
+    public var extraProtection: Double?
+    public var blitzRate: Double?
+    public var nickelRate: Double?
     public init(offense: Attack, defense: Coverage, aggression: Double = 0.5) {
         self.offense = offense
         self.defense = defense

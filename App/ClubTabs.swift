@@ -57,6 +57,7 @@ struct ClubTabs: View {
                     LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
                     LabeledContent("Opposing defense", value: career.clubs[other].plan.defense.rawValue)
                     LabeledContent("Our offense", value: team.plan.offense.rawValue)
+                    NavigationLink("Scout this matchup") { MatchupBrief(game: career, club: club, opponent: other) }
                 }
             } else if !career.seasonEnded {
                 Section { Text(career.week <= 18 ? "Your club has a bye this week." : "Follow the remaining playoff clubs.") }
@@ -151,6 +152,9 @@ struct DepthChart: View {
                 Picker("Position", selection: $position) {
                     ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
                 }
+                if players.count > 1 {
+                    NavigationLink("Compare players") { DepthComparison(career: career, club: club, position: position) }
+                }
             }
             Section(team.name) {
                 ForEach(Array(players.enumerated()), id: \.element.id) { rank, player in
@@ -226,6 +230,10 @@ struct AthleteCard: View {
                     }
                 }
             }
+            if let career = store.career, let game = career.latestGame,
+               game.players[athlete.id] != nil {
+                NavigationLink("Watch this player's film") { GameRoom(game: game, career: career, playerID: athlete.id) }
+            }
             if let career = store.career, let prospect = career.draftArchive?[athlete.id] {
                 Section("Original scouting file") {
                     Text("\(prospect.school) · Pick \(prospect.draftSlot ?? 0)")
@@ -247,6 +255,7 @@ struct AthleteCard: View {
 struct GameRoom: View {
     let game: GameRecord
     let career: Career
+    var playerID: Int? = nil
     @State private var highlights = true
     var body: some View {
         List {
@@ -255,15 +264,26 @@ struct GameRoom: View {
                 LabeledContent(career.clubs[game.homeID].name, value: String(game.homePoints))
             }.font(.headline)
             Section {
-                Picker("Film", selection: $highlights) {
-                    Text("Highlights").tag(true)
-                    Text("All plays").tag(false)
-                }.pickerStyle(.segmented)
-                ForEach(game.events.filter { !highlights || $0.points > 0 || [.interception, .fumble].contains($0.kind) || $0.yards >= 20 }) { play in
+                if playerID == nil {
+                    Picker("Film", selection: $highlights) {
+                        Text("Highlights").tag(true)
+                        Text("All plays").tag(false)
+                    }.pickerStyle(.segmented)
+                }
+                ForEach(game.events.filter { play in
+                    if let playerID {
+                        return [play.passerID,play.targetID,play.carrierID,play.defenderID,play.blockerID,play.returnerID].contains(playerID)
+                    }
+                    return !highlights || play.points > 0 || [.interception, .fumble].contains(play.kind) || play.yards >= 20
+                }) { play in
                     VStack(alignment: .leading, spacing: 5) {
                         Text("Q\(play.quarter)  \(play.seconds / 60):\(String(format: "%02d", play.seconds % 60))   ·   \(career.clubs[play.offenseID].name)")
                             .font(.caption.monospaced()).foregroundStyle(.secondary)
                         Text(play.detail)
+                        if let attack = play.attack, let coverage = play.coverage {
+                            Text("\(attack.rawValue) vs \(coverage.rawValue) · \(play.extraBlocker == true ? "Back in protection" : "Back available")")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         Text("\(play.down) & \(play.toGo)  ·  \(play.yards) yd")
                             .font(.caption).foregroundStyle(.secondary)
                     }.padding(.vertical, 3).accessibilityElement(children: .combine)

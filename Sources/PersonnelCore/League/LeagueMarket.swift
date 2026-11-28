@@ -134,7 +134,9 @@ public extension Career {
         let prior = market?.lastSeason[p.id]
         var evidence = prior ?? PlayerLine()
         if let current { evidence.add(current) }
-        let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? 255_000)
+        let scout = staffMember(.scouting, club: club)
+        let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
+        let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? 255_000, scoutQuality: quality)
         let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
         guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else { return value }
         let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)

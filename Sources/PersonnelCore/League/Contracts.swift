@@ -97,15 +97,15 @@ public struct Valuation: Equatable {
 }
 
 public enum Evaluation {
-    public static func grade(_ player: Athlete, observer: Int, evidence: Int = 0) -> Int {
+    public static func grade(_ player: Athlete, observer: Int, evidence: Int = 0, scoutQuality: Int = 65) -> Int {
         var random = RandomSource(seed: UInt64(player.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973)
-        let margin = max(2.0, 7.0 / (1 + Double(evidence) / 220))
+        let margin = max(1.5, (7.0 + Double(65 - scoutQuality) * 0.10) / (1 + Double(evidence) / 220))
         return min(99, max(30, Int((Double(player.grade) + (random.unit() * 2 - 1) * margin).rounded())))
     }
 
-    public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int) -> Valuation {
+    public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65) -> Valuation {
         let film = line ?? PlayerLine()
-        let observed = Double(grade(player, observer: club.id, evidence: film.snaps))
+        let observed = Double(grade(player, observer: club.id, evidence: film.snaps, scoutQuality: scoutQuality))
         let alternatives = club.depth(at: player.position).filter { $0.id != player.id }.prefix(player.position.startingJobs)
         let replacement = alternatives.map { grade($0, observer: club.id) }.min() ?? 45
         let opportunity = min(1, max(0.15, 0.70 + (observed - Double(replacement)) * 0.035))

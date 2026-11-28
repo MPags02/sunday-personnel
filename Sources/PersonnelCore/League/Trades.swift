@@ -33,6 +33,29 @@ public enum TradeError: String, LocalizedError {
 }
 
 public extension Career {
+    /// Populate the inherited pick ledger with completed, cap-legal transactions.
+    mutating func inheritRecentDeals() {
+        var completed = 0
+        for _ in 0..<24 where completed < 5 {
+            let buyer = random.integer(0...31), seller = random.integer(0...31)
+            guard buyer != seller else { continue }
+            let positions: [Position] = [.ot,.wr,.cb,.lb,.edge]
+            let position = positions[random.integer(0...(positions.count - 1))]
+            guard let veteran = clubs[seller].depth(at: position).first,
+                  let developing = clubs[buyer].depth(at: position).last,
+                  veteran.grade >= developing.grade + 8,
+                  let right = availablePicks(buyer).first(where: { $0.round == (veteran.grade >= 82 ? 1 : 2) && $0.original == buyer }) else { continue }
+            let offer = TradeProposal(id: random.next(), buyer: buyer, seller: seller,
+                                      offered: TradeAssets(players: [developing.id], picks: [right.id]),
+                                      wanted: TradeAssets(players: [veteran.id]), year: year, week: 1)
+            if (try? assess(offer))?.acceptable == true {
+                transferAssets(offer)
+                clubs[buyer].move(veteran.id, to: 0)
+                completed += 1
+            }
+        }
+    }
+
     var tradeWindowOpen: Bool {
         guard let phase = market?.phase else { return false }
         return (phase == .season && week <= 9) || [.retention,.freeAgency,.draft,.camp].contains(phase)
@@ -44,10 +67,11 @@ public extension Career {
     }
 
     func expectedPickValue(_ pick: PickRight) -> Double {
-        let row = Standings.table(schedule)[pick.original]
-        let games = row.wins + row.ties + row.losses
+        let played = schedule.filter { $0.week <= 18 && $0.played && $0.includes(pick.original) }
+        let wins = played.filter { $0.winner == pick.original }.count
+        let ties = played.filter { $0.winner == nil }.count
         // Four prior wins and losses keep neighboring projected picks close early in the season.
-        let winRate = (4 + Double(row.wins) + Double(row.ties) / 2) / Double(8 + games)
+        let winRate = (4 + Double(wins) + Double(ties) / 2) / Double(8 + played.count)
         let yearsAway = max(0, pick.year - year - 1)
         let uncertainty = 1 / Double(1 + yearsAway)
         let slotFactor = 1.0 + (0.5 - winRate) * 1.15 * uncertainty
@@ -111,7 +135,10 @@ public extension Career {
     mutating func submitTrade(_ trade: TradeProposal) throws {
         let assessment = try assess(trade)
         guard assessment.acceptable else { throw TradeError.refused }
-        transferAssets(trade)
+        var next = self
+        next.transferAssets(trade)
+        if next.market?.phase == .draft { try next.advanceDraft() }
+        self = next
     }
 
     private mutating func transferAssets(_ trade: TradeProposal) {

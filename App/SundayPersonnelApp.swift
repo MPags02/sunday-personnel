@@ -4,7 +4,7 @@ import SwiftUI
 struct SundayPersonnelApp: App {
     @StateObject private var store = FrontOffice()
     var body: some Scene {
-        WindowGroup { CareerHome().environmentObject(store) }
+        WindowGroup { CareerHome().environmentObject(store).tint(Color("PitchAccent")) }
     }
 }
 
@@ -128,6 +128,11 @@ struct JobBoard: View {
                         Text(team.name).font(.system(.title2, design: .serif).bold())
                         LabeledContent("Owner's mandate", value: office.mandate)
                         LabeledContent("Last season", value: "\(office.lastWins) wins")
+                        LabeledContent("Evaluation horizon", value: "\(office.patience) season(s)")
+                        if let m = career.market {
+                            LabeledContent("Cap room", value: money(m.cap - m.committed(team)))
+                        }
+                        LabeledContent("Next draft", value: "\(career.availablePicks(id).filter { $0.year == career.year + 1 }.count) picks")
                         LabeledContent("Head coach", value: office.coach)
                         LabeledContent("Offense", value: team.plan.offense.rawValue)
                         LabeledContent("Defense", value: team.plan.defense.rawValue)
