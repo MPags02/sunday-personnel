@@ -89,6 +89,10 @@ struct Formation {
     let passer, back, target, edge, corner, tackle: Athlete
     let protection, rush, runBlock, pursuit: Double
 
+    static func passProtection(tackleTechnique: Double, tacklePower: Double, interior: Double) -> Double {
+        tackleTechnique * 0.47 + tacklePower * 0.25 + interior * 0.28
+    }
+
     func coverageDuties(shell: Coverage, safetyDown: Bool, draw: inout RandomSource) -> CoverageDuties {
         let left = offense[7].id == target.id || offense[9].id == target.id
         let near = defense[left ? 9 : 10]
@@ -144,7 +148,7 @@ struct Formation {
         self.tackle = offense[leftEdge ? 2 : 6]
         let tackle = self.tackle.skills
         let interior = (offense[3].skills.power + offense[4].skills.awareness + offense[5].skills.power) / 3
-        protection = tackle.technique * 0.47 + tackle.power * 0.25 + interior * 0.28
+        protection = Self.passProtection(tackleTechnique: tackle.technique, tacklePower: tackle.power, interior: interior)
         let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
         rush = edge.skills.technique * 0.38 + edge.skills.speed * 0.34 + insideRush * 0.28
         let zone = attackers.club.plan.offense == .zone

@@ -50,6 +50,20 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Submit offer"], app: app)
         tap(app.buttons["Withdraw offer"], app: app)
         XCTAssertTrue(app.buttons["Submit offer"].waitForExistence(timeout: 10))
+
+        tap(app.buttons["conditional-release"], app: app)
+        let firstQB = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'QB1'")).firstMatch
+        let secondQB = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'QB2'")).firstMatch
+        for _ in 0..<6 where !firstQB.isHittable { app.swipeUp() }
+        XCTAssertTrue(firstQB.isHittable)
+        XCTAssertTrue(secondQB.exists)
+        let backup = try XCTUnwrap(secondQB.label.components(separatedBy: " · ").dropFirst().first)
+        tap(firstQB, app: app)
+        let passer = app.descendants(matching: .any).matching(identifier: "receiving-qb").firstMatch
+        for _ in 0..<6 where !passer.isHittable { app.swipeUp() }
+        XCTAssertTrue(passer.isHittable)
+        XCTAssertEqual(passer.value as? String, backup)
+        capture("Receiver offer outlook", in: app)
     }
 
     func testFileEditAndWithdrawWaiverClaimFromFullRoster() throws {

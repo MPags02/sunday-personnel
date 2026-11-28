@@ -284,6 +284,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         if m.rights[a.id] == t.id { contract = "Expiring" }
         let role = PlayerRole.preferred(at: a.position, in: t.plan)
         var detail = ["\(role.name)  ·  \(role.assignment)", v.fit, v.evidence, "Market estimate  ·  \(money(v.estimate)) per year"]
+        if market { detail.insert(agentView(a, value: v), at: 1) }
         if !market { detail += g.openingDepthFile(for: a, club: t.id) }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
@@ -323,7 +324,10 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if m.phase == .season && a.weeksOut >= 2 { actions.append(Choice("ir", "Place on injured reserve")) }
             if rank > 0 { actions.append(Choice("raise", "Move up")) }
             if rank + 1 < depth.count { actions.append(Choice("lower", "Move down")) }
-            if m.canExtend(a.id) { actions.append(Choice("extend", "Offer extension", annual: v.estimate)) }
+            if m.canExtend(a.id) {
+                let renewal = g.evaluation(of: a, for: t.id, extensionMarket: m)
+                actions.append(Choice("extend", "Offer extension", annual: renewal.estimate))
+            }
             if m.rights[a.id] == t.id && !m.tagged.contains(t.id) {
                 let price = money(m.tagPrice(a, clubs: g.clubs))
                 actions.append(Choice("tag", "Tag for \(price)", confirm: "Use your franchise tag on \(a.name) for \(price) fully guaranteed?"))

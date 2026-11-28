@@ -416,7 +416,7 @@ namespace SundayPersonnel {
                     if (!dialog.IsVisible) return;
                     if (forecast.error != null) Prompt(dialog, "Cap charges", forecast.error, false);
                     else ShowForecast(dialog, forecast, "Cap charges",
-                        "Draft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.", "Back to terms");
+                        forecast.context + "\n\nDraft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.", "Back to terms");
                 } catch (Exception error) {
                     if (dialog.IsVisible) Prompt(dialog, "Cap charges", error.Message, false);
                 } finally { panel.IsEnabled = true; }

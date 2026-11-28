@@ -105,6 +105,11 @@ public struct PlayerPreferences: Equatable {
         ambition = random.unit()
         opportunity = 0.3 + random.unit() * 0.7
     }
+
+    func seeksEarlyMarket(age: Int, value: Valuation) -> Bool {
+        let support = value.receiving?.support ?? 1
+        return age <= 29 && value.expectedRole * min(1, support) >= 0.60 && ambition * support > security
+    }
 }
 
 public struct Valuation: Equatable {
@@ -114,13 +119,30 @@ public struct Valuation: Equatable {
     public let fit: String
     public let evidence: String
     var earlierFilmYear: Int?
+    public internal(set) var receiving: ReceivingOutlook?
+
+    public var job: String {
+        expectedRole >= 0.80 ? "Starter workload" : expectedRole >= 0.60 ? "Competing to start" : "Reserve workload"
+    }
+
+    public func agentFocus(for player: Athlete) -> String {
+        let preferences = PlayerPreferences(player)
+        if preferences.seeksEarlyMarket(age: player.age, value: self) { return "An early return to market" }
+        return preferences.security >= 0.52 ? "Guaranteed pay" : "Pay for the projected role"
+    }
+
 }
 
 struct OfferAppeal {
     let pay, security, role, nextContract: Double
+    var receiving: ReceivingOutlook?
     var total: Double { pay + security + role + nextContract }
 
     func signingReason(over alternative: OfferAppeal, deal: Deal, other: Deal) -> String {
+        if let here = receiving, let there = alternative.receiving, !here.unsettled, here.support > there.support,
+           (role + nextContract) * (1 - there.support / here.support) > total - alternative.total {
+            return "The receiving opportunity with \(here.quarterbacks) tipped the decision. His focus was \(here.work.lowercased())."
+        }
         let advantages = [pay - alternative.pay, security - alternative.security,
                           role - alternative.role, nextContract - alternative.nextContract]
         guard let largest = advantages.max(), largest >= 1 else {
@@ -164,7 +186,7 @@ public enum Evaluation {
         let fraction: Double
         let shape: SalaryShape
         let reason: String
-        if player.age <= 29 && value.expectedRole >= 0.60 && preferences.ambition > preferences.security && offer.years > 1 {
+        if preferences.seeksEarlyMarket(age: player.age, value: value) && offer.years > 1 {
             years = preferences.ambition > 0.72 ? 1 : 2
             fraction = years == 1 ? 1 : 0.72
             shape = .front
@@ -197,7 +219,7 @@ public enum Evaluation {
 
     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
-                             lastFullSeason: Int? = nil) -> Valuation {
+                             lastFullSeason: Int? = nil, weeksRemaining: Int = 18) -> Valuation {
         let film = line ?? PlayerLine()
         let observed = Double(grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
         let seats = player.position.startingJobs(in: club.plan)
@@ -216,13 +238,14 @@ public enum Evaluation {
         var roleNote = ""
         if !returning.isEmpty {
             // Price each stretch of the season at the depth expected to be available then.
-            let returns = Set(peers.map { min(17, $0.player.weeksOut) }.filter { $0 > 0 && $0 < 17 }).sorted()
+            let horizon = max(1, weeksRemaining)
+            let returns = Set(peers.map { $0.player.weeksOut }.filter { $0 > 0 && $0 < horizon }).sorted()
             var start = 0, weighted = 0.0
-            for end in returns + [17] {
+            for end in returns + [horizon] {
                 weighted += Double(end - start) * role(after: start)
                 start = end
             }
-            opportunity = weighted / 17
+            opportunity = weighted / Double(horizon)
             roleNote = " The club expects " + returning.map { "\($0.player.name) back in \($0.player.weeksOut) wk" }.joined(separator: " and ") + "."
         }
         if peers.count < seats && !depth.contains(where: { $0.id == player.id }) {
@@ -290,8 +313,10 @@ public enum Evaluation {
         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
             * availability * horizon * Double(cap) / Double(LeagueMarket.standardCap)
+        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining) : nil
         return Valuation(estimate: max(750, Int(estimate / 50) * 50), projectedGrade: projected,
-                         expectedRole: opportunity, fit: description + roleNote, evidence: notes, earlierFilmYear: earlierFilmYear)
+                         expectedRole: opportunity, fit: description + roleNote, evidence: notes,
+                         earlierFilmYear: earlierFilmYear, receiving: receiving)
     }
 
     private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double) -> (change: Double, share: Double, evidence: String) {
@@ -406,12 +431,11 @@ public enum Evaluation {
         // an early return to market both carry value beyond the face-value annual salary.
         let annual = presentPay / Double(max(1, deal.years))
         let stability = preferences.security * Double(deal.guaranteed) * 0.18
-        let qb = club.depth(at: .qb).first.map { Double($0.grade) } ?? 45
-        let receiving = [.wr,.te].contains(player.position)
-        let situation = value.expectedRole * (receiving ? 0.55 + max(0, qb - 50) / 65 : 1)
+        let receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)
+        let situation = value.expectedRole * (receiving?.support ?? 1)
         let upside = deal.years <= 2 && player.age <= 29 ? (3 - Double(deal.years)) * 0.17 : 0
         let opportunity = Double(value.estimate) * situation
         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
-                           nextContract: opportunity * upside * preferences.ambition)
+                           nextContract: opportunity * upside * preferences.ambition, receiving: receiving)
     }
 }

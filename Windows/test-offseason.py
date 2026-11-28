@@ -48,6 +48,19 @@ def test(engine, saves):
         free = send("view", screen="Free agents")["rows"][0]
         options = send("releaseOptions", key=free["key"])
         assert "full" in options["subtitle"] and options["rows"][0]["key"] == ""
+        receiver = next(r for r in send("view", screen="Free agents")["rows"] if r["cells"][1] == "WR")
+        spots = send("releaseOptions", key=receiver["key"])["rows"]
+        qbs = [r for r in spots if r["cells"][0].startswith(("QB1 ·", "QB2 ·"))]
+        starter = next(r for r in qbs if r["cells"][0].startswith("QB1"))
+        backup = next(r for r in qbs if r["cells"][0].startswith("QB2"))
+        starter_name = starter["cells"][0].split(" · ")[1]
+        backup_name = backup["cells"][0].split(" · ")[1]
+        assert "Projected QB · " + starter_name in spots[0]["detail"]
+        assert "Projected QB · " + backup_name in starter["detail"]
+        preview = send("previewTerms", screen="Free agents", key=receiver["key"], releasing=int(starter["key"]),
+                       annual=750, guaranteed=750, years=1, option="Even")
+        assert "Projected QB · " + backup_name in preview["context"]
+        assert "four-man rush" in preview["context"] and "Agent priority" in preview["context"]
         reserve = options["rows"][1]
         assert "still guaranteed" in reserve["detail"] and "healthy at" in reserve["detail"]
         send("offer", screen="Free agents", key=free["key"], annual=750, years=1, guaranteed=750, option="Even", releasing=int(reserve["key"]))

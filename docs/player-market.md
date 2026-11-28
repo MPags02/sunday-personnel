@@ -12,6 +12,12 @@ Set years, average salary per year, total guaranteed money and a front-loaded, e
 
 **Working franchise tag rule.** Before free agency, a club may reserve one expiring player on a one-year, fully guaranteed tender. Display the price, cap space it would consume and the extension deadline before the GM decides. A proposed price is the larger of the prior season's average of the five highest annual contract values at the position and 120% of the player's prior annual contract value. Reserve the full cap charge immediately. Signing an extension replaces that charge. At the deadline the tender becomes the season contract under these fictional rules. Repeat use on the same player raises the price through the prior-value floor. The GM gets continuity but pays for the risk and gives up the use of the tag on a teammate.
 
+### The receiving job on offer
+
+Show the quarterbacks expected to play over the remaining season, including the backup's stretch while a starter recovers. Recalculate the pitch when an offer would release a passer or a blocker. For an extension, project the first season of the new deal using teammates under contract for that season and the recovery time before kickoff. Price an outside receiver's downfield opportunities and a possession receiver's early windows using the coordinator's calls, the projected protection and the quarterback's ability to deliver. A tight end can also earn his next deal by doing protection work. The agent weighs that opportunity against salary, guaranteed pay and when the player can negotiate again. The GM sets the terms and depth chart. Coaches choose the calls.
+
+Use a clean, open first read with unassisted protection against a standard four-man rush to compare destinations. A read must develop before the pressure arrives and the ball must be reachable. This is a common comparison for an agent, with no promise of targets. The offer shows the projected quarterback room and the kind of work the player values. [Mike Williams on rejoining his quarterback](https://www.chargers.com/news/mike-williams-free-agency-justin-herbert) · [Free agents on choosing an offensive staff and role](https://www.chargers.com/news/free-agent-signings-quotes-free-agency-2021)
+
 ## Where bids come from
 
 | Decision | What goes into it | What it produces |

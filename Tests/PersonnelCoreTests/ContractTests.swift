@@ -61,6 +61,13 @@ final class ContractTests: XCTestCase {
         let vacancy = game.evaluation(of: candidate, for: club)
         XCTAssertGreaterThan(vacancy.estimate, ir.estimate)
         XCTAssertTrue(vacancy.fit.contains("1 of 2"))
+        game.week = 17
+        var late = game
+        var unavailable = starter
+        unavailable.weeksOut = 4
+        late.market?.reserves?.injured[club] = [unavailable]
+        XCTAssertEqual(late.evaluation(of: candidate, for: club).expectedRole, vacancy.expectedRole)
+
     }
 
     func testCounterRemainsNegotiableAndSignsOnlyAfterARealOffer() throws {
@@ -137,6 +144,94 @@ final class ContractTests: XCTestCase {
         XCTAssertGreaterThan(shortPreferences, 0)
         XCTAssertLessThan(shortPreferences, 150)
         XCTAssertGreaterThan(securityPreferences, 100)
+    }
+
+    func testReceivingOfferFollowsActualPassersIncludingTheBackupAndAnIRReturn() throws {
+        var game = Career(seed: 918)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.week = 16
+        let receiver = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .wr })
+        let passers = game.clubs[club].depth(at: .qb)
+        let qb = passers[0], backup = passers[1]
+        let i = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == qb.id })
+        func outlook(_ career: Career, releasing: Int? = nil) throws -> ReceivingOutlook {
+            try XCTUnwrap(career.evaluation(of: receiver, for: club, releasing: releasing).receiving)
+        }
+        let healthy = try outlook(game)
+        let replaced = try outlook(game, releasing: qb.id)
+        XCTAssertEqual(healthy.quarterbacks, qb.name)
+        XCTAssertEqual(replaced.quarterbacks, backup.name)
+        game.clubs[club].players[i].weeksOut = 4
+        XCTAssertEqual(try outlook(game), replaced)
+        game.clubs[club].players[i].weeksOut = 2
+        let shared = try outlook(game)
+        XCTAssertEqual(shared.quarterbacks, "\(backup.name) (2 wk) → \(qb.name) (1 wk)")
+        XCTAssertEqual(shared.deep, (2 * replaced.deep + healthy.deep) / 3, accuracy: 0.000001)
+        try game.placeOnIR(qb.id)
+        XCTAssertEqual(try outlook(game), shared)
+        XCTAssertEqual(try outlook(game, releasing: backup.id).quarterbacks,
+                       "\(passers[2].name) (2 wk) → \(qb.name) (1 wk)")
+        let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
+        XCTAssertEqual(try outlook(reopened), shared)
+        game.market?.phase = .camp
+        game.campGamesPlayed = 1
+        XCTAssertEqual(try outlook(game).quarterbacks, qb.name)
+        game.campGamesPlayed = 2
+        XCTAssertEqual(try outlook(game).quarterbacks, "\(backup.name) (1 wk) → \(qb.name) (17 wk)")
+        var open = game.clubs[club]
+        open.players.removeAll { $0.position == .qb }
+        XCTAssertTrue(ReceivingOutlook(receiver, club: open).unsettled)
+    }
+
+    func testExtensionUsesTheQuarterbackSignedForTheFirstNewSeason() throws {
+        var game = Career(seed: 401)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.week = 16
+        let receiver = game.clubs[club].depth(at: .wr)[0], qbs = game.clubs[club].depth(at: .qb)
+        let one = try Deal(annual: 2_500, years: 1, guaranteed: 2_500, shape: .even)
+        let two = try Deal(annual: 2_500, years: 2, guaranteed: 2_500, shape: .even)
+        game.market?.contracts[receiver.id] = one
+        game.market?.contracts[qbs[0].id] = one
+        game.market?.contracts[qbs[1].id] = two
+        let i = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == qbs[1].id })
+        game.clubs[club].players[i].weeksOut = 4
+        try game.placeOnIR(qbs[1].id)
+        func projected() -> String? { game.evaluation(of: receiver, for: club, extensionMarket: game.market).receiving?.quarterbacks }
+        XCTAssertEqual(projected(), qbs[1].name)
+        XCTAssertEqual(game.evaluation(of: receiver, for: club).receiving?.quarterbacks, qbs[0].name)
+        game.market?.extensions[qbs[0].id] = one
+        XCTAssertEqual(projected(), qbs[0].name)
+    }
+
+    func testReceiverStylesDisagreeOnTheSameTwoQuarterbacksAndProtectionChangesTheJob() throws {
+        let game = Career(seed: 6026)
+        var downfield = game.clubs[0]
+        let starter = try XCTUnwrap(downfield.players.firstIndex { $0.position == .qb })
+        downfield.plan.offense = .spread
+        downfield.players[starter].style.vertical = 0.95
+        var timing = downfield
+        timing.players[starter].style.vertical = 0.05
+        var outside = downfield.depth(at: .wr)[0]
+        outside.style.vertical = 0.95
+        var inside = outside
+        inside.style.vertical = 0.05
+        let outsideDeep = ReceivingOutlook(outside, club: downfield)
+        let outsideEarly = ReceivingOutlook(outside, club: timing)
+        let insideDeep = ReceivingOutlook(inside, club: downfield)
+        let insideEarly = ReceivingOutlook(inside, club: timing)
+        XCTAssertGreaterThan(outsideDeep.deep, outsideEarly.deep)
+        XCTAssertLessThan(outsideDeep.early, outsideEarly.early)
+        XCTAssertGreaterThan(outsideDeep.support, outsideEarly.support)
+        XCTAssertGreaterThan(insideEarly.support, insideDeep.support)
+
+        let full = ReceivingOutlook(outside, club: downfield)
+        for i in downfield.players.indices where [.ot, .og, .c].contains(downfield.players[i].position) {
+            downfield.players[i].skills = Skills(power: 50, speed: 50, technique: 50, awareness: 50, hands: 50, stamina: 50)
+        }
+        let weak = ReceivingOutlook(outside, club: downfield)
+        XCTAssertLessThan(weak.deep / full.deep, weak.early / full.early)
     }
 
     func testMoneyShapesAndReleaseGuarantees() throws {

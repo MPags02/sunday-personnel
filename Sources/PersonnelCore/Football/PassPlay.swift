@@ -115,6 +115,36 @@ public struct PassMatchup {
 }
 
 public enum Passing {
+    static func downfieldShare(_ qb: Athlete, attack: Attack, adjustment: Double) -> Double {
+        let bias: Double
+        switch attack {
+        case .quick: bias = -0.08
+        case .spread: bias = 0.08
+        case .protected: bias = 0.11
+        case .zone: bias = -0.05
+        }
+        return chance(0.04 + qb.style.vertical * 0.40 + bias + adjustment)
+    }
+
+    static func routeWindow(_ receiver: Athlete, deep: Bool, timing: Double) -> Double {
+        (deep ? 2.52 : 1.37) + timing * 0.72 + (deep ? -0.14 : 0.12) * (receiver.style.vertical - 0.5)
+            - (receiver.skills.technique - 65) * 0.006
+    }
+
+    static func releaseTime(_ qb: Athlete, window: Double) -> Double {
+        window + 0.19 - (qb.skills.awareness - 65) * 0.004
+    }
+
+    static func rushArrival(protection: Double, rush: Double, draw: Double) -> Double {
+        1.43 + 3.52 * draw + (protection - rush) * 0.036
+    }
+
+    static func placement(_ qb: Athlete, deep: Bool, outlet: Bool) -> Double {
+        let accuracy = (qb.skills.technique - 65) * 0.006
+        let arm = deep ? (qb.skills.power - 65) * 0.006 : 0
+        return (outlet ? 0.84 : (deep ? 0.43 : 0.64)) + accuracy + arm
+    }
+
     /// Each opportunity reserves its draws up front so paired matchups face the same luck.
     public static func resolve(_ matchup: PassMatchup, seed: UInt64) -> PassEvidence {
         var random = RandomSource(seed: seed)
@@ -132,14 +162,7 @@ public enum Passing {
         let qb = matchup.quarterback
         let receiver = matchup.receiver
         let maxProtect = matchup.holdsOutlet ?? (matchup.attack == .protected)
-        let verticalBias: Double
-        switch matchup.attack {
-        case .quick: verticalBias = -0.08
-        case .spread: verticalBias = 0.08
-        case .protected: verticalBias = 0.11
-        case .zone: verticalBias = -0.05
-        }
-        let deep = matchup.yardsToGoal >= 12 && preference < chance(0.04 + qb.style.vertical * 0.40 + verticalBias + matchup.verticalReadAdjustment)
+        let deep = matchup.yardsToGoal >= 12 && preference < downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
         let congestion = max(0, Double(20 - matchup.yardsToGoal) / 20)
         let receiverVertical = receiver.style.vertical - 0.5
         let assigned = deep ? matchup.duties?.deep : matchup.duties?.short
@@ -147,16 +170,14 @@ public enum Passing {
         let cover: Double
         if deep, let duties = matchup.duties { cover = duties.grade(duties.deep, in: matchup.shell) - matchup.coverageLearning }
         else { cover = matchup.coverage }
-        let window = (deep ? 2.52 : 1.37) + timingDraw * 0.72 + (deep ? -0.14 : 0.12) * receiverVertical
-            - (receiver.skills.technique - 65) * 0.006
-        let plannedRelease = window + 0.19 - (qb.skills.awareness - 65) * 0.004
+        let window = routeWindow(receiver, deep: deep, timing: timingDraw)
+        let plannedRelease = releaseTime(qb, window: window)
         let blitz = matchup.shell == .press
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
         let matchupEdge = matchup.outlet.passProtectionHelp - matchup.rush - (blitz ? 4 : 0)
         let contacted = maxProtect && pickup.unit() < chance(0.76 + matchupEdge * 0.009)
         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
-        let rushArrival = 1.43 + 3.52 * protectionDraw
-            + (matchup.protection - matchup.rush) * 0.036
+        let rushArrival = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
             - (blitz ? 0.33 : 0) - (matchup.edgeWidth - 0.5) * 0.40
         let pressure = max(0.65, rushArrival + helpTime)
         let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
@@ -231,8 +252,6 @@ public enum Passing {
         let outlet = target == .outlet
         let longThrow = target == .downfield
         let catcher = outlet ? matchup.outlet : receiver
-        let accuracy = (qb.skills.technique - 65) * 0.006
-        let arm = longThrow ? (qb.skills.power - 65) * 0.006 : 0
         var catchWindow = open
         var windowEffect = outlet ? 0 : (open ? 0.14 : -0.21)
         if outlet, let duties = matchup.duties {
@@ -241,7 +260,7 @@ public enum Passing {
             catchWindow = chart.open
             windowEffect = catchWindow ? 0.035 : -0.14
         }
-        let base = (outlet ? 0.84 : (longThrow ? 0.43 : 0.64)) + accuracy + arm
+        let base = placement(qb, deep: longThrow, outlet: outlet)
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
         let completion = chance(base + windowEffect - (pressured ? 0.14 : 0) - congestion * 0.09)
         if ball >= completion {

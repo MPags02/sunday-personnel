@@ -208,7 +208,7 @@ struct DealEditor: View {
     var body: some View {
         Form {
             if let career = store.career, let market = career.market {
-                let value = career.evaluation(of: player, for: club, releasing: releasing)
+                let value = career.evaluation(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
                 let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
                                      guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
                 Section {
@@ -243,6 +243,21 @@ struct DealEditor: View {
                 }
                 if !extending && market.freeAgents.contains(where: { $0.id == player.id }) {
                     ConditionalReleaseSection(career: career, club: club, incoming: player, releasing: $releasing)
+                }
+                Section("Agent’s view") {
+                    LabeledContent("Priority", value: value.agentFocus(for: player))
+                    LabeledContent("Projected job", value: value.job)
+                    if let outlook = value.receiving {
+                        LabeledContent("Projected QB", value: outlook.quarterbacks)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Projected quarterback")
+                            .accessibilityValue(outlook.quarterbacks)
+                            .accessibilityIdentifier("receiving-qb")
+                        DisclosureGroup(outlook.work) {
+                            Text(outlook.practice).font(.headline)
+                            Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 if let counter = career.agentCounter(for: player.id, extending: extending) {
                     Section("Agent counteroffer") {
@@ -290,7 +305,7 @@ struct DealEditor: View {
         }.navigationTitle(extending ? "Extension" : "Contract offer")
             .task {
                 guard !initialized, let career = store.career else { return }
-                annual = Double(career.evaluation(of: player, for: club).estimate) / 1000
+                annual = Double(career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil).estimate) / 1000
                 guarantee = annual
                 if let offer = career.market?.offers.first(where: { $0.playerID == player.id && $0.clubID == club }) {
                     setTerms(offer.deal)

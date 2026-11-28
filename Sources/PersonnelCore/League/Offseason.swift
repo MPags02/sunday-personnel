@@ -139,7 +139,7 @@ public extension Career {
             let expiring = clubs[id].players.filter { m.rights[$0.id] == id }
                 .sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
             for p in expiring {
-                let value = evaluation(of: p, for: id)
+                let value = evaluation(of: p, for: id, extensionMarket: m)
                 let room = signingRoom(m, club: clubs[id], signing: p.position)
                 var retained = false
                 if id != userClub && value.expectedRole > 0.54 && random.unit() < 0.57 {

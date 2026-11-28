@@ -227,34 +227,41 @@ public extension Career {
         }
     }
 
-    func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil) -> Valuation {
-        var team = clubs[club]
+    func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
+        var team = clubs[club].includingInjuredReserve(market?.reserves)
         if let releasing { team.players.removeAll { $0.id == releasing } }
+        var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
+        var recovery = market?.phase.preparesNextSeason == true ? max(0, 3 - (campGamesPlayed ?? 0)) : 0
+        if let ledger = extensionMarket {
+            let replacesTag = ledger.phase == .retention && ledger.taggedPlayers?[club] == p.id
+            let offset = replacesTag ? 0 : (ledger.contracts[p.id]?.years ?? 0)
+            team.players.removeAll { player in
+                let signed = (ledger.contracts[player.id]?.years ?? 0) + (ledger.extensions[player.id]?.years ?? 0)
+                return player.id != p.id && signed <= offset
+            }
+            if offset > 0 {
+                let calendarWeeks = ledger.phase.preparesNextSeason ? 22 : max(0, 23 - week)
+                recovery += calendarWeeks + 12 + 3 // offseason medical update and the following camp
+                weeks = 18
+            }
+        }
+        var atStart = p
+        if recovery > 0 {
+            for i in team.players.indices where team.players[i].weeksOut > 0 {
+                team.players[i].weeksOut = max(0, team.players[i].weeksOut - recovery)
+            }
+            atStart.weeksOut = max(0, p.weeksOut - recovery)
+        }
         let current = statistics[p.id]
         let prior = market?.lastSeason[p.id]
         var evidence = prior ?? PlayerLine()
         if let current { evidence.add(current) }
         let scout = staffMember(.scouting, club: club)
         let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
-        let returnees = market?.reserves?.injured[club]?.filter { $0.position == p.position } ?? []
-        var projectedDepth: [Athlete]?
-        if !returnees.isEmpty {
-            let ranks = market?.reserves?.depthBeforeInjury ?? [:]
-            var depth = team.depth(at: p.position)
-            let ordered = returnees.sorted { a, b in
-                let left = ranks[a.id] ?? Int.max, right = ranks[b.id] ?? Int.max
-                return left == right ? a.id < b.id : left < right
-            }
-            for returning in ordered {
-                let rank = ranks[returning.id] ?? depth.filter { $0.grade >= returning.grade }.count
-                depth.insert(returning, at: min(depth.count, max(0, rank)))
-            }
-            projectedDepth = depth
-        }
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
-        let value = Evaluation.value(p, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
-                                     scoutQuality: quality, projectedDepth: projectedDepth,
-                                     priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason)
+        let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
+                                     scoutQuality: quality,
+                                     priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason, weeksRemaining: weeks)
         let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 }
         // A single short absence carries little information. Repeated, substantial absences
         // temper the projected salary even after the player returns to full availability.
@@ -279,13 +286,13 @@ public extension Career {
         let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
         guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else {
             return Valuation(estimate: asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                             fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear)
+                             fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving)
         }
         let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)
         let neighborhood = min(Double(value.estimate) * 1.5, max(Double(value.estimate) * 0.62, comparable))
         let estimate = Int((Double(asking) * 0.79 + neighborhood * 0.21) / 50) * 50
         return Valuation(estimate: max(750, estimate), projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                         fit: value.fit, evidence: notes + " Based on \(reference.count) comparable deals.", earlierFilmYear: value.earlierFilmYear)
+                         fit: value.fit, evidence: notes + " Based on \(reference.count) comparable deals.", earlierFilmYear: value.earlierFilmYear, receiving: value.receiving)
     }
 
     mutating func release(_ playerID: Int) throws {
@@ -314,7 +321,7 @@ public extension Career {
         for (i, salary) in deal.salaries.enumerated() {
             guard salary <= signingRoom(m, club: clubs[id], signing: p.position, offset: i + newSeason) else { throw DealError.overCap }
         }
-        let value = evaluation(of: p, for: id)
+        let value = evaluation(of: p, for: id, extensionMarket: market)
         let appeal = Evaluation.appeal(of: deal, to: p, club: clubs[id], value: value)
         guard appeal >= Double(value.estimate) * 1.02 else { throw NegotiationError.moreSecurity }
         if old.years == 0 || replacesTag {
@@ -345,7 +352,7 @@ public extension Career {
             guard let id = userClub, var m = market, let player = clubs[id].players.first(where: { $0.id == playerID }) else {
                 throw DealError.notEligible
             }
-            let value = evaluation(of: player, for: id)
+            let value = evaluation(of: player, for: id, extensionMarket: m)
             guard let counter = Evaluation.counter(to: deal, player: player, club: clubs[id], value: value,
                                                    target: Double(value.estimate) * 1.02, cap: m.cap) else {
                 throw NegotiationError.moreSecurity

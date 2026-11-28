@@ -1,0 +1,103 @@
+import Foundation
+
+/// Competition over the first season of the job. A player's depth rank survives time on injured reserve.
+extension GameClub {
+    func includingInjuredReserve(_ reserves: ReserveLists?) -> GameClub {
+        guard let injured = reserves?.injured[id], !injured.isEmpty else { return self }
+        let ranks = reserves?.depthBeforeInjury ?? [:]
+        let returning = Dictionary(grouping: injured, by: \.position)
+        var projection = self
+        projection.players.removeAll { returning[$0.position] != nil }
+        for position in Position.allCases {
+            guard let group = returning[position] else { continue }
+            var depth = depth(at: position)
+            for player in group.sorted(by: { (ranks[$0.id] ?? Int.max, $0.id) < (ranks[$1.id] ?? Int.max, $1.id) }) {
+                let rank = ranks[player.id] ?? depth.filter { $0.grade >= player.grade }.count
+                depth.insert(player, at: min(depth.count, max(0, rank)))
+            }
+            projection.players.append(contentsOf: depth)
+        }
+        return projection
+    }
+}
+
+public struct ReceivingOutlook: Equatable {
+    public let quarterbacks, work: String
+    public let early, deep: Double
+    public let unsettled: Bool
+    let support: Double
+
+    public var practice: String {
+        if unsettled { return "Open quarterback weeks · receiving projection incomplete" }
+        return String(format: "%.1f early · %.1f downfield", early * 100, deep * 100)
+    }
+    public static let method = "Reachable first reads per 100 base calls. Open receiver, unassisted protection, four-man rush."
+
+    init(_ receiver: Athlete, club: GameClub, weeks: Int = 18) {
+        let qbs = club.depth(at: .qb)
+        let tackles = club.depth(at: .ot)
+        let guards = club.depth(at: .og)
+        let centers = club.depth(at: .c)
+        let horizon = max(1, weeks)
+        let recoveries = (qbs + tackles + guards + centers).map(\.weeksOut).filter { 0 < $0 && $0 < horizon }
+        let boundaries = Set(recoveries).sorted() + [horizon]
+        var start = 0, early = 0.0, deep = 0.0, open = 0.0
+        var passers: [(name: String, weeks: Int)] = []
+        for end in boundaries {
+            let length = end - start
+            let share = Double(length) / Double(horizon)
+            let qb = qbs.first { $0.weeksOut <= start }
+            let name = qb?.name ?? "Open QB job"
+            if passers.last?.name == name { passers[passers.count - 1].weeks += length }
+            else { passers.append((name, length)) }
+            if let qb {
+                // Missing starters are priced at replacement level. Both edges get half the reads.
+                let edges = tackles.filter { $0.weeksOut <= start }.prefix(2)
+                let inside = guards.filter { $0.weeksOut <= start }.prefix(2)
+                let replacement = 50.0
+                let guardPower = inside.reduce(Double(2 - inside.count) * replacement) { $0 + $1.skills.power }
+                let center = centers.first { $0.weeksOut <= start }?.skills.awareness ?? replacement
+                let interior = (guardPower + center) / 3
+                let vertical = Passing.downfieldShare(qb, attack: club.plan.offense, adjustment: club.plan.verticalReadAdjustment ?? 0)
+                let passes = share * club.plan.offense.passRate
+                for index in 0..<2 {
+                    let tackle = index < edges.count ? edges[index] : nil
+                    let protection = Formation.passProtection(tackleTechnique: tackle?.skills.technique ?? replacement,
+                                                              tacklePower: tackle?.skills.power ?? replacement, interior: interior)
+                        - 9 * (1 - (club.plan.offensiveFamiliarity ?? 1))
+                    let earliest = Passing.rushArrival(protection: protection, rush: 70, draw: 0)
+                    let latest = Passing.rushArrival(protection: protection, rush: 70, draw: 1)
+                    func reachable(deep: Bool) -> Double {
+                        let window = Passing.routeWindow(receiver, deep: deep, timing: 0.5)
+                        let release = Passing.releaseTime(qb, window: window)
+                        let onTime = max(0, min(1, (latest - release) / (latest - earliest)))
+                        return onTime * chance(Passing.placement(qb, deep: deep, outlet: false) + 0.14)
+                    }
+                    early += passes * (1 - vertical) * reachable(deep: false) / 2
+                    deep += passes * vertical * reachable(deep: true) / 2
+                }
+            } else { open += share }
+            start = end
+        }
+        quarterbacks = passers.map { passers.count == 1 ? $0.name : "\($0.name) (\($0.weeks) wk)" }.joined(separator: " → ")
+        self.early = early
+        self.deep = deep
+        unsettled = open > 0
+        // Compare each route with an ordinary offense: about 30 early and five deep clean balls per 100 base calls.
+        // A vertical receiver still values short catches. A possession receiver still gets paid for explosive plays.
+        let verticalWeight = 0.2 + 0.6 * receiver.style.vertical
+        // The game awards 2–13 yards on a short catch and 13–32 downfield before any burst.
+        let shortValue = 7.5 * (1 - verticalWeight), longValue = 22.5 * verticalWeight
+        let reference = 0.30 * shortValue + 0.05 * longValue
+        let receiving = min(1.65, max(0.45, (early * shortValue + deep * longValue) / reference + 0.55 * open))
+        let helps = club.plan.extraProtection ?? (club.plan.offense == .protected ? 0.77 : 0.20)
+        let blockingShare = receiver.position == .te ? helps * 0.60 : 0
+        let blocking = max(0.65, min(1.45, 1 + (receiver.passProtectionHelp - 70) / 65))
+        support = receiving * (1 - blockingShare) + blocking * blockingShare
+        if blockingShare >= 0.3 && receiver.passProtectionHelp >= receiver.skills.hands {
+            work = "Receiving and protection"
+        } else {
+            work = verticalWeight >= 0.5 ? "Downfield routes" : "Early-window routes"
+        }
+    }
+}

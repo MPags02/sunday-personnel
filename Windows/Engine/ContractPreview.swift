@@ -5,6 +5,18 @@ private func dollars(_ thousands: Int) -> String {
     return "$" + amount
 }
 
+func agentView(_ player: Athlete, value: Valuation, includePractice: Bool = false) -> String {
+    var lines = ["Agent priority · " + value.agentFocus(for: player), "Projected job · " + value.job]
+    if let room = value.receiving {
+        lines.append("Projected QB · " + room.quarterbacks)
+        if includePractice {
+            lines.append(room.work + " · " + room.practice)
+            lines.append(ReceivingOutlook.method)
+        }
+    }
+    return lines.joined(separator: "\n")
+}
+
 func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal, releasing: Int? = nil) throws -> Page {
     guard let id = game.userClub, var ledger = game.market else { throw DealError.notEligible }
     let club = game.clubs[id]
@@ -40,5 +52,6 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal,
     }
     page.subtitle = over.isEmpty ? "These terms fit the club's signing budget in every season." :
         "The offer exceeds the club's signing budget in " + over.joined(separator: ", ") + "."
+    page.context = agentView(player, value: game.evaluation(of: player, for: id, releasing: releasing, extensionMarket: extending ? game.market : nil), includePractice: true)
     return page
 }
