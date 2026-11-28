@@ -54,3 +54,11 @@ Those offers depend on who actually needs him. Remove the third bidder and the m
 The player page shows your scout's grade and confidence, recent production beside opportunity, and a salary range drawn from public comparables. During talks the agent might say, “He'll take one year here if you guarantee it. Your coordinator played three wideouts on most passing downs last year, and the outside job just opened.” The GM's depth chart tells the agent who stands ahead of his client. The coach's package history tells him how often that job actually gets on the field.
 
 After a signing, publish the terms and the reason the player or agent gives. Retain the player's original projection beside his eventual usage for the club's offseason review. AI clubs and the human club negotiate with the same market, deadlines and cap rules.
+
+## Competition in an established league
+
+In a twelve-season career with four bidding rounds each spring, 82 of the first year's 242 signings drew competing cap-backed offers. In year twelve, two of 95 did. The pool of free agents grew from 323 to 2,313. A second career that usually ran just one round still had only three contested signings out of 113 when all four rounds were played in year twelve. These runs used the same initial league and draft strategy.
+
+The current rival shortlist ranks likely playing time, how much of the estimated salary the club can fund, and a separate preference draw for each candidate. Many candidates can earn a high playing-time estimate at an open position. In an isolated experiment, giving each club's projected player grade more weight and reducing the random variation concentrated interest in the same players. From the same season-31 starting point, contested deals rose from two to six, while completed signings fell from 83 to 26 over four rounds. The playable build retains the existing shortlist.
+
+The next design to test follows the club that loses a bid. A team seeking two tackles can still use a second starter. A team seeking one quarterback should be able to pursue its next affordable choice when its first signs elsewhere. Use actual depth, replacement options, available money and commitments to other offers. Compare the same opening and mature leagues on credible offers for sought-after players, vacancies filled, price, guarantees and the work each signing earns by October.
