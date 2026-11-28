@@ -54,7 +54,7 @@ function ChooseBoardOption([string]$id,[string]$value) {
     } until ([DateTime]::UtcNow -gt $deadline)
     throw "Missing board option '$value'."
 }
-function Confirm {
+function Confirm([switch]$DraftNotes) {
     # A native message box can be exposed as a top-level window or an owned child.
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
     $yesMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, '6')
@@ -62,7 +62,18 @@ function Confirm {
         $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
         foreach ($win in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $pidMatch)) {
             $yes = $win.FindFirst($scope, $yesMatch)
-            if ($yes) { $yes.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); return }
+            if ($yes) {
+                if ($DraftNotes) {
+                    foreach ($field in 'rationale','openQuestion') {
+                        $byID = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $field)
+                        $box = $win.FindFirst($scope, $byID)
+                        if (!$box) { throw "Draft card is missing $field." }
+                        $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("Filed in the Windows draft room.")
+                    }
+                }
+                $yes.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                return
+            }
         }
         Start-Sleep -Milliseconds 80
     } until ([DateTime]::UtcNow -gt $deadline)
@@ -189,7 +200,7 @@ try {
             if ($item -and $item.Current.IsEnabled) {
                 if ($id -eq 'preseason') { $campReached = $true; break }
                 $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-                Confirm
+                  Confirm -DraftNotes:($picks -eq 0)
                 $picks++
                 break
             }

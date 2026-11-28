@@ -48,6 +48,12 @@ enum PersonnelSkill: Int, Codable {
 public extension Prospect {
     /// Reconstruct the file using only visits already earned. Reading it never advances the career RNG.
     func individualRatings(observer: Int) -> [ScoutedRating] {
+        individualRatings(observer: observer, using: visits)
+    }
+}
+
+extension Prospect {
+    func individualRatings(observer: Int, using visits: [ScoutVisit]) -> [ScoutedRating] {
         let roles = PlayerRole.options(at: athlete.position)
         return PersonnelSkill.report(at: athlete.position).map { rating, label in
             var total = 0.0, weighted = 0.0
@@ -60,6 +66,16 @@ public extension Prospect {
                         relevance = roles[i].filmWeight(for: rating.key)
                         source = roles[i].name + " film"
                         salt = i + 1
+                        if let file = assignment(for: roles[i]) {
+                            guard relevance > 0, file.reps > 0 else { continue }
+                            let read = file.reading(role: roles[i], skill: rating, staff: visit.weight ?? 160,
+                                                    observer: visit.observingClub ?? observer, playerID: id)
+                            let weight = 10_000 * relevance / read.variance
+                            weighted += read.center * weight
+                            total += weight
+                            sources.append(source + " (\(file.reps) reps)")
+                            continue
+                        }
                     } else {
                         // Early saves could file film without an assigned role.
                         relevance = rating == .technique ? 0.5 : 0
@@ -77,7 +93,7 @@ public extension Prospect {
                 }
                 guard relevance > 0 else { continue }
                 let weight = max(1, Double(visit.weight ?? 160) * relevance)
-                let seed = UInt64(athlete.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973
+                let seed = UInt64(athlete.id) &* 313_373 &+ UInt64((visit.observingClub ?? observer) + 1) &* 9_973
                     &+ UInt64(rating.rawValue + 1) &* 41_011 &+ UInt64(salt) &* 739
                 var noise = RandomSource(seed: seed)
                 let error = (noise.unit() * 2 - 1) * 10 / sqrt(weight / 100)
@@ -93,6 +109,15 @@ public extension Prospect {
                     hint = "Study " + role.name.lowercased() + " film"
                 } else { hint = "No evidence on file" }
                 return ScoutedRating(id: rating.rawValue, label: label, low: nil, high: nil, evidence: hint)
+            }
+            // A tiny college sample is anchored by the broad personnel file.
+            // Workouts and legacy reports retain their original standalone estimates.
+            if collegeAssignments != nil, let filing = visits.first(where: { visit in
+                visit.method == .film && roles.contains { $0.name == visit.roleName && $0.filmWeight(for: rating.key) > 0 }
+            }) {
+                let priorWeight = 10_000.0 / (15 * 15)
+                weighted += Double(Evaluation.grade(athlete, observer: filing.observingClub ?? observer)) * priorWeight
+                total += priorWeight
             }
             let center = min(99, max(25, Int((weighted / total).rounded())))
             let radius = max(3, Int((12 / sqrt(total / 100)).rounded()))

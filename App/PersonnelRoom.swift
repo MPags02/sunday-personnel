@@ -427,6 +427,7 @@ struct ProspectCard: View {
                         VStack(alignment: .leading) {
                             LabeledContent(role.name, value: "\(projection.low)–\(projection.high)")
                             Text(role.assignment).font(.caption).foregroundStyle(.secondary)
+                            if let tape = p.assignment(for: role) { Text(tape.inventory).font(.subheadline) }
                             Text(projection.confidence).font(.caption)
                         }
                     }
@@ -452,6 +453,8 @@ struct ProspectCard: View {
                         }
                         if p.visits.contains(where: { $0.method == .film && $0.roleName == focus }) {
                             Text("\(focus) film is on file.").font(.subheadline)
+                        } else if p.collegeAssignments?.first(where: { $0.roleName == focus })?.reps == 0 {
+                            Text("There are no college examples of this assignment.").font(.subheadline)
                         } else {
                             Button("Assign game film") { store.edit { try $0.scout(p.id, method: .film, roleName: focus) } }
                                 .disabled(board.remainingVisits == 0)

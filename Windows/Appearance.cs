@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -75,11 +76,24 @@ namespace SundayPersonnel {
             dialog.SetResourceReference(Window.ForegroundProperty, "Ink");
             dialog.SourceInitialized += delegate { TitleBar(dialog); };
         }
-        bool Prompt(Window owner, string title, string text, bool confirmation) {
+        bool Prompt(Window owner, string title, string text, bool confirmation, Dictionary<string,object> draftNotes = null) {
             var dialog = new Window { Title = title, Width = 410 };
             DecorateDialog(dialog, owner);
             var panel = new StackPanel { Margin = new Thickness(20) };
             panel.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,12) });
+            if (draftNotes != null) {
+                foreach (var field in new[] { new { Key = "rationale", Label = "Why make this pick? (optional)" },
+                                               new { Key = "openQuestion", Label = "What do you want to learn in camp? (optional)" } }) {
+                    var box = new TextBox { MaxLength = 280, TextWrapping = TextWrapping.Wrap, MinLines = 2, MaxLines = 4,
+                                            Margin = new Thickness(0,0,0,8), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+                    AutomationProperties.SetAutomationId(box, field.Key);
+                    AutomationProperties.SetName(box, field.Label);
+                    string key = field.Key;
+                    box.TextChanged += delegate { draftNotes[key] = box.Text; };
+                    panel.Children.Add(new Label { Content = field.Label, Target = box });
+                    panel.Children.Add(box);
+                }
+            }
             var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
             if (confirmation) buttons.Children.Add(new Button { Content = "Cancel", IsCancel = true, IsDefault = true });
             var accept = MakeButton(confirmation ? title : "OK", confirmation ? "6" : "2", true, () => dialog.DialogResult = true);

@@ -8,10 +8,11 @@ public struct PlayerRole {
     private let preference: KeyPath<Tendencies, Double>?
     private let direction: Double
     private let film: (strong: String, weak: String)
+    let collegeBenchmark: Double
 
     private init(_ name: String, _ assignment: String, _ primary: KeyPath<Skills, Double>,
                  _ supporting: KeyPath<Skills, Double>, _ preference: KeyPath<Tendencies, Double>? = nil, _ direction: Double = 1,
-                 film: (String, String)) {
+                 collegeBenchmark: Double = 0.60, film: (String, String)) {
         self.name = name
         self.assignment = assignment
         self.primary = primary
@@ -19,6 +20,7 @@ public struct PlayerRole {
         self.preference = preference
         self.direction = direction
         self.film = film
+        self.collegeBenchmark = collegeBenchmark
     }
 
     func execution(on player: Athlete) -> Double {
@@ -32,10 +34,23 @@ public struct PlayerRole {
 
     func filmFinding(observed: Double) -> String { observed >= 69 ? film.strong : film.weak }
 
+    func tendencyFit(_ player: Athlete) -> Double {
+        preference.map { (player.style[keyPath: $0] - 0.5) * 9 * direction } ?? 0
+    }
+
+    func contribution(of skill: PersonnelSkill) -> Double {
+        if skill.key == primary { return 0.60 }
+        return skill.key == supporting ? 0.40 : 0
+    }
+
+    func collegeSkills(_ player: Athlete) -> (Double, Double) {
+        (player.skills[keyPath: primary], player.skills[keyPath: supporting])
+    }
+
     public func estimate(_ player: Athlete, baseline: Int) -> Int {
         let skills = player.skills
         let execution = self.execution(on: player)
-        let preferenceFit = preference.map { (player.style[keyPath: $0] - 0.5) * 9 * direction } ?? 0
+        let preferenceFit = tendencyFit(player)
         let fit = (execution - skills.grade(at: player.position)) * 0.70 + preferenceFit
         return max(25, min(99, baseline + Int(fit.rounded())))
     }
@@ -107,10 +122,10 @@ public struct PlayerRole {
                          film: ("Passed off the shallow route and closed the window behind it.",
                                 "Followed the shallow route and left space behind him."))]
         case .k:
-            return [Self("Long-range kicker", "Reach the uprights from distance.", \.power, \.technique,
+            return [Self("Long-range kicker", "Reach the uprights from distance.", \.power, \.technique, collegeBenchmark: 0.68,
                          film: ("Had distance to spare on long attempts without sacrificing his trajectory.",
                                 "Drove long attempts low to reach the posts.")),
-                    Self("Placement kicker", "Repeat the short and intermediate kick reliably.", \.technique, \.awareness,
+                    Self("Placement kicker", "Repeat the short and intermediate kick reliably.", \.technique, \.awareness, collegeBenchmark: 0.86,
                          film: ("Repeated his approach from both hashes on intermediate attempts.",
                                 "His plant foot drifted when the angle changed between hashes."))]
         case .p:

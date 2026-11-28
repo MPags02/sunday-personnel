@@ -137,6 +137,9 @@ final class CareerFlowTests: XCTestCase {
         tap(prospect, app: app)
         XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
         capture("Scouting report", in: app)
+        let inventory = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' on film'")).firstMatch
+        for _ in 0..<4 where !inventory.exists { app.swipeUp() }
+        XCTAssertTrue(inventory.exists)
         tap(app.buttons["Assign game film"], app: app)
         awaitIdle(app)
         let filed = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'film is on file.'")).firstMatch

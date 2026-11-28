@@ -327,6 +327,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         if let pick = g.draftArchive?[a.id] ?? g.draft?.selected.first(where: { $0.id == a.id }),
            let slot = pick.draftSlot, let club = pick.teamID {
             history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(pick.school).")
+            history.append(contentsOf: pick.originalScoutingNotes)
+            if let usage = g.rookieWorkload(for: pick) { history.append(usage) }
         }
         for season in (g.playerHistory?[a.id] ?? []).reversed() {
             let line = season.line
@@ -403,6 +405,8 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
 
 struct RoleRead: Encodable {
     let name, assignment: String
+    let inventory: String?
+    let reps: Int?
     let low, high: Int
     let teamRole: Bool
 }
@@ -445,10 +449,12 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         let preferred = PlayerRole.preferred(at: a.position, in: t.plan)
         let roles = PlayerRole.options(at: a.position).map { role in
             let fit = prospect.scoutingEstimate(observer: t.id, role: role)
-            if board.remainingVisits > 0 && !prospect.visits.contains(where: { $0.method == .film && $0.roleName == role.name }) {
+            let tape = prospect.assignment(for: role)
+            if board.remainingVisits > 0 && tape?.reps != 0 && !prospect.visits.contains(where: { $0.method == .film && $0.roleName == role.name }) {
                 actions.append(Choice("film", "Study \(role.name.lowercased()) film", option: role.name))
             }
-            return RoleRead(name: role.name, assignment: role.assignment, low: fit.low, high: fit.high, teamRole: role.name == preferred.name)
+            return RoleRead(name: role.name, assignment: role.assignment, inventory: tape?.inventory, reps: tape?.reps,
+                            low: fit.low, high: fit.high, teamRole: role.name == preferred.name)
         }
         if board.remainingVisits > 0 {
             for method in [ScoutMethod.workout, .interview] where !prospect.visits.contains(where: { $0.method == method }) {

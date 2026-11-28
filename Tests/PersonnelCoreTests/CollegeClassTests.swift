@@ -2,6 +2,62 @@ import XCTest
 @testable import PersonnelCore
 
 final class CollegeClassTests: XCTestCase {
+    func testAFullSeasonOfProtectionHelpDoesNotCountAsIsolatedFilm() throws {
+        var career = Career(seed: 191)
+        let club = career.openings[0]
+        try career.acceptJob(club)
+        let index = try XCTUnwrap(career.draft?.board.firstIndex { $0.athlete.position == .ot })
+        let original = try XCTUnwrap(career.draft?.board[index])
+        let role = PlayerRole.options(at: .ot)[0]
+        let duty = try XCTUnwrap(original.assignment(for: role))
+        func study(reps: Int) throws -> Prospect {
+            var game = career
+            game.draft!.board[index].collegeAssignments![0] = CollegeAssignment(roleName: role.name, unit: duty.unit, reps: reps,
+                wins: reps * 3 / 4, primaryWins: reps * 3 / 4, supportingWins: reps / 2)
+            let clock = game.random
+            try game.scout(original.id, method: .film, roleName: role.name)
+            try game.scout(original.id, method: .workout)
+            try game.scout(original.id, method: .interview)
+            XCTAssertEqual(game.random, clock)
+            return game.draft!.board[index]
+        }
+        let thin = try study(reps: 4), thick = try study(reps: 200)
+        XCTAssertEqual(thin.collegeSnaps, thick.collegeSnaps)
+        XCTAssertTrue(thin.visits[0].finding.contains("4 unassisted pass sets, 3 graded as wins"))
+        XCTAssertTrue(thin.visits[0].finding.contains("Too few"))
+        XCTAssertLessThan(thick.scoutingEstimate(observer: club, role: role).uncertainty,
+                          thin.scoutingEstimate(observer: club, role: role).uncertainty)
+        let hand = try XCTUnwrap(thin.individualRatings(observer: club).first { $0.label == "Hand technique" })
+        let documented = try XCTUnwrap(thick.individualRatings(observer: club).first { $0.label == hand.label })
+        XCTAssertLessThan(try XCTUnwrap(documented.high) - XCTUnwrap(documented.low), try XCTUnwrap(hand.high) - XCTUnwrap(hand.low))
+        let other = PlayerRole.options(at: .ot)[1]
+        XCTAssertEqual(thin.scoutingEstimate(observer: club, role: other), thick.scoutingEstimate(observer: club, role: other))
+        let restored = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(thin))
+        XCTAssertEqual(restored, thin)
+        XCTAssertEqual(restored.originalScoutingNotes, thin.originalScoutingNotes)
+        XCTAssertEqual(restored.individualRatings(observer: (club + 1) % 32).map(\.low), thin.individualRatings(observer: club).map(\.low))
+    }
+
+    func testMissingTapeCostsNoVisitAndPhysicalTestingOnlyChangesRelevantRoles() throws {
+        var game = Career(seed: 102)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let index = try XCTUnwrap(game.draft?.board.firstIndex { $0.athlete.position == .cb })
+        let p = game.draft!.board[index], roles = PlayerRole.options(at: .cb)
+        let man = roles[0], zone = roles[1]
+        game.draft!.board[index].collegeAssignments![0] = CollegeAssignment(roleName: man.name, unit: "charted man snaps",
+            reps: 0, wins: 0, primaryWins: 0, supportingWins: 0)
+        let before = game
+        XCTAssertThrowsError(try game.scout(p.id, method: .film, roleName: man.name)) { XCTAssertEqual($0 as? DraftError, .noFilm) }
+        XCTAssertEqual(before, game)
+        try game.scout(p.id, method: .workout)
+        let tested = game.draft!.board[index]
+        XCTAssertEqual(p.scoutingEstimate(observer: club, role: zone), tested.scoutingEstimate(observer: club, role: zone))
+        XCTAssertLessThan(tested.scoutingEstimate(observer: club, role: man).uncertainty, p.scoutingEstimate(observer: club, role: man).uncertainty)
+        XCTAssertNotNil(tested.individualRatings(observer: club).first { $0.label == "Closing speed" }?.low)
+        XCTAssertNil(tested.individualRatings(observer: club).first { $0.label == "Coverage technique" }?.low)
+    }
+
     func testClassesVaryInSupplyAndSchoolContextAndReproduceFromSeed() throws {
         var counts = Set<Int>(), early = Set<Int>()
         for seed: UInt64 in [31, 418, 731, 901, 1157] {
@@ -15,6 +71,17 @@ final class CollegeClassTests: XCTestCase {
             counts.insert(tackles.total)
             early.insert(tackles.early)
             let schools = Dictionary(grouping: office.board, by: \.school)
+            for prospect in office.board {
+                let jobs = try XCTUnwrap(prospect.collegeAssignments)
+                XCTAssertEqual(jobs.map(\.roleName), PlayerRole.options(at: prospect.athlete.position).map(\.name))
+                XCTAssertLessThanOrEqual(jobs.reduce(0) { $0 + $1.reps }, prospect.collegeSnaps)
+                for job in jobs {
+                    XCTAssertTrue([job.wins, job.primaryWins, job.supportingWins].allSatisfy { (0...job.reps).contains($0) })
+                }
+                if prospect.athlete.position == .k {
+                    XCTAssertEqual(prospect.collegeProduction, "\(jobs[0].wins + jobs[1].wins)/\(jobs[0].reps + jobs[1].reps) field goals")
+                }
+            }
             XCTAssertGreaterThan(schools.count, 38)
             for prospects in schools.values {
                 XCTAssertLessThanOrEqual(prospects.count, 10)

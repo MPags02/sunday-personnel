@@ -11,6 +11,8 @@ namespace SundayPersonnel {
     public class RoleRead {
         public string name { get; set; }
         public string assignment { get; set; }
+        public string inventory { get; set; }
+        public int? reps { get; set; }
         public int low { get; set; }
         public int high { get; set; }
         public bool teamRole { get; set; }
@@ -221,6 +223,7 @@ namespace SundayPersonnel {
                 var span = new Border(); span.SetResourceReference(Border.BackgroundProperty,fit.teamRole ? "Accent" : "ScrollThumb");
                 Grid.SetColumn(span,1); scale.Children.Add(span); body.Children.Add(scale);
                 body.Children.Add(Copy(fit.assignment,13,"Muted",false));
+                if (fit.inventory != null) body.Children.Add(Copy(fit.inventory,13,"Ink",true));
             }
             Section(body,"College tape");
             if (!string.IsNullOrEmpty(s.production)) body.Children.Add(Copy(s.production,14,"Ink",true));
@@ -253,12 +256,12 @@ namespace SundayPersonnel {
                 body.Children.Add(Copy("Each assignment uses one visit.",12,"Muted",false));
                 var choices = new WrapPanel(); SetActions(choices, visits, row.key); body.Children.Add(choices);
             } else {
-                body.Children.Add(Copy(s.visits.Length >= s.roles.Length + 2 ? "Every available assignment is on file." : "Your staff has used its visits for this period.",13,"Muted",false));
+                body.Children.Add(Copy(s.visits.Length >= s.roles.Count(r => r.reps != 0) + 2 ? "Every available assignment is on file." : "Your staff has used its visits for this period.",13,"Muted",false));
             }
         }
         static void Visit(StackPanel body, ScoutVisit visit) {
             body.Children.Add(Copy(visit.finding,14,"Ink",false));
-            var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.year,12,"Muted",false);
+            var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.year + ", Week " + visit.week,12,"Muted",false);
             credit.Margin = new Thickness(0,2,0,4); body.Children.Add(credit);
         }
         static void ShowComparison(StackPanel body, Entry first, Entry second) {
@@ -269,9 +272,9 @@ namespace SundayPersonnel {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(.8, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition());
-            var fields = new[] { "", "School", "Staff grade", "Confidence", "Club scheme", "Scheme grade", "Projection", "College production", "Latest finding" };
+            var fields = new[] { "", "School", "Staff grade", "Confidence", "Club scheme", "Scheme grade", "Scheme film", "Projection", "College production", "Latest finding" };
             Func<ScoutCard,string[]> values = s => new[] {s.name, s.position + " · " + s.school, s.low + "–" + s.high,
-                s.confidence, s.Scheme.name, s.Scheme.Range, s.round, s.production ?? s.collegeNote,
+                s.confidence, s.Scheme.name, s.Scheme.Range, s.Scheme.inventory ?? "Uncharted", s.round, s.production ?? s.collegeNote,
                 s.visits.Length == 0 ? "No visits yet" : s.visits.Last().finding};
             var columns = new[] {fields, values(prior), values(current)};
             for (int i=0; i<fields.Length; i++) {

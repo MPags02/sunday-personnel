@@ -91,12 +91,16 @@ def test(engine, saves):
         def ratings(card):
             return {r["label"]: r for r in card["ratings"] if "low" in r}
         assert all(not ratings(r["scouting"]) for r in board)
+        assert all("reps" in role and role["inventory"].startswith(str(role["reps"]) + " ")
+                   for row in board for role in row["scouting"]["roles"])
         scheme = next(r for r in card["roles"] if r["teamRole"])
         assert prospect["cells"][3] == f"{scheme['low']}–{scheme['high']}"
         page = send("film", screen="Scouting", key=prospect["key"], option="Vertical passer")
         assert "2 scouting visits" in page["subtitle"]
         scouted = next(r["scouting"] for r in page["rows"] if r["key"] == prospect["key"])
         assert len(scouted["visits"]) == 1 and scouted["visits"][0]["finding"]
+        vertical = next(role for role in card["roles"] if role["name"] == "Vertical passer")
+        assert scouted["visits"][0]["finding"].startswith(f"{vertical['reps']} downfield throws,")
         film = ratings(scouted)
         assert set(film) == {"Arm strength", "Ball placement"}
         page = send("interview", screen="Scouting", key=prospect["key"])
@@ -222,7 +226,8 @@ def test(engine, saves):
         while page["phase"] == "Draft":
             prospect = page["rows"][0]
             signed[prospect["key"]] = prospect["card"]
-            page = send("pick", screen="Scouting", key=prospect["key"])
+            page = send("pick", screen="Scouting", key=prospect["key"], rationale="Adds competition.",
+                        openQuestion="Does the college assignment translate in camp?")
         assert len(signed) == owned and owned > 0 and page["phase"] == "Training camp"
         rookies = [r for r in send("view", screen="Roster")["rows"] if r["key"] in signed]
         assert len(rookies) == len(signed)
@@ -232,6 +237,9 @@ def test(engine, saves):
             assert identity(college["portrait"]) == identity(pro["portrait"])
             assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Staff range"
             assert any(college["affiliation"] in note for note in row["careerNotes"])
+            assert any("draft-night projection" in note for note in row["careerNotes"])
+            assert "Draft-day note · Adds competition." in row["careerNotes"]
+            assert "Question from draft night · Does the college assignment translate in camp?" in row["careerNotes"]
         print(f"All {owned} draftees kept their faces from their college cards to the pro roster.", flush=True)
         send("preseason")
         projection = send("view", screen="Cutdown")

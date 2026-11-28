@@ -276,8 +276,9 @@ namespace SundayPersonnel {
                 panel.Children.Add(MakeButton(choice.title, choice.code, panel.Children.Count == 0, () => {
                     if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
                     if (selected.code == "focus") { Execute("view", selected.option, key, null); return; }
-                    if (selected.confirm != null && !Prompt(window, selected.title, selected.confirm, true)) return;
                     var fields = new Dictionary<string, object>();
+                    if (selected.confirm != null && !Prompt(window, selected.title, selected.confirm, true,
+                                                            selected.code == "pick" ? fields : null)) return;
                     if (selected.annual.HasValue) {
                         var terms = ContractTerms(window, selected, key);
                         if (terms == null) return;

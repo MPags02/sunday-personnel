@@ -70,6 +70,8 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
             }
             if let pick = career.draftArchive?[id], let slot = pick.draftSlot, let team = pick.teamID, career.clubs.indices.contains(team) {
                 notes.append("Drafted #\(slot) by \(career.clubs[team].name) out of \(pick.school).")
+                notes.append(contentsOf: pick.originalScoutingNotes)
+                if let usage = career.rookieWorkload(for: pick) { notes.append(usage) }
             }
             page.rows.append(Entry(key: award, cells: [award, name, seasonClub ?? ""], detail: detail.joined(separator: "\n\n"),
                                    card: card, careerNotes: notes))

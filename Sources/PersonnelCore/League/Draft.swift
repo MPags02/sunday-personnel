@@ -12,6 +12,8 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
     public var weight: Int?
     public var gradeAdjustment: Int?
     public var roleName: String?
+    var filmReading: CollegeAssignment.Reading?
+    var observingClub: Int?
 }
 
 public struct ScoutingEstimate: Equatable {
@@ -33,9 +35,11 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var collegeSnaps: Int
     public var collegeNote: String
     public var collegeProduction: String?
+    public var collegeAssignments: [CollegeAssignment]?
     public var teamID: Int?
     public var draftSlot: Int?
     public var selectionRationale: String?
+    public var selectionProjection: DraftRoleProjection?
     public var openQuestion: String?
     public var publicRank: Int?
     public var projectedRound: String {
@@ -56,9 +60,15 @@ public struct Prospect: Identifiable, Codable, Equatable {
     }
 
     public func scoutingEstimate(observer: Int, role: PlayerRole? = nil, professionalReps: Int = 0) -> ScoutingEstimate {
+        if let role, assignment(for: role) != nil {
+            return collegeProjection(role, observer: observer, professionalReps: professionalReps)
+        }
         let relevant = visits.filter { role == nil || $0.roleName == nil || $0.roleName == role?.name }
         let evidence = relevant.reduce(professionalReps) { total, visit in
-            let weight = visit.weight ?? 160
+            var weight = visit.weight ?? 160
+            if visit.method == .film, let file = collegeAssignments?.first(where: { $0.roleName == visit.roleName }) {
+                weight = min(weight, Int(16 * sqrt(Double(file.reps))))
+            }
             if role != nil && visit.roleName == nil { return total + weight / 2 }
             if role == nil && visit.roleName != nil { return total + weight * 3 / 4 }
             return total + weight
@@ -163,6 +173,7 @@ public enum DraftError: String, LocalizedError {
     case unavailable = "This prospect is unavailable."
     case noTime = "The staff has used this period's scouting time."
     case duplicate = "This report is already on file."
+    case noFilm = "The college file has no examples of that assignment."
     case wrongPick = "Another club holds the current pick."
     public var errorDescription: String? { rawValue }
 }
@@ -201,7 +212,14 @@ public extension Career {
         let weight = (scout?.evaluation ?? 65) * 2 + (specialist ? 90 : 0) + (localFile ? 45 : 0)
         let signal: Double
         let finding: String
-        if let focus {
+        var filmReading: CollegeAssignment.Reading?
+        if let focus, let file = prospect.assignment(for: focus) {
+            guard file.reps > 0 else { throw DraftError.noFilm }
+            let read = file.reading(role: focus, staff: weight, observer: club, playerID: id)
+            filmReading = read
+            signal = read.center
+            finding = file.finding(role: focus, position: p.position)
+        } else if let focus {
             let observed = Evaluation.grade(p, observer: club, evidence: weight, scoutQuality: scout?.evaluation ?? 65)
             signal = focus.execution(on: p) + Double(observed - p.grade)
             finding = focus.filmFinding(observed: signal)
@@ -209,9 +227,11 @@ public extension Career {
             signal = method == .interview ? p.skills.awareness : max(p.skills.power, p.skills.speed)
             finding = prospect.observation(from: method)
         }
-        let adjustment = min(5, max(-5, (Int(signal) - p.grade) / 4))
+        let reference = filmReading == nil ? p.grade : Evaluation.grade(p, observer: club)
+        let adjustment = min(5, max(-5, (Int(signal) - reference) / 4))
         let visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
-                               finding: finding, weight: weight, gradeAdjustment: adjustment, roleName: focus?.name)
+                               finding: finding, weight: weight, gradeAdjustment: adjustment, roleName: focus?.name,
+                               filmReading: filmReading, observingClub: club)
         board.board[i].visits.append(visit)
         board.remainingVisits -= 1
         draft = board
@@ -256,6 +276,10 @@ public extension Career {
             }
             draft?.board[i].selectionRationale = note(rationale)
             draft?.board[i].openQuestion = note(openQuestion)
+            let prospect = office.board[i]
+            let role = PlayerRole.preferred(at: prospect.athlete.position, in: clubs[club].plan)
+            let grade = prospect.scoutingEstimate(observer: club, role: role)
+            draft?.board[i].selectionProjection = DraftRoleProjection(year: office.year, low: grade.low, high: grade.high, role: role.name)
         }
         try recordPick(id)
         try advanceDraft()
@@ -285,18 +309,31 @@ public extension Career {
             let owner = board.order[board.cursor].owner
             if owner == userClub { return }
             let club = clubs[owner]
+            let evaluator = staffMember(.scouting, club: owner)
             let depth = Dictionary(grouping: club.players, by: \.position)
             let floor = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
-                let starters = (depth[position] ?? []).sorted { $0.grade > $1.grade }.prefix(position.startingJobs)
-                return (position, starters.count < position.startingJobs ? 43 : (starters.last?.grade ?? 43))
+                let seats = position.startingJobs(in: club.plan)
+                let grades = (depth[position] ?? []).map {
+                    Evaluation.grade($0, observer: owner, scoutQuality: evaluator?.evaluation ?? 65)
+                }.sorted(by: >)
+                return (position, grades.count < seats ? 43 : grades[seats - 1])
             })
             let pool = board.board.filter { $0.teamID == nil }
             let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
             var best: (id: Int, score: Double)?
             for p in pool {
                 let pos = p.athlete.position
-                let baseline = Evaluation.grade(p.athlete, observer: owner)
-                let estimated = schemeRoles[pos]!.estimate(p.athlete, baseline: baseline)
+                let role = schemeRoles[pos]!
+                let estimated: Int
+                if let file = p.assignment(for: role) {
+                    let prior = p.initialRoleReading(role, observer: owner)
+                    let staff = (evaluator?.evaluation ?? 65) * 2 + (evaluator?.specialty == pos ? 90 : 0)
+                        + (evaluator?.scoutingRegion == p.region ? 45 : 0)
+                    let read = file.reps > 0 ? file.reading(role: role, staff: staff, observer: owner, playerID: p.id).combined(with: prior) : prior
+                    estimated = max(25, min(99, Int(read.center.rounded())))
+                } else {
+                    estimated = role.estimate(p.athlete, baseline: Evaluation.grade(p.athlete, observer: owner))
+                }
                 let need = max(-2, min(8, (72 - (floor[pos] ?? 60)) / 2))
                 let positionalValue = log(Double(pos.starterSalary) / 5_000) * 3
                 let score = Double(estimated + need) + positionalValue + random.unit() * 4

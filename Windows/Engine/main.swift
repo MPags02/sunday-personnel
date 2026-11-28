@@ -11,6 +11,7 @@ struct Request: Decodable {
     var years: Int?
     var guaranteed: Int?
     var fallback: Bool?
+    var rationale, openQuestion: String?
     var seed: UInt64?
     var playerID: Int { Int(key ?? "") ?? -1 }
     func deal() throws -> Deal {
@@ -190,7 +191,7 @@ func respond(_ r: Request) throws -> Page {
         if destination == "Pending offers" { destination = game.market?.phase == .freeAgency ? "Bidding results" : "Free agents" }
     case "draft": try game.beginDraft(); destination = "Scouting"
     case "pick":
-        try game.chooseProspect(id)
+        try game.chooseProspect(id, rationale: r.rationale, openQuestion: r.openQuestion)
         if game.market?.phase == .camp { destination = "Office" }
     case "pin": game.pinProspect(id)
     case "film": try game.scout(id, method: .film, roleName: r.option)

@@ -84,11 +84,14 @@ final class OffseasonTests: XCTestCase {
         let owned = game.availablePicks(club).filter { $0.year == firstYear + 1 }.count
         try game.beginDraft()
         var picked: [Int] = []
+        var calls: [Int: ScoutingEstimate] = [:]
         while game.market?.phase == .draft {
             let office = try XCTUnwrap(game.draft)
             XCTAssertEqual(office.order[office.cursor].owner, club)
             let candidate = try XCTUnwrap(office.board.first(where: { $0.teamID == nil }))
             picked.append(candidate.id)
+            let role = PlayerRole.preferred(at: candidate.athlete.position, in: game.clubs[club].plan)
+            calls[candidate.id] = candidate.scoutingEstimate(observer: club, role: role)
             try game.chooseProspect(candidate.id, rationale: "Fits a role we expect to use.", openQuestion: "Can he handle a faster opponent?")
         }
         XCTAssertEqual(picked.count, owned)
@@ -99,6 +102,13 @@ final class OffseasonTests: XCTestCase {
         XCTAssertEqual(game.week, 1)
         XCTAssertNotNil(game.draftArchive?[picked[0]])
         XCTAssertEqual(game.draftArchive?[picked[0]]?.openQuestion, "Can he handle a faster opponent?")
+        for id in picked {
+            let file = try XCTUnwrap(game.draftArchive?[id])
+            XCTAssertEqual(file.selectionProjection?.low, calls[id]?.low)
+            XCTAssertEqual(file.selectionProjection?.high, calls[id]?.high)
+            XCTAssertEqual(file.selectionProjection?.year, game.year)
+            XCTAssertNil(game.rookieWorkload(for: file))
+        }
         for team in game.clubs {
             XCTAssertEqual(team.players.count, 53)
             XCTAssertLessThanOrEqual(game.market!.committed(team), game.market!.cap)
@@ -108,5 +118,10 @@ final class OffseasonTests: XCTestCase {
         XCTAssertTrue(Set(signed).isDisjoint(with: game.market!.freeAgents.map(\.id)))
         try game.advanceWeek()
         XCTAssertEqual(game.week, 2)
+        for id in picked {
+            let file = try XCTUnwrap(game.draftArchive?[id])
+            let snaps = game.statistics[id]?.snaps ?? 0
+            XCTAssertTrue(try XCTUnwrap(game.rookieWorkload(for: file)).contains("through Week 1 · \(snaps) snaps"))
+        }
     }
 }
