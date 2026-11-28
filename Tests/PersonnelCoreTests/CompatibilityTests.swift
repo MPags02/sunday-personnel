@@ -2,6 +2,35 @@ import XCTest
 @testable import PersonnelCore
 
 final class CompatibilityTests: XCTestCase {
+    func testOffseasonCalendarAndHistoricalCareerLabelsAgree() throws {
+        var game = Career(seed: 918)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        try game.acceptJob(game.openings[0])
+        XCTAssertEqual(game.calendarPeriod, "Week 1")
+        XCTAssertEqual(game.personnelYear, 2026)
+        game.week = 23
+        game.market?.phase = .review
+        XCTAssertEqual(game.personnelYear, 2026)
+        XCTAssertEqual(game.calendarPeriod, "Season review")
+        for phase in [LeaguePhase.retention, .freeAgency, .draft, .camp] {
+            game.market?.phase = phase
+            XCTAssertEqual(game.personnelYear, 2027)
+            XCTAssertEqual(game.calendarPeriod, phase.rawValue)
+        }
+        try disk.save(game)
+        let title = try disk.label(for: game.id)
+        XCTAssertTrue(title.hasSuffix("2027 · Training camp"))
+        let url = directory.appendingPathComponent(game.id.uuidString + ".summary")
+        var summary = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
+        summary.removeValue(forKey: "usesPersonnelYear")
+        summary["label"] = title.replacingOccurrences(of: "2027", with: "2026")
+        try PropertyListSerialization.data(fromPropertyList: summary, format: .binary, options: 0).write(to: url)
+        XCTAssertEqual(try disk.label(for: game.id), title)
+        XCTAssertEqual(try disk.load(game.id), game)
+    }
+
     func testHistoricBinarySourceSaveResumesThroughNextSeason() throws {
         guard let path = ProcessInfo.processInfo.environment["SUNDAY_LEGACY_SAVE"] else {
             throw XCTSkip("The compatibility job supplies a career created by the historical game.")

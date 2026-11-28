@@ -114,6 +114,7 @@ enum CollegeClass {
         var counts = Array(repeating: [Position: Int](), count: CollegeProgram.all.count)
         var totals = Array(repeating: 0, count: counts.count)
         var players: [Prospect] = []
+        var usedNames = Set<String>()
         for (i, group) in pool.enumerated() {
             let position = positions[group]
             let choices = counts.indices.filter { totals[$0] < 10 && counts[$0][position, default: 0] < position.startingJobs }
@@ -123,7 +124,8 @@ enum CollegeClass {
             totals[index] += 1
             let level = 43 + random.unit() * 19 + random.unit() * 27 + strength[group]
             let age = random.integer(20...24)
-            let player = RosterFactory.athlete(id: 1_000_000 + year * 1000 + i, position: position, age: age, level: level, random: &random)
+            let player = RosterFactory.athlete(id: 1_000_000 + year * 1000 + i, position: position, age: age, level: level,
+                                               random: &random, usedNames: &usedNames)
             let snaps = random.integer(160...950)
             let tape = school.tape(for: player, snaps: snaps, random: &random)
             players.append(Prospect(athlete: player, school: school.name, collegeSnaps: snaps, collegeNote: tape.note,

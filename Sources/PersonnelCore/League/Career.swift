@@ -94,8 +94,9 @@ public struct Career: Codable, Equatable, Identifiable {
         self.id = id
         self.year = year
         var rng = RandomSource(seed: seed)
+        var usedNames = Set<String>()
         let clubs = Self.names.enumerated().map { index, name in
-            RosterFactory.club(id: index, name: name, firstPlayerID: index * 100 + 1, random: &rng)
+            RosterFactory.club(id: index, name: name, firstPlayerID: index * 100 + 1, random: &rng, usedNames: &usedNames)
         }
         self.clubs = clubs
         // Generate a prior league table for the job market before the new GM arrives.
@@ -150,6 +151,11 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     public var weekName: String { Self.weekName(week) }
+    public var personnelYear: Int { year + (market?.phase.preparesNextSeason == true ? 1 : 0) }
+    public var calendarPeriod: String {
+        guard let phase = market?.phase, phase != .season else { return weekName }
+        return phase.rawValue
+    }
     public static func weekName(_ week: Int) -> String {
         switch week {
         case 1...18: return "Week \(week)"

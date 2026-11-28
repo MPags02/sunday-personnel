@@ -108,7 +108,7 @@ struct PlayerContract: View {
                let deal = m.contracts[p.id] {
                 Section {
                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
-                        edition: "\(career.year) active roster", grade: String(Evaluation.grade(p, observer: career.userClub ?? club)),
+                        edition: "\(career.personnelYear) active roster", grade: String(Evaluation.grade(p, observer: career.userClub ?? club)),
                         gradeLabel: "Staff grade", context: "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
                     LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
                     ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
@@ -212,7 +212,7 @@ struct DealEditor: View {
                     let affiliation = extending ? career.clubs[club].name :
                         (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
                     FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
-                        edition: "\(career.year) \(extending ? "contract extension" : "free agency")",
+                        edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
                         grade: String(Evaluation.grade(player, observer: club)), gradeLabel: "Staff grade",
                         context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
                     let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"

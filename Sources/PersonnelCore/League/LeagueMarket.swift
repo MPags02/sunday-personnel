@@ -3,6 +3,8 @@ import Foundation
 public enum LeaguePhase: String, Codable {
     case season = "Season", review = "Season review", retention = "Retention", freeAgency = "Free agency"
     case draft = "Draft", camp = "Training camp"
+
+    var preparesNextSeason: Bool { self != .season && self != .review }
 }
 
 public struct MarketOffer: Identifiable, Codable, Equatable {
@@ -89,11 +91,13 @@ public struct LeagueMarket: Codable, Equatable {
                 contracts[p.id] = try! Deal(annual: salary, years: term, guaranteed: salary * term / 3, shape: .even)
             }
         }
+        var usedNames = Set(clubs.flatMap { $0.players.map(\.name) })
         for index in 0..<70 {
             let position = Position.allCases[index % Position.allCases.count]
             let age = random.integer(22...34)
             let level = Double(random.integer(47...75))
-            freeAgents.append(RosterFactory.athlete(id: 4_000 + index, position: position, age: age, level: level, random: &random))
+            freeAgents.append(RosterFactory.athlete(id: 4_000 + index, position: position, age: age, level: level,
+                                                    random: &random, usedNames: &usedNames))
         }
     }
 

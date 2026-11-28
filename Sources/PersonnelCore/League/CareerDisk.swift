@@ -39,20 +39,29 @@ public struct CareerDisk {
         let label: String
         let size: Int
         let modified: Date
+        var usesPersonnelYear: Bool?
     }
 
     public func label(for id: UUID) throws -> String {
         let values = try? url(id, "career").resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
         if let data = try? Data(contentsOf: url(id, "summary")),
            let cached = try? PropertyListDecoder().decode(SaveSummary.self, from: data),
-           cached.id == id, cached.size == values?.fileSize, cached.modified == values?.contentModificationDate { return cached.label }
+           cached.id == id, cached.size == values?.fileSize, cached.modified == values?.contentModificationDate {
+            if cached.usesPersonnelYear != true {
+                let fields = cached.label.components(separatedBy: " · ")
+                if fields.count == 3, let year = Int(fields[1]), LeaguePhase(rawValue: fields[2])?.preparesNextSeason == true {
+                    return "\(fields[0]) · \(year + 1) · \(fields[2])"
+                }
+            }
+            return cached.label
+        }
         return title(try load(id))
     }
 
     private func title(_ game: Career) -> String {
         let club = game.userClub.map { game.clubs[$0].name } ?? "Job interviews"
-        let phase = game.staffOffice?.retired == true ? "Retired" : (game.seasonEnded ? game.market?.phase.rawValue ?? game.weekName : game.weekName)
-        return "\(club) · \(game.year) · \(phase)"
+        let phase = game.staffOffice?.retired == true ? "Retired" : game.calendarPeriod
+        return "\(club) · \(game.personnelYear) · \(phase)"
     }
 
     public func load(_ id: UUID) throws -> Career {
@@ -114,7 +123,7 @@ public struct CareerDisk {
             session.validBytes = data
             session.history = history
             if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
-                let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date)
+                let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date, usesPersonnelYear: true)
                 if let cached = try? encoder.encode(summary) { try? cached.write(to: url(career.id, "summary"), options: .atomic) }
             }
         }

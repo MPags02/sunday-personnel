@@ -201,8 +201,10 @@ def test(engine, saves):
         assert any("tag" in [a["code"] for a in r["actions"]] for r in retention)
         assert any("Development · 2026" in r["detail"] and "reviewed his work" in r["detail"] for r in retention)
         assert any("net avg" in r["detail"] for r in retention if r["cells"][1].startswith("P"))
-        assert send("freeAgency")["phase"] == "Free agency"
+        free_agency = send("freeAgency")
+        assert free_agency["phase"] == "Free agency" and "2027" in free_agency["context"]
         agents = send("view", screen="Free agents")["rows"]
+        assert all(r["card"]["edition"] == "2027 free agency" for r in agents)
         targets = [r for r in reversed(agents) if r["cells"][1] == "WR"][:2]
         second, first = [r["key"] for r in targets]
         source = saves / (career + ".career")

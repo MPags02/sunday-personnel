@@ -43,6 +43,10 @@ A quiet week should fit into a short phone session. Advance can stop when an inj
 
 ## 3. What makes a player distinct
 
+A player should be recognizable when his name turns up again on draft night, in a trade call or on a rival roster. In one new 32-club league, 1,136 of the 1,696 active players shared their full name with another active player. In an older free-agent market, a receiver and a back both appeared as Rory Okoro. Use a broader set of given and family names. Give every veteran in a new league a distinct full name, including the opening free-agent pool and the players involved in the trades a new GM inherits. Do the same within each incoming draft class. A later class can produce a namesake from another generation. Saved names, modular faces and career records stay attached to the original player ID. Generating an alternate name must consume no extra football or draft randomness.
+
+The generator draws from 62,100 full-name combinations. In twelve matched new careers, 13,402 of 20,352 active players previously had a namesake in their league, and 503 of 3,264 prospects had one in their own draft class. Both counts fell to zero. Player attributes, draft ranks, contracts, opening-week box scores and simulation random state matched. In an existing career, the same 2,359 free agents retained their names and portraits. A contract card for the spring after the 2056 championship now reads 2057 free agency. The film on that card keeps the year in which the player actually took the field.
+
 Four things describe a player. **Ability** is what he can execute, such as placing a deep pass outside the numbers. **Tendency** is what he prefers when alternatives exist, such as waiting for a vertical route. **Assignment** is what his coach asks on this snap. **Condition** includes fatigue, injury, familiarity with the assignment and players available around him. Scouts form opinions about the first two by watching the last two at work.
 
 Two quarterbacks who love the deep ball can differ in anticipation, deep placement, pressure recognition, willingness to throw it away and mobility. A player can be aggressive and fast at processing. A short average target depth can come from the playbook, his receivers or repeated pressure. The player page should let a GM investigate all three explanations.
@@ -79,6 +83,10 @@ Time spent investigating one player costs a look at someone else. A specialist m
 Draft order follows the previous season and playoff finish, with recorded tiebreakers. Before the order settles, rival teams value a future pick as a range of possible slots. On draft night, needs, scheme, positional value, competing offers and remaining players in a tier determine trade interest. After round seven, undrafted rookies weigh signing money and a believable path to the roster.
 
 ## 5. How a snap works
+
+**Who actually helps the tackle?** In 384 matched full games across eight franchises, the coach kept an extra blocker on 6,453 passing plays. Every assignment went to the running back. Changing only his anchor strength from 41 to 91 changed the arrival time of the rush on zero plays. Both versions allowed 594 pressures and 105 sacks. The scouting card already promises an in-line tight end can buy his tackle time.
+
+The coach should choose a named helper from the players in the formation. A tight end running the first read cannot also stay in to block. A heavy package can put a second tight end on the edge. A back who stays in against pressure gives up his checkdown. The benefit should depend on the helper's strength, hand technique and recognition relative to the rush. Film should identify him and the route the offense gave up. Test both positive and negative outcomes with the same passer, edge rusher, route and random draws, and give the helper credit separately from the tackle.
 
 The same simulation supplies a played-out game, a highlight and a season sim. The week establishes staff choices, available players and matchup context. Each snap supplies personnel, score, field position, down, distance, clock and fatigue. The offense chooses a concept and protection. The defense chooses a front, rush and coverage. Assignments resolve into opportunities and decisions. The resulting event drives the clock, field position, stats, injury exposure and film.
 

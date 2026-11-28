@@ -59,7 +59,7 @@ struct ClubTabs: View {
         return List {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("\(String(career.year))  /  \(career.weekName.uppercased())")
+                    Text("\(String(career.personnelYear))  /  \(career.calendarPeriod.uppercased())")
                         .font(.caption.monospaced().bold()).foregroundStyle(Ink.lime)
                     HStack {
                         ClubCrest(club: club).frame(width: 43,height: 43)
@@ -301,7 +301,7 @@ struct AthleteCard: View {
                     let contract = career.market?.contracts[athlete.id]
                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
-                        edition: file.retired ? "Career archive" : "\(career.year) player file", grade: String(Evaluation.grade(athlete, observer: career.userClub ?? file.club ?? 0)),
+                        edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: String(Evaluation.grade(athlete, observer: career.userClub ?? file.club ?? 0)),
                         gradeLabel: "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }

@@ -22,7 +22,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             brief += g.interviewQuestions(for: candidate)
             if let review = job.lastReview { brief.append(review) }
             interview.rows.insert(Entry(key: "offer", cells: ["Owner's offer", "Interview", ""], detail: brief.joined(separator: "\n\n")), at: 0)
-            interview.context = "\(g.year)   /   GM vacancies"
+            interview.context = "\(g.personnelYear)   /   GM vacancies"
             interview.careerID = g.id.uuidString
             interview.year = g.year
             return interview
@@ -35,7 +35,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                          detail: "\(job.reason)\n\nOwnership gives you \(job.patience) year(s) of patience. Head coach \(job.coach) runs \(team.plan.offense.rawValue.lowercased()) on offense and \(team.plan.defense.rawValue.lowercased()) on defense." + situation,
                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
         }
-        p.context = "\(g.year)   /   GM vacancies"
+        p.context = "\(g.personnelYear)   /   GM vacancies"
         p.careerID = g.id.uuidString
         p.year = g.year
         return p
@@ -63,7 +63,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                 p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue],
                                     detail: a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : "Available for activation.",
                                     actions: a.weeksOut > 0 ? [] : [Choice("activate","Activate player")],
-                                    card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.year) reserve list",
+                                    card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.personnelYear) reserve list",
                                         grade: String(Evaluation.grade(a, observer: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status"),
                                     careerNotes: g.medicalHistory(for: a.id)))
             }
@@ -73,7 +73,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             p.rows.append(Entry(key: String(waiver.id), cells: [waiver.athlete.name, "Waivers", waiver.athlete.position.rawValue],
                                 detail: "\(g.clubs[waiver.formerClub].name) released this player.\n\n\(offerText(waiver.contract))" + (claimed ? "\n\nYour claim is on file." : ""),
                                 actions: claimed ? [] : [Choice("claim","Place claim")],
-                                card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.year) waiver wire",
+                                card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.personnelYear) waiver wire",
                                     grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
                                 careerNotes: g.medicalHistory(for: waiver.id)))
         }
@@ -106,7 +106,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     if ["Office", "Free agents"].contains(p.screen), m.offers.contains(where: { $0.clubID == id }) {
         p.actions.append(Choice("navigate", "Manage pending offers", option: "Pending offers"))
     }
-    p.context = "\(t.name)   /   \(g.year)   /   \(m.phase == .season ? g.weekName : m.phase.rawValue)   /   \(money(m.cap - m.committed(t))) cap room"
+    p.context = "\(t.name)   /   \(g.personnelYear)   /   \(g.calendarPeriod)   /   \(money(m.cap - m.committed(t))) cap room"
     p.navigation = m.phase == .camp ? rooms + ["Cutdown"] : rooms
     p.careerID = g.id.uuidString
     p.year = g.year
@@ -147,7 +147,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
         for (i, p) in club.depth(at: pos).enumerated() {
             let grade = String(Evaluation.grade(p, observer: observer))
             let deal = m.contracts[p.id]
-            let face = PlayerCardFace(p, career: g.id, affiliation: club.name, edition: "\(g.year) club file",
+            let face = PlayerCardFace(p, career: g.id, affiliation: club.name, edition: "\(g.personnelYear) club file",
                                       grade: grade, gradeLabel: "Your staff grade", context: deal.map { money($0.current) } ?? "Unsigned", contextLabel: "Cap hit")
             let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : "Available"
             let role = PlayerRole.preferred(at: pos, in: club.plan)
@@ -321,7 +321,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         let grade = String(Evaluation.grade(a, observer: t.id))
         let face = PlayerCardFace(a, career: g.id, affiliation: market ? "Free agent" : t.name,
-                                  edition: market ? "\(g.year) free agency" : "\(g.year) active roster",
+                                  edition: market ? "\(g.personnelYear) free agency" : "\(g.personnelYear) active roster",
                                   grade: grade, gradeLabel: "Staff grade", context: market ? money(v.estimate) : contract,
                                   contextLabel: market ? "Market / yr" : "Contract")
         var history = g.medicalHistory(for: a.id) + (moves[a.id] ?? [])

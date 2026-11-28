@@ -2,6 +2,25 @@ import XCTest
 @testable import PersonnelCore
 
 final class DynastyTests: XCTestCase {
+    func testPlayersHaveDistinctIdentitiesWithoutRerollingFootballAttributes() throws {
+        for seed: UInt64 in [58, 730, 9018, 10927] {
+            let game = Career(seed: seed)
+            let veterans = game.clubs.flatMap(\.players) + (game.market?.freeAgents ?? [])
+            XCTAssertEqual(Set(veterans.map(\.name)).count, veterans.count)
+            let names = try XCTUnwrap(game.draft?.board.map { $0.athlete.name })
+            XCTAssertEqual(Set(names).count, names.count)
+        }
+        var seed = RandomSource(seed: 43), sameSeed = seed
+        var original = RosterFactory.athlete(id: 54, position: .wr, age: 22, level: 72, random: &seed)
+        var used: Set<String> = [original.name]
+        let namesake = RosterFactory.athlete(id: original.id, position: .wr, age: 22, level: 72, random: &sameSeed, usedNames: &used)
+        XCTAssertEqual(used.count, 2)
+        XCTAssertNotEqual(original.name, namesake.name)
+        original.name = namesake.name
+        XCTAssertEqual(original, namesake)
+        XCTAssertEqual(seed.state, sameSeed.state)
+    }
+
     func testGeneratedLeaguesProduceDifferentJobsAndPlayableSeasons() throws {
         var champions = Set<Int>()
         var playoffOfferQBAges = Set<Int>()

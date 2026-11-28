@@ -158,15 +158,22 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Back to board"], app: app)
         tap(app.buttons["board-position"], app: app)
         tap(app.buttons["QB"], app: app)
-        tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch, app: app)
+        let quarterbacks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'"))
+        let secondQuarterback = quarterbacks.element(boundBy: 1)
+        XCTAssertTrue(secondQuarterback.waitForExistence(timeout: 10))
+        let secondBoardLabel = secondQuarterback.label
+        tap(quarterbacks.firstMatch, app: app)
         tap(app.buttons["project-passer"], app: app)
         let comparator = app.buttons["passing-comparator"]
         tap(comparator, app: app)
         let options = app.buttons.matching(NSPredicate(format: "label CONTAINS 'QB1'"))
         XCTAssertTrue(options.firstMatch.exists)
-        // Cyrus Nash is the second public-ranked quarterback in the seeded 918 class.
-        tap(app.buttons["Cyrus Nash"], app: app)
-        XCTAssertTrue(comparator.label.contains("Cyrus Nash") || String(describing: comparator.value).contains("Cyrus Nash"))
+        let alternative = try XCTUnwrap(app.buttons.allElementsBoundByIndex.first {
+            $0.isHittable && $0.label.contains(" ") && secondBoardLabel.hasPrefix($0.label)
+        }, "Choose the other quarterback previously shown on the board.")
+        let otherName = alternative.label
+        tap(alternative, app: app)
+        XCTAssertTrue(comparator.label.contains(otherName) || String(describing: comparator.value).contains(otherName))
         let metric = app.staticTexts["Net yards / passing play"]
         for _ in 0..<4 where !metric.isHittable { app.swipeUp() }
         XCTAssertTrue(metric.isHittable)
