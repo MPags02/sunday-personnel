@@ -149,9 +149,10 @@ public extension Career {
                     guard let injury = group.filter({ $0.weeksOut >= 2 }).max(by: { $0.weeksOut < $1.weeksOut }) else { continue }
                     try placeOnIR(injury.id, for: id)
                 }
-                if let reserve = market?.reserves?.practice[id]?.filter({ $0.position == position }).max(by: { $0.grade < $1.grade }) {
+                if let reserve = market?.reserves?.practice[id]?.filter({ $0.position == position && $0.weeksOut == 0 }).max(by: { $0.grade < $1.grade }) {
                     try activateReserve(reserve.id, for: id)
-                } else { needsMarket = true }
+                }
+                if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < position.startingJobs { needsMarket = true }
             }
         }
         return needsMarket

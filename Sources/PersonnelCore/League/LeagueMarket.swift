@@ -349,12 +349,20 @@ public extension Career {
         let rosterLimit = m.phase == .season ? 53 : 90
         let draftSupply = freeAgency ? draft?.remainingSupply ?? [:] : [:]
         for id in clubs.indices where id != user && clubs[id].players.count < rosterLimit {
-            let room = m.cap - m.committed(clubs[id])
+            // Keep the vacancy and salary behind a pending trade call available to the GM.
+            let call = m.phase == .season ? tradeInbox?.first { $0.buyer == id && $0.seller == user && $0.reason != nil } : nil
+            let wanted = clubs[user].players.filter { call?.wanted.players.contains($0.id) == true }
+            let sent = call?.offered.players ?? []
+            guard clubs[id].players.count + max(0, wanted.count - sent.count) < rosterLimit else { continue }
+            let incomingPay = wanted.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }
+            let outgoingPay = sent.reduce(0) { $0 + (m.contracts[$1]?.current ?? 0) }
+            let room = m.cap - m.committed(clubs[id]) - max(0, incomingPay - outgoingPay)
             guard room >= 750 else { continue }
             let budget = max(750, room / (freeAgency ? 3 : 2))
             let healthy = Dictionary(grouping: clubs[id].players.filter { $0.weeksOut == 0 }, by: \.position)
             let earlyPicks = freeAgency ? availablePicks(id).filter { $0.year == draft?.year && $0.round <= 3 }.count : 0
-            let candidates = priority.filter { $0.weeksOut == 0 && (freeAgency || solicited.contains($0.id) ||
+            let reservedPositions = Set(wanted.map(\.position))
+            let candidates = priority.filter { $0.weeksOut == 0 && !reservedPositions.contains($0.position) && (freeAgency || solicited.contains($0.id) ||
                 (healthy[$0.position]?.count ?? 0) < $0.position.startingJobs) }
             var bids: [(Double, MarketOffer)] = []
             for p in candidates {

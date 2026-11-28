@@ -359,7 +359,7 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     for call in g.tradeInbox ?? [] where call.seller == t.id && g.tradeWindowOpen {
         let offered = assets(call.offered, club: call.buyer), wanted = assets(call.wanted, club: t.id)
         p.rows.append(Entry(key: String(call.id), cells: ["Incoming call", g.clubs[call.buyer].name, offered],
-                            detail: "Receive  ·  \(offered)\n\nSend  ·  \(wanted)",
+                            detail: [call.reason, "Receive  ·  \(offered)", "Send  ·  \(wanted)"].compactMap { $0 }.joined(separator: "\n\n"),
                             actions: [Choice("acceptTrade","Accept trade",confirm:"Send \(wanted) for \(offered)?"), Choice("declineTrade","Decline call")]))
     }
     for pick in g.availablePicks(t.id) {

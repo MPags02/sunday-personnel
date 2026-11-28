@@ -12,6 +12,7 @@ public struct TradeProposal: Codable, Equatable, Identifiable {
     public var buyer, seller: Int
     public var offered, wanted: TradeAssets
     public var year, week: Int
+    public var reason: String?
     public init(id: UInt64, buyer: Int, seller: Int, offered: TradeAssets, wanted: TradeAssets, year: Int, week: Int) {
         self.id = id; self.buyer = buyer; self.seller = seller
         self.offered = offered; self.wanted = wanted; self.year = year; self.week = week
@@ -80,7 +81,7 @@ public extension Career {
         return 29_000 * capScale * slotFactor / pow(Double(pick.round), 1.25) / (1 + Double(yearsAway) * 0.14)
     }
 
-    private func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int) throws -> Double {
+    internal func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int) throws -> Double {
         guard Set(assets.players).count == assets.players.count, Set(assets.picks).count == assets.picks.count else { throw TradeError.ownership }
         let rights = availablePicks(owner)
         var value = 0.0
@@ -126,7 +127,7 @@ public extension Career {
         for id in sentPlayers {
             guard let p = seller.players.first(where: { $0.id == id }) else { continue }
             let left = seller.depth(at: p.position).filter { !sentPlayers.contains($0.id) && $0.weeksOut == 0 }.count
-            let additions = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) && $0.position == p.position }.count
+            let additions = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) && $0.position == p.position && $0.weeksOut == 0 }.count
             let healthy = left + additions
             if healthy < p.position.startingJobs {
                 cost += Double(p.position.starterSalary) * 0.8
@@ -160,6 +161,12 @@ public extension Career {
         clubs[trade.seller].players.removeAll { trade.wanted.players.contains($0.id) }
         clubs[trade.buyer].players.append(contentsOf: acquired)
         clubs[trade.seller].players.append(contentsOf: sent)
+        for (club, players) in [(trade.buyer, acquired), (trade.seller, sent)] where userClub != nil && club != userClub {
+            for player in players {
+                let rank = clubs[club].depth(at: player.position).filter { $0.id != player.id && $0.grade >= player.grade }.count
+                clubs[club].move(player.id, to: rank)
+            }
+        }
         let newOwners = Dictionary(uniqueKeysWithValues: trade.offered.picks.map { ($0,trade.seller) } + trade.wanted.picks.map { ($0,trade.buyer) })
         for i in pickRights?.indices ?? 0..<0 {
             if let id = pickRights?[i].id, let owner = newOwners[id] { pickRights?[i].owner = owner }
@@ -174,7 +181,8 @@ public extension Career {
             return (players.map(\.name) + labels).joined(separator: ", ")
         }
         let give = package(sent, trade.offered.picks), get = package(acquired, trade.wanted.picks)
-        market?.appendNews("\(clubs[trade.buyer].name) traded \(give) to \(clubs[trade.seller].name) for \(get).",
+        let context = trade.reason.map { " " + $0 } ?? ""
+        market?.appendNews("\(clubs[trade.buyer].name) traded \(give) to \(clubs[trade.seller].name) for \(get)." + context,
                            clubs: [trade.buyer,trade.seller], players: (sent + acquired).map(\.id))
         tradeInbox?.removeAll { $0.id == trade.id }
     }
@@ -227,27 +235,20 @@ public extension Career {
     mutating func runTradeDesk() {
         guard tradeWindowOpen, let user = userClub else { tradeInbox = []; return }
         tradeInbox = []
-        for _ in 0..<8 {
-            let buyer = random.integer(0...31)
-            let seller = random.integer(0...31)
-            guard buyer != seller, buyer != user else { continue }
-            let depth = clubs[buyer].players.filter { market?.contracts[$0.id]?.years ?? 0 > 0 }
-            let sellers = clubs[seller].players.filter { market?.contracts[$0.id]?.years ?? 0 > 0 }
-            guard !depth.isEmpty, !sellers.isEmpty else { continue }
-            let outgoing = depth[random.integer(0...(depth.count-1))]
-            let incoming = sellers[random.integer(0...(sellers.count-1))]
-            var proposal = TradeProposal(id: random.next(), buyer: buyer, seller: seller, offered: TradeAssets(players: [outgoing.id]),
-                                         wanted: TradeAssets(players: [incoming.id]), year: year, week: week)
-            guard let buyerGain = try? tradeValue(proposal.wanted, from: seller, for: buyer),
-                  let buyerCost = try? tradeValue(proposal.offered, from: buyer, for: buyer), buyerGain > buyerCost else { continue }
-            guard let assessment = try? assess(proposal) else { continue }
-            if !assessment.acceptable {
-                guard let counter = counteroffer(to: proposal),
-                      let revisedCost = try? tradeValue(counter.offered, from: buyer, for: buyer),
-                      revisedCost <= buyerGain * 1.07 else { continue }
-                proposal = counter
+        let first = (year + week * 5) % clubs.count
+        let needs = clubs.indices.filter { $0 != user }.compactMap { rivalTradeNeed(for: $0) }
+            .sorted { a, b in
+                if a.priority != b.priority { return a.priority > b.priority }
+                return (a.club + clubs.count - first) % clubs.count < (b.club + clubs.count - first) % clubs.count
             }
-            if seller == user { tradeInbox?.append(proposal) } else { transferAssets(proposal) }
+        var committed = Set<Int>()
+        for need in needs.prefix(8) where !committed.contains(need.club) {
+            guard var proposal = rivalOffer(for: need, excluding: committed) else { continue }
+            proposal.id = random.next()
+            committed.insert(proposal.buyer)
+            committed.insert(proposal.seller)
+            if proposal.seller == user { tradeInbox?.append(proposal) } else { transferAssets(proposal) }
+            if committed.count >= 6 { break }
         }
     }
 }

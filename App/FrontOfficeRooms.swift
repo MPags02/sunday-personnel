@@ -110,9 +110,13 @@ struct TradeDesk: View {
                             ForEach(inbox) { trade in
                                 VStack(alignment: .leading) {
                                     Text(game.clubs[trade.buyer].name).font(.headline)
+                                    if let reason = trade.reason { Text(reason) }
                                     Text("Receive " + assetNames(trade.offered, owner: trade.buyer, in: game))
                                     Text("Send " + assetNames(trade.wanted, owner: club, in: game))
                                     Button("Accept offer") { store.edit { try $0.submitTrade(trade) } }
+                                        .buttonStyle(.borderless)
+                                    Button("Decline offer") { store.edit { $0.tradeInbox?.removeAll { $0.id == trade.id } } }
+                                        .buttonStyle(.borderless)
                                 }
                             }
                         }

@@ -1,0 +1,112 @@
+import XCTest
+@testable import PersonnelCore
+
+final class RivalTradeDeskTests: XCTestCase {
+    private func shortAtTackle(_ sample: Int = 1) throws -> (Career, Int, Int) {
+        var game = Career(seed: UInt64(35_500 + sample))
+        let user = game.openings[sample % 3]
+        let rival = (user + 1 + sample % 31) % game.clubs.count
+        try game.acceptJob(user)
+        game.week = 2
+        let injured = game.clubs[rival].depth(at: .ot).dropLast().map(\.id)
+        for index in game.clubs[rival].players.indices where injured.contains(game.clubs[rival].players[index].id) {
+            game.clubs[rival].players[index].weeksOut = 5
+        }
+        return (game, user, rival)
+    }
+
+    func testBuyerChecksReturnDatesAndTheCostOfExternalCover() throws {
+        var (game, _, rival) = try shortAtTackle()
+        let need = try XCTUnwrap(game.rivalTradeNeed(for: rival))
+        XCTAssertEqual(need.position, .ot)
+        XCTAssertEqual(need.purpose, .cover)
+        XCTAssertTrue(need.reason.contains("5 weeks"))
+        var soon = game
+        for index in soon.clubs[rival].players.indices where soon.clubs[rival].players[index].weeksOut > 0 {
+            soon.clubs[rival].players[index].weeksOut = 1
+        }
+        XCTAssertNotEqual(soon.rivalTradeNeed(for: rival)?.purpose, .cover)
+
+        // An affordable elite free agent makes paying a draft pick unnecessary.
+        for index in game.market!.freeAgents.indices where game.market!.freeAgents[index].position == .ot {
+            game.market!.freeAgents[index].skills = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
+        }
+        for p in game.clubs[rival].players {
+            game.market?.contracts[p.id] = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
+        }
+        XCTAssertNil(game.rivalOffer(for: need, excluding: []))
+    }
+
+    func testHealthyPracticeTackleTakesAnOpenJobBeforeAClubCalls() throws {
+        var (game, _, rival) = try shortAtTackle()
+        let candidates = try XCTUnwrap(game.market?.freeAgents.filter { $0.position == .ot }.prefix(2))
+        var players = Array(candidates)
+        XCTAssertEqual(players.count, 2)
+        players[0].weeksOut = 4
+        players[0].skills = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
+        for player in players {
+            game.market?.freeAgents.removeAll { $0.id == player.id }
+            game.market?.contracts[player.id] = try Deal(annual: 750, years: 1, guaranteed: 250, shape: .even)
+        }
+        var reserves = game.market?.reserves ?? ReserveLists()
+        reserves.practice[rival] = players
+        game.market?.reserves = reserves
+        _ = try game.prepareRivalRosters()
+        XCTAssertTrue(game.clubs[rival].players.contains { $0.id == players[1].id })
+        XCTAssertEqual(game.market?.reserves?.practice[rival]?.first?.id, players[0].id)
+        XCTAssertNotEqual(game.rivalTradeNeed(for: rival)?.purpose, .cover)
+    }
+
+    func testIncomingCallSurvivesGameFreeAgencyAndReloadBeforeAcceptance() throws {
+        var (game, user, rival) = try shortAtTackle(6)
+        try game.advanceWeek()
+        let call = try XCTUnwrap(game.tradeInbox?.first { $0.buyer == rival && $0.seller == user })
+        let target = try XCTUnwrap(game.clubs[user].players.first { call.wanted.players.contains($0.id) })
+        XCTAssertEqual(target.position, .ot)
+        XCTAssertTrue(call.reason?.contains("starting jobs") == true)
+        XCTAssertTrue(try game.assess(call).feasible)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = CareerDisk(directory: folder)
+        try disk.save(game)
+        game = try disk.load(game.id)
+        XCTAssertTrue(game.tradeInbox?.contains(call) == true)
+        let retained = game.clubs[user].players.filter { $0.id != target.id }.map(\.id)
+        try game.submitTrade(call)
+        XCTAssertEqual(game.clubs[user].players.filter { retained.contains($0.id) }.map(\.id), retained)
+        XCTAssertTrue(game.clubs[rival].depth(at: .ot).filter { $0.weeksOut == 0 }.prefix(Position.ot.startingJobs).contains { $0.id == target.id })
+        XCTAssertTrue(game.market?.news.last?.contains(try XCTUnwrap(call.reason)) == true)
+        XCTAssertThrowsError(try game.submitTrade(call))
+    }
+
+    func testSuccessionSearchEndsWhenAYoungReplacementIsAlreadyInTheBuilding() throws {
+        var base = Career(seed: 974)
+        let user = base.openings[0]
+        try base.acceptJob(user)
+        let rival = (user + 1) % base.clubs.count
+        func skills(_ level: Double) -> Skills {
+            Skills(power: level, speed: level, technique: level, awareness: level, hands: level, stamina: level)
+        }
+        for i in base.clubs[rival].players.indices {
+            base.clubs[rival].players[i].age = 26
+            base.clubs[rival].players[i].skills = skills(78)
+        }
+        for position in [Position.qb, .edge, .wr] {
+            var game = base
+            let group = game.clubs[rival].players.indices.filter { game.clubs[rival].players[$0].position == position }
+            let starter = try XCTUnwrap(group.first)
+            let bench = group.dropFirst(position.startingJobs)
+            let successor = try XCTUnwrap(bench.first)
+            for i in bench { game.clubs[rival].players[i].skills = skills(62) }
+            game.clubs[rival].players[starter].age = 32
+            let id = game.clubs[rival].players[starter].id
+            game.market?.contracts[id] = try Deal(annual: 5_000, years: 1, guaranteed: 1_000, shape: .even)
+            let need = try XCTUnwrap(game.rivalTradeNeed(for: rival))
+            XCTAssertEqual(need.position, position)
+            XCTAssertEqual(need.purpose, .successor)
+            XCTAssertTrue(need.reason.contains(game.clubs[rival].players[starter].name))
+            game.clubs[rival].players[successor].skills = skills(76)
+            XCTAssertNil(game.rivalTradeNeed(for: rival))
+        }
+    }
+}

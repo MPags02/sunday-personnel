@@ -173,8 +173,8 @@ public struct Career: Codable, Equatable, Identifiable {
         calendarEvents = nil
         settleWaivers()
         let rivalVacancy = try prepareRivalRosters()
-        if rivalVacancy || market?.offers.isEmpty == false { try resolveMarketRound() }
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
+        if rivalVacancy || market?.offers.isEmpty == false { try resolveMarketRound() }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
         var injuries: [Int: Int] = [:]
         for index in indices {
@@ -219,6 +219,13 @@ public struct Career: Codable, Equatable, Identifiable {
         }
         week += 1
         if !tradeWindowOpen { tradeInbox = [] }
+        else if tradeInbox?.isEmpty == false {
+            tradeInbox = tradeInbox?.filter { offer in
+                guard offer.reason != nil else { return true }
+                let players = clubs[userClub].players.filter { offer.wanted.players.contains($0.id) }
+                return players.allSatisfy { $0.weeksOut == 0 } && (try? assess(offer))?.feasible == true
+            }
+        }
         market?.newsWeek = week
     }
 
