@@ -1,5 +1,37 @@
 import SwiftUI
 
+struct DraftFilterMenu<Choices: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let title, value: String
+    let choices: Choices
+
+    init(_ title: String, value: String, @ViewBuilder choices: () -> Choices) {
+        self.title = title
+        self.value = value
+        self.choices = choices()
+    }
+
+    var body: some View {
+        Menu {
+            choices
+        } label: {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+                : AnyLayout(HStackLayout())
+            layout {
+                Text(title).foregroundStyle(.primary)
+                if !typeSize.isAccessibilitySize { Spacer() }
+                HStack {
+                    Text(value).fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption).accessibilityHidden(true)
+                }.foregroundStyle(.secondary)
+            }.font(.body)
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+    }
+}
+
 struct DraftTrackerRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int

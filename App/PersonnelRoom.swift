@@ -380,22 +380,28 @@ struct DraftRoom: View {
                     if !board.order.isEmpty {
                         NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
                     }
-                    Picker("Position", selection: $position) {
-                        Text("All").tag(Optional<Position>.none)
-                        ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                    DraftFilterMenu("Position", value: position?.rawValue ?? "All") {
+                        Picker("Position", selection: $position) {
+                            Text("All").tag(Optional<Position>.none)
+                            ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
+                        }.pickerStyle(.inline)
                     }.accessibilityIdentifier("board-position")
                     if let position {
-                        Picker("Football role", selection: $boardRole) {
-                            Text("Overall").tag(Optional<String>.none)
-                            ForEach(PlayerRole.options(at: position), id: \.name) { role in
-                                Text(role.name).tag(Optional(role.name))
-                            }
+                        DraftFilterMenu("Football role", value: boardRole ?? "Overall") {
+                            Picker("Football role", selection: $boardRole) {
+                                Text("Overall").tag(Optional<String>.none)
+                                ForEach(PlayerRole.options(at: position), id: \.name) { role in
+                                    Text(role.name).tag(Optional(role.name))
+                                }
+                            }.pickerStyle(.inline)
                         }
                     }
                     Toggle("Pinned players only", isOn: $pinnedOnly)
-                    Picker("Board order", selection: $order) {
-                        ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }
+                    DraftFilterMenu("Board order", value: order.rawValue) {
+                        Picker("Board order", selection: $order) {
+                            ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }.pickerStyle(.inline)
+                    }.accessibilityIdentifier("board-order")
                 }
                 let focus = position.flatMap { pos in PlayerRole.options(at: pos).first { $0.name == boardRole } }
                 if let position {

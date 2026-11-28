@@ -22,6 +22,13 @@ final class CareerFlowTests: XCTestCase {
             for _ in 0..<6 where !element.exists || !element.isHittable { app.swipeDown() }
         }
         XCTAssertTrue(element.waitForExistence(timeout: timeout))
+        // A partially visible button can report hittable while its center lies at the home indicator.
+        for _ in 0..<6 {
+            let frame = element.frame
+            if frame.maxY > app.frame.maxY { app.swipeUp(velocity: .slow) }
+            else if frame.minY < app.frame.minY { app.swipeDown(velocity: .slow) }
+            else { break }
+        }
         XCTAssertTrue(element.isHittable)
         element.tap()
     }
@@ -348,6 +355,13 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Compare players"], app: app)
         XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 20))
         capture("Depth comparison at accessibility text size", in: app)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
+        tap(app.tabBars.buttons["Personnel"], app: app)
+        tap(app.buttons["College scouting and draft"], app: app)
+        let order = app.buttons["board-order"]
+        tap(order, app: app)
+        tap(app.buttons["Staff projection"], app: app)
+        XCTAssertEqual(order.value as? String, "Staff projection")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
     }
 }
