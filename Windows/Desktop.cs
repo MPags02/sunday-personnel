@@ -137,6 +137,9 @@ namespace SundayPersonnel {
                 if (result.error != null) {
                     status.Text = result.error;
                     Prompt(window, "Front office", result.error, false);
+                } else if (action == "projectPasser") {
+                    ShowForecast(window, result, "Passing outlook", result.context, "Back to board");
+                    status.Text = "Draft board open.";
                 } else {
                     bool changed = page == null || page.screen != result.screen;
                     var previous = records.SelectedItem as Entry;
@@ -355,7 +358,8 @@ namespace SundayPersonnel {
                     var forecast = await ReadPage(terms);
                     if (!dialog.IsVisible) return;
                     if (forecast.error != null) Prompt(dialog, "Cap charges", forecast.error, false);
-                    else ShowContractForecast(dialog, forecast);
+                    else ShowForecast(dialog, forecast, "Cap charges",
+                        "Draft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.", "Back to terms");
                 } catch (Exception error) {
                     if (dialog.IsVisible) Prompt(dialog, "Cap charges", error.Message, false);
                 } finally { panel.IsEnabled = true; }
@@ -378,8 +382,8 @@ namespace SundayPersonnel {
             thousands = (int)scaled;
             return true;
         }
-        void ShowContractForecast(Window owner, Page forecast) {
-            var dialog = new Window { Title = "Cap charges", Width = Math.Min(650, SystemParameters.WorkArea.Width) };
+        void ShowForecast(Window owner, Page forecast, string caption, string note, string backLabel) {
+            var dialog = new Window { Title = caption, Width = Math.Min(650, SystemParameters.WorkArea.Width) };
             DecorateDialog(dialog, owner);
             var panel = new StackPanel { Margin = new Thickness(20) };
             var title = new TextBlock { Text = forecast.title, FontSize = 21, FontWeight = FontWeights.SemiBold };
@@ -399,9 +403,9 @@ namespace SundayPersonnel {
                 }
             }
             panel.Children.Add(grid);
-            panel.Children.Add(new TextBlock { Text = "Draft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.",
+            panel.Children.Add(new TextBlock { Text = note,
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,14,0,10) });
-            var back = new Button { Content = "Back to terms", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right };
+            var back = new Button { Content = backLabel, IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right };
             back.Click += delegate { dialog.DialogResult = true; };
             panel.Children.Add(back);
             var scroll = new ScrollViewer { Content = panel, MaxHeight = SystemParameters.WorkArea.Height * 0.85,

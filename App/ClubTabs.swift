@@ -383,7 +383,10 @@ struct AthleteCard: View {
             if let career = store.career, let prospect = career.draftArchive?[athlete.id] ?? career.draft?.selected.first(where: { $0.id == athlete.id }) {
                 Section("Original scouting file") {
                     Text("\(prospect.school) · Pick \(prospect.draftSlot ?? 0)")
-                    if let call = prospect.selectionProjection { Text(call.summary).font(.headline) }
+                    if let call = prospect.selectionProjection {
+                        Text(call.summary).font(.headline)
+                        if let outlook = call.passingOutlook { Text(outlook) }
+                    }
                     if let usage = career.rookieWorkload(for: prospect) { Text(usage).font(.subheadline) }
                     Text(prospect.collegeNote)
                     ForEach(prospect.collegeAssignments ?? [], id: \.roleName) { tape in

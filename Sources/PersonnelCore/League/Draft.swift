@@ -280,6 +280,13 @@ public extension Career {
             let role = PlayerRole.preferred(at: prospect.athlete.position, in: clubs[club].plan)
             let grade = prospect.scoutingEstimate(observer: club, role: role)
             draft?.board[i].selectionProjection = DraftRoleProjection(year: office.year, low: grade.low, high: grade.high, role: role.name)
+            if prospect.athlete.position == .qb {
+                let room = passingEnvironment(for: club)
+                if let read = room.projection(for: prospect) {
+                    let notes = room.notes.prefix(2).joined(separator: " ")
+                    draft?.board[i].selectionProjection?.passingOutlook = "Draft-night passing outlook · \(notes) \(read.readings[1]) net yards per passing play, \(read.readings[3]) sacks per 100 dropbacks across \(room.callCount) scripted calls."
+                }
+            }
         }
         try recordPick(id)
         try advanceDraft()

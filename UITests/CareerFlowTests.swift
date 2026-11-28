@@ -156,6 +156,21 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(filed.waitForExistence(timeout: 10))
         XCTAssertEqual(filed.label, finding)
         tap(app.buttons["Back to board"], app: app)
+        tap(app.buttons["board-position"], app: app)
+        tap(app.buttons["QB"], app: app)
+        tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch, app: app)
+        tap(app.buttons["project-passer"], app: app)
+        let comparator = app.buttons["passing-comparator"]
+        tap(comparator, app: app)
+        let options = app.buttons.matching(NSPredicate(format: "label CONTAINS 'QB1'"))
+        XCTAssertTrue(options.firstMatch.exists)
+        tap(options.firstMatch, app: app)
+        let metric = app.staticTexts["Net yards / passing play"]
+        for _ in 0..<4 where !metric.isHittable { app.swipeUp() }
+        XCTAssertTrue(metric.isHittable)
+        capture("Quarterback passing outlook", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["Back to board"], app: app)
         app.tabBars.buttons["Office"].tap()
         tap(advance, app: app)
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 45))

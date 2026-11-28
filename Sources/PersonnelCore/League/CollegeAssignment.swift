@@ -69,6 +69,7 @@ public struct CollegeAssignment: Codable, Equatable {
 public struct DraftRoleProjection: Codable, Equatable {
     public let year, low, high: Int
     public let role: String
+    public var passingOutlook: String?
     public var summary: String { "\(year) draft-night projection · \(role) \(low)–\(high)" }
 }
 
@@ -79,7 +80,10 @@ public extension Prospect {
 
     var originalScoutingNotes: [String] {
         var notes = [collegeNote]
-        if let call = selectionProjection { notes.append(call.summary) }
+        if let call = selectionProjection {
+            notes.append(call.summary)
+            if let outlook = call.passingOutlook { notes.append(outlook) }
+        }
         notes += (collegeAssignments ?? []).map { "\($0.roleName) · \($0.inventory)" }
         if let note = selectionRationale { notes.append("Draft-day note · " + note) }
         if let question = openQuestion { notes.append("Question from draft night · " + question) }

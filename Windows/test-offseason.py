@@ -88,6 +88,14 @@ def test(engine, saves):
                 assert "clip" not in layer or layer["clip"] in art
         prospect = next(r for r in board if r["scouting"]["position"] == "QB")
         card = prospect["scouting"]
+        other = next(r for r in board if r["scouting"]["position"] == "QB" and r["key"] != prospect["key"])
+        save_path = saves / (career + ".career")
+        before_report = save_path.read_bytes()
+        projected = send("projectPasser", key=prospect["key"], option=other["key"])
+        assert projected["columns"][1:] == [card["name"], other["scouting"]["name"]]
+        assert "practice calls against" in projected["subtitle"] and "broad estimate" in projected["context"]
+        assert projected == send("projectPasser", key=prospect["key"], option=other["key"])
+        assert before_report == save_path.read_bytes()
         def ratings(card):
             return {r["label"]: r for r in card["ratings"] if "low" in r}
         assert all(not ratings(r["scouting"]) for r in board)
@@ -114,6 +122,8 @@ def test(engine, saves):
         assert final_ratings["Coverage processing"] == interview["Coverage processing"]
         assert all(25 <= v["low"] < v["high"] <= 99 for v in final_ratings.values())
         assert "Position workout" in final_ratings["Arm strength"]["evidence"]
+        updated = send("projectPasser", key=prospect["key"])
+        assert "all four passing skills" in updated["context"] and "Current QB1" in updated["context"]
         send("pin", screen="Scouting", key=prospect["key"])
         send("week")
         film = send("view", screen="Film")
@@ -225,6 +235,10 @@ def test(engine, saves):
         signed = {}
         while page["phase"] == "Draft":
             prospect = page["rows"][0]
+            if not signed:
+                prospect = next((r for r in page["rows"] if r["scouting"]["position"] == "QB"), prospect)
+                if prospect["scouting"]["position"] == "QB":
+                    draft_outlook = send("projectPasser", key=prospect["key"])
             signed[prospect["key"]] = prospect["card"]
             page = send("pick", screen="Scouting", key=prospect["key"], rationale="Adds competition.",
                         openQuestion="Does the college assignment translate in camp?")
@@ -238,6 +252,9 @@ def test(engine, saves):
             assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Staff range"
             assert any(college["affiliation"] in note for note in row["careerNotes"])
             assert any("draft-night projection" in note for note in row["careerNotes"])
+            if row["key"] == next(iter(signed)) and college["position"] == "QB" and draft_outlook["rows"]:
+                assert any("Draft-night passing outlook" in note and draft_outlook["rows"][1]["cells"][1] in note
+                           for note in row["careerNotes"])
             assert "Draft-day note · Adds competition." in row["careerNotes"]
             assert "Question from draft night · Does the college assignment translate in camp?" in row["careerNotes"]
         print(f"All {owned} draftees kept their faces from their college cards to the pro roster.", flush=True)

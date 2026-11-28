@@ -178,6 +178,11 @@ namespace SundayPersonnel {
             var s = row.scouting;
             SetActions(actions, row.actions.Where(a => a.code == "pin" || a.code == "pick").ToArray(), row.key);
             var reference = page.rows.FirstOrDefault(r => r.key == compareKey);
+            if (s.position == "QB") {
+                bool pair = reference != null && reference.key != row.key && reference.scouting.position == "QB";
+                actions.Children.Add(MakeButton(pair ? "Compare in our offense" : "Project in our offense", "project-passer", false, () =>
+                    Execute("projectPasser", page.screen, row.key, pair ? new Dictionary<string, object> { { "option", reference.key } } : null)));
+            }
             actions.Children.Add(MakeButton(showRatings ? "Back to report" : "Individual ratings", "individual-ratings", showRatings, () => {
                 showRatings = !showRatings; compareKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); ShowSelection();
             }));

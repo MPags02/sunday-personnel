@@ -126,6 +126,32 @@ func respond(_ r: Request) throws -> Page {
     guard var game = current else { throw DesktopError("Open a career first.") }
     var destination = r.screen ?? "Office"
     let id = r.playerID
+    if r.action == "projectPasser" {
+        guard let club = game.userClub, let board = game.draft?.board,
+              let file = board.first(where: { $0.id == id && $0.athlete.position == .qb }) else {
+            throw DesktopError("Choose a quarterback from the draft board.")
+        }
+        let room = game.passingEnvironment(for: club)
+        var page = Page(screen: "Passing outlook", title: "\(file.athlete.name) in our offense",
+                        subtitle: room.notes.joined(separator: "\n"))
+        guard let first = room.projection(for: file) else { return page }
+        let second: PassingProjection?
+        if let key = r.option {
+            guard let rival = board.first(where: { String($0.id) == key && $0.athlete.position == .qb && $0.id != id }) else {
+                throw DesktopError("Choose a second quarterback to compare.")
+            }
+            second = room.projection(for: rival)
+        } else { second = room.startingProjection() }
+        let passers = [first, second].compactMap { $0 }
+        page.columns = ["Measure"] + passers.map(\.name)
+        page.rows = PassingProjection.measures.enumerated().map { index, measure in
+            Entry(key: String(index), cells: [measure] + passers.map { $0.readings[index] }, detail: "")
+        }
+        var notes = passers.map { "\($0.name) · \($0.scouting)" }
+        if let second { notes.append(first.comparison(with: second)) }
+        page.context = (notes + [PassingEnvironment.method]).joined(separator: "\n\n")
+        return page
+    }
     if r.action == "previewTerms" {
         return try contractPreview(game, playerID: id, extending: destination == "Roster", deal: r.deal())
     }

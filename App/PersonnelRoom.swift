@@ -319,7 +319,7 @@ struct DraftRoom: View {
                     Picker("Position", selection: $position) {
                         Text("All").tag(Optional<Position>.none)
                         ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
-                    }
+                    }.accessibilityIdentifier("board-position")
                     if let position {
                         Picker("Football role", selection: $boardRole) {
                             Text("Overall").tag(Optional<String>.none)
@@ -407,6 +407,11 @@ struct ProspectCard: View {
                     if let production = p.collegeProduction { Text(production).font(.subheadline) }
                     LabeledContent("Confidence", value: grade.confidence)
                     Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
+                    if p.athlete.position == .qb {
+                        NavigationLink("Project in our offense") {
+                            QuarterbackFitRoom(career: career, club: club, prospect: p)
+                        }.accessibilityIdentifier("project-passer")
+                    }
                     DisclosureGroup("Individual ratings") {
                         ForEach(p.individualRatings(observer: club)) { rating in
                             VStack(alignment: .leading, spacing: 3) {

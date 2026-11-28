@@ -20,6 +20,8 @@ public struct FootballGame {
     private var workloadFloor: [Int: Double] = [:]
     private var recentRushes: [[Int?]] = [[], []]
     public private(set) var record: GameRecord
+    /// Capture the staff's calls for a scouting exercise without consuming another random draw.
+    var observePass: ((Int, Int, PassMatchup, UInt64) -> Void)?
 
     public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
         rosters = try [AvailableRoster(home), AvailableRoster(away)]
@@ -213,7 +215,9 @@ public struct FootballGame {
         event.attack = attack
         event.coverage = shell
         event.extraBlocker = help
-        let pass = Passing.resolve(matchup, seed: random.next())
+        let draw = random.next()
+        observePass?(event.offenseID, event.id, matchup, draw)
+        let pass = Passing.resolve(matchup, seed: draw)
         event.pass = pass
         event.yards = pass.yards
         event.passerID = group.passer.id

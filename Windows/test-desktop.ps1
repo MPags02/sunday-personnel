@@ -133,6 +133,24 @@ try {
         }
     }
     if ($second -eq $first -or (WaitControl HeroPortrait).Current.Name -ne "$second portrait") { throw 'Comparison did not switch player cards.' }
+    Click project-passer
+    $caption = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Passing outlook')
+    $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
+    $modal = [System.Windows.Automation.AndCondition]::new($caption, $pidMatch)
+    $deadline = [DateTime]::UtcNow.AddSeconds(15)
+    do {
+        $report = $root.FindFirst($scope,$modal)
+        if ($report) { break }
+        Start-Sleep -Milliseconds 100
+    } until ([DateTime]::UtcNow -gt $deadline)
+    if (!$report) { throw 'The quarterback comparison window did not open.' }
+    foreach ($label in 'Net yards / passing play','Sacks / 100 dropbacks','Back to board') {
+        $match = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$label)
+        $item = $report.FindFirst($scope,$match)
+        if (!$item) { throw "Quarterback comparison missing $label." }
+    }
+    $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    if ((WaitControl FamilyName).Current.Name -ne $second) { throw 'Passing comparison lost the board selection.' }
     Click compare
     Click pin
     $null = WaitControl 'Unpin prospect' -ByName

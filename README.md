@@ -25,6 +25,8 @@ Decisions save automatically. Open **Careers → Resume career** to continue. To
 
 The Windows app opens in dark mode and remembers the choice in the top bar. On the scouting board, sort by scheme fit, filter by position, or pin players to a shortlist. Select **Compare…** on one prospect and choose a second to see both reports. Scouting assignments add the evaluator's finding and show how the estimated range changed.
 
+On a quarterback card, **Project in our offense** puts his scouted skills behind your healthy line with your receivers against division opponents. Compare him with QB1 or another prospect. The scouting file shows which skills still rely on broad estimates. A drafted quarterback keeps the club's original passing outlook on his career card.
+
 In free agency, use **Manage pending offers** to edit terms or move a player to first priority. A fallback offer at the same position withdraws if an earlier player signs with you. After the round, open **Last bidding round** from the office or free agency to see your results, the winning terms and why players took their deals.
 
 In the Windows contract dialog, **Review cap charges** shows each season's salary, room left after roster and draft reserves, and the guarantee owed if you release the player afterward. You can change the terms and review them again before placing a bid or offering an extension.
