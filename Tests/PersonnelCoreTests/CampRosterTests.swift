@@ -2,6 +2,44 @@ import XCTest
 @testable import PersonnelCore
 
 final class CampRosterTests: XCTestCase {
+    func testDraftReserveFollowsTheSeatThroughTradeAndSelection() throws {
+        var game = Career(seed: 571)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        var club = game.clubs[user], ledger = try XCTUnwrap(game.market)
+        club.players = Position.allCases.flatMap { club.depth(at: $0).prefix($0.minimumRosterDepth) }
+        for p in club.players { ledger.contracts[p.id] = try Deal(annual: 1_000, years: 1, guaranteed: 0, shape: .even) }
+        ledger.phase = .freeAgency
+        game.pickRights = []
+        let withoutPicks = game.signingRoom(ledger, club: club, signing: .wr)
+        let year = game.year + 1, rival = (user + 1) % 32
+        var order = (1...7).flatMap { round in (0..<32).map { PickRight(year: year, round: round, original: $0, owner: rival) } }
+        order[2].owner = user
+        order[192].owner = user
+        game.pickRights = order
+        let earlyBudget = RookieScale.annual(slot: 1, round: 1) + RookieScale.annual(slot: 193, round: 7)
+        XCTAssertEqual(game.signingRoom(ledger, club: club, signing: .wr), withoutPicks - earlyBudget + 2 * 750)
+        game.draft?.order = order
+        ledger.phase = .draft
+        let third = RookieScale.annual(slot: 3, round: 1)
+        let onClock = game.signingRoom(ledger, club: club, signing: .wr)
+        XCTAssertEqual(onClock, withoutPicks - third - RookieScale.annual(slot: 193, round: 7) + 2 * 750)
+        let rookie = try XCTUnwrap(game.draft?.board.first?.athlete)
+        club.players.append(rookie)
+        ledger.contracts[rookie.id] = try Deal(annual: third, years: 4, guaranteed: third, shape: .even)
+        game.draft?.cursor = 3
+        XCTAssertEqual(game.signingRoom(ledger, club: club, signing: .wr), onClock)
+        game.draft?.order[4].owner = user
+        XCTAssertEqual(game.signingRoom(ledger, club: club, signing: .wr), onClock - RookieScale.annual(slot: 5, round: 1) + 750)
+
+        var full = game.clubs[user]
+        full.players.removeAll { $0.position == .p }
+        for p in full.players { ledger.contracts[p.id] = try Deal(annual: 1_000, years: 1, guaranteed: 0, shape: .even) }
+        let livePool = RookieScale.annual(slot: 5, round: 1) + RookieScale.annual(slot: 193, round: 7)
+        XCTAssertEqual(game.signingRoom(ledger, club: full, signing: .wr),
+                       ledger.cap - ledger.committed(full) - livePool - 750)
+    }
+
     func testRivalOpeningQuarterbackDependsOnSchemeAndTheGMRetainsTheirOwnOrder() throws {
         var base = Career(seed: 1027)
         let gm = base.openings[0]

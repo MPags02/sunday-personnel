@@ -156,13 +156,25 @@ public extension Career {
         var counts = Dictionary(grouping: ranks, by: \.position).mapValues(\.count)
         counts[position, default: 0] += 1
         let positionVacancies = Position.allCases.reduce(0) { $0 + max(0, $1.minimumRosterDepth - counts[$1, default: 0]) }
-        let replacements = max(53 - ranks.count - 1, positionVacancies) * 750
         let offseason = ledger.phase != .season && ledger.phase != .review
         let payrollYear = year + (offseason ? 1 : 0) + offset
         let draftPending = offset > 0 || [.retention,.freeAgency,.draft].contains(ledger.phase)
-        let pool = draftPending ? (pickRights ?? []).filter { $0.year == payrollYear && $0.owner == club.id }.reduce(0) {
-            $0 + RookieScale.annual(slot: ($1.round - 1) * 32 + 1, round: $1.round)
-        } : 0
+        var rookieCount = 0, pool = 0
+        if draftPending {
+            if let board = draft, board.year == payrollYear, !board.order.isEmpty {
+                for i in board.order.indices.dropFirst(board.cursor) where board.order[i].owner == club.id {
+                    rookieCount += 1
+                    pool += RookieScale.annual(slot: i + 1, round: board.order[i].round)
+                }
+            } else {
+                for pick in pickRights ?? [] where pick.year == payrollYear && pick.owner == club.id {
+                    rookieCount += 1
+                    pool += RookieScale.annual(slot: (pick.round - 1) * 32 + 1, round: pick.round)
+                }
+            }
+        }
+        let openSeats = 53 - ranks.count - 1 - rookieCount
+        let replacements = max(openSeats, positionVacancies) * 750
         return ledger.cap - ledger.committed(club, year: offset) - replacements - pool
     }
 
