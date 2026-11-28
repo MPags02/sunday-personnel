@@ -10,7 +10,19 @@ final class CompatibilityTests: XCTestCase {
         try game.acceptJob(game.openings[0])
         XCTAssertEqual(game.calendarPeriod, "Week 1")
         XCTAssertEqual(game.personnelYear, 2026)
+        let player = try XCTUnwrap(game.draft?.board.first?.id)
+        try game.scout(player, method: .interview)
+        var early = try XCTUnwrap(game.draft?.board.first?.visits.first)
+        XCTAssertEqual(early.dateLabel, "2026 · Week 1")
+        early.filedOn = nil
+        XCTAssertEqual(early.dateLabel, "2026 · Week 1")
         game.week = 23
+        game.market?.phase = .draft
+        try game.scout(player, method: .workout)
+        var spring = try XCTUnwrap(game.draft?.board.first?.visits.last)
+        XCTAssertEqual(spring.dateLabel, "2027 · Draft")
+        spring.filedOn = nil
+        XCTAssertEqual(spring.dateLabel, "After the 2026 season")
         game.market?.phase = .review
         XCTAssertEqual(game.personnelYear, 2026)
         XCTAssertEqual(game.calendarPeriod, "Season review")

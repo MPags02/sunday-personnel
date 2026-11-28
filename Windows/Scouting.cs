@@ -23,8 +23,7 @@ namespace SundayPersonnel {
         public string roleName { get; set; }
         public string source { get; set; }
         public string finding { get; set; }
-        public int year { get; set; }
-        public int week { get; set; }
+        public string filedOn { get; set; }
     }
     public class ScoutedRating {
         public int id { get; set; }
@@ -289,7 +288,7 @@ namespace SundayPersonnel {
         }
         static void Visit(StackPanel body, ScoutVisit visit) {
             body.Children.Add(Copy(visit.finding,14,"Ink",false));
-            var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.year + ", Week " + visit.week,12,"Muted",false);
+            var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.filedOn,12,"Muted",false);
             credit.Margin = new Thickness(0,2,0,4); body.Children.Add(credit);
         }
         static void ShowComparison(StackPanel body, Entry first, Entry second) {

@@ -48,7 +48,8 @@ function ChooseBoardOption([string]$id,[string]$value) {
         $entry = $combo.FindFirst($scope,$choice)
         if ($entry) {
             $entry.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-            if ($expand.Current.ExpandCollapseState -eq [System.Windows.Automation.ExpandCollapseState]::Expanded) { $expand.Collapse() }
+            # Filing a role replaces the selector. Persistent board filters keep their popup.
+            if ($id -ne 'prospect-board-role' -and $expand.Current.ExpandCollapseState -eq [System.Windows.Automation.ExpandCollapseState]::Expanded) { $expand.Collapse() }
             return
         }
         Start-Sleep -Milliseconds 100
@@ -122,11 +123,11 @@ try {
         if ($roleBox -and !$roleBox.Current.IsOffscreen) { break }
     }
     $roleBox = WaitControl 'prospect-board-role'
-    $default = $roleBox.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).GetCurrentSelection()[0].Current.Name
+    $default = $roleBox.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()[0].Current.Name
     $alternate = if ($default -like '*Vertical passer') { 'Timing passer' } else { 'Vertical passer' }
     ChooseBoardOption 'prospect-board-role' $alternate
     $null = WaitControl 'prospect-board-role'
-    if ((WaitControl 'prospect-board-role').GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).GetCurrentSelection()[0].Current.Name -ne $alternate) {
+    if ((WaitControl 'prospect-board-role').GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()[0].Current.Name -ne $alternate) {
         throw 'The prospect did not retain the selected board role.'
     }
     $report.SetScrollPercent(-1,0)
@@ -321,6 +322,13 @@ try {
     $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
     if ([IO.Path]::GetDirectoryName($isolated) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
         [IO.Path]::GetFileName($isolated) -like 'sunday-desktop-*' -and (Test-Path -LiteralPath $isolated)) {
-        Remove-Item -LiteralPath $isolated -Recurse -Force
+        $releaseDeadline = [DateTime]::UtcNow.AddSeconds(4)
+        do {
+            try { Remove-Item -LiteralPath $isolated -Recurse -Force; break }
+            catch [IO.IOException] {
+                if ([DateTime]::UtcNow -ge $releaseDeadline) { throw }
+                Start-Sleep -Milliseconds 100
+            }
+        } while (Test-Path -LiteralPath $isolated)
     }
 }

@@ -532,7 +532,7 @@ struct ProspectCard: View {
                             if let filed {
                                 Text(filed.finding).font(.subheadline)
                                     .accessibilityIdentifier("filed-film-\(role.name)")
-                                Text("\(filed.source) · \(String(filed.year)), Week \(filed.week)").font(.caption).foregroundStyle(.secondary)
+                                Text("\(filed.source) · \(filed.dateLabel)").font(.caption).foregroundStyle(.secondary)
                             } else if let visit = assignments.first(where: { $0.roleName == role.name }) {
                                 ScoutCoverage(visit: visit)
                                 Button {
@@ -562,7 +562,7 @@ struct ProspectCard: View {
                         VStack(alignment: .leading) {
                             Text(visit.roleName ?? visit.method.rawValue).font(.headline)
                             Text(visit.finding)
-                            Text("\(visit.source) · \(String(visit.year)), Week \(visit.week)").font(.caption).foregroundStyle(.secondary)
+                            Text("\(visit.source) · \(visit.dateLabel)").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     ForEach(assignments.filter { $0.method != .film }) { visit in

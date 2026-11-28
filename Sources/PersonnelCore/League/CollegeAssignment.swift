@@ -89,7 +89,7 @@ public extension Prospect {
         notes += (collegeAssignments ?? []).map { "\($0.roleName) · \($0.inventory)" }
         if let note = selectionRationale { notes.append("Draft-day note · " + note) }
         if let question = openQuestion { notes.append("Question from draft night · " + question) }
-        notes += visits.map { "\($0.roleName ?? $0.method.rawValue) · \($0.source) · \($0.year), Week \($0.week)\n\($0.finding)" }
+        notes += visits.map { "\($0.roleName ?? $0.method.rawValue) · \($0.source) · \($0.dateLabel)\n\($0.finding)" }
         return notes
     }
 }

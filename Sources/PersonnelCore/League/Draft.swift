@@ -12,6 +12,11 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
     public var weight: Int?
     public var gradeAdjustment: Int?
     public var roleName: String?
+    public var filedOn: String?
+    public var dateLabel: String {
+        if let filedOn { return filedOn }
+        return week > 22 ? "After the \(year) season" : "\(year) · \(Career.weekName(week))"
+    }
     var filmReading: CollegeAssignment.Reading?
     var observingClub: Int?
 }
@@ -283,6 +288,7 @@ public extension Career {
         let adjustment = min(5, max(-5, (Int(signal) - reference) / 4))
         let visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
                                finding: finding, weight: weight, gradeAdjustment: adjustment, roleName: focus?.name,
+                               filedOn: "\(personnelYear) · \(calendarPeriod)",
                                filmReading: filmReading, observingClub: club)
         board.board[i].visits.append(visit)
         board.remainingVisits -= 1

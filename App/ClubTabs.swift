@@ -406,7 +406,7 @@ struct AthleteCard: View {
                         VStack(alignment: .leading) {
                             Text(visit.roleName ?? visit.method.rawValue).font(.headline)
                             Text(visit.finding)
-                            Text("\(visit.source) · \(String(visit.year)), Week \(visit.week)").font(.caption).foregroundStyle(.secondary)
+                            Text("\(visit.source) · \(visit.dateLabel)").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
