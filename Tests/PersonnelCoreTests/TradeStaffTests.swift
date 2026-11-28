@@ -15,6 +15,9 @@ final class TradeStaffTests: XCTestCase {
         XCTAssertTrue(try game.assess(deal).acceptable)
         try game.submitTrade(deal)
         XCTAssertTrue(game.availablePicks(user).contains { $0.id == get.id })
+        let notes = try XCTUnwrap(game.clubReport(other).first { $0.title == "Recent moves" })
+        XCTAssertTrue(notes.lines.first?.contains("\(give.year) R1") == true)
+        XCTAssertTrue(notes.lines.first?.contains("\(get.year) R5") == true)
         XCTAssertThrowsError(try game.submitTrade(deal))
         game.week = 10
         XCTAssertThrowsError(try game.assess(deal))

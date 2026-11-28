@@ -41,7 +41,7 @@ public extension Career {
         lists.depthBeforeInjury?[id] = rank
         lists.injured[club, default: []].append(player)
         market?.reserves = lists
-        market?.appendNews("\(player.name) moved to injured reserve with \(player.weeksOut) weeks projected recovery.")
+        market?.appendNews("\(clubs[club].name) moved \(player.name) to injured reserve with \(player.weeksOut) weeks projected recovery.", clubs: [club], players: [id])
     }
 
     mutating func activateReserve(_ id: Int) throws {
@@ -61,7 +61,7 @@ public extension Career {
         clubs[club].players.append(player)
         if let rank = lists.depthBeforeInjury?.removeValue(forKey: id) { clubs[club].move(id, to: rank) }
         m.reserves = lists
-        m.appendNews("\(clubs[club].name) activated \(player.name).")
+        m.appendNews("\(clubs[club].name) activated \(player.name).", clubs: [club], players: [id])
         market = m
     }
 
@@ -81,7 +81,7 @@ public extension Career {
         lists.practice[club, default: []].append(player)
         m.contracts[id] = try Deal(annual: 750, years: 1, guaranteed: 250, shape: .even)
         m.reserves = lists
-        m.appendNews("\(player.name) joined the \(clubs[club].name) practice squad.")
+        m.appendNews("\(player.name) joined the \(clubs[club].name) practice squad.", clubs: [club], players: [id])
         market = m
     }
 
@@ -170,10 +170,11 @@ public extension Career {
                 m.contracts[waiver.id] = waiver.contract
                 m.extensions[waiver.id] = waiver.agreedExtension
                 clubs[winner].players.append(waiver.athlete)
-                m.appendNews("\(clubs[winner].name) claimed \(waiver.athlete.name) on waivers.")
+                m.appendNews("\(clubs[winner].name) claimed \(waiver.athlete.name) on waivers from \(clubs[waiver.formerClub].name).",
+                             clubs: [winner,waiver.formerClub], players: [waiver.id])
             } else {
                 m.freeAgents.append(waiver.athlete)
-                m.appendNews("\(waiver.athlete.name) cleared waivers.")
+                m.appendNews("\(waiver.athlete.name) cleared waivers.", clubs: [waiver.formerClub], players: [waiver.id])
             }
         }
         lists.waivers = []

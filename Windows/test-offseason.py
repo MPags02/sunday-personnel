@@ -36,10 +36,31 @@ def test(engine, saves):
         assert not send("shelf")["rows"]
         page = send("new", seed=31)
         career = page["careerID"]
-        page = send("job", key=page["rows"][0]["key"])
+        user = int(page["rows"][0]["key"])
+        page = send("job", key=str(user))
         assert page["phase"] == "Season"
         assert send("view", screen="Staff")["rows"][0]["cells"][2] == "Your club"
         assert any(row["cells"][0] == "Draft pick" for row in send("view", screen="Trade calls")["rows"])
+        rival = (user + 1) % 32
+        route = f"Trade/{rival}"
+        club = send("view", screen=f"Club/{rival}")
+        assert any(r["key"] == "Draft capital" for r in club["rows"])
+        target = next(r for r in club["rows"] if "card" in r)
+        draft_offer = send("tradeTarget", screen=club["screen"], option=str(rival), key=target["key"])
+        assert any(r["cells"][2] == "Receive" and target["card"]["name"] == r["cells"][0] for r in draft_offer["rows"])
+        send("removeTradeAsset", screen=route, key=f"{rival}/player/{target['key']}")
+        picks = send("view", screen=route)["rows"]
+        def pick(owner, rd):
+            return next(r["key"] for r in picks if r["key"].startswith(f"{owner}/pick/") and r["cells"][0].startswith(f"2029 R{rd} "))
+        give, get = pick(user,1), pick(rival,6)
+        send("addTradeAsset", screen=route, key=get)
+        proposal = send("addTradeAsset", screen=route, key=give)
+        assert any(a["code"] == "completeProposal" for a in proposal["actions"])
+        completed = send("completeProposal", screen=route)
+        assert "2029 R1" in next(r["detail"] for r in completed["rows"] if r["key"] == "Recent moves")
+        reopened = send("view", screen=route)["rows"]
+        given_id = give.split("/")[-1]
+        assert any(r["key"] == f"{rival}/pick/{given_id}" for r in reopened)
         assert send("view", screen="Reserves")["screen"] == "Reserves"
         qbs = [r for r in send("view", screen="Roster")["rows"] if r["cells"][1].startswith("QB")]
         qb = qbs[1]["key"]

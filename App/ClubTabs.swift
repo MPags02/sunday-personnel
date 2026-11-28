@@ -261,14 +261,15 @@ struct AthleteCard: View {
         List {
             Section {
                 if let career = store.career {
-                    let team = career.clubs.first { $0.players.contains { $0.id == athlete.id } }
+                    let file = career.playerAffiliation(athlete.id)
                     let contract = career.market?.contracts[athlete.id]
-                    FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: team?.name ?? "Free agent",
-                        edition: "\(career.year) player file", grade: String(Evaluation.grade(athlete, observer: career.userClub ?? team?.id ?? 0)),
-                        gradeLabel: "Staff grade", context: contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
-                        contextLabel: "Contract"))
+                    let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
+                    FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
+                        edition: file.retired ? "Career archive" : "\(career.year) player file", grade: String(Evaluation.grade(athlete, observer: career.userClub ?? file.club ?? 0)),
+                        gradeLabel: "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                        contextLabel: file.status == nil ? "Contract" : "Status"))
+                    if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
                 } else { Text(athlete.name).font(.headline) }
-                LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available")
                 if let club = depthClub, let career = store.career, career.userClub == club,
                    let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
                     LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
@@ -361,6 +362,9 @@ struct AthleteCard: View {
                     }
                 }
             }
+            if let moves = store.career?.playerMoves(athlete.id), !moves.isEmpty {
+                Section("Transactions") { ForEach(Array(moves.enumerated()), id: \.offset) { _, move in Text(move) } }
+            }
             if let reports = store.career?.injuriesByPlayer?[athlete.id], !reports.isEmpty {
                 Section("Medical history") {
                     ForEach(Array(reports.reversed().enumerated()), id: \.offset) { _, report in
@@ -426,7 +430,7 @@ struct LeagueRoom: View {
                 Section(["North", "East", "South", "West"][division]) {
                     ForEach(Standings.ranked(teams)) { row in
                         NavigationLink {
-                            DepthChart(career: career, club: row.id, editable: false)
+                            ClubReportRoom(career: career, club: row.id)
                         } label: { LabeledContent(career.clubs[row.id].name, value: row.label) }
                     }
                 }

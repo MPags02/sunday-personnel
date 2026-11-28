@@ -213,7 +213,7 @@ public extension Career {
                 let salary = min(limit, max(750, player.position.starterSalary * max(0, player.grade - 54) / 55))
                 m.contracts[player.id] = try Deal(annual: salary, years: 1, guaranteed: salary / 4, shape: .even)
                 club.players.append(player)
-                m.appendNews("\(club.name) signed \(player.name) to the opening roster.")
+                m.appendNews("\(club.name) signed \(player.name) to the opening roster.", clubs: [club.id], players: [player.id])
             }
         }
         guard club.players.count == 53 else { throw CampError.roster }

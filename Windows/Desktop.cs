@@ -145,6 +145,7 @@ namespace SundayPersonnel {
                     Draw(changed, key);
                     status.Text = page.screen == "Careers" ? "Careers are stored on this PC." :
                         (action == "view" || action == "load" ? "Career saved on this PC." : "Saved on this PC.");
+                    if (page.screen.StartsWith("Trade/")) status.Text = "Trade proposal open.";
                     if (IsScouting && (action == "film" || action == "workout" || action == "interview")) {
                         status.Text = VisitResult(previous, key, action, fields);
                         Control<ScrollViewer>("ReportScroll").ScrollToTop();
@@ -185,7 +186,7 @@ namespace SundayPersonnel {
                     double weight = page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :
                         (i == 0 ? 2.5 : i == page.columns.Length - 1 ? 1.7 : 1);
                     if (i == 0 && page.rows.Any(r => r.card != null)) {
-                        BoardColumn(page.columns[i],"card.name",weight,null,true);
+                        BoardColumn(page.columns[i],"cells[0]",weight,null,true);
                         continue;
                     }
                     records.Columns.Add(new DataGridTextColumn { Header = page.columns[i],

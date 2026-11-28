@@ -30,6 +30,8 @@ public struct LeagueTransaction: Codable, Equatable {
     public let phase: LeaguePhase
     public let week: Int
     public let summary: String
+    public var clubIDs: [Int]?
+    public var playerIDs: [Int]?
 }
 
 public struct LeagueMarket: Codable, Equatable {
@@ -108,12 +110,13 @@ public struct LeagueMarket: Codable, Equatable {
         return max(750, average, (contracts[p.id]?.originalAnnual ?? 750) * 120 / 100)
     }
 
-    mutating func appendNews(_ text: String) {
+    mutating func appendNews(_ text: String, clubs: [Int]? = nil, players: [Int]? = nil) {
         news.append(text)
         if news.count > 100 { news.removeFirst(news.count - 100) }
         if let year = newsYear {
             if transactionSeasons == nil { transactionSeasons = [:] }
-            transactionSeasons?[year, default: []].append(LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text))
+            transactionSeasons?[year, default: []].append(LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
+                                                                           clubIDs: clubs, playerIDs: players))
         }
     }
 
@@ -135,7 +138,7 @@ public struct LeagueMarket: Codable, Equatable {
             if reserves == nil { reserves = ReserveLists() }
             reserves?.waivers.append(WaiverPlayer(athlete: player, formerClub: club.id, contract: contract, agreedExtension: agreed, claims: []))
         } else { freeAgents.append(player) }
-        appendNews("\(club.name) released \(player.name).")
+        appendNews("\(club.name) released \(player.name).", clubs: [club.id], players: [player.id])
     }
 }
 
@@ -250,7 +253,7 @@ public extension Career {
             m.renewedDuringRetention?.insert(p.id)
         } else { m.extensions[p.id] = deal }
         m.counters?[p.id] = nil
-        m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).")
+        m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).", clubs: [id], players: [p.id])
         market = m
     }
 
@@ -296,7 +299,7 @@ public extension Career {
         m.counters?[p.id] = nil
         if m.taggedPlayers == nil { m.taggedPlayers = [:] }
         m.taggedPlayers?[id] = p.id
-        m.appendNews("\(clubs[id].name) used its franchise tag on \(p.name).")
+        m.appendNews("\(clubs[id].name) used its franchise tag on \(p.name).", clubs: [id], players: [p.id])
         market = m
     }
 
@@ -406,7 +409,7 @@ public extension Career {
                 m.counters?[p.id] = nil
                 signed.insert(p.id)
                 if winner.clubID == user { filledPositions.insert(p.position) }
-                m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(winner.deal.years) year(s) at $\(winner.deal.originalAnnual)k per year. \(reason)")
+                m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(winner.deal.years) year(s) at $\(winner.deal.originalAnnual)k per year. \(reason)", clubs: [winner.clubID], players: [p.id])
             } else if filledPositions.contains(p.position) && m.offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
                 m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
             } else if let declined = viable.first(where: { $0.clubID == user }) {

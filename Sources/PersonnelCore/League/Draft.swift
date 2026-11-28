@@ -275,7 +275,8 @@ public extension Career {
         // The club holds the rookie's rights through camp and must clear the cap at cutdown.
         let salary = RookieScale.annual(slot: board.cursor, round: pick.round)
         market?.contracts[id] = try Deal(annual: salary, years: 4, guaranteed: salary * max(1, 4 - pick.round / 2), shape: .even)
-        market?.appendNews("Pick \(board.cursor): \(clubs[pick.owner].name) selected \(selection.athlete.name), \(selection.athlete.position.rawValue).")
+        market?.appendNews("Pick \(board.cursor): \(clubs[pick.owner].name) selected \(selection.athlete.name), \(selection.athlete.position.rawValue).",
+                           clubs: [pick.owner], players: [selection.id])
     }
 
     mutating func advanceDraft() throws {

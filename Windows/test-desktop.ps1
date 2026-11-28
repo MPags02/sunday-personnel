@@ -80,6 +80,13 @@ try {
     $null = WaitControl 'Dark mode' -ByName
     Click new
     Click job
+    Click 'room-Trade calls'
+    SearchBoard 'Trade partner'
+    $build = WaitControl 'Build trade' -ByName
+    $build.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Click addTradeAsset
+    $null = WaitControl removeTradeAsset
+    Click removeTradeAsset
     Click room-Roster
     $veteran = (WaitControl FamilyName).Current.Name
     if ((WaitControl HeroPortrait).Current.Name -ne "$veteran portrait") { throw 'Roster card portrait did not match the selected player.' }

@@ -67,6 +67,7 @@ let base = ProcessInfo.processInfo.environment["SUNDAY_PERSONNEL_SAVES"] ??
     .appendingPathComponent("Sunday Personnel").appendingPathComponent("Careers").path
 let disk = CareerDisk(directory: URL(fileURLWithPath: base, isDirectory: true))
 var current: Career?
+var tradeBuilder: DesktopTradeBuilder?
 
 // Keep ownership with the writer even if Windows terminates the desktop during a fast-forward.
 let lease: HANDLE? = {
@@ -108,6 +109,32 @@ func respond(_ r: Request) throws -> Page {
     guard var game = current else { throw DesktopError("Open a career first.") }
     var destination = r.screen ?? "Office"
     let id = r.playerID
+    if r.action == "tradeTarget" { destination = "Trade/" + (r.option ?? "") }
+    if destination.hasPrefix("Trade/") {
+        guard let buyer = game.userClub, let seller = Int(destination.dropFirst(6)), game.clubs.indices.contains(seller),
+              buyer != seller, game.tradeWindowOpen else { throw TradeError.deadline }
+        var builder = tradeBuilder.flatMap { $0.matches(game, buyer: buyer, seller: seller) ? $0 : nil }
+            ?? DesktopTradeBuilder(game: game, buyer: buyer, seller: seller)
+        switch r.action {
+        case "view": break
+        case "tradeTarget": try builder.choose("\(seller)/player/\(id)", included: true, game: game)
+        case "addTradeAsset", "removeTradeAsset": try builder.choose(r.key ?? "", included: r.action == "addTradeAsset", game: game)
+        case "tradeCounter":
+            guard let counter = game.counteroffer(to: builder.proposal) else { throw TradeError.refused }
+            builder.proposal = counter
+        case "completeProposal":
+            try game.submitTrade(builder.proposal)
+            try disk.save(game)
+            current = game
+            tradeBuilder = nil
+            if game.market?.phase == .draft { return desktopPage(game, "Scouting") }
+            return desktopPage(game, "Club/\(seller)")
+        default: throw DesktopError("Unknown trade action.")
+        }
+        tradeBuilder = builder
+        return builder.page(in: game)
+    }
+    if r.action != "view" { tradeBuilder = nil }
     switch r.action {
     case "view", "load": break
     case "job": try game.acceptJob(id)

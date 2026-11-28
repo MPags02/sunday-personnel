@@ -4,7 +4,7 @@ private func money(_ thousands: Int) -> String {
     String(format: "$%.2fM", Double(thousands) / 1000)
 }
 
-private func offerText(_ d: Deal) -> String {
+func offerText(_ d: Deal) -> String {
     "\(d.years) yr · \(money(d.originalAnnual))/yr · \(money(d.guaranteed)) guaranteed · \(d.shape.rawValue)"
 }
 
@@ -26,6 +26,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     }
     let t = g.clubs[id]
     var p: Page
+    let rivalID = room.hasPrefix("Club/") ? Int(room.dropFirst(5)) : nil
     switch room {
     case "Roster": p = playerPage(g, t, m, market: false)
     case "Free agents": p = playerPage(g, t, m, market: true)
@@ -66,9 +67,12 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
         p.rows = Standings.ranked(Standings.table(g.schedule)).map { s in
             Entry(key: String(s.id), cells: [g.clubs[s.id].name, s.label, String(s.pointsFor), String(s.pointsAgainst)],
-                  detail: g.offices[s.id].mandate)
+                  detail: "\(g.offices[s.id].mandate) · Head coach \(g.offices[s.id].coach)\n\n\(g.clubs[s.id].plan.offense.rawValue) / \(g.clubs[s.id].plan.defense.rawValue)",
+                  actions: [Choice("navigate", "Open club report", option: "Club/\(s.id)")])
         }
-    default: p = officePage(g, t, m)
+    default:
+        if let rivalID, g.clubs.indices.contains(rivalID) { p = rivalPage(g, g.clubs[rivalID], m, observer: id) }
+        else { p = officePage(g, t, m) }
     }
     p.context = "\(t.name)   /   \(g.year)   /   \(m.phase == .season ? g.weekName : m.phase.rawValue)   /   \(money(m.cap - m.committed(t))) cap room"
     p.navigation = m.phase == .camp ? rooms + ["Cutdown"] : rooms
@@ -76,6 +80,37 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     p.year = g.year
     p.phase = m.phase.rawValue
     return p
+}
+
+private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observer: Int) -> Page {
+    var page = Page(screen: "Club/\(club.id)", title: club.name, subtitle: g.offices[club.id].mandate,
+                    columns: ["Club report", "Position / topic", "Status"])
+    page.actions = [Choice("navigate", "Back to standings", option: "Standings")]
+    if g.tradeWindowOpen && club.id != observer {
+        page.actions.insert(Choice("navigate", "Build trade", option: "Trade/\(club.id)"), at: 0)
+    }
+    let sections = g.clubReport(club.id)
+    page.rows = sections.map { section in
+        Entry(key: section.title, cells: [section.title, "Club", ""], detail: section.lines.joined(separator: "\n\n"))
+    }
+    let moves = g.rosterMoves(for: Set(club.players.map(\.id)))
+    for pos in Position.allCases {
+        for (i, p) in club.depth(at: pos).enumerated() {
+            let grade = String(Evaluation.grade(p, observer: observer))
+            let deal = m.contracts[p.id]
+            let face = PlayerCardFace(p, career: g.id, affiliation: club.name, edition: "\(g.year) club file",
+                                      grade: grade, gradeLabel: "Your staff grade", context: deal.map { money($0.current) } ?? "Unsigned", contextLabel: "Cap hit")
+            let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : "Available"
+            let role = PlayerRole.preferred(at: pos, in: club.plan)
+            let detail = "\(rank) · \(role.name)\n\n\(role.assignment)\n\n" + (deal.map(offerText) ?? "Unsigned")
+            let seasons = g.priorSeasons(p.id).reversed().map { "\($0.year) · \($0.line.snaps) snaps" }
+            let actions = g.tradeWindowOpen && club.id != observer && (deal?.years ?? 0) > 0
+                ? [Choice("tradeTarget", "Build offer for player", option: String(club.id))] : []
+            page.rows.append(Entry(key: String(p.id), cells: [p.name,rank,availability], detail: detail, actions: actions, card: face,
+                                   careerNotes: (moves[p.id] ?? []) + seasons))
+        }
+    }
+    return page
 }
 
 private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
@@ -157,6 +192,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                  columns: ["Player", market ? "Pos" : "Depth", "Grade", "Age", market ? "Estimate / yr" : "Contract"])
     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
+    let moves = g.rosterMoves(for: Set(players.map(\.id)))
     for a in players {
         let pos = a.position.rawValue, depth = t.depth(at: a.position)
         let rank = depth.firstIndex(where: { $0.id == a.id }) ?? 0
@@ -204,7 +240,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                                   edition: market ? "\(g.year) free agency" : "\(g.year) active roster",
                                   grade: grade, gradeLabel: "Staff grade", context: market ? money(v.estimate) : contract,
                                   contextLabel: market ? "Market / yr" : "Contract")
-        var history: [String] = []
+        var history = moves[a.id] ?? []
         if let pick = g.draftArchive?[a.id] ?? g.draft?.selected.first(where: { $0.id == a.id }),
            let slot = pick.draftSlot, let club = pick.teamID {
             history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(pick.school).")
@@ -267,6 +303,14 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     for pick in g.availablePicks(t.id) {
         p.rows.append(Entry(key: "pick-\(pick.id)", cells: ["Draft pick", g.clubs[pick.original].name, "\(pick.year) round \(pick.round)"],
                             detail: "\(t.name) owns this selection."))
+    }
+    if g.tradeWindowOpen {
+        for partner in g.clubs where partner.id != t.id {
+            p.rows.append(Entry(key: "club-\(partner.id)", cells: ["Trade partner",partner.name,partner.plan.offense.rawValue],
+                                detail: g.offices[partner.id].mandate,
+                                actions: [Choice("navigate", "Build trade", option: "Trade/\(partner.id)"),
+                                          Choice("navigate", "Open club report", option: "Club/\(partner.id)")]))
+        }
     }
     return p
 }

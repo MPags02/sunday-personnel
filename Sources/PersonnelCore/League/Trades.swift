@@ -122,15 +122,24 @@ public extension Career {
         let sentPlayers = trade.wanted.players
         let seller = clubs[trade.seller]
         var cost = outgoing * 1.05
+        var vacancy: String?
         for id in sentPlayers {
             guard let p = seller.players.first(where: { $0.id == id }) else { continue }
             let left = seller.depth(at: p.position).filter { !sentPlayers.contains($0.id) && $0.weeksOut == 0 }.count
             let additions = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) && $0.position == p.position }.count
-            if left + additions < p.position.startingJobs { cost += Double(p.position.starterSalary) * 0.8 }
+            let healthy = left + additions
+            if healthy < p.position.startingJobs {
+                cost += Double(p.position.starterSalary) * 0.8
+                vacancy = "Moving \(p.name) leaves \(healthy) healthy \(p.position.rawValue) for \(p.position.startingJobs) starting job(s)."
+            }
         }
         let gap = Int(cost - incoming)
-        let reason = gap > 0 ? "\(seller.name) wants more value to replace the outgoing role or pick." :
-            "\(seller.name) sees enough value in the incoming assets."
+        let reason: String
+        if gap <= 0 { reason = "\(seller.name) sees enough value in the incoming assets." }
+        else if let vacancy { reason = "\(seller.name) needs cover. " + vacancy }
+        else if let right = availablePicks(trade.seller).first(where: { trade.wanted.picks.contains($0.id) }) {
+            reason = "\(seller.name) values its \(right.year) round \(right.round) pick above this return."
+        } else { reason = "\(seller.name) wants more for the player's production and remaining contract." }
         return TradeAssessment(acceptable: gap <= 0, reason: reason, difference: gap)
     }
 
@@ -158,8 +167,15 @@ public extension Career {
         for i in draft?.order.indices ?? 0..<0 {
             if let id = draft?.order[i].id, let owner = newOwners[id] { draft?.order[i].owner = owner }
         }
-        let names = (sent + acquired).map(\.name)
-        market?.appendNews("\(clubs[trade.buyer].name) and \(clubs[trade.seller].name) traded \(names.isEmpty ? "draft capital" : names.joined(separator: ", ")) with \(newOwners.count) pick(s) exchanged.")
+        func package(_ players: [Athlete], _ picks: [Int]) -> String {
+            let labels = (pickRights ?? []).filter { picks.contains($0.id) }.map {
+                "\($0.year) R\($0.round) (\(clubs[$0.original].name))"
+            }
+            return (players.map(\.name) + labels).joined(separator: ", ")
+        }
+        let give = package(sent, trade.offered.picks), get = package(acquired, trade.wanted.picks)
+        market?.appendNews("\(clubs[trade.buyer].name) traded \(give) to \(clubs[trade.seller].name) for \(get).",
+                           clubs: [trade.buyer,trade.seller], players: (sent + acquired).map(\.id))
         tradeInbox?.removeAll { $0.id == trade.id }
     }
 

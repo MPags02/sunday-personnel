@@ -117,6 +117,11 @@ namespace SundayPersonnel {
         static FrameworkElementFactory WithHeadshot(FrameworkElementFactory text) {
             var row = new FrameworkElementFactory(typeof(DockPanel));
             var frame = new FrameworkElementFactory(typeof(Border));
+            var style = new Style(typeof(Border));
+            var noCard = new DataTrigger { Binding = new Binding("card"), Value = null };
+            noCard.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Collapsed));
+            style.Triggers.Add(noCard);
+            frame.SetValue(FrameworkElement.StyleProperty,style);
             frame.SetValue(FrameworkElement.WidthProperty,34.0);
             frame.SetValue(FrameworkElement.HeightProperty,38.0);
             frame.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
