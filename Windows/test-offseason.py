@@ -37,7 +37,12 @@ def test(engine, saves):
         page = send("new", seed=31)
         career = page["careerID"]
         user = int(page["rows"][0]["key"])
-        page = send("job", key=str(user))
+        interview = send("view", screen=f"Interview/{user}")
+        assert interview["rows"][0]["key"] == "offer" and "cap room" in interview["rows"][0]["detail"]
+        assert any(row.get("card") for row in interview["rows"])
+        assert not any(row.get("actions") for row in interview["rows"])
+        assert len(send("view", screen="Office")["rows"]) == 3
+        page = send("job", screen=f"Interview/{user}", option=str(user))
         assert page["phase"] == "Season"
         assert send("view", screen="Staff")["rows"][0]["cells"][2] == "Your club"
         assert any(row["cells"][0] == "Draft pick" for row in send("view", screen="Trade calls")["rows"])

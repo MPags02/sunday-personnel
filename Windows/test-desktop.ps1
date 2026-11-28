@@ -79,6 +79,8 @@ try {
     Click Theme
     $null = WaitControl 'Dark mode' -ByName
     Click new
+    (WaitControl 'Inspect the job' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'Back to job offers' -ByName
     Click job
     Click 'room-Trade calls'
     SearchBoard 'Trade partner'

@@ -142,7 +142,7 @@ struct JobBoard: View {
                     Section {
                         Text(team.name).font(.system(.title2, design: .serif).bold())
                         LabeledContent("Owner's mandate", value: office.mandate)
-                        LabeledContent("Last season", value: "\(office.lastWins) wins")
+                        LabeledContent("Last season", value: "\(career.lastSeasonWins(for: id)) wins")
                         LabeledContent("Evaluation horizon", value: "\(office.patience) season(s)")
                         if let m = career.market {
                             LabeledContent("Cap room", value: money(m.cap - m.committed(team)))
@@ -181,6 +181,7 @@ private struct InterviewBrief: View {
                 let expiring = starters.filter { (market.contracts[$0.id]?.years ?? 0) <= 1 && market.extensions[$0.id] == nil }
                     .sorted { $0.grade > $1.grade }
                 Section("Roster decisions") {
+                    ForEach(career.interviewQuestions(for: club), id: \.self) { Text($0) }
                     if let top = starters.max(by: { Evaluation.grade($0, observer: club) < Evaluation.grade($1, observer: club) }) {
                         Text("The staff's highest-rated starter is \(top.position.rawValue) \(top.name), age \(top.age).")
                     }

@@ -137,7 +137,9 @@ func respond(_ r: Request) throws -> Page {
     if r.action != "view" { tradeBuilder = nil }
     switch r.action {
     case "view", "load": break
-    case "job": try game.acceptJob(id)
+    case "job":
+        try game.acceptJob(r.option.flatMap(Int.init) ?? id)
+        destination = "Office"
     case "week": try game.advanceWeek()
     case "advanceCalendar":
         guard !game.seasonEnded, let destinationWeek = Int(r.option ?? ""), (game.week + 1...23).contains(destinationWeek) else { throw CareerError.seasonFinished }

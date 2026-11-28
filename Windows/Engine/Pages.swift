@@ -12,12 +12,28 @@ private let rooms = ["Office", "Roster", "Scouting", "Free agents", "Staff", "Tr
 
 func desktopPage(_ g: Career, _ room: String) -> Page {
     guard let id = g.userClub, let m = g.market else {
+        if let m = g.market, room.hasPrefix("Interview/"), let candidate = Int(room.dropFirst(10)), g.openings.contains(candidate) {
+            let team = g.clubs[candidate], job = g.offices[candidate]
+            var interview = rivalPage(g, team, m, observer: candidate)
+            interview.screen = room
+            interview.subtitle = "\(job.mandate) · \(job.patience)-season evaluation horizon"
+            interview.actions = [Choice("job", "Accept \(team.name) job", option: String(candidate)), Choice("navigate", "Back to job offers", option: "Office")]
+            var brief = [job.reason, interviewFinances(g, team: team, market: m)]
+            brief += g.interviewQuestions(for: candidate)
+            if let review = job.lastReview { brief.append(review) }
+            interview.rows.insert(Entry(key: "offer", cells: ["Owner's offer", "Interview", ""], detail: brief.joined(separator: "\n\n")), at: 0)
+            interview.context = "\(g.year)   /   GM vacancies"
+            interview.careerID = g.id.uuidString
+            interview.year = g.year
+            return interview
+        }
         var p = Page(screen: "Office", title: "Job openings", subtitle: "Review the owner's mandate before accepting a job.", columns: ["Club", "Last year", "Mandate"])
         p.rows = g.openings.map { id in
             let job = g.offices[id], team = g.clubs[id]
-            return Entry(key: String(id), cells: [team.name, "\(job.lastWins) wins", job.mandate],
-                         detail: "\(job.reason)\n\nOwnership gives you \(job.patience) year(s) of patience. Head coach \(job.coach) runs \(team.plan.offense.rawValue.lowercased()) on offense and \(team.plan.defense.rawValue.lowercased()) on defense.",
-                         actions: [Choice("job", "Accept job")])
+            let situation = g.market.map { "\n\n" + interviewFinances(g, team: team, market: $0) } ?? ""
+            return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.mandate],
+                         detail: "\(job.reason)\n\nOwnership gives you \(job.patience) year(s) of patience. Head coach \(job.coach) runs \(team.plan.offense.rawValue.lowercased()) on offense and \(team.plan.defense.rawValue.lowercased()) on defense." + situation,
+                         actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")])
         }
         p.context = "\(g.year)   /   GM vacancies"
         p.careerID = g.id.uuidString
@@ -85,6 +101,21 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     p.year = g.year
     p.phase = m.phase.rawValue
     return p
+}
+
+private func interviewFinances(_ game: Career, team: GameClub, market: LeagueMarket) -> String {
+    let room = money(market.cap - market.committed(team))
+    let rights = game.availablePicks(team.id).filter { $0.year == game.year + 1 }
+    let firsts = rights.filter { $0.round == 1 }
+    let capital: String
+    if firsts.isEmpty {
+        capital = rights.map(\.round).min().map { "The first selection currently owned is in round \($0)." } ?? "The club has traded away its entire next draft."
+    } else {
+        let sources = firsts.filter { $0.original != team.id }.map { game.clubs[$0.original].name }
+        capital = sources.isEmpty ? "The club holds its own first-round pick." :
+            "The club has \(firsts.count) first-round \(firsts.count == 1 ? "pick" : "picks"), including one from \(sources.joined(separator: " and "))."
+    }
+    return "\(room) cap room · \(rights.count) picks in the next draft. \(capital)"
 }
 
 private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observer: Int) -> Page {

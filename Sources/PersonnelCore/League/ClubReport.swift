@@ -7,6 +7,57 @@ public struct ClubReportSection: Identifiable {
 }
 
 public extension Career {
+    func lastSeasonWins(for club: Int) -> Int {
+        history.last?.standings.first { $0.id == club }?.wins ?? offices[club].lastWins
+    }
+
+    func interviewQuestions(for club: Int) -> [String] {
+        guard let m = market else { return [] }
+        let team = clubs[club]
+        var candidates: [(urgency: Int, topic: String, position: Position, detail: String)] = []
+        for pos in Position.allCases {
+            let depth = team.depth(at: pos)
+            let starters = Array(depth.prefix(pos.startingJobs))
+            let reserves = depth.dropFirst(pos.startingJobs)
+            let expiring = starters.filter { (m.contracts[$0.id]?.years ?? 0) <= 1 && m.extensions[$0.id] == nil }
+            if let lead = expiring.max(by: { $0.grade < $1.grade }), expiring.count > 1 {
+                let controlled = reserves.filter { (m.contracts[$0.id]?.years ?? 0) >= 2 }.count
+                let goal = expiring.map(\.name).joined(separator: " and ")
+                candidates.append((49 + expiring.count * 8 + lead.grade / 5 - controlled * 3, "renewals", pos,
+                    "\(goal) are approaching free agency at \(pos.rawValue). \(controlled) reserves at that position have at least two years under contract."))
+            }
+            if let hurt = starters.max(by: { $0.weeksOut < $1.weeksOut }), hurt.weeksOut > 0 {
+                let healthy = depth.filter { $0.weeksOut == 0 }
+                if healthy.count <= pos.startingJobs {
+                    let cover = healthy.first.map { "\($0.name) leads the available group." } ?? "There is no healthy player at the position."
+                    candidates.append((91 + min(8, hurt.weeksOut), "injury", pos,
+                        "\(pos.rawValue) \(hurt.name) is projected to miss \(hurt.weeksOut) weeks. \(cover)"))
+                }
+            }
+            if let starter = starters.filter({ $0.age >= 29 }).max(by: { $0.age < $1.age }),
+               let young = reserves.filter({ $0.age <= 25 }).max(by: { $0.grade < $1.grade }) {
+                let gap = Evaluation.grade(starter, observer: club) - Evaluation.grade(young, observer: club)
+                if gap <= 12 {
+                    candidates.append((63 + (starter.age - young.age) + max(0, 12 - abs(gap)), "succession", pos,
+                        "\(pos.rawValue) \(starter.name), \(starter.age), starts ahead of \(young.name), \(young.age). The club's staff grades them \(Evaluation.grade(starter, observer: club)) and \(Evaluation.grade(young, observer: club))."))
+                }
+            }
+            if let young = starters.filter({ $0.age <= 24 && (m.contracts[$0.id]?.years ?? 0) >= 2 }).max(by: { $0.grade < $1.grade }) {
+                let grade = Evaluation.grade(young, observer: club)
+                if grade >= 75 {
+                    let years = m.contracts[young.id]!.years
+                    let role = PlayerRole.preferred(at: pos, in: team.plan)
+                    candidates.append((grade - max(0, young.age - 21) + min(4, years), "young starter", pos,
+                        "\(young.name), \(young.age), already holds a starting \(pos.rawValue) job with \(years) years of team control. The staff grades him \(grade) and uses him as a \(role.name.lowercased())."))
+                }
+            }
+        }
+        let ranked = candidates.sorted { a, b in a.urgency == b.urgency ? a.detail < b.detail : a.urgency > b.urgency }
+        guard let first = ranked.first else { return [] }
+        let second = ranked.first { $0.topic != first.topic && $0.position != first.position }
+        return [first.detail] + (second.map { [$0.detail] } ?? [])
+    }
+
     func playerAffiliation(_ player: Int) -> (club: Int?, status: String?, retired: Bool) {
         if let team = clubs.first(where: { $0.players.contains { $0.id == player } }) { return (team.id, nil, false) }
         if let lists = market?.reserves {
@@ -48,7 +99,7 @@ public extension Career {
             if !lines.isEmpty { sections.append(ClubReportSection(title: title, lines: lines)) }
         }
         let coach = staffMember(.head, club: id)?.name ?? office.coach
-        add("Front office", ["\(office.mandate) · \(office.lastWins) wins last season",
+        add("Front office", ["\(office.mandate) · \(lastSeasonWins(for: id)) wins last season",
                              "\(coach) · \(club.plan.offense.rawValue) / \(club.plan.defense.rawValue)"])
         let matches = schedule.filter { $0.includes(id) }
         let recent = matches.filter(\.played).suffix(4).reversed().map { fixture -> String in

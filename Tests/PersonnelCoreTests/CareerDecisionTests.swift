@@ -2,6 +2,23 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerDecisionTests: XCTestCase {
+    func testInterviewDescribesTheInheritedRosterAndMostRecentFinish() throws {
+        var game = Career(seed: 31)
+        let group = game.clubs.map { game.interviewQuestions(for: $0.id) }
+        XCTAssertTrue(group.allSatisfy { $0.count <= 2 })
+        let reports = group.flatMap { $0 }
+        XCTAssertTrue(reports.contains { $0.contains("starts ahead of") })
+        XCTAssertTrue(reports.contains { $0.contains("approaching free agency") })
+        XCTAssertTrue(reports.contains { $0.contains("team control") })
+        let user = game.openings[0]
+        XCTAssertEqual(game.lastSeasonWins(for: user), game.offices[user].lastWins)
+        try game.acceptJob(user)
+        for _ in 1...22 { try game.advanceWeek() }
+        let finish = try XCTUnwrap(game.history.last?.standings.first { $0.id == user })
+        game.offices[user].lastWins = finish.wins + 1
+        XCTAssertEqual(game.lastSeasonWins(for: user), finish.wins)
+    }
+
     func testOwnerJudgesThePlayoffResultAgainstTheMandate() {
         var office = JobOpening(id: 0, lastWins: 9, targetWins: 10, patience: 2, reason: "", coach: "")
         XCTAssertTrue(office.evaluate(wins: 9, losses: 8, lastPlayoffWeek: 19, champion: false).met)
