@@ -200,6 +200,8 @@ In one completed career, 54 archived plays across 21 games included six punts an
 
 Job interviews surface up to two decisions from the actual depth chart, such as a successor close to an aging starter, an injured starter with limited cover, a young starter under club control or several starters approaching free agency together. The owner’s evaluation follows the stated mandate. The GM chooses how to address the personnel decisions. A Windows candidate can inspect the full roster, cap commitments, moves and draft rights before accepting or returning to the other offers. Mid-career vacancies show the most recent completed record.
 
+Recovery advances for players on waivers, in free agency and on practice squads each time the league plays a regular-season or preseason week. A player cut by one club can clear waivers, recover with another club's practice squad and be ready when a job opens. Moving between those lists uses the same remaining recovery time.
+
 ### Priorities from the Windows playtest
 
 1. **Club identity.** The 32 professional clubs use 11 jersey palettes. Six clubs share one of them, including the Red Mesa Bighorns and the Bayou Port Egrets. Give each an original crest, home and away uniforms, and a recognizable mark at standings-row size. Test a trade by following the same face from the seller’s roster to the buyer’s card. His club should be identifiable in either appearance mode.

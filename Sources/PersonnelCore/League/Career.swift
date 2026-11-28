@@ -223,16 +223,7 @@ public struct Career: Codable, Equatable, Identifiable {
     }
 
     mutating func updateAvailability(_ injuries: [Int: Int]) {
-        if var lists = market?.reserves {
-            for id in Array(lists.injured.keys) {
-                lists.injured[id] = lists.injured[id]?.map { player in
-                    var recovering = player
-                    recovering.weeksOut = max(0, player.weeksOut - 1)
-                    return recovering
-                }
-            }
-            market?.reserves = lists
-        }
+        market?.recoverOffRosterPlayers()
         for club in clubs.indices {
             clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
             clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)

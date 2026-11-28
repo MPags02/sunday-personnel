@@ -2,6 +2,34 @@ import XCTest
 @testable import PersonnelCore
 
 final class ReserveTests: XCTestCase {
+    func testRecoveryFollowsACutPlayerThroughWaiversFreeAgencyAndThePracticeSquad() throws {
+        var game = Career(seed: 733)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        game.market?.phase = .camp
+        let rival = try XCTUnwrap(game.clubs.first { club in
+            club.id != user && club.players.contains { $0.age <= 25 && $0.grade < 65 }
+        })
+        let index = try XCTUnwrap(rival.players.firstIndex { $0.age <= 25 && $0.grade < 65 })
+        let id = rival.players[index].id
+        game.clubs[rival.id].players[index].weeksOut = 4
+        try game.release(id, from: rival.id)
+        try game.playPreseason()
+        XCTAssertEqual(game.market?.reserves?.waivers.first { $0.id == id }?.athlete.weeksOut, 3)
+        game.settleWaivers()
+        try game.playPreseason()
+        XCTAssertEqual(game.market?.freeAgents.first { $0.id == id }?.weeksOut, 2)
+        try game.signPracticePlayer(id)
+        try game.playPreseason()
+        XCTAssertEqual(game.market?.reserves?.practice[user]?.first { $0.id == id }?.weeksOut, 1)
+        game.market?.phase = .season
+        try game.advanceWeek()
+        XCTAssertEqual(game.market?.reserves?.practice[user]?.first { $0.id == id }?.weeksOut, 0)
+        try game.release(try XCTUnwrap(game.clubs[user].players.last).id)
+        try game.activateReserve(id)
+        XCTAssertEqual(game.clubs[user].players.first { $0.id == id }?.weeksOut, 0)
+    }
+
     func testReserveSalaryCountsAndPlayerReturns() throws {
         var game = Career(seed: 448)
         let user = game.openings[2]

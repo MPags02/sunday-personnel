@@ -2,7 +2,7 @@ import Foundation
 
 public struct WaiverPlayer: Identifiable, Equatable, Codable {
     public var id: Int { athlete.id }
-    public let athlete: Athlete
+    public var athlete: Athlete
     public let formerClub: Int
     public let contract: Deal
     public var agreedExtension: Deal?
@@ -14,6 +14,24 @@ public struct ReserveLists: Equatable, Codable {
     public var injured: [Int: [Athlete]] = [:]
     public var depthBeforeInjury: [Int: Int]?
     public var waivers: [WaiverPlayer] = []
+}
+
+extension LeagueMarket {
+    mutating func recoverOffRosterPlayers() {
+        func recover(_ players: inout [Athlete]) {
+            for index in players.indices where players[index].weeksOut > 0 {
+                players[index].weeksOut -= 1
+            }
+        }
+        recover(&freeAgents)
+        guard var lists = reserves else { return }
+        for club in Array(lists.injured.keys) { recover(&lists.injured[club, default: []]) }
+        for club in Array(lists.practice.keys) { recover(&lists.practice[club, default: []]) }
+        for index in lists.waivers.indices where lists.waivers[index].athlete.weeksOut > 0 {
+            lists.waivers[index].athlete.weeksOut -= 1
+        }
+        reserves = lists
+    }
 }
 
 public extension Career {
