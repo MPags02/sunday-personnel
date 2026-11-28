@@ -153,7 +153,8 @@ public extension Career {
         }
         var counts = Dictionary(grouping: ranks, by: \.position).mapValues(\.count)
         counts[position, default: 0] += 1
-        let replacements = Position.allCases.reduce(0) { $0 + max(0, $1.rosterSize - counts[$1, default: 0]) } * 750
+        let positionVacancies = Position.allCases.reduce(0) { $0 + max(0, $1.minimumRosterDepth - counts[$1, default: 0]) }
+        let replacements = max(53 - ranks.count - 1, positionVacancies) * 750
         let offseason = ledger.phase != .season && ledger.phase != .review
         let payrollYear = year + (offseason ? 1 : 0) + offset
         let draftPending = offset > 0 || [.retention,.freeAgency,.draft].contains(ledger.phase)

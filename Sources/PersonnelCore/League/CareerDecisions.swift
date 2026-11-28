@@ -7,6 +7,19 @@ public struct AdvancePreferences: Equatable, Codable {
     public init() {}
 }
 
+public struct CalendarEvent: Codable, Equatable {
+    public enum Subject: String, Codable { case deadline, playoffs, injury, trade, scouting }
+    public let subject: Subject
+    public let detail: String
+    public let playerID: Int?
+
+    init(_ subject: Subject, _ detail: String, player: Int? = nil) {
+        self.subject = subject
+        self.detail = detail
+        self.playerID = player
+    }
+}
+
 public extension Career {
     /// Finish one week at a time and stop at a decision, deadline or requested destination.
     mutating func advance(to destinationWeek: Int, checkpoint: ((Career) throws -> Void)? = nil) throws {
@@ -14,19 +27,42 @@ public extension Career {
         let end = min(23, max(week + 1, destinationWeek))
         let prefs = advancePreferences ?? AdvancePreferences()
         while week < end && !seasonEnded {
-            let starters = Position.allCases.flatMap { clubs[club].depth(at: $0).prefix($0.startingJobs) }
-            let available = Set(starters.filter { $0.weeksOut == 0 }.map(\.id))
+            let available = Set(Position.allCases.flatMap { pos in
+                clubs[club].depth(at: pos).filter { $0.weeksOut == 0 }.prefix(pos.startingJobs).map(\.id)
+            })
+            let calls = Set((tradeInbox ?? []).map(\.id))
             try advanceWeek()
-            if week == 9 { calendarNotice = "The trade deadline falls at the end of this week." }
-            else if week == 19 { calendarNotice = "The playoff field is set." }
-            else if prefs.starterInjury, let injured = clubs[club].players.first(where: { available.contains($0.id) && $0.weeksOut > 0 }) {
-                calendarNotice = "\(injured.name) is out for \(injured.weeksOut) week(s). Review your depth chart."
-            } else if prefs.tradeCalls && tradeInbox?.isEmpty == false { calendarNotice = "A rival made an offer. Review the trade desk." }
-            else if prefs.scoutingUpdates && draft?.board.contains(where: { $0.pinned && $0.visits.count < 3 }) == true {
-                calendarNotice = "Scouting time is available for the pinned players on your board."
+            var events: [CalendarEvent] = []
+            if week == 9 { events.append(CalendarEvent(.deadline, "The trade deadline falls at the end of this week.")) }
+            if week == 19 { events.append(CalendarEvent(.playoffs, "The playoff field is set.")) }
+            if prefs.starterInjury {
+                for p in clubs[club].players where available.contains(p.id) && p.weeksOut > 0 {
+                    events.append(CalendarEvent(.injury, "\(p.position.rawValue) \(p.name) is out for \(p.weeksOut) \(p.weeksOut == 1 ? "week" : "weeks").", player: p.id))
+                }
+            }
+            if prefs.tradeCalls && tradeWindowOpen {
+                for call in tradeInbox ?? [] where call.seller == club && !calls.contains(call.id) {
+                    let names = clubs[club].players.filter { call.wanted.players.contains($0.id) }.map(\.name)
+                    let target = names.isEmpty ? "a trade" : names.joined(separator: ", ")
+                    events.append(CalendarEvent(.trade, "\(clubs[call.buyer].name) called about \(target)."))
+                }
+            }
+            if prefs.scoutingUpdates, !seasonEnded, let board = draft, board.remainingVisits > 0,
+               let p = board.board.first(where: { prospect in
+                   guard prospect.pinned && prospect.teamID == nil else { return false }
+                   let role = PlayerRole.preferred(at: prospect.athlete.position, in: clubs[club].plan).name
+                   return ScoutMethod.allCases.contains { method in
+                       !prospect.visits.contains { $0.method == method && (method != .film || $0.roleName == role) }
+                   }
+               }) {
+                events.append(CalendarEvent(.scouting, "\(board.remainingVisits) scouting visits available. \(p.athlete.name) still has an open question for your scheme.", player: p.id))
+            }
+            if !events.isEmpty {
+                calendarEvents = events
+                calendarNotice = events.map(\.detail).joined(separator: "\n")
             }
             try checkpoint?(self)
-            if calendarNotice != nil { break }
+            if !events.isEmpty { break }
         }
     }
 

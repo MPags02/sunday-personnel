@@ -68,6 +68,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var honors: [LeagueHonors]?
     public var advancePreferences: AdvancePreferences?
     public var calendarNotice: String?
+    public var calendarEvents: [CalendarEvent]?
     public var campGamesPlayed: Int?
     public var preseasonStatistics: [Int: PlayerLine]?
     public var campProtected: Set<Int>?
@@ -147,7 +148,8 @@ public struct Career: Codable, Equatable, Identifiable {
         schedule.first { $0.week == week && $0.includes(id) }
     }
 
-    public var weekName: String {
+    public var weekName: String { Self.weekName(week) }
+    public static func weekName(_ week: Int) -> String {
         switch week {
         case 1...18: return "Week \(week)"
         case 19: return "Wild card"
@@ -168,11 +170,11 @@ public struct Career: Codable, Equatable, Identifiable {
         guard let userClub, staffOffice?.retired != true else { throw CareerError.chooseJob }
         guard !seasonEnded else { throw CareerError.seasonFinished }
         calendarNotice = nil
+        calendarEvents = nil
         settleWaivers()
         let rivalVacancy = try prepareRivalRosters()
         if rivalVacancy || market?.offers.isEmpty == false { try resolveMarketRound() }
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
-        if week > 9 { tradeInbox = [] }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
         var injuries: [Int: Int] = [:]
         for index in indices {
@@ -216,6 +218,7 @@ public struct Career: Codable, Equatable, Identifiable {
             archiveStatistics()
         }
         week += 1
+        if !tradeWindowOpen { tradeInbox = [] }
         market?.newsWeek = week
     }
 

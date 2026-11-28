@@ -108,6 +108,21 @@ def test(engine, saves):
         assert restored_row["card"]["portrait"] == prospect["card"]["portrait"]
         restored = restored_row["scouting"]
         assert restored["pinned"] and ratings(restored) == final_ratings
+        schedule = send("view", screen="Schedule/1")
+        assert len(schedule["rows"]) == 16 and all("Final" in row["cells"][2] for row in schedule["rows"])
+        choices = send("view", screen="Calendar")
+        for option in ("injury", "trade"):
+            choices = send("calendarPreference", screen="Calendar", key=option)
+            assert next(row for row in choices["rows"] if row["key"] == option)["cells"][1] == "Off"
+        paused = send("advanceCalendar", screen="Calendar", option="23")
+        assert paused["title"] == "Week 9" and "deadline" in paused["rows"][0]["detail"]
+        stop()
+        proc = launch()
+        reopened = send("load", key=career)
+        assert reopened["rows"][0] == paused["rows"][0]
+        assert next(row for row in send("view", screen="Calendar")["rows"] if row["key"] == "injury")["cells"][1] == "Off"
+        playoffs = send("advanceCalendar", screen="Calendar", option="23")
+        assert playoffs["title"] == "Wild card" and send("view", screen="Schedule/19")["rows"]
         assert send("seasonEnd")["phase"] == "Season review"
         print("Season review reached", flush=True)
         page = send("retention")

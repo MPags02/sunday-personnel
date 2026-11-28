@@ -23,9 +23,8 @@ struct CampDepth {
         }
         slots = [:]
         for pos in Position.allCases {
-            let floor = min(pos.rosterSize, max(pos.startingJobs + 1, pos.rosterSize - 1))
             let guaranteed = order[pos]?.filter { protected.contains($0.id) }.count ?? 0
-            slots[pos] = max(floor, guaranteed)
+            slots[pos] = max(pos.minimumRosterDepth, guaranteed)
         }
         let reserved = slots.values.reduce(0,+)
         guard reserved <= 53 else { throw CampError.protected }

@@ -60,6 +60,10 @@ public enum DealError: String, Error, LocalizedError {
 }
 
 public extension Position {
+    var minimumRosterDepth: Int {
+        min(rosterSize, max(startingJobs + 1, rosterSize - 1))
+    }
+
     var startingJobs: Int {
         switch self {
         case .wr,.cb: return 3

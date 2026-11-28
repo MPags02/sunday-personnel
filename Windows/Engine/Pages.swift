@@ -28,6 +28,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     var p: Page
     let rivalID = room.hasPrefix("Club/") ? Int(room.dropFirst(5)) : nil
     switch room {
+    case "Calendar" where m.phase == .season: p = calendarPage(g)
     case "Roster": p = playerPage(g, t, m, market: false)
     case "Free agents": p = playerPage(g, t, m, market: true)
     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
@@ -65,13 +66,15 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         } else { p.subtitle = "Game film appears after your club plays its first game." }
     case "Standings":
         p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
+        p.actions = [Choice("navigate", "Season schedule", option: "Schedule")]
         p.rows = Standings.ranked(Standings.table(g.schedule)).map { s in
             Entry(key: String(s.id), cells: [g.clubs[s.id].name, s.label, String(s.pointsFor), String(s.pointsAgainst)],
                   detail: "\(g.offices[s.id].mandate) · Head coach \(g.offices[s.id].coach)\n\n\(g.clubs[s.id].plan.offense.rawValue) / \(g.clubs[s.id].plan.defense.rawValue)",
                   actions: [Choice("navigate", "Open club report", option: "Club/\(s.id)")])
         }
     default:
-        if let rivalID, g.clubs.indices.contains(rivalID) { p = rivalPage(g, g.clubs[rivalID], m, observer: id) }
+        if room == "Schedule" || room.hasPrefix("Schedule/") { p = schedulePage(g, room: room, user: id) }
+        else if let rivalID, g.clubs.indices.contains(rivalID) { p = rivalPage(g, g.clubs[rivalID], m, observer: id) }
         else { p = officePage(g, t, m) }
     }
     p.context = "\(t.name)   /   \(g.year)   /   \(m.phase == .season ? g.weekName : m.phase.rawValue)   /   \(money(m.cap - m.committed(t))) cap room"
@@ -119,7 +122,8 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     switch m.phase {
     case .season:
         p.subtitle = g.matchup(for: t.id).map { "This week  ·  \(g.clubs[$0.away].name) at \(g.clubs[$0.home].name)" } ?? "Your club has no game this week."
-        p.actions = [Choice("week", "Advance one week"), Choice("seasonEnd", "Sim to offseason", confirm: "Simulate the remaining season and playoffs with the current depth chart? Each week saves as it finishes.")]
+        p.actions = [Choice("week", "Advance one week"), Choice("navigate", "Advance several weeks", option: "Calendar"),
+                     Choice("seasonEnd", "Sim to offseason", confirm: "Simulate the remaining season and playoffs with the current depth chart? Each week saves as it finishes.")]
     case .review:
         p.subtitle = g.history.last.map { "\(g.clubs[$0.champion].name) won the championship." } ?? "The playoffs are complete."
         p.actions = [Choice("retention", "Open retention")]
@@ -152,6 +156,21 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     }
     notes += m.news.suffix(35).reversed().map { ("League wire", $0, $0) }
     p.rows = notes.enumerated().map { Entry(key: String($0.offset), cells: [$0.element.0, $0.element.1], detail: $0.element.2) }
+    if let events = g.calendarEvents {
+        p.rows = events.enumerated().map { index, event in
+            let target: (String, String)
+            switch event.subject {
+            case .injury: target = ("Review depth chart", "Roster")
+            case .trade, .deadline: target = ("Open trade calls", "Trade calls")
+            case .scouting: target = ("Scout prospect", "Scouting")
+            case .playoffs: target = ("View playoff games", "Schedule/19")
+            }
+            return Entry(key: event.playerID.map(String.init) ?? "calendar/\(index)", cells: ["Calendar stopped", event.detail],
+                         detail: event.detail, actions: [Choice(event.playerID == nil ? "navigate" : "focus", target.0, option: target.1)])
+        } + p.rows
+    } else if let notice = g.calendarNotice {
+        p.rows.insert(Entry(key: "calendar", cells: ["Calendar stopped", notice], detail: notice), at: 0)
+    }
     return p
 }
 

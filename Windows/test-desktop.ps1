@@ -134,6 +134,10 @@ try {
     Click reset-board
     $null = WaitControl compare
     Click room-Office
+    (WaitControl 'Advance several weeks' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'Advance calendar' -ByName
+    Click calendarPreference
+    (WaitControl 'Four weeks' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Click seasonEnd
     Confirm
     Click retention

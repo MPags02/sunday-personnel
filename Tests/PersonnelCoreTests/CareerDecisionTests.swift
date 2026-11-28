@@ -78,5 +78,31 @@ final class CareerDecisionTests: XCTestCase {
         try game.advance(to: 23, checkpoint: { boundaries.append($0.week) })
         XCTAssertEqual(boundaries, Array(2...9))
         XCTAssertTrue(game.calendarNotice?.contains("deadline") == true)
+        XCTAssertEqual(game.calendarEvents?.first?.subject, .deadline)
+        try game.advance(to: 23)
+        XCTAssertEqual(game.week, 19)
+        XCTAssertEqual(game.calendarEvents?.first?.subject, .playoffs)
+    }
+
+    func testExistingCallDoesNotStopTwiceAndScoutingNamesAnUnresolvedProspect() throws {
+        var game = Career(seed: 393)
+        let user = game.openings[1]
+        try game.acceptJob(user)
+        var prefs = AdvancePreferences()
+        prefs.starterInjury = false
+        prefs.scoutingUpdates = true
+        game.advancePreferences = prefs
+        let prospect = try XCTUnwrap(game.draft?.board.first)
+        game.pinProspect(prospect.id)
+        let caller = (user + 1) % 32
+        game.tradeInbox = [TradeProposal(id: 17, buyer: caller, seller: user, offered: TradeAssets(players: [game.clubs[caller].players[0].id]),
+                                         wanted: TradeAssets(players: [game.clubs[user].players[0].id]), year: game.year, week: 1)]
+        try game.advance(to: 9)
+        XCTAssertEqual(game.week, 2)
+        XCTAssertEqual(game.calendarEvents?.map(\.subject), [.scouting])
+        XCTAssertEqual(game.calendarEvents?.first?.playerID, prospect.id)
+        for method in ScoutMethod.allCases { try game.scout(prospect.id, method: method) }
+        try game.advance(to: 4)
+        XCTAssertFalse(game.calendarEvents?.contains { $0.subject == .scouting } == true)
     }
 }

@@ -139,6 +139,22 @@ func respond(_ r: Request) throws -> Page {
     case "view", "load": break
     case "job": try game.acceptJob(id)
     case "week": try game.advanceWeek()
+    case "advanceCalendar":
+        guard !game.seasonEnded, let destinationWeek = Int(r.option ?? ""), (game.week + 1...23).contains(destinationWeek) else { throw CareerError.seasonFinished }
+        try game.advance(to: destinationWeek) { completedWeek in
+            try disk.save(completedWeek)
+            current = completedWeek
+        }
+        destination = "Office"
+    case "calendarPreference":
+        var prefs = game.advancePreferences ?? AdvancePreferences()
+        switch r.key {
+        case "injury": prefs.starterInjury.toggle()
+        case "trade": prefs.tradeCalls.toggle()
+        case "scouting": prefs.scoutingUpdates.toggle()
+        default: throw DesktopError("Choose a calendar preference.")
+        }
+        game.advancePreferences = prefs
     case "seasonEnd":
         // Each completed week survives an interrupted fast-forward.
         while !game.seasonEnded {
@@ -194,7 +210,7 @@ func respond(_ r: Request) throws -> Page {
         else { try game.makeOffer(to: id, deal: c.terms) }
     default: throw DesktopError("Unknown desktop action.")
     }
-    if !["view", "load", "seasonEnd"].contains(r.action) {
+    if !["view", "load", "seasonEnd", "advanceCalendar"].contains(r.action) {
         try disk.save(game)
         current = game
     }

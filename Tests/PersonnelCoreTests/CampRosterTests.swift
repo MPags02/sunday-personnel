@@ -2,6 +2,30 @@ import XCTest
 @testable import PersonnelCore
 
 final class CampRosterTests: XCTestCase {
+    func testSigningRoomFundsTheSameFlexibleFiftyThreeAsCutdown() throws {
+        var game = Career(seed: 571)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        var club = game.clubs[user]
+        var ledger = try XCTUnwrap(game.market)
+        // Guarantee all 53 locations for this season, then leave one flex spot to fill.
+        for p in club.players { ledger.contracts[p.id] = try Deal(annual: 1_000, years: 1, guaranteed: 0, shape: .even) }
+        let bubble = try XCTUnwrap(club.players.lastIndex { $0.position == .lb })
+        club.players.remove(at: bubble)
+        let room = ledger.cap - ledger.committed(club)
+        XCTAssertEqual(game.signingRoom(ledger, club: club, signing: .wr), room)
+        // A sixth receiver cannot substitute for an absent punter.
+        club.players.removeAll { $0.position == .p }
+        let noPunter = ledger.cap - ledger.committed(club)
+        XCTAssertEqual(game.signingRoom(ledger, club: club, signing: .wr), noPunter - 750)
+        // An overstocked room still cannot cover that specialist vacancy.
+        var extra = try XCTUnwrap(club.players.first { $0.position == .wr })
+        extra.id = 992_299
+        club.players.append(extra)
+        ledger.contracts[extra.id] = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        XCTAssertEqual(game.signingRoom(ledger, club: club, signing: .wr), ledger.cap - ledger.committed(club) - 750)
+    }
+
     func testCampWeekProducesLeagueEvidenceAndRecoversExistingInjuries() throws {
         var game = Career(seed: 973)
         let user = game.openings[0]

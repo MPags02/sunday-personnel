@@ -119,7 +119,7 @@ namespace SundayPersonnel {
             if (busy) return;
             busy = true;
             ((UIElement)window.Content).IsEnabled = false;
-            status.Text = action == "seasonEnd" ? "Simulating the season and playoffs. Each completed week is saved…" : "Working…";
+            status.Text = action == "seasonEnd" || action == "advanceCalendar" ? "Simulating games. Each completed week is saved…" : "Working…";
             try {
                 var request = fields ?? new Dictionary<string, object>();
                 request["action"] = action;
@@ -251,6 +251,7 @@ namespace SundayPersonnel {
                 Choice selected = choice;
                 panel.Children.Add(MakeButton(choice.title, choice.code, panel.Children.Count == 0, () => {
                     if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
+                    if (selected.code == "focus") { Execute("view", selected.option, key, null); return; }
                     if (selected.confirm != null && !Prompt(window, selected.title, selected.confirm, true)) return;
                     var fields = new Dictionary<string, object>();
                     if (selected.annual.HasValue) {

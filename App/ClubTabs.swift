@@ -38,6 +38,20 @@ struct ClubTabs: View {
         }
     }
 
+    @ViewBuilder private func calendarDestination(_ event: CalendarEvent) -> some View {
+        switch event.subject {
+        case .deadline, .trade: TradeDesk(club: club)
+        case .playoffs: SeasonScheduleRoom(career: career)
+        case .injury:
+            if let p = career.clubs[club].players.first(where: { $0.id == event.playerID }) {
+                DepthChart(career: career, club: club, editable: true, startingAt: p.position)
+            } else { DepthChart(career: career, club: club, editable: true) }
+        case .scouting:
+            if let id = event.playerID { ProspectCard(club: club, prospectID: id) }
+            else { DraftRoom(club: club) }
+        }
+    }
+
     private var office: some View {
         let team = career.clubs[club]
         let standings = Standings.table(career.schedule)
@@ -51,7 +65,13 @@ struct ClubTabs: View {
                     Text("\(standings[club].label)  ·  \(career.offices[club].mandate)").font(.subheadline)
                 }.foregroundStyle(.white).padding(.vertical, 12)
             }.listRowBackground(Ink.green)
-            if let notice = career.calendarNotice { Section("Calendar stopped") { Text(notice) } }
+            if let events = career.calendarEvents {
+                Section("Calendar stopped") {
+                    ForEach(Array(events.enumerated()), id: \.offset) { _, event in
+                        NavigationLink { calendarDestination(event) } label: { Text(event.detail) }
+                    }
+                }
+            } else if let notice = career.calendarNotice { Section("Calendar stopped") { Text(notice) } }
             if let fixture {
                 let other = fixture.home == club ? fixture.away : fixture.home
                 Section("This week") {
@@ -203,7 +223,13 @@ struct DepthChart: View {
     let career: Career
     let club: Int
     let editable: Bool
-    @State private var position: Position = .qb
+    @State private var position: Position
+    init(career: Career, club: Int, editable: Bool, startingAt position: Position = .qb) {
+        self.career = career
+        self.club = club
+        self.editable = editable
+        _position = State(initialValue: position)
+    }
     var body: some View {
         let team = career.clubs[club]
         let players = team.depth(at: position)
