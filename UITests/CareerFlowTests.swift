@@ -71,14 +71,20 @@ final class CareerFlowTests: XCTestCase {
         tap(reserve, app: app)
         capture("Waiver claim", in: app)
         tap(app.buttons["File claim"], app: app)
-        XCTAssertTrue(app.buttons["Withdraw claim"].waitForExistence(timeout: 15))
+        awaitIdle(app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(wire, app: app)
         let saved = app.staticTexts["filed-waiver-release"]
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         XCTAssertTrue(saved.label.contains(name))
         tap(app.buttons["Withdraw claim"], app: app)
-        XCTAssertTrue(app.buttons["File claim"].waitForExistence(timeout: 10))
+        awaitIdle(app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(wire, app: app)
+        let spot = app.buttons["waiver-release"]
+        XCTAssertTrue(spot.waitForExistence(timeout: 10))
+        XCTAssertTrue(spot.label.contains("Use an open spot") || String(describing: spot.value).contains("Use an open spot"))
+        XCTAssertFalse(saved.exists)
     }
 
     func testCompleteOffseasonFromTheOffice() throws {
