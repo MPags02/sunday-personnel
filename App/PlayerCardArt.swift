@@ -40,6 +40,70 @@ private enum PortraitArt {
     }
 }
 
+struct ClubCrest: View {
+    let club: Int
+    private static let marks: [CGImage?] = {
+        guard let atlas = UIImage(named: "ClubCrests")?.cgImage else { return [] }
+        let side = atlas.width / 8
+        return ClubIdentity.all.map { team in
+            atlas.cropping(to: CGRect(x: team.id % 8 * side, y: team.id / 8 * side, width: side, height: side))
+        }
+    }()
+    var body: some View {
+        if Self.marks.indices.contains(club), let mark = Self.marks[club] {
+            Image(decorative: mark, scale: 1).resizable().interpolation(.high).scaledToFit().accessibilityHidden(true)
+        }
+    }
+}
+
+struct ClubKits: View {
+    let club: ClubIdentity
+    var body: some View {
+        HStack(spacing: 18) {
+            ClubCrest(club: club.id).frame(width: 62,height: 62)
+            sample(club.home, "Home")
+            sample(club.away, "Away")
+        }.accessibilityElement(children: .ignore).accessibilityLabel("Home and away uniforms, \(club.colorNames)")
+            .accessibilityIdentifier("club-uniforms")
+    }
+    private func sample(_ kit: ClubUniform, _ label: String) -> some View {
+        VStack(spacing: 0) {
+            ClubUniformIcon(kit: kit).frame(width: 52,height: 58)
+            Text(label).font(.caption)
+        }
+    }
+}
+
+struct ClubUniformIcon: View {
+    let kit: ClubUniform
+    var body: some View {
+        Canvas { canvas, size in
+            canvas.withCGContext { c in
+                let colors = kit.colors
+                c.scaleBy(x: size.width / 180, y: size.height / 200)
+                for shape in PortraitArt.parts["uniform"] ?? [] {
+                    guard let ink = colors[shape.ink] else { continue }
+                    c.setFillColor(cardColor(ink).cgColor)
+                    c.addPath(shape.path)
+                    c.fillPath()
+                }
+            }
+        }.accessibilityHidden(true)
+    }
+}
+
+struct ClubScoreLine: View {
+    let club: GameClub
+    let points: Int
+    let away: Bool
+    var body: some View {
+        HStack {
+            ClubUniformIcon(kit: away ? ClubIdentity.all[club.id].away : ClubIdentity.all[club.id].home).frame(width: 27,height: 30)
+            LabeledContent(club.name, value: String(points))
+        }.accessibilityElement(children: .combine)
+    }
+}
+
 struct PlayerPortraitView: View {
     let portrait: PlayerPortrait
     var body: some View {
@@ -87,7 +151,10 @@ struct FootballPlayerCard: View {
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(face.edition.uppercased()).font(.caption2.bold()).foregroundStyle(accent)
+                    HStack(spacing: 5) {
+                        if let club = face.portrait.clubID { ClubCrest(club: club).frame(width: 23,height: 23) }
+                        Text(face.edition.uppercased()).font(.caption2.bold()).foregroundStyle(accent)
+                    }
                     Text(names.dropLast().joined(separator: " ")).font(.system(.title3,design:.serif).italic())
                     Text((names.last.map(String.init) ?? face.name).uppercased())
                         .font(.system(.title,design:.default,weight:.black).width(.condensed)).minimumScaleFactor(0.5).lineLimit(1)

@@ -61,7 +61,10 @@ struct ClubTabs: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("\(String(career.year))  /  \(career.weekName.uppercased())")
                         .font(.caption.monospaced().bold()).foregroundStyle(Ink.lime)
-                    Text(team.name).font(.system(.largeTitle, design: .serif).bold())
+                    HStack {
+                        ClubCrest(club: club).frame(width: 43,height: 43)
+                        Text(team.name).font(.system(.largeTitle, design: .serif).bold())
+                    }
                     Text("\(standings[club].label)  ·  \(career.offices[club].mandate)").font(.subheadline)
                 }.foregroundStyle(.white).padding(.vertical, 12)
             }.listRowBackground(Ink.green)
@@ -423,8 +426,8 @@ struct GameRoom: View {
     var body: some View {
         List {
             Section("Final") {
-                LabeledContent(career.clubs[game.awayID].name, value: String(game.awayPoints))
-                LabeledContent(career.clubs[game.homeID].name, value: String(game.homePoints))
+                ClubScoreLine(club: career.clubs[game.awayID], points: game.awayPoints, away: true)
+                ClubScoreLine(club: career.clubs[game.homeID], points: game.homePoints, away: false)
             }.font(.headline)
             if playerID == nil {
                 NavigationLink("Box score") { BoxScoreRoom(game: game, career: career) }
@@ -469,7 +472,12 @@ struct LeagueRoom: View {
                     ForEach(Standings.ranked(teams)) { row in
                         NavigationLink {
                             ClubReportRoom(career: career, club: row.id)
-                        } label: { LabeledContent(career.clubs[row.id].name, value: row.label) }
+                        } label: {
+                            HStack {
+                                ClubCrest(club: row.id).frame(width: 28,height: 28)
+                                LabeledContent(career.clubs[row.id].name, value: row.label)
+                            }
+                        }
                     }
                 }
             }

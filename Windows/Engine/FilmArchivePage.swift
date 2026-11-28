@@ -8,6 +8,8 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
                         subtitle: "\(entry.year) · \(Career.weekName(entry.week)) · Final \(entry.awayPoints)–\(entry.homePoints)",
                         columns: ["Time", "Possession", "Play", "Yards"])
         page.actions = [Choice("navigate", "Back to film archive", option: "Archive")]
+        page.identity = ClubIdentity.all[entry.home]
+        page.visiting = ClubIdentity.all[entry.away]
         page.rows = entry.plays.map { play in
             let stamp = String(format: "Q%d  %d:%02d", play.quarter, play.seconds / 60, play.seconds % 60)
             let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil

@@ -101,7 +101,7 @@ namespace SundayPersonnel {
             BoardColumn("Scheme fit", "scouting.Scheme.Range", 1.86, "scouting.Scheme.name");
             BoardColumn("Projection", "scouting.Projection", 1.30, null);
         }
-        void BoardColumn(string title, string path, double width, string sub, bool headshot = false) {
+        void BoardColumn(string title, string path, double width, string sub, bool headshot = false, bool clubMark = false) {
             var stack = new FrameworkElementFactory(typeof(StackPanel));
             stack.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
             var text = new FrameworkElementFactory(typeof(TextBlock));
@@ -117,7 +117,8 @@ namespace SundayPersonnel {
                 secondary.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
                 stack.AppendChild(secondary);
             }
-            records.Columns.Add(new DataGridTemplateColumn { Header = title, CellTemplate = new DataTemplate { VisualTree = headshot ? WithHeadshot(stack) : stack },
+            var cell = clubMark ? WithClubMark(stack) : headshot ? WithHeadshot(stack) : stack;
+            records.Columns.Add(new DataGridTemplateColumn { Header = title, CellTemplate = new DataTemplate { VisualTree = cell },
                 Width = new DataGridLength(width, DataGridLengthUnitType.Star) });
         }
         Entry[] BoardRows(string query) {

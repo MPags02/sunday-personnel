@@ -8,6 +8,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace SundayPersonnel {
     public class PortraitLayer {
@@ -19,11 +20,48 @@ namespace SundayPersonnel {
         public double dy { get; set; }
     }
     public class PortraitRecipe {
+        public int? clubID { get; set; }
         public string ground { get; set; }
         public string field { get; set; }
         public string accent { get; set; }
         public Dictionary<string,string> colors { get; set; }
         public PortraitLayer[] layers { get; set; }
+    }
+    public class ClubUniform {
+        public string body { get; set; }
+        public string shadow { get; set; }
+        public string stripe { get; set; }
+        public DrawingImage Picture() {
+            return PortraitDrawing.Draw(new PortraitRecipe {
+                colors = new Dictionary<string,string> {{"kit",body},{"kitDark",shadow},{"trim",stripe}},
+                layers = new[] {new PortraitLayer { part = "uniform", sx = 1, sy = 1 }}
+            });
+        }
+    }
+    public class ClubIdentity {
+        public int id { get; set; }
+        public string colorNames { get; set; }
+        public ClubUniform home { get; set; }
+        public ClubUniform away { get; set; }
+    }
+    internal static class ClubMarks {
+        static readonly BitmapSource[] marks = Load();
+        static BitmapSource[] Load() {
+            var marks = new BitmapSource[32];
+            using (var file = Assembly.GetExecutingAssembly().GetManifestResourceStream("ClubCrests.png")) {
+                var atlas = new BitmapImage();
+                atlas.BeginInit(); atlas.CacheOption = BitmapCacheOption.OnLoad; atlas.StreamSource = file; atlas.EndInit(); atlas.Freeze();
+                var size = atlas.PixelWidth / 8;
+                for (int id = 0; id < marks.Length; id++) {
+                    var crop = new CroppedBitmap(atlas,new Int32Rect(id % 8 * size, id / 8 * size, size, size));
+                    crop.Freeze(); marks[id] = crop;
+                }
+            }
+            return marks;
+        }
+        public static BitmapSource Get(int? id) {
+            return id.HasValue && id >= 0 && id < marks.Length ? marks[id.Value] : null;
+        }
     }
     public class CardFace {
         public string name { get; set; }
@@ -94,6 +132,9 @@ namespace SundayPersonnel {
             host.Visibility = card == null ? Visibility.Collapsed : Visibility.Visible;
             if (card == null) { Control<Image>("HeroPortrait").Source = null; return; }
             var recipe = card.portrait;
+            var mark = Control<Image>("CardCrest");
+            mark.Source = ClubMarks.Get(recipe.clubID);
+            mark.Visibility = mark.Source == null ? Visibility.Collapsed : Visibility.Visible;
             var accent = PortraitDrawing.Brush(recipe.accent);
             host.BorderBrush = accent;
             Control<Grid>("CardField").Background = new LinearGradientBrush(
@@ -113,6 +154,31 @@ namespace SundayPersonnel {
             Control<TextBlock>("ContextCaption").Text = card.contextLabel.ToUpperInvariant();
             Control<Image>("HeroPortrait").Source = card.Picture;
             AutomationProperties.SetName(Control<Image>("HeroPortrait"),card.name + " portrait");
+        }
+        static FrameworkElementFactory WithClubMark(FrameworkElementFactory text) {
+            var row = new FrameworkElementFactory(typeof(DockPanel));
+            var mark = new FrameworkElementFactory(typeof(Image));
+            mark.SetValue(FrameworkElement.WidthProperty,25.0); mark.SetValue(FrameworkElement.HeightProperty,25.0);
+            mark.SetValue(FrameworkElement.MarginProperty,new Thickness(0,0,7,0));
+            mark.SetValue(RenderOptions.BitmapScalingModeProperty,BitmapScalingMode.HighQuality);
+            mark.SetBinding(Image.SourceProperty,new Binding("ClubMark"));
+            row.AppendChild(mark); row.AppendChild(text);
+            return row;
+        }
+        void ShowClub(ClubIdentity club) {
+            var mark = Control<Image>("HeadingCrest");
+            mark.Source = ClubMarks.Get(club == null ? (int?)null : club.id);
+            mark.Visibility = club == null || page.visiting != null ? Visibility.Collapsed : Visibility.Visible;
+            var kits = Control<StackPanel>("Uniforms");
+            bool visible = club != null && (page.visiting != null || page.screen.StartsWith("Club/") || page.screen.StartsWith("Interview/"));
+            kits.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (!visible) return;
+            Control<Image>("HomeKit").Source = club.home.Picture();
+            var visiting = page.visiting ?? club;
+            Control<Image>("AwayKit").Source = visiting.away.Picture();
+            string colors = page.visiting == null ? club.colorNames : "Home · " + club.colorNames + " / Away · " + visiting.colorNames;
+            kits.ToolTip = colors;
+            AutomationProperties.SetName(kits,"Home and away uniforms, " + colors);
         }
         static FrameworkElementFactory WithHeadshot(FrameworkElementFactory text) {
             var row = new FrameworkElementFactory(typeof(DockPanel));

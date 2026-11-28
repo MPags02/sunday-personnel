@@ -40,6 +40,7 @@ struct Entry: Encodable {
     var scouting: ScoutCard?
     var card: PlayerCardFace?
     var careerNotes: [String]?
+    var clubID: Int?
 }
 
 struct Page: Encodable {
@@ -54,6 +55,8 @@ struct Page: Encodable {
     var careerID: String?
     var year: Int?
     var phase: String?
+    var identity: ClubIdentity?
+    var visiting: ClubIdentity?
 }
 
 struct DesktopError: LocalizedError {

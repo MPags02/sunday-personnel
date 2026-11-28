@@ -38,6 +38,7 @@ struct DesktopTradeBuilder {
     func page(in game: Career) -> Page {
         var page = desktopPage(game, "Trade calls")
         page.screen = "Trade/\(proposal.seller)"
+        page.identity = ClubIdentity.all[proposal.seller]
         page.title = "Trade with \(game.clubs[proposal.seller].name)"
         page.columns = ["Asset", "Club", "In proposal"]
         page.rows = []
@@ -50,7 +51,7 @@ struct DesktopTradeBuilder {
             func row(_ kind: String, _ id: Int, _ label: String, _ detail: String, selected: Bool) -> Entry {
                 if selected { names.append(label) }
                 return Entry(key: "\(owner)/\(kind)/\(id)", cells: [label,club.name,selected ? side : "—"], detail: detail,
-                             actions: [Choice(selected ? "removeTradeAsset" : "addTradeAsset", selected ? "Remove from proposal" : "Add to proposal")])
+                             actions: [Choice(selected ? "removeTradeAsset" : "addTradeAsset", selected ? "Remove from proposal" : "Add to proposal")], clubID: owner)
             }
             for pick in game.availablePicks(owner).sorted(by: { ($0.year,$0.round,$0.original) < ($1.year,$1.round,$1.original) }) {
                 page.rows.append(row("pick", pick.id, "\(pick.year) R\(pick.round) · \(game.clubs[pick.original].name)",
@@ -70,7 +71,7 @@ struct DesktopTradeBuilder {
                 let review = try game.assess(proposal)
                 let impact = game.tradeImpact(proposal, for: proposal.buyer)
                 page.rows.insert(Entry(key: "response", cells: ["Front office response",game.clubs[proposal.seller].name,review.acceptable ? "Agreed" : "Declined"],
-                                       detail: ([review.reason] + summaries + impact).joined(separator: "\n\n")), at: 0)
+                                       detail: ([review.reason] + summaries + impact).joined(separator: "\n\n"), clubID: proposal.seller), at: 0)
                 page.subtitle = review.reason + "\n" + page.subtitle
                 if review.acceptable {
                     page.actions.insert(Choice("completeProposal", "Complete trade", confirm: summaries.joined(separator: "\n") + "\n\nComplete this trade?"), at: 0)

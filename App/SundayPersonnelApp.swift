@@ -140,7 +140,10 @@ struct JobBoard: View {
                     let team = career.clubs[id]
                     let office = career.offices[id]
                     Section {
-                        Text(team.name).font(.system(.title2, design: .serif).bold())
+                        HStack {
+                            ClubCrest(club: id).frame(width: 34,height: 34)
+                            Text(team.name).font(.system(.title2, design: .serif).bold())
+                        }
                         LabeledContent("Owner's mandate", value: office.mandate)
                         LabeledContent("Last season", value: "\(career.lastSeasonWins(for: id)) wins")
                         LabeledContent("Evaluation horizon", value: "\(office.patience) season(s)")
@@ -171,6 +174,7 @@ private struct InterviewBrief: View {
         let team = career.clubs[club]
         let owner = career.offices[club]
         List {
+            Section(ClubIdentity.all[club].colorNames) { ClubKits(club: ClubIdentity.all[club]) }
             Section("Owner") {
                 Text(owner.mandate).font(.headline)
                 LabeledContent("Review horizon", value: "\(owner.patience) season(s)")

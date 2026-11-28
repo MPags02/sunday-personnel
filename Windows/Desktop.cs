@@ -31,6 +31,8 @@ namespace SundayPersonnel {
         public ScoutCard scouting { get; set; }
         public CardFace card { get; set; }
         public string[] careerNotes { get; set; }
+        public int? clubID { get; set; }
+        public ImageSource ClubMark { get { return ClubMarks.Get(clubID); } }
     }
     public class Page {
         public string careerID { get; set; }
@@ -43,6 +45,8 @@ namespace SundayPersonnel {
         public string[] columns { get; set; }
         public string[] navigation { get; set; }
         public Entry[] rows { get; set; }
+        public ClubIdentity identity { get; set; }
+        public ClubIdentity visiting { get; set; }
         public Choice[] actions { get; set; }
     }
 
@@ -161,6 +165,7 @@ namespace SundayPersonnel {
         }
         void Draw(bool changed, string key, bool openSelectedPlayer) {
             drawing = true;
+            ShowClub(page.identity);
             if (changed) cardBack = false;
             Control<TextBlock>("Context").Text = page.context;
             Control<TextBlock>("Heading").Text = page.title;
@@ -192,12 +197,18 @@ namespace SundayPersonnel {
                 else if (page.screen == "Archive") widths = new[] {1.3, 3.1, 0.9};
                 else if (page.screen == "Trade calls") widths = new[] {1.15, 2.0, 1.65};
                 else if (page.screen.StartsWith("Trade/")) widths = new[] {2.1, 1.9, 0.95};
+                else if (page.screen == "Standings") widths = new[] {3.1, 1.0, 1.0, 1.1};
                 else if (page.screen.StartsWith("Schedule/")) widths = new[] {2.0, 2.0, 1.0};
                 for (int i = 0; i < page.columns.Length; i++) {
                     double weight = widths != null ? widths[i] : page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :
                         (i == 0 ? 2.5 : i == page.columns.Length - 1 ? 1.7 : 1);
                     if (i == 0 && page.rows.Any(r => r.card != null)) {
                         BoardColumn(page.columns[i],"cells[0]",weight,null,true);
+                        continue;
+                    }
+                    int clubColumn = page.screen == "Trade calls" || page.screen.StartsWith("Trade/") ? 1 : 0;
+                    if (i == clubColumn && page.rows.Any(r => r.clubID.HasValue)) {
+                        BoardColumn(page.columns[i],"cells[" + i + "]",weight,null,false,true);
                         continue;
                     }
                     records.Columns.Add(new DataGridTextColumn { Header = page.columns[i],

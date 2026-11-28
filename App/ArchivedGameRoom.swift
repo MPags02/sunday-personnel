@@ -6,8 +6,8 @@ struct ArchivedGameRoom: View {
     var body: some View {
         List {
             Section {
-                LabeledContent(game.clubs[entry.away].name, value: String(entry.awayPoints))
-                LabeledContent(game.clubs[entry.home].name, value: String(entry.homePoints))
+                ClubScoreLine(club: game.clubs[entry.away], points: entry.awayPoints, away: true)
+                ClubScoreLine(club: game.clubs[entry.home], points: entry.homePoints, away: false)
             } header: { Text("\(String(entry.year)) · \(Career.weekName(entry.week))") }
             ForEach(entry.plays) { play in
                 Section {

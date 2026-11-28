@@ -11,8 +11,9 @@ public struct PlayerPortrait: Encodable {
     public let colors: [String: String]
     public let layers: [Layer]
     public let ground, field, accent: String
+    public let clubID: Int?
 
-    public init(career: UUID, player: Int, affiliation: String) {
+    public init(career: UUID, player: Int, affiliation: String, away: Bool = false) {
         func hash(_ string: String) -> UInt64 {
             string.utf8.reduce(14_695_981_039_346_656_037) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
         }
@@ -52,10 +53,13 @@ public struct PlayerPortrait: Encodable {
         let build = Double(rng.integer(87...118)) / 100, eyeY = Double(rng.integer(-2...2))
         let noseX = Double(rng.integer(91...112)) / 100, mouthX = Double(rng.integer(91...110)) / 100
         let kit = jerseys[Int(hash(affiliation) % UInt64(jerseys.count))]
-        ground = kit[0]; field = kit[1]; accent = kit[2]
+        let club = ClubIdentity.named(affiliation)
+        clubID = club?.id
+        ground = club?.ground ?? kit[0]; field = club?.field ?? kit[1]; accent = club?.accent ?? kit[2]
+        let shirt = away ? club?.away : club?.home
         colors = ["skin":skin[0],"light":skin[1],"shade":skin[2],"deep":skin[3],"lip":skin[4],
                   "hair":h[0],"strand":h[1],"iris":iris,"ink":"252428","white":"F0E6D6",
-                  "kit":kit[1],"kitDark":kit[0],"trim":kit[2],"seam":"9AA99F"]
+                  "kit":shirt?.body ?? kit[1],"kitDark":shirt?.shadow ?? kit[0],"trim":shirt?.stripe ?? kit[2],"seam":"9AA99F"]
         var result: [Layer] = []
         func add(_ part: String, _ sx: Double = 1, _ sy: Double = 1, _ y: Double = 0, clipped: Bool = false) {
             result.append(Layer(part: part, sx: sx, sy: sy, dx: 90 * (1 - sx), dy: 132 * (1 - sy) + y, clip: clipped ? jaw : nil))

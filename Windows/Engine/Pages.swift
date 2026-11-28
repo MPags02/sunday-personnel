@@ -33,7 +33,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             let situation = g.market.map { "\n\n" + interviewFinances(g, team: team, market: $0) } ?? ""
             return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.mandate],
                          detail: "\(job.reason)\n\nOwnership gives you \(job.patience) year(s) of patience. Head coach \(job.coach) runs \(team.plan.offense.rawValue.lowercased()) on offense and \(team.plan.defense.rawValue.lowercased()) on defense." + situation,
-                         actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")])
+                         actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
         }
         p.context = "\(g.year)   /   GM vacancies"
         p.careerID = g.id.uuidString
@@ -74,6 +74,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Possession", "Result", "Yards"])
         if g.filmArchive?.isEmpty == false { p.actions.append(Choice("navigate", "Film archive", option: "Archive")) }
         if let f = g.latestGame {
+            p.identity = ClubIdentity.all[f.homeID]
+            p.visiting = ClubIdentity.all[f.awayID]
             p.subtitle = "\(g.clubs[f.awayID].name) \(f.awayPoints)   at   \(g.clubs[f.homeID].name) \(f.homePoints)"
             p.rows = f.events.map { play in
                 let stamp = String(format: "Q%d  %d:%02d", play.quarter, play.seconds / 60, play.seconds % 60)
@@ -87,7 +89,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p.rows = Standings.ranked(Standings.table(g.schedule)).map { s in
             Entry(key: String(s.id), cells: [g.clubs[s.id].name, s.label, String(s.pointsFor), String(s.pointsAgainst)],
                   detail: "\(g.offices[s.id].mandate) · Head coach \(g.offices[s.id].coach)\n\n\(g.clubs[s.id].plan.offense.rawValue) / \(g.clubs[s.id].plan.defense.rawValue)",
-                  actions: [Choice("navigate", "Open club report", option: "Club/\(s.id)")])
+                  actions: [Choice("navigate", "Open club report", option: "Club/\(s.id)")], clubID: s.id)
         }
     default:
         if room == "Archive" || room.hasPrefix("Archive/") { p = filmArchivePage(g, room: room) }
@@ -100,6 +102,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     p.careerID = g.id.uuidString
     p.year = g.year
     p.phase = m.phase.rawValue
+    if p.screen == "Office" { p.identity = ClubIdentity.all[t.id] }
     return p
 }
 
@@ -122,6 +125,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
     var page = Page(screen: "Club/\(club.id)", title: club.name, subtitle: g.offices[club.id].mandate,
                     columns: ["Club report", "Position / topic", "Status"])
     page.actions = [Choice("navigate", "Back to standings", option: "Standings")]
+    page.identity = ClubIdentity.all[club.id]
     if g.tradeWindowOpen && club.id != observer {
         page.actions.insert(Choice("navigate", "Build trade", option: "Trade/\(club.id)"), at: 0)
     }
@@ -362,18 +366,18 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
         let detail = (terms + g.tradeImpact(call, for: t.id)).joined(separator: "\n\n")
         p.rows.append(Entry(key: String(call.id), cells: ["Incoming call", g.clubs[call.buyer].name, offered],
                             detail: detail,
-                            actions: [Choice("acceptTrade","Accept trade",confirm:"Send \(wanted) for \(offered)?"), Choice("declineTrade","Decline call")]))
+                            actions: [Choice("acceptTrade","Accept trade",confirm:"Send \(wanted) for \(offered)?"), Choice("declineTrade","Decline call")], clubID: call.buyer))
     }
     for pick in g.availablePicks(t.id) {
         p.rows.append(Entry(key: "pick-\(pick.id)", cells: ["Draft pick", g.clubs[pick.original].name, "\(pick.year) round \(pick.round)"],
-                            detail: "\(t.name) owns this selection."))
+                            detail: "\(t.name) owns this selection.", clubID: pick.original))
     }
     if g.tradeWindowOpen {
         for partner in g.clubs where partner.id != t.id {
             p.rows.append(Entry(key: "club-\(partner.id)", cells: ["Trade partner",partner.name,partner.plan.offense.rawValue],
                                 detail: g.offices[partner.id].mandate,
                                 actions: [Choice("navigate", "Build trade", option: "Trade/\(partner.id)"),
-                                          Choice("navigate", "Open club report", option: "Club/\(partner.id)")]))
+                                          Choice("navigate", "Open club report", option: "Club/\(partner.id)")], clubID: partner.id))
         }
     }
     return p

@@ -2,6 +2,28 @@ import XCTest
 @testable import PersonnelCore
 
 final class PlayerPortraitTests: XCTestCase {
+    func testEveryProClubHasADistinctHomeAndRoadUniformAndAStableCrest() throws {
+        let career = UUID()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        var home = Set<String>(), road = Set<String>()
+        for (id, name) in Career.names.enumerated() {
+            let team = try XCTUnwrap(ClubIdentity.named(name))
+            XCTAssertEqual(team.id, id)
+            let player = PlayerPortrait(career: career, player: 1619, affiliation: name)
+            let away = PlayerPortrait(career: career, player: 1619, affiliation: name, away: true)
+            XCTAssertEqual(player.clubID, id)
+            XCTAssertEqual(player.colors["kit"], team.home.body)
+            XCTAssertEqual(away.colors["kit"], team.away.body)
+            XCTAssertNotEqual(player.colors["kit"], away.colors["kit"])
+            XCTAssertTrue(home.insert(team.home.body + team.home.stripe).inserted)
+            XCTAssertTrue(road.insert(team.away.body + team.away.stripe).inserted)
+            XCTAssertEqual(try encoder.encode(player.layers), try encoder.encode(away.layers))
+            XCTAssertEqual(player.colors["skin"], away.colors["skin"])
+        }
+        XCTAssertEqual(home.count, 32)
+        XCTAssertNil(ClubIdentity.named("Free agent"))
+    }
     func testReleasedPortraitKeepsItsFaceWhenUniformChanges() throws {
         let career = try XCTUnwrap(UUID(uuidString: "25F86BD9-4855-426D-B956-FC294C260AE4"))
         let college = PlayerPortrait(career: career, player: 3_027_160, affiliation: "Port Union")

@@ -88,6 +88,12 @@ final class CareerFlowTests: XCTestCase {
         app.buttons["Start a career"].tap()
         let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
         XCTAssertTrue(app.navigationBars["Job offers"].waitForExistence(timeout: 30))
+        tap(app.buttons.matching(identifier: "Inspect the job").firstMatch, app: app)
+        let kits = app.descendants(matching: .any).matching(identifier: "club-uniforms").firstMatch
+        XCTAssertTrue(kits.waitForExistence(timeout: 15))
+        XCTAssertTrue(kits.label.contains("Home and away uniforms"))
+        capture("Club identity at interview", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(accept, app: app)
         let advance = app.buttons["Advance week 1"]
         XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 30))

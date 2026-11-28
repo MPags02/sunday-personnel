@@ -5,6 +5,7 @@ struct ClubReportRoom: View {
     let club: Int
     var body: some View {
         List {
+            Section(ClubIdentity.all[club].colorNames) { ClubKits(club: ClubIdentity.all[club]) }
             NavigationLink("View depth chart and player cards") {
                 DepthChart(career: career, club: club, editable: club == career.userClub)
             }

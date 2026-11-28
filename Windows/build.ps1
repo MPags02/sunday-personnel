@@ -50,7 +50,7 @@ $icon = [Drawing.Icon]::FromHandle($thumb.GetHicon())
 $iconPath = Join-Path $out 'SundayPersonnel.ico'
 $stream = [IO.File]::Create($iconPath)
 try { $icon.Save($stream) } finally { $stream.Dispose(); $icon.Dispose(); $thumb.Dispose(); $art.Dispose() }
-& "$fx\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$iconPath" "/out:$stage\SundayPersonnel.exe" "/resource:$PSScriptRoot\Desktop.xaml,Desktop.xaml" "/resource:$repo\App\Assets.xcassets\PlayerArt.dataset\parts.json,PortraitParts.json" "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" "/r:$fx\System.Web.Extensions.dll" "$PSScriptRoot\Desktop.cs" "$PSScriptRoot\Appearance.cs" "$PSScriptRoot\Scouting.cs" "$PSScriptRoot\PlayerCards.cs"
+& "$fx\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$iconPath" "/out:$stage\SundayPersonnel.exe" "/resource:$PSScriptRoot\Desktop.xaml,Desktop.xaml" "/resource:$repo\App\Assets.xcassets\PlayerArt.dataset\parts.json,PortraitParts.json" "/resource:$repo\App\Assets.xcassets\ClubCrests.imageset\clubs.png,ClubCrests.png" "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" "/r:$fx\System.Web.Extensions.dll" "$PSScriptRoot\Desktop.cs" "$PSScriptRoot\Appearance.cs" "$PSScriptRoot\Scouting.cs" "$PSScriptRoot\PlayerCards.cs"
 if ($LASTEXITCODE) { throw 'Desktop compilation failed.' }
 $licenses = @{
     'swift/LICENSE.txt' = 'Swift.txt'

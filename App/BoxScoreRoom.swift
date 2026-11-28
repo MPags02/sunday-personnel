@@ -30,9 +30,13 @@ struct BoxScoreRoom: View {
                     NavigationLink {
                         GameRoom(game: game, career: career, playerID: row.id)
                     } label: {
-                        VStack(alignment: .leading) {
-                            Text(row.name).font(.headline)
-                            Text(row.summary).font(.subheadline).foregroundStyle(.secondary)
+                        HStack {
+                            PlayerPortraitView(portrait: PlayerPortrait(career: career.id, player: row.id,
+                                affiliation: career.clubs[club].name, away: away)).frame(width: 32, height: 36)
+                            VStack(alignment: .leading) {
+                                Text(row.name).font(.headline)
+                                Text(row.summary).font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
