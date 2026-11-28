@@ -143,6 +143,7 @@ public extension Career {
 
     /// The GM explicitly requests this for their own club. Rivals use the same roster and cap checks.
     mutating func completeCampRoster(for id: Int) throws {
+        if id == userClub && market?.phase == .camp && market?.offers.isEmpty == false { try resolveMarketRound() }
         guard var m = market, m.phase == .camp, clubs.indices.contains(id) else { throw DealError.wrongPhase }
         var club = clubs[id]
         var available = m.freeAgents
@@ -218,6 +219,7 @@ public extension Career {
 
     private mutating func rollCalendar() throws {
         guard let user = userClub, market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
+        if market?.offers.isEmpty == false { try resolveMarketRound() }
         guard clubs[user].players.count == 53 else { throw CampError.roster }
         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }

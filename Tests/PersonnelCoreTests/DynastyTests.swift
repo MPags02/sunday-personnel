@@ -2,6 +2,41 @@ import XCTest
 @testable import PersonnelCore
 
 final class DynastyTests: XCTestCase {
+    func testGeneratedLeaguesProduceDifferentJobsAndPlayableSeasons() throws {
+        var champions = Set<Int>()
+        var playoffOfferQBAges = Set<Int>()
+        var points = 0, fixtures = 0, attempts = 0, completed = 0, sacks = 0
+        for seed in 20..<32 {
+            var game = Career(seed: UInt64(seed))
+            for id in game.openings where game.offices[id].mandate == "Reach the playoffs" {
+                if let qb = game.clubs[id].depth(at: .qb).first { playoffOfferQBAges.insert(qb.age) }
+            }
+            try game.acceptJob(game.openings[seed % 3])
+            for _ in 1...22 { try game.advanceWeek() }
+            let regular = game.schedule.filter { $0.week <= 18 }
+            XCTAssertEqual(regular.filter(\.played).count, 272)
+            for fixture in regular {
+                points += try XCTUnwrap(fixture.homeScore) + XCTUnwrap(fixture.awayScore)
+                fixtures += 1
+            }
+            for line in game.statistics.values {
+                attempts += line.attempts
+                completed += line.completions
+                sacks += line.sacksTaken
+            }
+            champions.insert(try XCTUnwrap(game.history.first?.champion))
+        }
+        let scoring = Double(points) / Double(fixtures * 2)
+        let completionRate = Double(completed) / Double(attempts)
+        let sackRate = Double(sacks) / Double(attempts + sacks)
+        print("12 seeded leagues: \(fixtures) regular-season games, \(scoring) points/team, \(completionRate) completions/attempt, \(sackRate) sacks/(attempts+sacks)")
+        XCTAssertTrue((15...33).contains(scoring))
+        XCTAssertTrue((0.46...0.78).contains(completionRate))
+        XCTAssertTrue((0.02...0.16).contains(sackRate))
+        XCTAssertGreaterThan(champions.count, 2)
+        XCTAssertGreaterThan(playoffOfferQBAges.count, 1)
+    }
+
     func testThirtyYearCareerHasSolventClubsAndContinuousHistory() throws {
         var career = Career(seed: 6026)
         XCTAssertEqual(career.market?.cap, 255_000)

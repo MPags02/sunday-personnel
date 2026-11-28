@@ -26,7 +26,7 @@ final class ReserveTests: XCTestCase {
         let user = game.openings[0]
         try game.acceptJob(user)
         let rookie = try XCTUnwrap(game.clubs[user].players.first { $0.age <= 25 })
-        let developmental = try XCTUnwrap(game.market!.freeAgents.first { $0.age <= 25 })
+        let developmental = try XCTUnwrap(game.market!.freeAgents.first { game.considersPracticeJob($0, club: user) })
         try game.release(rookie.id)
         XCTAssertTrue(game.market!.reserves!.waivers.contains { $0.id == rookie.id })
         try game.signPracticePlayer(developmental.id)

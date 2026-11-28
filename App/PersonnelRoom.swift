@@ -37,6 +37,9 @@ struct PersonnelRoom: View {
                                 }
                             }
                         }
+                        if [.season,.camp].contains(m.phase) {
+                            Button("Resolve outstanding offers") { store.edit { try $0.resolveMarketRound() } }
+                        }
                     }
                 }
                 if !m.news.isEmpty {

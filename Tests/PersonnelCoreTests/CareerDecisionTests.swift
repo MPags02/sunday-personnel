@@ -2,6 +2,14 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerDecisionTests: XCTestCase {
+    func testOwnerJudgesThePlayoffResultAgainstTheMandate() {
+        var office = JobOpening(id: 0, lastWins: 9, targetWins: 10, patience: 2, reason: "", coach: "")
+        XCTAssertTrue(office.evaluate(wins: 9, losses: 8, lastPlayoffWeek: 19, champion: false).met)
+        XCTAssertFalse(office.evaluate(wins: 10, losses: 7, lastPlayoffWeek: 0, champion: false).met)
+        office.targetWins = 12
+        XCTAssertFalse(office.evaluate(wins: 14, losses: 3, lastPlayoffWeek: 20, champion: false).met)
+        XCTAssertTrue(office.evaluate(wins: 9, losses: 8, lastPlayoffWeek: 22, champion: true).met)
+    }
     func testDismissalKeepsLeagueAndAllowsAnotherJob() throws {
         var game = Career(seed: 781)
         let first = game.openings[0]

@@ -17,6 +17,14 @@ public struct ReserveLists: Equatable, Codable {
 }
 
 public extension Career {
+    func considersPracticeJob(_ player: Athlete, club: Int) -> Bool {
+        guard player.age <= 25, market?.offers.contains(where: { $0.playerID == player.id }) != true else { return false }
+        if player.grade < 65 { return true }
+        let projection = evaluation(of: player, for: club)
+        let patience = PlayerPreferences(player).ambition
+        return projection.estimate <= Int(2_000 + (1 - patience) * 1_000) && player.grade < 77
+    }
+
     mutating func placeOnIR(_ id: Int) throws {
         guard let club = userClub else { throw DealError.notEligible }
         try placeOnIR(id, for: club)
@@ -65,6 +73,7 @@ public extension Career {
     internal mutating func signPracticePlayer(_ id: Int, for club: Int) throws {
         guard var m = market, [.camp,.season].contains(m.phase),
               let index = m.freeAgents.firstIndex(where: { $0.id == id && $0.age <= 25 }) else { throw DealError.notEligible }
+        guard considersPracticeJob(m.freeAgents[index], club: club) else { throw DealError.activeOffer }
         var lists = m.reserves ?? ReserveLists()
         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
         guard m.cap - m.committed(clubs[club]) >= 750 + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
@@ -91,7 +100,7 @@ public extension Career {
             var signed = 0
             for position in positions where signed < count {
                 let candidates = market?.freeAgents.filter { $0.position == position && $0.age <= 25 && $0.grade <= 64 } ?? []
-                guard let player = candidates.max(by: { $0.grade < $1.grade }) else { continue }
+                guard let player = candidates.filter({ considersPracticeJob($0, club: id) }).max(by: { $0.grade < $1.grade }) else { continue }
                 try signPracticePlayer(player.id, for: id)
                 signed += 1
             }

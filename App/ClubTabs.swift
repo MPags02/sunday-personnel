@@ -100,6 +100,9 @@ struct ClubTabs: View {
                         case .camp:
                             LabeledContent("Active roster", value: "\(team.players.count) / 53")
                             NavigationLink("Camp position battles") { CampRoom(club: club) }
+                            if !market.offers.isEmpty {
+                                Button("Resolve camp offers") { store.edit { try $0.resolveMarketRound() } }
+                            }
                             if (career.campGamesPlayed ?? 0) < 3 {
                                 Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
                             }
@@ -125,6 +128,7 @@ struct ClubTabs: View {
                 NavigationLink("Manage staff") { StaffRoom(club: club) }
             }
             Section("Career") {
+                if let review = career.offices[club].lastReview { Text("Owner’s last review · " + review) }
                 NavigationLink("Career options") { CareerOptions() }
                 Button("Retire as GM") { confirmRetirement = true }
             }

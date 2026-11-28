@@ -196,8 +196,10 @@ public extension Career {
                 front.staffs[id][slot].wins += row.wins
                 front.staffs[id][slot].games += 17
             }
-            let gap = offices[id].targetWins - row.wins
-            front.pressure[id] = gap > 2 ? front.pressure[id] + 1 : max(0, front.pressure[id] - 1)
+            let round = schedule.filter { $0.includes(id) && $0.week > 18 }.map(\.week).max() ?? 0
+            let review = offices[id].evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
+            offices[id].lastReview = review.assessment
+            front.pressure[id] = review.met ? max(0, front.pressure[id] - 1) : front.pressure[id] + 1
             if front.pressure[id] >= offices[id].patience && !(id == user && front.secureJob) {
                 vacancies.append(id)
                 front.pressure[id] = 0

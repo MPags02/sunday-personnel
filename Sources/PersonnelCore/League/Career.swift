@@ -12,12 +12,28 @@ public struct JobOpening: Identifiable, Codable, Equatable {
     public let id: Int
     public var lastWins, targetWins, patience: Int
     public var reason, coach: String
+    public var lastReview: String?
     public var mandate: String {
         switch targetWins {
         case 12...: return "Contend for the title"
         case 10...: return "Reach the playoffs"
         case 8...: return "Finish with a winning record"
         default: return "Build a competitive roster"
+        }
+    }
+
+    public func evaluate(wins: Int, losses: Int, lastPlayoffWeek: Int, champion: Bool) -> (met: Bool, assessment: String) {
+        if champion { return (true, "Won the championship.") }
+        switch targetWins {
+        case 12...:
+            if lastPlayoffWeek >= 21 { return (true, "Reached the conference final or better.") }
+            return (false, "Ownership expected a title challenge. The club fell short of the conference final.")
+        case 10...:
+            return lastPlayoffWeek >= 19 ? (true, "Earned a playoff berth.") : (false, "Missed the playoffs.")
+        case 8...:
+            return wins > losses ? (true, "Finished with a winning record.") : (false, "Finished without a winning record.")
+        default:
+            return (wins >= targetWins, "Won \(wins) games against an ownership target of \(targetWins).")
         }
     }
 }
