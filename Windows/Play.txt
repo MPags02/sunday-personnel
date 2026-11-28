@@ -28,3 +28,5 @@ careers, close the game and copy this folder from File Explorer:
 %LOCALAPPDATA%\Sunday Personnel\Careers
 
 Replacing the program folder keeps the careers in your Windows profile.
+If the latest save is damaged, the game opens the previous save and shows
+the point you resumed. If a career requires a newer game, update the app.

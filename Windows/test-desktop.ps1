@@ -1,8 +1,9 @@
-param([Parameter(Mandatory)][string]$Executable)
+param([Parameter(Mandatory)][string]$Executable, [string]$ResumeExecutable = $Executable)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $exe = (Resolve-Path $Executable).Path
+$resumeExe = (Resolve-Path $ResumeExecutable).Path
 $isolated = Join-Path ([IO.Path]::GetTempPath()) ('sunday-desktop-' + [Guid]::NewGuid())
 $oldSaves = $env:SUNDAY_PERSONNEL_SAVES
 $env:SUNDAY_PERSONNEL_SAVES = $isolated
@@ -54,10 +55,11 @@ function ChooseBoardOption([string]$id,[string]$value) {
     } until ([DateTime]::UtcNow -gt $deadline)
     throw "Missing board option '$value'."
 }
-function Confirm([switch]$DraftNotes) {
+function Confirm([switch]$DraftNotes, [switch]$RecoveryNotice) {
     # A native message box can be exposed as a top-level window or an owned child.
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
-    $yesMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, '6')
+    $buttonID = if ($RecoveryNotice) { '2' } else { '6' }
+    $yesMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $buttonID)
     do {
         $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
         foreach ($win in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $pidMatch)) {
@@ -277,13 +279,25 @@ try {
     $context = (WaitControl Context).Current.Name
     if ($context -notmatch '2027') { throw "Unexpected year after offseason: $context" }
     CloseDesktop
-    $desktop = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
+    $records = @(Get-ChildItem -LiteralPath $isolated -File -Filter '*.career')
+    if ($records.Count -ne 1) { throw 'Expected a single isolated playtest career.' }
+    $record = $records[0].FullName
+    if ([IO.Path]::GetDirectoryName($record) -ne [IO.Path]::GetFullPath($isolated)) { throw 'Unexpected playtest save path.' }
+    $savedHash = (Get-FileHash -LiteralPath $record).Hash
+    $desktop = Start-Process -FilePath $resumeExe -PassThru -WindowStyle Hidden
     $null = WaitControl 'Dark mode' -ByName
     Click Theme
     $null = WaitControl 'Light mode' -ByName
     Click load
     $null = WaitControl week
     if ((WaitControl Context).Current.Name -ne $context) { throw 'Different career state after relaunch.' }
+    CloseDesktop
+    if ((Get-FileHash -LiteralPath $record).Hash -ne $savedHash) { throw 'Opening the career changed its saved decisions.' }
+    [IO.File]::WriteAllBytes($record, [byte[]]@(0))
+    $desktop = Start-Process -FilePath $resumeExe -PassThru -WindowStyle Hidden
+    Click load
+    Confirm -RecoveryNotice
+    if ((WaitControl Status).Current.Name -notlike '*previous save*Training camp*') { throw 'The recovery notice did not identify the restored camp save.' }
     CloseDesktop
     Write-Output "Windows desktop controls passed through $picks club picks, camp and a saved relaunch: $context"
 } finally {

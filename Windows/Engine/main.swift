@@ -71,6 +71,7 @@ struct Page: Encodable {
     var actions: [Choice] = []
     var navigation: [String] = []
     var context = ""
+    var notice: String?
     var careerID: String?
     var year: Int?
     var phase: String?
@@ -125,9 +126,12 @@ func respond(_ r: Request) throws -> Page {
         current = game
         return desktopPage(game, "Office")
     }
+    var notice: String?
     if r.action == "load" {
         guard let id = UUID(uuidString: r.key ?? "") else { throw DesktopError("Choose a saved career.") }
-        current = try disk.load(id)
+        let opened = try disk.resume(id)
+        current = opened.career
+        notice = opened.notice
     }
     guard var game = current else { throw DesktopError("Open a career first.") }
     var destination = r.screen ?? "Office"
@@ -301,7 +305,9 @@ func respond(_ r: Request) throws -> Page {
         try disk.save(game)
         current = game
     }
-    return desktopPage(game, destination)
+    var page = desktopPage(game, destination)
+    page.notice = notice
+    return page
 }
 
 while let line = readLine() {

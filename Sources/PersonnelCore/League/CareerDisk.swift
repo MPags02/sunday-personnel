@@ -65,6 +65,10 @@ public struct CareerDisk {
     }
 
     public func load(_ id: UUID) throws -> Career {
+        try resume(id).career
+    }
+
+    public func resume(_ id: UUID) throws -> (career: Career, notice: String?) {
         let target = url(id, "career")
         let result: (career: Career, history: HistoryCache?)
         let validatedPrimary: Data?
@@ -73,6 +77,7 @@ public struct CareerDisk {
             result = try decode(bytes, expectedID: id)
             validatedPrimary = bytes
         }
+        catch let error as FormatError { throw error }
         catch {
             result = try decode(Data(contentsOf: url(id, "backup")), expectedID: id)
             validatedPrimary = nil
@@ -82,7 +87,8 @@ public struct CareerDisk {
             session.validBytes = validatedPrimary
             session.history = result.history
         }
-        return result.career
+        let notice = validatedPrimary == nil ? "Resumed the previous save. \(title(result.career))." : nil
+        return (result.career, notice)
     }
 
     public func save(_ career: Career) throws {
@@ -111,10 +117,18 @@ public struct CareerDisk {
                 envelope = Envelope(version: 1, career: career)
             }
             let data = try encoder.encode(envelope)
-            if let prior = try? Data(contentsOf: current) {
+            let prior: Data?
+            do { prior = try Data(contentsOf: current) }
+            catch let error as CocoaError where error.code == .fileReadNoSuchFile { prior = nil }
+            if let prior {
                 // Only an exact match can skip decoding a file before it becomes the recovery copy.
-                let known = session.id == career.id && session.validBytes == prior
-                if known || (try? decode(prior, expectedID: career.id)) != nil {
+                var valid = session.id == career.id && session.validBytes == prior
+                if !valid {
+                    do { _ = try decode(prior, expectedID: career.id); valid = true }
+                    catch let error as FormatError { throw error }
+                    catch { /* Keep the existing backup when the primary is damaged. */ }
+                }
+                if valid {
                     try prior.write(to: url(career.id, "backup"), options: .atomic)
                 }
             }
@@ -129,10 +143,30 @@ public struct CareerDisk {
         }
     }
 
+    private enum FormatError: LocalizedError {
+        case newerVersion
+        var errorDescription: String? { "This career needs a newer version of Sunday Personnel. Update the game to resume it." }
+    }
+
     private struct Envelope: Codable {
         var version: Int
         var career: Career?
         var dynasty: Dynasty?
+
+        init(version: Int, career: Career? = nil, dynasty: Dynasty? = nil) {
+            self.version = version
+            self.career = career
+            self.dynasty = dynasty
+        }
+
+        init(from decoder: Decoder) throws {
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            version = try fields.decode(Int.self, forKey: .version)
+            // Read the version before fields whose meaning may change in a later format.
+            guard version <= 2 else { throw FormatError.newerVersion }
+            career = try fields.decodeIfPresent(Career.self, forKey: .career)
+            dynasty = try fields.decodeIfPresent(Dynasty.self, forKey: .dynasty)
+        }
     }
 
     private struct Dynasty: Codable {

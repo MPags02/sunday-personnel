@@ -45,6 +45,7 @@ namespace SundayPersonnel {
         public string careerID { get; set; }
         public int? year { get; set; }
         public string error { get; set; }
+        public string notice { get; set; }
         public string screen { get; set; }
         public string context { get; set; }
         public string title { get; set; }
@@ -157,6 +158,10 @@ namespace SundayPersonnel {
                     if (IsScouting && (action == "film" || action == "workout" || action == "interview")) {
                         status.Text = VisitResult(previous, key, action, fields);
                         Control<ScrollViewer>("ReportScroll").ScrollToTop();
+                    }
+                    if (result.notice != null) {
+                        status.Text = result.notice;
+                        Prompt(window, "Career recovered", result.notice, false);
                     }
                 }
             } catch (Exception ex) {

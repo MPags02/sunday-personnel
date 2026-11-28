@@ -324,6 +324,7 @@ def test(engine, saves):
         assert send("shelf")["rows"][0]["key"] == career
         page = send("load", key=career)
         assert page["year"] == year and page["title"] == "Week 1" and page["careerID"] == career
+        assert page.get("notice") is None
         assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]
         duplicate = subprocess.run([engine], input='{"action":"shelf"}\n', capture_output=True,
                                    encoding="utf-8", env=env, check=True, timeout=30)
@@ -333,6 +334,7 @@ def test(engine, saves):
         proc = launch()
         recovered = send("load", key=career)
         assert recovered["careerID"] == career and recovered["phase"] == "Training camp"
+        assert "previous save" in recovered["notice"] and "Training camp" in recovered["notice"]
         stop()
         print("All owned picks, camp cutdown, year two and exact roster reload passed.", flush=True)
     finally:

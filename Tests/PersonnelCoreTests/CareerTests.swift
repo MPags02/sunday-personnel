@@ -108,6 +108,40 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(try disk.load(original.id).market?.cap, 265_200)
     }
 
+    func testResumeReportsRollbackAndProtectsANewerFormat() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        var game = Career(seed: 542)
+        try game.acceptJob(game.openings[0])
+        let previous = game
+        try disk.save(game)
+        try game.advanceWeek()
+        try disk.save(game)
+        let primary = directory.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
+        let backup = primary.deletingPathExtension().appendingPathExtension("backup")
+        let backupBytes = try Data(contentsOf: backup)
+        XCTAssertNil(try disk.resume(game.id).notice)
+
+        let future: [String: Any] = ["version": 3, "career": "a different representation"]
+        let formats = [try PropertyListSerialization.data(fromPropertyList: future, format: .binary, options: 0),
+                       try JSONSerialization.data(withJSONObject: future)]
+        for bytes in formats {
+            try bytes.write(to: primary)
+            XCTAssertThrowsError(try disk.load(game.id)) { XCTAssertTrue($0.localizedDescription.contains("newer version")) }
+            XCTAssertThrowsError(try disk.save(game)) { XCTAssertTrue($0.localizedDescription.contains("newer version")) }
+            XCTAssertEqual(try Data(contentsOf: primary), bytes)
+            XCTAssertEqual(try Data(contentsOf: backup), backupBytes)
+        }
+        try Data([0]).write(to: primary)
+        let resumed = try disk.resume(game.id)
+        XCTAssertEqual(resumed.career, previous)
+        XCTAssertTrue(try XCTUnwrap(resumed.notice).contains(previous.calendarPeriod))
+        try disk.save(resumed.career)
+        XCTAssertEqual(try Data(contentsOf: backup), backupBytes)
+        XCTAssertNil(try disk.resume(game.id).notice)
+    }
+
     func testLargeCareerMigratesWithAllSplitsAndRecoversFromDamagedHistory() throws {
         struct Legacy: Encodable { let version = 1; let career: Career }
         struct Packed: Codable {

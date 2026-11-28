@@ -19,6 +19,8 @@ Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is
 
 ## On Windows
 
+Sign in to GitHub, open a successful **Play on Windows** run and download **SundayPersonnel-Windows-x64.zip** from its Artifacts section. The workflow tests that ZIP on a second Windows machine. [Windows playtest downloads](https://github.com/MPags02/sunday-personnel/actions/workflows/windows.yml)
+
 The native x64 Windows playtest runs offline and uses the iPhone game's Swift simulation, fixed salary cap and career save format. Extract the Windows ZIP and open **SundayPersonnel.exe**. Pick a job, then choose **Office → Sim to offseason** to go directly to retention, free agency, the seven-round draft and camp. You can also play one week at a time. The desktop includes depth charts, scouting, coaches, free agency, incoming trade calls, reserve lists, game film and standings.
 
 Decisions save automatically. Open **Careers → Resume career** to continue. To back up or move saves, close the game and copy the folder at %LOCALAPPDATA%\Sunday Personnel\Careers. Replacing the program folder preserves your careers.

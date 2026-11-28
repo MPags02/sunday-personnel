@@ -1,0 +1,69 @@
+name: Play on Windows
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Sources/PersonnelCore/**'
+      - 'Windows/**'
+      - 'App/Assets.xcassets/**'
+      - '.github/workflows/windows.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Swift 6.4.3 for x64
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'swift-6.4.3.exe'
+          $url = 'https://download.swift.org/swift-6.4.3-release/windows10/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE-windows10.exe'
+          curl.exe --fail --location --silent --show-error --retry 3 --output $installer $url
+          if ($LASTEXITCODE) { throw 'Swift download failed.' }
+          if ((Get-FileHash -LiteralPath $installer).Hash -ne 'A4F1369833F77DE28DBAC998C8DEBE1C1D6044410DC6380238AE61A0D7CE5F77') {
+            throw 'Swift installer digest mismatch.'
+          }
+          $install = Start-Process -FilePath $installer -ArgumentList '/quiet','/norestart' -WindowStyle Hidden -Wait -PassThru
+          if ($install.ExitCode -notin 0,3010) { throw "Swift installer exited with $($install.ExitCode)." }
+      - name: Package the desktop game
+        id: package
+        shell: pwsh
+        run: |
+          ./Windows/build.ps1
+          $digest = (Get-FileHash build/windows/SundayPersonnel-Windows-x64.zip).Hash
+          "sha256=$digest" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build/windows/SundayPersonnel-Windows-x64.zip
+          archive: false
+          if-no-files-found: error
+
+  play:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          name: SundayPersonnel-Windows-x64.zip
+          path: ${{ runner.temp }}/download
+          skip-decompress: true
+      - name: Verify and extract the downloadable ZIP
+        shell: pwsh
+        env:
+          PACKAGE_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'download/SundayPersonnel-Windows-x64.zip'
+          if ((Get-FileHash -LiteralPath $zip).Hash -ne $env:PACKAGE_SHA256) { throw 'Package digest mismatch.' }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP/playtest"
+      - name: Play through the offseason and recover a save
+        shell: pwsh
+        run: python -X utf8 Windows/test-offseason.py "$env:RUNNER_TEMP/playtest/engine/PersonnelEngine.exe"
+      - name: Play through year two using the desktop controls
+        shell: pwsh
+        run: ./Windows/test-desktop.ps1 -Executable "$env:RUNNER_TEMP/playtest/SundayPersonnel.exe"

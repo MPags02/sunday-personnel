@@ -20,7 +20,7 @@ struct SundayPersonnelApp: App {
     }
 
     func open(_ id: UUID) {
-        run { [disk] in try disk.load(id) }
+        run { [disk] in try disk.resume(id) }
     }
 
     func newCareer() {
@@ -28,7 +28,7 @@ struct SundayPersonnelApp: App {
             let reproducible = ProcessInfo.processInfo.environment["SUNDAY_CAREER_SEED"].flatMap(UInt64.init)
             let career = Career(seed: reproducible ?? UInt64.random(in: .min ... .max))
             try disk.save(career)
-            return career
+            return (career, nil)
         }
     }
 
@@ -38,7 +38,7 @@ struct SundayPersonnelApp: App {
             var next = current
             try action(&next)
             try disk.save(next)
-            return next
+            return (next, nil)
         }
     }
 
@@ -47,18 +47,26 @@ struct SundayPersonnelApp: App {
         run(recovering: current.id) { [disk] in
             var next = current
             try next.advance(to: week, checkpoint: { try disk.save($0) })
-            return next
+            return (next, nil)
         }
     }
 
-    private func run(recovering id: UUID? = nil, _ operation: @escaping () throws -> Career) {
+    private func run(recovering id: UUID? = nil, _ operation: @escaping () throws -> (career: Career, notice: String?)) {
         guard !busy else { return }
         busy = true
         Task {
-            do { career = try await Task.detached(priority: .userInitiated) { try operation() }.value }
+            do {
+                let opened = try await Task.detached(priority: .userInitiated) { try operation() }.value
+                career = opened.career
+                error = opened.notice
+            }
             catch {
-                if let id, let saved = await Task.detached(operation: { [disk] in try? disk.load(id) }).value { career = saved }
-                self.error = error.localizedDescription
+                var message = error.localizedDescription
+                if let id, let saved = await Task.detached(operation: { [disk] in try? disk.resume(id) }).value {
+                    career = saved.career
+                    if let notice = saved.notice { message += "\n" + notice }
+                }
+                self.error = message
             }
             list()
             busy = false

@@ -60,7 +60,9 @@ One tuning question remains for human playtests. Can a GM read the player card, 
 - **Market and player choice.** Keep the receiver and his evidence fixed. Remove a rival bidder, then remove the best replacement instead. Compare the offers that actually materialize. Give the same offers to a young receiver seeking another payday and an older one prioritizing guarantees. The selection and explanation should fit the player's circumstances.
 - **Contract accounting.** Walk through the same three-year contract with each loading choice, then release or trade the player after year one. Reconcile guarantees and both teams' cap previews. Walk a tagged player through extension and deadline outcomes.
 
-## Mac builds and iPhone playtests
+## Playtest builds and device checks
+
+The Windows build packages the desktop app, engine and redistributable libraries on one runner. A second runner downloads the same ZIP, verifies its digest, plays through the offseason and reopens the saved career. An ordinary update should resume at the exact decision. If the primary file is damaged, report the club and period recovered from the backup. If its version is newer than the reader supports, preserve both files and ask the player to update. [Windows playtest](https://github.com/MPags02/sunday-personnel/actions/workflows/windows.yml)
 
 Use Swift for the football and league rules, with a SwiftUI iPhone interface. Keep game rules independent of the interface so a Mac can run large season simulations. Reproducible seeds, versioned saves and a common event log let the team reproduce a reported sequence of plays. The public repository holds source, original design material and fictional test data.
 
