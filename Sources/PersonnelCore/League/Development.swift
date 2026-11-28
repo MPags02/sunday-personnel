@@ -24,7 +24,7 @@ public struct DevelopmentReview: Equatable, Codable {
             return notes
         }
         let names = Dictionary(uniqueKeysWithValues: PersonnelSkill.report(at: position))
-        notes.append("\(coach) reviewed his work as a \(role.lowercased()).")
+        notes.append("\(coach) reviewed his work in the \(role.lowercased()) role.")
         if let gain, let name = names[gain] { notes.append("Improved in \(name.lowercased()).") }
         if let loss, let name = names[loss] { notes.append("Lost ground in \(name.lowercased()).") }
         if gain == nil && loss == nil { notes.append("The staff hasn't seen a clear change in a specific skill.") }

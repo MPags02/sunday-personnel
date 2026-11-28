@@ -48,7 +48,7 @@ public extension Career {
                     let years = m.contracts[young.id]!.years
                     let role = PlayerRole.preferred(at: pos, in: team.plan)
                     candidates.append((grade - max(0, young.age - 21) + min(4, years), "young starter", pos,
-                        "\(young.name), \(young.age), already holds a starting \(pos.rawValue) job with \(years) years of team control. The staff grades him \(grade) and uses him as a \(role.name.lowercased())."))
+                        "\(young.name), \(young.age), already holds a starting \(pos.rawValue) job with \(years) years of team control. His staff grade is \(grade). The coaches see him in the \(role.name.lowercased()) role."))
                 }
             }
         }
