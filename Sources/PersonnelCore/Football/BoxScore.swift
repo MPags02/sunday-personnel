@@ -43,6 +43,7 @@ public enum BoxStat: String, CaseIterable {
     case sacks = "Sacks taken"
     case turnovers = "Turnovers lost"
     case pressured = "Pressured dropbacks"
+    case runSupport = "Safety in run support"
     case deep = "Deep attempts"
     case penalties = "Accepted penalties"
 
@@ -62,6 +63,7 @@ public enum BoxStat: String, CaseIterable {
         case .sacks: return play.kind == .sack ? 1 : nil
         case .turnovers: return [.interception,.fumble].contains(play.kind) ? 1 : nil
         case .pressured: return play.pass?.pressured == true ? 1 : nil
+        case .runSupport: return play.runSupportID == nil ? nil : 1
         case .deep: return play.pass?.target == .downfield ? 1 : nil
         case .points,.penalties: return nil
         }

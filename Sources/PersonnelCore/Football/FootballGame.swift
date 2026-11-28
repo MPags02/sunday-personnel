@@ -18,6 +18,7 @@ public struct FootballGame {
     private var overtimeDefensiveScore = false
     private var wear: [Int: Double] = [:]
     private var workloadFloor: [Int: Double] = [:]
+    private var recentRushes: [[Int?]] = [[], []]
     public private(set) var record: GameRecord
 
     public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
@@ -95,6 +96,7 @@ public struct FootballGame {
                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear, defensiveWear: wear)
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
+            let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
             let passRate = strength.offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0)
                 + (late && trailing ? 0.21 : 0) - (distance <= 2 ? 0.18 : 0)
             if kneel {
@@ -113,11 +115,26 @@ public struct FootballGame {
                 let learning = 1 - (strength.offensiveFamiliarity ?? 1)
                 let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
                 resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
-                            defensiveLearning: defensiveLearning, event: &event)
+                            defensiveLearning: defensiveLearning, safetyDown: safetyDown, event: &event)
             } else {
-                resolveRun(group, zone: strength.offense == .zone, event: &event)
+                resolveRun(group, zone: strength.offense == .zone, safetyDown: safetyDown, event: &event)
             }
-            if !enforceLiveFoul(group, event: &event) { handleBall(&event) }
+            if !enforceLiveFoul(group, event: &event) {
+                if safetyDown {
+                    event.runSupportID = group.defense[9].id
+                    event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
+                }
+                handleBall(&event)
+                if !kneel {
+                    let run = event.kind == .run || (event.kind == .fumble && event.passerID == nil)
+                    if safetyDown && event.kind == .completion && event.pass?.target == .downfield && event.yards >= 15 {
+                        recentRushes[originalSide].removeAll(keepingCapacity: true)
+                    } else {
+                        if recentRushes[originalSide].count == 10 { recentRushes[originalSide].removeFirst() }
+                        recentRushes[originalSide].append(run ? event.yards : nil)
+                    }
+                }
+            }
             updateWear(group, play: event)
             if random.unit() < 0.014 {
                 let offensive = random.unit() < 0.5
@@ -164,8 +181,23 @@ public struct FootballGame {
         return event
     }
 
+    private func bringSafetyForward(against offense: Int, plan: StaffPlan, distance: Int) -> Bool {
+        guard down < 3 || distance <= 3 else { return false }
+        let gains = recentRushes[offense].compactMap { $0 }
+        guard gains.count >= 3, gains.reduce(0, +) >= gains.count * 5, gains.filter({ $0 >= 4 }).count >= 2 else { return false }
+        let preference: Double
+        switch plan.defense {
+        case .press: preference = 0.88
+        case .disguise: preference = 0.65
+        case .quarters: preference = 0.36
+        }
+        // The defense chooses its front before it knows whether the offense will run or pass.
+        var call = RandomSource(seed: random.state ^ 0xa6a20b9c79a3d751)
+        return call.unit() < preference * (plan.defensiveAdaptation ?? 0.5)
+    }
+
     private mutating func resolvePass(_ group: Formation, attack: Attack, shell: Coverage, help: Bool,
-                                      learning: Double, defensiveLearning: Double, event: inout PlayEvent) {
+                                      learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
         var matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: group.outlet,
                                   protection: group.protection - 9 * learning, rush: group.rush, coverage: group.cover - 9 * defensiveLearning,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
@@ -173,6 +205,10 @@ public struct FootballGame {
         matchup.cornerAggression = group.corner.style.risk * (1 - safetyWeight) + group.defense[9].style.risk * safetyWeight
         matchup.edgeWidth = group.edge.style.vertical * 0.78 + group.defense[1].style.vertical * 0.22
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
+        if safetyDown {
+            matchup.safetyInRunSupport = true
+            matchup.verticalReadAdjustment += max(0, group.passer.skills.awareness - 40) * 0.0015
+        }
         event.attack = attack
         event.coverage = shell
         event.extraBlocker = help
@@ -213,19 +249,22 @@ public struct FootballGame {
         if let note = pass.matchupNote { event.detail += " " + note }
     }
 
-    private mutating func resolveRun(_ group: Formation, zone: Bool, event: inout PlayEvent) {
+    private mutating func resolveRun(_ group: Formation, zone: Bool, safetyDown: Bool, event: inout PlayEvent) {
         let back = group.back
-        let lane = random.unit() + (group.runBlock - group.pursuit) * 0.008
-            + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
-        let patience = back.style.patience
         let linebacker = group.defense[4], safety = group.defense[9]
+        let support = safetyDown ? 0.08 + (safety.skills.awareness + safety.skills.power) / 1_600 : 0
+        let initialLane = random.unit() + (group.runBlock - group.pursuit) * 0.008
+            + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
+        let lane = initialLane - support
+        let patience = back.style.patience
         let reads = min(0.8, max(-0.8, (back.skills.awareness - linebacker.skills.awareness) * 0.025))
         let tired = max(0, wear[back.id, default: 0] - 0.55)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
         let yards: Double
         if lane < 0.20 {
             yards = 0.75 - random.unit() * (zone ? 2.8 : 2.0) - patience * 0.35 + reads * 0.4
-            event.detail = "\(back.name) met penetration before the cutback."
+            event.detail = initialLane >= 0.20 ? "\(safety.name) filled the crease before \(back.name) could clear the line." :
+                "\(back.name) met penetration before the cutback."
         } else if lane > 0.82 && random.unit() < escape {
             let stride = random.unit()
             let breakaway = min(0.18, max(0.04, 0.10 + (back.skills.speed - safety.skills.speed) * 0.0025))

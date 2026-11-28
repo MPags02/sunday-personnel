@@ -16,6 +16,25 @@ final class PassingTests: XCTestCase {
         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
     }
 
+    func testSteppingUpTheSafetyOpensDeepWindowsWithTheSameProtection() {
+        let protected = matchup()
+        var reducedHelp = protected
+        reducedHelp.safetyInRunSupport = true
+        var gained = 0
+        for seed in 0..<2_048 {
+            let covered = Passing.resolve(protected, seed: UInt64(seed))
+            let exposed = Passing.resolve(reducedHelp, seed: UInt64(seed))
+            XCTAssertEqual(covered.lookedDeep, exposed.lookedDeep)
+            XCTAssertEqual(covered.pressureTime, exposed.pressureTime)
+            if covered.lookedDeep && !covered.separated && exposed.separated {
+                gained += 1
+                XCTAssertTrue(exposed.matchupNote?.contains("opened behind the safety") == true)
+            }
+            if !covered.lookedDeep { XCTAssertEqual(covered.separated, exposed.separated) }
+        }
+        XCTAssertGreaterThan(gained, 0)
+    }
+
     func testSameRushExposesDeepPreferenceAndRewardsProtection() {
         var weak = matchup()
         weak.protection = 49

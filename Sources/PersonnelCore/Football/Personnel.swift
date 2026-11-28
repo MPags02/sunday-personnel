@@ -96,6 +96,7 @@ public struct StaffPlan: Equatable, Codable {
     public var defense: Coverage
     public var aggression: Double
     public var adaptation: Double?
+    public var defensiveAdaptation: Double?
     public var directionalPunts: Bool?
     public var recovery: Double?
     public var extraProtection: Double?

@@ -56,6 +56,53 @@ final class FootballGameTests: XCTestCase {
         XCTAssertEqual(thin.unit([.rb], wear: tired)[0].id, backs[0].id)
     }
 
+    func testDefensiveCoachChoosesRunSupportBeforeThePlayCall() throws {
+        var (home, away) = clubs()
+        home.plan.offense = .zone
+        away.plan.defense = .press
+        for adjustment in [0.0, 1.0] {
+            away.plan.defensiveAdaptation = adjustment
+            var supportedRuns = 0, supportedPasses = 0
+            for seed in 1...32 {
+                var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
+                var rushes = 0
+                for play in match.finish().events where play.offenseID == home.id {
+                    if let support = play.runSupportID {
+                        XCTAssertGreaterThanOrEqual(rushes, 3)
+                        XCTAssertTrue(play.defensiveUnit.contains(support))
+                        XCTAssertEqual(BoxStat.runSupport.contribution(play, for: home.id), 1)
+                        XCTAssertNil(BoxStat.runSupport.contribution(play, for: away.id))
+                        if play.pass != nil { supportedPasses += 1 }
+                        else { supportedRuns += 1 }
+                    }
+                    if play.kind == .run || play.kind == .fumble { rushes += 1 }
+                }
+            }
+            if adjustment == 0 { XCTAssertEqual(supportedRuns + supportedPasses, 0) }
+            else { XCTAssertGreaterThan(supportedRuns, 0); XCTAssertGreaterThan(supportedPasses, 0) }
+        }
+    }
+
+    func testWeeklyCoverageAdjustmentsBelongToTheDefensiveCoordinator() throws {
+        var game = Career(seed: 786)
+        let home = game.openings[0], away = (home + 1) % 32
+        try game.acceptJob(home)
+        let index = try XCTUnwrap(game.staffOffice?.staffs[home].firstIndex { $0.role == .defense })
+        let qb = try XCTUnwrap(game.clubs[away].players.firstIndex { $0.position == .qb })
+        game.clubs[away].players[qb].style.vertical = 1
+        game.clubs[home].plan.defense = .quarters
+        game.clubs[home].plan.nickelRate = 0.5
+        game.staffOffice?.staffs[home][index].adaptation = 90
+        game.clubs[home].plan.adaptation = 0.1
+        let first = game.weeklyPlan(for: home, against: away).team.plan
+        game.clubs[home].plan.adaptation = 0.95
+        XCTAssertEqual(first.nickelRate, game.weeklyPlan(for: home, against: away).team.plan.nickelRate)
+        game.staffOffice?.staffs[home][index].adaptation = 10
+        let last = game.weeklyPlan(for: home, against: away).team.plan
+        XCTAssertLessThan(try XCTUnwrap(last.nickelRate), try XCTUnwrap(first.nickelRate))
+        XCTAssertEqual(last.defensiveAdaptation, 0.1)
+    }
+
     func testWatchingAndFastSimPlayTheSameGame() throws {
         let (home, away) = clubs()
         var watch = try FootballGame(home: home, away: away, seed: 193)

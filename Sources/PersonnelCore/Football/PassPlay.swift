@@ -47,6 +47,7 @@ public struct PassMatchup {
     public var cornerAggression = 0.5
     public var edgeWidth = 0.5
     public var verticalReadAdjustment = 0.0
+    public var safetyInRunSupport = false
 
     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
                 rush: Double, coverage: Double, attack: Attack, shell: Coverage, yardsToGoal: Int = 100, holdsOutlet: Bool? = nil) {
@@ -99,11 +100,12 @@ public enum Passing {
         let pressure = max(0.65, 1.43 + 3.52 * protectionDraw
             + (matchup.protection - matchup.rush) * 0.036
             + (maxProtect ? 0.42 : 0) - (blitz ? 0.33 : 0) - (matchup.edgeWidth - 0.5) * 0.40)
-        let separation = chance(0.65 + (receiver.skills.technique - matchup.coverage) * 0.009
+        let baseSeparation = 0.65 + (receiver.skills.technique - matchup.coverage) * 0.009
             + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
             + receiverVertical * (deep ? 0.16 : -0.11)
-            + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18))
+            + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
+        let separation = chance(baseSeparation + (deep && matchup.safetyInRunSupport ? 0.14 : 0))
         let open = separationDraw < separation
         let pressured = pressure <= plannedRelease
         var actionTime = plannedRelease
@@ -111,7 +113,9 @@ public enum Passing {
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
-            if cornerGamble > 0.27 && deep && open && matchup.shell != .quarters {
+            if deep && matchup.safetyInRunSupport && open && separationDraw >= chance(baseSeparation) {
+                play.matchupNote = "The first downfield read opened behind the safety who stepped toward the run."
+            } else if cornerGamble > 0.27 && deep && open && matchup.shell != .quarters {
                 play.matchupNote = "The corner drove on the early break and lost leverage on the vertical route."
             } else if cornerGamble > 0.27 && !deep && !open {
                 play.matchupNote = "The corner drove downhill and closed the early window."
