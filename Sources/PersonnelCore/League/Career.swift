@@ -41,6 +41,11 @@ public struct Career: Codable, Equatable, Identifiable {
     public var latestGame: GameRecord?
     public var statistics: [Int: PlayerLine]
     public var market: LeagueMarket?
+    public var draft: DraftOffice?
+    public var pickRights: [PickRight]?
+    public var draftArchive: [Int: Prospect]?
+    public var retirees: [RetiredPlayer]?
+    public var emergencyID: Int?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -140,6 +145,7 @@ public struct Career: Codable, Equatable, Identifiable {
             }
         }
         updateAvailability()
+        draft?.remainingVisits = 3
         if (18...21).contains(week) { try addNextRound() }
         if week == 22 {
             guard let title = schedule.first(where: { $0.week == 22 }), let winner = title.winner else {

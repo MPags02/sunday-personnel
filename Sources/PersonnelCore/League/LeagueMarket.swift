@@ -89,6 +89,14 @@ public extension Career {
             market = LeagueMarket(clubs: clubs, random: &random)
             if seasonEnded { market?.phase = .review }
         }
+        if draft == nil { draft = DraftOffice(year: year + 1, random: &random) }
+        if pickRights == nil {
+            pickRights = ((year + 1)...(year + 3)).flatMap { season in
+                (1...7).flatMap { round in
+                    (0..<32).map { PickRight(year: season, round: round, original: $0, owner: $0) }
+                }
+            }
+        }
     }
 
     func evaluation(of p: Athlete, for club: Int) -> Valuation {

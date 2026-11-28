@@ -1,0 +1,56 @@
+import XCTest
+@testable import PersonnelCore
+
+final class OffseasonTests: XCTestCase {
+    func testScoutTimeAndDraftToNextKickoff() throws {
+        var game = Career(seed: 731)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let player = try XCTUnwrap(game.draft?.board.first)
+        let initial = player.report(observer: club)
+        try game.scout(player.id, method: .film)
+        XCTAssertThrowsError(try game.scout(player.id, method: .film))
+        let scouted = try XCTUnwrap(game.draft?.board.first)
+        let revised = scouted.report(observer: club)
+        XCTAssertLessThan(revised.high - revised.low, initial.high - initial.low)
+        XCTAssertEqual(scouted.visits.first?.method, .film)
+        game.pinProspect(player.id)
+        for _ in 1...22 { try game.advanceWeek() }
+        let firstYear = game.year
+        try game.openRetention()
+        if let id = game.market?.rights.sorted(by: { $0.key < $1.key }).first(where: { $0.value == club })?.key,
+           let athlete = game.clubs[club].players.first(where: { $0.id == id }),
+           let m = game.market, m.tagPrice(athlete, clubs: game.clubs) <= m.cap - m.committed(game.clubs[club]) {
+            try game.useTag(on: id)
+            XCTAssertTrue(game.market!.tagged.contains(club))
+            XCTAssertEqual(game.market?.contracts[id]?.years, 1)
+        }
+        try game.openFreeAgency()
+        try game.resolveMarketRound()
+        try game.beginDraft()
+        var picked: [Int] = []
+        while game.market?.phase == .draft {
+            let office = try XCTUnwrap(game.draft)
+            XCTAssertEqual(office.order[office.cursor].owner, club)
+            let candidate = try XCTUnwrap(office.board.first(where: { $0.teamID == nil }))
+            picked.append(candidate.id)
+            try game.chooseProspect(candidate.id)
+        }
+        XCTAssertEqual(picked.count, 7)
+        XCTAssertEqual(game.draft?.selected.count, 224)
+        try game.completeCampRoster(for: club)
+        try game.startNextSeason()
+        XCTAssertEqual(game.year, firstYear + 1)
+        XCTAssertEqual(game.week, 1)
+        XCTAssertNotNil(game.draftArchive?[picked[0]])
+        for team in game.clubs {
+            XCTAssertEqual(team.players.count, 53)
+            XCTAssertLessThanOrEqual(game.market!.committed(team), game.market!.cap)
+        }
+        let signed = game.clubs.flatMap(\.players).map(\.id)
+        XCTAssertEqual(Set(signed).count, signed.count)
+        XCTAssertTrue(Set(signed).isDisjoint(with: game.market!.freeAgents.map(\.id)))
+        try game.advanceWeek()
+        XCTAssertEqual(game.week, 2)
+    }
+}

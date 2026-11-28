@@ -1,0 +1,205 @@
+import Foundation
+
+public enum CampError: String, LocalizedError {
+    case roster = "Set a 53-player active roster before opening week. Camp staff can fill vacancies and recommend cuts."
+    case cap = "Reduce salary commitments before opening week."
+    public var errorDescription: String? { rawValue }
+}
+
+public struct RetiredPlayer: Identifiable, Equatable, Codable {
+    public let athlete: Athlete
+    public let clubID, year: Int
+    public var id: Int { athlete.id }
+}
+
+public extension Career {
+    mutating func openRetention() throws {
+        guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
+        m.phase = .retention
+        m.round = 0
+        m.cap = m.cap * 104 / 100
+        m.tagged = []
+        m.rights = [:]
+        m.offers = []
+        m.lastSeason = statistics
+        m.news = []
+        for id in clubs.indices {
+            let charges = m.dead[id] ?? []
+            m.dead[id] = Array(charges.dropFirst())
+            var survivors: [Athlete] = []
+            for var p in clubs[id].players {
+                p.age += 1
+                p.weeksOut = max(0, p.weeksOut - 12)
+                let laterPeak = [.qb,.k,.p].contains(p.position) ? 4 : 0
+                let exitChance = Double(max(0, p.age - 31 - laterPeak)) * 0.060
+                if random.unit() < exitChance || p.age > 40 + laterPeak {
+                    var deal = m.contracts[p.id]
+                    deal?.payYear()
+                    if let deal { m.chargeRelease(deal, club: id) }
+                    m.contracts[p.id] = nil
+                    m.extensions[p.id] = nil
+                    retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: id, year: year)]
+                    continue
+                }
+                let workload = min(1, Double(statistics[p.id]?.snaps ?? 0) / 600)
+                let practice = p.age < 27 ? random.unit() * (1.8 + workload * 2.6) : random.unit() * 0.9
+                let decline = Double(max(0, p.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
+                p.skills.technique = min(99, max(30, p.skills.technique + practice - decline))
+                p.skills.awareness = min(99, p.skills.awareness + workload * 1.5 + random.unit())
+                p.skills.speed = min(99, max(25, p.skills.speed + practice * 0.3 - decline * 1.4))
+                p.skills.power = min(99, max(30, p.skills.power + practice * 0.4 - decline))
+                m.contracts[p.id]?.payYear()
+                if m.contracts[p.id]?.years == 0 {
+                    if let next = m.extensions.removeValue(forKey: p.id) { m.contracts[p.id] = next }
+                    else { m.rights[p.id] = id }
+                }
+                survivors.append(p)
+            }
+            clubs[id].players = survivors
+        }
+        m.freeAgents = m.freeAgents.compactMap { original in
+            var p = original
+            p.age += 1
+            p.weeksOut = 0
+            return p.age > 36 || (p.grade < 47 && p.age > 27) ? nil : p
+        }
+        statistics = [:]
+        draft?.remainingVisits = 6
+        market = m
+    }
+
+    mutating func openFreeAgency() throws {
+        guard var m = market, m.phase == .retention else { throw DealError.wrongPhase }
+        for id in clubs.indices {
+            let expiring = clubs[id].players.filter { m.rights[$0.id] == id }
+                .sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+            for p in expiring {
+                let value = evaluation(of: p, for: id)
+                let reserve = max(0, 53 - clubs[id].players.count + expiring.count) * 750 + 10_000
+                let room = m.cap - m.committed(clubs[id]) - reserve
+                var retained = false
+                if id != userClub && value.expectedRole > 0.54 && random.unit() < 0.57 {
+                    let years = p.age >= 30 ? 2 : 3
+                    let salary = max(750, value.estimate * random.integer(97...112) / 100)
+                    if salary <= room {
+                        m.contracts[p.id] = try Deal(annual: salary, years: years, guaranteed: salary * years / 2, shape: .even)
+                        retained = true
+                    }
+                } else if id != userClub && p.grade >= 86 && !m.tagged.contains(id) {
+                    let tag = m.tagPrice(p, clubs: clubs)
+                    if tag <= room {
+                        m.contracts[p.id] = try Deal(annual: tag, years: 1, guaranteed: tag, shape: .even)
+                        m.tagged.insert(id)
+                        retained = true
+                    }
+                }
+                if !retained {
+                    clubs[id].players.removeAll { $0.id == p.id }
+                    m.contracts[p.id] = nil
+                    m.freeAgents.append(p)
+                }
+            }
+        }
+        m.rights = [:]
+        m.round = 1
+        m.phase = .freeAgency
+        market = m
+        draft?.remainingVisits = 6
+    }
+
+    /// The GM explicitly requests this for their own club. Rivals use the same roster and cap checks.
+    mutating func completeCampRoster(for id: Int) throws {
+        guard var m = market, m.phase == .camp, clubs.indices.contains(id) else { throw DealError.wrongPhase }
+        var club = clubs[id]
+        var available = m.freeAgents
+        var chart = Dictionary(grouping: club.players, by: \.position)
+        var cuts: [Athlete] = []
+        // Offer camp spots to experienced free agents and undrafted rookies before generating replacements.
+        for position in Position.allCases {
+            let group = (chart[position] ?? []).sorted { a,b in
+                if a.grade != b.grade { return a.grade > b.grade }
+                return a.id < b.id
+            }
+            cuts.append(contentsOf: group.dropFirst(position.rosterSize))
+        }
+        func remove(_ p: Athlete) {
+            if let deal = m.contracts.removeValue(forKey: p.id) { m.chargeRelease(deal, club: id) }
+            m.extensions[p.id] = nil
+            club.players.removeAll { $0.id == p.id }
+            available.append(p)
+        }
+        for p in cuts { remove(p) }
+        // Release only when doing so actually finances the replacement and reduces the gap.
+        while m.committed(club) + (53 - club.players.count) * 750 > m.cap {
+            let savings = club.players.compactMap { p -> (Athlete, Int)? in
+                guard let deal = m.contracts[p.id] else { return nil }
+                let saved = deal.current - (deal.releaseCharges.first ?? 0) - 750
+                return saved > 0 ? (p, saved) : nil
+            }
+            guard let victim = savings.max(by: { $0.1 < $1.1 }) else { throw CampError.cap }
+            remove(victim.0)
+        }
+        chart = Dictionary(grouping: club.players, by: \.position)
+        available.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+        for position in Position.allCases {
+            let missing = max(0, position.rosterSize - (chart[position]?.count ?? 0))
+            for _ in 0..<missing {
+                let remaining = 53 - club.players.count
+                let room = m.cap - m.committed(club) - (remaining - 1) * 750
+                guard room >= 750 else { throw CampError.cap }
+                let limit = min(room, max(750, room / max(1, remaining) / 2))
+                let candidate = available.firstIndex {
+                    $0.position == position && max(750, $0.position.starterSalary * max(0, $0.grade - 54) / 55) <= limit
+                }
+                let player: Athlete
+                if let candidate { player = available.remove(at: candidate) }
+                else {
+                    let freeID = emergencyID ?? 10_000_000
+                    emergencyID = freeID + 1
+                    let age = random.integer(22...27)
+                    player = RosterFactory.athlete(id: freeID, position: position, age: age, level: Double(random.integer(39...53)), random: &random)
+                }
+                let salary = min(limit, max(750, player.position.starterSalary * max(0, player.grade - 54) / 55))
+                m.contracts[player.id] = try Deal(annual: salary, years: 1, guaranteed: salary / 4, shape: .even)
+                club.players.append(player)
+            }
+        }
+        guard club.players.count == 53 else { throw CampError.roster }
+        // Preserve user depth order for retained players. CPU teams set their own chart.
+        if id != userClub {
+            club.players.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+        }
+        clubs[id] = club
+        m.freeAgents = available
+        market = m
+    }
+
+    mutating func startNextSeason() throws {
+        guard let user = userClub, market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
+        guard clubs[user].players.count == 53 else { throw CampError.roster }
+        guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
+        for id in clubs.indices where id != user { try completeCampRoster(for: id) }
+        if let chosen = draft?.selected {
+            var archive = draftArchive ?? [:]
+            for p in chosen { archive[p.id] = p }
+            draftArchive = archive
+        }
+        year += 1
+        week = 1
+        schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(finish.standings))
+        latestGame = nil
+        draft = DraftOffice(year: year + 1, random: &random)
+        pickRights?.removeAll { $0.year <= year }
+        let future = year + 3
+        for r in 1...7 { for id in clubs.indices {
+            pickRights?.append(PickRight(year: future, round: r, original: id, owner: id))
+        } }
+        for row in finish.standings {
+            offices[row.id].lastWins = row.wins
+            offices[row.id].targetWins = max(5, min(13, row.wins + random.integer(-1...2)))
+        }
+        market?.phase = .season
+        market?.offers = []
+        market?.round = 0
+    }
+}

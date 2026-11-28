@@ -1,0 +1,202 @@
+import Foundation
+
+public enum ScoutMethod: String, Codable, CaseIterable {
+    case film = "Game film", workout = "Position workout", interview = "Interview"
+}
+
+public struct ScoutVisit: Identifiable, Codable, Equatable {
+    public var id: ScoutMethod { method }
+    public let method: ScoutMethod
+    public let year, week: Int
+    public let source, finding: String
+}
+
+public struct Prospect: Identifiable, Codable, Equatable {
+    public var id: Int { athlete.id }
+    public var athlete: Athlete
+    public var school: String
+    public var visits: [ScoutVisit] = []
+    public var pinned = false
+    public var collegeSnaps: Int
+    public var collegeNote: String
+    public var teamID: Int?
+    public var draftSlot: Int?
+
+    public func report(observer: Int, professionalReps: Int = 0) -> (low: Int, high: Int) {
+        let evidence = visits.count * 160 + professionalReps
+        let midpoint = Evaluation.grade(athlete, observer: observer, evidence: evidence)
+        let uncertainty = max(2, 12 - visits.count * 3 - professionalReps / 180)
+        return (max(25, midpoint - uncertainty), min(99, midpoint + uncertainty))
+    }
+
+    public func observation(from method: ScoutMethod) -> String {
+        let s = athlete.skills
+        switch method {
+        case .film:
+            switch athlete.position {
+            case .qb:
+                let look = athlete.style.vertical > 0.55 ? "Held for the vertical break" : "Took the early window"
+                return look + (s.awareness >= 73 ? " and usually identified the free rusher." : ". Late pressure reads appeared on the tape.")
+            case .wr,.te:
+                return s.technique >= 72 ? "Beat press with his release and showed a second way to win." : "Cleaner releases came when aligned off the line."
+            case .rb: return athlete.style.patience > 0.5 ? "Waited for the cutback. Penetration disrupted his timing." : "Hit the first available crease with conviction."
+            case .cb,.s,.lb: return s.awareness >= 70 ? "Passed routes between zones and closed on the late read." : "Looked most comfortable tracking one assignment."
+            default: return s.technique >= 70 ? "Repeated his hand placement against strong opponents." : "Technique varied when the initial plan broke down."
+            }
+        case .workout:
+            if athlete.position == .qb {
+                return s.power >= 72 ? "Reached the far boundary without stepping into the throw." : "Needed a firm base to reach the far boundary."
+            }
+            return s.speed >= s.power ? "Change of direction stood out more than his strength work." : "Power held up across repeated drills."
+        case .interview:
+            return s.awareness >= 71 ? "Explained the disguise and identified where his responsibility changed." :
+                "Recalled the assignment, then needed a prompt when the look changed."
+        }
+    }
+}
+
+public struct PickRight: Identifiable, Codable, Equatable {
+    public var id: Int { year * 1000 + round * 40 + original }
+    public let year, round, original: Int
+    public var owner: Int
+}
+
+public struct DraftOffice: Codable, Equatable {
+    public let year: Int
+    public var board: [Prospect]
+    public var remainingVisits = 3
+    public var order: [PickRight] = []
+    public var cursor = 0
+    public var selected: [Prospect] = []
+    public var boardNote: [Int: String] = [:]
+
+    init(year: Int, random: inout RandomSource) {
+        self.year = year
+        board = []
+        let schools = ["Great Lakes State","Eastern Mesa","Redwood Tech","Cedar Valley","Gulf Coast A&M","North Plains",
+                       "Kingsport","St. Arden","Western Basin","Pine Ridge State","Port Union","Highland College"]
+        let weighted = Position.allCases.flatMap { Array(repeating: $0, count: $0.rosterSize) }
+        for index in 0..<272 {
+            let position = weighted[index % weighted.count]
+            let level = 43 + random.unit() * 19 + random.unit() * 27
+            let age = random.integer(20...24)
+            let player = RosterFactory.athlete(id: 1_000_000 + year * 1000 + index, position: position,
+                                               age: age, level: level, random: &random)
+            let snaps = random.integer(160...950)
+            let school = schools[random.integer(0...(schools.count - 1))]
+            let note: String
+            switch position {
+            case .qb: note = random.unit() < 0.5 ? "College staff leaned on play action." : "Worked mostly from spread sets."
+            case .wr,.te: note = random.unit() < 0.5 ? "Often drew safety help over the top." : "Saw most targets on early downs."
+            case .cb,.s,.lb: note = random.unit() < 0.5 ? "Mostly zone assignments on tape." : "Frequent isolated coverage assignments."
+            default: note = random.unit() < 0.5 ? "Played in a deep position rotation." : "Took most of the competitive snaps."
+            }
+            board.append(Prospect(athlete: player, school: school, collegeSnaps: snaps, collegeNote: note))
+        }
+    }
+}
+
+public enum DraftError: String, LocalizedError {
+    case unavailable = "This prospect is unavailable."
+    case noTime = "The staff has used this period's scouting time."
+    case duplicate = "This report is already on file."
+    case wrongPick = "Another club holds the current pick."
+    public var errorDescription: String? { rawValue }
+}
+
+public extension Career {
+    mutating func scout(_ id: Int, method: ScoutMethod) throws {
+        guard let club = userClub, var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else {
+            throw DraftError.unavailable
+        }
+        guard board.remainingVisits > 0 else { throw DraftError.noTime }
+        guard !board.board[i].visits.contains(where: { $0.method == method }) else { throw DraftError.duplicate }
+        let finding = board.board[i].observation(from: method)
+        let visit = ScoutVisit(method: method, year: year, week: week, source: "\(clubs[club].name) scouting staff", finding: finding)
+        board.board[i].visits.append(visit)
+        board.remainingVisits -= 1
+        draft = board
+    }
+
+    mutating func pinProspect(_ id: Int) {
+        guard let i = draft?.board.firstIndex(where: { $0.id == id }) else { return }
+        draft?.board[i].pinned.toggle()
+    }
+
+    mutating func beginDraft() throws {
+        guard market?.phase == .freeAgency, var office = draft else { throw DealError.wrongPhase }
+        if market?.offers.isEmpty == false { try resolveMarketRound() }
+        let standings = Standings.table(schedule)
+        let rounds = clubs.map { club in schedule.filter { $0.week > 18 && $0.includes(club.id) }.map(\.week).max() ?? 0 }
+        let champion = history.last?.champion
+        let sequence = clubs.indices.sorted { a,b in
+            if rounds[a] != rounds[b] { return rounds[a] < rounds[b] }
+            if a == champion { return false }
+            if b == champion { return true }
+            if standings[a].recordPoints != standings[b].recordPoints { return standings[a].recordPoints < standings[b].recordPoints }
+            if standings[a].differential != standings[b].differential { return standings[a].differential < standings[b].differential }
+            return a < b
+        }
+        let rights = pickRights ?? []
+        office.order = (1...7).flatMap { round in sequence.map { original in
+            rights.first { $0.year == office.year && $0.round == round && $0.original == original }
+                ?? PickRight(year: office.year, round: round, original: original, owner: original)
+        } }
+        draft = office
+        market?.phase = .draft
+        try advanceDraft()
+    }
+
+    mutating func chooseProspect(_ id: Int) throws {
+        guard let club = userClub, let office = draft, office.cursor < office.order.count,
+              office.order[office.cursor].owner == club else { throw DraftError.wrongPick }
+        try recordPick(id)
+        try advanceDraft()
+    }
+
+    private mutating func recordPick(_ id: Int) throws {
+        guard var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
+              board.cursor < board.order.count, market?.phase == .draft else { throw DraftError.unavailable }
+        let pick = board.order[board.cursor]
+        board.board[i].teamID = pick.owner
+        board.board[i].draftSlot = board.cursor + 1
+        let selection = board.board[i]
+        board.selected.append(selection)
+        board.cursor += 1
+        draft = board
+        clubs[pick.owner].players.append(selection.athlete)
+        // The club holds the rookie's rights through camp and must clear the cap at cutdown.
+        let salary = max(750, 6_200 - (board.cursor - 1) * 170 / pick.round - (pick.round - 1) * 450)
+        market?.contracts[id] = try Deal(annual: salary, years: 4, guaranteed: salary * max(1, 4 - pick.round / 2), shape: .even)
+        market?.appendNews("Pick \(board.cursor): \(clubs[pick.owner].name) selected \(selection.athlete.name), \(selection.athlete.position.rawValue).")
+    }
+
+    mutating func advanceDraft() throws {
+        guard market?.phase == .draft else { throw DealError.wrongPhase }
+        while let board = draft, board.cursor < board.order.count {
+            let owner = board.order[board.cursor].owner
+            if owner == userClub { return }
+            let club = clubs[owner]
+            let depth = Dictionary(grouping: club.players, by: \.position)
+            let floor = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
+                let starters = (depth[position] ?? []).sorted { $0.grade > $1.grade }.prefix(position.startingJobs)
+                return (position, starters.count < position.startingJobs ? 43 : (starters.last?.grade ?? 43))
+            })
+            let pool = board.board.filter { $0.teamID == nil }
+            var best: (id: Int, score: Double)?
+            for p in pool {
+                let pos = p.athlete.position
+                let estimated = Evaluation.grade(p.athlete, observer: owner)
+                let need = max(-2, min(8, (72 - (floor[pos] ?? 60)) / 2))
+                let positionalValue = log(Double(pos.starterSalary) / 5_000) * 3
+                let score = Double(estimated + need) + positionalValue + random.unit() * 4
+                if score > (best?.score ?? -.infinity) { best = (p.id, score) }
+            }
+            guard let best else { throw DraftError.unavailable }
+            try recordPick(best.id)
+        }
+        guard let board = draft else { throw DraftError.unavailable }
+        market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
+        market?.phase = .camp
+    }
+}
