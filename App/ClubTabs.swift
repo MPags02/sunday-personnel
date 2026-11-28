@@ -1,0 +1,226 @@
+import SwiftUI
+
+struct ClubTabs: View {
+    @EnvironmentObject var store: FrontOffice
+    let career: Career
+    let club: Int
+
+    var body: some View {
+        TabView {
+            NavigationStack { office }
+                .tabItem { Label("Office", systemImage: "briefcase") }
+            NavigationStack { DepthChart(career: career, club: club, editable: true) }
+                .tabItem { Label("Team", systemImage: "person.3") }
+            NavigationStack {
+                if let game = career.latestGame { GameRoom(game: game, career: career) }
+                else {
+                    ContentUnavailableView("First kickoff ahead", systemImage: "football",
+                                           description: Text("Advance the week to review your club's game."))
+                }
+            }
+            .tabItem { Label("Game day", systemImage: "football") }
+            NavigationStack { LeagueRoom(career: career) }
+                .tabItem { Label("League", systemImage: "list.number") }
+        }
+    }
+
+    private var office: some View {
+        let team = career.clubs[club]
+        let standings = Standings.table(career.schedule)
+        let fixture = career.matchup(for: club)
+        return List {
+            Section {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("\(String(career.year))  /  \(career.weekName.uppercased())")
+                        .font(.caption.monospaced().bold()).foregroundStyle(Ink.lime)
+                    Text(team.name).font(.system(.largeTitle, design: .serif).bold())
+                    Text("\(standings[club].label)  ·  \(career.offices[club].mandate)").font(.subheadline)
+                }.foregroundStyle(.white).padding(.vertical, 12)
+            }.listRowBackground(Ink.green)
+            if let fixture {
+                let other = fixture.home == club ? fixture.away : fixture.home
+                Section("This week") {
+                    LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
+                    LabeledContent("Opposing defense", value: career.clubs[other].plan.defense.rawValue)
+                    LabeledContent("Our offense", value: team.plan.offense.rawValue)
+                }
+            } else if !career.seasonEnded {
+                Section { Text(career.week <= 18 ? "Your club has a bye this week." : "Follow the remaining playoff clubs.") }
+            }
+            if !career.seasonEnded {
+                Section {
+                    Button {
+                        store.edit { try $0.advanceWeek() }
+                    } label: { Label("Advance \(career.weekName.lowercased())", systemImage: "forward.fill") }
+                }
+            } else if let finish = career.history.last {
+                Section("Season review") {
+                    LabeledContent("Champion", value: career.clubs[finish.champion].name)
+                    LabeledContent("Your record", value: standings[club].label)
+                }
+            }
+            let injured = team.players.filter { $0.weeksOut > 0 }
+            if !injured.isEmpty {
+                Section("Medical report") {
+                    ForEach(injured) { athlete in
+                        LabeledContent("\(athlete.position.rawValue)  \(athlete.name)", value: "\(athlete.weeksOut) wk")
+                    }
+                }
+            }
+            Section("Staff") {
+                LabeledContent("Head coach", value: career.offices[club].coach)
+                LabeledContent("Attack", value: team.plan.offense.rawValue)
+                LabeledContent("Coverage", value: team.plan.defense.rawValue)
+            }
+        }
+        .navigationTitle("Front office")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
+    }
+}
+
+struct DepthChart: View {
+    @EnvironmentObject var store: FrontOffice
+    let career: Career
+    let club: Int
+    let editable: Bool
+    @State private var position: Position = .qb
+    var body: some View {
+        let team = career.clubs[club]
+        let players = team.depth(at: position)
+        List {
+            Section {
+                Picker("Position", selection: $position) {
+                    ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
+                }
+            }
+            Section(team.name) {
+                ForEach(Array(players.enumerated()), id: \.element.id) { rank, player in
+                    NavigationLink {
+                        AthleteCard(athlete: player, line: career.statistics[player.id])
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("\(position.rawValue)\(rank + 1)  \(player.name)").font(.headline)
+                            Text(player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Age \(player.age)")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .swipeActions(edge: .leading) {
+                        if editable && rank > 0 {
+                            Button("Promote") { move(player.id, to: rank - 1) }.tint(.green)
+                        }
+                    }
+                }
+                .onMove { from, destination in
+                    guard let source = from.first, editable else { return }
+                    move(players[source].id, to: destination > source ? destination - 1 : destination)
+                }
+                .moveDisabled(!editable)
+            }
+        }.navigationTitle("Depth chart")
+            .toolbar { if editable { EditButton() } }
+    }
+
+    private func move(_ id: Int, to rank: Int) {
+        store.edit { $0.clubs[club].move(id, to: rank) }
+    }
+}
+
+struct AthleteCard: View {
+    let athlete: Athlete
+    let line: PlayerLine?
+    var body: some View {
+        List {
+            Section {
+                Text(athlete.name).font(.system(.title, design: .serif).bold())
+                LabeledContent("Position", value: athlete.position.rawValue)
+                LabeledContent("Age", value: String(athlete.age))
+                LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available")
+            }
+            Section("Staff observations") {
+                if athlete.position == .qb {
+                    Text(athlete.style.vertical > 0.6 ? "Looks downfield early in the progression." :
+                          athlete.style.vertical < 0.35 ? "Looks for a quick completion first." : "Works through short and deep options.")
+                    Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
+                } else {
+                    Text(athlete.skills.speed > athlete.skills.power ? "Wins more often with movement than power." :
+                            "Leans on strength in individual matchups.")
+                }
+            }
+            if let line {
+                Section("Regular season") {
+                    LabeledContent("Snaps", value: String(line.snaps))
+                    if line.attempts > 0 {
+                        LabeledContent("Passing", value: "\(line.completions)/\(line.attempts) · \(line.passYards) yd")
+                        LabeledContent("TD / INT", value: "\(line.passTD) / \(line.interceptions)")
+                        LabeledContent("Sacks taken", value: String(line.sacksTaken))
+                    }
+                    if line.rushes > 0 { LabeledContent("Rushing", value: "\(line.rushes) for \(line.rushYards) yd") }
+                    if line.targets > 0 { LabeledContent("Receiving", value: "\(line.catches)/\(line.targets) · \(line.receivingYards) yd") }
+                    if line.pressures > 0 { LabeledContent("Pressures / sacks", value: "\(line.pressures) / \(line.defensiveSacks)") }
+                    if line.fieldGoalAttempts > 0 { LabeledContent("Field goals", value: "\(line.fieldGoals)/\(line.fieldGoalAttempts)") }
+                }
+            }
+        }.navigationTitle("Player file")
+    }
+}
+
+struct GameRoom: View {
+    let game: GameRecord
+    let career: Career
+    @State private var highlights = true
+    var body: some View {
+        List {
+            Section("Final") {
+                LabeledContent(career.clubs[game.awayID].name, value: String(game.awayPoints))
+                LabeledContent(career.clubs[game.homeID].name, value: String(game.homePoints))
+            }.font(.headline)
+            Section {
+                Picker("Film", selection: $highlights) {
+                    Text("Highlights").tag(true)
+                    Text("All plays").tag(false)
+                }.pickerStyle(.segmented)
+                ForEach(game.events.filter { !highlights || $0.points > 0 || [.interception, .fumble].contains($0.kind) || $0.yards >= 20 }) { play in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Q\(play.quarter)  \(play.seconds / 60):\(String(format: "%02d", play.seconds % 60))   ·   \(career.clubs[play.offenseID].name)")
+                            .font(.caption.monospaced()).foregroundStyle(.secondary)
+                        Text(play.detail)
+                        Text("\(play.down) & \(play.toGo)  ·  \(play.yards) yd")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }.padding(.vertical, 3).accessibilityElement(children: .combine)
+                }
+            }
+        }.navigationTitle("Game film")
+    }
+}
+
+struct LeagueRoom: View {
+    let career: Career
+    @State private var conference = 0
+    var body: some View {
+        let table = Standings.table(career.schedule)
+        List {
+            Picker("Conference", selection: $conference) {
+                Text("Continental").tag(0)
+                Text("Federation").tag(1)
+            }.pickerStyle(.segmented)
+            ForEach(0..<4) { division in
+                let teams = table.filter { $0.id / 4 == conference * 4 + division }
+                Section(["North", "East", "South", "West"][division]) {
+                    ForEach(Standings.ranked(teams)) { row in
+                        NavigationLink {
+                            DepthChart(career: career, club: row.id, editable: false)
+                        } label: { LabeledContent(career.clubs[row.id].name, value: row.label) }
+                    }
+                }
+            }
+            Section("Schedule") {
+                ForEach(career.schedule.filter { $0.week == min(22, career.week) }) { game in
+                    VStack(alignment: .leading) {
+                        Text("\(career.clubs[game.away].name) at \(career.clubs[game.home].name)")
+                        if let h = game.homeScore, let a = game.awayScore { Text("\(a) – \(h)").font(.caption.monospaced()) }
+                    }
+                }
+            }
+        }.navigationTitle("League")
+    }
+}

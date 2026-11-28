@@ -1,0 +1,212 @@
+import Foundation
+
+public enum CareerError: String, Error, LocalizedError {
+    case chooseJob = "Accept a job to take charge of a club."
+    case noVacancy = "This club has no open GM position."
+    case seasonFinished = "This season has ended."
+    case incompletePlayoffs = "The playoff round is incomplete."
+    public var errorDescription: String? { rawValue }
+}
+
+public struct JobOpening: Identifiable, Codable, Equatable {
+    public let id: Int
+    public var lastWins, targetWins, patience: Int
+    public var reason, coach: String
+    public var mandate: String {
+        switch targetWins {
+        case 12...: return "Contend for the title"
+        case 10...: return "Reach the playoffs"
+        case 8...: return "Finish with a winning record"
+        default: return "Build a competitive roster"
+        }
+    }
+}
+
+public struct SeasonFinish: Identifiable, Codable, Equatable {
+    public var id: Int { year }
+    public let year, champion, runnerUp: Int
+    public let standings: [TeamStanding]
+}
+
+public struct Career: Codable, Equatable, Identifiable {
+    public var id: UUID
+    public var clubs: [GameClub]
+    public var offices: [JobOpening]
+    public var openings: [Int]
+    public var userClub: Int?
+    public var year: Int
+    public var week: Int
+    public var schedule: [Fixture]
+    public var history: [SeasonFinish]
+    public var latestGame: GameRecord?
+    public var statistics: [Int: PlayerLine]
+    public var random: RandomSource
+    public var seasonEnded: Bool { week > 22 }
+
+    public static let names = [
+        "Lake City Herons", "Iron Harbor Riveters", "Cedar Falls Elk", "Fox River Pilots",
+        "Atlantic Reach Sailors", "Port Union Beacons", "Eastgate Foxes", "Granite Coast Breakers",
+        "Bayou Port Egrets", "Cypress City Kings", "Gulf Landing Skippers", "Magnolia Forge",
+        "Red Mesa Bighorns", "Silver Basin Comets", "Sun Valley Kestrels", "High Desert Owls",
+        "North Sound Orcas", "Rain City Cedars", "Cascade Ridge Stags", "Columbia Narrows",
+        "Prairie City Bison", "Flint Hills Copperheads", "Big Bend Rooks", "Mill Creek Foundry",
+        "Blue Ridge Lanterns", "Piedmont Copperwings", "Tidewater Ospreys", "Laurel City Swifts",
+        "Golden Gate Seals", "Pacific Point Terns", "Redwood City Lynx", "Channel Bay Otters"
+    ]
+
+    public init(seed: UInt64, year: Int = 2026, id: UUID = UUID()) {
+        self.id = id
+        self.year = year
+        var rng = RandomSource(seed: seed)
+        let clubs = Self.names.enumerated().map { index, name in
+            RosterFactory.club(id: index, name: name, firstPlayerID: index * 100 + 1, random: &rng)
+        }
+        self.clubs = clubs
+        // Generate a prior league table for the job market before the new GM arrives.
+        var prior = CalendarMaker.regularSeason(year: year - 1, finish: Array(0..<32))
+        let strength = clubs.map { club in
+            let leaders = Position.allCases.compactMap { club.depth(at: $0).first?.grade }
+            return leaders.reduce(0,+) / leaders.count
+        }
+        for index in prior.indices {
+            let difference = strength[prior[index].home] - strength[prior[index].away]
+            let homeWon = rng.unit() < chance(0.53 + Double(difference) * 0.035)
+            prior[index].homeScore = homeWon ? 1 : 0
+            prior[index].awayScore = homeWon ? 0 : 1
+        }
+        let lastYear = Standings.table(prior)
+        let causes = ["The previous GM retired.", "Ownership changed direction after the season.",
+                      "The previous GM left for another club.", "Extension talks split the front office."]
+        offices = lastYear.map { row in
+            JobOpening(id: row.id, lastWins: row.wins, targetWins: min(13, max(5, row.wins + rng.integer(-1...3))),
+                       patience: rng.integer(1...4), reason: causes[rng.integer(0...3)], coach: RosterFactory.name(using: &rng))
+        }
+        let byExpectation = offices.sorted {
+            if $0.targetWins != $1.targetWins { return $0.targetWins < $1.targetWins }
+            return $0.id < $1.id
+        }
+        openings = [byExpectation[rng.integer(0...8)].id, byExpectation[rng.integer(11...20)].id,
+                    byExpectation[rng.integer(23...31)].id]
+        schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(lastYear))
+        userClub = nil
+        week = 1
+        history = []
+        statistics = [:]
+        random = rng
+    }
+
+    static func divisionFinish(_ table: [TeamStanding]) -> [Int] {
+        (0..<8).flatMap { division in Standings.ranked(table.filter { $0.id / 4 == division }).map(\.id) }
+    }
+
+    public mutating func acceptJob(_ id: Int) throws {
+        guard userClub == nil, openings.contains(id) else { throw CareerError.noVacancy }
+        userClub = id
+        openings = []
+    }
+
+    public func matchup(for id: Int) -> Fixture? {
+        schedule.first { $0.week == week && $0.includes(id) }
+    }
+
+    public var weekName: String {
+        switch week {
+        case 1...18: return "Week \(week)"
+        case 19: return "Wild card"
+        case 20: return "Division playoffs"
+        case 21: return "Conference finals"
+        case 22: return "Championship"
+        default: return "Season review"
+        }
+    }
+
+    public mutating func advanceWeek() throws {
+        guard let userClub else { throw CareerError.chooseJob }
+        guard !seasonEnded else { throw CareerError.seasonFinished }
+        let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
+        for index in indices {
+            let fixture = schedule[index]
+            var match = try FootballGame(home: clubs[fixture.home], away: clubs[fixture.away],
+                                         seed: random.next(), playoff: week > 18)
+            let game = match.finish()
+            schedule[index].homeScore = game.homePoints
+            schedule[index].awayScore = game.awayPoints
+            if fixture.includes(userClub) { latestGame = game }
+            if week <= 18 {
+                for (id, line) in game.players { statistics[id, default: PlayerLine()].add(line) }
+            }
+        }
+        updateAvailability()
+        if (18...21).contains(week) { try addNextRound() }
+        if week == 22 {
+            guard let title = schedule.first(where: { $0.week == 22 }), let winner = title.winner else {
+                throw CareerError.incompletePlayoffs
+            }
+            history.append(SeasonFinish(year: year, champion: winner,
+                                        runnerUp: title.home == winner ? title.away : title.home,
+                                        standings: Standings.table(schedule)))
+        }
+        week += 1
+    }
+
+    private mutating func updateAvailability() {
+        let playedThisWeek = Set(schedule.filter { $0.week == week }.flatMap { [$0.home, $0.away] })
+        for club in clubs.indices {
+            for index in clubs[club].players.indices {
+                if clubs[club].players[index].weeksOut > 0 { clubs[club].players[index].weeksOut -= 1 }
+            }
+            guard playedThisWeek.contains(club), random.unit() < 0.33 else { continue }
+            let candidates = clubs[club].players.indices.filter { clubs[club].players[$0].weeksOut == 0 }
+            guard candidates.count > 22 else { continue }
+            let index = candidates[random.integer(0...(candidates.count - 1))]
+            clubs[club].players[index].weeksOut = random.integer(1...5)
+        }
+    }
+
+    private mutating func addNextRound() throws {
+        let nextWeek = week + 1
+        let table = Standings.table(schedule)
+        let current = schedule.filter { $0.week == week }
+        let winners = Set(current.compactMap(\.winner))
+        if week > 18 && winners.count != current.count { throw CareerError.incompletePlayoffs }
+        if week == 21 {
+            let pair = winners.sorted()
+            guard pair.count == 2 else { throw CareerError.incompletePlayoffs }
+            schedule.append(Fixture(id: schedule.count, week: nextWeek, home: pair[year % 2], away: pair[1 - year % 2]))
+            return
+        }
+        for conference in 0..<2 {
+            let seeds = Standings.seeds(table, conference: conference)
+            let playing: [Int]
+            if week == 18 { playing = Array(seeds.dropFirst()) }
+            else { playing = seeds.filter { winners.contains($0) || (week == 19 && $0 == seeds[0]) } }
+            for n in 0..<(playing.count / 2) {
+                schedule.append(Fixture(id: schedule.count, week: nextWeek, home: playing[n], away: playing[playing.count - n - 1]))
+            }
+        }
+    }
+}
+
+extension PlayerLine {
+    mutating func add(_ game: Self) {
+        snaps += game.snaps
+        attempts += game.attempts
+        completions += game.completions
+        passYards += game.passYards
+        interceptions += game.interceptions
+        sacksTaken += game.sacksTaken
+        passTD += game.passTD
+        rushes += game.rushes
+        rushYards += game.rushYards
+        rushTD += game.rushTD
+        targets += game.targets
+        catches += game.catches
+        receivingYards += game.receivingYards
+        receivingTD += game.receivingTD
+        defensiveSacks += game.defensiveSacks
+        takeaways += game.takeaways
+        pressures += game.pressures
+        fieldGoals += game.fieldGoals
+        fieldGoalAttempts += game.fieldGoalAttempts
+    }
+}
