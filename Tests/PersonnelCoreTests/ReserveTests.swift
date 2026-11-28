@@ -13,6 +13,8 @@ final class ReserveTests: XCTestCase {
         let index = try XCTUnwrap(rival.players.firstIndex { $0.age <= 25 && $0.grade < 65 })
         let id = rival.players[index].id
         game.clubs[rival.id].players[index].weeksOut = 4
+        let follow = MedicalFollowUp(position: rival.players[index].position, otherStarters: nil, adjustment: 0)
+        game.injuriesByPlayer = [id: [.init(year: game.year + 1, week: 1, club: rival.id, expectedWeeks: 4, preseason: true, followUp: follow)]]
         try game.release(id, from: rival.id)
         try game.playPreseason()
         XCTAssertEqual(game.market?.reserves?.waivers.first { $0.id == id }?.athlete.weeksOut, 3)
@@ -25,6 +27,11 @@ final class ReserveTests: XCTestCase {
         game.market?.phase = .season
         try game.advanceWeek()
         XCTAssertEqual(game.market?.reserves?.practice[user]?.first { $0.id == id }?.weeksOut, 0)
+        let cleared = try XCTUnwrap(game.injuriesByPlayer?[id]?.last)
+        XCTAssertEqual(cleared.club, rival.id)
+        XCTAssertEqual(cleared.followUp?.elapsed, 4)
+        XCTAssertEqual(cleared.followUp?.clearance, "After \(game.year) Week 1")
+        XCTAssertTrue(cleared.followUp?.cover.isEmpty == true)
         try game.release(try XCTUnwrap(game.clubs[user].players.last).id)
         try game.activateReserve(id)
         XCTAssertEqual(game.clubs[user].players.first { $0.id == id }?.weeksOut, 0)

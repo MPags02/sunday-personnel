@@ -17,10 +17,10 @@ public struct ReserveLists: Equatable, Codable {
 }
 
 extension LeagueMarket {
-    mutating func recoverOffRosterPlayers() {
+    mutating func recoverOffRosterPlayers(_ review: (inout Athlete) -> Void) {
         func recover(_ players: inout [Athlete]) {
             for index in players.indices where players[index].weeksOut > 0 {
-                players[index].weeksOut -= 1
+                review(&players[index])
             }
         }
         recover(&freeAgents)
@@ -28,7 +28,7 @@ extension LeagueMarket {
         for club in Array(lists.injured.keys) { recover(&lists.injured[club, default: []]) }
         for club in Array(lists.practice.keys) { recover(&lists.practice[club, default: []]) }
         for index in lists.waivers.indices where lists.waivers[index].athlete.weeksOut > 0 {
-            lists.waivers[index].athlete.weeksOut -= 1
+            review(&lists.waivers[index].athlete)
         }
         reserves = lists
     }

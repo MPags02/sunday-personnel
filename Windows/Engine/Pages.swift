@@ -59,7 +59,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                                     detail: a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : "Available for activation.",
                                     actions: a.weeksOut > 0 ? [] : [Choice("activate","Activate player")],
                                     card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.year) reserve list",
-                                        grade: String(Evaluation.grade(a, observer: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status")))
+                                        grade: String(Evaluation.grade(a, observer: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status"),
+                                    careerNotes: g.medicalHistory(for: a.id)))
             }
         }
         for waiver in m.reserves?.waivers ?? [] where waiver.formerClub != t.id {
@@ -68,7 +69,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                                 detail: "\(g.clubs[waiver.formerClub].name) released this player.\n\n\(offerText(waiver.contract))" + (claimed ? "\n\nYour claim is on file." : ""),
                                 actions: claimed ? [] : [Choice("claim","Place claim")],
                                 card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.year) waiver wire",
-                                    grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status")))
+                                    grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
+                                careerNotes: g.medicalHistory(for: waiver.id)))
         }
     case "Film":
         p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Possession", "Result", "Yards"])
@@ -149,7 +151,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             let actions = g.tradeWindowOpen && club.id != observer && (deal?.years ?? 0) > 0
                 ? [Choice("tradeTarget", "Build offer for player", option: String(club.id))] : []
             page.rows.append(Entry(key: String(p.id), cells: [p.name,rank,availability], detail: detail, actions: actions, card: face,
-                                   careerNotes: (moves[p.id] ?? []) + seasons))
+                                   careerNotes: g.medicalHistory(for: p.id) + (moves[p.id] ?? []) + seasons))
         }
     }
     return page
@@ -305,7 +307,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                                   edition: market ? "\(g.year) free agency" : "\(g.year) active roster",
                                   grade: grade, gradeLabel: "Staff grade", context: market ? money(v.estimate) : contract,
                                   contextLabel: market ? "Market / yr" : "Contract")
-        var history = moves[a.id] ?? []
+        var history = g.medicalHistory(for: a.id) + (moves[a.id] ?? [])
         if let pick = g.draftArchive?[a.id] ?? g.draft?.selected.first(where: { $0.id == a.id }),
            let slot = pick.draftSlot, let club = pick.teamID {
             history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(pick.school).")

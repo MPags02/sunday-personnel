@@ -406,11 +406,10 @@ struct AthleteCard: View {
             if let moves = store.career?.playerMoves(athlete.id), !moves.isEmpty {
                 Section("Transactions") { ForEach(Array(moves.enumerated()), id: \.offset) { _, move in Text(move) } }
             }
-            if let reports = store.career?.injuriesByPlayer?[athlete.id], !reports.isEmpty {
+            if let reports = store.career?.medicalHistory(for: athlete.id), !reports.isEmpty {
                 Section("Medical history") {
                     ForEach(Array(reports.reversed().enumerated()), id: \.offset) { _, report in
-                        LabeledContent("\(String(report.year)) · \(report.preseason ? "Preseason" : "Week") \(report.week)",
-                                       value: "\(report.expectedWeeks) wk projected")
+                        Text(report).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }

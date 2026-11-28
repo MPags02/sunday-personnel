@@ -41,6 +41,8 @@ public extension Career {
         let seasonPlans = clubs.map(\.plan)
         let teachers = clubs.map { staffMember(.development, club: $0.id) }
         var archive = playerHistory ?? [:]
+        var medical = injuriesByPlayer
+        let checkup = "Spring \(year + 1) · before retention"
         if let lists = m.reserves {
             for id in clubs.indices {
                 clubs[id].players.append(contentsOf: lists.injured[id] ?? [])
@@ -56,7 +58,7 @@ public extension Career {
             for var p in clubs[id].players {
                 let recovering = p.weeksOut > 0
                 p.age += 1
-                p.weeksOut = max(0, p.weeksOut - 12)
+                InjuryRecord.recover(&p, weeks: 12, date: checkup, reports: &medical)
                 let laterPeak = [.qb,.k,.p].contains(p.position) ? 4 : 0
                 let exitChance = Double(max(0, p.age - 31 - laterPeak)) * 0.060
                 if random.unit() < exitChance || p.age > 40 + laterPeak {
@@ -95,7 +97,7 @@ public extension Career {
         m.freeAgents = m.freeAgents.compactMap { original in
             var p = original
             p.age += 1
-            p.weeksOut = 0
+            InjuryRecord.recover(&p, weeks: 12, date: checkup, reports: &medical)
             if p.age > 36 || (p.grade < 47 && p.age > 27) {
                 if let last = playerHistory?[p.id]?.last {
                     if retirees == nil { retirees = [] }
@@ -106,6 +108,7 @@ public extension Career {
             return p
         }
         statistics = [:]
+        injuriesByPlayer = medical
         teamStatistics = [:]
         draft?.remainingVisits = 6
         market = m
