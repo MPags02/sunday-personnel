@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'App/**'
+      - 'Sources/PersonnelCore/**'
       - 'UITests/**'
       - 'SundayPersonnel.xcodeproj/**'
       - '.github/workflows/iphone.yml'

@@ -25,7 +25,8 @@ struct SundayPersonnelApp: App {
 
     func newCareer() {
         run { [disk] in
-            let career = Career(seed: UInt64.random(in: .min ... .max))
+            let reproducible = ProcessInfo.processInfo.environment["SUNDAY_CAREER_SEED"].flatMap(UInt64.init)
+            let career = Career(seed: reproducible ?? UInt64.random(in: .min ... .max))
             try disk.save(career)
             return career
         }

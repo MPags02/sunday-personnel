@@ -184,6 +184,7 @@ public struct FootballGame {
         let safetyWeight = shell == .quarters ? 0.36 : 0.12
         matchup.cornerAggression = group.corner.style.risk * (1 - safetyWeight) + group.defense[9].style.risk * safetyWeight
         matchup.edgeWidth = group.edge.style.vertical * 0.78 + group.defense[1].style.vertical * 0.22
+        matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         event.attack = attack
         event.coverage = shell
         event.extraBlocker = help

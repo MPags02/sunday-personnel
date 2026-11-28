@@ -31,6 +31,7 @@ final class CareerFlowTests: XCTestCase {
 
     func testCompleteOffseasonFromTheOffice() throws {
         let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "731"
         app.launch()
         app.buttons["Start a career"].tap()
         let jobs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
@@ -78,6 +79,7 @@ final class CareerFlowTests: XCTestCase {
 
     func testHireSetDepthChartScoutAndReadGameFilm() throws {
         let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
         app.buttons["Start a career"].tap()
         let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch

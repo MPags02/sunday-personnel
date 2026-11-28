@@ -7,6 +7,8 @@ struct MatchupBrief: View {
         List {
             let offense = game.clubs[club]
             let defense = game.clubs[opponent]
+            let plan = game.weeklyPlan(for: club, against: opponent)
+            let opposing = game.weeklyPlan(for: opponent, against: club)
             if let qb = available(offense, .qb), let tackle = available(offense, .ot), let edge = available(defense, .edge) {
                 Section("Protection") {
                     Text("\(tackle.name) against \(edge.name)").font(.headline)
@@ -18,6 +20,7 @@ struct MatchupBrief: View {
                     if let film = game.statistics[tackle.id]?.film {
                         LabeledContent("Pressures allowed", value: "\(film.pressuresAllowed) in \(film.passBlocks) blocks")
                     }
+                    NavigationLink("Review \(tackle.name)’s file") { AthleteCard(athlete: tackle, line: game.statistics[tackle.id]) }
                 }
             }
             if let wideout = available(offense, .wr), let corner = available(defense, .cb) {
@@ -30,8 +33,10 @@ struct MatchupBrief: View {
             }
             Section("Staff tendencies") {
                 LabeledContent("Attack", value: offense.plan.offense.rawValue)
-                LabeledContent("Extra protection", value: (offense.plan.extraProtection ?? 0.2).formatted(.percent.precision(.fractionLength(0))))
-                LabeledContent("Opponent pressure calls", value: (defense.plan.blitzRate ?? 0.25).formatted(.percent.precision(.fractionLength(0))))
+                Text(plan.protectionNote)
+                LabeledContent("Planned extra protection", value: (plan.team.plan.extraProtection ?? 0.2).formatted(.percent.precision(.fractionLength(0))))
+                Text(opposing.coverageNote)
+                LabeledContent("Opponent pressure calls", value: (opposing.team.plan.blitzRate ?? 0.25).formatted(.percent.precision(.fractionLength(0))))
             }
         }.navigationTitle("Matchup brief")
     }

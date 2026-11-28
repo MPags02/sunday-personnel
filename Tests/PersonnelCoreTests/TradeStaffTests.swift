@@ -32,6 +32,25 @@ final class TradeStaffTests: XCTestCase {
         XCTAssertEqual(game.clubs[id].players.map(\.id), order)
     }
 
+    func testWeeklyStaffPlanRespondsToTheOpponentAndPreservesTheGMChart() throws {
+        var game = Career(seed: 503)
+        let club = 0, rival = 1
+        let tackle = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.position == .ot })
+        let edge = try XCTUnwrap(game.clubs[rival].players.firstIndex { $0.position == .edge })
+        game.clubs[club].players[tackle].skills.technique = 48
+        game.clubs[rival].players[edge].skills.technique = 89
+        game.clubs[club].plan.offense = .protected
+        game.clubs[club].plan.extraProtection = 0.55
+        let active = game.clubs[club].players.map(\.id)
+        let protect = game.weeklyPlan(for: club, against: rival)
+        XCTAssertGreaterThan(protect.team.plan.extraProtection ?? 0, 0.55)
+        game.clubs[club].plan.offense = .quick
+        let release = game.weeklyPlan(for: club, against: rival)
+        XCTAssertLessThan(release.team.plan.verticalReadAdjustment ?? 0, 0)
+        XCTAssertEqual(release.team.players.map(\.id), active)
+        XCTAssertEqual(game.clubs[club].plan.extraProtection, 0.55)
+    }
+
     func testScoutsCanPriceIdenticalYardageDifferently() throws {
         let game = Career(seed: 7)
         let club = game.clubs[0]

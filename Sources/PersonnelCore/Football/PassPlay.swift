@@ -46,6 +46,7 @@ public struct PassMatchup {
     public var holdsOutlet: Bool?
     public var cornerAggression = 0.5
     public var edgeWidth = 0.5
+    public var verticalReadAdjustment = 0.0
 
     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
                 rush: Double, coverage: Double, attack: Attack, shell: Coverage, yardsToGoal: Int = 100, holdsOutlet: Bool? = nil) {
@@ -87,7 +88,7 @@ public enum Passing {
         case .protected: verticalBias = 0.11
         case .zone: verticalBias = -0.05
         }
-        let deep = matchup.yardsToGoal >= 12 && preference < chance(0.04 + qb.style.vertical * 0.40 + verticalBias)
+        let deep = matchup.yardsToGoal >= 12 && preference < chance(0.04 + qb.style.vertical * 0.40 + verticalBias + matchup.verticalReadAdjustment)
         let congestion = max(0, Double(20 - matchup.yardsToGoal) / 20)
         let receiverVertical = receiver.style.vertical - 0.5
         let cornerGamble = matchup.cornerAggression - 0.5

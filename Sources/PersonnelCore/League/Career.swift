@@ -176,7 +176,9 @@ public struct Career: Codable, Equatable, Identifiable {
         var injuries: [Int: Int] = [:]
         for index in indices {
             let fixture = schedule[index]
-            var match = try FootballGame(home: clubs[fixture.home], away: clubs[fixture.away],
+            let home = weeklyPlan(for: fixture.home, against: fixture.away)
+            let away = weeklyPlan(for: fixture.away, against: fixture.home)
+            var match = try FootballGame(home: home.team, away: away.team,
                                          seed: random.next(), playoff: week > 18)
             let game = match.finish()
             for play in game.events {

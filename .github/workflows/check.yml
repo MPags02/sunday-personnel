@@ -30,6 +30,7 @@ jobs:
           app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
           test -s "$app/SundayPersonnel"
           test -s "$app/Assets.car"
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
       - uses: actions/upload-artifact@v4
         with:
