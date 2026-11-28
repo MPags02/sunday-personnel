@@ -47,6 +47,32 @@ final class CareerTests: XCTestCase {
         XCTAssertEqual(a, b)
     }
 
+    func testSameSizeCorruptionCannotReplaceTheLastGoodBackup() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let disk = CareerDisk(directory: dir)
+        var game = Career(seed: 1844)
+        try game.acceptJob(game.openings[0])
+        try disk.save(game)
+        let first = game
+        try game.advanceWeek()
+        try disk.save(game)
+        XCTAssertEqual(try disk.load(game.id), game)
+        let current = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("career")
+        let backup = dir.appendingPathComponent(game.id.uuidString).appendingPathExtension("backup")
+        let lastGood = try Data(contentsOf: backup)
+        let date = try current.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        var damaged = try Data(contentsOf: current)
+        damaged.replaceSubrange(0..<8, with: Array(repeating: UInt8(0), count: 8))
+        try damaged.write(to: current, options: .atomic)
+        if let date { try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: current.path) }
+        try game.advanceWeek()
+        try disk.save(game)
+        XCTAssertEqual(try Data(contentsOf: backup), lastGood)
+        try damaged.write(to: current, options: .atomic)
+        XCTAssertEqual(try disk.load(game.id), first)
+    }
+
     func testOlderJSONCareerOpensAndMigratesOnNextSave() throws {
         struct LegacyEnvelope: Encodable {
             let version: Int

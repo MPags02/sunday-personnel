@@ -1,7 +1,14 @@
 import Foundation
 
 public struct CareerDisk {
+    private final class Session {
+        let lock = NSLock()
+        var id: UUID?
+        var validBytes: Data?
+    }
+
     public let directory: URL
+    private let session = Session()
     public init(directory: URL) { self.directory = directory }
 
     public func ids() throws -> [UUID] {
@@ -41,7 +48,15 @@ public struct CareerDisk {
 
     public func load(_ id: UUID) throws -> Career {
         let target = url(id, "career")
-        do { return try decode(Data(contentsOf: target), expectedID: id) }
+        do {
+            let bytes = try Data(contentsOf: target)
+            let career = try decode(bytes, expectedID: id)
+            session.lock.withLock {
+                session.id = id
+                session.validBytes = bytes
+            }
+            return career
+        }
         catch { return try decode(Data(contentsOf: url(id, "backup")), expectedID: id) }
     }
 
@@ -51,14 +66,21 @@ public struct CareerDisk {
         encoder.outputFormat = .binary
         let data = try encoder.encode(Envelope(version: 1, career: career))
         let current = url(career.id, "career")
-        if let prior = try? Data(contentsOf: current), (try? decode(prior, expectedID: career.id)) != nil {
-            try prior.write(to: url(career.id, "backup"), options: .atomic)
-        }
-        try data.write(to: current, options: .atomic)
-        // The summary accelerates the career menu. The actual save remains authoritative.
-        if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
-            let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date)
-            if let cached = try? encoder.encode(summary) { try? cached.write(to: url(career.id, "summary"), options: .atomic) }
+        try session.lock.withLock {
+            if let prior = try? Data(contentsOf: current) {
+                // Only an exact match can skip decoding a file before it becomes the recovery copy.
+                let known = session.id == career.id && session.validBytes == prior
+                if known || (try? decode(prior, expectedID: career.id)) != nil {
+                    try prior.write(to: url(career.id, "backup"), options: .atomic)
+                }
+            }
+            try data.write(to: current, options: .atomic)
+            session.id = career.id
+            session.validBytes = data
+            if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
+                let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date)
+                if let cached = try? encoder.encode(summary) { try? cached.write(to: url(career.id, "summary"), options: .atomic) }
+            }
         }
     }
 
