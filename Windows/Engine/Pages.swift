@@ -284,6 +284,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
         }
         if let d, !market { detail.append("Current contract  ·  " + offerText(d)) }
+        detail += line.film?.assignments?.summary ?? []
         if let d = m.extensions[a.id], !market { detail.append("Agreed extension  ·  " + offerText(d)) }
         let bid = m.offers.first { $0.playerID == a.id && $0.clubID == t.id }
         if let bid {

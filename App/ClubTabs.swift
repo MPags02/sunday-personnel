@@ -366,6 +366,7 @@ struct AthleteCard: View {
                     if line.pressures > 0 { LabeledContent("Pressures / sacks", value: "\(line.pressures) / \(line.defensiveSacks)") }
                     if line.fieldGoalAttempts > 0 { LabeledContent("Field goals", value: "\(line.fieldGoals)/\(line.fieldGoalAttempts)") }
                     if let film = line.film {
+                        ForEach(film.assignments?.summary ?? [], id: \.self) { Text($0).font(.subheadline) }
                         if film.firstReads > 0 { LabeledContent("Open on first read", value: "\(film.wonWindow) / \(film.firstReads)") }
                         if film.catchableTargets > 0 { LabeledContent("Catchable targets / drops", value: "\(film.catchableTargets) / \(film.drops)") }
                         if film.deepLooks > 0 { LabeledContent("Deep looks / attempts", value: "\(film.deepLooks) / \(film.deepAttempts)") }

@@ -98,6 +98,7 @@ public extension Career {
         var details = ["\(line.snaps) snaps"]
         if let special = line.specialSnaps, special > 0 { details.append("\(special) on special teams") }
         if reps.count > 0 { details.append("\(reps.count) \(reps.description)") }
+        details += line.film?.assignments?.summary ?? []
         if prospect.athlete.position == .qb, let film = line.film, line.attempts > 0 {
             details.append("\(film.deepAttempts) downfield throws")
         }

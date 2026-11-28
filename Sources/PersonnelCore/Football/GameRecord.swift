@@ -35,6 +35,7 @@ public struct FilmCounts: Codable, Equatable {
     public var deepLooks = 0, deepAttempts = 0, pressuredDropbacks = 0
     public var passBlocks = 0, pressuresAllowed = 0
     public var coverageReads, openWindowsAllowed, timesTargeted, catchesAllowed, rushOpportunities: Int?
+    public var assignments: ProAssignments?
     mutating func merge(_ other: FilmCounts) {
         firstReads += other.firstReads; wonWindow += other.wonWindow
         catchableTargets += other.catchableTargets; drops += other.drops
@@ -47,6 +48,32 @@ public struct FilmCounts: Codable, Equatable {
             catchesAllowed = (catchesAllowed ?? 0) + (other.catchesAllowed ?? 0)
         }
         if let rushes = other.rushOpportunities { rushOpportunities = (rushOpportunities ?? 0) + rushes }
+        if let work = other.assignments {
+            if assignments == nil { assignments = work } else { assignments?.add(work) }
+        }
+    }
+}
+
+/// Counts assignments that survived enforcement. A defensive snap against a run
+/// establishes exposure to the play without awarding a tackle or a gap win.
+public struct ProAssignments: Codable, Equatable {
+    public var carries = 0, blocks = 0, runsFaced = 0, wideZone = 0
+    public var soloSets = 0, aidedSets = 0, manReads = 0, zoneReads = 0
+
+    mutating func add(_ other: Self) {
+        carries += other.carries; blocks += other.blocks; runsFaced += other.runsFaced; wideZone += other.wideZone
+        soloSets += other.soloSets; aidedSets += other.aidedSets; manReads += other.manReads; zoneReads += other.zoneReads
+    }
+
+    public var summary: [String] {
+        var runs: [String] = [], notes: [String] = []
+        if carries > 0 { runs.append("\(carries) designed carries") }
+        if blocks > 0 { runs.append("\(blocks) run-blocking snaps") }
+        if runsFaced > 0 { runs.append("on defense for \(runsFaced) designed runs") }
+        if !runs.isEmpty { notes.append(runs.joined(separator: ", ") + " (\(wideZone) wide zone)") }
+        if soloSets + aidedSets > 0 { notes.append("\(soloSets) unassisted pass sets · \(aidedSets) with protection help") }
+        if manReads + zoneReads > 0 { notes.append("\(manReads) first-read assignments in man · \(zoneReads) in zone") }
+        return notes
     }
 }
 
@@ -89,6 +116,14 @@ public struct GameRecord: Codable, Equatable {
     public var players: [Int: PlayerLine] = [:]
     public var final = false
 
+    private mutating func chart(_ id: Int, _ record: (inout ProAssignments) -> Void) {
+        var film = players[id]?.film ?? FilmCounts()
+        var work = film.assignments ?? ProAssignments()
+        record(&work)
+        film.assignments = work
+        players[id, default: PlayerLine()].film = film
+    }
+
     mutating func append(_ event: PlayEvent) {
         events.append(event)
         if let scorer = event.scoringTeam {
@@ -111,6 +146,14 @@ public struct GameRecord: Codable, Equatable {
             if event.points >= 6 { line.returnTD = (line.returnTD ?? 0) + 1 }
             players[returner] = line
         }
+        if let attack = event.attack, event.kind == .run || event.kind == .fumble,
+           event.pass == nil, let runner = event.carrierID, event.offensiveUnit.count == 11 {
+            let zone = attack == .zone ? 1 : 0
+            chart(runner) { $0.carries += 1; $0.wideZone += zone }
+            // Both tackles, both guards and the center occupy slots 2...6 in Formation.
+            for id in event.offensiveUnit[2...6] { chart(id) { $0.blocks += 1; $0.wideZone += zone } }
+            for id in event.defensiveUnit { chart(id) { $0.runsFaced += 1; $0.wideZone += zone } }
+        }
         if let pass = event.pass {
             if let id = event.firstReadID {
                 var counts = players[id]?.film ?? FilmCounts()
@@ -119,6 +162,9 @@ public struct GameRecord: Codable, Equatable {
                 players[id, default: PlayerLine()].film = counts
             }
             if let id = event.blockerID {
+                if let help = event.extraBlocker {
+                    chart(id) { if help { $0.aidedSets += 1 } else { $0.soloSets += 1 } }
+                }
                 var counts = players[id]?.film ?? FilmCounts()
                 counts.passBlocks += 1
                 if pass.pressured { counts.pressuresAllowed += 1 }
@@ -144,6 +190,9 @@ public struct GameRecord: Codable, Equatable {
                 if pass.pressured { players[id, default: PlayerLine()].pressures += 1 }
             }
             if let id = event.coverID {
+                if let shell = event.coverage {
+                    chart(id) { if shell == .press { $0.manReads += 1 } else { $0.zoneReads += 1 } }
+                }
                 var counts = players[id]?.film ?? FilmCounts()
                 counts.coverageReads = (counts.coverageReads ?? 0) + 1
                 if pass.separated && pass.routeTime <= pass.actionTime { counts.openWindowsAllowed = (counts.openWindowsAllowed ?? 0) + 1 }

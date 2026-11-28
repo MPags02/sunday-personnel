@@ -117,6 +117,7 @@ public struct FootballGame {
                 resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
                             defensiveLearning: defensiveLearning, safetyDown: safetyDown, event: &event)
             } else {
+                event.attack = strength.offense
                 resolveRun(group, zone: strength.offense == .zone, safetyDown: safetyDown, event: &event)
             }
             if !enforceLiveFoul(group, event: &event) {

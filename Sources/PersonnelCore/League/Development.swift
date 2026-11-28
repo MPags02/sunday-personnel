@@ -14,6 +14,7 @@ public struct DevelopmentReview: Equatable, Codable {
         let evidence = DevelopmentWork.assignment(position, line)
         var notes: [String] = []
         if evidence.count > 0 { notes.append("\(evidence.count) \(evidence.description) on season film.") }
+        notes += line.film?.assignments?.summary ?? []
         if let teams = line.specialSnaps, teams > 0 {
             notes.append("\(teams) of \(line.snaps) snaps came on special teams.")
         } else if line.snaps == 0 {

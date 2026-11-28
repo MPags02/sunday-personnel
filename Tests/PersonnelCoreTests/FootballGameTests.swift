@@ -9,6 +9,39 @@ final class FootballGameTests: XCTestCase {
         return (home, away)
     }
 
+    func testAssignmentsReconcileToLivePlaysWithAcceptedPenaltiesExcluded() throws {
+        var (home, away) = clubs()
+        home.plan.offense = .zone
+        away.plan.offense = .protected
+        var fouls = 0
+        for seed in 1...4 {
+            var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
+            let game = match.finish()
+            let runs = game.events.filter { $0.kind == .run || ($0.kind == .fumble && $0.passerID == nil) }
+            let passes = game.events.filter { $0.pass != nil }
+            fouls += game.events.filter { $0.kind == .offensivePenalty || $0.kind == .defensivePenalty }.count
+            let work = game.players.values.compactMap { $0.film?.assignments }
+            XCTAssertEqual(work.reduce(0) { $0 + $1.carries }, runs.count)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.blocks }, runs.count * 5)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.runsFaced }, runs.count * 11)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, runs.filter { $0.offenseID == home.id }.count * 17)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, passes.filter { $0.extraBlocker == false }.count)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.aidedSets }, passes.filter { $0.extraBlocker == true }.count)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.manReads }, passes.filter { $0.coverage == .press }.count)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.zoneReads }, passes.filter { $0.coverage != .press }.count)
+            let id = try XCTUnwrap(runs.first?.defensiveUnit.first)
+            let line = try XCTUnwrap(game.players[id])
+            let defended = runs.filter { $0.defensiveUnit.contains(id) }.count
+            XCTAssertEqual(line.film?.assignments?.runsFaced, defended)
+            var season = PlayerLine()
+            season.add(line)
+            season.add(line)
+            XCTAssertEqual(season.film?.assignments?.runsFaced, defended * 2)
+            XCTAssertEqual(try JSONDecoder().decode(PlayerLine.self, from: JSONEncoder().encode(season)), season)
+        }
+        XCTAssertGreaterThan(fouls, 0)
+    }
+
     func testGamePaceAndBackfieldRotationAcrossGames() throws {
         var (home, away) = clubs()
         home.plan.offense = .zone

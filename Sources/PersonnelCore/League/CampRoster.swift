@@ -139,6 +139,7 @@ public extension Career {
         var notes = [player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Healthy"]
         guard let line = preseasonStatistics?[player.id], line.snaps > 0 else { return (notes + ["No preseason snaps"]).joined(separator: " · ") }
         notes += ["\(line.snaps) snaps", "\(line.specialSnaps ?? 0) on special teams"]
+        notes += line.film?.assignments?.summary ?? []
         if line.attempts > 0 { notes.append("\(line.completions)/\(line.attempts) passing, \(line.passYards) yd, \(line.interceptions) INT") }
         if line.targets > 0 { notes.append("\(line.catches)/\(line.targets) receiving, \(line.receivingYards) yd") }
         if line.rushes > 0 { notes.append("\(line.rushYards) yd on \(line.rushes) carries") }
