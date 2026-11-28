@@ -6,6 +6,8 @@ permissions:
 jobs:
   football:
     runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - name: Generate a career with the historical JSON-save game
@@ -32,6 +34,8 @@ jobs:
           test -s "$app/Assets.car"
           plutil -lint "$app/PrivacyInfo.xcprivacy"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
+          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
+          test "${sdk%%.*}" -ge 26
       - uses: actions/upload-artifact@v4
         with:
           name: SundayPersonnel-iPhone-Simulator

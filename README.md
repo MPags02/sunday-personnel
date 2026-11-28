@@ -19,7 +19,7 @@ Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is
 
 For a compiled build, download the **SundayPersonnel-iPhone-Simulator** artifact from a successful **Check game** run. Extract the archive until you see **SundayPersonnel.app**. Open an iPhone in Xcode’s Simulator, then drag the app into the simulated phone. New careers use a fixed $255 million annual cap.
 
-Clone the repository and open the project in Xcode 16 or later. Choose the SundayPersonnel scheme, an iPhone simulator running iOS 17 or later, and Run. To install on your own iPhone, choose your developer team in Signing & Capabilities. Run the independent simulation and career tests with Swift Package Manager.
+Clone the repository and open the project in Xcode 26.2 for the same toolchain as the automated build. Choose the SundayPersonnel scheme, an iPhone simulator and Run. The game's minimum deployment target is iOS 17. To install on your own iPhone, choose your developer team in Signing & Capabilities. Run the independent simulation and career tests with Swift Package Manager.
 
 ```sh
 git clone https://github.com/MPags02/sunday-personnel.git
