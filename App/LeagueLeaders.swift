@@ -22,8 +22,7 @@ struct LeagueLeaders: View {
     @State private var allTime = false
     private struct Entry: Identifiable { let id: Int; let name: String; let value: Int }
     private var leaders: [Entry] {
-        let roster = game.clubs.flatMap(\.players) + (game.market?.freeAgents ?? [])
-        let names = Dictionary(roster.map { ($0.id,$0.name) }, uniquingKeysWith: { first,_ in first })
+        let names = game.currentPersonnel().mapValues { $0.player.name }
         var entries: [Entry] = []
         if allTime {
             var totals: [Int:Int] = [:]

@@ -296,6 +296,9 @@ struct GameRoom: View {
                 LabeledContent(career.clubs[game.awayID].name, value: String(game.awayPoints))
                 LabeledContent(career.clubs[game.homeID].name, value: String(game.homePoints))
             }.font(.headline)
+            if playerID == nil {
+                NavigationLink("Box score") { BoxScoreRoom(game: game, career: career) }
+            }
             Section {
                 if playerID == nil {
                     Picker("Film", selection: $highlights) {
@@ -305,21 +308,12 @@ struct GameRoom: View {
                 }
                 ForEach(game.events.filter { play in
                     if let playerID {
-                        return [play.passerID,play.targetID,play.carrierID,play.defenderID,play.blockerID,play.returnerID].contains(playerID)
+                        return play.offensiveUnit.contains(playerID) || play.defensiveUnit.contains(playerID)
+                            || [play.passerID, play.targetID, play.carrierID, play.defenderID, play.returnerID].contains(playerID)
                     }
                     return !highlights || play.points > 0 || [.interception, .fumble].contains(play.kind) || play.yards >= 20
                 }) { play in
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Q\(play.quarter)  \(play.seconds / 60):\(String(format: "%02d", play.seconds % 60))   ·   \(career.clubs[play.offenseID].name)")
-                            .font(.caption.monospaced()).foregroundStyle(.secondary)
-                        Text(play.detail)
-                        if let attack = play.attack, let coverage = play.coverage {
-                            Text("\(attack.rawValue) vs \(coverage.rawValue) · \(play.extraBlocker == true ? "Back in protection" : "Back available")")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        Text("\(play.down) & \(play.toGo)  ·  \(play.yards) yd")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }.padding(.vertical, 3).accessibilityElement(children: .combine)
+                    FilmRow(play: play, career: career)
                 }
             }
         }.navigationTitle("Game film")

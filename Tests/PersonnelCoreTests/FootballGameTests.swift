@@ -40,6 +40,17 @@ final class FootballGameTests: XCTestCase {
             let passingYards = plays.filter { $0.kind == .completion }.reduce(0) { $0 + $1.yards }
             XCTAssertEqual(passingYards, result.players.values.reduce(0) { $0 + $1.passYards })
             XCTAssertEqual(passingYards, result.players.values.reduce(0) { $0 + $1.receivingYards })
+            for club in [home, away] {
+                let lines = club.players.compactMap { result.players[$0.id] }
+                func total(_ stat: BoxStat) -> Int {
+                    plays.compactMap { stat.contribution($0, for: club.id) }.reduce(0, +)
+                }
+                XCTAssertEqual(total(.points), club.id == home.id ? result.homePoints : result.awayPoints)
+                XCTAssertEqual(total(.rushing), lines.reduce(0) { $0 + $1.rushYards })
+                XCTAssertEqual(total(.passing), lines.reduce(0) { $0 + $1.passYards })
+                XCTAssertEqual(total(.sacks), lines.reduce(0) { $0 + $1.sacksTaken })
+                XCTAssertEqual(total(.deep), lines.reduce(0) { $0 + ($1.film?.deepAttempts ?? 0) })
+            }
             for snap in plays {
                 observed.insert(snap.kind)
                 XCTAssertTrue((1...4).contains(snap.down))
