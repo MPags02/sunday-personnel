@@ -107,4 +107,57 @@ final class CareerTests: XCTestCase {
         try disk.save(restored)
         XCTAssertEqual(try disk.load(original.id).market?.cap, 265_200)
     }
+
+    func testLargeCareerMigratesWithAllSplitsAndRecoversFromDamagedHistory() throws {
+        struct Legacy: Encodable { let version = 1; let career: Career }
+        struct Packed: Codable {
+            struct Dynasty: Codable { var live: Data; var pages: [Data]; var players: Int }
+            var version: Int
+            var dynasty: Dynasty
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let disk = CareerDisk(directory: dir)
+        var original = Career(seed: 2004)
+        try original.acceptJob(original.openings[0])
+        var first = PlayerLine(), second = PlayerLine(), total = PlayerLine()
+        first.snaps = 75; second.snaps = 40; total.snaps = 115
+        let season = PlayerSeason(year: 2025, club: 6, line: total, splits: [6: first, 19: second])
+        original.playerHistory = Dictionary(uniqueKeysWithValues: (20_000..<22_010).map { ($0, [season]) })
+        let file = dir.appendingPathComponent(original.id.uuidString).appendingPathExtension("career")
+        let backup = file.deletingPathExtension().appendingPathExtension("backup")
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let oldBytes = try encoder.encode(Legacy(career: original))
+        try oldBytes.write(to: file)
+        var next = try disk.load(original.id)
+        try next.advanceWeek()
+        try disk.save(next)
+        let decoder = PropertyListDecoder()
+        let migrated = try decoder.decode(Packed.self, from: Data(contentsOf: file))
+        XCTAssertEqual(migrated.version, 2)
+        XCTAssertEqual(migrated.dynasty.players, 2_010)
+        XCTAssertEqual(try Data(contentsOf: backup), oldBytes)
+        let reopened = CareerDisk(directory: dir)
+        var updated = try reopened.load(original.id)
+        XCTAssertEqual(updated, next)
+        try next.advanceWeek()
+        try updated.advanceWeek()
+        XCTAssertEqual(updated, next)
+        try reopened.save(updated)
+        let unchanged = try decoder.decode(Packed.self, from: Data(contentsOf: file))
+        XCTAssertEqual(unchanged.dynasty.pages, migrated.dynasty.pages)
+        let goodBackup = try Data(contentsOf: file)
+        updated.playerHistory?[20_001]?.append(PlayerSeason(year: 2026, club: 19, line: second))
+        try reopened.save(updated)
+        XCTAssertEqual(try CareerDisk(directory: dir).load(original.id), updated)
+        var damaged = try decoder.decode(Packed.self, from: Data(contentsOf: file))
+        damaged.dynasty.pages.swapAt(0, 1)
+        try encoder.encode(damaged).write(to: file)
+        XCTAssertEqual(try reopened.load(original.id), next)
+        try reopened.save(updated)
+        XCTAssertEqual(try Data(contentsOf: backup), goodBackup)
+        XCTAssertEqual(try reopened.load(original.id), updated)
+    }
 }
