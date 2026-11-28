@@ -57,6 +57,8 @@ public struct LeagueMarket: Codable, Equatable {
     public var transactionSeasons: [Int: [LeagueTransaction]]?
     var newsYear, newsWeek: Int?
     public var lastSeason: [Int: PlayerLine] = [:]
+    var trainingThisSeason: TrainingAttendance?
+    var lastTrainingSeason: TrainingAttendance?
     public var comparables: [String: SalaryComparable]?
     public var taggedPlayers: [Int: Int]?
     public var frozenTagPrices: [String: Int]?
@@ -64,6 +66,11 @@ public struct LeagueMarket: Codable, Equatable {
     public var signings: [Int: SigningReport]?
     public var lastBiddingRound: SpringBiddingRound?
     public var counters: [Int: AgentCounter]?
+
+    mutating func recordTrainingWeek(year: Int) {
+        if trainingThisSeason?.year != year { trainingThisSeason = TrainingAttendance(year: year) }
+        trainingThisSeason?.record(freeAgents, waivers: reserves?.waivers ?? [])
+    }
 
     init(clubs: [GameClub], random: inout RandomSource) {
         cap = Self.standardCap
@@ -230,25 +237,41 @@ public extension Career {
             }
             projectedDepth = depth
         }
+        let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
         let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
-                                     scoutQuality: quality, projectedDepth: projectedDepth)
+                                     scoutQuality: quality, projectedDepth: projectedDepth,
+                                     priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason)
         let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 }
         // A single short absence carries little information. Repeated, substantial absences
         // temper the projected salary even after the player returns to full availability.
         let missed = history.reduce(0) { $0 + $1.weeksForValuation }
         let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, missed - 6)) * 0.007) : 1
         let asking = max(750, Int(Double(value.estimate) * durability / 50) * 50)
-        let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury absence(s) in three seasons."
+        let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury \(history.count == 1 ? "absence" : "absences") in three seasons."
+        var notes = value.evidence + health
+        let previousWork = market?.lastTrainingSeason?.note(for: p.id)
+        let currentWork = market?.trainingThisSeason?.note(for: p.id)
+        if previousWork != nil || currentWork != nil {
+            if let previousWork { notes += " " + previousWork }
+            if let currentWork { notes += " " + currentWork }
+            if (current?.snaps ?? 0) == 0 {
+                if let last = playerHistory?[p.id]?.last(where: { $0.line.snaps > 0 }) {
+                    if last.year != value.earlierFilmYear { notes += " Most recent game snaps on file came in \(last.year)." }
+                } else if evidence.snaps == 0 {
+                    notes += " No pro game snaps on file."
+                }
+            }
+        }
         let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
         guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else {
             return Valuation(estimate: asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                             fit: value.fit, evidence: value.evidence + health)
+                             fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear)
         }
         let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)
         let neighborhood = min(Double(value.estimate) * 1.5, max(Double(value.estimate) * 0.62, comparable))
         let estimate = Int((Double(asking) * 0.79 + neighborhood * 0.21) / 50) * 50
         return Valuation(estimate: max(750, estimate), projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                         fit: value.fit, evidence: value.evidence + health + " Based on \(reference.count) comparable deals.")
+                         fit: value.fit, evidence: notes + " Based on \(reference.count) comparable deals.", earlierFilmYear: value.earlierFilmYear)
     }
 
     mutating func release(_ playerID: Int) throws {

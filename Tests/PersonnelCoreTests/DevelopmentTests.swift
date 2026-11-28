@@ -2,6 +2,150 @@ import XCTest
 @testable import PersonnelCore
 
 final class DevelopmentTests: XCTestCase {
+    func testAVeteransRetirementDependsOnPositionAndTimeBetweenJobs() throws {
+        let game = Career(seed: 622)
+        var qb = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
+        qb.age = 37
+        qb.skills = Skills(power: 86, speed: 68, technique: 90, awareness: 94, hands: 66, stamina: 78)
+        var back = qb
+        back.position = .rb
+        let playedAllYear = TrainingAttendance(year: game.year, observedWeeks: 18)
+        let beforeCut = TrainingAttendance.shareAway(playedAllYear, player: qb, line: PlayerLine(), signed: true)
+        let afterCut = TrainingAttendance.shareAway(playedAllYear, player: qb, line: PlayerLine(), signed: false)
+        XCTAssertEqual(DevelopmentWork.retirementChance(qb, shareAway: beforeCut), 0.12, accuracy: 0.00001)
+        XCTAssertEqual(DevelopmentWork.retirementChance(qb, shareAway: afterCut), DevelopmentWork.retirementChance(qb, shareAway: beforeCut))
+        let waiting = DevelopmentWork.retirementChance(qb, shareAway: 1)
+        XCTAssertGreaterThan(waiting, DevelopmentWork.retirementChance(qb, shareAway: 0.5))
+        XCTAssertLessThan(waiting, 1)
+        XCTAssertGreaterThan(DevelopmentWork.retirementChance(back, shareAway: 1), waiting)
+        qb.age = 45
+        XCTAssertEqual(DevelopmentWork.retirementChance(qb, shareAway: 0), 1)
+    }
+
+    func testComebackPricingUsesDatedReceiverFilmUntilNewTargetsReplaceIt() throws {
+        var game = Career(seed: 637)
+        let club = game.openings[0]
+        let receiver = try XCTUnwrap(game.clubs[club].depth(at: .wr).first)
+        game.market?.phase = .freeAgency
+        func season(_ yearsAgo: Int, catches: Int, targets: Int, yards: Int) -> PlayerSeason {
+            var line = PlayerLine()
+            line.snaps = targets * 6
+            line.targets = targets
+            line.catches = catches
+            line.receivingYards = yards
+            return PlayerSeason(year: game.year - yearsAgo, club: club, line: line)
+        }
+        let older = season(2, catches: 75, targets: 95, yards: 1400)
+        let recent = season(1, catches: 75, targets: 95, yards: 1400)
+        let cameo = season(1, catches: 0, targets: 1, yards: 0)
+        let poor = season(1, catches: 25, targets: 95, yards: 300)
+        var teams = PlayerLine()
+        teams.snaps = 150
+        teams.specialSnaps = 150
+        game.market?.lastSeason[receiver.id] = teams
+        func grade(_ history: [PlayerSeason]) -> Valuation {
+            game.playerHistory = [receiver.id: history]
+            return game.evaluation(of: receiver, for: club)
+        }
+        let neutral = grade([]), good = grade([recent]), bad = grade([poor])
+        XCTAssertGreaterThan(good.estimate, neutral.estimate)
+        XCTAssertLessThan(bad.estimate, neutral.estimate)
+        XCTAssertEqual(grade([older, cameo]).projectedGrade - neutral.projectedGrade,
+                       (good.projectedGrade - neutral.projectedGrade) / 2, accuracy: 0.00001)
+        XCTAssertTrue(grade([older, cameo]).evidence.contains("Earlier \(older.year) film"))
+        XCTAssertTrue(grade([recent]).evidence.contains("75 catches on 95 targets"))
+        let expired = season(4, catches: 75, targets: 95, yards: 1400)
+        XCTAssertEqual(grade([expired]), neutral)
+        game.market?.lastSeason[receiver.id] = poor.line
+        XCTAssertEqual(grade([recent]), grade([]))
+        XCTAssertEqual(grade([season(0, catches: 75, targets: 95, yards: 1400)]), grade([]))
+    }
+
+    func testIndependentPreparationCanHelpAYoungPlayerAndPhysicalSkillsStillAge() throws {
+        let game = Career(seed: 812)
+        let template = try XCTUnwrap(game.clubs[0].depth(at: .wr).first)
+        var film = PlayerLine()
+        film.snaps = 640
+        film.targets = 75
+        func trained(age: Int, seed: UInt64, away: Double = 1, injured: Bool = false, line: PlayerLine = PlayerLine()) -> Athlete {
+            var player = template, random = RandomSource(seed: seed)
+            player.age = age
+            player.skills = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 70, stamina: 70)
+            DevelopmentWork.train(&player, season: line, local: line, plan: nil, coach: nil,
+                                  shareAway: away, recovering: injured, random: &random)
+            return player
+        }
+        let young = (1...64).map { trained(age: 24, seed: $0) }
+        XCTAssertTrue(young.contains { $0.skills.technique > 70 && $0.skills.stamina > 70 })
+        XCTAssertTrue(young.contains { $0.skills.technique < 70 && $0.skills.stamina < 70 })
+        for seed: UInt64 in 1...64 {
+            let idle = trained(age: 24, seed: seed)
+            XCTAssertEqual(idle.style, template.style)
+            XCTAssertLessThan(trained(age: 34, seed: seed).skills.speed, idle.skills.speed)
+            XCTAssertLessThan(trained(age: 24, seed: seed, injured: true).skills.stamina, idle.skills.stamina)
+            let midseasonCut = trained(age: 24, seed: seed, away: 0.25, line: film)
+            XCTAssertGreaterThan(midseasonCut.skills.hands, idle.skills.hands)
+            XCTAssertGreaterThan(midseasonCut.skills.awareness, idle.skills.awareness)
+        }
+    }
+
+    func testUnsignedWeeksFollowWeeklyRosterMovesAndSurviveSaveAndSpring() throws {
+        var game = Career(seed: 6041)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        var expected: [Int: Int] = [:]
+        while !game.seasonEnded {
+            if game.week == 9 {
+                let veteran = try XCTUnwrap(game.clubs[club].players.first { $0.age >= 28 })
+                try game.release(veteran.id)
+            }
+            let week = game.week
+            try game.advanceWeek()
+            if week <= 18 {
+                for player in game.market!.freeAgents { expected[player.id, default: 0] += 1 }
+                for waiver in game.market!.reserves?.waivers ?? [] { expected[waiver.id, default: 0] += 1 }
+            }
+            if week == 9 {
+                let data = try PropertyListEncoder().encode(game)
+                game = try PropertyListDecoder().decode(Career.self, from: data)
+            }
+        }
+        let attendance = try XCTUnwrap(game.market?.trainingThisSeason)
+        XCTAssertEqual(attendance.observedWeeks, 18)
+        XCTAssertEqual(attendance.unsignedWeeks, expected)
+        let idle = try XCTUnwrap(game.market?.freeAgents.first { expected[$0.id] == 18 && $0.age <= 25 })
+        XCTAssertTrue(expected.values.contains { $0 > 0 && $0 < 18 })
+        let skillBefore = idle.skills
+        let valueBefore = game.evaluation(of: idle, for: club)
+        try game.openRetention()
+        let older = try XCTUnwrap(game.market?.freeAgents.first { $0.id == idle.id })
+        XCTAssertNotEqual(older.skills, skillBefore)
+        XCTAssertEqual(older.age, idle.age + 1)
+        XCTAssertEqual(older.style, idle.style)
+        XCTAssertEqual(game.market?.lastTrainingSeason, attendance)
+        XCTAssertNil(game.market?.trainingThisSeason)
+        XCTAssertNil(game.playerHistory?[idle.id]?.last)
+        let report = game.evaluation(of: older, for: club)
+        XCTAssertTrue(report.evidence.contains("18 of 18 recorded regular-season weeks between teams in \(game.year)"))
+        XCTAssertTrue(report.evidence.contains("No pro game snaps on file."))
+        XCTAssertTrue(valueBefore.evidence.contains("18 of 18 recorded regular-season weeks between teams in \(game.year)"))
+        XCTAssertThrowsError(try game.openRetention())
+        XCTAssertEqual(game.market?.freeAgents.first { $0.id == idle.id }, older)
+    }
+
+    func testMissingAttendanceUsesExistingWorkWithoutManufacturingASeasonRecord() throws {
+        let game = Career(seed: 471)
+        let player = try XCTUnwrap(game.clubs[0].depth(at: .wr).first)
+        var film = PlayerLine()
+        film.snaps = 600
+        XCTAssertEqual(TrainingAttendance.shareAway(nil, player: player, line: film, signed: false), 0)
+        XCTAssertEqual(TrainingAttendance.shareAway(nil, player: player, line: PlayerLine(), signed: false), 1)
+        let partial = TrainingAttendance(year: game.year, observedWeeks: 4, unsignedWeeks: [player.id: 3])
+        XCTAssertEqual(TrainingAttendance.shareAway(partial, player: player, line: film, signed: false), 3.0 / 18)
+        XCTAssertEqual(TrainingAttendance.shareAway(partial, player: player, line: PlayerLine(), signed: false), 17.0 / 18)
+        XCTAssertEqual(TrainingAttendance.shareAway(partial, player: player, line: PlayerLine(), signed: true), 3.0 / 18)
+    }
+
     func testFieldPositionMattersToThePunterMarket() throws {
         let club = Career(seed: 8102).clubs[0]
         let player = try XCTUnwrap(club.depth(at: .p).first)

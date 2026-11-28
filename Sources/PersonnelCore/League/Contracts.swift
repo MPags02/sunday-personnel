@@ -112,6 +112,7 @@ public struct Valuation: Equatable {
     public let expectedRole: Double
     public let fit: String
     public let evidence: String
+    var earlierFilmYear: Int?
 }
 
 struct OfferAppeal {
@@ -194,9 +195,10 @@ public enum Evaluation {
     }
 
     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
-                             projectedDepth: [Athlete]? = nil) -> Valuation {
+                             projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
+                             lastFullSeason: Int? = nil) -> Valuation {
         let film = line ?? PlayerLine()
-        let observed = Double(grade(player, observer: club.id, evidence: film.snaps, scoutQuality: scoutQuality))
+        let observed = Double(grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
         let seats = player.position.startingJobs(in: club.plan)
         let depth = projectedDepth ?? club.depth(at: player.position)
         let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: club.id)) }
@@ -248,58 +250,29 @@ public enum Evaluation {
             fit = (player.skills.technique - 70) * 0.07
             description = "Individual execution matters in this role."
         }
-        let performance: Double
-        let evidence: String
-        if [.wr,.te].contains(player.position) && film.targets > 0 {
-            let catchRate = Double(film.catches) / Double(film.targets)
-            let yardsPerTarget = Double(film.receivingYards) / Double(film.targets)
-            let sample = min(1.0, Double(film.targets) / 70)
-            var adjustment = 0.0
-            var note = "\(film.catches) catches on \(film.targets) targets for \(film.receivingYards) yards."
-            if let tape = film.film, tape.firstReads > 0 {
-                let quality = Double(tape.catchableTargets) / Double(film.targets)
-                let separation = Double(tape.wonWindow) / Double(tape.firstReads)
-                let hands = Double(tape.drops) / Double(max(1, tape.catchableTargets))
-                adjustment = (0.68 - quality) * 8 + (separation - 0.52) * 8 - hands * 8
-                note += " \(tape.catchableTargets) catchable targets, \(tape.drops) drops. Open on \(tape.wonWindow) of \(tape.firstReads) first reads."
+        let recent = production(player, film: film)
+        var performance = recent.change * recent.share
+        var notes = recent.evidence
+        var earlierFilmYear: Int?
+        if recent.share < 1, let lastFullSeason {
+            var bestWeight = 0.0, earlierChange = 0.0
+            var earlierNote = ""
+            for season in priorSeasons.reversed() {
+                let age = lastFullSeason - season.year
+                if age > 3 { break }
+                guard age > 0, season.line.snaps > 0 else { continue }
+                let prior = production(player, film: season.line)
+                let weight = (1 - recent.share) * prior.share * pow(0.5, Double(age))
+                if weight > bestWeight {
+                    bestWeight = weight
+                    earlierChange = prior.change * weight
+                    earlierFilmYear = season.year
+                    earlierNote = " Earlier \(season.year) film carries reduced weight. " + prior.evidence
+                }
             }
-            performance = max(-9, min(9, (catchRate - 0.62) * 13 + (yardsPerTarget - 7) * 0.95 + adjustment)) * sample
-            evidence = note
-        } else if player.position == .qb && film.attempts > 0 {
-            let net = Double(film.passYards - film.sacksTaken * 6 - film.interceptions * 40)
-            performance = min(8, max(-8, net / Double(film.attempts + film.sacksTaken) - 5.5)) * min(1, Double(film.attempts) / 180)
-            evidence = "\(film.passYards) yards, \(film.interceptions) interceptions and \(film.sacksTaken) sacks."
-        } else if player.position == .rb && film.rushes > 0 {
-            performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2)) * min(1, Double(film.rushes) / 100)
-            evidence = "\(film.rushYards) yards on \(film.rushes) carries."
-        } else if let chart = film.film, let reads = chart.coverageReads, reads > 0 {
-            let openings = Double(chart.openWindowsAllowed ?? 0) / Double(reads)
-            performance = min(7, max(-7, (0.44 - openings) * 22)) * min(1, Double(reads) / 110)
-            evidence = "Allowed \(chart.openWindowsAllowed ?? 0) open windows on \(reads) primary reads. Gave up \(chart.catchesAllowed ?? 0) catches on \(chart.timesTargeted ?? 0) targets."
-        } else if let chart = film.film, chart.passBlocks > 0 {
-            let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
-            performance = min(6, max(-6, (expected - Double(chart.pressuresAllowed)) * 24 / Double(chart.passBlocks))) * min(1, Double(chart.passBlocks) / 120)
-            evidence = "\(chart.pressuresAllowed) pressures in \(chart.passBlocks) charted protection matchups."
-                + (chart.blockingReference.map { " League comparison · " + $0.summary } ?? "")
-        } else if let chart = film.film, let rushes = chart.rushOpportunities, rushes > 0 {
-            let expected = chart.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
-            performance = min(6, max(-5, (Double(film.pressures) - expected) * 23 / Double(rushes))) * min(1, Double(rushes) / 100)
-            evidence = "\(film.pressures) pressures on \(rushes) charted rushes, including \(film.defensiveSacks) sacks."
-                + (chart.rushingReference.map { " League comparison · " + $0.summary } ?? "")
-        } else if player.position == .k && film.fieldGoalAttempts > 0 {
-            performance = min(5, max(-6, (Double(film.fieldGoals) / Double(film.fieldGoalAttempts) - 0.77) * 18))
-                * min(1, Double(film.fieldGoalAttempts) / 25)
-            evidence = "\(film.fieldGoals) made field goals in \(film.fieldGoalAttempts) attempts."
-        } else if player.position == .p, let kicks = film.punting, kicks.punts > 0 {
-            let fieldPosition = Double(kicks.net - kicks.expectedNet) / Double(kicks.punts)
-            performance = min(5, max(-5, fieldPosition * 0.35)) * min(1, Double(kicks.punts) / 45)
-            evidence = kicks.summary + ". Field position is assessed from the original line of scrimmage."
-        } else if player.position == .edge && film.snaps > 0 {
-            performance = min(6, max(-4, Double(film.pressures) / Double(film.snaps) * 65 - 2)) * min(1, Double(film.snaps) / 250)
-            evidence = "\(film.pressures) pressures across \(film.snaps) snaps."
-        } else {
-            performance = 0
-            evidence = film.snaps > 0 ? "Staff evaluated \(film.snaps) competitive snaps." : "Limited professional evidence."
+            performance += earlierChange
+            if earlierFilmYear != nil && film.snaps == 0 { notes = "No recent pro game snaps." }
+            notes += earlierNote
         }
         let projected = observed + fit + performance
         let talent = pow(max(0.12, (projected - 45) / 33), 2.35)
@@ -308,7 +281,79 @@ public enum Evaluation {
         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
             * availability * horizon * Double(cap) / Double(LeagueMarket.standardCap)
         return Valuation(estimate: max(750, Int(estimate / 50) * 50), projectedGrade: projected,
-                         expectedRole: opportunity, fit: description + roleNote, evidence: evidence)
+                         expectedRole: opportunity, fit: description + roleNote, evidence: notes, earlierFilmYear: earlierFilmYear)
+    }
+
+    private static func production(_ player: Athlete, film: PlayerLine) -> (change: Double, share: Double, evidence: String) {
+        let performance, sample: Double
+        let evidence: String
+        if [.wr,.te].contains(player.position) && film.targets > 0 {
+            let catchRate = Double(film.catches) / Double(film.targets)
+            let yardsPerTarget = Double(film.receivingYards) / Double(film.targets)
+            sample = min(1.0, Double(film.targets) / 70)
+            var adjustment = 0.0
+            var note = "\(film.catches) catches on \(film.targets) targets for \(film.receivingYards) yards."
+            if let tape = film.film, tape.firstReads > 0 {
+                let quality = Double(tape.catchableTargets) / Double(film.targets)
+                let separation = Double(tape.wonWindow) / Double(tape.firstReads)
+                let hands = Double(tape.drops) / Double(max(1, tape.catchableTargets))
+                adjustment = (0.68 - quality) * 8 + (separation - 0.52) * 8 - hands * 8
+                let targets = tape.catchableTargets == 1 ? "catchable target" : "catchable targets"
+                let drops = tape.drops == 1 ? "drop" : "drops"
+                note += " \(tape.catchableTargets) \(targets), \(tape.drops) \(drops). Open on \(tape.wonWindow) of \(tape.firstReads) first reads."
+            }
+            performance = max(-9, min(9, (catchRate - 0.62) * 13 + (yardsPerTarget - 7) * 0.95 + adjustment))
+            evidence = note
+        } else if player.position == .qb && film.attempts > 0 {
+            let net = Double(film.passYards - film.sacksTaken * 6 - film.interceptions * 40)
+            sample = min(1, Double(film.attempts) / 180)
+            performance = min(8, max(-8, net / Double(film.attempts + film.sacksTaken) - 5.5))
+            evidence = "\(film.passYards) yards, \(film.interceptions) interceptions and \(film.sacksTaken) sacks."
+        } else if player.position == .rb && film.rushes > 0 {
+            sample = min(1, Double(film.rushes) / 100)
+            performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2))
+            evidence = "\(film.rushYards) yards on \(film.rushes) carries."
+        } else if let chart = film.film, let reads = chart.coverageReads, reads > 0 {
+            let openings = Double(chart.openWindowsAllowed ?? 0) / Double(reads)
+            sample = min(1, Double(reads) / 110)
+            performance = min(7, max(-7, (0.44 - openings) * 22))
+            evidence = "Allowed \(chart.openWindowsAllowed ?? 0) open windows on \(reads) primary reads. Gave up \(chart.catchesAllowed ?? 0) catches on \(chart.timesTargeted ?? 0) targets."
+        } else if let chart = film.film, chart.passBlocks > 0 {
+            let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
+            sample = min(1, Double(chart.passBlocks) / 120)
+            performance = min(6, max(-6, (expected - Double(chart.pressuresAllowed)) * 24 / Double(chart.passBlocks)))
+            evidence = "\(chart.pressuresAllowed) pressures in \(chart.passBlocks) charted protection matchups."
+                + (chart.blockingReference.map { " League comparison · " + $0.summary } ?? "")
+        } else if let chart = film.film, let rushes = chart.rushOpportunities, rushes > 0 {
+            let expected = chart.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
+            sample = min(1, Double(rushes) / 100)
+            performance = min(6, max(-5, (Double(film.pressures) - expected) * 23 / Double(rushes)))
+            evidence = "\(film.pressures) pressures on \(rushes) charted rushes, including \(film.defensiveSacks) sacks."
+                + (chart.rushingReference.map { " League comparison · " + $0.summary } ?? "")
+        } else if player.position == .k && film.fieldGoalAttempts > 0 {
+            sample = min(1, Double(film.fieldGoalAttempts) / 25)
+            performance = min(5, max(-6, (Double(film.fieldGoals) / Double(film.fieldGoalAttempts) - 0.77) * 18))
+            evidence = "\(film.fieldGoals) made field goals in \(film.fieldGoalAttempts) attempts."
+        } else if player.position == .p, let kicks = film.punting, kicks.punts > 0 {
+            let fieldPosition = Double(kicks.net - kicks.expectedNet) / Double(kicks.punts)
+            sample = min(1, Double(kicks.punts) / 45)
+            performance = min(5, max(-5, fieldPosition * 0.35))
+            evidence = kicks.summary + ". Field position is assessed from the original line of scrimmage."
+        } else if player.position == .edge && film.positionSnaps(at: .edge) > 0 {
+            let snaps = film.positionSnaps(at: .edge)
+            sample = min(1, Double(snaps) / 250)
+            performance = min(6, max(-4, Double(film.pressures) / Double(snaps) * 65 - 2))
+            evidence = "\(film.pressures) pressures across \(snaps) scrimmage snaps."
+        } else {
+            performance = 0
+            sample = 0
+            if film.snaps > 0 && film.positionSnaps(at: player.position) == 0 {
+                evidence = "All \(film.snaps) recent snaps came on special teams."
+            } else {
+                evidence = film.snaps > 0 ? "Staff evaluated \(film.snaps) competitive snaps." : "Limited professional evidence."
+            }
+        }
+        return (performance, sample, evidence)
     }
 
     public static func appeal(of deal: Deal, to player: Athlete, club: GameClub, value: Valuation) -> Double {

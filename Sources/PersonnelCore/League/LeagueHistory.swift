@@ -54,7 +54,7 @@ public extension Career {
             let creditedClub = splits.keys.sorted().max { splits[$0]!.snaps < splits[$1]!.snaps } ?? club
             let observer = userClub ?? max(0, creditedClub)
             archive[id, default: []].append(PlayerSeason(year: year, club: creditedClub, line: line, name: p.name, position: p.position,
-                grade: Evaluation.grade(p, observer: observer, evidence: line.snaps), splits: splits.count > 1 ? splits : nil))
+                grade: Evaluation.grade(p, observer: observer, evidence: line.positionSnaps(at: p.position)), splits: splits.count > 1 ? splits : nil))
             let passing = Double(line.passYards) / 64 + Double(line.passTD * 3 - line.interceptions * 2)
             let skill = Double(line.rushYards + line.receivingYards) / 15 + Double(line.rushTD + line.receivingTD) * 4
             let defensive = Double(line.defensiveSacks * 4 + line.takeaways * 7) + Double(line.pressures) * 0.38

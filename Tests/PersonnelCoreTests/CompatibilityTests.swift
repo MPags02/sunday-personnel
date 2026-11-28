@@ -6,7 +6,11 @@ final class CompatibilityTests: XCTestCase {
         guard let path = ProcessInfo.processInfo.environment["SUNDAY_LEGACY_SAVE"] else {
             throw XCTSkip("The compatibility job supplies a career created by the historical game.")
         }
-        let disk = CareerDisk(directory: URL(fileURLWithPath: path))
+        let fixture = URL(fileURLWithPath: path)
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.copyItem(at: fixture, to: copy)
+        defer { try? FileManager.default.removeItem(at: copy) }
+        let disk = CareerDisk(directory: copy)
         let id = try XCTUnwrap(disk.ids().first)
         var game = try disk.load(id)
         XCTAssertEqual(game.market?.phase, .retention)

@@ -150,6 +150,10 @@ public struct PlayerLine: Codable, Equatable {
     public var specialSnaps: Int?
     public var puntStops: Int?
     public var punting: PuntingLine?
+    func positionSnaps(at position: Position) -> Int {
+        if position == .k || position == .p { return specialSnaps ?? snaps }
+        return max(0, snaps - (specialSnaps ?? 0))
+    }
     public init() {}
 }
 

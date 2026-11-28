@@ -36,6 +36,9 @@ public extension Career {
         m.counters = nil
         m.renewedDuringRetention = nil
         m.lastSeason = statistics
+        let attendance = m.trainingThisSeason
+        m.lastTrainingSeason = attendance
+        m.trainingThisSeason = nil
         m.news = []
         let practicePlayers = Set((m.reserves?.practice ?? [:]).values.flatMap { $0.map(\.id) })
         let seasonPlans = clubs.map(\.plan)
@@ -59,9 +62,9 @@ public extension Career {
                 let recovering = p.weeksOut > 0
                 p.age += 1
                 InjuryRecord.recover(&p, weeks: 12, date: checkup, reports: &medical)
-                let laterPeak = [.qb,.k,.p].contains(p.position) ? 4 : 0
-                let exitChance = Double(max(0, p.age - 31 - laterPeak)) * 0.060
-                if random.unit() < exitChance || p.age > 40 + laterPeak {
+                let line = statistics[p.id] ?? PlayerLine()
+                let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
+                if random.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
                     var deal = m.contracts[p.id]
                     deal?.payYear()
                     if let deal {
@@ -73,16 +76,17 @@ public extension Career {
                     retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: id, year: year)]
                     continue
                 }
-                let line = statistics[p.id] ?? PlayerLine()
                 let local = teamStatistics == nil ? line : teamStatistics?[id]?[p.id] ?? PlayerLine()
                 let practice = practicePlayers.contains(p.id)
                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
-                                                        coach: teachers[id], onPracticeSquad: practice, recovering: recovering, random: &random)
+                                                        coach: teachers[id], onPracticeSquad: practice, recovering: recovering,
+                                                        shareAway: away, random: &random)
+                let review = away == 1 && local.snaps == 0 ? nil : progress
                 if let last = archive[p.id]?.indices.last, archive[p.id]?[last].year == year {
-                    archive[p.id]?[last].development = progress
+                    archive[p.id]?[last].development = review
                 } else {
                     archive[p.id, default: []].append(PlayerSeason(year: year, club: id, line: line, name: p.name,
-                                                                   position: p.position, development: progress))
+                                                                   position: p.position, development: review))
                 }
                 m.contracts[p.id]?.payYear()
                 if m.contracts[p.id]?.years == 0 {
@@ -94,17 +98,29 @@ public extension Career {
             clubs[id].players = survivors
         }
         playerHistory = archive
+        let trainingSeed = random.state
         m.freeAgents = m.freeAgents.compactMap { original in
             var p = original
             p.age += 1
+            let recovering = p.weeksOut > 0
             InjuryRecord.recover(&p, weeks: 12, date: checkup, reports: &medical)
-            if p.age > 36 || (p.grade < 47 && p.age > 27) {
-                if let last = playerHistory?[p.id]?.last {
+            let line = statistics[p.id] ?? PlayerLine()
+            let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: false)
+            let season = archive[p.id]?.last
+            let formerClub = season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
+            let local = formerClub.flatMap { season?.splits?[$0] } ?? line
+            // Unrelated free agents entering or leaving the pool cannot reroll a player's preparation.
+            var preparation = RandomSource(seed: trainingSeed ^ (UInt64(p.id) &* 9_775_873) ^ UInt64(year))
+            if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
+                if let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) }) {
                     if retirees == nil { retirees = [] }
                     retirees?.append(RetiredPlayer(athlete: p, clubID: last.club, year: year))
                 }
                 return nil
             }
+            DevelopmentWork.train(&p, season: line, local: local, plan: formerClub.map { seasonPlans[$0] },
+                                  coach: formerClub.flatMap { teachers[$0] }, shareAway: away,
+                                  recovering: recovering, random: &preparation)
             return p
         }
         statistics = [:]

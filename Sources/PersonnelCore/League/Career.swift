@@ -176,6 +176,7 @@ public struct Career: Codable, Equatable, Identifiable {
         let rivalVacancy = try prepareRivalRosters()
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
         if rivalVacancy || market?.offers.isEmpty == false { try resolveMarketRound() }
+        if week <= 18 { market?.recordTrainingWeek(year: year) }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
         var injuries: [Int: Int] = [:]
         for index in indices {

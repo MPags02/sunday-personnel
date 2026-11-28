@@ -1,5 +1,31 @@
 import Foundation
 
+struct TrainingAttendance: Equatable, Codable {
+    let year: Int
+    var observedWeeks = 0
+    var unsignedWeeks: [Int: Int] = [:]
+
+    mutating func record(_ freeAgents: [Athlete], waivers: [WaiverPlayer]) {
+        observedWeeks += 1
+        for player in freeAgents { unsignedWeeks[player.id, default: 0] += 1 }
+        for player in waivers { unsignedWeeks[player.id, default: 0] += 1 }
+    }
+
+    func note(for player: Int) -> String? {
+        guard let away = unsignedWeeks[player] else { return nil }
+        return "Spent \(away) of \(observedWeeks) recorded regular-season \(observedWeeks == 1 ? "week" : "weeks") between teams in \(year)."
+    }
+
+    /// A career resumed partway through its regular season has only a partial attendance record.
+    static func shareAway(_ attendance: Self?, player: Athlete, line: PlayerLine, signed: Bool) -> Double {
+        let observed = attendance?.observedWeeks ?? 0
+        let away = attendance?.unsignedWeeks[player.id] ?? 0
+        let fullLoad = [.k, .p].contains(player.position) ? 100.0 : 600.0
+        let unobservedShare = signed ? 0 : max(0, 1 - Double(line.snaps) / fullLoad)
+        return (Double(away) + Double(18 - observed) * unobservedShare) / 18
+    }
+}
+
 /// The source and evidence for an offseason evaluation stay with the player.
 /// Store observed directions of change without exposing the underlying ratings.
 public struct DevelopmentReview: Equatable, Codable {
@@ -44,6 +70,15 @@ public extension PlayerSeason {
 }
 
 enum DevelopmentWork {
+    static func retirementChance(_ player: Athlete, shareAway: Double) -> Double {
+        let laterPeak = [.qb, .k, .p].contains(player.position) ? 4 : 0
+        if player.age > 40 + laterPeak { return 1 }
+        let ageChance = Double(max(0, player.age - 31 - laterPeak)) * 0.06
+        let longWait = Double(max(0, player.age - 29 - laterPeak)) * 0.045
+        let fringe = player.age > 27 ? min(0.6, Double(max(0, 55 - player.grade)) * 0.04) : 0
+        return 1 - (1 - ageChance) * (1 - min(1, shareAway * (longWait + fringe)))
+    }
+
     static func assignment(_ position: Position, _ line: PlayerLine) -> (count: Int, description: String) {
         let film = line.film ?? FilmCounts()
         switch position {
@@ -58,42 +93,56 @@ enum DevelopmentWork {
         }
     }
 
-    static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
-                         plan: StaffPlan, coach: StaffMember?, onPracticeSquad: Bool, recovering: Bool,
-                         random: inout RandomSource) -> DevelopmentReview {
+    @discardableResult
+    static func train(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, plan: StaffPlan?,
+                      coach: StaffMember?, shareAway: Double, recovering: Bool, random: inout RandomSource) -> Int {
         let before = player.skills, pos = player.position
-        let role = PlayerRole.preferred(at: pos, in: plan)
+        let role = plan.map { PlayerRole.preferred(at: pos, in: $0) }
         let teams = season.specialSnaps ?? 0
         let specialist = pos == .k || pos == .p
         let fieldReps = max(0, season.snaps - teams)
-        let ownReps = specialist ? local.specialSnaps ?? 0 : max(0, local.snaps - (local.specialSnaps ?? 0))
+        let ownReps = local.positionSnaps(at: pos)
         let workload = min(1, Double(specialist ? teams : fieldReps) / (specialist ? 100 : 600))
         let assignmentReps = assignment(pos, local).count
         let roleWork = specialist ? min(1, Double(ownReps) / 100)
             : min(1, Double(ownReps) / 900 + Double(assignmentReps) / 180)
         let teaching = Double((coach?.teaching ?? 65) + (coach?.specialty == pos ? 7 : 0)) / 65
         let practiceAccess = recovering ? 0.55 : 1.0
-        let practice = (player.age < 27 ? 1.6 + workload * 2.6 : 0.9) * random.unit() * teaching * practiceAccess
+        let preparation = random.unit()
+        let clubWork = (player.age < 27 ? 1.6 + workload * 2.6 : 0.9) * preparation * teaching
+        let individualWork = (player.age < 27 ? 1.6 : 1.0) * preparation * practiceAccess - 0.55
+        let practice = clubWork * practiceAccess * (1 - shareAway) + individualWork * shareAway
         let laterPeak = specialist || pos == .qb ? 4 : 0
         let decline = Double(max(0, player.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
-        let reads = (workload * 1.5 + random.unit()) * practiceAccess
+        let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
         let catchWork = min(1, Double(season.targets + (pos == .rb ? season.rushes : 0)) / 60)
         let conditioning = min(1, Double(fieldReps + teams) / 500)
+        let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
         let changes: [(PersonnelSkill, Double)] = [
             (.technique, practice - decline), (.awareness, reads),
             (.power, practice * 0.4 - decline), (.speed, practice * 0.3 - decline * 1.4),
             (.hands, practice * 0.25 + catchWork * teaching * practiceAccess - decline * 0.24),
-            (.stamina, practice * 0.25 + conditioning * 0.7 - decline * 0.85)
+            (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85)
         ]
         for (skill, change) in changes {
-            let roleDrills = role.filmWeight(for: skill.key) * roleWork * teaching * practiceAccess
+            let roleDrills = (role?.filmWeight(for: skill.key) ?? 0) * roleWork * teaching * practiceAccess
             let floor = skill == .speed ? 25.0 : 30.0
             player.skills[keyPath: skill.key] = min(99, max(min(before[keyPath: skill.key], floor), before[keyPath: skill.key] + change + roleDrills))
         }
-        if pos == .qb {
+        if pos == .qb, let plan {
             let philosophy = [Attack.spread,.protected].contains(plan.offense) ? 0.74 : 0.31
             player.style.vertical += (philosophy - player.style.vertical) * min(1, Double(ownReps) / 600) * teaching * 0.075
         }
+        return ownReps
+    }
+
+    static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
+                         plan: StaffPlan, coach: StaffMember?, onPracticeSquad: Bool, recovering: Bool,
+                         shareAway: Double = 0, random: inout RandomSource) -> DevelopmentReview {
+        let before = player.skills, pos = player.position
+        let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, shareAway: shareAway,
+                            recovering: recovering, random: &random)
+        let role = PlayerRole.preferred(at: pos, in: plan)
         let tracked = PersonnelSkill.report(at: pos).map { skill, _ in (skill, player.skills[keyPath: skill.key] - before[keyPath: skill.key]) }
         let threshold = recovering || ownReps < 80 ? 1.75 : 1.0
         let gain = tracked.filter { $0.1 >= threshold }.max { $0.1 < $1.1 }?.0
