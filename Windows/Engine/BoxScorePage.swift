@@ -1,5 +1,31 @@
 import Foundation
 
+private struct MatchupColumns {
+    let first, second: String
+    let players: (PlayEvent) -> (Int?, Int?)
+
+    init?(_ stat: BoxStat?) {
+        switch stat {
+        case .passesDefended:
+            (first, second) = ("Target", "Defender")
+            players = { ($0.targetID, $0.pass?.breakupByID ?? $0.defenderID) }
+        case .deepSafety:
+            (first, second) = ("First read", "Deep safety")
+            players = { ($0.firstReadID, $0.pass?.deepSafetyID) }
+        case .checkdowns:
+            (first, second) = ("Target", "In coverage")
+            players = { ($0.targetID, $0.pass?.outletCoverage?.defenderID) }
+        case .pressured, .sacks:
+            (first, second) = ("Quarterback", "Pressure")
+            players = { ($0.passerID, $0.rusherID) }
+        case .pickups:
+            (first, second) = ("Extra blocker", "Rusher")
+            players = { ($0.pass?.pickup?.playerID, $0.rusherID) }
+        default: return nil
+        }
+    }
+}
+
 func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
                  focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
     let film = play.film(name: name, focus: focus, staffReview: staffReview)
@@ -7,7 +33,12 @@ func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
     let situation = play.kind == .kickoff ? "" : " · \(play.down) & \(play.toGo)"
     let result = staffReview == nil ? film.result : "Staff film · " + film.result
     let detail = ["\(play.filmClock)\(situation) · \(club)"] + film.credits.map(\.line)
-    return Entry(key: String(play.id), cells: [play.filmClock, club, result, play.filmYards],
+    var cells = [play.filmClock, club, result, play.filmYards]
+    if let columns = MatchupColumns(focus) {
+        let (first, second) = columns.players(play)
+        cells = [play.filmClock, first.map(name) ?? "—", result, second.map(name) ?? "—"]
+    }
+    return Entry(key: String(play.id), cells: cells,
                  detail: detail.joined(separator: "\n"), snapChart: film.chart.map(\.line))
 }
 
@@ -34,6 +65,7 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
             plays = game.events.filter { $0.includes(player: player) }
         } else { plays = [] }
         page.columns = ["Quarter", "Possession", "Result", "Yards"]
+        if let columns = MatchupColumns(focus) { page.columns = ["Time", columns.first, "Result", columns.second] }
         let name = career.filmNameLookup()
         page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) }
         page.actions = [Choice("navigate", "Back to box score", option: base)]
