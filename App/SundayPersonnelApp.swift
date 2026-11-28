@@ -153,6 +153,16 @@ struct JobBoard: View {
                             Text(team.name).font(.system(.title2, design: .serif).bold())
                         }
                         LabeledContent("Owner's mandate", value: office.mandate)
+                        NavigationLink("Inspect the job") { InterviewBrief(career: career, club: id) }
+                        Button {
+                            store.edit { try $0.acceptJob(id) }
+                        } label: {
+                            Text("Accept \(team.name) job")
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
                         LabeledContent("Last season", value: "\(career.lastSeasonWins(for: id)) wins")
                         LabeledContent("Evaluation horizon", value: "\(office.patience) season(s)")
                         if let m = career.market {
@@ -163,9 +173,7 @@ struct JobBoard: View {
                         LabeledContent("Offense", value: team.plan.offense.rawValue)
                         LabeledContent("Defense", value: team.plan.defense.rawValue)
                         Text(office.reason).font(.subheadline).foregroundStyle(.secondary)
-                        NavigationLink("Inspect the job") { InterviewBrief(career: career, club: id) }
                         NavigationLink("Review roster") { DepthChart(career: career, club: id, editable: false) }
-                        Button("Accept \(team.name) job") { store.edit { try $0.acceptJob(id) } }.fontWeight(.semibold)
                     }
                 }
             }

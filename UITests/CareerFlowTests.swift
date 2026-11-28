@@ -363,7 +363,9 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertGreaterThan(title.frame.height, regularHeight * 1.2)
         tap(app.buttons["Start a career"], app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
-        tap(app.tabBars.buttons["Team"], app: app)
+        let teamTab = app.tabBars.buttons["Team"]
+        XCTAssertTrue(teamTab.waitForExistence(timeout: 30), "Accepting the job at large text size should open the club.")
+        teamTab.tap()
         tap(app.buttons["Compare players"], app: app)
         XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 20))
         capture("Depth comparison at accessibility text size", in: app)
