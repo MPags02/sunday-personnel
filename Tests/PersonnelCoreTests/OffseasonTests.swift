@@ -21,7 +21,7 @@ final class OffseasonTests: XCTestCase {
         try game.openRetention()
         if let id = game.market?.rights.sorted(by: { $0.key < $1.key }).first(where: { $0.value == club })?.key,
            let athlete = game.clubs[club].players.first(where: { $0.id == id }),
-           let m = game.market, m.tagPrice(athlete, clubs: game.clubs) <= m.cap - m.committed(game.clubs[club]) {
+           let m = game.market, m.tagPrice(athlete, clubs: game.clubs) <= game.signingRoom(m, club: game.clubs[club], signing: athlete.position) {
             try game.useTag(on: id)
             XCTAssertTrue(game.market!.tagged.contains(club))
             XCTAssertEqual(game.market?.contracts[id]?.years, 1)

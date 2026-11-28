@@ -1,0 +1,213 @@
+import SwiftUI
+
+struct StaffRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    var body: some View {
+        List {
+            if let career = store.career, let office = career.staffOffice {
+                Section("Football operations") {
+                    LabeledContent("Staff payroll", value: money(office.staffs[club].reduce(0) { $0 + $1.salary }))
+                    LabeledContent("Owner's budget", value: money(office.budgets[club]))
+                }
+                ForEach(office.staffs[club]) { member in
+                    NavigationLink {
+                        StaffSearch(club: club, role: member.role)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(member.name).font(.headline)
+                            Text(member.role.rawValue).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }.navigationTitle("Staff")
+    }
+}
+
+private struct StaffSearch: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    let role: StaffRole
+    var body: some View {
+        List {
+            if let career = store.career, let front = career.staffOffice,
+               let incumbent = career.staffMember(role, club: club) {
+                Section("Under contract") {
+                    Text(incumbent.name).font(.title2.bold())
+                    Text(staffProfile(incumbent))
+                    LabeledContent("Salary", value: money(incumbent.salary))
+                    if let mentor = incumbent.mentor { Text("Previously worked under \(mentor).") }
+                }
+                if role == .head {
+                    Section("Internal promotions") {
+                        ForEach(front.staffs[club].filter { [.offense,.defense,.special].contains($0.role) }) { assistant in
+                            Button("Promote \(assistant.name)") { store.edit { try $0.promoteCoordinator(assistant.role) } }
+                        }
+                    }
+                }
+                Section("Available candidates") {
+                    ForEach(front.candidates.filter { $0.role == role }) { candidate in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(candidate.name).font(.headline)
+                            Text(staffProfile(candidate))
+                            Text("\(candidate.wins) wins in \(candidate.games) games on staff")
+                                .font(.caption).foregroundStyle(.secondary)
+                            Button("Hire for \(money(candidate.salary))") { store.edit { try $0.hire(candidate.id, for: role) } }
+                                .buttonStyle(.bordered)
+                        }.padding(.vertical, 4)
+                    }
+                }
+            }
+        }.navigationTitle(role.rawValue)
+    }
+
+    private func staffProfile(_ member: StaffMember) -> String {
+        switch role {
+        case .head: return member.callsOffense ? "Calls the \(member.attack.rawValue.lowercased()) offense personally." : "Delegates offensive calls to the coordinator."
+        case .offense: return "\(member.attack.rawValue) · Adaptability \(member.adaptation)"
+        case .defense: return "\(member.defense.rawValue) · Teaching \(member.teaching)"
+        case .special: return member.directionalPunts ? "Favors directional punts and boundary coverage." : "Favors distance and open-field coverage."
+        case .scouting: return "\(member.specialty.rawValue) specialist · Evaluation \(member.evaluation)"
+        case .development: return "Teaching \(member.teaching) · \(member.specialty.rawValue) background"
+        case .medical: return "Availability assessment \(member.evaluation)"
+        }
+    }
+}
+
+struct TradeDesk: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    @State private var partner = -1
+    @State private var sending = TradeAssets()
+    @State private var asking = TradeAssets()
+
+    var body: some View {
+        List {
+            if let game = store.career {
+                if !game.tradeWindowOpen { Text("The trade window is closed.") }
+                else {
+                    if let inbox = game.tradeInbox, !inbox.isEmpty {
+                        Section("Incoming calls") {
+                            ForEach(inbox) { trade in
+                                VStack(alignment: .leading) {
+                                    Text(game.clubs[trade.buyer].name).font(.headline)
+                                    Text("Receive " + assetNames(trade.offered, owner: trade.buyer, in: game))
+                                    Text("Send " + assetNames(trade.wanted, owner: club, in: game))
+                                    Button("Accept offer") { store.edit { try $0.submitTrade(trade) } }
+                                }
+                            }
+                        }
+                    }
+                    Section("Trade partner") {
+                        Picker("Club", selection: $partner) {
+                            Text("Select a club").tag(-1)
+                            ForEach(game.clubs.filter { $0.id != club }) { Text($0.name).tag($0.id) }
+                        }
+                    }
+                    if game.clubs.indices.contains(partner) {
+                        Section("Build a proposal") {
+                            NavigationLink {
+                                AssetPicker(owner: club, assets: $sending)
+                            } label: { LabeledContent("Send", value: assetNames(sending, owner: club, in: game)) }
+                            NavigationLink {
+                                AssetPicker(owner: partner, assets: $asking)
+                            } label: { LabeledContent("Receive", value: assetNames(asking, owner: partner, in: game)) }
+                        }
+                        if !sending.empty && !asking.empty {
+                            let offer = TradeProposal(id: 0, buyer: club, seller: partner, offered: sending,
+                                                      wanted: asking, year: game.year, week: game.week)
+                            if let assessment = try? game.assess(offer) {
+                                Section("Front office response") {
+                                    Text(assessment.reason)
+                                    if assessment.acceptable {
+                                        Button("Complete trade") {
+                                            store.edit { try $0.submitTrade(offer) }
+                                            sending = TradeAssets()
+                                            asking = TradeAssets()
+                                        }
+                                    } else if let counter = game.counteroffer(to: offer) {
+                                        Button("Review counteroffer") { sending = counter.offered }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }.navigationTitle("Trade desk")
+            .onChange(of: partner) { _, _ in sending = TradeAssets(); asking = TradeAssets() }
+    }
+
+    private func assetNames(_ assets: TradeAssets, owner: Int, in game: Career) -> String {
+        let names = game.clubs[owner].players.filter { assets.players.contains($0.id) }.map(\.name)
+        let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map { "\($0.year) R\($0.round)" }
+        return (names + picks).isEmpty ? "Select assets" : (names + picks).joined(separator: ", ")
+    }
+}
+
+private struct AssetPicker: View {
+    @EnvironmentObject var store: FrontOffice
+    let owner: Int
+    @Binding var assets: TradeAssets
+    var body: some View {
+        List {
+            if let game = store.career {
+                Section("Picks") {
+                    ForEach(game.availablePicks(owner)) { p in
+                        Button {
+                            if assets.picks.contains(p.id) { assets.picks.removeAll { $0 == p.id } }
+                            else { assets.picks.append(p.id) }
+                        } label: {
+                            LabeledContent("\(String(p.year)) · Round \(p.round) · \(game.clubs[p.original].name)",
+                                           value: assets.picks.contains(p.id) ? "Selected" : "")
+                        }
+                    }
+                }
+                Section("Players") {
+                    ForEach(game.clubs[owner].players.filter { (game.market?.contracts[$0.id]?.years ?? 0) > 0 }) { player in
+                        Button {
+                            if assets.players.contains(player.id) { assets.players.removeAll { $0 == player.id } }
+                            else { assets.players.append(player.id) }
+                        } label: {
+                            LabeledContent("\(player.position.rawValue)  \(player.name)",
+                                           value: assets.players.contains(player.id) ? "Selected" : "")
+                        }
+                    }
+                }
+            }
+        }.navigationTitle("Trade assets")
+    }
+}
+
+struct LeagueHistoryRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    var body: some View {
+        List {
+            if let game = store.career {
+                Section("GM career") {
+                    ForEach(Array((game.staffOffice?.jobs ?? []).enumerated()), id: \.offset) { _, item in Text(item) }
+                }
+                Section("Champions") {
+                    if game.history.isEmpty { Text("The first championship is still ahead.") }
+                    ForEach(game.history.reversed()) { season in
+                        VStack(alignment: .leading) {
+                            Text("\(String(season.year))  ·  \(game.clubs[season.champion].name)").font(.headline)
+                            Text("Runner-up · \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if let club = game.userClub {
+                    let retired = (game.retirees ?? []).filter { $0.clubID == club }
+                    if !retired.isEmpty {
+                        Section("Club retirements") {
+                            ForEach(retired.reversed()) { row in
+                                Text("\(row.year) · \(row.athlete.position.rawValue) \(row.athlete.name)")
+                            }
+                        }
+                    }
+                }
+            }
+        }.navigationTitle("League history")
+    }
+}

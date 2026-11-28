@@ -95,6 +95,7 @@ struct ClubTabs: View {
                 LabeledContent("Head coach", value: career.offices[club].coach)
                 LabeledContent("Attack", value: team.plan.offense.rawValue)
                 LabeledContent("Coverage", value: team.plan.defense.rawValue)
+                NavigationLink("Manage staff") { StaffRoom(club: club) }
             }
         }
         .navigationTitle("Front office")
@@ -227,6 +228,7 @@ struct LeagueRoom: View {
                 Text("Continental").tag(0)
                 Text("Federation").tag(1)
             }.pickerStyle(.segmented)
+            NavigationLink("League history") { LeagueHistoryRoom() }
             ForEach(0..<4) { division in
                 let teams = table.filter { $0.id / 4 == conference * 4 + division }
                 Section(["North", "East", "South", "West"][division]) {

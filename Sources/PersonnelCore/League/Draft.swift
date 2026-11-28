@@ -104,6 +104,12 @@ public enum DraftError: String, LocalizedError {
     public var errorDescription: String? { rawValue }
 }
 
+enum RookieScale {
+    static func annual(slot: Int, round: Int) -> Int {
+        max(750, 6_200 - (slot - 1) * 170 / round - (round - 1) * 450)
+    }
+}
+
 public extension Career {
     mutating func scout(_ id: Int, method: ScoutMethod) throws {
         guard let club = userClub, var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else {
@@ -166,7 +172,7 @@ public extension Career {
         draft = board
         clubs[pick.owner].players.append(selection.athlete)
         // The club holds the rookie's rights through camp and must clear the cap at cutdown.
-        let salary = max(750, 6_200 - (board.cursor - 1) * 170 / pick.round - (pick.round - 1) * 450)
+        let salary = RookieScale.annual(slot: board.cursor, round: pick.round)
         market?.contracts[id] = try Deal(annual: salary, years: 4, guaranteed: salary * max(1, 4 - pick.round / 2), shape: .even)
         market?.appendNews("Pick \(board.cursor): \(clubs[pick.owner].name) selected \(selection.athlete.name), \(selection.athlete.position.rawValue).")
     }

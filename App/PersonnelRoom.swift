@@ -19,6 +19,7 @@ struct PersonnelRoom: View {
                 Section {
                     NavigationLink("Contracts and salaries") { PayrollRoom(club: club) }
                     NavigationLink("Free agents") { FreeAgentsRoom(club: club) }
+                    NavigationLink("Trade desk") { TradeDesk(club: club) }
                     NavigationLink("College scouting and draft") { DraftRoom(club: club) }
                 }
                 if !m.offers.isEmpty {

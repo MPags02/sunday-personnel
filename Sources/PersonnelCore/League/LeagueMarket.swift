@@ -84,6 +84,26 @@ public struct LeagueMarket: Codable, Equatable {
 }
 
 public extension Career {
+    /// Reserve a legal opening roster and rookie pool before committing guaranteed money.
+    /// A club cannot finance its draft by assuming it can release fully guaranteed veterans.
+    func signingRoom(_ ledger: LeagueMarket, club: GameClub, signing position: Position, offset: Int = 0) -> Int {
+        let ranks = club.players.filter { p in
+            let remaining = ledger.contracts[p.id]?.years ?? 0
+            let future = ledger.extensions[p.id]?.years ?? 0
+            return remaining + future > offset
+        }
+        var counts = Dictionary(grouping: ranks, by: \.position).mapValues(\.count)
+        counts[position, default: 0] += 1
+        let replacements = Position.allCases.reduce(0) { $0 + max(0, $1.rosterSize - counts[$1, default: 0]) } * 750
+        let offseason = ledger.phase != .season && ledger.phase != .review
+        let payrollYear = year + (offseason ? 1 : 0) + offset
+        let draftPending = offset > 0 || [.retention,.freeAgency,.draft].contains(ledger.phase)
+        let pool = draftPending ? (pickRights ?? []).filter { $0.year == payrollYear && $0.owner == club.id }.reduce(0) {
+            $0 + RookieScale.annual(slot: ($1.round - 1) * 32 + 1, round: $1.round)
+        } : 0
+        return ledger.cap - ledger.committed(club, year: offset) - replacements - pool
+    }
+
     mutating func prepareManagement() {
         if market == nil {
             market = LeagueMarket(clubs: clubs, random: &random)
@@ -131,7 +151,7 @@ public extension Career {
         guard [.season,.retention].contains(m.phase) else { throw DealError.wrongPhase }
         let newSeason = old.years
         for (i, salary) in deal.salaries.enumerated() {
-            guard salary + m.committed(clubs[id], year: i + newSeason) <= m.cap else { throw DealError.overCap }
+            guard salary <= signingRoom(m, club: clubs[id], signing: p.position, offset: i + newSeason) else { throw DealError.overCap }
         }
         let value = evaluation(of: p, for: id)
         let appeal = Evaluation.appeal(of: deal, to: p, club: clubs[id], value: value)
@@ -151,7 +171,7 @@ public extension Career {
         }
         guard !m.tagged.contains(id) else { throw DealError.tagUsed }
         let price = m.tagPrice(p, clubs: clubs)
-        guard m.committed(clubs[id]) + price <= m.cap else { throw DealError.overCap }
+        guard price <= signingRoom(m, club: clubs[id], signing: p.position) else { throw DealError.overCap }
         m.contracts[p.id] = try Deal(annual: price, years: 1, guaranteed: price, shape: .even)
         m.rights[p.id] = nil
         m.tagged.insert(id)
@@ -160,14 +180,14 @@ public extension Career {
     }
 
     mutating func makeOffer(to playerID: Int, deal: Deal) throws {
-        guard let id = userClub, var m = market, m.freeAgents.contains(where: { $0.id == playerID }) else {
+        guard let id = userClub, var m = market, let p = m.freeAgents.first(where: { $0.id == playerID }) else {
             throw DealError.notEligible
         }
         guard [.season,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
         let limit = m.phase == .season ? 53 : 90
         guard clubs[id].players.count < limit else { throw DealError.fullRoster }
         for (year, salary) in deal.salaries.enumerated() {
-            guard m.committed(clubs[id], year: year) + salary <= m.cap else { throw DealError.overCap }
+            guard salary <= signingRoom(m, club: clubs[id], signing: p.position, offset: year) else { throw DealError.overCap }
         }
         m.offers.removeAll { $0.playerID == playerID && $0.clubID == id }
         m.offers.append(MarketOffer(playerID: playerID, clubID: id, deal: deal))
@@ -211,7 +231,7 @@ public extension Career {
             for offer in offers {
                 let club = clubs[offer.clubID]
                 guard club.players.count < rosterLimit else { continue }
-                guard offer.deal.salaries.enumerated().allSatisfy({ m.committed(club, year: $0.offset) + $0.element <= m.cap }) else { continue }
+                guard offer.deal.salaries.enumerated().allSatisfy({ $0.element <= signingRoom(m, club: club, signing: p.position, offset: $0.offset) }) else { continue }
                 let value = evaluation(of: p, for: club.id)
                 let appeal = Evaluation.appeal(of: offer.deal, to: p, club: club, value: value)
                 let patience = max(0.58, 0.91 - Double(m.round) * 0.07)

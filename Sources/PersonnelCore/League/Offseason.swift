@@ -77,13 +77,12 @@ public extension Career {
                 .sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
             for p in expiring {
                 let value = evaluation(of: p, for: id)
-                let reserve = max(0, 53 - clubs[id].players.count + expiring.count) * 750 + 10_000
-                let room = m.cap - m.committed(clubs[id]) - reserve
+                let room = signingRoom(m, club: clubs[id], signing: p.position)
                 var retained = false
                 if id != userClub && value.expectedRole > 0.54 && random.unit() < 0.57 {
                     let years = p.age >= 30 ? 2 : 3
                     let salary = max(750, value.estimate * random.integer(97...112) / 100)
-                    if salary <= room {
+                    if (0..<years).allSatisfy({ salary <= signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }) {
                         m.contracts[p.id] = try Deal(annual: salary, years: years, guaranteed: salary * years / 2, shape: .even)
                         retained = true
                     }
