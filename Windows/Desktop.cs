@@ -65,6 +65,7 @@ namespace SundayPersonnel {
         readonly Button careers;
         Page page;
         bool busy;
+        bool choosingAction;
         bool drawing;
 
         [STAThread]
@@ -275,20 +276,25 @@ namespace SundayPersonnel {
         }
         void SetActions(WrapPanel panel, Choice[] actions, string key) {
             panel.Children.Clear();
+            var source = page;
             foreach (var choice in actions) {
                 Choice selected = choice;
                 panel.Children.Add(MakeButton(choice.title, choice.code, panel.Children.Count == 0, () => {
-                    if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
-                    if (selected.code == "focus") { Execute("view", selected.option, key, null); return; }
-                    var fields = new Dictionary<string, object>();
-                    if (selected.confirm != null && !Prompt(window, selected.title, selected.confirm, true,
-                                                            selected.code == "pick" ? fields : null)) return;
-                    if (selected.annual.HasValue) {
-                        var terms = ContractTerms(window, selected, key);
-                        if (terms == null) return;
-                        fields = terms;
-                    } else if (selected.option != null) fields["option"] = selected.option;
-                    Execute(selected.code, page.screen, key, fields);
+                    if (busy || choosingAction || source != page || (key != null && key != SelectedKey())) return;
+                    choosingAction = true;
+                    try {
+                        if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
+                        if (selected.code == "focus") { Execute("view", selected.option, key, null); return; }
+                        var fields = new Dictionary<string, object>();
+                        if (selected.confirm != null && !Prompt(window, selected.title, selected.confirm, true,
+                                                                selected.code == "pick" ? fields : null)) return;
+                        if (selected.annual.HasValue) {
+                            var terms = ContractTerms(window, selected, key);
+                            if (terms == null) return;
+                            fields = terms;
+                        } else if (selected.option != null) fields["option"] = selected.option;
+                        Execute(selected.code, source.screen, key, fields);
+                    } finally { choosingAction = false; }
                 }));
             }
         }

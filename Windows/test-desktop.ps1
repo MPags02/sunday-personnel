@@ -217,8 +217,19 @@ try {
             $item = $win.FindFirst($scope, $match)
             if ($item -and $item.Current.IsEnabled) {
                 if ($id -eq 'preseason') { $campReached = $true; break }
+                $clock = (WaitControl Subtitle).Current.Name
                 $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-                  Confirm -DraftNotes:($picks -eq 0)
+                Confirm -DraftNotes:($picks -eq 0)
+                $change = [DateTime]::UtcNow.AddSeconds(30)
+                do {
+                    $win = WindowRoot
+                    $label = $win.FindFirst($scope, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'Subtitle'))
+                    if ($label -and $label.Current.Name -ne $clock) { break }
+                    $status = $win.FindFirst($scope, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'Status'))
+                    if ($status -and $status.Current.Name -eq 'This prospect is unavailable.') { throw "The board offered an unavailable prospect at $clock." }
+                    Start-Sleep -Milliseconds 100
+                } until ([DateTime]::UtcNow -gt $change)
+                if (!$label -or $label.Current.Name -eq $clock) { throw "Draft clock did not advance after $clock." }
                 $picks++
                 break
             }
