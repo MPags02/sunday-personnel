@@ -1,0 +1,25 @@
+# Sunday Personnel
+
+A working title for a single-player American football front-office game for iPhone.
+
+Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is a free agent, your best receiver wins underneath, and your coordinator wants to stretch the field. Is this your franchise quarterback? Two clubs can look at the same player and have good reasons to make different picks.
+
+## Project status
+
+**Whole-game design, draft 0.1.** The design covers a GM career from the first job offer through decades of league history. The quarterback example is a way to test whether the systems fit together on paper. Design review comes before implementation.
+
+| Read | What it covers |
+| --- | --- |
+| [Game design](docs/game-design.md) | The GM's job, the league year, scouting, football behavior, game day, roster economics, opponents, and the iPhone experience. Includes an example season and decisions for review. |
+| [PGM3 research](docs/reference-notes.md) | What the reference game already does well, what individual players reported, and which ideas are ours. |
+| [Development sequence](docs/development.md) | How to review the full design, then build it in pieces with a playable outcome and a check for each piece. |
+
+## On a Mac
+
+Clone the repository to keep the design and its revision history together. Start with the game design. All current files are readable in GitHub or a text editor.
+
+```sh
+git clone https://github.com/MPags02/sunday-personnel.git
+cd sunday-personnel
+open docs/game-design.md
+```
