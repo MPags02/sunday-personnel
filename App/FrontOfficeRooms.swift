@@ -273,12 +273,7 @@ struct LeagueHistoryRoom: View {
                     NavigationLink("Archived game film") {
                         List(archive.reversed()) { entry in
                             NavigationLink {
-                                List(entry.plays) { play in
-                                    VStack(alignment: .leading) {
-                                        Text("Q\(play.quarter) · \(play.seconds / 60):\(String(format: "%02d", play.seconds % 60))").font(.caption)
-                                        Text(play.detail)
-                                    }
-                                }.navigationTitle("Key plays")
+                                ArchivedGameRoom(game: game, entry: entry)
                             } label: {
                                 VStack(alignment: .leading) {
                                     Text("\(String(entry.year)) · Week \(entry.week)").font(.caption)

@@ -5,26 +5,81 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
     public let year, week, fixture: Int
     public let home, away, homePoints, awayPoints: Int
     public let plays: [PlayEvent]
+    public var reviewPlayID: Int?
+    public var reviewNote: String?
+}
+
+private enum Matchup: Hashable {
+    case pressure(Int, Int), coverage(Int, Int), shortRun(Int), puntStop(Int)
+
+    init?(_ play: PlayEvent) {
+        if let pass = play.pass, pass.pressured, let blocker = play.blockerID, let rusher = play.rusherID {
+            self = .pressure(blocker, rusher)
+        } else if let pass = play.pass, !pass.separated, let receiver = play.firstReadID, let defender = play.coverID {
+            self = .coverage(receiver, defender)
+        } else if play.kind == .run, play.yards <= 1, let runner = play.carrierID {
+            self = .shortRun(runner)
+        } else if let gunner = play.puntStopID { self = .puntStop(gunner) }
+        else { return nil }
+    }
+
+    func note(_ count: Int, name: (Int) -> String) -> String {
+        switch self {
+        case let .pressure(blocker, rusher):
+            return "\(name(blocker)) faced \(name(rusher)). Pressure reached the passer on \(count) charted \(count == 1 ? "snap" : "snaps") in this matchup."
+        case let .coverage(receiver, defender):
+            return "\(name(defender)) stayed with first read \(name(receiver)) on \(count) unpressured \(count == 1 ? "snap" : "snaps")."
+        case let .shortRun(runner): return "\(name(runner)) had \(count) \(count == 1 ? "carry" : "carries") of one yard or less."
+        case let .puntStop(gunner): return "\(name(gunner)) recorded \(count) punt coverage \(count == 1 ? "stop" : "stops") under ten return yards."
+        }
+    }
 }
 
 public extension Career {
+    func archivedGame(for fixture: Fixture) -> FilmEntry? {
+        filmArchive?.last { $0.year == year && $0.fixture == fixture.id }
+    }
+
     mutating func fileGame(_ game: GameRecord, fixture: Fixture) {
         let featured = fixture.includes(userClub ?? -1) || fixture.week == 22
         guard featured else { return }
-        var candidates = game.events.filter {
-            $0.points > 0 || $0.kind == .interception || $0.kind == .fumble || $0.yards >= 20
-        }
-        candidates.sort { first, second in
-            func leverage(_ event: PlayEvent) -> Int {
-                let late = event.quarter >= 4 && event.seconds <= 180 ? 50 : 0
-                return late + event.points * 5 + min(25, max(0, event.yards))
+        var homeScore = 0, awayScore = 0
+        var moments: [(play: PlayEvent, importance: Int)] = []
+        var matchups: [Matchup: [PlayEvent]] = [:]
+        for play in game.events {
+            if let matchup = Matchup(play) { matchups[matchup, default: []].append(play) }
+            let margin = abs(homeScore - awayScore)
+            let turnover = play.kind == .interception || play.kind == .fumble
+            let fromScrimmage = [.run,.completion,.scramble].contains(play.kind)
+            let gain = fromScrimmage ? play.yards : play.returnYards ?? 0
+            if play.points > 0 || turnover || gain >= 20 {
+                let late = play.quarter >= 4 && (play.quarter > 4 || play.seconds <= 180) && margin <= 8
+                let impact = play.points * 5 + (turnover ? 24 : 0) + min(25, max(0, gain)) + (late ? 45 : 0)
+                moments.append((play, impact))
             }
-            return leverage(first) == leverage(second) ? first.id > second.id : leverage(first) > leverage(second)
+            if play.scoringTeam == game.homeID { homeScore += play.points }
+            if play.scoringTeam == game.awayID { awayScore += play.points }
         }
         let limit = fixture.week > 18 ? 5 : 2
-        let selected = candidates.prefix(limit).sorted { $0.id < $1.id }
+        var selected = moments.sorted { ($0.importance, $0.play.id) > ($1.importance, $1.play.id) }.prefix(limit).map(\.play)
+        var study: (score: Int, play: PlayEvent, matchup: Matchup, count: Int)?
+        for (matchup, plays) in matchups {
+            for play in plays where play.points == 0 && play.kind != .interception && play.kind != .fumble {
+                let cost = play.kind == .sack ? 6 : play.pass?.lookedDeep == true ? 3 : 0
+                let score = min(6, plays.count) * 2 + cost + (play.down >= 3 ? 3 : 0)
+                if let best = study, (score, play.id) <= (best.score, best.play.id) { continue }
+                study = (score, play, matchup, plays.count)
+            }
+        }
+        var note: String?
+        if let study {
+            if !selected.contains(where: { $0.id == study.play.id }) { selected.append(study.play) }
+            let people = clubs[game.homeID].players + clubs[game.awayID].players
+            note = study.matchup.note(study.count) { id in people.first(where: { $0.id == id })?.name ?? "Player #\(id)" }
+        }
         let moment = FilmEntry(year: year, week: week, fixture: fixture.id, home: fixture.home, away: fixture.away,
-                               homePoints: game.homePoints, awayPoints: game.awayPoints, plays: selected)
+                               homePoints: game.homePoints, awayPoints: game.awayPoints, plays: selected.sorted { $0.id < $1.id },
+                               reviewPlayID: study?.play.id, reviewNote: note)
         if filmArchive == nil { filmArchive = [] }
         filmArchive?.append(moment)
     }

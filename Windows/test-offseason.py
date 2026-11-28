@@ -100,9 +100,16 @@ def test(engine, saves):
         send("pin", screen="Scouting", key=prospect["key"])
         send("week")
         assert len(send("view", screen="Film")["rows"]) > 30
+        archived = send("view", screen="Archive")["rows"][0]
+        film_route = archived["actions"][0]["option"]
+        stored_film = send("view", screen=film_route)["rows"]
+        assert any("Staff film" in row["cells"][2] for row in stored_film)
+        fixture = send("view", screen="Schedule/1")["rows"][0]
+        assert any(a.get("option") == film_route for a in fixture["actions"])
         stop()
         proc = launch()
         send("load", key=career)
+        assert send("view", screen=film_route)["rows"] == stored_film
         assert next(r for r in send("view", screen="Roster")["rows"] if r["key"] == qb)["cells"][1] == "QB1"
         restored_row = send("view", screen="Scouting")["rows"][0]
         assert restored_row["card"]["portrait"] == prospect["card"]["portrait"]

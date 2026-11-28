@@ -502,6 +502,9 @@ private struct SeasonScheduleRoom: View {
                 VStack(alignment: .leading) {
                     LabeledContent(career.clubs[fixture.away].name, value: fixture.awayScore.map(String.init) ?? "Away")
                     LabeledContent(career.clubs[fixture.home].name, value: fixture.homeScore.map(String.init) ?? "Home")
+                    if let film = career.archivedGame(for: fixture) {
+                        NavigationLink("Open game film") { ArchivedGameRoom(game: career, entry: film) }
+                    }
                 }
             }
         }

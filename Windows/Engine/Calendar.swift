@@ -29,8 +29,9 @@ func schedulePage(_ game: Career, room: String, user: Int) -> Page {
         let score: String
         if let a = fixture.awayScore, let h = fixture.homeScore { score = "\(a)–\(h) · Final" }
         else { score = "Upcoming" }
-        page.rows.append(Entry(key: String(fixture.id), cells: [away.name, home.name, score], detail: "\(away.name) at \(home.name)\n\n\(score)",
-                               actions: [Choice("navigate", away.name, option: "Club/\(away.id)"), Choice("navigate", home.name, option: "Club/\(home.id)")]))
+        var actions = [Choice("navigate", away.name, option: "Club/\(away.id)"), Choice("navigate", home.name, option: "Club/\(home.id)")]
+        if let film = game.archivedGame(for: fixture) { actions.insert(Choice("navigate", "Open game film", option: "Archive/\(film.id)"), at: 0) }
+        page.rows.append(Entry(key: String(fixture.id), cells: [away.name, home.name, score], detail: "\(away.name) at \(home.name)\n\n\(score)", actions: actions))
     }
     if fixtures.isEmpty { page.subtitle += " · Matchups will be set after the previous round." }
     else if !fixtures.contains(where: { $0.includes(user) }) { page.subtitle += week < 19 ? " · Your club has a bye." : " · Your club has no game this round." }

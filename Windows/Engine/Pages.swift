@@ -56,6 +56,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         }
     case "Film":
         p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Possession", "Result", "Yards"])
+        if g.filmArchive?.isEmpty == false { p.actions.append(Choice("navigate", "Film archive", option: "Archive")) }
         if let f = g.latestGame {
             p.subtitle = "\(g.clubs[f.awayID].name) \(f.awayPoints)   at   \(g.clubs[f.homeID].name) \(f.homePoints)"
             p.rows = f.events.map { play in
@@ -73,7 +74,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                   actions: [Choice("navigate", "Open club report", option: "Club/\(s.id)")])
         }
     default:
-        if room == "Schedule" || room.hasPrefix("Schedule/") { p = schedulePage(g, room: room, user: id) }
+        if room == "Archive" || room.hasPrefix("Archive/") { p = filmArchivePage(g, room: room) }
+        else if room == "Schedule" || room.hasPrefix("Schedule/") { p = schedulePage(g, room: room, user: id) }
         else if let rivalID, g.clubs.indices.contains(rivalID) { p = rivalPage(g, g.clubs[rivalID], m, observer: id) }
         else { p = officePage(g, t, m) }
     }
