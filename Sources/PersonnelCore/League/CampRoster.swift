@@ -65,6 +65,7 @@ struct CampDepth {
             football += Double((f.coverageReads ?? 0) - 2 * (f.openWindowsAllowed ?? 0)) / Double(8 + (f.coverageReads ?? 0)) * 3
             football += Double(5 * line.pressures - (f.rushOpportunities ?? 0)) / Double(8 + (f.rushOpportunities ?? 0)) * 3
         }
+        if let p = line.punting { football += Double(p.net - p.expectedNet) / Double(12 + p.punts) * 0.35 }
         let teams = min(3, Double(line.specialSnaps ?? 0) / 8) + min(4, Double(line.puntStops ?? 0) * 1.5)
         return max(-6, min(6, football)) + teams
     }
@@ -143,6 +144,7 @@ public extension Career {
         }
         if let returns = line.returns, returns > 0 { notes.append("\(line.returnYards ?? 0) yd on \(returns) returns") }
         if let stops = line.puntStops, stops > 0 { notes.append("\(stops) punt coverage stops under 10 yards") }
+        if let punting = line.punting { notes.append(punting.summary) }
         if line.fieldGoalAttempts > 0 { notes.append("\(line.fieldGoals)/\(line.fieldGoalAttempts) field goals") }
         return notes.joined(separator: " · ")
     }

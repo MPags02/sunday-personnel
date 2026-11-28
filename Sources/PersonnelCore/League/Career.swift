@@ -288,6 +288,11 @@ extension PlayerLine {
         pressures += game.pressures
         fieldGoals += game.fieldGoals
         fieldGoalAttempts += game.fieldGoalAttempts
+        if let punts = game.punting {
+            var combined = punting ?? PuntingLine()
+            combined.add(punts)
+            punting = combined
+        }
         if let special = game.specialSnaps { specialSnaps = (specialSnaps ?? 0) + special }
         if let stops = game.puntStops { puntStops = (puntStops ?? 0) + stops }
         if let count = game.returns {

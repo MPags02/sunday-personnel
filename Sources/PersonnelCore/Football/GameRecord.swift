@@ -49,6 +49,21 @@ public struct FilmCounts: Codable, Equatable {
     }
 }
 
+public struct PuntingLine: Codable, Equatable {
+    public var punts = 0, yards = 0, net = 0, insideTwenty = 0, expectedNet = 0
+    mutating func add(_ other: Self) {
+        punts += other.punts
+        yards += other.yards
+        net += other.net
+        insideTwenty += other.insideTwenty
+        expectedNet += other.expectedNet
+    }
+    public var summary: String {
+        let average = Double(net) / Double(max(1, punts))
+        return "\(punts) punts · \(String(format: "%.1f", average)) net avg · \(insideTwenty) inside the 20"
+    }
+}
+
 public struct PlayerLine: Codable, Equatable {
     public var snaps = 0
     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
@@ -62,6 +77,7 @@ public struct PlayerLine: Codable, Equatable {
     public var returnTD: Int?
     public var specialSnaps: Int?
     public var puntStops: Int?
+    public var punting: PuntingLine?
     public init() {}
 }
 
@@ -168,6 +184,16 @@ public struct GameRecord: Codable, Equatable {
             case .fieldGoal, .missedKick:
                 players[carrier, default: PlayerLine()].fieldGoalAttempts += 1
                 if event.kind == .fieldGoal { players[carrier, default: PlayerLine()].fieldGoals += 1 }
+            case .punt:
+                var punts = players[carrier]?.punting ?? PuntingLine()
+                let landing = 100 - event.spot - event.yards
+                let receivingSpot = landing <= 0 ? 20 : landing + (event.returnYards ?? 0)
+                punts.punts += 1
+                punts.yards += event.yards
+                punts.net += 100 - event.spot - receivingSpot
+                punts.expectedNet += min(38, max(0, 100 - event.spot - 10))
+                if receivingSpot < 20 { punts.insideTwenty += 1 }
+                players[carrier, default: PlayerLine()].punting = punts
             default: break
             }
         }

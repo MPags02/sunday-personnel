@@ -37,6 +37,10 @@ public extension Career {
         m.renewedDuringRetention = nil
         m.lastSeason = statistics
         m.news = []
+        let practicePlayers = Set((m.reserves?.practice ?? [:]).values.flatMap { $0.map(\.id) })
+        let seasonPlans = clubs.map(\.plan)
+        let teachers = clubs.map { staffMember(.development, club: $0.id) }
+        var archive = playerHistory ?? [:]
         if let lists = m.reserves {
             for id in clubs.indices {
                 clubs[id].players.append(contentsOf: lists.injured[id] ?? [])
@@ -50,6 +54,7 @@ public extension Career {
             m.dead[id] = Array(charges.dropFirst())
             var survivors: [Athlete] = []
             for var p in clubs[id].players {
+                let recovering = p.weeksOut > 0
                 p.age += 1
                 p.weeksOut = max(0, p.weeksOut - 12)
                 let laterPeak = [.qb,.k,.p].contains(p.position) ? 4 : 0
@@ -66,18 +71,16 @@ public extension Career {
                     retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: id, year: year)]
                     continue
                 }
-                let workload = min(1, Double(statistics[p.id]?.snaps ?? 0) / 600)
-                let teaching = Double(staffMember(.development, club: id)?.teaching ?? 65) / 65
-                let practice = p.age < 27 ? random.unit() * (1.8 + workload * 2.6) * teaching : random.unit() * 0.9
-                let decline = Double(max(0, p.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
-                p.skills.technique = min(99, max(30, p.skills.technique + practice - decline))
-                p.skills.awareness = min(99, p.skills.awareness + workload * 1.5 + random.unit())
-                p.skills.speed = min(99, max(25, p.skills.speed + practice * 0.3 - decline * 1.4))
-                p.skills.power = min(99, max(30, p.skills.power + practice * 0.4 - decline))
-                if p.position == .qb {
-                    let philosophy = [Attack.spread,.protected].contains(clubs[id].plan.offense) ? 0.74 : 0.31
-                    let habit = (philosophy - p.style.vertical) * workload * teaching * 0.075
-                    p.style.vertical = min(1, max(0, p.style.vertical + habit))
+                let line = statistics[p.id] ?? PlayerLine()
+                let local = teamStatistics == nil ? line : teamStatistics?[id]?[p.id] ?? PlayerLine()
+                let practice = practicePlayers.contains(p.id)
+                let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
+                                                        coach: teachers[id], onPracticeSquad: practice, recovering: recovering, random: &random)
+                if let last = archive[p.id]?.indices.last, archive[p.id]?[last].year == year {
+                    archive[p.id]?[last].development = progress
+                } else {
+                    archive[p.id, default: []].append(PlayerSeason(year: year, club: id, line: line, name: p.name,
+                                                                   position: p.position, development: progress))
                 }
                 m.contracts[p.id]?.payYear()
                 if m.contracts[p.id]?.years == 0 {
@@ -88,6 +91,7 @@ public extension Career {
             }
             clubs[id].players = survivors
         }
+        playerHistory = archive
         m.freeAgents = m.freeAgents.compactMap { original in
             var p = original
             p.age += 1

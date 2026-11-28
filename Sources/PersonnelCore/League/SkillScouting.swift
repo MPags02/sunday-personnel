@@ -7,10 +7,10 @@ public struct ScoutedRating: Identifiable, Encodable {
     public let evidence: String
 }
 
-private enum Rating: Int {
+enum PersonnelSkill: Int, Codable {
     case power, speed, technique, awareness, hands, stamina
 
-    var key: KeyPath<Skills, Double> {
+    var key: WritableKeyPath<Skills, Double> {
         switch self {
         case .power: return \.power
         case .speed: return \.speed
@@ -21,8 +21,8 @@ private enum Rating: Int {
         }
     }
 
-    static func report(at position: Position) -> [(Rating, String)] {
-        let core: [(Rating, String)]
+    static func report(at position: Position) -> [(PersonnelSkill, String)] {
+        let core: [(PersonnelSkill, String)]
         switch position {
         case .qb: core = [(.power,"Arm strength"), (.technique,"Ball placement"), (.awareness,"Coverage processing"), (.speed,"Mobility")]
         case .wr: core = [(.speed,"Speed"), (.hands,"Catching"), (.technique,"Route running"), (.awareness,"Coverage reads"), (.power,"Strength")]
@@ -49,7 +49,7 @@ public extension Prospect {
     /// Reconstruct the file using only visits already earned. Reading it never advances the career RNG.
     func individualRatings(observer: Int) -> [ScoutedRating] {
         let roles = PlayerRole.options(at: athlete.position)
-        return Rating.report(at: athlete.position).map { rating, label in
+        return PersonnelSkill.report(at: athlete.position).map { rating, label in
             var total = 0.0, weighted = 0.0
             var sources: [String] = []
             for visit in visits {

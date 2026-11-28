@@ -129,7 +129,10 @@ def test(engine, saves):
         if not page.get("phase"):
             page = send("job", key=page["rows"][0]["key"])
         assert page["phase"] == "Retention"
-        assert any("tag" in [a["code"] for a in r["actions"]] for r in send("view", screen="Roster")["rows"])
+        retention = send("view", screen="Roster")["rows"]
+        assert any("tag" in [a["code"] for a in r["actions"]] for r in retention)
+        assert any("Development · 2026" in r["detail"] and "reviewed his work" in r["detail"] for r in retention)
+        assert any("net avg" in r["detail"] for r in retention if r["cells"][1].startswith("P"))
         assert send("freeAgency")["phase"] == "Free agency"
         player = next(r for r in reversed(send("view", screen="Free agents")["rows"]) if r["actions"])
         page = send("offer", screen="Free agents", key=player["key"], annual=900, years=1, guaranteed=750, option="Even")

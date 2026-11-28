@@ -36,6 +36,9 @@ final class FootballGameTests: XCTestCase {
             XCTAssertNotEqual(result.homePoints, result.awayPoints)
             let plays = result.events
             let stops = plays.compactMap(\.puntStopID)
+            let punts = plays.filter { $0.kind == .punt }
+            XCTAssertEqual(punts.count, result.players.values.reduce(0) { $0 + ($1.punting?.punts ?? 0) })
+            XCTAssertEqual(punts.reduce(0) { $0 + $1.yards }, result.players.values.reduce(0) { $0 + ($1.punting?.yards ?? 0) })
             XCTAssertEqual(stops.count, result.players.values.reduce(0) { $0 + ($1.puntStops ?? 0) })
             coverageStops += stops.count
             for punt in plays where punt.kind == .punt {

@@ -226,6 +226,10 @@ public enum Evaluation {
             performance = min(5, max(-6, (Double(film.fieldGoals) / Double(film.fieldGoalAttempts) - 0.77) * 18))
                 * min(1, Double(film.fieldGoalAttempts) / 25)
             evidence = "\(film.fieldGoals) made field goals in \(film.fieldGoalAttempts) attempts."
+        } else if player.position == .p, let kicks = film.punting, kicks.punts > 0 {
+            let fieldPosition = Double(kicks.net - kicks.expectedNet) / Double(kicks.punts)
+            performance = min(5, max(-5, fieldPosition * 0.35)) * min(1, Double(kicks.punts) / 45)
+            evidence = kicks.summary + ". Field position is assessed from the original line of scrimmage."
         } else if player.position == .edge && film.snaps > 0 {
             performance = min(6, max(-4, Double(film.pressures) / Double(film.snaps) * 65 - 2)) * min(1, Double(film.snaps) / 250)
             evidence = "\(film.pressures) pressures across \(film.snaps) snaps."

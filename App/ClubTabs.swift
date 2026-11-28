@@ -304,6 +304,12 @@ struct AthleteCard: View {
                     }
                 }
             }
+            if let career = store.career,
+               let recent = career.priorSeasons(athlete.id).last(where: { $0.development != nil }) {
+                Section("Development · \(String(recent.year)) season") {
+                    ForEach(recent.developmentNotes(at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                }
+            }
             Section("Staff observations") {
                 if athlete.position == .qb {
                     Text(athlete.style.vertical > 0.6 ? "Looks downfield early in the progression." :
@@ -333,6 +339,7 @@ struct AthleteCard: View {
                 Section("Regular season") {
                     LabeledContent("Snaps", value: String(line.snaps))
                     if let special = line.specialSnaps, special > 0 { LabeledContent("Special teams snaps", value: String(special)) }
+                    if let punts = line.punting { Text(punts.summary) }
                     if let stops = line.puntStops, stops > 0 { LabeledContent("Punt coverage stops under 10 yards", value: String(stops)) }
                     if let count = line.returns, count > 0 { LabeledContent("Returns", value: "\(count) · \(line.returnYards ?? 0) yards") }
                     if line.attempts > 0 {
@@ -379,6 +386,11 @@ struct AthleteCard: View {
                         VStack(alignment: .leading) {
                             LabeledContent(String(season.year), value: "\(season.line.snaps) snaps · \(season.line.passTD + season.line.rushTD + season.line.receivingTD) TD")
                             if let grade = season.grade { Text("Season-end staff grade \(grade)").font(.caption) }
+                            if season.development != nil, season.year != seasons.last(where: { $0.development != nil })?.year {
+                                DisclosureGroup("Development review") {
+                                    ForEach(season.developmentNotes(at: athlete.position, observer: store.career?.userClub), id: \.self) { Text($0).font(.caption) }
+                                }
+                            }
                             if let splits = season.splits, splits.count > 1 {
                                 ForEach(splits.keys.sorted(), id: \.self) { id in
                                     Text("\(store.career?.clubs[id].name ?? "Club") · \(splits[id]?.snaps ?? 0) snaps").font(.caption)

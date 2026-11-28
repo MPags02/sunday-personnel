@@ -8,6 +8,7 @@ public struct PlayerSeason: Equatable, Codable, Identifiable {
     public var position: Position?
     public var grade: Int?
     public var splits: [Int: PlayerLine]?
+    public var development: DevelopmentReview?
 }
 
 public struct LeagueHonors: Equatable, Codable, Identifiable {

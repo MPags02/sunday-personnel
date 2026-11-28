@@ -106,7 +106,9 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : "Available"
             let role = PlayerRole.preferred(at: pos, in: club.plan)
             let detail = "\(rank) · \(role.name)\n\n\(role.assignment)\n\n" + (deal.map(offerText) ?? "Unsigned")
-            let seasons = g.priorSeasons(p.id).reversed().map { "\($0.year) · \($0.line.snaps) snaps" }
+            let seasons = g.priorSeasons(p.id).reversed().map { season in
+                (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: observer)).joined(separator: "\n")
+            }
             let actions = g.tradeWindowOpen && club.id != observer && (deal?.years ?? 0) > 0
                 ? [Choice("tradeTarget", "Build offer for player", option: String(club.id))] : []
             page.rows.append(Entry(key: String(p.id), cells: [p.name,rank,availability], detail: detail, actions: actions, card: face,
@@ -223,6 +225,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         var detail = ["\(role.name)  ·  \(role.assignment)", v.fit, v.evidence, "Market estimate  ·  \(money(v.estimate)) per year"]
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
+        if let season = g.priorSeasons(a.id).last(where: { $0.development != nil }) {
+            detail.append("Development · \(season.year)\n" + season.developmentNotes(at: a.position, observer: t.id).joined(separator: " "))
+        }
         if let snaps = line.specialSnaps, snaps > 0 {
             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
         }
@@ -233,7 +238,11 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) deep attempts")
         } else if [.wr,.te,.rb].contains(a.position) {
             detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
-        } else { detail.append("\(line.snaps) snaps · \(line.pressures) pressures generated · \(line.film?.pressuresAllowed ?? 0) pressures allowed") }
+        } else if let f = line.film {
+            if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
+            if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks) sacks") }
+            if let reads = f.coverageReads, reads > 0 { detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) takeaways") }
+        }
         var actions: [Choice] = []
         if market {
             if [.season,.freeAgency,.camp].contains(m.phase) { actions.append(Choice("offer", "Make offer", annual: v.estimate)) }
@@ -267,12 +276,13 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         for season in (g.playerHistory?[a.id] ?? []).reversed() {
             let line = season.line
             var stats = ["\(line.snaps) snaps"]
+            if let punting = line.punting { stats.append(punting.summary) }
             if line.attempts > 0 { stats.append("\(line.passYards) passing yd · \(line.passTD) TD") }
             if line.rushes > 0 { stats.append("\(line.rushYards) rushing yd") }
             if line.targets > 0 { stats.append("\(line.receivingYards) receiving yd") }
             if line.pressures > 0 { stats.append("\(line.pressures) pressures") }
             let team = g.clubs.indices.contains(season.club) ? g.clubs[season.club].name : "Club unrecorded"
-            history.append("\(season.year) · \(team)\n" + stats.joined(separator: " · "))
+            history.append((["\(season.year) · \(team)", stats.joined(separator: " · ")] + season.developmentNotes(at: a.position, observer: t.id)).joined(separator: "\n"))
         }
         p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade, String(a.age), market ? money(v.estimate) : contract],
                             detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history))
