@@ -132,6 +132,16 @@ Each week the staff reviews opponent film and chooses adjustments within what it
 
 Players grow with instruction, meaningful reps, health and age. Coaching can improve Mercer's pressure recognition faster than it changes his instinct to hunt a big play. Skill growth and tendencies evolve separately. A confidence change in the scout's report is dated separately from a coaching observation about real improvement. Veterans can lose burst while improving anticipation. Injury management trades availability today against recovery and future role security.
 
+### A last chance to get the ball back
+
+In 2,048 simulated games, there were 139 kickoffs by clubs trailing by one score in the final two minutes. All kicked deep. On 84 occasions the opponent did nothing afterward except kneel. Fox River trailed 43–35 with 32 seconds and no timeouts, kicked a touchback and watched the winning quarterback kneel.
+
+The coach should count the timeouts and possessions still needed. When a deep kick lets the leader immediately run out the clock, declare an onside attempt. With time for a stop, an aggressive coach can still gamble while a conservative coach can back the defense. A larger deficit justifies an earlier gamble. The GM's existing choices still matter. A placement kicker can produce a contestable bounce, an athletic coverage player can reach it, and a sure-handed opponent can secure it. The receiving coach selects a hands team for a declared kick. Record which player recovered the ball, where the drive started and why the coach chose the short kick. The fictional league uses its own balance for recovery odds. For declared kicks and the ten-yard recovery boundary, see [NFL Football Operations, Rule 6](https://operations.nfl.com/rules-officiating/2026-nfl-rulebook).
+
+Across 32,768 matched games the new staffs called 4,138 onside kicks. On 290 of them the kicking club recovered and took another snap in regulation. Twelve of those recoveries came in games the recovering club won. High Desert trailed Atlantic Reach by five with 1:23 and two timeouts. Mario Acosta recovered Jeremy Frost's kick at the Owls' 48. High Desert won 20–17. With the deep-kick policy, the same matchup ended in a 17–12 loss. The department tracks the actual recovery in the box score and keeps the last declared kick in the featured game's archive.
+
+The same replays found 620 final touchdowns with extra points that could no longer change the result. Resolve the try after checking the score and whether play will continue. The updated replays had zero such extra points and still played all 33 final tries where the offense could tie or take the lead. Regular-season and playoff overtime keep their existing possession rules.
+
 ## 7. Roster building and the market
 
 Every club operates under the same fixed $255 million annual salary cap in a new career. A back-loaded deal claims a larger share of the same budget when its expensive years arrive.

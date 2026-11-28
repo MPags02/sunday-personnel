@@ -13,6 +13,10 @@ public extension GameRecord {
 }
 
 public extension PlayEvent {
+    var filmClubID: Int { onside?.recoveringClub ?? offenseID }
+    var filmResult: String { onside != nil ? "Onside recovery" : kind.rawValue }
+    var filmYards: String { onside.map { "\($0.distance) kick" } ?? String(yards) }
+
     var schemeSummary: String? {
         guard let attack, let coverage else { return nil }
         var note = "\(attack.rawValue) vs \(coverage.rawValue)"
@@ -37,6 +41,7 @@ public extension PlayerLine {
         if let punting, punting.punts > 0 { parts.append(punting.summary) }
         if takeaways > 0 { parts.append("\(takeaways) takeaways") }
         if let returnYards { parts.append("\(returnYards) return yards") }
+        if let count = onsideRecoveries { parts.append("\(count) onside \(count == 1 ? "recovery" : "recoveries")") }
         if let film, film.passBlocks > 0 { parts.append("\(film.pressuresAllowed) pressures on \(film.passBlocks) charted blocks") }
         if let work = film?.assignments?.pickups { parts.append(work.summary) }
         if let work = film?.assignments?.checkdowns { parts.append(work.summary) }
@@ -58,12 +63,17 @@ public enum BoxStat: String, CaseIterable {
     case checkdowns = "Checkdowns defended"
     case deep = "Deep attempts"
     case penalties = "Accepted penalties"
+    case onside = "Onside kicks recovered"
 
     /// A contributing play can be worth zero or negative yards. Keep it in the film list.
     public func contribution(_ play: PlayEvent, for club: Int) -> Int? {
         if self == .points { return play.scoringTeam == club && play.points > 0 ? play.points : nil }
         if self == .deepSafety { return play.offenseID != club && play.pass?.deepSafetyID != nil ? 1 : nil }
         if self == .checkdowns { return play.offenseID != club && play.pass?.outletCoverage != nil ? 1 : nil }
+        if self == .onside {
+            guard let kick = play.onside, kick.kickingClub == club else { return nil }
+            return kick.recoveringClub == club ? 1 : 0
+        }
         if self == .penalties {
             let offense = play.offenseID == club
             return (offense && play.kind == .offensivePenalty) || (!offense && play.kind == .defensivePenalty) ? 1 : nil
@@ -80,7 +90,7 @@ public enum BoxStat: String, CaseIterable {
         case .runSupport: return play.runSupportID == nil ? nil : 1
         case .pickups: return play.pass?.pickup == nil ? nil : 1
         case .deep: return play.pass?.target == .downfield ? 1 : nil
-        case .points,.penalties,.deepSafety,.checkdowns: return nil
+        case .points,.penalties,.deepSafety,.checkdowns,.onside: return nil
         }
     }
 }

@@ -13,10 +13,10 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
         page.rows = entry.plays.map { play in
             let stamp = String(format: "Q%d  %d:%02d", play.quarter, play.seconds / 60, play.seconds % 60)
             let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
-            var detail = ["Down \(play.down) and \(play.toGo)", play.detail]
+            var detail = play.kind == .kickoff ? [play.detail] : ["Down \(play.down) and \(play.toGo)", play.detail]
             if let attack = play.attack, let shell = play.coverage { detail.insert("\(attack.rawValue) against \(shell.rawValue)", at: 1) }
             if let note { detail.insert(note, at: 0) }
-            return Entry(key: String(play.id), cells: [stamp, game.clubs[play.offenseID].name, note == nil ? play.kind.rawValue : "Staff film · " + play.kind.rawValue, String(play.yards)],
+            return Entry(key: String(play.id), cells: [stamp, game.clubs[play.filmClubID].name, note == nil ? play.filmResult : "Staff film · " + play.filmResult, play.filmYards],
                          detail: detail.joined(separator: "\n\n"))
         }
         return page

@@ -9,7 +9,7 @@ func gameFilmRow(_ play: PlayEvent, in career: Career) -> Entry {
                             pass.routeTime, pass.pressureTime, pass.actionTime))
     }
     if play.kind != .kickoff { notes.append("Down \(play.down) and \(play.toGo) · \(play.yards) yd") }
-    return Entry(key: String(play.id), cells: [clock, career.clubs[play.offenseID].name, play.kind.rawValue, String(play.yards)],
+    return Entry(key: String(play.id), cells: [clock, career.clubs[play.filmClubID].name, play.filmResult, play.filmYards],
                  detail: notes.joined(separator: "\n\n"))
 }
 
@@ -44,6 +44,7 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
     for stat in BoxStat.allCases {
         let values = game.events.compactMap { stat.contribution($0, for: club) }
         let count = values.count
+        if stat == .onside && count == 0 { continue }
         let total = values.reduce(0, +)
         let row = Entry(key: "stat-\(stat.rawValue)", cells: [stat.rawValue, String(total), ""],
                         detail: "\(stat.rawValue) · \(total)\n\n\(team.name) · \(count) contributing \(count == 1 ? "play" : "plays")",

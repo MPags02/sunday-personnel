@@ -56,9 +56,10 @@ public extension Career {
             let turnover = play.kind == .interception || play.kind == .fumble
             let fromScrimmage = [.run,.completion,.scramble].contains(play.kind)
             let gain = fromScrimmage ? play.yards : play.returnYards ?? 0
-            if play.points > 0 || turnover || gain >= 20 {
+            if play.points > 0 || turnover || gain >= 20 || play.onside != nil {
                 let late = play.quarter >= 4 && (play.quarter > 4 || play.seconds <= 180) && margin <= 8
-                let impact = play.points * 5 + (turnover ? 24 : 0) + min(25, max(0, gain)) + (late ? 45 : 0)
+                let recovery = play.onside.map { $0.recoveringClub == $0.kickingClub ? 36 : 20 } ?? 0
+                let impact = play.points * 5 + (turnover ? 24 : 0) + min(25, max(0, gain)) + (late ? 45 : 0) + recovery
                 moments.append((play, impact))
             }
             if play.scoringTeam == game.homeID { homeScore += play.points }
@@ -66,6 +67,9 @@ public extension Career {
         }
         let limit = fixture.week > 18 ? 5 : 2
         var selected = moments.sorted { ($0.importance, $0.play.id) > ($1.importance, $1.play.id) }.prefix(limit).map(\.play)
+        if let lastKick = game.events.last(where: { $0.onside != nil }), !selected.contains(where: { $0.id == lastKick.id }) {
+            selected.append(lastKick)
+        }
         var study: (score: Int, play: PlayEvent, matchup: Matchup, count: Int)?
         for (matchup, plays) in matchups {
             for play in plays where play.points == 0 && play.kind != .interception && play.kind != .fumble {

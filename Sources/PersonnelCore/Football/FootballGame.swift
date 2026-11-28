@@ -16,6 +16,7 @@ public struct FootballGame {
     private var overtimePossessions: Set<Int> = []
     private var pendingKickoff = true
     private var overtimeDefensiveScore = false
+    private var pendingTry: (points: Int, description: String)?
     private var wear: [Int: Double] = [:]
     private var workloadFloor: [Int: Double] = [:]
     private var recentRushes: [[Int?]] = [[], []]
@@ -174,6 +175,7 @@ public struct FootballGame {
                 }
             }
         }
+        finishTouchdown(&event, expires: elapsed >= seconds)
         record.append(event)
         seconds = max(0, seconds - elapsed)
         if quarter >= 5 && record.homePoints != record.awayPoints
@@ -457,9 +459,10 @@ public struct FootballGame {
         } else {
             success = random.unit() < chance(0.94 + (rosters[scoringSide].specialist(.k).skills.technique - 65) * 0.002)
         }
-        score(6 + (success ? (goForTwo ? 2 : 1) : 0), for: scoringSide, event: &event)
-        event.detail += goForTwo ? (success ? " Touchdown and two-point conversion." : " Touchdown. Two-point try failed.") :
+        score(6, for: scoringSide, event: &event)
+        let description = goForTwo ? (success ? " Touchdown and two-point conversion." : " Touchdown. Two-point try failed.") :
             (success ? " Touchdown and extra point." : " Touchdown. The extra point missed.")
+        pendingTry = (success ? (goForTwo ? 2 : 1) : 0, description)
         if quarter >= 5 {
             overtimePossessions.insert(side)
             overtimeDefensiveScore = scoringSide != side
@@ -469,10 +472,26 @@ public struct FootballGame {
         resetSeries(at: 25)
     }
 
+    private mutating func finishTouchdown(_ event: inout PlayEvent, expires: Bool) {
+        guard let attempt = pendingTry, let scorer = event.scoringTeam else { return }
+        pendingTry = nil
+        let margin = scorer == record.homeID ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+        let afterSix = margin + 6
+        let lastPlay = expires && (quarter == 4 || (quarter >= 5 && !playoff))
+        let overtimeDecision = quarter >= 5 && (overtimeDefensiveScore || overtimePossessions.count == 2)
+        if (lastPlay || overtimeDecision) && (afterSix > 0 || afterSix < -2) {
+            event.detail += " Touchdown. The game ended without a try."
+        } else {
+            event.points += attempt.points
+            event.detail += attempt.description
+        }
+    }
+
     private mutating func kickOff() -> PlayEvent {
         pendingKickoff = false
         let specialist = returner(for: side)
         let kicker = rosters[1 - side].specialist(.k)
+        let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
                               kind: .kickoff, yards: 0)
@@ -480,7 +499,10 @@ public struct FootballGame {
         let coverage = rosters[1 - side].kickingUnit(with: kicker)
         event.offensiveUnit = returning.map(\.id)
         event.defensiveUnit = coverage.map(\.id)
-        if random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25) {
+        if OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds, deficit: lead, timeouts: timeouts[1 - side],
+                                    aggression: rosters[1 - side].club.plan.aggression) {
+            resolveOnside(kicker: kicker, coverage: coverage, deficit: lead, event: &event)
+        } else if random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25) {
             event.detail = "\(kicker.name) kicked a touchback."
             resetSeries(at: 25)
         } else {
@@ -499,10 +521,38 @@ public struct FootballGame {
             else { resetSeries(at: start + gain) }
             seconds = max(0, seconds - random.integer(5...12))
         }
+        finishTouchdown(&event, expires: seconds == 0)
         record.append(event)
         if quarter >= 5 && overtimePossessions.count == 2 && record.homePoints != record.awayPoints { record.final = true }
         if seconds == 0 && !record.final { endPeriod() }
         return event
+    }
+
+    private mutating func resolveOnside(kicker: Athlete, coverage: [Athlete], deficit: Int, event: inout PlayEvent) {
+        let kickingSide = 1 - side, team = rosters[kickingSide].club
+        let timeLeft = timeouts[kickingSide]
+        let hands = rosters[side].handsTeam
+        event.offensiveUnit = hands.map(\.id)
+        let receiver = hands[random.integer(0...4)]
+        let chasers = coverage.filter { $0.id != kicker.id }.sorted {
+            let a = $0.skills.speed + $0.skills.awareness, b = $1.skills.speed + $1.skills.awareness
+            return a == b ? $0.id < $1.id : a > b
+        }
+        let chaser = chasers[random.integer(0...3)]
+        let short = random.unit() < chance(0.12 - (kicker.skills.technique - 65) * 0.002)
+        let distance = short ? random.integer(7...9) : random.integer(10...15)
+        let won = !short && random.unit() < OnsideKick.recoveryChance(kicker: kicker, chaser: chaser, receiver: receiver)
+        let recoverer = won ? chaser : receiver
+        if won { side = kickingSide }
+        let landing = 35 + distance
+        resetSeries(at: won ? landing : 100 - landing)
+        event.spot = 100 - landing // PlayEvent uses the receiving side's field coordinates on kickoffs.
+        event.onside = OnsideKick(kickingClub: team.id, kickerID: kicker.id, recovererID: recoverer.id,
+            recoveringClub: rosters[side].club.id, distance: distance, deficit: deficit, timeouts: timeLeft)
+        let bounce = short ? "fielded it before it traveled ten yards" : "secured the bounce after \(distance) yards"
+        let field = spot == 50 ? "midfield" : (spot < 50 ? "its own \(spot)" : "the opponent's \(100 - spot)-yard line")
+        event.detail = "Trailing by \(deficit) with \(timeLeft) \(timeLeft == 1 ? "timeout" : "timeouts"), \(team.name) declared an onside kick. \(kicker.name) kicked and \(recoverer.name) \(bounce). \(rosters[side].club.name) took over at \(field)."
+        seconds = max(0, seconds - random.integer(1...3))
     }
 
     private mutating func resetSeries(at yard: Int) {

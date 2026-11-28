@@ -7,13 +7,14 @@ struct BoxScoreRoom: View {
 
     var body: some View {
         let club = away ? game.awayID : game.homeID
+        let attemptedOnside = game.events.contains { $0.onside?.kickingClub == club }
         List {
             Picker("Club", selection: $away) {
                 Text(career.clubs[game.awayID].name).tag(true)
                 Text(career.clubs[game.homeID].name).tag(false)
             }
             Section("Team totals") {
-                ForEach(BoxStat.allCases, id: \.self) { stat in
+                ForEach(BoxStat.allCases.filter { $0 != .onside || attemptedOnside }, id: \.self) { stat in
                     let contributing = game.events.filter { stat.contribution($0, for: club) != nil }
                     let total = contributing.reduce(0) { $0 + (stat.contribution($1, for: club) ?? 0) }
                     NavigationLink {
@@ -72,7 +73,7 @@ struct FilmRow: View {
     let career: Career
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("Q\(play.quarter)  \(play.seconds / 60):\(String(format: "%02d", play.seconds % 60))   ·   \(career.clubs[play.offenseID].name)")
+            Text("Q\(play.quarter)  \(play.seconds / 60):\(String(format: "%02d", play.seconds % 60))   ·   \(career.clubs[play.filmClubID].name)")
                 .font(.caption.monospaced()).foregroundStyle(.secondary)
             Text(play.detail)
             if let scheme = play.schemeSummary {
