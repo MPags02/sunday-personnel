@@ -105,12 +105,20 @@ try {
     $players = $grid.FindAll($scope, $byType)
     if ($players.Count -lt 2) { throw 'Expected multiple quarterbacks.' }
     # Sorting deliberately keeps the previous player selected at his new rank.
+    $second = $first
+    $originalRow = $players | Where-Object {
+        $_.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected
+    } | Select-Object -First 1
     foreach ($player in $players) {
+        if ($player.Equals($originalRow)) { continue }
         $selection = $player.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
-        if (!$selection.Current.IsSelected) { $selection.Select(); break }
+        if (!$selection.Current.IsSelected) {
+            $selection.Select()
+            $null = WaitControl 'Prospect comparison' -ByName
+            $second = (WaitControl FamilyName).Current.Name
+            if ($second -ne $first) { break }
+        }
     }
-    $null = WaitControl 'Prospect comparison' -ByName
-    $second = (WaitControl FamilyName).Current.Name
     if ($second -eq $first -or (WaitControl HeroPortrait).Current.Name -ne "$second portrait") { throw 'Comparison did not switch player cards.' }
     Click compare
     Click pin
@@ -133,11 +141,19 @@ try {
     SearchBoard 'no matching athlete 99999'
     Click reset-board
     $null = WaitControl compare
+    ChooseBoardOption PositionFilter WR
     Click room-Office
     (WaitControl 'Advance several weeks' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $null = WaitControl 'Advance calendar' -ByName
     Click calendarPreference
+    SearchBoard 'Scouting time'
+    Click calendarPreference
     (WaitControl 'Four weeks' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Click focus
+    if ((WaitControl FamilyName).Current.Name -ne $second -or (WaitControl CardBio).Current.Name -notmatch '^QB ') {
+        throw 'Calendar did not open the pinned QB across the saved receiver filter.'
+    }
+    Click room-Office
     Click seasonEnd
     Confirm
     Click retention

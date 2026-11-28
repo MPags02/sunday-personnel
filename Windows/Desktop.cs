@@ -142,7 +142,7 @@ namespace SundayPersonnel {
                     bool changed = page == null || page.screen != result.screen;
                     var previous = records.SelectedItem as Entry;
                     page = result;
-                    Draw(changed, key);
+                    Draw(changed, key, action == "view" && key != null);
                     status.Text = page.screen == "Careers" ? "Careers are stored on this PC." :
                         (action == "view" || action == "load" ? "Career saved on this PC." : "Saved on this PC.");
                     if (page.screen.StartsWith("Trade/")) status.Text = "Trade proposal open.";
@@ -159,7 +159,7 @@ namespace SundayPersonnel {
                 busy = false;
             }
         }
-        void Draw(bool changed, string key) {
+        void Draw(bool changed, string key, bool openSelectedPlayer) {
             drawing = true;
             if (changed) cardBack = false;
             Control<TextBlock>("Context").Text = page.context;
@@ -180,10 +180,19 @@ namespace SundayPersonnel {
             }
             SetActions(Control<WrapPanel>("Actions"), page.actions, null);
             ConfigureBoard(changed);
+            if (openSelectedPlayer && IsScouting) {
+                onlyPinned = false;
+                filter.Clear();
+                positions.SelectedIndex = 0;
+            }
             if (!IsScouting && (changed || records.Columns.Count != page.columns.Length)) {
                 records.Columns.Clear();
+                double[] widths = null;
+                if (page.screen == "Film" || page.screen.StartsWith("Archive/")) widths = new[] {0.85, 2.15, 2.15, 0.65};
+                else if (page.screen == "Archive") widths = new[] {1.3, 3.1, 0.9};
+                else if (page.screen.StartsWith("Schedule/")) widths = new[] {2.0, 2.0, 1.0};
                 for (int i = 0; i < page.columns.Length; i++) {
-                    double weight = page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :
+                    double weight = widths != null ? widths[i] : page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :
                         (i == 0 ? 2.5 : i == page.columns.Length - 1 ? 1.7 : 1);
                     if (i == 0 && page.rows.Any(r => r.card != null)) {
                         BoardColumn(page.columns[i],"cells[0]",weight,null,true);
@@ -194,7 +203,9 @@ namespace SundayPersonnel {
                 }
             }
             drawing = false;
-            FilterRows(IsScouting && (changed || key == null) ? boardSelection : changed ? null : key);
+            string selection = changed ? null : key;
+            if (IsScouting && selection == null) selection = boardSelection;
+            FilterRows(openSelectedPlayer ? key : selection);
         }
         void FilterRows(string key) {
             if (page == null) return;
