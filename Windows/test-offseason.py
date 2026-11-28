@@ -160,7 +160,7 @@ def test(engine, saves):
             if sacks:
                 clips = send("view", screen=totals["stat-Sacks taken"]["actions"][0]["option"])
                 assert [p["key"] for p in clips["rows"]] == sacks
-                assert all("Pressure: " in p["detail"] and "Closest defender:" not in p["detail"] for p in clips["rows"])
+                assert all("Pressure: " in p["detail"] and "In coverage:" not in p["detail"] for p in clips["rows"])
                 assert all(any(s.startswith("QB decision: ") for s in p["snapChart"]) for p in clips["rows"])
             blocker = next(r for r in box["rows"] if r["cells"][2] in ("OT", "OG"))
             snaps = send("view", screen=blocker["actions"][0]["option"])

@@ -15,6 +15,11 @@ public enum PassTarget: String, Codable {
     case underneath, downfield, outlet
 }
 
+public enum BreakupContact: String, Codable {
+    case ball = "At the ball"
+    case receiver = "At the catch point"
+}
+
 public struct ProtectionPickup: Codable, Equatable {
     public let playerID: Int
     public let madeContact, boughtRelease: Bool
@@ -45,6 +50,7 @@ public struct PassEvidence: Codable, Equatable {
     public var deepSafetyID: Int?
     public var outletCoverage: OutletCoverage?
     public var breakupByID: Int?
+    public var breakupContact: BreakupContact?
     var expectedFirstReadHundredths: Int?
 
     public var observation: String {
@@ -243,11 +249,19 @@ public enum Passing {
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
             var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
             miss.catchable = false
-            // Credit the defender only when contesting this target changed a would-be catch.
+            // Only a reachable, otherwise catchable throw can become a breakup. A tight
+            // window can also force a miss without the defender contacting ball or receiver.
             let openWindow = chance(base + (outlet ? 0.035 : 0.14) - penalty)
             let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
-            if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate {
-                miss.breakupByID = outlet ? outletChart?.defenderID : assigned?.id
+            if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
+               let defender = outlet ? matchup.duties?.outlet : assigned {
+                var contest = RandomSource(seed: seed ^ 0x991c4d158fba20e7)
+                let reach = chance(0.62 + (defender.skills.technique - catcher.skills.technique) * 0.008
+                                   + (defender.skills.awareness - 65) * 0.003)
+                if contest.unit() < reach {
+                    miss.breakupByID = defender.id
+                    miss.breakupContact = contest.unit() < chance(0.58 + (defender.skills.hands - 65) * 0.006) ? .ball : .receiver
+                }
             }
             return miss
         }

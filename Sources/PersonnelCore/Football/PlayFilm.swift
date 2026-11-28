@@ -49,10 +49,12 @@ public extension PlayEvent {
             if let fact = player("Target", targetID) { film.credits.append(fact) }
             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
-            if let id = targetDefender, let fact = player("Closest defender", id) { film.credits.append(fact) }
-            if let id = pass.breakupByID { film.chart.append(FilmFact(label: "Pass breakup", value: name(id))) }
-            if kind == .interception, defenderID != targetDefender || targetDefender == nil,
-               let pick = player("Intercepted by", defenderID) { film.credits.append(pick) }
+            let intervention = kind == .interception ? defenderID : pass.breakupByID
+            if let fact = player(kind == .interception ? "Interception" : "Breakup", intervention) { film.credits.append(fact) }
+            if let fact = player("In coverage", targetDefender) {
+                if intervention == targetDefender { film.chart.append(fact) } else { film.credits.append(fact) }
+            }
+            if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
             if let safety = player("Deep safety", pass.deepSafetyID) {
                 if focus == .deepSafety && pass.deepSafetyID != targetDefender { film.credits.append(safety) }
                 else { film.chart.append(safety) }

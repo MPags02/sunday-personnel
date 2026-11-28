@@ -180,7 +180,9 @@ You can spend a pick on a tackle, look for an affordable receiver who wins early
 
 ## 10. Decisions and remaining questions
 
-Film should read like a scorebook. Show the result, then label the target, the player who pressured the passer and the defender covering the actual target. A checkdown can have a different defender from the deep first read. A sack has no targeted receiver. Credit a breakup when the same throw and catch draws would have produced a catch against an open window. Keep drops, interceptions and ordinary misses distinct. Put scheme, assignments and timing in an optional snap chart. Older film can show the roles that were charted at the time.
+Film should read like a scorebook. Show the result, target and the players who affected the snap. Use **In coverage** for responsibility on the actual target. A safety may rotate toward the catch after another defender carried the receiver. A checkdown can have a different defender from the deep first read. The engine resolves these matchups directly. A sack has no target. [NFL and AWS on coverage responsibility](https://aws.amazon.com/blogs/media/nfl-next-gen-stats-and-aws-decode-defense-coverage-patterns/)
+
+Credit a breakup when a defender contacts the ball or receiver at the catch point on an otherwise catchable throw. The simulation checks the same throw and catch draws against an open window, then resolves contact using the matchup. Drops and ordinary misses get their own outcomes. The defensive total includes breakups and interceptions, with the actual credit shown once in the list. Put scheme, assignments and timing in the expandable snap chart. Older film keeps the credits recorded at the time. [NFL Guide for Statisticians, Passes Defensed](https://www.nflgsis.com/gsis/documentation/stadiumguides/guide_for_statisticians.pdf#page=38) · [Apple’s disclosure guidance](https://developer.apple.com/design/human-interface-guidelines/disclosure-controls)
 
 | Area | Agreed direction | Detail still open |
 | --- | --- | --- |

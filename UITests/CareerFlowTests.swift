@@ -220,7 +220,7 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["box-stat-Deep safety assignments"], app: app)
         XCTAssertTrue(app.staticTexts["Deep safety assignments"].waitForExistence(timeout: 15))
-        let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Closest defender:'")).firstMatch
+        let safety = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'In coverage:' OR label CONTAINS 'Breakup:'")).firstMatch
         XCTAssertTrue(safety.waitForExistence(timeout: 10))
         capture("Safety coverage film", in: app)
 

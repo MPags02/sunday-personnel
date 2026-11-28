@@ -42,7 +42,7 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
     page.actions = [Choice("navigate", "View \(career.clubs[other].name)", option: "Box/\(other)"),
                     Choice("navigate", "All plays", option: "Film")]
     for stat in BoxStat.allCases {
-        if stat == .breakups && game.chartsPassBreakups != true { continue }
+        if stat == .passesDefended && game.chartsPassBreakups != true { continue }
         let values = game.events.compactMap { stat.contribution($0, for: club) }
         let count = values.count
         if stat == .onside && count == 0 { continue }

@@ -31,7 +31,7 @@ After a game, open **Film → Box score → Extra blocker pickups** to see which
 
 On the defensive side of the box score, **Deep safety assignments** shows which safety picked up a downfield route. **Checkdowns defended** follows the linebacker or safety responsible for the outlet. A defender’s contract report compares the windows he allowed with what an average defender could concede against those receivers on those calls.
 
-Film lists show the outcome, target, pressure and closest defender for each throw. Open a snap on iPhone or expand **Snap chart** on Windows for the quarterback’s decision time, protection and coverage call. **Pass breakups** opens the plays where a defender’s contest prevented a catch.
+Film lists show the outcome, target and players who affected the snap. **In coverage** names the defender responsible for the target. **Pressure**, **Breakup** and **Interception** name the players who earned those credits. Open a snap on iPhone or expand **Snap chart** on Windows for the quarterback’s decision time, protection and coverage call. **Passes defended** opens the club’s breakups and interceptions.
 
 In free agency, use **Manage pending offers** to edit terms or move a player to first priority. A fallback offer at the same position withdraws if an earlier player signs with you. After the round, open **Last bidding round** from the office or free agency to see your results, the winning terms and why players took their deals.
 
