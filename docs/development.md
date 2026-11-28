@@ -29,6 +29,27 @@ Track deep looks per dropback, deep attempts per pass, early pressures per dropb
 
 Repeat with a weak receiving corps and a defense that caps vertical routes. A deep style should have recognizable upside and downside across matchups. Blind playtests should ask which choice the player would make next and which observed plays led them there. Numbers and outcomes for tuning come from design review and playtesting.
 
+### Matched passing and valuation checks
+
+Across 8,192 identical sequences per scenario, the same quarterback faced a disguised coverage from a spread offense. The defense, receiver, quarterback skills and other tendencies stayed constant. The percentages below use all dropbacks. These are controlled play tests with deliberately different protection grades.
+
+| Downfield preference | Protection | Sacks | Gains of 20+ yards |
+| --- | ---: | ---: | ---: |
+| Low | 49 | 15.2% | 4.6% |
+| High | 49 | 18.8% | 7.4% |
+| Low | 88 | 1.7% | 7.7% |
+| High | 88 | 4.4% | 14.5% |
+
+A separate Pacific Point valuation exercise held the prospective club, player age, identity and 92 overall grade constant within each position. The figures are that club's annual salary estimates before medical history and comparable contracts enter the negotiation. Each row compares two versions of the same player's film.
+
+| Player evidence held constant | Difference on film | Annual estimates |
+| --- | --- | ---: |
+| WR with 60 catches, 100 targets and 700 yards | Open on 55 of 140 first reads, 12 drops on 83 catchable targets → open on 90, 3 drops on 67 catchable targets | $30.05M → $36.85M |
+| CB charged with 25 catches on 50 targets | Allowed an open receiver on 70 of 120 primary reads → 30 of 120 | $21.4M → $30.5M |
+| OT in 200 charted protection matchups | Charged with 52 pressures → 12 pressures | $33.25M → $41.8M |
+
+One tuning question remains for human playtests. Can a GM read the player card, identify the evidence behind a price difference and decide whether the player is worth the premium in this offense or defense?
+
 ## Paper checks for hiring and free agency
 
 - **Vacancies.** Generate three plausible playoff mandates, then inspect each club's recent record, pick ledger, staff and cap. Check whether a player can argue for different first moves within the same owner mandate. Repeat with a rebuild that already owes picks.
