@@ -261,6 +261,7 @@ struct DraftRoom: View {
     @State private var pinnedOnly = false
     private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", confidence = "Most scouted" }
     @State private var order = Order.publicBoard
+    @State private var selectedProspect: Prospect?
     var body: some View {
         List {
             if let board = store.career?.draft {
@@ -289,13 +290,18 @@ struct DraftRoom: View {
                         return first == second ? $0.id < $1.id : first > second
                     }
                 ForEach(available) { p in
-                    NavigationLink(value: p.id) {
-                        VStack(alignment: .leading) {
-                            Text(p.athlete.name).font(.headline)
-                            Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
-                            Text(p.projectedRound).font(.caption).foregroundStyle(.secondary)
-                        }
+                    Button { selectedProspect = p } label: {
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(p.athlete.name).font(.headline)
+                                Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
+                                Text(p.projectedRound).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary).accessibilityHidden(true)
+                        }.contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("prospect-\(p.id)")
                 }
                 if !board.selected.isEmpty {
@@ -307,9 +313,16 @@ struct DraftRoom: View {
                 }
             }
         }.navigationTitle("Draft board")
-            .navigationDestination(for: Int.self) { id in ProspectCard(club: club, prospectID: id) }
+            .sheet(item: $selectedProspect) { player in
+                NavigationStack {
+                    ProspectCard(club: club, prospectID: player.id)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back to board") { selectedProspect = nil } } }
+                }
+            }
             .onChange(of: store.career?.draft?.cursor) { _, cursor in
-                guard UIAccessibility.isVoiceOverRunning, let cursor, let board = store.career?.draft else { return }
+                guard let cursor, let board = store.career?.draft else { return }
+                if let player = selectedProspect, board.board.first(where: { $0.id == player.id })?.teamID != nil { selectedProspect = nil }
+                guard UIAccessibility.isVoiceOverRunning else { return }
                 let text = cursor == board.order.count ? "Draft complete." : "Your club is on the clock at pick \(cursor + 1)."
                 UIAccessibility.post(notification: .announcement, argument: text)
             }
@@ -318,11 +331,9 @@ struct DraftRoom: View {
 
 struct ProspectCard: View {
     @EnvironmentObject var store: FrontOffice
-    @Environment(\.dismiss) private var dismiss
     let club, prospectID: Int
     @State private var rationale = ""
     @State private var question = ""
-    @State private var submitted = false
     var body: some View {
         List {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
@@ -371,14 +382,10 @@ struct ProspectCard: View {
                     TextField("Why make this pick? (optional)", text: $rationale, axis: .vertical)
                     TextField("What do you want to learn in camp?", text: $question, axis: .vertical)
                     Button("Draft \(p.athlete.name)") {
-                        submitted = true
                         store.edit { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
                     }.fontWeight(.bold).accessibilityIdentifier("draft-player")
                 }
             }
         }.navigationTitle("Scouting report")
-            .onChange(of: store.career?.draft?.cursor) { _, _ in
-                if submitted && store.career?.draft?.board.first(where: { $0.id == prospectID })?.teamID != nil { dismiss() }
-            }
     }
 }

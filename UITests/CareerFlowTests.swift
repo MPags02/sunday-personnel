@@ -62,6 +62,7 @@ final class CareerFlowTests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Draft board"].waitForExistence(timeout: 30))
             let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
             tap(candidate, app: app)
+            XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
             let film = app.buttons["Assign game film"]
             if film.exists && film.isEnabled { tap(film, app: app); awaitIdle(app) }
             tap(app.buttons["draft-player"], app: app)
@@ -109,6 +110,7 @@ final class CareerFlowTests: XCTestCase {
         tap(prospect, app: app)
         XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
         capture("Scouting report", in: app)
+        tap(app.buttons["Back to board"], app: app)
         app.tabBars.buttons["Office"].tap()
         advance.tap()
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 45))
