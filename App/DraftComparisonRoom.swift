@@ -1,5 +1,42 @@
 import SwiftUI
 
+struct DraftTrackerRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    @State private var allSelections = false
+
+    var body: some View {
+        List {
+            if let career = store.career, let board = career.draft {
+                let remaining = board.remainingPicks(for: club)
+                LabeledContent("Our remaining picks", value: remaining.isEmpty ? "None" : remaining.map { "#\($0.slot)" }.joined(separator: ", "))
+                Picker("Selections", selection: $allSelections) {
+                    Text("Our board").tag(false)
+                    Text("All selections").tag(true)
+                }.pickerStyle(.segmented)
+                let picks = board.selected.reversed().filter { allSelections || $0.draftInterest(for: club) != nil }
+                if picks.isEmpty {
+                    Text(allSelections ? "No selections yet." : "No club picks, pinned players or scouted players selected yet.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(picks) { prospect in
+                    if let slot = prospect.draftSlot, let owner = prospect.teamID, career.clubs.indices.contains(owner) {
+                        NavigationLink {
+                            ProspectCard(club: club, prospectID: prospect.id)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("#\(slot) · \(prospect.athlete.position.rawValue) · \(prospect.athlete.name)").font(.headline)
+                                Text([career.clubs[owner].name, prospect.draftInterest(for: club)].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }.accessibilityIdentifier("selected-prospect-\(prospect.id)")
+                    }
+                }
+            }
+        }.navigationTitle("Draft tracker")
+    }
+}
+
 struct ScoutCoverage: View {
     let visit: ScoutAssignment
     var body: some View {

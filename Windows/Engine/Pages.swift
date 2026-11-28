@@ -54,6 +54,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Pending offers": p = pendingOffersPage(g, t, m)
     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
     case "Scouting": p = draftPage(g, t, m)
+    case "Draft tracker", "All draft picks": p = draftTracker(g, t, room: room)
     case "Staff": p = staffPage(g, t, m)
     case "Trade calls": p = tradePage(g, t)
     case "Waiver wire report": p = weeklyWaiverPage(g, t)
@@ -442,13 +443,45 @@ struct ScoutCard: Encodable {
     let visits: [ScoutVisit]
 }
 
+private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Page {
+    let all = room == "All draft picks"
+    var page = Page(screen: room, title: "Draft tracker", subtitle: "", columns: ["Player", "Pick", "Drafted by", "Our board"])
+    page.actions = [Choice("navigate", all ? "Our board" : "All selections", option: all ? "Draft tracker" : "All draft picks"),
+                    Choice("navigate", "Back to draft board", option: "Scouting")]
+    guard let board = game.draft else { return page }
+    let picks = board.remainingPicks(for: club.id)
+    page.subtitle = picks.isEmpty ? "Our picks are complete." : "Our remaining picks  ·  " + picks.map { "#\($0.slot)" }.joined(separator: ", ")
+    for prospect in board.selected.reversed() {
+        let interest = prospect.draftInterest(for: club.id)
+        guard all || interest != nil, let slot = prospect.draftSlot, let owner = prospect.teamID,
+              game.clubs.indices.contains(owner) else { continue }
+        let athlete = prospect.athlete
+        let ratings = prospect.individualRatings(observer: club.id).compactMap { rating -> String? in
+            guard let low = rating.low, let high = rating.high else { return nil }
+            return "\(rating.label) · \(low)–\(high)"
+        }
+        let detail = (["#\(slot) · \(game.clubs[owner].name)"] + prospect.originalScoutingNotes + ratings).joined(separator: "\n")
+        page.rows.append(Entry(key: String(prospect.id), cells: ["\(athlete.position.rawValue) · \(athlete.name)", "#\(slot)",
+            game.clubs[owner].name, interest ?? ""], detail: detail,
+            card: PlayerCardFace(prospect: prospect, career: game, observer: club.id, draftYear: board.year)))
+    }
+    if page.rows.isEmpty {
+        page.subtitle += all ? "\nNo selections yet." : "\nNo club picks, pinned players or scouted players selected yet."
+    }
+    return page
+}
+
 private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     let office = g.draft
     var p = Page(screen: "Scouting", title: m.phase == .draft ? "Draft board" : "Scouting board",
                  subtitle: "\(office?.remainingVisits ?? 0) scouting visits available.", columns: ["Rank", "Prospect", "Pos", "Scheme grade", "Projection"])
     guard let board = office else { return p }
-    if m.phase == .draft && board.order.indices.contains(board.cursor) {
-        p.subtitle = "On the clock  ·  Round \(board.order[board.cursor].round), pick \(board.cursor + 1) overall  ·  \(board.remainingVisits) visits left."
+    if !board.order.isEmpty { p.actions.append(Choice("navigate", "Draft tracker", option: "Draft tracker")) }
+    let picks = board.remainingPicks(for: t.id)
+    let current = picks.first.flatMap { m.phase == .draft && $0.slot == board.cursor + 1 ? $0 : nil }
+    if let current {
+        let next = picks.dropFirst().first.map { "Next club pick #\($0.slot)" } ?? "Final club pick"
+        p.subtitle = "On the clock  ·  Round \(current.round), pick \(current.slot) overall  ·  \(next)  ·  \(board.remainingVisits) visits left.\n" + current.terms
     }
     let pool = board.board.filter { $0.teamID == nil }.sorted { a,b in
         if a.pinned != b.pinned { return a.pinned }
@@ -465,7 +498,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     for prospect in pool {
         let a = prospect.athlete, estimate = prospect.scoutingEstimate(observer: t.id)
         var actions = [Choice("pin", prospect.pinned ? "Unpin prospect" : "Pin prospect")]
-        if m.phase == .draft { actions.insert(Choice("pick", "Draft player", confirm: "Select \(a.name) with your current pick?"), at: 0) }
+        if let current { actions.insert(Choice("pick", "Draft player", confirm: "Select \(a.name) at #\(current.slot)?\n\(current.terms)"), at: 0) }
         let preferred = PlayerRole.preferred(at: a.position, in: t.plan)
         let roles = PlayerRole.options(at: a.position).map { role in
             let fit = prospect.scoutingEstimate(observer: t.id, role: role)

@@ -187,12 +187,12 @@ public extension Career {
             if let board = draft, board.year == payrollYear, !board.order.isEmpty {
                 for i in board.order.indices.dropFirst(board.cursor) where board.order[i].owner == club.id {
                     rookieCount += 1
-                    pool += RookieScale.annual(slot: i + 1, round: board.order[i].round)
+                    pool += board.quote(at: i).annual
                 }
             } else {
                 for pick in pickRights ?? [] where pick.year == payrollYear && pick.owner == club.id {
                     rookieCount += 1
-                    pool += RookieScale.annual(slot: (pick.round - 1) * 32 + 1, round: pick.round)
+                    pool += RookieScale.annual(slot: (pick.round - 1) * 32 + 1)
                 }
             }
         }

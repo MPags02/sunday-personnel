@@ -42,6 +42,11 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var selectionProjection: DraftRoleProjection?
     public var openQuestion: String?
     public var publicRank: Int?
+    public func draftInterest(for club: Int) -> String? {
+        if teamID == club { return "Our pick" }
+        if pinned { return "Pinned" }
+        return visits.isEmpty ? nil : "Scouted"
+    }
     public var projectedRound: String {
         guard let rank = publicRank else { return "Unranked" }
         let early = max(1, (rank + 15) / 32)
@@ -123,6 +128,19 @@ public struct DraftOffice: Codable, Equatable {
     public var cursor = 0
     public var selected: [Prospect] = []
     public var boardNote: [Int: String] = [:]
+    // A draft already in progress in a historical save finishes on its original scale.
+    var usesSlotPricing: Bool? = true
+
+    func quote(at index: Int) -> DraftPickQuote {
+        let round = order[index].round, slot = index + 1
+        let annual = usesSlotPricing == true ? RookieScale.annual(slot: slot) :
+            max(750, 6_200 - index * 170 / round - (round - 1) * 450)
+        return DraftPickQuote(slot: slot, round: round, annual: annual)
+    }
+
+    public func remainingPicks(for club: Int) -> [DraftPickQuote] {
+        order.indices.dropFirst(cursor).filter { order[$0].owner == club }.map { quote(at: $0) }
+    }
 
     init(year: Int, random: inout RandomSource) {
         self.year = year
@@ -178,9 +196,29 @@ public enum DraftError: String, LocalizedError {
     public var errorDescription: String? { rawValue }
 }
 
+public struct DraftPickQuote: Equatable {
+    public let slot, round, annual: Int
+    public let years = 4
+    public var guaranteed: Int { annual * max(1, years - round / 2) }
+    public var terms: String {
+        func salary(_ amount: Int) -> String {
+            String(format: amount.isMultiple(of: 10) ? "$%.2fM" : "$%.3fM", Double(amount) / 1_000)
+        }
+        return "\(years) years · \(salary(annual))/yr · \(salary(guaranteed)) guaranteed"
+    }
+}
+
 enum RookieScale {
-    static func annual(slot: Int, round: Int) -> Int {
-        max(750, 6_200 - (slot - 1) * 170 / round - (round - 1) * 450)
+    // Fixed-cap league amounts, in thousands. Interpolate by overall pick across round boundaries.
+    private static let anchors = [(1, 6_200), (8, 4_400), (32, 2_000), (64, 1_050),
+                                  (96, 850), (128, 800), (224, 750)]
+    static func annual(slot: Int) -> Int {
+        for (start, end) in zip(anchors, anchors.dropFirst()) where slot <= end.0 {
+            let fraction = Double(max(0, slot - start.0)) / Double(end.0 - start.0)
+            let amount = Double(start.1) + fraction * Double(end.1 - start.1)
+            return Int((amount / 10).rounded()) * 10
+        }
+        return 750
     }
 }
 
@@ -261,6 +299,7 @@ public extension Career {
         if ledger.round <= 1 || !ledger.offers.isEmpty { try resolveMarketRound() }
         let sequence = upcomingDraftPriority
         let rights = pickRights ?? []
+        office.usesSlotPricing = true
         office.order = (1...7).flatMap { round in sequence.map { original in
             rights.first { $0.year == office.year && $0.round == round && $0.original == original }
                 ?? PickRight(year: office.year, round: round, original: original, owner: original)
@@ -308,8 +347,8 @@ public extension Career {
         draft = board
         clubs[pick.owner].players.append(selection.athlete)
         // The club holds the rookie's rights through camp and must clear the cap at cutdown.
-        let salary = RookieScale.annual(slot: board.cursor, round: pick.round)
-        market?.contracts[id] = try Deal(annual: salary, years: 4, guaranteed: salary * max(1, 4 - pick.round / 2), shape: .even)
+        let terms = board.quote(at: board.cursor - 1)
+        market?.contracts[id] = try Deal(annual: terms.annual, years: terms.years, guaranteed: terms.guaranteed, shape: .even)
         market?.appendNews("Pick \(board.cursor): \(clubs[pick.owner].name) selected \(selection.athlete.name), \(selection.athlete.position.rawValue).",
                            clubs: [pick.owner], players: [selection.id])
     }

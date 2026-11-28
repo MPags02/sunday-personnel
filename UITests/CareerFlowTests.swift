@@ -176,6 +176,17 @@ final class CareerFlowTests: XCTestCase {
             tap(app.buttons["draft-player"], app: app)
             awaitIdle(app)
             selections += 1
+            if selections == 1 {
+                tap(app.buttons["Draft tracker"], app: app)
+                let ours = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'selected-prospect-'")).firstMatch
+                tap(ours, app: app)
+                XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
+                XCTAssertFalse(app.buttons["draft-player"].exists)
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+                tap(app.buttons["All selections"], app: app)
+                XCTAssertTrue(app.navigationBars["Draft tracker"].exists)
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
         }
         XCTAssertGreaterThan(selections, 0)
         tap(camp, app: app)

@@ -86,6 +86,12 @@ Time spent investigating one player costs a look at someone else. A specialist m
 
 Draft order follows the previous season and playoff finish, with recorded tiebreakers. Before the order settles, rival teams value a future pick as a range of possible slots. On draft night, needs, scheme, positional value, competing offers and remaining players in a tier determine trade interest. After round seven, undrafted rookies weigh signing money and a believable path to the roster.
 
+### Taking a player now or waiting
+
+When a club is on the clock, show its current slot, the next pick it actually owns and the four-year rookie terms attached to the current slot. Two prospects at the same pick cost the same. Round changes should never make a later pick more expensive. Use a declining scale for this game's fixed cap, with the largest differences near the top. An already-open draft in an older save keeps its terms for the rest of that class. [NFL Football Operations on rookie contract length](https://operations.nfl.com/calendar-events/nfl-free-agency/contract-language/)
+
+After the other clubs pick, the GM can open the draft tracker to find a pinned or studied player, see which club took him and at which pick, or review every selection. Include the GM's own draft class and remaining picks. A scouted player's original file is still available after a rival selects him. Reading the tracker takes no scouting time.
+
 ## 5. How a snap works
 
 **Who actually helps the tackle?** In 384 matched full games across eight franchises, the coach kept an extra blocker on 6,453 passing plays. Every assignment went to the running back. Changing only his anchor strength from 41 to 91 changed the arrival time of the rush on zero plays. Both versions allowed 594 pressures and 105 sacks. The scouting card already promises an in-line tight end can buy his tackle time.

@@ -234,6 +234,12 @@ try {
             if ($item -and $item.Current.IsEnabled) {
                 if ($id -eq 'preseason') { $campReached = $true; break }
                 $clock = (WaitControl Subtitle).Current.Name
+                if ($picks -eq 0) {
+                    $firstPickName = (WaitControl FamilyName).Current.Name
+                    if ($clock -notmatch 'guaranteed' -or $clock -notmatch '(Next club pick|Final club pick)') {
+                        throw "Draft clock omitted contract terms or the next club pick: $clock"
+                    }
+                }
                 $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                 Confirm -DraftNotes:($picks -eq 0)
                 $change = [DateTime]::UtcNow.AddSeconds(30)
@@ -253,6 +259,14 @@ try {
         Start-Sleep -Milliseconds 180
     } until ($campReached -or [DateTime]::UtcNow -gt $deadline)
     if (!$campReached) { throw 'Draft did not reach training camp.' }
+    Click room-Scouting
+    (WaitControl 'Draft tracker' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'All selections' -ByName
+    SearchBoard $firstPickName
+    if ((WaitControl Detail).Current.Name -notmatch 'Filed in the Windows draft room') {
+        throw "The draft tracker lost the original report for $firstPickName."
+    }
+    Click room-Office
     Click preseason
     Click room-Cutdown
     $null = WaitControl 'Opening roster' -ByName
