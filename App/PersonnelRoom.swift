@@ -349,7 +349,9 @@ struct DraftRoom: View {
         List {
             if let career = store.career, let board = career.draft {
                 Section {
-                    LabeledContent("Scouting assignments left", value: String(board.remainingVisits))
+                    Text(board.remainingVisits == 1 ? "1 scouting assignment left" : "\(board.remainingVisits) scouting assignments left")
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
                     if board.cursor < board.order.count {
                         let pick = board.order[board.cursor]
                         LabeledContent("On the clock", value: "Round \(pick.round) · Pick \(board.cursor + 1)")
