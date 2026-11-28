@@ -206,6 +206,8 @@ Rival GMs start a trade search when they have an uncovered starting job, a weak 
 
 In 512 paired Week 2 trade periods per position, leaving a rival with one fewer healthy player than starting jobs for five weeks changed its acquisitions and calls. The tackle counts rose from 16 at full strength to 352, edge from 7 to 374, corner from 19 to 354 and receiver from 20 to 343. Clubs made zero kicker trades in both conditions. Teams with just one healthy specialist keep him and the free-agent market supplies replacements. Each comparison kept all clubs, players, picks and contracts identical in the pair. An acquisition or request to the user counted once for the affected club. In a complete week, Mill Creek called North Sound about tackle Tomas Navarro while injured teammate Nolan Hayes was projected to miss five weeks.
 
+Incoming offers and packages you build show the current and following season’s cap room, the contract and guarantees moving with each player, and the healthy starters and next reserve at every position affected. In the Mill Creek offer, North Sound can weigh Navarro’s remaining contract against the actual tackle depth left behind.
+
 ### Priorities from the Windows playtest
 
 1. **Club identity.** The 32 professional clubs use 11 jersey palettes. Six clubs share one of them, including the Red Mesa Bighorns and the Bayou Port Egrets. Give each an original crest, home and away uniforms, and a recognizable mark at standings-row size. Test a trade by following the same face from the seller’s roster to the buyer’s card. His club should be identifiable in either appearance mode.

@@ -100,6 +100,49 @@ public extension Career {
         return value
     }
 
+    private func tradeRoster(_ club: Int, sending: TradeAssets, receiving: TradeAssets, from other: Int) -> GameClub {
+        var projected = clubs[club]
+        projected.players.removeAll { sending.players.contains($0.id) }
+        projected.players.append(contentsOf: clubs[other].players.filter { receiving.players.contains($0.id) })
+        return projected
+    }
+
+    func tradeImpact(_ trade: TradeProposal, for club: Int) -> [String] {
+        guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
+              club == trade.buyer || club == trade.seller else { return [] }
+        let buying = club == trade.buyer
+        let sent = buying ? trade.offered : trade.wanted
+        let received = buying ? trade.wanted : trade.offered
+        let other = buying ? trade.seller : trade.buyer
+        let departing = clubs[club].players.filter { sent.players.contains($0.id) }
+        let arriving = clubs[other].players.filter { received.players.contains($0.id) }
+        guard !departing.isEmpty || !arriving.isEmpty else { return [] }
+        let projected = tradeRoster(club, sending: sent, receiving: received, from: other)
+        func money(_ amount: Int) -> String { String(format: "$%.2fM", Double(amount) / 1000) }
+        let room = m.cap - m.committed(clubs[club])
+        let after = m.cap - m.committed(projected)
+        let later = m.cap - m.committed(projected, year: 1)
+        let season = [.season, .review].contains(m.phase) ? year : year + 1
+        var lines = ["\(season) cap room · \(money(room)) → \(money(after))",
+                     "\(season + 1) cap room after trade · \(money(later))"]
+        for player in departing + arriving {
+            guard let deal = m.contracts[player.id] else { continue }
+            let years = deal.years + (m.extensions[player.id]?.years ?? 0)
+            let guaranteed = deal.guaranteed + (m.extensions[player.id]?.guaranteed ?? 0)
+            lines.append("\(player.name) · \(money(deal.current)) cap hit, \(years) \(years == 1 ? "year" : "years") under contract, \(money(guaranteed)) guaranteed remaining.")
+        }
+        let positions = Set((departing + arriving).map(\.position))
+        for pos in Position.allCases where positions.contains(pos) {
+            let healthy = projected.depth(at: pos).filter { $0.weeksOut == 0 }
+            let starters = healthy.prefix(pos.startingJobs).map(\.name)
+            let open = pos.startingJobs - starters.count
+            let top = starters + (open > 0 ? ["\(open) open \(open == 1 ? "job" : "jobs")"] : [])
+            let cover = healthy.dropFirst(pos.startingJobs).first.map { "Next up · " + $0.name } ?? "No healthy reserve."
+            lines.append("\(pos.rawValue) after trade · \(top.joined(separator: ", ")). \(cover)")
+        }
+        return lines
+    }
+
     func assess(_ trade: TradeProposal) throws -> TradeAssessment {
         guard tradeWindowOpen else { throw TradeError.deadline }
         guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
@@ -113,9 +156,7 @@ public extension Career {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs a roster spot.", difference: 0, feasible: false)
             }
             let other = id == trade.seller ? trade.buyer : trade.seller
-            var projected = roster
-            projected.players.removeAll { sent.players.contains($0.id) }
-            projected.players.append(contentsOf: clubs[other].players.filter { received.players.contains($0.id) })
+            let projected = tradeRoster(id, sending: sent, receiving: received, from: other)
             guard (0..<7).allSatisfy({ m.committed(projected, year: $0) <= m.cap }) else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
             }

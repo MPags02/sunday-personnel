@@ -190,6 +190,8 @@ namespace SundayPersonnel {
                 double[] widths = null;
                 if (page.screen == "Film" || page.screen.StartsWith("Archive/")) widths = new[] {0.85, 2.15, 2.15, 0.65};
                 else if (page.screen == "Archive") widths = new[] {1.3, 3.1, 0.9};
+                else if (page.screen == "Trade calls") widths = new[] {1.15, 2.0, 1.65};
+                else if (page.screen.StartsWith("Trade/")) widths = new[] {2.1, 1.9, 0.95};
                 else if (page.screen.StartsWith("Schedule/")) widths = new[] {2.0, 2.0, 1.0};
                 for (int i = 0; i < page.columns.Length; i++) {
                     double weight = widths != null ? widths[i] : page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :

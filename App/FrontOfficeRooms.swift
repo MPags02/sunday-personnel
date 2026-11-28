@@ -113,6 +113,7 @@ struct TradeDesk: View {
                                     if let reason = trade.reason { Text(reason) }
                                     Text("Receive " + assetNames(trade.offered, owner: trade.buyer, in: game))
                                     Text("Send " + assetNames(trade.wanted, owner: club, in: game))
+                                    ForEach(game.tradeImpact(trade, for: club), id: \.self) { Text($0).font(.subheadline) }
                                     Button("Accept offer") { store.edit { try $0.submitTrade(trade) } }
                                         .buttonStyle(.borderless)
                                     Button("Decline offer") { store.edit { $0.tradeInbox?.removeAll { $0.id == trade.id } } }
@@ -142,6 +143,7 @@ struct TradeDesk: View {
                             if let assessment = try? game.assess(offer) {
                                 Section("Front office response") {
                                     Text(assessment.reason)
+                                    ForEach(game.tradeImpact(offer, for: club), id: \.self) { Text($0).font(.subheadline) }
                                     if assessment.acceptable {
                                         Button("Complete trade") {
                                             store.edit { try $0.submitTrade(offer) }
