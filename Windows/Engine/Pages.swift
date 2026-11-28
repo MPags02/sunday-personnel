@@ -1,0 +1,249 @@
+import Foundation
+
+private func money(_ thousands: Int) -> String {
+    String(format: "$%.2fM", Double(thousands) / 1000)
+}
+
+private func offerText(_ d: Deal) -> String {
+    "\(d.years) yr · \(money(d.originalAnnual))/yr · \(money(d.guaranteed)) guaranteed · \(d.shape.rawValue)"
+}
+
+private let rooms = ["Office", "Roster", "Scouting", "Free agents", "Staff", "Trade calls", "Reserves", "Film", "Standings"]
+
+func desktopPage(_ g: Career, _ room: String) -> Page {
+    guard let id = g.userClub, let m = g.market else {
+        var p = Page(screen: "Office", title: "Job openings", subtitle: "Review the owner's mandate before accepting a job.", columns: ["Club", "Last year", "Mandate"])
+        p.rows = g.openings.map { id in
+            let job = g.offices[id], team = g.clubs[id]
+            return Entry(key: String(id), cells: [team.name, "\(job.lastWins) wins", job.mandate],
+                         detail: "\(job.reason)\n\nOwnership gives you \(job.patience) year(s) of patience. Head coach \(job.coach) runs \(team.plan.offense.rawValue.lowercased()) on offense and \(team.plan.defense.rawValue.lowercased()) on defense.",
+                         actions: [Choice("job", "Accept job")])
+        }
+        p.context = "\(g.year)   /   GM vacancies"
+        p.careerID = g.id.uuidString
+        p.year = g.year
+        return p
+    }
+    let t = g.clubs[id]
+    var p: Page
+    switch room {
+    case "Roster": p = playerPage(g, t, m, market: false)
+    case "Free agents": p = playerPage(g, t, m, market: true)
+    case "Scouting": p = draftPage(g, t, m)
+    case "Staff": p = staffPage(g, t, m)
+    case "Trade calls": p = tradePage(g, t)
+    case "Reserves":
+        p = Page(screen: room, title: "Reserve lists", subtitle: "Review practice squad players, medical availability and the waiver wire.", columns: ["Player", "List", "Position"])
+        for (label, group) in [("Practice squad", m.reserves?.practice[t.id] ?? []), ("Injured reserve", m.reserves?.injured[t.id] ?? [])] {
+            for a in group {
+                p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue],
+                                    detail: a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : "Available for activation.",
+                                    actions: a.weeksOut > 0 ? [] : [Choice("activate","Activate player")]))
+            }
+        }
+        for waiver in m.reserves?.waivers ?? [] where waiver.formerClub != t.id {
+            let claimed = waiver.claims.contains(t.id)
+            p.rows.append(Entry(key: String(waiver.id), cells: [waiver.athlete.name, "Waivers", waiver.athlete.position.rawValue],
+                                detail: "\(g.clubs[waiver.formerClub].name) released this player.\n\n\(offerText(waiver.contract))" + (claimed ? "\n\nYour claim is on file." : ""),
+                                actions: claimed ? [] : [Choice("claim","Place claim")]))
+        }
+    case "Film":
+        p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Possession", "Result", "Yards"])
+        if let f = g.latestGame {
+            p.subtitle = "\(g.clubs[f.awayID].name) \(f.awayPoints)   at   \(g.clubs[f.homeID].name) \(f.homePoints)"
+            p.rows = f.events.map { play in
+                let stamp = String(format: "Q%d  %d:%02d", play.quarter, play.seconds / 60, play.seconds % 60)
+                return Entry(key: String(play.id), cells: [stamp, g.clubs[play.offenseID].name, play.kind.rawValue, String(play.yards)],
+                             detail: "Down \(play.down) and \(play.toGo) · \(play.attack?.rawValue ?? "Special teams")\n\n\(play.detail)")
+            }
+        } else { p.subtitle = "Game film appears after your club plays its first game." }
+    case "Standings":
+        p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
+        p.rows = Standings.ranked(Standings.table(g.schedule)).map { s in
+            Entry(key: String(s.id), cells: [g.clubs[s.id].name, s.label, String(s.pointsFor), String(s.pointsAgainst)],
+                  detail: g.offices[s.id].mandate)
+        }
+    default: p = officePage(g, t, m)
+    }
+    p.context = "\(t.name)   /   \(g.year)   /   \(m.phase == .season ? g.weekName : m.phase.rawValue)   /   \(money(m.cap - m.committed(t))) cap room"
+    p.navigation = rooms
+    p.careerID = g.id.uuidString
+    p.year = g.year
+    p.phase = m.phase.rawValue
+    return p
+}
+
+private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+    var p = Page(screen: "Office", title: m.phase == .season ? g.weekName : m.phase.rawValue,
+                 subtitle: "", columns: ["Club briefing", "Report"])
+    switch m.phase {
+    case .season:
+        p.subtitle = g.matchup(for: t.id).map { "This week  ·  \(g.clubs[$0.away].name) at \(g.clubs[$0.home].name)" } ?? "Your club has no game this week."
+        p.actions = [Choice("week", "Advance one week"), Choice("seasonEnd", "Sim to offseason", confirm: "Simulate the remaining season and playoffs with the current depth chart? Each week saves as it finishes.")]
+    case .review:
+        p.subtitle = g.history.last.map { "\(g.clubs[$0.champion].name) won the championship." } ?? "The playoffs are complete."
+        p.actions = [Choice("retention", "Open retention")]
+    case .retention:
+        p.subtitle = "Open the roster to extend players or apply your franchise tag before contracts expire."
+        p.actions = [Choice("freeAgency", "Open free agency", confirm: "Let players with unresolved expiring deals enter free agency?")]
+    case .freeAgency:
+        p.subtitle = "Bidding round \(m.round) · \(m.offers.filter { $0.clubID == t.id }.count) outstanding offer(s)."
+        p.actions = [Choice("resolve", "Resolve bidding round"), Choice("draft", "Start draft", confirm: "Resolve outstanding bids and move to the seven-round draft?")]
+    case .draft:
+        p.subtitle = "Your club is on the clock. Open Scouting to select a player."
+        p.actions = [Choice("navigate", "Open draft board", option: "Scouting")]
+    case .camp:
+        p.subtitle = "\(t.players.count) active players · \(g.campGamesPlayed ?? 0) of 3 preseason games played."
+        if (g.campGamesPlayed ?? 0) < 3 { p.actions.append(Choice("preseason", "Play preseason game")) }
+        if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
+        p.actions += [Choice("camp", "Set 53 with staff", confirm: "Authorize staff to release and sign players to reach a legal 53-player roster?"), Choice("next", "Start next season")]
+    }
+    let office = g.offices[t.id]
+    var notes = [("Ownership", office.mandate, office.lastReview ?? office.reason),
+                 ("Coaching staff", t.plan.offense.rawValue + " / " + t.plan.defense.rawValue, "Head coach  ·  \(g.staffMember(.head, club: t.id)?.name ?? office.coach)"),
+                 ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))")]
+    if let game = g.matchup(for: t.id) {
+        let plan = g.weeklyPlan(for: t.id, against: game.home == t.id ? game.away : game.home)
+        notes.append(("Matchup", "Coach's game plan", plan.protectionNote + "\n\n" + plan.coverageNote))
+    }
+    if let draft = g.draft {
+        let picks = draft.selected.filter { $0.teamID == t.id }
+        if !picks.isEmpty { notes.append(("Draft class", "\(picks.count) signed", picks.map { "#\($0.draftSlot ?? 0)  \($0.athlete.position.rawValue)  \($0.athlete.name)" }.joined(separator: "\n"))) }
+    }
+    notes += m.news.suffix(35).reversed().map { ("League wire", $0, $0) }
+    p.rows = notes.enumerated().map { Entry(key: String($0.offset), cells: [$0.element.0, $0.element.1], detail: $0.element.2) }
+    return p
+}
+
+private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
+    let players = market ? m.freeAgents.sorted { Evaluation.grade($0, observer: t.id) > Evaluation.grade($1, observer: t.id) } :
+        Position.allCases.flatMap { t.depth(at: $0) }
+    var p = Page(screen: market ? "Free agents" : "Roster", title: market ? "Free agency" : "Depth chart & contracts",
+                 subtitle: market ? "Compare the player's evidence and projected role before making an offer." : "Players appear in depth order within each position. Select a player to review film and contract terms.",
+                 columns: ["Player", market ? "Pos" : "Depth", "Grade", "Age", market ? "Estimate / yr" : "Contract"])
+    if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
+    for a in players {
+        let pos = a.position.rawValue, depth = t.depth(at: a.position)
+        let rank = depth.firstIndex(where: { $0.id == a.id }) ?? 0
+        let d = m.contracts[a.id], v = g.evaluation(of: a, for: t.id)
+        let line = g.statistics[a.id] ?? m.lastSeason[a.id] ?? PlayerLine()
+        var contract = d.map { "\($0.years) yr · \(money($0.current))" } ?? "Unsigned"
+        if m.rights[a.id] == t.id { contract = "Expiring" }
+        let role = PlayerRole.preferred(at: a.position, in: t.plan)
+        var detail = ["\(role.name)  ·  \(role.assignment)", v.fit, v.evidence, "Market estimate  ·  \(money(v.estimate)) per year"]
+        if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
+        if let d, !market { detail.append("Current contract  ·  " + offerText(d)) }
+        if let d = m.extensions[a.id], !market { detail.append("Agreed extension  ·  " + offerText(d)) }
+        if let bid = m.offers.first(where: { $0.playerID == a.id && $0.clubID == t.id }) { detail.append("Your offer  ·  " + offerText(bid.deal)) }
+        if a.position == .qb {
+            detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) deep attempts")
+        } else if [.wr,.te,.rb].contains(a.position) {
+            detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
+        } else { detail.append("\(line.snaps) snaps · \(line.pressures) pressures generated · \(line.film?.pressuresAllowed ?? 0) pressures allowed") }
+        var actions: [Choice] = []
+        if market {
+            if [.season,.freeAgency,.camp].contains(m.phase) { actions.append(Choice("offer", "Make offer", annual: v.estimate)) }
+            if [.season,.camp].contains(m.phase) && g.considersPracticeJob(a, club: t.id) { actions.append(Choice("practice", "Sign to practice squad")) }
+            if m.offers.contains(where: { $0.playerID == a.id && $0.clubID == t.id }) { actions.append(Choice("withdraw", "Withdraw offer")) }
+        } else {
+            if m.phase == .season && a.weeksOut >= 2 { actions.append(Choice("ir", "Place on injured reserve")) }
+            if rank > 0 { actions.append(Choice("raise", "Move up")) }
+            if rank + 1 < depth.count { actions.append(Choice("lower", "Move down")) }
+            if m.canExtend(a.id) { actions.append(Choice("extend", "Offer extension", annual: v.estimate)) }
+            if m.rights[a.id] == t.id && !m.tagged.contains(t.id) {
+                let price = money(m.tagPrice(a, clubs: g.clubs))
+                actions.append(Choice("tag", "Tag for \(price)", confirm: "Use your franchise tag on \(a.name) for \(price) fully guaranteed?"))
+            }
+            if [.season,.retention,.freeAgency,.camp].contains(m.phase) { actions.append(Choice("release", "Release player", confirm: "Release \(a.name)? Remaining guarantees count against the cap.")) }
+        }
+        if let c = g.agentCounter(for: a.id, extending: !market) {
+            detail.append("Agent counter  ·  \(offerText(c.terms))\n\(c.reason)")
+            actions.append(Choice("counter", "Use agent's terms"))
+        }
+        p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", String(Evaluation.grade(a, observer: t.id)), String(a.age), market ? money(v.estimate) : contract],
+                            detail: detail.joined(separator: "\n\n"), actions: actions))
+    }
+    return p
+}
+
+private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+    var p = Page(screen: "Staff", title: "Football staff", subtitle: "", columns: ["Name", "Job", "Employer", "Salary"])
+    guard let office = g.staffOffice else { return p }
+    p.subtitle = "\(money(office.staffs[t.id].reduce(0) { $0 + $1.salary })) in staff salaries  ·  \(money(office.budgets[t.id])) owner budget."
+    func entry(_ person: StaffMember, employer: String, action: Choice?) -> Entry {
+        let detail = "\(person.attack.rawValue) offense · \(person.defense.rawValue) defense\n\nTeaching \(person.teaching) · Adaptation \(person.adaptation) · Evaluation \(person.evaluation)\n\nSpecialty  ·  \(person.specialty.rawValue)\nScouting region  ·  \(person.scoutingRegion)"
+        return Entry(key: String(person.id), cells: [person.name, person.role.rawValue, employer, money(person.salary)], detail: detail, actions: action.map { [$0] } ?? [])
+    }
+    let coordinators: [StaffRole] = [.offense, .defense, .special]
+    for member in office.staffs[t.id] {
+        let promote = Choice("headCoach", "Promote to head coach", option: String(t.id), confirm: "Promote \(member.name) to head coach?")
+        p.rows.append(entry(member, employer: "Your club", action: coordinators.contains(member.role) ? promote : nil))
+    }
+    for member in office.candidates {
+        p.rows.append(entry(member, employer: "Available", action: Choice("hire", "Hire for this job", option: member.role.rawValue, confirm: "Replace your \(member.role.rawValue.lowercased()) with \(member.name)?")))
+    }
+    if [.retention,.freeAgency,.draft,.camp].contains(m.phase) {
+        for rival in g.clubs where rival.id != t.id {
+            for member in office.staffs[rival.id] where coordinators.contains(member.role) {
+                p.rows.append(entry(member, employer: rival.name, action: Choice("headCoach", "Hire as head coach", option: String(rival.id), confirm: "Appoint \(member.name) as head coach?")))
+            }
+        }
+    }
+    return p
+}
+
+private func tradePage(_ g: Career, _ t: GameClub) -> Page {
+    var p = Page(screen: "Trade calls", title: "Trade calls", subtitle: g.tradeWindowOpen ? "Review incoming calls and your club's remaining draft capital." : "The trade window is closed.", columns: ["Desk", "Source", "Package"])
+    func assets(_ assets: TradeAssets, club: Int) -> String {
+        let names = g.clubs[club].players.filter { assets.players.contains($0.id) }.map(\.name)
+        let picks = g.availablePicks(club).filter { assets.picks.contains($0.id) }.map { "\($0.year) round \($0.round)" }
+        return (names + picks).joined(separator: ", ")
+    }
+    for call in g.tradeInbox ?? [] where call.seller == t.id && g.tradeWindowOpen {
+        let offered = assets(call.offered, club: call.buyer), wanted = assets(call.wanted, club: t.id)
+        p.rows.append(Entry(key: String(call.id), cells: ["Incoming call", g.clubs[call.buyer].name, offered],
+                            detail: "Receive  ·  \(offered)\n\nSend  ·  \(wanted)",
+                            actions: [Choice("acceptTrade","Accept trade",confirm:"Send \(wanted) for \(offered)?"), Choice("declineTrade","Decline call")]))
+    }
+    for pick in g.availablePicks(t.id) {
+        p.rows.append(Entry(key: "pick-\(pick.id)", cells: ["Draft pick", g.clubs[pick.original].name, "\(pick.year) round \(pick.round)"],
+                            detail: "\(t.name) owns this selection."))
+    }
+    return p
+}
+
+private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+    let office = g.draft
+    var p = Page(screen: "Scouting", title: m.phase == .draft ? "Draft board" : "Scouting board",
+                 subtitle: "\(office?.remainingVisits ?? 0) scouting visits available.", columns: ["Prospect", "Pos", "Staff range", "Round", "School"])
+    guard let board = office else { return p }
+    if m.phase == .draft && board.order.indices.contains(board.cursor) {
+        p.subtitle = "On the clock  ·  Round \(board.order[board.cursor].round), pick \(board.cursor + 1) overall  ·  \(board.remainingVisits) visits left."
+    }
+    let pool = board.board.filter { $0.teamID == nil }.sorted { a,b in
+        if a.pinned != b.pinned { return a.pinned }
+        return (a.publicRank ?? a.id) < (b.publicRank ?? b.id)
+    }
+    for prospect in pool {
+        let a = prospect.athlete, estimate = prospect.scoutingEstimate(observer: t.id)
+        var actions = [Choice("pin", prospect.pinned ? "Unpin prospect" : "Pin prospect")]
+        if m.phase == .draft { actions.insert(Choice("pick", "Draft player", confirm: "Select \(a.name) with your current pick?"), at: 0) }
+        var details = [prospect.collegeNote, prospect.collegeProduction ?? "", "\(estimate.confidence) confidence  ·  \(prospect.collegeSnaps) college snaps"]
+        for role in PlayerRole.options(at: a.position) {
+            let fit = prospect.scoutingEstimate(observer: t.id, role: role)
+            details.append("\(role.name)  ·  \(fit.low)–\(fit.high)\n\(role.assignment)")
+            if board.remainingVisits > 0 && !prospect.visits.contains(where: { $0.method == .film && $0.roleName == role.name }) {
+                actions.append(Choice("film", "Film: \(role.name)", option: role.name))
+            }
+        }
+        if board.remainingVisits > 0 {
+            for method in [ScoutMethod.workout, .interview] where !prospect.visits.contains(where: { $0.method == method }) {
+                actions.append(Choice(method == .workout ? "workout" : "interview", method.rawValue))
+            }
+        }
+        details += prospect.visits.map { "\($0.source)  ·  \($0.roleName ?? $0.method.rawValue)\n\($0.finding)" }
+        p.rows.append(Entry(key: String(a.id), cells: [(prospect.pinned ? "★ " : "") + a.name, a.position.rawValue, "\(estimate.low)–\(estimate.high)", prospect.projectedRound, prospect.school],
+                            detail: details.filter { !$0.isEmpty }.joined(separator: "\n\n"), actions: actions))
+    }
+    return p
+}

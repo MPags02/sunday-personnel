@@ -1,0 +1,182 @@
+import Foundation
+import WinSDK
+
+// The desktop client sends one command at a time. Commit to disk before acknowledging a move.
+struct Request: Decodable {
+    let action: String
+    var screen: String?
+    var key: String?
+    var option: String?
+    var annual: Int?
+    var years: Int?
+    var guaranteed: Int?
+    var seed: UInt64?
+    var playerID: Int { Int(key ?? "") ?? -1 }
+    func deal() throws -> Deal {
+        guard let annual, let years, let guaranteed, let shape = SalaryShape(rawValue: option ?? "") else { throw DealError.invalidTerms }
+        return try Deal(annual: annual, years: years, guaranteed: guaranteed, shape: shape)
+    }
+}
+
+struct Choice: Encodable {
+    let code, title: String
+    var option: String?
+    var confirm: String?
+    var annual: Int?
+    init(_ code: String, _ title: String, option: String? = nil, confirm: String? = nil, annual: Int? = nil) {
+        self.code = code
+        self.title = title
+        self.option = option
+        self.confirm = confirm
+        self.annual = annual
+    }
+}
+
+struct Entry: Encodable {
+    let key: String
+    let cells: [String]
+    let detail: String
+    var actions: [Choice] = []
+}
+
+struct Page: Encodable {
+    var screen: String
+    var title: String
+    var subtitle: String
+    var columns: [String] = []
+    var rows: [Entry] = []
+    var actions: [Choice] = []
+    var navigation: [String] = []
+    var context = ""
+    var careerID: String?
+    var year: Int?
+    var phase: String?
+}
+
+struct DesktopError: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
+}
+
+let base = ProcessInfo.processInfo.environment["SUNDAY_PERSONNEL_SAVES"] ??
+    URL(fileURLWithPath: ProcessInfo.processInfo.environment["LOCALAPPDATA"] ?? NSHomeDirectory())
+    .appendingPathComponent("Sunday Personnel").appendingPathComponent("Careers").path
+let disk = CareerDisk(directory: URL(fileURLWithPath: base, isDirectory: true))
+var current: Career?
+
+// Keep ownership with the writer even if Windows terminates the desktop during a fast-forward.
+let lease: HANDLE? = {
+    let session = disk.directory.appendingPathComponent(".session", isDirectory: true)
+    do { try FileManager.default.createDirectory(at: session, withIntermediateDirectories: true) }
+    catch { return nil }
+    let path = (session.appendingPathComponent("engine.lock").path as NSString).fileSystemRepresentation
+    let wide = Array(String(cString: path).utf16) + [0]
+    let handle = wide.withUnsafeBufferPointer {
+        CreateFileW($0.baseAddress, DWORD(GENERIC_WRITE), DWORD(FILE_SHARE_READ), nil,
+                    DWORD(OPEN_ALWAYS), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
+    }
+    return handle == INVALID_HANDLE_VALUE ? nil : handle
+}()
+
+func shelf() throws -> Page {
+    var p = Page(screen: "Careers", title: "Sunday Personnel", subtitle: "Choose a career or take a new front-office job.", columns: ["Saved career"])
+    p.actions = [Choice("new", "New career")]
+    p.rows = try disk.ids().map { id in
+        Entry(key: id.uuidString, cells: [(try? disk.label(for: id)) ?? "Unreadable career"], detail: "Career files are saved in \(base).",
+              actions: [Choice("load", "Resume career")])
+    }
+    return p
+}
+
+func respond(_ r: Request) throws -> Page {
+    guard lease != nil else { throw DesktopError("The career folder is busy or unavailable. Reopen the game after the other session finishes saving.") }
+    if r.action == "shelf" { return try shelf() }
+    if r.action == "new" {
+        let game = Career(seed: r.seed ?? UInt64.random(in: 0...UInt64.max))
+        try disk.save(game)
+        current = game
+        return desktopPage(game, "Office")
+    }
+    if r.action == "load" {
+        guard let id = UUID(uuidString: r.key ?? "") else { throw DesktopError("Choose a saved career.") }
+        current = try disk.load(id)
+    }
+    guard var game = current else { throw DesktopError("Open a career first.") }
+    var destination = r.screen ?? "Office"
+    let id = r.playerID
+    switch r.action {
+    case "view", "load": break
+    case "job": try game.acceptJob(id)
+    case "week": try game.advanceWeek()
+    case "seasonEnd":
+        // Each completed week survives an interrupted fast-forward.
+        while !game.seasonEnded {
+            try game.advanceWeek()
+            try disk.save(game)
+            current = game
+        }
+    case "retention": try game.openRetention()
+    case "freeAgency": try game.openFreeAgency()
+    case "resolve": try game.resolveMarketRound()
+    case "draft": try game.beginDraft(); destination = "Scouting"
+    case "pick":
+        try game.chooseProspect(id)
+        if game.market?.phase == .camp { destination = "Office" }
+    case "pin": game.pinProspect(id)
+    case "film": try game.scout(id, method: .film, roleName: r.option)
+    case "workout": try game.scout(id, method: .workout)
+    case "interview": try game.scout(id, method: .interview)
+    case "preseason": try game.playPreseason()
+    case "camp":
+        guard let club = game.userClub else { throw CareerError.chooseJob }
+        try game.completeCampRoster(for: club)
+    case "next": try game.startNextSeason()
+    case "raise", "lower":
+        guard let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }),
+              let index = game.clubs[club].depth(at: player.position).firstIndex(where: { $0.id == id }) else { throw DealError.notEligible }
+        game.clubs[club].move(id, to: index + (r.action == "raise" ? -1 : 1))
+    case "release": try game.release(id)
+    case "tag": try game.useTag(on: id)
+    case "extend": try game.negotiateExtension(id, deal: r.deal())
+    case "offer": try game.makeOffer(to: id, deal: r.deal())
+    case "withdraw": game.withdrawOffer(to: id)
+    case "practice": try game.signPracticePlayer(id)
+    case "ir": try game.placeOnIR(id)
+    case "activate": try game.activateReserve(id)
+    case "claim": try game.claim(id)
+    case "hire":
+        guard let role = StaffRole(rawValue: r.option ?? "") else { throw StaffError.unavailable }
+        try game.hire(id, for: role)
+    case "headCoach":
+        guard let source = Int(r.option ?? ""), game.clubs.indices.contains(source) else { throw StaffError.unavailable }
+        try game.appointHeadCoach(id, from: source)
+    case "acceptTrade", "declineTrade":
+        guard let call = game.tradeInbox?.first(where: { String($0.id) == r.key && $0.seller == game.userClub }) else { throw TradeError.ownership }
+        if r.action == "acceptTrade" { try game.submitTrade(call) }
+        else { game.tradeInbox?.removeAll { $0.id == call.id } }
+    case "counter":
+        let extending = destination == "Roster"
+        guard let c = game.agentCounter(for: id, extending: extending) else { throw DealError.expired }
+        if extending { try game.negotiateExtension(id, deal: c.terms) }
+        else { try game.makeOffer(to: id, deal: c.terms) }
+    default: throw DesktopError("Unknown desktop action.")
+    }
+    if !["view", "load", "seasonEnd"].contains(r.action) {
+        try disk.save(game)
+        current = game
+    }
+    return desktopPage(game, destination)
+}
+
+while let line = readLine() {
+    var reply: Data
+    do {
+        let request = try JSONDecoder().decode(Request.self, from: Data(line.utf8))
+        reply = try JSONEncoder().encode(respond(request))
+    } catch {
+        reply = (try? JSONEncoder().encode(["error": error.localizedDescription])) ?? Data(#"{"error":"Could not complete the action."}"#.utf8)
+    }
+    reply.append(10)
+    FileHandle.standardOutput.write(reply)
+}

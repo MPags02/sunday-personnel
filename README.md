@@ -17,6 +17,14 @@ Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is
 | [PGM3 research](docs/reference-notes.md) | What the reference game already does well, what individual players reported, and which ideas are ours. |
 | [Development sequence](docs/development.md) | How to review the full design, then build it in pieces with a playable outcome and a check for each piece. |
 
+## On Windows
+
+The native x64 Windows playtest runs offline and uses the iPhone game's Swift simulation, fixed salary cap and career save format. Extract the Windows ZIP and open **SundayPersonnel.exe**. Pick a job, then choose **Office → Sim to offseason** to go directly to retention, free agency, the seven-round draft and camp. You can also play one week at a time. The desktop includes depth charts, scouting, coaches, free agency, incoming trade calls, reserve lists, game film and standings.
+
+Decisions save automatically. Open **Careers → Resume career** to continue. To back up or move saves, close the game and copy the folder at %LOCALAPPDATA%\Sunday Personnel\Careers. Replacing the program folder preserves your careers.
+
+To build on Windows 11 x64, install Swift 6.4.3 and the Visual Studio C++ build tools with a Windows SDK. Run **Windows\build.ps1** in PowerShell. The resulting ZIP includes the game and its runtime. **Windows\test-offseason.py** checks the packaged engine and save recovery. **Windows\test-desktop.ps1** plays a career through the actual Windows controls with an isolated save folder.
+
 ## On a Mac
 
 For a compiled build, download the **SundayPersonnel-iPhone-Simulator** artifact from a successful **Check game** run. Extract the archive until you see **SundayPersonnel.app**. Open an iPhone in Xcode’s Simulator, then drag the app into the simulated phone. New careers use a fixed $255 million annual cap.

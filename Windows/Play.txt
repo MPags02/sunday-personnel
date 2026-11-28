@@ -1,0 +1,20 @@
+SUNDAY PERSONNEL FOR WINDOWS
+
+Extract the entire ZIP, then double-click SundayPersonnel.exe. Keep the engine
+folder beside the executable. The game runs offline on x64 Windows 11.
+
+Choose New career, select a club and accept the job. To jump to the offseason,
+use Office > Sim to offseason. You can also advance one week at a time.
+
+From Season review, open retention. Use Roster to negotiate extensions or apply
+the franchise tag, then open free agency. You can make and resolve offers
+before the draft. Pick from Scouting each time your club is on the clock.
+In camp, set a legal 53-player roster and choose Start next season.
+
+The game saves every completed move and keeps the previous save as a backup.
+Open Careers and select Resume career to continue. To back up or move your
+careers, close the game and copy this folder from File Explorer:
+
+%LOCALAPPDATA%\Sunday Personnel\Careers
+
+Replacing the program folder keeps the careers in your Windows profile.

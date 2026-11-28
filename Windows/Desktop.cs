@@ -1,0 +1,261 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Markup;
+using System.Windows.Media;
+
+namespace SundayPersonnel {
+    public class Choice {
+        public string code { get; set; }
+        public string title { get; set; }
+        public string option { get; set; }
+        public string confirm { get; set; }
+        public int? annual { get; set; }
+    }
+    public class Entry {
+        public string key { get; set; }
+        public string[] cells { get; set; }
+        public string detail { get; set; }
+        public Choice[] actions { get; set; }
+    }
+    public class Page {
+        public string error { get; set; }
+        public string screen { get; set; }
+        public string context { get; set; }
+        public string title { get; set; }
+        public string subtitle { get; set; }
+        public string[] columns { get; set; }
+        public string[] navigation { get; set; }
+        public Entry[] rows { get; set; }
+        public Choice[] actions { get; set; }
+    }
+
+    internal sealed class Desktop {
+        readonly Window window;
+        readonly Process engine;
+        readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
+        readonly DataGrid records;
+        readonly TextBox filter;
+        readonly TextBlock status;
+        readonly Button careers;
+        Page page;
+        bool busy;
+        bool drawing;
+
+        [STAThread]
+        static void Main() {
+            var app = new Application();
+            try {
+                var saves = Environment.GetEnvironmentVariable("SUNDAY_PERSONNEL_SAVES") ??
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sunday Personnel", "Careers");
+                Directory.CreateDirectory(saves);
+                // Prevent two desktop sessions from writing different histories into one save.
+                FileStream lease;
+                var session = Directory.CreateDirectory(Path.Combine(saves, ".session"));
+                try { lease = new FileStream(Path.Combine(session.FullName, "desktop.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+                catch (IOException) {
+                    MessageBox.Show("Another Sunday Personnel window is using this career folder. Return to that window to continue.", "Sunday Personnel");
+                    return;
+                }
+                using (lease) {
+                    var client = new Desktop(saves);
+                    try { app.Run(client.window); }
+                    finally {
+                        if (!client.engine.HasExited) {
+                            client.engine.StandardInput.Close();
+                            if (!client.engine.WaitForExit(5000)) client.engine.Kill();
+                        }
+                        client.engine.Dispose();
+                    }
+                }
+            } catch (Exception ex) {
+                MessageBox.Show(ex.GetBaseException().Message, "Sunday Personnel could not open", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        Desktop(string saves) {
+            using (var xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("Desktop.xaml"))
+                window = (Window)XamlReader.Load(xaml);
+            records = Control<DataGrid>("Entries");
+            filter = Control<TextBox>("Filter");
+            status = Control<TextBlock>("Status");
+            careers = Control<Button>("Careers");
+            var start = new ProcessStartInfo {
+                FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "engine", "PersonnelEngine.exe"),
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
+                RedirectStandardOutput = true, StandardOutputEncoding = new UTF8Encoding(false)
+            };
+            start.EnvironmentVariables["SUNDAY_PERSONNEL_SAVES"] = saves;
+            engine = Process.Start(start);
+            careers.Click += delegate { Execute("shelf", null, null, null); };
+            records.SelectionChanged += delegate { if (!drawing) ShowSelection(); };
+            filter.TextChanged += delegate { if (!drawing) FilterRows(null); };
+            window.ContentRendered += delegate { if (page == null && !busy) Execute("shelf", null, null, null); };
+            window.Closing += delegate(object sender, CancelEventArgs e) {
+                if (busy) { e.Cancel = true; status.Text = "Finishing the current action and saving. You can close the window when it finishes."; }
+            };
+        }
+        T Control<T>(string name) where T : FrameworkElement { return (T)window.FindName(name); }
+        static Brush Color(string hex) { return (Brush)new BrushConverter().ConvertFromString(hex); }
+
+        async void Execute(string action, string screen, string key, Dictionary<string, object> fields) {
+            if (busy) return;
+            busy = true;
+            ((UIElement)window.Content).IsEnabled = false;
+            status.Text = action == "seasonEnd" ? "Simulating the season and playoffs. Each completed week is saved…" : "Working…";
+            try {
+                var request = fields ?? new Dictionary<string, object>();
+                request["action"] = action;
+                if (screen != null) request["screen"] = screen;
+                if (key != null) request["key"] = key;
+                var line = await Task.Run(() => {
+                    // Use UTF-8 without a stream preamble, including for localized player and role names.
+                    byte[] bytes = Encoding.UTF8.GetBytes(json.Serialize(request) + "\n");
+                    var pipe = engine.StandardInput.BaseStream;
+                    pipe.Write(bytes, 0, bytes.Length);
+                    pipe.Flush();
+                    return engine.StandardOutput.ReadLine();
+                });
+                if (line == null) throw new IOException("The game engine stopped. Reopen Sunday Personnel to resume the last completed save.");
+                var result = json.Deserialize<Page>(line);
+                if (result.error != null) {
+                    status.Text = result.error;
+                    MessageBox.Show(window, result.error, "Front office", MessageBoxButton.OK, MessageBoxImage.Information);
+                } else {
+                    bool changed = page == null || page.screen != result.screen;
+                    page = result;
+                    Draw(changed, key);
+                    status.Text = page.screen == "Careers" ? "Careers are stored on this PC." :
+                        (action == "view" || action == "load" ? "Career saved on this PC." : "Saved on this PC.");
+                }
+            } catch (Exception ex) {
+                status.Text = ex.GetBaseException().Message;
+                MessageBox.Show(window, status.Text, "Sunday Personnel", MessageBoxButton.OK, MessageBoxImage.Error);
+            } finally {
+                ((UIElement)window.Content).IsEnabled = true;
+                busy = false;
+            }
+        }
+        void Draw(bool changed, string key) {
+            drawing = true;
+            Control<TextBlock>("Context").Text = page.context;
+            Control<TextBlock>("Heading").Text = page.title;
+            Control<TextBlock>("Subtitle").Text = page.subtitle;
+            careers.Visibility = page.screen == "Careers" ? Visibility.Collapsed : Visibility.Visible;
+            var nav = Control<WrapPanel>("Navigation");
+            nav.Children.Clear();
+            foreach (string room in page.navigation) {
+                var dest = room;
+                var button = MakeButton(room, "room-" + room, room == page.screen, () => Execute("view", dest, null, null));
+                nav.Children.Add(button);
+            }
+            SetActions(Control<WrapPanel>("Actions"), page.actions, null);
+            if (changed) filter.Clear();
+            if (changed || records.Columns.Count != page.columns.Length) {
+                records.Columns.Clear();
+                for (int i = 0; i < page.columns.Length; i++) {
+                    double weight = page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :
+                        (i == 0 ? 2.5 : i == page.columns.Length - 1 ? 1.7 : 1);
+                    records.Columns.Add(new DataGridTextColumn { Header = page.columns[i],
+                        Binding = new Binding("cells[" + i + "]"), Width = new DataGridLength(weight, DataGridLengthUnitType.Star) });
+                }
+            }
+            drawing = false;
+            FilterRows(changed ? null : key);
+        }
+        void FilterRows(string key) {
+            if (page == null) return;
+            string query = filter.Text.Trim();
+            var rows = page.rows.Where(r => query.Length == 0 ||
+                r.cells.Any(c => c.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)).ToArray();
+            drawing = true;
+            records.ItemsSource = rows;
+            var selected = rows.FirstOrDefault(r => r.key == key) ?? rows.FirstOrDefault();
+            records.SelectedItem = selected;
+            if (selected != null) records.ScrollIntoView(selected);
+            drawing = false;
+            ShowSelection();
+        }
+        void ShowSelection() {
+            var row = records.SelectedItem as Entry;
+            Control<TextBlock>("DetailTitle").Text = row != null ? row.cells[0] : page.screen == "Careers" ? "Your first job" : "No matching records";
+            Control<TextBlock>("Detail").Text = row != null ? row.detail :
+                page.screen == "Careers" ? "Start a new career to meet the clubs looking for a general manager." : "";
+            SetActions(Control<WrapPanel>("ItemActions"), row == null ? new Choice[0] : row.actions, row == null ? null : row.key);
+        }
+        Button MakeButton(string text, string id, bool primary, Action action) {
+            var button = new Button { Content = text };
+            AutomationProperties.SetAutomationId(button, id);
+            if (primary) { button.Background = Color("#254C38"); button.Foreground = Color("#FFFFFF"); }
+            button.Click += delegate { action(); };
+            return button;
+        }
+        void SetActions(WrapPanel panel, Choice[] actions, string key) {
+            panel.Children.Clear();
+            foreach (var choice in actions) {
+                Choice selected = choice;
+                panel.Children.Add(MakeButton(choice.title, choice.code, panel.Children.Count == 0, () => {
+                    if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
+                    if (selected.confirm != null && MessageBox.Show(window, selected.confirm, selected.title,
+                        MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                    var fields = new Dictionary<string, object>();
+                    if (selected.annual.HasValue) {
+                        var terms = ContractTerms(window, selected);
+                        if (terms == null) return;
+                        fields = terms;
+                    } else if (selected.option != null) fields["option"] = selected.option;
+                    Execute(selected.code, page.screen, key, fields);
+                }));
+            }
+        }
+        static Dictionary<string, object> ContractTerms(Window owner, Choice choice) {
+            var dialog = new Window { Title = choice.title, Owner = owner, Width = 370, SizeToContent = SizeToContent.Height,
+                ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                FontFamily = new FontFamily("Segoe UI"), FontSize = 14, Background = Color("#F5F3EA") };
+            var panel = new StackPanel { Margin = new Thickness(20) };
+            dialog.Content = panel;
+            Func<string, string, TextBox> input = (name, value) => {
+                var box = new TextBox { Text = value, Padding = new Thickness(5) };
+                AutomationProperties.SetName(box, name);
+                panel.Children.Add(new Label { Content = name, Target = box });
+                panel.Children.Add(box);
+                return box;
+            };
+            var annual = input("Annual salary ($1,000s)", choice.annual.Value.ToString());
+            var term = input("Years", "2");
+            var guarantee = input("Total guaranteed ($1,000s)", choice.annual.Value.ToString());
+            panel.Children.Add(new Label { Content = "Salary structure" });
+            var shape = new ComboBox { ItemsSource = new[] {"Even", "Front-loaded", "Back-loaded"}, SelectedIndex = 0 };
+            panel.Children.Add(shape);
+            var buttons = new WrapPanel { Margin = new Thickness(0, 15, 0, 0) };
+            var submit = new Button { Content = "Submit terms", IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
+            var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(7, 0, 0, 0), Padding = submit.Padding };
+            buttons.Children.Add(submit); buttons.Children.Add(cancel); panel.Children.Add(buttons);
+            Dictionary<string, object> result = null;
+            submit.Click += delegate {
+                int salary, years, guaranteed;
+                if (!int.TryParse(annual.Text, out salary) || !int.TryParse(term.Text, out years) ||
+                    !int.TryParse(guarantee.Text, out guaranteed) || salary < 750 || years < 1 || years > 7 ||
+                    guaranteed < 0 || guaranteed > (long)years * salary) {
+                    MessageBox.Show(dialog, "Enter at least 750 in annual salary, 1–7 years, and a guarantee within the total contract value.", "Revise terms");
+                    return;
+                }
+                result = new Dictionary<string, object> { {"annual", salary}, {"years", years}, {"guaranteed", guaranteed}, {"option", shape.SelectedItem} };
+                dialog.DialogResult = true;
+            };
+            dialog.ShowDialog();
+            return result;
+        }
+    }
+}

@@ -1,0 +1,76 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sunday Personnel" Width="1160" Height="770" MinWidth="760" MinHeight="530"
+        FontFamily="Segoe UI" FontSize="14" Background="#F5F3EA" Foreground="#19382D" WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="#E4EBDD"/><Setter Property="Foreground" Value="#153A2F"/>
+      <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="12,7"/>
+      <Setter Property="Margin" Value="0,2,6,2"/><Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Plate" CornerRadius="4" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Plate" Property="Opacity" Value=".76"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Plate" Property="Opacity" Value=".5"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="DataGridColumnHeader">
+      <Setter Property="Background" Value="#E7E9DE"/><Setter Property="Foreground" Value="#345345"/>
+      <Setter Property="Padding" Value="10,8"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style TargetType="DataGridCell">
+      <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="10,6"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell">
+        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center"/></Border>
+      </ControlTemplate></Setter.Value></Setter>
+      <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#C9DDBF"/><Setter Property="Foreground" Value="#112C21"/></Trigger></Style.Triggers>
+    </Style>
+  </Window.Resources>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="#153B2E" Padding="24,11">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock Text="SUNDAY PERSONNEL" FontFamily="Georgia" FontWeight="Bold" Foreground="#E5F3B0" FontSize="18" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Context" Grid.Column="1" Margin="22,0,8,0" Foreground="#F5F3EA" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        <Button x:Name="Careers" Grid.Column="2" Content="Careers" Background="#315843" Foreground="White"/>
+      </Grid>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Background="#E7E9DE" Padding="24,6"><TextBlock x:Name="Status" FontSize="12" TextWrapping="Wrap"/></Border>
+    <Grid Margin="24,12,24,16">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <WrapPanel x:Name="Navigation"/>
+      <StackPanel Grid.Row="1" Margin="0,10,0,6">
+        <TextBlock x:Name="Heading" FontFamily="Georgia" FontSize="32" FontWeight="Bold"/>
+        <TextBlock x:Name="Subtitle" Margin="0,4,0,4" TextWrapping="Wrap" Foreground="#425B4C"/>
+      </StackPanel>
+      <WrapPanel x:Name="Actions" Grid.Row="2" Margin="0,0,0,8"/>
+      <Grid Grid.Row="3">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Label Content="_Filter" Target="{Binding ElementName=Filter}" VerticalAlignment="Center" Padding="0,0,9,0"/>
+            <TextBox x:Name="Filter" AutomationProperties.Name="Filter list" Padding="7,5" BorderBrush="#ACBAAA" BorderThickness="1"/>
+          </DockPanel>
+          <DataGrid x:Name="Entries" AutomationProperties.Name="Club records" AutoGenerateColumns="False"
+              IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserSortColumns="False"
+              SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+              HorizontalGridLinesBrush="#E7EBE2" RowBackground="#FFFEF8" AlternatingRowBackground="#F5F6EF" RowHeight="34"
+              Background="#F9FAF4" BorderBrush="#D3DBD0" BorderThickness="1" EnableRowVirtualization="True"/>
+        </DockPanel>
+        <Border Grid.Column="2" Padding="16" CornerRadius="5" Background="#FFFEF8" BorderBrush="#D3DBD0" BorderThickness="1">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+              <TextBlock x:Name="DetailTitle" FontFamily="Georgia" FontSize="23" FontWeight="Bold" TextWrapping="Wrap"/>
+              <WrapPanel x:Name="ItemActions" Margin="0,10,0,8"/>
+              <TextBlock x:Name="Detail" TextWrapping="Wrap" LineHeight="21"/>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>
