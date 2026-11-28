@@ -114,6 +114,37 @@ final class TradeStaffTests: XCTestCase {
         XCTAssertEqual(mixed.blockingReference.expectedPressures(total: 170, legacyRate: 0.20), 59.2, accuracy: 0.01)
     }
 
+    func testRivalCanFundAShortDealWhenThePreferredLongerGuaranteeWillNotFit() throws {
+        let career = Career(seed: 571), club = career.clubs[0]
+        let market = try XCTUnwrap(career.market)
+        var player = try XCTUnwrap(club.players.first { PlayerPreferences($0).security >= 0.52 })
+        player.age = 31
+        let value = Valuation(estimate: 15_000, projectedGrade: 85, expectedRole: 0.95, fit: "", evidence: "")
+        let opening = try Deal(annual: 1_000, years: 3, guaranteed: 1_500, shape: .even)
+        let room = [15_000, 750, 750, 750]
+        let offer = RivalMarketSearch.startingOffer(opening, player: player, club: club, gradeOfIncumbent: 67,
+                                                   value: value, funding: room, market: market)
+        let target = market.acceptanceTarget(for: value)
+        XCTAssertEqual(offer.deal.years, 1)
+        XCTAssertEqual(offer.deal.guaranteed, offer.deal.salaries[0])
+        XCTAssertLessThan(offer.deal.originalAnnual, room[0])
+        XCTAssertTrue(offer.deal.fits(room: room))
+        XCTAssertTrue(offer.note?.contains("guaranteed season") == true)
+        XCTAssertGreaterThan(offer.priority, 0)
+        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: offer.deal, to: player, club: club, value: value), target)
+        let cheaper = offer.deal.originalAnnual - 50
+        let below = try Deal(annual: cheaper, years: 1, guaranteed: cheaper, shape: .even)
+        XCTAssertLessThan(Evaluation.appeal(of: below, to: player, club: club, value: value), target)
+        let competitive = RivalMarketSearch.startingOffer(offer.deal, player: player, club: club, gradeOfIncumbent: 67,
+                                                         value: value, funding: room, market: market)
+        XCTAssertEqual(competitive.deal, offer.deal)
+        XCTAssertNil(competitive.note)
+        let depth = RivalMarketSearch.startingOffer(opening, player: player, club: club, gradeOfIncumbent: 86,
+                                                   value: value, funding: room, market: market)
+        XCTAssertEqual(depth.deal, opening)
+        XCTAssertEqual(depth.priority, 0)
+    }
+
     func testRivalCoordinatorGetsHeadJobAndBothClubsKeepACompleteStaff() throws {
         var game = Career(seed: 200)
         let club = game.openings[0]

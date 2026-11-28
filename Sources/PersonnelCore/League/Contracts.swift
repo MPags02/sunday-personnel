@@ -141,6 +141,18 @@ struct OfferAppeal {
 }
 
 public enum Evaluation {
+    /// Search the negotiation increments, including the exact remaining room at the top.
+    static func leastExpensiveTerms(upTo ceiling: Int, terms: (Int) -> Deal, accepted: (Deal) -> Bool) -> Deal? {
+        guard ceiling >= 750, accepted(terms(ceiling)) else { return nil }
+        var low = 15, high = (ceiling + 49) / 50
+        while low < high {
+            let middle = (low + high) / 2
+            if accepted(terms(min(ceiling, middle * 50))) { high = middle }
+            else { low = middle + 1 }
+        }
+        return terms(min(ceiling, low * 50))
+    }
+
     /// The agent prices the structure he wants using the same decision he will make
     /// when presented with it. Other clubs can still outbid a free-agent counter.
     static func counter(to offer: Deal, player: Athlete, club: GameClub, value: Valuation,
@@ -166,18 +178,13 @@ public enum Evaluation {
             shape = offer.shape
             reason = "He is open to the term if the pay reflects the role this club expects him to fill."
         }
-        func terms(at step: Int) -> Deal {
-            let annual = step * 50
+        func terms(at annual: Int) -> Deal {
             return try! Deal(annual: annual, years: years, guaranteed: Int((Double(annual * years) * fraction).rounded()), shape: shape)
         }
-        var low = 15, high = cap / 50
-        guard high >= low, appeal(of: terms(at: high), to: player, club: club, value: value) >= target else { return nil }
-        while low < high {
-            let middle = (low + high) / 2
-            if appeal(of: terms(at: middle), to: player, club: club, value: value) >= target { high = middle }
-            else { low = middle + 1 }
+        let counter = leastExpensiveTerms(upTo: cap / 50 * 50, terms: terms) {
+            appeal(of: $0, to: player, club: club, value: value) >= target
         }
-        return (terms(at: low), reason)
+        return counter.map { ($0, reason) }
     }
 
     public static func grade(_ player: Athlete, observer: Int, evidence: Int = 0, scoutQuality: Int = 65) -> Int {

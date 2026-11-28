@@ -10,6 +10,7 @@ public struct MarketOffer: Identifiable, Codable, Equatable {
     public var playerID, clubID: Int
     public var deal: Deal
     public var fallbackAtPosition: Bool?
+    var negotiationNote: String?
 }
 
 public struct SigningReport: Equatable, Codable {
@@ -38,6 +39,9 @@ public struct LeagueTransaction: Codable, Equatable {
 public struct LeagueMarket: Codable, Equatable {
     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
     public static let standardCap = 255_000
+    func acceptanceTarget(for value: Valuation) -> Double {
+        Double(value.estimate) * max(0.58, 0.91 - Double(round) * 0.07)
+    }
     public var phase: LeaguePhase = .season
     public let cap: Int
     public var contracts: [Int: Deal]
@@ -458,8 +462,7 @@ public extension Career {
             if ours { userOutcome = .declined }
             let value = evaluation(of: p, for: club.id)
             let appeal = Evaluation.assess(offer.deal, for: p, club: club, value: value)
-            let patience = max(0.58, 0.91 - Double(m.round) * 0.07)
-            if appeal.total >= Double(value.estimate) * patience { acceptable.append((offer, appeal)) }
+            if appeal.total >= m.acceptanceTarget(for: value) { acceptable.append((offer, appeal)) }
         }
         acceptable.sort { $0.appeal.total > $1.appeal.total }
         if let best = acceptable.first {
@@ -473,6 +476,7 @@ public extension Career {
             } else {
                 reason = "This was the only cap-backed offer that reached his agent."
             }
+            if let note = winner.negotiationNote { reason += " " + note }
             if let followup = followups[winner.clubID] { reason += " " + followup.note }
             if m.signings == nil { m.signings = [:] }
             m.signings?[p.id] = SigningReport(year: year, week: week, club: winner.clubID,
@@ -494,9 +498,8 @@ public extension Career {
             m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
         } else if let declined = viable.first(where: { $0.clubID == user }) {
             let value = evaluation(of: p, for: user)
-            let threshold = max(0.58, 0.91 - Double(m.round) * 0.07)
             if let counter = Evaluation.counter(to: declined.deal, player: p, club: clubs[user], value: value,
-                                                target: Double(value.estimate) * threshold, cap: m.cap) {
+                                                target: m.acceptanceTarget(for: value), cap: m.cap) {
                 if m.counters == nil { m.counters = [:] }
                 m.counters?[p.id] = AgentCounter(club: user, year: year, week: week, round: m.round + (freeAgency ? 1 : 0),
                     phase: m.phase, extensionOffer: false, terms: counter.terms, reason: counter.reason)

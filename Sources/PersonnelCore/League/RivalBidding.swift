@@ -18,7 +18,7 @@ struct RivalMarketSearch {
         while active && offers.count < openings {
             let offer = candidates[cursor]
             cursor += 1
-            if !signed.contains(offer.playerID) && offer.fits(room: room) {
+            if !signed.contains(offer.playerID) && offer.deal.fits(room: room) {
                 offers.append((offer, lostBids.isEmpty ? nil : lostBids.removeFirst()))
             }
         }
@@ -26,9 +26,41 @@ struct RivalMarketSearch {
     }
 }
 
-extension MarketOffer {
+extension Deal {
     func fits(room: [Int]) -> Bool {
-        deal.years <= room.count && zip(deal.salaries, room).allSatisfy { $0 <= $1 }
+        years <= room.count && zip(salaries, room).allSatisfy { $0 <= $1 }
+    }
+}
+
+extension RivalMarketSearch {
+    static func startingOffer(_ initial: Deal, player: Athlete, club: GameClub, gradeOfIncumbent: Double,
+                              value: Valuation, funding: [Int], market: LeagueMarket) -> (deal: Deal, priority: Double, note: String?) {
+        let upgrade = value.projectedGrade - gradeOfIncumbent
+        guard upgrade >= 5, value.expectedRole >= 0.6, let room = funding.first, room >= 750 else { return (initial, 0, nil) }
+        let ceiling = min(room, value.estimate), target = market.acceptanceTarget(for: value)
+        func acceptable(_ terms: Deal) -> Bool {
+            terms.originalAnnual <= ceiling && terms.fits(room: funding) &&
+                Evaluation.appeal(of: terms, to: player, club: club, value: value) >= target
+        }
+        let deal: Deal
+        let note: String?
+        if acceptable(initial) {
+            deal = initial
+            note = nil
+        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: value, target: target, cap: market.cap),
+                  acceptable(counter.terms) {
+            deal = counter.terms
+            note = "The club met his agent's counter. " + counter.reason
+        } else if let bridge = Evaluation.leastExpensiveTerms(upTo: ceiling, terms: { annual in
+            try! Deal(annual: annual, years: 1, guaranteed: annual, shape: .even)
+        }, accepted: acceptable) {
+            deal = bridge
+            note = "One guaranteed season gives him a chance to start and return to the market next spring."
+        } else { return (initial, 0, nil) }
+        // A second starting job still needs funding even if this acquisition would fill the first.
+        let budgetShare = Double(deal.salaries[0]) / Double(room)
+        let priority = min(2.5, upgrade / 15) * sqrt(Double(player.position.starterSalary) / 14_500) / (1 + budgetShare)
+        return (deal, priority, note)
     }
 }
 
@@ -78,10 +110,11 @@ extension Career {
                 var guarantee = random.integer(35...75)
                 let preference = random.unit()
                 var spending = budget
+                let seats = p.position.startingJobs(in: club.plan)
+                let incumbent = incumbents[p.position].map { $0.count < seats ? 58 : $0[seats - 1] }
                 if let depth = incumbents[p.position] {
                     // A club can add depth or displace an incumbent. Losing a bid alone creates no new roster spot.
                     if depth.count >= p.position.rosterSize && value.projectedGrade <= depth[p.position.rosterSize - 1] { continue }
-                    let seats = p.position.startingJobs(in: club.plan)
                     let starter = depth.count < seats || value.projectedGrade > depth[seats - 1]
                     if starter {
                         spending = max(budget, room / max(2, vacantStarters))
@@ -90,20 +123,30 @@ extension Career {
                         guarantee /= 2
                     }
                 }
+                if let incumbent, value.projectedGrade >= incumbent + 5, value.expectedRole >= 0.6,
+                   let limits = funding[p.position], limits.prefix(term).contains(where: { $0 < 750 }) {
+                    term = 1
+                }
                 let capacity = funding[p.position]?.prefix(term).min() ?? spending
                 let salary = min(spending, capacity, ask)
                 guard salary >= 750 else { continue }
-                let fraction = min(1, Double(salary) / Double(value.estimate))
+                var deal = try Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
+                var priorityGain = 0.0
+                var negotiation: String?
+                if let incumbent, let limits = funding[p.position] {
+                    (deal, priorityGain, negotiation) = RivalMarketSearch.startingOffer(deal, player: p, club: club, gradeOfIncumbent: incumbent,
+                                                                         value: value, funding: limits, market: m)
+                }
+                let fraction = min(1, Double(deal.originalAnnual) / Double(value.estimate))
                 let score: Double
                 if spring {
                     // Two men may both start here. Their ability, fit and repeatable production still distinguish them.
                     let contribution = max(0.15, (value.projectedGrade - 50) / 30)
-                    score = contribution * value.expectedRole * (0.85 + preference * 0.20) * fraction
+                    score = (contribution * value.expectedRole * fraction + priorityGain) * (0.85 + preference * 0.20)
                 } else {
                     score = value.expectedRole * (0.6 + preference * 0.45) * fraction
                 }
-                let deal = try Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
-                bids.append((score, p.position, MarketOffer(playerID: p.id, clubID: id, deal: deal)))
+                bids.append((score, p.position, MarketOffer(playerID: p.id, clubID: id, deal: deal, negotiationNote: negotiation)))
             }
             bids.sort { $0.score == $1.score ? $0.offer.playerID < $1.offer.playerID : $0.score > $1.score }
             if !spring {
