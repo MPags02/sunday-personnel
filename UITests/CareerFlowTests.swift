@@ -168,6 +168,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Make your draft pick"], app: app)
         let camp = app.buttons["Review proposed 53"]
         var selections = 0
+        var filedRole = ""
         while selections < 24 {
             if camp.exists { break }
             if app.staticTexts["draft-complete"].exists {
@@ -178,6 +179,16 @@ final class CareerFlowTests: XCTestCase {
             let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
             tap(candidate, app: app)
             XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
+            if selections == 0 {
+                let menu = app.buttons["prospect-board-role"]
+                tap(menu, app: app)
+                let alternate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'file-alternate-role-'")).firstMatch
+                XCTAssertTrue(alternate.waitForExistence(timeout: 10))
+                filedRole = alternate.label
+                tap(alternate, app: app)
+                awaitIdle(app)
+                XCTAssertEqual(menu.value as? String, filedRole)
+            }
             let film = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'study-film-'")).firstMatch
             if film.exists && film.isEnabled { tap(film, app: app); awaitIdle(app) }
             tap(app.buttons["draft-player"], app: app)
@@ -189,6 +200,7 @@ final class CareerFlowTests: XCTestCase {
                 tap(ours, app: app)
                 XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
                 XCTAssertFalse(app.buttons["draft-player"].exists)
+                XCTAssertTrue(app.staticTexts["draft-role-projection"].label.contains(filedRole))
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 tap(app.buttons["All selections"], app: app)
                 XCTAssertTrue(app.navigationBars["Draft tracker"].exists)

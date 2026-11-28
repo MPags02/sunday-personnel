@@ -83,6 +83,8 @@ public extension Prospect {
         if let call = selectionProjection {
             notes.append(call.summary)
             if let outlook = call.passingOutlook { notes.append(outlook) }
+        } else if let boardRole {
+            notes.append("Our board role · \(boardRole)")
         }
         notes += (collegeAssignments ?? []).map { "\($0.roleName) · \($0.inventory)" }
         if let note = selectionRationale { notes.append("Draft-day note · " + note) }

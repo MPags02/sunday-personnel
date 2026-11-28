@@ -8,7 +8,7 @@ func calendarPage(_ game: Career) -> Page {
     p.actions.append(Choice("advanceCalendar", "To season review", option: "23"))
     let options = [("injury", "Starting player injured", prefs.starterInjury, "Review the depth chart when a healthy starter goes down, including a backup who was starting for an injured teammate."),
                    ("trade", "New trade offer", prefs.tradeCalls, "Pause when a rival submits a new offer to your club."),
-                   ("scouting", "Scouting time", prefs.scoutingUpdates, "Pause when a pinned prospect still needs a workout, an interview or film for the role your coaches use.")]
+                   ("scouting", "Scouting time", prefs.scoutingUpdates, "Pause when a pinned prospect has a workout, interview or board-role film study available.")]
     p.rows = options.map { key, title, on, detail in
         Entry(key: key, cells: [title, on ? "On" : "Off"], detail: detail,
               actions: [Choice("calendarPreference", on ? "Turn off" : "Turn on")])

@@ -32,6 +32,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var school: String
     public var visits: [ScoutVisit] = []
     public var pinned = false
+    public var boardRole: String?
     public var collegeSnaps: Int
     public var collegeNote: String
     public var collegeProduction: String?
@@ -42,9 +43,15 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var selectionProjection: DraftRoleProjection?
     public var openQuestion: String?
     public var publicRank: Int?
+    public func evaluationRole(in plan: StaffPlan) -> PlayerRole {
+        if let boardRole, let role = PlayerRole.options(at: athlete.position).first(where: { $0.name == boardRole }) { return role }
+        return PlayerRole.preferred(at: athlete.position, in: plan)
+    }
+
     public func draftInterest(for club: Int) -> String? {
         if teamID == club { return "Our pick" }
         if pinned { return "Pinned" }
+        if let boardRole { return boardRole }
         return visits.isEmpty ? nil : "Scouted"
     }
     public var projectedRound: String {
@@ -223,6 +230,13 @@ enum RookieScale {
 }
 
 public extension Career {
+    mutating func setBoardRole(_ roleName: String?, for id: Int) throws {
+        guard userClub != nil, let index = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
+              let position = draft?.board[index].athlete.position else { throw DraftError.unavailable }
+        if let roleName, !PlayerRole.options(at: position).contains(where: { $0.name == roleName }) { throw DraftError.unavailable }
+        draft?.board[index].boardRole = roleName
+    }
+
     mutating func scout(_ id: Int, method: ScoutMethod, roleName: String? = nil) throws {
         guard let club = userClub, var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else {
             throw DraftError.unavailable
@@ -237,7 +251,7 @@ public extension Career {
                     throw DraftError.unavailable
                 }
                 focus = named
-            } else { focus = PlayerRole.preferred(at: p.position, in: clubs[club].plan) }
+            } else { focus = prospect.evaluationRole(in: clubs[club].plan) }
         } else {
             guard roleName == nil else { throw DraftError.unavailable }
             focus = nil
@@ -320,7 +334,7 @@ public extension Career {
             draft?.board[i].selectionRationale = note(rationale)
             draft?.board[i].openQuestion = note(openQuestion)
             let prospect = office.board[i]
-            let role = PlayerRole.preferred(at: prospect.athlete.position, in: clubs[club].plan)
+            let role = prospect.evaluationRole(in: clubs[club].plan)
             let grade = prospect.scoutingEstimate(observer: club, role: role)
             draft?.board[i].selectionProjection = DraftRoleProjection(year: office.year, low: grade.low, high: grade.high, role: role.name)
             if prospect.athlete.position == .qb {

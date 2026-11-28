@@ -48,7 +48,7 @@ struct DraftTrackerRoom: View {
                 }.pickerStyle(.segmented)
                 let picks = board.selected.reversed().filter { allSelections || $0.draftInterest(for: club) != nil }
                 if picks.isEmpty {
-                    Text(allSelections ? "No selections yet." : "No club picks, pinned players or scouted players selected yet.")
+                    Text(allSelections ? "No selections yet." : "No selections from our board yet.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(picks) { prospect in
@@ -113,6 +113,7 @@ struct DraftComparisonRoom: View {
                             VStack(alignment: .leading) {
                                 Text(p.athlete.name).font(.headline)
                                 Text("\(p.school) · \(p.projectedRound)").font(.subheadline).foregroundStyle(.secondary)
+                                if let role = p.boardRole { Text("Our board role · \(role)").font(.caption) }
                             }
                         }
                     }

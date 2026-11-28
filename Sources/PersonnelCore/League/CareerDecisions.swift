@@ -50,12 +50,13 @@ public extension Career {
             if prefs.scoutingUpdates, !seasonEnded, let board = draft, board.remainingVisits > 0,
                let p = board.board.first(where: { prospect in
                    guard prospect.pinned && prospect.teamID == nil else { return false }
-                   let role = PlayerRole.preferred(at: prospect.athlete.position, in: clubs[club].plan).name
-                   return ScoutMethod.allCases.contains { method in
-                       !prospect.visits.contains { $0.method == method && (method != .film || $0.roleName == role) }
+                   let role = prospect.evaluationRole(in: clubs[club].plan).name
+                   return prospect.scoutingAssignments.contains { assignment in
+                       assignment.method != .film || assignment.roleName == role
                    }
                }) {
-                events.append(CalendarEvent(.scouting, "\(board.remainingVisits) scouting visits available. \(p.athlete.name) still has an open question for your scheme.", player: p.id))
+                let role = p.evaluationRole(in: clubs[club].plan).name
+                events.append(CalendarEvent(.scouting, "\(board.remainingVisits) scouting visits available. \(p.athlete.name) · \(role).", player: p.id))
             }
             if !events.isEmpty {
                 calendarEvents = events

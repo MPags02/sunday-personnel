@@ -278,6 +278,16 @@ def test(engine, saves):
             prospect = page["rows"][0]
             if not signed:
                 prospect = next((r for r in page["rows"] if r["scouting"]["position"] == "QB"), prospect)
+                alternate = next(role for role in prospect["scouting"]["roles"] if not role["teamRole"])
+                filed_grade = f"{alternate['name']} {alternate['low']}–{alternate['high']}"
+                filed = send("boardRole", screen="Scouting", key=prospect["key"], option=alternate["name"])
+                assert filed["subtitle"] == page["subtitle"]
+                stop()
+                proc = launch()
+                send("load", key=career)
+                reopened = send("view", screen="Scouting")
+                prospect = next(row for row in reopened["rows"] if row["key"] == prospect["key"])
+                assert prospect["scouting"]["boardRole"] == alternate["name"]
                 if prospect["scouting"]["position"] == "QB":
                     draft_outlook = send("projectPasser", key=prospect["key"])
             signed[prospect["key"]] = prospect["card"]
@@ -293,6 +303,8 @@ def test(engine, saves):
             assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Staff range"
             assert any(college["affiliation"] in note for note in row["careerNotes"])
             assert any("draft-night projection" in note for note in row["careerNotes"])
+            if row["key"] == next(iter(signed)):
+                assert any(filed_grade in note for note in row["careerNotes"])
             if row["key"] == next(iter(signed)) and college["position"] == "QB" and draft_outlook["rows"]:
                 assert any("Draft-night passing outlook" in note and draft_outlook["rows"][1]["cells"][1] in note
                            for note in row["careerNotes"])

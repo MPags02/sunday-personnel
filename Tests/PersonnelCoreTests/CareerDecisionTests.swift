@@ -111,6 +111,9 @@ final class CareerDecisionTests: XCTestCase {
         game.advancePreferences = prefs
         let prospect = try XCTUnwrap(game.draft?.board.first)
         game.pinProspect(prospect.id)
+        let scheme = PlayerRole.preferred(at: prospect.athlete.position, in: game.clubs[user].plan)
+        let alternate = try XCTUnwrap(PlayerRole.options(at: prospect.athlete.position).first { $0.name != scheme.name })
+        try game.setBoardRole(alternate.name, for: prospect.id)
         let caller = (user + 1) % 32
         game.tradeInbox = [TradeProposal(id: 17, buyer: caller, seller: user, offered: TradeAssets(players: [game.clubs[caller].players[0].id]),
                                          wanted: TradeAssets(players: [game.clubs[user].players[0].id]), year: game.year, week: 1)]
@@ -118,6 +121,7 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertEqual(game.week, 2)
         XCTAssertEqual(game.calendarEvents?.map(\.subject), [.scouting])
         XCTAssertEqual(game.calendarEvents?.first?.playerID, prospect.id)
+        XCTAssertTrue(game.calendarEvents?.first?.detail.contains(alternate.name) == true)
         for method in ScoutMethod.allCases { try game.scout(prospect.id, method: method) }
         try game.advance(to: 4)
         XCTAssertFalse(game.calendarEvents?.contains { $0.subject == .scouting } == true)

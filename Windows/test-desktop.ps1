@@ -110,10 +110,26 @@ try {
     Click career-history
     Click room-Scouting
     ChooseBoardOption PositionFilter QB
-    ChooseBoardOption BoardSort 'Scheme fit'
+    ChooseBoardOption BoardSort 'Board role grade'
     if ((WaitControl CardBio).Current.Name -notmatch '^QB ') { throw 'Position selector did not filter the board.' }
     SearchBoard 'QB'
     $first = (WaitControl FamilyName).Current.Name
+    $report = (WaitControl ReportScroll).GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+    $roleID = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty,'prospect-board-role')
+    foreach ($percent in 0,10,20,30,40,50,60,70,80,90,100) {
+        if ($report.Current.VerticallyScrollable) { $report.SetScrollPercent(-1,$percent) }
+        $roleBox = (WindowRoot).FindFirst($scope,$roleID)
+        if ($roleBox -and !$roleBox.Current.IsOffscreen) { break }
+    }
+    $roleBox = WaitControl 'prospect-board-role'
+    $default = $roleBox.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).GetCurrentSelection()[0].Current.Name
+    $alternate = if ($default -like '*Vertical passer') { 'Timing passer' } else { 'Vertical passer' }
+    ChooseBoardOption 'prospect-board-role' $alternate
+    $null = WaitControl 'prospect-board-role'
+    if ((WaitControl 'prospect-board-role').GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).GetCurrentSelection()[0].Current.Name -ne $alternate) {
+        throw 'The prospect did not retain the selected board role.'
+    }
+    $report.SetScrollPercent(-1,0)
     Click compare
     $grid = WaitControl Entries
     $byType = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::DataItem)

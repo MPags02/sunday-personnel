@@ -85,14 +85,23 @@ final class OffseasonTests: XCTestCase {
         try game.beginDraft()
         var picked: [Int] = []
         var calls: [Int: ScoutingEstimate] = [:]
+        var roles: [Int: String] = [:]
         while game.market?.phase == .draft {
             let office = try XCTUnwrap(game.draft)
             XCTAssertEqual(office.order[office.cursor].owner, club)
             let candidate = try XCTUnwrap(office.board.first(where: { $0.teamID == nil }))
             picked.append(candidate.id)
-            let role = PlayerRole.preferred(at: candidate.athlete.position, in: game.clubs[club].plan)
+            var role = PlayerRole.preferred(at: candidate.athlete.position, in: game.clubs[club].plan)
+            if picked.count == 1 {
+                role = try XCTUnwrap(PlayerRole.options(at: candidate.athlete.position).first { $0.name != role.name })
+                XCTAssertThrowsError(try game.setBoardRole("Unknown role", for: candidate.id))
+                try game.setBoardRole(role.name, for: candidate.id)
+                XCTAssertEqual(game.draft?.remainingVisits, office.remainingVisits)
+            }
+            roles[candidate.id] = role.name
             calls[candidate.id] = candidate.scoutingEstimate(observer: club, role: role)
             try game.chooseProspect(candidate.id, rationale: "Fits a role we expect to use.", openQuestion: "Can he handle a faster opponent?")
+            XCTAssertThrowsError(try game.setBoardRole(nil, for: candidate.id))
         }
         XCTAssertEqual(picked.count, owned)
         XCTAssertEqual(game.draft?.selected.count, 224)
@@ -107,6 +116,7 @@ final class OffseasonTests: XCTestCase {
             XCTAssertEqual(file.selectionProjection?.low, calls[id]?.low)
             XCTAssertEqual(file.selectionProjection?.high, calls[id]?.high)
             XCTAssertEqual(file.selectionProjection?.year, game.year)
+            XCTAssertEqual(file.selectionProjection?.role, roles[id])
             XCTAssertNil(game.rookieWorkload(for: file))
         }
         for team in game.clubs {

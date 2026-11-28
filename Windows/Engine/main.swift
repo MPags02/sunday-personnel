@@ -254,6 +254,7 @@ func respond(_ r: Request) throws -> Page {
         try game.chooseProspect(id, rationale: r.rationale, openQuestion: r.openQuestion)
         if game.market?.phase == .camp { destination = "Office" }
     case "pin": game.pinProspect(id)
+    case "boardRole": try game.setBoardRole(r.option, for: id)
     case "film": try game.scout(id, method: .film, roleName: r.option)
     case "workout": try game.scout(id, method: .workout)
     case "interview": try game.scout(id, method: .interview)

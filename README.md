@@ -25,7 +25,7 @@ The native x64 Windows playtest runs offline and uses the iPhone game's Swift si
 
 Decisions save automatically. Open **Careers → Resume career** to continue. To back up or move saves, close the game and copy the folder at %LOCALAPPDATA%\Sunday Personnel\Careers. Replacing the program folder preserves your careers.
 
-The Windows app opens in dark mode and remembers the choice in the top bar. On the scouting board, sort by scheme fit, filter by position, or pin players to a shortlist. Select **Compare…** on one prospect and choose a second to see both reports. Scouting assignments add the evaluator's finding and show how the estimated range changed.
+The Windows app opens in dark mode and remembers the choice in the top bar. On a prospect's report, **Role on our board** follows the club scheme by default. Choose a different job to evaluate a specialist. Sort the board by role grade or pin a player to your shortlist. If you draft him, his rookie file keeps the grade you used. Select **Compare…** on one prospect and choose a second to see both reports.
 
 On a quarterback card, **Project in our offense** puts his scouted skills behind your healthy line with your receivers against division opponents. Compare him with QB1 or another prospect. The scouting file shows which skills still rely on broad estimates. A drafted quarterback keeps the club's original passing outlook on his career card.
 

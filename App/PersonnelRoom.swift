@@ -357,7 +357,7 @@ struct DraftRoom: View {
     @State private var position: Position? = nil
     @State private var boardRole: String?
     @State private var pinnedOnly = false
-    private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", confidence = "Staff confidence" }
+    private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", confidence = "Staff confidence", boardFit = "Board role grade" }
     @State private var order = Order.publicBoard
     @State private var selectedProspect: Prospect?
     var body: some View {
@@ -386,7 +386,7 @@ struct DraftRoom: View {
                             ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
                         }.pickerStyle(.inline)
                     }.accessibilityIdentifier("board-position")
-                    if let position {
+                    if let position, order != .boardFit {
                         DraftFilterMenu("Football role", value: boardRole ?? "Overall") {
                             Picker("Football role", selection: $boardRole) {
                                 Text("Overall").tag(Optional<String>.none)
@@ -404,13 +404,19 @@ struct DraftRoom: View {
                     }.accessibilityIdentifier("board-order")
                 }
                 let focus = position.flatMap { pos in PlayerRole.options(at: pos).first { $0.name == boardRole } }
+                let projectionRole: (Prospect) -> PlayerRole? = { p in
+                    if order == .boardFit || (order == .publicBoard && focus == nil && p.boardRole != nil) {
+                        return p.evaluationRole(in: career.clubs[club].plan)
+                    }
+                    return focus
+                }
                 if let position {
                     LabeledContent("\(position.rawValue) draft supply", value: (board.remainingSupply[position] ?? DraftSupply()).summary)
                 }
                 let available = board.board.filter { $0.teamID == nil && (!pinnedOnly || $0.pinned) && (position == nil || $0.athlete.position == position) }
                     .sorted {
                         if order == .publicBoard { return ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
-                        let a = $0.scoutingEstimate(observer: club, role: focus), b = $1.scoutingEstimate(observer: club, role: focus)
+                        let a = $0.scoutingEstimate(observer: club, role: projectionRole($0)), b = $1.scoutingEstimate(observer: club, role: projectionRole($1))
                         if order == .confidence && a.uncertainty != b.uncertainty { return a.uncertainty < b.uncertainty }
                         return a.midpoint == b.midpoint ? $0.id < $1.id : a.midpoint > b.midpoint
                     }
@@ -422,9 +428,10 @@ struct DraftRoom: View {
                                 Text(p.athlete.name).font(.headline)
                                 Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
                                 Text(p.projectedRound).font(.caption).foregroundStyle(.secondary)
-                                if focus != nil || order != .publicBoard {
-                                    let estimate = p.scoutingEstimate(observer: club, role: focus)
-                                    Text("\(focus?.name ?? "Overall") \(estimate.low)–\(estimate.high) · \(estimate.confidence)")
+                                if focus != nil || order != .publicBoard || p.boardRole != nil {
+                                    let role = projectionRole(p)
+                                    let estimate = p.scoutingEstimate(observer: club, role: role)
+                                    Text("\(role?.name ?? "Overall") \(estimate.low)–\(estimate.high) · \(estimate.confidence)")
                                         .font(.caption)
                                 }
                             }
@@ -468,6 +475,8 @@ struct ProspectCard: View {
                     FootballPlayerCard(face: PlayerCardFace(prospect: p, career: career, observer: club, draftYear: board.year))
                     if let owner = p.teamID, let slot = p.draftSlot {
                         LabeledContent("Pick #\(slot)", value: career.clubs[owner].name)
+                        if let call = p.selectionProjection { Text(call.summary).accessibilityIdentifier("draft-role-projection") }
+                        else if let role = p.boardRole { LabeledContent("Our board role", value: role) }
                     }
                     Text(p.collegeNote)
                     LabeledContent("College snaps", value: String(p.collegeSnaps))
@@ -502,6 +511,15 @@ struct ProspectCard: View {
                 Section("Projected football roles") {
                     let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
                     let roles = PlayerRole.options(at: p.athlete.position)
+                    if p.teamID == nil {
+                        DraftFilterMenu("Role on our board", value: p.boardRole ?? "Club scheme · \(scheme.name)") {
+                            Button("Follow club scheme") { store.edit { try $0.setBoardRole(nil, for: p.id) } }
+                            ForEach(roles, id: \.name) { role in
+                                Button(role.name) { store.edit { try $0.setBoardRole(role.name, for: p.id) } }
+                                    .accessibilityIdentifier(role.name == scheme.name ? "file-scheme-role" : "file-alternate-role-\(role.name)")
+                            }
+                        }.disabled(store.busy).accessibilityIdentifier("prospect-board-role")
+                    }
                     ForEach(roles.sorted { $0.name == scheme.name && $1.name != scheme.name }, id: \.name) { role in
                         let projection = p.scoutingEstimate(observer: club, role: role)
                         let tape = p.assignment(for: role)
@@ -563,6 +581,9 @@ struct ProspectCard: View {
                     if let question = p.openQuestion { LabeledContent("Camp question", value: question) }
                 } else if career.market?.phase == .draft && board.cursor < board.order.count && board.order[board.cursor].owner == club {
                     if let pick = board.remainingPicks(for: club).first { LabeledContent("Pick #\(pick.slot)", value: pick.terms) }
+                    let role = p.evaluationRole(in: career.clubs[club].plan)
+                    let projection = p.scoutingEstimate(observer: club, role: role)
+                    LabeledContent(role.name, value: "\(projection.low)–\(projection.high)")
                     TextField("Why make this pick? (optional)", text: $rationale, axis: .vertical)
                     TextField("What do you want to learn in camp?", text: $question, axis: .vertical)
                     Button("Draft \(p.athlete.name)") {

@@ -442,6 +442,7 @@ struct ScoutCard: Encodable {
     let rank: Int?
     let age, snaps, low, high: Int
     let pinned: Bool
+    let boardRole: String?
     let roles: [RoleRead]
     let ratings: [ScoutedRating]
     let visits: [ScoutVisit]
@@ -470,7 +471,7 @@ private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Pag
             card: PlayerCardFace(prospect: prospect, career: game, observer: club.id, draftYear: board.year)))
     }
     if page.rows.isEmpty {
-        page.subtitle += all ? "\nNo selections yet." : "\nNo club picks, pinned players or scouted players selected yet."
+        page.subtitle += all ? "\nNo selections yet." : "\nNo selections from our board yet."
     }
     return page
 }
@@ -478,7 +479,7 @@ private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Pag
 private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     let office = g.draft
     var p = Page(screen: "Scouting", title: m.phase == .draft ? "Draft board" : "Scouting board",
-                 subtitle: "\(office?.remainingVisits ?? 0) scouting visits available.", columns: ["Rank", "Prospect", "Pos", "Scheme grade", "Projection"])
+                 subtitle: "\(office?.remainingVisits ?? 0) scouting visits available.", columns: ["Rank", "Prospect", "Pos", "Board role grade", "Projection"])
     guard let board = office else { return p }
     if !board.order.isEmpty { p.actions.append(Choice("navigate", "Draft tracker", option: "Draft tracker")) }
     let picks = board.remainingPicks(for: t.id)
@@ -502,7 +503,11 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     for prospect in pool {
         let a = prospect.athlete, estimate = prospect.scoutingEstimate(observer: t.id)
         var actions = [Choice("pin", prospect.pinned ? "Unpin prospect" : "Pin prospect")]
-        if let current { actions.insert(Choice("pick", "Draft player", confirm: "Select \(a.name) at #\(current.slot)?\n\(current.terms)"), at: 0) }
+        if let current {
+            let role = prospect.evaluationRole(in: t.plan)
+            let grade = prospect.scoutingEstimate(observer: t.id, role: role)
+            actions.insert(Choice("pick", "Draft player", confirm: "Select \(a.name) at #\(current.slot)?\n\(current.terms)\n\(role.name) · \(grade.low)–\(grade.high)"), at: 0)
+        }
         let preferred = PlayerRole.preferred(at: a.position, in: t.plan)
         let roles = PlayerRole.options(at: a.position).map { role in
             let fit = prospect.scoutingEstimate(observer: t.id, role: role)
@@ -526,10 +531,10 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                              confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",
                              production: prospect.collegeProduction,
                              rank: prospect.publicRank, age: a.age, snaps: prospect.collegeSnaps, low: estimate.low, high: estimate.high,
-                             pinned: prospect.pinned, roles: roles, ratings: prospect.individualRatings(observer: t.id), visits: prospect.visits)
-        let scheme = prospect.scoutingEstimate(observer: t.id, role: preferred)
+                             pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles, ratings: prospect.individualRatings(observer: t.id), visits: prospect.visits)
+        let boardGrade = prospect.scoutingEstimate(observer: t.id, role: prospect.evaluationRole(in: t.plan))
         p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
-                                                       "\(scheme.low)–\(scheme.high)", prospect.projectedRound],
+                                                       "\(boardGrade.low)–\(boardGrade.high)", prospect.projectedRound],
                             detail: prospect.collegeNote, actions: actions, scouting: card,
                             card: PlayerCardFace(prospect: prospect, career: g, observer: t.id, draftYear: board.year)))
     }

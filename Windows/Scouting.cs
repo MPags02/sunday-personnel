@@ -45,6 +45,7 @@ namespace SundayPersonnel {
         public string production { get; set; }
         public int? rank { get; set; }
         public bool pinned { get; set; }
+        public string boardRole { get; set; }
         public int age { get; set; }
         public int snaps { get; set; }
         public int low { get; set; }
@@ -53,6 +54,7 @@ namespace SundayPersonnel {
         public ScoutedRating[] ratings { get; set; }
         public ScoutVisit[] visits { get; set; }
         public RoleRead Scheme { get { return roles.First(r => r.teamRole); } }
+        public RoleRead BoardFit { get { return roles.FirstOrDefault(r => r.name == boardRole) ?? Scheme; } }
         public string DisplayRank { get { return (pinned ? "★ " : "") + (rank.HasValue ? rank.Value.ToString() : "—"); } }
         public string Projection { get { return round.Replace("Rounds ", "Rds ").Replace("Round ", "Rd ").Replace("Priority free agent", "Priority FA").Replace("free agency","FA"); } }
     }
@@ -68,7 +70,7 @@ namespace SundayPersonnel {
             positions = Control<ComboBox>("PositionFilter");
             order = Control<ComboBox>("BoardSort");
             shortlist = Control<Button>("Shortlist");
-            order.ItemsSource = new[] {"Public rank", "Scheme fit", "Most scouted"};
+            order.ItemsSource = new[] {"Public rank", "Board role grade", "Most scouted"};
             order.SelectedIndex = 0;
             positions.SelectionChanged += delegate { if (IsScouting && !drawing) FilterRows(SelectedKey()); };
             order.SelectionChanged += delegate { if (IsScouting && !drawing) FilterRows(SelectedKey()); };
@@ -100,7 +102,7 @@ namespace SundayPersonnel {
             BoardColumn("#", "scouting.DisplayRank", .65, null);
             BoardColumn("Prospect", "scouting.name", 2.7, "scouting.school", true);
             BoardColumn("Pos", "scouting.position", .76, null);
-            BoardColumn("Scheme fit", "scouting.Scheme.Range", 1.86, "scouting.Scheme.name");
+            BoardColumn("Board role", "scouting.BoardFit.Range", 1.86, "scouting.BoardFit.name");
             BoardColumn("Projection", "scouting.Projection", 1.30, null);
         }
         void BoardColumn(string title, string path, double width, string sub, bool headshot = false, bool clubMark = false) {
@@ -128,10 +130,10 @@ namespace SundayPersonnel {
             string position = positions.SelectedItem as string;
             IEnumerable<Entry> pool = page.rows.Where(r => (!onlyPinned || r.scouting.pinned) &&
                 (positions.SelectedIndex <= 0 || r.scouting.position == position) &&
-                (query.Length == 0 || new[] {r.scouting.name,r.scouting.school,r.scouting.position,r.scouting.Scheme.name}
+                (query.Length == 0 || new[] {r.scouting.name,r.scouting.school,r.scouting.position,r.scouting.BoardFit.name}
                     .Any(s => s.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)));
             var ranked = pool.OrderBy(r => r.scouting.rank ?? int.MaxValue);
-            if (order.SelectedIndex == 1) ranked = pool.OrderByDescending(r => r.scouting.Scheme.low + r.scouting.Scheme.high).ThenBy(r => r.scouting.rank ?? int.MaxValue);
+            if (order.SelectedIndex == 1) ranked = pool.OrderByDescending(r => r.scouting.BoardFit.low + r.scouting.BoardFit.high).ThenBy(r => r.scouting.rank ?? int.MaxValue);
             if (order.SelectedIndex == 2) ranked = pool.OrderByDescending(r => r.scouting.visits.Length).ThenBy(r => r.scouting.rank ?? int.MaxValue);
             var rows = ranked.ToArray();
             int pins = page.rows.Count(r => r.scouting.pinned);
@@ -216,6 +218,19 @@ namespace SundayPersonnel {
                 Visit(body,s.visits.Last());
             }
             Section(body,"Role projections");
+            var roleNames = s.roles.Select(r => r.name).ToList();
+            var select = new ComboBox { ItemsSource = new[] {"Follow club scheme · " + s.Scheme.name}.Concat(roleNames),
+                SelectedIndex = s.boardRole == null ? 0 : roleNames.IndexOf(s.boardRole) + 1 };
+            AutomationProperties.SetName(select, "Role on our board");
+            AutomationProperties.SetAutomationId(select, "prospect-board-role");
+            body.Children.Add(Copy("Role on our board",13,"Muted",true));
+            body.Children.Add(select);
+            select.SelectionChanged += delegate {
+                if (select.SelectedIndex < 0 || drawing || busy) return;
+                var fields = new Dictionary<string,object>();
+                if (select.SelectedIndex > 0) fields["option"] = roleNames[select.SelectedIndex - 1];
+                Execute("boardRole", page.screen, row.key, fields);
+            };
             foreach (var fit in s.roles.OrderByDescending(r => r.teamRole)) {
                 var line = new DockPanel { Margin = new Thickness(0,4,0,0) };
                 var range = Copy(fit.Range,17,"Ink",true); DockPanel.SetDock(range,Dock.Right); line.Children.Add(range);
@@ -256,7 +271,7 @@ namespace SundayPersonnel {
             var s = row.scouting;
             Section(body,"Scouting assignments");
             var visits = row.actions.Where(a => a.code == "film" || a.code == "workout" || a.code == "interview")
-                .OrderByDescending(a => a.code == "film" && a.option == s.Scheme.name).ToArray();
+                .OrderByDescending(a => a.code == "film" && a.option == s.BoardFit.name).ToArray();
             if (visits.Length > 0) {
                 body.Children.Add(Copy("Each assignment uses one visit.",12,"Muted",false));
                 foreach (var visit in visits) {
@@ -290,6 +305,11 @@ namespace SundayPersonnel {
                 s.confidence, s.Scheme.name, s.Scheme.Range, s.Scheme.inventory ?? "Uncharted", s.round, s.production ?? s.collegeNote,
                 s.visits.Length == 0 ? "No visits yet" : s.visits.Last().finding};
             var columns = new[] { fields.ToList(), values(prior).ToList(), values(current).ToList() };
+            if (prior.boardRole != null || current.boardRole != null) {
+                columns[0].Add("Role on our board");
+                columns[1].Add(prior.BoardFit.name + " · " + prior.BoardFit.Range);
+                columns[2].Add(current.BoardFit.name + " · " + current.BoardFit.Range);
+            }
             if (prior.position == current.position) {
                 foreach (var role in prior.roles.Where(r => !r.teamRole)) {
                     var other = current.roles.First(r => r.name == role.name);
@@ -331,7 +351,7 @@ namespace SundayPersonnel {
         string VisitResult(Entry before, string key, string action, Dictionary<string,object> fields) {
             var row = page.rows.FirstOrDefault(r => r.key == key);
             if (row == null || before == null || before.key != key) return "Scouting report saved.";
-            string role = action == "film" && fields != null ? fields["option"] as string : row.scouting.Scheme.name;
+            string role = action == "film" && fields != null ? fields["option"] as string : row.scouting.BoardFit.name;
             var old = before.scouting.roles.First(r => r.name == role);
             var now = row.scouting.roles.First(r => r.name == role);
             return "Report filed for " + row.scouting.name + "   ·   " + role + "   " + old.Range + " → " + now.Range + "   ·   Saved";
