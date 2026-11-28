@@ -242,13 +242,11 @@ public extension Career {
         draft?.board[i].pinned.toggle()
     }
 
-    mutating func beginDraft() throws {
-        guard let ledger = market, ledger.phase == .freeAgency, var office = draft else { throw DealError.wrongPhase }
-        if ledger.round <= 1 || !ledger.offers.isEmpty { try resolveMarketRound() }
+    internal var upcomingDraftPriority: [Int] {
         let standings = Standings.table(schedule)
         let rounds = clubs.map { club in schedule.filter { $0.week > 18 && $0.includes(club.id) }.map(\.week).max() ?? 0 }
         let champion = history.last?.champion
-        let sequence = clubs.indices.sorted { a,b in
+        return clubs.indices.sorted { a,b in
             if rounds[a] != rounds[b] { return rounds[a] < rounds[b] }
             if a == champion { return false }
             if b == champion { return true }
@@ -256,6 +254,12 @@ public extension Career {
             if standings[a].differential != standings[b].differential { return standings[a].differential < standings[b].differential }
             return a < b
         }
+    }
+
+    mutating func beginDraft() throws {
+        guard let ledger = market, ledger.phase == .freeAgency, var office = draft else { throw DealError.wrongPhase }
+        if ledger.round <= 1 || !ledger.offers.isEmpty { try resolveMarketRound() }
+        let sequence = upcomingDraftPriority
         let rights = pickRights ?? []
         office.order = (1...7).flatMap { round in sequence.map { original in
             rights.first { $0.year == office.year && $0.round == round && $0.original == original }

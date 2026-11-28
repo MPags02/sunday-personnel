@@ -52,6 +52,35 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Submit offer"].waitForExistence(timeout: 10))
     }
 
+    func testFileEditAndWithdrawWaiverClaimFromFullRoster() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
+        app.launch()
+        app.buttons["Start a career"].tap()
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        tap(app.buttons["Advance week 1"], app: app)
+        awaitIdle(app)
+        tap(app.tabBars.buttons["Personnel"], app: app)
+        tap(app.buttons["Reserve lists and waivers"], app: app)
+        let wire = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'waiver-'")).firstMatch
+        tap(wire, app: app)
+        tap(app.buttons["waiver-release"], app: app)
+        let reserve = app.buttons.matching(NSPredicate(format: "label MATCHES '^[A-Z]+[0-9]+ · .+'")).firstMatch
+        XCTAssertTrue(reserve.waitForExistence(timeout: 10))
+        let name = try XCTUnwrap(reserve.label.components(separatedBy: " · ").last)
+        tap(reserve, app: app)
+        capture("Waiver claim", in: app)
+        tap(app.buttons["File claim"], app: app)
+        XCTAssertTrue(app.buttons["Withdraw claim"].waitForExistence(timeout: 15))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(wire, app: app)
+        let saved = app.staticTexts["filed-waiver-release"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 10))
+        XCTAssertTrue(saved.label.contains(name))
+        tap(app.buttons["Withdraw claim"], app: app)
+        XCTAssertTrue(app.buttons["File claim"].waitForExistence(timeout: 10))
+    }
+
     func testCompleteOffseasonFromTheOffice() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "731"

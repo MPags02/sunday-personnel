@@ -4,6 +4,7 @@ import Foundation
 struct SigningOpening {
     let club: GameClub
     var releaseCharges: [Int] = []
+    var released: Athlete?
 }
 
 struct ReleaseTerms: Codable, Equatable {
@@ -25,7 +26,7 @@ public struct ReleaseOption: Identifiable {
     public var label: String { "\(player.position.rawValue)\(rank) · \(player.name)" }
     public var summary: String {
         let guarantee = String(format: "$%.2fM", Double(charges.reduce(0, +)) / 1_000)
-        return "\(guarantee) still guaranteed. \(healthyAfter) healthy at \(player.position.rawValue) after signing."
+        return "\(guarantee) still guaranteed. \(healthyAfter) healthy at \(player.position.rawValue) after the move."
     }
 }
 
@@ -34,10 +35,12 @@ extension Career {
         let limit = ledger.phase == .season ? 53 : 90
         var remaining = club
         var charges: [Int] = []
+        var released: Athlete?
         if let id {
             guard let index = remaining.players.firstIndex(where: { $0.id == id }),
                   let deal = ledger.contracts[id] else { throw DealError.replacementUnavailable }
             let outgoing = remaining.players.remove(at: index)
+            released = outgoing
             if outgoing.weeksOut == 0 && (outgoing.position != incoming.position || incoming.weeksOut > 0) {
                 let healthy = remaining.players.filter { $0.position == outgoing.position && $0.weeksOut == 0 }.count
                 guard healthy >= outgoing.position.startingJobs(in: club.plan) else { throw DealError.replacementUnavailable }
@@ -45,7 +48,7 @@ extension Career {
             charges = deal.releaseCharges + (ledger.extensions[id]?.releaseCharges ?? [])
         }
         guard remaining.players.count < limit else { throw DealError.fullRoster }
-        return SigningOpening(club: remaining, releaseCharges: charges)
+        return SigningOpening(club: remaining, releaseCharges: charges, released: released)
     }
 
     func offerRoom(in ledger: LeagueMarket, opening: SigningOpening, position: Position, years: Int) -> [Int] {
@@ -66,6 +69,29 @@ extension Career {
                 return ReleaseOption(player: player, rank: rank + 1, healthyAfter: remaining + (incoming.position == position && incoming.weeksOut == 0 ? 1 : 0),
                                      charges: opening.releaseCharges)
             }
+        }
+    }
+
+    func expendableReserve(at pos: Position, healthy: [Athlete], seats: Int, club: GameClub, ledger: LeagueMarket) -> Athlete? {
+        let reserves = pos == .k || pos == .p ? healthy : Array(healthy.dropFirst(seats))
+        let expendable = reserves.filter { player in
+            guard let contract = ledger.contracts[player.id], ledger.extensions[player.id] == nil else { return false }
+            if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
+               let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
+            if let signed = ledger.signings?[player.id], signed.club == club.id, signed.terms == contract,
+               signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
+            return contract.years > 0
+        }
+        func retentionGrade(_ player: Athlete) -> Double {
+            let contract = ledger.contracts[player.id]!
+            let savings = contract.current - (contract.releaseCharges.first ?? 0)
+            let yearsToDevelop = player.age <= 25 ? min(3, contract.years - 1) : 0
+            return Double(Evaluation.grade(player, observer: club.id) + yearsToDevelop)
+                - min(4, 4 * Double(savings) / Double(pos.starterSalary))
+        }
+        return expendable.min { a, b in
+            let left = retentionGrade(a), right = retentionGrade(b)
+            return left == right ? a.id < b.id : left < right
         }
     }
 
@@ -91,27 +117,7 @@ extension Career {
                 let grades = (starters + returning).map { Evaluation.grade($0, observer: club.id) }.sorted(by: >)
                 let incumbent = grades.count < seats ? 50 : grades[seats - 1]
                 guard let pool = available[pos], let first = pool.first, first.grade + 8 >= incumbent + 6 else { continue }
-                // Replace the weakest reserve in this room. A lone kicker or punter can give up his own job.
-                let reserves = pos == .k || pos == .p ? healthy : Array(healthy.dropFirst(seats))
-                let expendable = reserves.filter { player in
-                    guard let contract = ledger.contracts[player.id], ledger.extensions[player.id] == nil else { return false }
-                    if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
-                       let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
-                    if let signed = ledger.signings?[player.id], signed.club == club.id, signed.terms == contract,
-                       signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
-                    return contract.years > 0
-                }
-                func retentionGrade(_ player: Athlete) -> Double {
-                    let contract = ledger.contracts[player.id]!
-                    let savings = contract.current - (contract.releaseCharges.first ?? 0)
-                    let yearsToDevelop = player.age <= 25 ? min(3, contract.years - 1) : 0
-                    return Double(Evaluation.grade(player, observer: club.id) + yearsToDevelop)
-                        - min(4, 4 * Double(savings) / Double(pos.starterSalary))
-                }
-                let exit = expendable.min { a, b in
-                    let left = retentionGrade(a), right = retentionGrade(b)
-                    return left == right ? a.id < b.id : left < right
-                }
+                let exit = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
                 guard let exit, let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.id) else { continue }
                 let funds = offerRoom(in: ledger, opening: opening, position: pos, years: 1)
                 guard funds[0] >= 750 else { continue }

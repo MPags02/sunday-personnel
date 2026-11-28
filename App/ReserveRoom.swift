@@ -44,19 +44,87 @@ struct ReserveRoom: View {
                 Section("Waiver wire") {
                     if lists.waivers.isEmpty { Text("No pending waivers.").foregroundStyle(.secondary) }
                     ForEach(lists.waivers) { w in
-                        VStack(alignment: .leading) {
-                            NavigationLink("\(w.athlete.position.rawValue) · \(w.athlete.name)") {
+                        NavigationLink {
+                            if w.formerClub == club {
                                 AthleteCard(athlete: w.athlete, line: career.statistics[w.id])
+                            } else { WaiverClaimRoom(waiver: w, club: club) }
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text("\(w.athlete.position.rawValue) · \(w.athlete.name)")
+                                Text("\(career.clubs[w.formerClub].name) · \(money(w.contract.current))")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                if w.claims.contains(club) { Text("Claim filed").font(.caption) }
                             }
-                            Text("\(career.clubs[w.formerClub].name) · \(money(w.contract.current)) cap hit")
-                            if w.formerClub != club {
-                                Button(w.claims.contains(club) ? "Claim filed" : "File claim") { store.edit { try $0.claim(w.id) } }
-                                    .disabled(w.claims.contains(club))
-                            }
-                        }
+                        }.accessibilityIdentifier(w.formerClub == club ? "own-waiver-\(w.id)" : "waiver-\(w.id)")
                     }
                 }
             }
         }.navigationTitle("Reserve lists")
+    }
+}
+
+private struct WaiverClaimRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let playerID, club: Int
+    @State private var releasing: Int?
+
+    init(waiver: WaiverPlayer, club: Int) {
+        playerID = waiver.id
+        self.club = club
+        _releasing = State(initialValue: waiver.releasing(for: club))
+    }
+
+    var body: some View {
+        List {
+            if let career = store.career, let w = career.market?.reserves?.waivers.first(where: { $0.id == playerID }) {
+                let options = career.releaseOptions(for: w.athlete, club: club)
+                let chosen = options.first { $0.id == releasing }
+                let room = try? career.waiverRoom(w, for: club, releasing: releasing)
+                let filed = w.claims.contains(club)
+                Section {
+                    NavigationLink(w.athlete.name) { AthleteCard(athlete: w.athlete, line: career.statistics[w.id]) }
+                    if let priority = career.waiverPriority.firstIndex(of: club) {
+                        LabeledContent("Waiver priority", value: "\(priority + 1) of \(career.clubs.count)")
+                    }
+                    LabeledContent("Inherited guarantee", value: money(w.remainingGuarantee))
+                    if filed {
+                        let agreed = w.releasing(for: club)
+                        let name = career.clubs[club].players.first { $0.id == agreed }?.name
+                        Text(name.map { "Filed · Release \($0) on award" } ?? (agreed == nil ? "Filed · Open spot" : "Filed · Release unavailable"))
+                            .accessibilityIdentifier("filed-waiver-release")
+                    }
+                }
+                Section("Roster spot") {
+                    Picker("Release if awarded", selection: $releasing) {
+                        Text("Use an open spot").tag(Optional<Int>.none)
+                        if let releasing, chosen == nil { Text("Agreed release unavailable").tag(Optional(releasing)) }
+                        ForEach(options) { option in Text(option.label).tag(Optional(option.id)) }
+                    }.pickerStyle(.navigationLink).accessibilityIdentifier("waiver-release")
+                    if let chosen {
+                        LabeledContent("Outgoing guarantee", value: money(chosen.charges.reduce(0, +)))
+                        LabeledContent("Healthy \(chosen.player.position.rawValue) after claim", value: "\(chosen.healthyAfter)")
+                    } else if room == nil { Text("Choose a corresponding release to make room.").foregroundStyle(.secondary) }
+                }
+                Section(career.market?.phase.preparesNextSeason == true ? "Salary and room after roster reserves" : "Salary and cap room after award") {
+                    ForEach(0..<max(w.salaries.count, room?.count ?? 0), id: \.self) { i in
+                        VStack(alignment: .leading) {
+                            let salary = w.salaries.indices.contains(i) ? w.salaries[i] : 0
+                            LabeledContent("\(String(career.personnelYear + i))\(i >= w.contract.years && i < w.salaries.count ? " · Extension" : "")", value: money(salary))
+                            if let room { Text("\(money(room[i])) cap room").foregroundStyle(room[i] < 0 ? Color.red : .secondary) }
+                        }
+                    }
+                }
+                Section {
+                    Button(filed ? "Update claim" : "File claim") { store.edit { try $0.claim(w.id, releasing: releasing) } }
+                        .disabled(room?.allSatisfy { $0 >= 0 } != true)
+                    if filed {
+                        Button("Withdraw claim") {
+                            store.edit { try $0.withdrawClaim(w.id) }
+                            releasing = nil
+                        }
+                    }
+                } footer: { Text("The release takes effect only if you win. Claims settle in wire order.") }
+            } else { Text("This waiver has settled. See the transaction wire for the result.") }
+        }.navigationTitle("Waiver claim")
     }
 }

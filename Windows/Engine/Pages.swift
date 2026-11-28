@@ -56,6 +56,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Scouting": p = draftPage(g, t, m)
     case "Staff": p = staffPage(g, t, m)
     case "Trade calls": p = tradePage(g, t)
+    case let route where route.hasPrefix("Waiver/"):
+        p = waiverClaimPage(g, t, m, room: route)
     case "Reserves":
         p = Page(screen: room, title: "Reserve lists", subtitle: "Review practice squad players, medical availability and the waiver wire.", columns: ["Player", "List", "Position"])
         for (label, group) in [("Practice squad", m.reserves?.practice[t.id] ?? []), ("Injured reserve", m.reserves?.injured[t.id] ?? [])] {
@@ -68,11 +70,11 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                                     careerNotes: g.medicalHistory(for: a.id)))
             }
         }
-        for waiver in m.reserves?.waivers ?? [] where waiver.formerClub != t.id {
+        for waiver in m.reserves?.waivers ?? [] {
             let claimed = waiver.claims.contains(t.id)
             p.rows.append(Entry(key: String(waiver.id), cells: [waiver.athlete.name, "Waivers", waiver.athlete.position.rawValue],
                                 detail: "\(g.clubs[waiver.formerClub].name) released this player.\n\n\(offerText(waiver.contract))" + (claimed ? "\n\nYour claim is on file." : ""),
-                                actions: claimed ? [] : [Choice("claim","Place claim")],
+                                actions: waiver.formerClub == t.id ? [] : [Choice("navigate", claimed ? "Review filed claim" : "Review claim", option: "Waiver/\(waiver.id)")],
                                 card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.personnelYear) waiver wire",
                                     grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
                                 careerNotes: g.medicalHistory(for: waiver.id)))
@@ -480,4 +482,46 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                             card: PlayerCardFace(prospect: prospect, career: g, observer: t.id, draftYear: board.year)))
     }
     return p
+}
+
+private func waiverClaimPage(_ game: Career, _ club: GameClub, _ ledger: LeagueMarket, room: String) -> Page {
+    var page = Page(screen: room, title: "Waiver claim", subtitle: "This waiver has settled.")
+    page.actions = [Choice("navigate", "Back to reserve lists", option: "Reserves")]
+    guard let id = Int(room.dropFirst("Waiver/".count)),
+          let w = ledger.reserves?.waivers.first(where: { $0.id == id }), w.formerClub != club.id else { return page }
+    let filed = w.claims.contains(club.id)
+    let saved = w.releasing(for: club.id)
+    let options = game.releaseOptions(for: w.athlete, club: club.id)
+    let priority = (game.waiverPriority.firstIndex(of: club.id) ?? 0) + 1
+    page.title = "Claim \(w.athlete.name)"
+    page.subtitle = "Priority \(priority) of \(game.clubs.count)   ·   \(money(w.remainingGuarantee)) inherited guarantee"
+    page.columns = ["Release if awarded", "Guaranteed", "Depth after"]
+    if filed {
+        let name = saved.flatMap { id in club.players.first { $0.id == id }?.name }
+        page.subtitle += "   ·   " + (name.map { "Filed · Release \($0) on award" } ?? (saved == nil ? "Filed · Open spot" : "Filed · Release unavailable"))
+        page.actions.append(Choice("withdrawClaim", "Withdraw claim"))
+    }
+    var moves: [ReleaseOption?] = [nil] + options.map(Optional.some)
+    if filed, let saved, let index = moves.firstIndex(where: { $0?.id == saved }) {
+        let selected = moves.remove(at: index)
+        moves.insert(selected, at: 0)
+    }
+    for move in moves {
+        let room = try? game.waiverRoom(w, for: club.id, releasing: move?.id)
+        let label = move?.label ?? "Use an open spot"
+        var lines = (0..<max(w.salaries.count, room?.count ?? 0)).map { i in
+            let extensionYear = i >= w.contract.years && i < w.salaries.count ? " · Extension" : ""
+            let salary = w.salaries.indices.contains(i) ? w.salaries[i] : 0
+            return "\(game.personnelYear + i)\(extensionYear)   \(money(salary))" + (room.map { "   ·   \(money($0[i])) cap room" } ?? "")
+        }
+        if ledger.phase.preparesNextSeason { lines.append("Cap room includes reserves for open jobs and draft picks.") }
+        if room == nil { lines.append("Choose a corresponding release to make room.") }
+        else if room?.contains(where: { $0 < 0 }) == true { lines.append("Insufficient room for the award.") }
+        else { lines.append("Release takes effect only on award. Claims settle in wire order.") }
+        let action = Choice("claim", filed ? "Update claim" : "File claim", option: move.map { String($0.id) } ?? "open")
+        page.rows.append(Entry(key: move.map { String($0.id) } ?? "open",
+            cells: [label, money(move?.charges.reduce(0, +) ?? 0), move.map { "\($0.healthyAfter) \($0.player.position.rawValue)" } ?? "—"],
+            detail: lines.joined(separator: "\n"), actions: room?.allSatisfy { $0 >= 0 } == true ? [action] : []))
+    }
+    return page
 }

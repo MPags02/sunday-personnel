@@ -15,7 +15,10 @@ public struct RetiredPlayer: Identifiable, Equatable, Codable {
 
 public extension Career {
     mutating func openRetention() throws {
-        if market?.phase == .review { settleWaivers() }
+        if market?.phase == .review {
+            // Close the outgoing league year, including any corresponding moves from the final awards.
+            while market?.reserves?.waivers.isEmpty == false { settleWaivers() }
+        }
         if market?.phase == .review { updateComparables() }
         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
         m.phase = .retention
@@ -267,6 +270,8 @@ public extension Career {
             for p in chosen { archive[p.id] = p }
             draftArchive = archive
         }
+        if market?.reserves == nil { market?.reserves = ReserveLists() }
+        market?.reserves?.openingPriority = draft?.order.filter { $0.round == 1 }.map(\.original)
         year += 1
         week = 1
         calendarNotice = nil

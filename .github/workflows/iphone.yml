@@ -40,7 +40,8 @@ jobs:
           if [[ "$LARGE_SCREENSHOTS" == true ]]; then
             model=iPhone-17-Pro-Max
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testHireSetDepthChartScoutAndReadGameFilm
-                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease)
+                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
+                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
           fi
           device=$(xcrun simctl create "Career playtest" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
           xcrun simctl bootstatus "$device" -b
