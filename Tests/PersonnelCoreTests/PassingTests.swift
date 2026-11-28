@@ -74,4 +74,25 @@ final class PassingTests: XCTestCase {
         let stored = try JSONEncoder().encode(club)
         XCTAssertEqual(try JSONDecoder().decode(GameClub.self, from: stored), club)
     }
+
+    func testAggressiveCoverageWinsEarlyAndCanLoseDownfield() {
+        var patient = matchup()
+        patient.cornerAggression = 0.12
+        var aggressive = patient
+        aggressive.cornerAggression = 0.9
+        let cushion = series(patient)
+        let jump = series(aggressive)
+        XCTAssertEqual(jump.map(\.lookedDeep), cushion.map(\.lookedDeep))
+        XCTAssertLessThan(jump.filter { !$0.lookedDeep && $0.separated }.count,
+                          cushion.filter { !$0.lookedDeep && $0.separated }.count)
+        XCTAssertGreaterThan(jump.filter { $0.lookedDeep && $0.separated }.count,
+                             cushion.filter { $0.lookedDeep && $0.separated }.count)
+        var containing = patient
+        containing.edgeWidth = 0.1
+        var wide = patient
+        wide.edgeWidth = 0.9
+        let tightRush = series(containing), wideRush = series(wide)
+        XCTAssertGreaterThan(wideRush.filter(\.pressured).count, tightRush.filter(\.pressured).count)
+        XCTAssertGreaterThan(wideRush.filter { $0.result == .scrambled }.count, tightRush.filter { $0.result == .scrambled }.count)
+    }
 }

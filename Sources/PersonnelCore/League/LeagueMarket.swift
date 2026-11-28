@@ -18,6 +18,12 @@ public struct SigningReport: Equatable, Codable {
     public let reason: String
 }
 
+public struct LeagueTransaction: Codable, Equatable {
+    public let phase: LeaguePhase
+    public let week: Int
+    public let summary: String
+}
+
 public struct LeagueMarket: Codable, Equatable {
     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
     public static let standardCap = 255_000
@@ -32,6 +38,8 @@ public struct LeagueMarket: Codable, Equatable {
     public var round = 0
     public var offers: [MarketOffer] = []
     public var news: [String] = []
+    public var transactionSeasons: [Int: [LeagueTransaction]]?
+    var newsYear, newsWeek: Int?
     public var lastSeason: [Int: PlayerLine] = [:]
     public var comparables: [String: SalaryComparable]?
     public var taggedPlayers: [Int: Int]?
@@ -87,6 +95,10 @@ public struct LeagueMarket: Codable, Equatable {
     mutating func appendNews(_ text: String) {
         news.append(text)
         if news.count > 100 { news.removeFirst(news.count - 100) }
+        if let year = newsYear {
+            if transactionSeasons == nil { transactionSeasons = [:] }
+            transactionSeasons?[year, default: []].append(LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text))
+        }
     }
 
     mutating func chargeRelease(_ deal: Deal, club: Int, offset: Int = 0) {
@@ -125,6 +137,11 @@ public extension Career {
             if seasonEnded { market?.phase = .review }
         }
         if market?.comparables == nil { updateComparables() }
+        if market?.newsYear == nil {
+            let offseason = market?.phase != .season && market?.phase != .review
+            market?.newsYear = offseason ? year + 1 : year
+            market?.newsWeek = week
+        }
         if draft == nil { draft = DraftOffice(year: year + 1, random: &random) }
         if staffOffice == nil {
             staffOffice = StaffOffice(clubs: clubs, offices: offices, random: &random)
@@ -147,13 +164,23 @@ public extension Career {
         let scout = staffMember(.scouting, club: club)
         let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
         let value = Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? LeagueMarket.standardCap, scoutQuality: quality)
+        let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 }
+        // A single short absence carries little information. Repeated, substantial absences
+        // temper the projected salary even after the player returns to full availability.
+        let missed = history.reduce(0) { $0 + $1.expectedWeeks }
+        let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, missed - 6)) * 0.007) : 1
+        let asking = max(750, Int(Double(value.estimate) * durability / 50) * 50)
+        let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury absence(s) in three seasons."
         let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
-        guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else { return value }
+        guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else {
+            return Valuation(estimate: asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+                             fit: value.fit, evidence: value.evidence + health)
+        }
         let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)
         let neighborhood = min(Double(value.estimate) * 1.5, max(Double(value.estimate) * 0.62, comparable))
-        let estimate = Int((Double(value.estimate) * 0.79 + neighborhood * 0.21) / 50) * 50
+        let estimate = Int((Double(asking) * 0.79 + neighborhood * 0.21) / 50) * 50
         return Valuation(estimate: max(750, estimate), projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                         fit: value.fit, evidence: value.evidence + " Based on \(reference.count) comparable deals.")
+                         fit: value.fit, evidence: value.evidence + health + " Based on \(reference.count) comparable deals.")
     }
 
     mutating func release(_ playerID: Int) throws {

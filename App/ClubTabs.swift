@@ -99,6 +99,7 @@ struct ClubTabs: View {
                             NavigationLink("Make your draft pick") { DraftRoom(club: club) }
                         case .camp:
                             LabeledContent("Active roster", value: "\(team.players.count) / 53")
+                            NavigationLink("Camp position battles") { CampRoom(club: club) }
                             if (career.campGamesPlayed ?? 0) < 3 {
                                 Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
                             }
@@ -134,6 +135,38 @@ struct ClubTabs: View {
             Button("Continue career", role: .cancel) {}
         }
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
+    }
+}
+
+private struct CampRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    @State private var position: Position = .qb
+    var body: some View {
+        List {
+            if let career = store.career {
+                let team = career.clubs[club]
+                Picker("Position", selection: $position) {
+                    ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
+                }
+                let depth = team.depth(at: position)
+                Section("Depth chart · \(depth.count) competing for \(position.rosterSize) typical spots") {
+                    ForEach(Array(depth.enumerated()), id: \.element.id) { index, p in
+                        let film = career.preseasonStatistics?[p.id]
+                        NavigationLink {
+                            AthleteCard(athlete: p, line: career.statistics[p.id])
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text("\(position.rawValue)\(index + 1) · \(p.name)").font(.headline)
+                                Text("\(film?.snaps ?? 0) preseason snaps · Age \(p.age)").font(.subheadline)
+                            }
+                        }
+                    }
+                }
+                NavigationLink("Set the depth chart") { DepthChart(career: career, club: club, editable: true) }
+                NavigationLink("Review contracts and cuts") { PayrollRoom(club: club) }
+            }
+        }.navigationTitle("Camp battles")
     }
 }
 
@@ -229,8 +262,23 @@ struct AthleteCard: View {
                           athlete.style.vertical < 0.35 ? "Looks for a quick completion first." : "Works through short and deep options.")
                     Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
                 } else {
-                    Text(athlete.skills.speed > athlete.skills.power ? "Wins more often with movement than power." :
-                            "Leans on strength in individual matchups.")
+                    switch athlete.position {
+                    case .wr,.te:
+                        Text(athlete.style.vertical > 0.5 ? "Carries speed through the vertical stem. Longer routes suit this release." :
+                                "Breaks early and gives the passer an underneath window.")
+                    case .rb:
+                        Text(athlete.style.patience > 0.5 ? "Waits for the cutback. Early penetration can catch him before he accelerates." :
+                                "Attacks the first crease and gets downhill quickly.")
+                    case .cb,.lb,.s:
+                        Text(athlete.style.risk > 0.5 ? "Drives on early routes. A double move can get behind him without safety help." :
+                                "Keeps leverage on deeper routes and concedes more space underneath.")
+                    case .edge,.dt:
+                        Text(athlete.style.vertical > 0.5 ? "Takes an upfield path. Can shorten a long drop and open a lane inside." :
+                                "Keeps his rush tighter to the pocket and protects the inside lane.")
+                    default:
+                        Text(athlete.skills.speed > athlete.skills.power ? "Wins more often with movement than power." :
+                                "Leans on strength in individual matchups.")
+                    }
                 }
             }
             if let line {
@@ -252,6 +300,8 @@ struct AthleteCard: View {
                         if film.catchableTargets > 0 { LabeledContent("Catchable targets / drops", value: "\(film.catchableTargets) / \(film.drops)") }
                         if film.deepLooks > 0 { LabeledContent("Deep looks / attempts", value: "\(film.deepLooks) / \(film.deepAttempts)") }
                         if film.passBlocks > 0 { LabeledContent("Pressures allowed / blocks", value: "\(film.pressuresAllowed) / \(film.passBlocks)") }
+                        if let reads = film.coverageReads { LabeledContent("Open windows allowed", value: "\(film.openWindowsAllowed ?? 0) / \(reads) reads") }
+                        if let rushes = film.rushOpportunities { LabeledContent("Charted pass rushes", value: String(rushes)) }
                     }
                 }
             }
@@ -280,6 +330,14 @@ struct AthleteCard: View {
                                 }
                             }
                         }
+                    }
+                }
+            }
+            if let reports = store.career?.injuriesByPlayer?[athlete.id], !reports.isEmpty {
+                Section("Medical history") {
+                    ForEach(Array(reports.reversed().enumerated()), id: \.offset) { _, report in
+                        LabeledContent("\(String(report.year)) · \(report.preseason ? "Preseason" : "Week") \(report.week)",
+                                       value: "\(report.expectedWeeks) wk projected")
                     }
                 }
             }
@@ -334,6 +392,7 @@ struct LeagueRoom: View {
             }.pickerStyle(.segmented)
             NavigationLink("League history") { LeagueHistoryRoom() }
             NavigationLink("League leaders") { LeagueLeaders(game: career) }
+            NavigationLink("Season schedule") { SeasonScheduleRoom(career: career) }
             ForEach(0..<4) { division in
                 let teams = table.filter { $0.id / 4 == conference * 4 + division }
                 Section(["North", "East", "South", "West"][division]) {
@@ -353,5 +412,30 @@ struct LeagueRoom: View {
                 }
             }
         }.navigationTitle("League")
+    }
+}
+
+private struct SeasonScheduleRoom: View {
+    let career: Career
+    @State private var selected = 1
+    @State private var myClub = false
+
+    var body: some View {
+        List {
+            Picker("Week", selection: $selected) {
+                ForEach(Set(career.schedule.map(\.week)).sorted(), id: \.self) { w in Text("Week \(w)").tag(w) }
+            }
+            Toggle("My club only", isOn: $myClub)
+            let fixtures = career.schedule.filter { $0.week == selected && (!myClub || $0.includes(career.userClub ?? -1)) }
+            if fixtures.isEmpty { Text(selected <= 18 ? "Bye week" : "No fixture for your club this round.") }
+            ForEach(fixtures) { fixture in
+                VStack(alignment: .leading) {
+                    LabeledContent(career.clubs[fixture.away].name, value: fixture.awayScore.map(String.init) ?? "Away")
+                    LabeledContent(career.clubs[fixture.home].name, value: fixture.homeScore.map(String.init) ?? "Home")
+                }
+            }
+        }
+        .navigationTitle("Season schedule")
+        .onAppear { selected = min(22, career.week) }
     }
 }

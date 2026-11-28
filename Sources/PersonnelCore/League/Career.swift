@@ -53,8 +53,10 @@ public struct Career: Codable, Equatable, Identifiable {
     public var advancePreferences: AdvancePreferences?
     public var calendarNotice: String?
     public var campGamesPlayed: Int?
+    public var preseasonStatistics: [Int: PlayerLine]?
     public var teamStatistics: [Int: [Int: PlayerLine]]?
     public var filmArchive: [FilmEntry]?
+    public var injuriesByPlayer: [Int: [InjuryRecord]]?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -162,7 +164,10 @@ public struct Career: Codable, Equatable, Identifiable {
                                          seed: random.next(), playoff: week > 18)
             let game = match.finish()
             for play in game.events {
-                if let id = play.injuredID { injuries[id] = play.recoveryWeeks ?? 0 }
+                if let id = play.injuredID {
+                    injuries[id] = play.recoveryWeeks ?? 0
+                    recordInjury(play, home: fixture.home, away: fixture.away, preseason: false)
+                }
             }
             schedule[index].homeScore = game.homePoints
             schedule[index].awayScore = game.awayPoints
@@ -192,6 +197,7 @@ public struct Career: Codable, Equatable, Identifiable {
             archiveStatistics()
         }
         week += 1
+        market?.newsWeek = week
     }
 
     private mutating func updateAvailability(_ injuries: [Int: Int]) {

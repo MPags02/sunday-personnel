@@ -178,9 +178,12 @@ public struct FootballGame {
 
     private mutating func resolvePass(_ group: Formation, attack: Attack, shell: Coverage, help: Bool,
                                       learning: Double, defensiveLearning: Double, event: inout PlayEvent) {
-        let matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: group.outlet,
+        var matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: group.outlet,
                                   protection: group.protection - 9 * learning, rush: group.rush, coverage: group.cover - 9 * defensiveLearning,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
+        let safetyWeight = shell == .quarters ? 0.36 : 0.12
+        matchup.cornerAggression = group.corner.style.risk * (1 - safetyWeight) + group.defense[9].style.risk * safetyWeight
+        matchup.edgeWidth = group.edge.style.vertical * 0.78 + group.defense[1].style.vertical * 0.22
         event.attack = attack
         event.coverage = shell
         event.extraBlocker = help
@@ -191,6 +194,7 @@ public struct FootballGame {
         event.firstReadID = group.target.id
         event.blockerID = group.tackle.id
         event.rusherID = group.edge.id
+        event.coverID = group.corner.id
         let receiver = pass.target == .outlet ? group.outlet : group.target
         if pass.target != nil { event.targetID = receiver.id }
         if pass.pressured { event.defenderID = group.edge.id }
@@ -217,11 +221,13 @@ public struct FootballGame {
             description = "\(group.passer.name) scrambled"
         }
         event.detail = description + ". " + pass.observation
+        if let note = pass.matchupNote { event.detail += " " + note }
     }
 
     private mutating func resolveRun(_ group: Formation, zone: Bool, event: inout PlayEvent) {
         let back = group.back
         let lane = random.unit() + (group.runBlock - group.pursuit) * 0.012
+            + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
         let patience = back.style.patience
         let reads = (back.skills.awareness - 65) * 0.05
         let yards: Double
@@ -301,7 +307,7 @@ public struct FootballGame {
         } else { return false }
         event.pass = nil
         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
-        event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil
+        event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil; event.coverID = nil
         spot += event.yards
         if event.kind == .defensivePenalty { firstDown(&event) }
         return true
@@ -358,7 +364,7 @@ public struct FootballGame {
         let coverage = rosters[1 - side].kickingUnit(with: kicker)
         event.offensiveUnit = returning.map(\.id)
         event.defensiveUnit = coverage.map(\.id)
-        if random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012) {
+        if random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25) {
             event.detail = "\(kicker.name) kicked a touchback."
             resetSeries(at: 25)
         } else {

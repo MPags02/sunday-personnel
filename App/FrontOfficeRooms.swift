@@ -45,6 +45,24 @@ private struct StaffSearch: View {
                             Button("Promote \(assistant.name)") { store.edit { try $0.promoteCoordinator(assistant.role) } }
                         }
                     }
+                    if [.retention,.freeAgency,.draft,.camp].contains(career.market?.phase ?? .season) {
+                        NavigationLink("Interview other clubs’ coordinators") {
+                            List {
+                                ForEach(career.clubs.filter { $0.id != club }) { other in
+                                    Section(other.name) {
+                                        ForEach(front.staffs[other.id].filter { [.offense,.defense,.special].contains($0.role) }) { coach in
+                                            VStack(alignment: .leading) {
+                                                Text(coach.name).font(.headline)
+                                                Text("\(coach.role.rawValue) · \(coach.wins) wins in \(coach.games) games")
+                                                Button("Hire as head coach") { store.edit { try $0.appointHeadCoach(coach.id, from: other.id) } }
+                                                    .buttonStyle(.bordered)
+                                            }
+                                        }
+                                    }
+                                }
+                            }.navigationTitle("Coach interviews")
+                        }
+                    }
                 }
                 Section("Available candidates") {
                     ForEach(front.candidates.filter { $0.role == role }) { candidate in
@@ -191,10 +209,38 @@ struct LeagueHistoryRoom: View {
                 Section("Champions") {
                     if game.history.isEmpty { Text("The first championship is still ahead.") }
                     ForEach(game.history.reversed()) { season in
-                        VStack(alignment: .leading) {
-                            Text("\(String(season.year))  ·  \(game.clubs[season.champion].name)").font(.headline)
-                            Text("Runner-up · \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
+                        NavigationLink {
+                            List {
+                                ForEach(0..<8) { division in
+                                    let conference = division < 4 ? "Continental" : "Federation"
+                                    let region = ["North","East","South","West"][division % 4]
+                                    Section(conference + " · " + region) {
+                                        ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division })) { row in
+                                            LabeledContent(game.clubs[row.id].name, value: row.label)
+                                        }
+                                    }
+                                }
+                            }.navigationTitle("\(String(season.year)) standings")
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text("\(String(season.year))  ·  \(game.clubs[season.champion].name)").font(.headline)
+                                Text("Runner-up · \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
+                            }
                         }
+                    }
+                }
+                if let seasons = game.market?.transactionSeasons, !seasons.isEmpty {
+                    NavigationLink("Transaction history") {
+                        List(seasons.keys.sorted(by: >), id: \.self) { year in
+                            NavigationLink(String(year)) {
+                                List(Array((seasons[year] ?? []).reversed().enumerated()), id: \.offset) { _, entry in
+                                    VStack(alignment: .leading) {
+                                        Text(entry.phase == .season ? "Week \(entry.week)" : entry.phase.rawValue).font(.caption)
+                                        Text(entry.summary)
+                                    }
+                                }.navigationTitle("\(String(year)) transactions")
+                            }
+                        }.navigationTitle("Transactions")
                     }
                 }
                 if let honors = game.honors, !honors.isEmpty {
@@ -207,6 +253,20 @@ struct LeagueHistoryRoom: View {
                                 Text("Rookie · " + award.rookieName)
                             }
                         }
+                    }
+                }
+                if let changes = game.staffOffice?.appointments, !changes.isEmpty {
+                    NavigationLink("Coaching history") {
+                        List(Array(changes.reversed().enumerated()), id: \.offset) { _, move in
+                            VStack(alignment: .leading) {
+                                Text("\(move.name) · \(move.role.rawValue)").font(.headline)
+                                Text("\(String(move.year)) · \(game.clubs[move.club].name)")
+                                if let source = move.previousClub, source != move.club {
+                                    Text("Joined from \(game.clubs[source].name)").font(.caption)
+                                }
+                                if let mentor = move.mentor { Text("Previously on \(mentor)’s staff").font(.caption) }
+                            }
+                        }.navigationTitle("Coaching history")
                     }
                 }
                 if let archive = game.filmArchive, !archive.isEmpty {

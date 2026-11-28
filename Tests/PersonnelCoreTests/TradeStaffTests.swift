@@ -47,4 +47,24 @@ final class TradeStaffTests: XCTestCase {
         let b = Evaluation.value(p, to: club, line: context, cap: 255_000)
         XCTAssertGreaterThan(b.estimate, a.estimate)
     }
+
+    func testRivalCoordinatorGetsHeadJobAndBothClubsKeepACompleteStaff() throws {
+        var game = Career(seed: 200)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let rival = (club + 1) % 32
+        let coach = try XCTUnwrap(game.staffMember(.offense, club: rival))
+        let mentor = try XCTUnwrap(game.staffMember(.head, club: rival)).name
+        XCTAssertThrowsError(try game.appointHeadCoach(coach.id, from: rival))
+        game.market?.phase = .retention
+        game.staffOffice?.budgets[club] = 40_000
+        try game.appointHeadCoach(coach.id, from: rival)
+        XCTAssertEqual(game.staffMember(.head, club: club)?.mentor, mentor)
+        XCTAssertEqual(game.staffMember(.head, club: club)?.id, coach.id)
+        XCTAssertNotEqual(game.staffMember(.offense, club: rival)?.id, coach.id)
+        let office = try XCTUnwrap(game.staffOffice)
+        let ids = (office.staffs.flatMap { $0 } + office.candidates).map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        XCTAssertTrue(office.appointments?.contains { $0.person == coach.id && $0.previousClub == rival && $0.club == club } == true)
+    }
 }

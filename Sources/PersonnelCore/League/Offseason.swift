@@ -18,7 +18,10 @@ public extension Career {
         if market?.phase == .review { updateComparables() }
         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
         m.phase = .retention
+        m.newsYear = year + 1
+        m.newsWeek = 0
         campGamesPlayed = 0
+        preseasonStatistics = [:]
         m.round = 0
         m.tagged = []
         m.taggedPlayers = [:]
@@ -50,7 +53,10 @@ public extension Career {
                 if random.unit() < exitChance || p.age > 40 + laterPeak {
                     var deal = m.contracts[p.id]
                     deal?.payYear()
-                    if let deal { m.chargeRelease(deal, club: id) }
+                    if let deal {
+                        m.chargeRelease(deal, club: id)
+                        if let agreed = m.extensions[p.id] { m.chargeRelease(agreed, club: id, offset: deal.years) }
+                    }
                     m.contracts[p.id] = nil
                     m.extensions[p.id] = nil
                     retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: id, year: year)]
@@ -82,7 +88,14 @@ public extension Career {
             var p = original
             p.age += 1
             p.weeksOut = 0
-            return p.age > 36 || (p.grade < 47 && p.age > 27) ? nil : p
+            if p.age > 36 || (p.grade < 47 && p.age > 27) {
+                if let last = playerHistory?[p.id]?.last {
+                    if retirees == nil { retirees = [] }
+                    retirees?.append(RetiredPlayer(athlete: p, clubID: last.club, year: year))
+                }
+                return nil
+            }
+            return p
         }
         statistics = [:]
         teamStatistics = [:]
@@ -229,6 +242,8 @@ public extension Career {
             offices[row.id].targetWins = max(5, min(13, row.wins + random.integer(-1...2)))
         }
         market?.phase = .season
+        market?.newsYear = year
+        market?.newsWeek = 1
         market?.offers = []
         market?.round = 0
     }

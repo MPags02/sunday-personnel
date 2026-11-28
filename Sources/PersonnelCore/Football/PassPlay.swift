@@ -20,6 +20,7 @@ public struct PassEvidence: Codable, Equatable {
     public let yards: Int
     public var catchable: Bool?
     public var drop: Bool?
+    public var matchupNote: String?
 
     public var observation: String {
         if pressured {
@@ -43,6 +44,8 @@ public struct PassMatchup {
     public var shell: Coverage
     public var yardsToGoal: Int
     public var holdsOutlet: Bool?
+    public var cornerAggression = 0.5
+    public var edgeWidth = 0.5
 
     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
                 rush: Double, coverage: Double, attack: Attack, shell: Coverage, yardsToGoal: Int = 100, holdsOutlet: Bool? = nil) {
@@ -86,23 +89,35 @@ public enum Passing {
         }
         let deep = matchup.yardsToGoal >= 12 && preference < chance(0.04 + qb.style.vertical * 0.40 + verticalBias)
         let congestion = max(0, Double(20 - matchup.yardsToGoal) / 20)
-        let window = (deep ? 2.52 : 1.37) + timingDraw * 0.72
+        let receiverVertical = receiver.style.vertical - 0.5
+        let cornerGamble = matchup.cornerAggression - 0.5
+        let window = (deep ? 2.52 : 1.37) + timingDraw * 0.72 + (deep ? -0.14 : 0.12) * receiverVertical
             - (receiver.skills.technique - 65) * 0.006
         let plannedRelease = window + 0.19 - (qb.skills.awareness - 65) * 0.004
         let blitz = matchup.shell == .press
         let pressure = max(0.65, 1.43 + 3.52 * protectionDraw
             + (matchup.protection - matchup.rush) * 0.036
-            + (maxProtect ? 0.42 : 0) - (blitz ? 0.33 : 0))
+            + (maxProtect ? 0.42 : 0) - (blitz ? 0.33 : 0) - (matchup.edgeWidth - 0.5) * 0.40)
         let separation = chance(0.65 + (receiver.skills.technique - matchup.coverage) * 0.009
             + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
-            + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21)
+            + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
+            + receiverVertical * (deep ? 0.16 : -0.11)
+            + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18))
         let open = separationDraw < separation
         let pressured = pressure <= plannedRelease
         var actionTime = plannedRelease
         var target: PassTarget? = deep ? .downfield : .underneath
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
-            PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
+            var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+            if cornerGamble > 0.27 && deep && open && matchup.shell != .quarters {
+                play.matchupNote = "The corner drove on the early break and lost leverage on the vertical route."
+            } else if cornerGamble > 0.27 && !deep && !open {
+                play.matchupNote = "The corner drove downhill and closed the early window."
+            } else if result == .scrambled && matchup.edgeWidth > 0.72 {
+                play.matchupNote = "The wide rush left an escape lane inside."
+            }
+            return play
         }
 
         if pressured {
@@ -116,7 +131,7 @@ public enum Passing {
                     target = nil
                     return outcome(.thrownAway, 0)
                 }
-            } else if escape < chance(0.12 + (qb.skills.speed - 60) * 0.012) {
+            } else if escape < chance(0.12 + (qb.skills.speed - 60) * 0.012 + (matchup.edgeWidth - 0.5) * 0.22) {
                 target = nil
                 return outcome(.scrambled, 1 + Int(gain * 10))
             } else if force < qb.style.risk * 0.45 && pressure >= window {

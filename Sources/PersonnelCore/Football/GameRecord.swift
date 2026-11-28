@@ -12,6 +12,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var yards: Int
     public var passerID, carrierID, targetID, defenderID: Int?
     public var firstReadID, blockerID, rusherID: Int?
+    public var coverID: Int?
     public var injuredID, recoveryWeeks: Int?
     public var returnerID, returnYards: Int?
     public var attack: Attack?
@@ -31,11 +32,19 @@ public struct FilmCounts: Codable, Equatable {
     public var firstReads = 0, wonWindow = 0, catchableTargets = 0, drops = 0
     public var deepLooks = 0, deepAttempts = 0, pressuredDropbacks = 0
     public var passBlocks = 0, pressuresAllowed = 0
+    public var coverageReads, openWindowsAllowed, timesTargeted, catchesAllowed, rushOpportunities: Int?
     mutating func merge(_ other: FilmCounts) {
         firstReads += other.firstReads; wonWindow += other.wonWindow
         catchableTargets += other.catchableTargets; drops += other.drops
         deepLooks += other.deepLooks; deepAttempts += other.deepAttempts; pressuredDropbacks += other.pressuredDropbacks
         passBlocks += other.passBlocks; pressuresAllowed += other.pressuresAllowed
+        if let reads = other.coverageReads {
+            coverageReads = (coverageReads ?? 0) + reads
+            openWindowsAllowed = (openWindowsAllowed ?? 0) + (other.openWindowsAllowed ?? 0)
+            timesTargeted = (timesTargeted ?? 0) + (other.timesTargeted ?? 0)
+            catchesAllowed = (catchesAllowed ?? 0) + (other.catchesAllowed ?? 0)
+        }
+        if let rushes = other.rushOpportunities { rushOpportunities = (rushOpportunities ?? 0) + rushes }
     }
 }
 
@@ -106,7 +115,22 @@ public struct GameRecord: Codable, Equatable {
                 if pass.drop == true { counts.drops += 1 }
                 players[id, default: PlayerLine()].film = counts
             }
-            if let id = event.rusherID, pass.pressured { players[id, default: PlayerLine()].pressures += 1 }
+            if let id = event.rusherID {
+                var counts = players[id]?.film ?? FilmCounts()
+                counts.rushOpportunities = (counts.rushOpportunities ?? 0) + 1
+                players[id, default: PlayerLine()].film = counts
+                if pass.pressured { players[id, default: PlayerLine()].pressures += 1 }
+            }
+            if let id = event.coverID {
+                var counts = players[id]?.film ?? FilmCounts()
+                counts.coverageReads = (counts.coverageReads ?? 0) + 1
+                if pass.separated && pass.routeTime <= pass.actionTime { counts.openWindowsAllowed = (counts.openWindowsAllowed ?? 0) + 1 }
+                if event.targetID != nil && event.targetID == event.firstReadID {
+                    counts.timesTargeted = (counts.timesTargeted ?? 0) + 1
+                    if event.kind == .completion { counts.catchesAllowed = (counts.catchesAllowed ?? 0) + 1 }
+                }
+                players[id, default: PlayerLine()].film = counts
+            }
         }
         if let qb = event.passerID {
             switch event.kind {

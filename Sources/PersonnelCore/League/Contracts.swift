@@ -163,8 +163,23 @@ public enum Evaluation {
         } else if player.position == .rb && film.rushes > 0 {
             performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2)) * min(1, Double(film.rushes) / 100)
             evidence = "\(film.rushYards) yards on \(film.rushes) carries."
+        } else if let chart = film.film, let reads = chart.coverageReads, reads > 0 {
+            let openings = Double(chart.openWindowsAllowed ?? 0) / Double(reads)
+            performance = min(7, max(-7, (0.44 - openings) * 22)) * min(1, Double(reads) / 110)
+            evidence = "Allowed \(chart.openWindowsAllowed ?? 0) open windows on \(reads) primary reads. Gave up \(chart.catchesAllowed ?? 0) catches on \(chart.timesTargeted ?? 0) targets."
+        } else if let chart = film.film, chart.passBlocks > 0 {
+            let rate = Double(chart.pressuresAllowed) / Double(chart.passBlocks)
+            performance = min(6, max(-6, (0.20 - rate) * 24)) * min(1, Double(chart.passBlocks) / 120)
+            evidence = "\(chart.pressuresAllowed) pressures in \(chart.passBlocks) charted protection matchups."
+        } else if let rushes = film.film?.rushOpportunities, rushes > 0 {
+            performance = min(6, max(-5, (Double(film.pressures) / Double(rushes) - 0.20) * 23)) * min(1, Double(rushes) / 100)
+            evidence = "\(film.pressures) pressures on \(rushes) charted rushes, including \(film.defensiveSacks) sacks."
+        } else if player.position == .k && film.fieldGoalAttempts > 0 {
+            performance = min(5, max(-6, (Double(film.fieldGoals) / Double(film.fieldGoalAttempts) - 0.77) * 18))
+                * min(1, Double(film.fieldGoalAttempts) / 25)
+            evidence = "\(film.fieldGoals) made field goals in \(film.fieldGoalAttempts) attempts."
         } else if player.position == .edge && film.snaps > 0 {
-            performance = min(6, max(-4, Double(film.pressures) / Double(film.snaps) * 65 - 2))
+            performance = min(6, max(-4, Double(film.pressures) / Double(film.snaps) * 65 - 2)) * min(1, Double(film.snaps) / 250)
             evidence = "\(film.pressures) pressures across \(film.snaps) snaps."
         } else {
             performance = 0

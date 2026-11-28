@@ -42,6 +42,7 @@ public struct StaffOffice: Codable, Equatable {
     public var jobs: [String] = []
     public var secureJob = false
     public var retired = false
+    public var appointments: [CoachAppointment]?
 
     init(clubs: [GameClub], offices: [JobOpening], random: inout RandomSource) {
         var staffs: [[StaffMember]] = []
@@ -76,6 +77,49 @@ public struct StaffOffice: Codable, Equatable {
             }
         }
     }
+
+    mutating func record(_ member: StaffMember, at club: Int, from previous: Int?, year: Int) {
+        if appointments == nil { appointments = [] }
+        appointments?.append(CoachAppointment(year: year, club: club, previousClub: previous, person: member.id,
+                                              name: member.name, role: member.role, mentor: member.mentor))
+    }
+
+    /// A coordinator can leave a successful staff for a head job. Both payrolls
+    /// must cover the appointments before either club gives up its incumbent.
+    mutating func promote(_ coach: Int, from source: Int, to destination: Int, year: Int) -> Bool {
+        guard let sourceIndex = staffs[source].firstIndex(where: { $0.id == coach && [.offense,.defense,.special].contains($0.role) }),
+              let headIndex = staffs[destination].firstIndex(where: { $0.role == .head }) else { return false }
+        var member = staffs[source][sourceIndex]
+        let formerRole = member.role
+        guard let replacement = candidates.filter({ $0.role == formerRole }).min(by: { $0.salary < $1.salary }),
+              let sourceHead = staffs[source].first(where: { $0.role == .head }) else { return false }
+        let departingSalary = member.salary
+        let oldHead = staffs[destination][headIndex]
+        member.mentor = sourceHead.name
+        member.role = .head
+        member.callsOffense = formerRole == .offense
+        let hiringCost = member.salary - oldHead.salary
+        let replacementCost = replacement.salary - departingSalary
+        let pay = staffs[destination].reduce(0) { $0 + $1.salary }
+        guard pay + hiringCost + (source == destination ? replacementCost : 0) <= budgets[destination] else { return false }
+        if source != destination && staffs[source].reduce(0, { $0 + $1.salary }) + replacementCost > budgets[source] { return false }
+        staffs[source][sourceIndex] = replacement
+        staffs[destination][headIndex] = member
+        candidates.removeAll { $0.id == replacement.id }
+        candidates.append(oldHead)
+        record(member, at: destination, from: source, year: year)
+        record(replacement, at: source, from: nil, year: year)
+        return true
+    }
+}
+
+public struct CoachAppointment: Codable, Equatable {
+    public let year, club: Int
+    public let previousClub: Int?
+    public let person: Int
+    public let name: String
+    public let role: StaffRole
+    public let mentor: String?
 }
 
 public enum StaffError: String, LocalizedError {
@@ -102,6 +146,7 @@ public extension Career {
         front.candidates.remove(at: index)
         front.candidates.append(incumbent)
         front.staffs[club][slot] = member
+        front.record(member, at: club, from: nil, year: year)
         front.replenish(random: &random)
         staffOffice = front
         refreshScheme(club)
@@ -109,25 +154,19 @@ public extension Career {
     }
 
     mutating func promoteCoordinator(_ role: StaffRole) throws {
-        guard let club = userClub, var front = staffOffice, [.offense,.defense,.special].contains(role),
-              let oldHead = front.staffs[club].firstIndex(where: { $0.role == .head }),
-              let assistant = front.staffs[club].firstIndex(where: { $0.role == role }),
-              let replacement = front.candidates.filter({ $0.role == role }).min(by: { $0.salary < $1.salary }),
-              let source = front.candidates.firstIndex(where: { $0.id == replacement.id }) else { throw StaffError.unavailable }
-        var promoted = front.staffs[club][assistant]
-        let former = front.staffs[club][oldHead]
-        promoted.mentor = former.name
-        promoted.role = .head
-        promoted.callsOffense = role == .offense
-        let others = front.staffs[club].filter { $0.role != .head && $0.role != role }.reduce(0) { $0 + $1.salary }
-        guard others + promoted.salary + replacement.salary <= front.budgets[club] else { throw StaffError.budget }
-        front.staffs[club][oldHead] = promoted
-        front.staffs[club][assistant] = replacement
-        front.candidates.remove(at: source)
-        front.candidates.append(former)
+        guard let club = userClub, let member = staffMember(role, club: club) else { throw StaffError.unavailable }
+        try appointHeadCoach(member.id, from: club)
+    }
+
+    mutating func appointHeadCoach(_ coach: Int, from source: Int) throws {
+        guard let club = userClub, var front = staffOffice, clubs.indices.contains(source),
+              source == club || [.retention,.freeAgency,.draft,.camp].contains(market?.phase ?? .season) else { throw StaffError.unavailable }
+        guard front.promote(coach, from: source, to: club, year: year) else { throw StaffError.budget }
+        front.replenish(random: &random)
         staffOffice = front
+        if source != club { refreshScheme(source) }
         refreshScheme(club)
-        market?.appendNews("\(clubs[club].name) promoted \(promoted.name) to head coach.")
+        market?.appendNews("\(clubs[club].name) appointed \(offices[club].coach) as head coach.")
     }
 
     mutating func refreshScheme(_ id: Int) {
@@ -175,15 +214,30 @@ public extension Career {
                 openings.append(id)
             }
         }
+        var changed = Set(vacancies)
+        let successful = Standings.ranked(finish.standings).prefix(12).map(\.id)
         for id in vacancies where id != user {
-            guard let head = front.staffs[id].firstIndex(where: { $0.role == .head }),
-                  let candidateIndex = front.candidates.firstIndex(where: { $0.role == .head }) else { continue }
+            if random.unit() < 0.55 {
+                let source = successful[random.integer(0...(successful.count - 1))]
+                let role: StaffRole = random.unit() < 0.5 ? .offense : .defense
+                if let assistant = front.staffs[source].first(where: { $0.role == role }),
+                   front.promote(assistant.id, from: source, to: id, year: year) {
+                    changed.insert(source)
+                    continue
+                }
+            }
+            guard let head = front.staffs[id].firstIndex(where: { $0.role == .head }) else { continue }
             let former = front.staffs[id][head]
-            front.staffs[id][head] = front.candidates.remove(at: candidateIndex)
+            let funds = front.budgets[id] - front.staffs[id].reduce(0) { $0 + $1.salary } + former.salary
+            guard let candidate = front.candidates.filter({ $0.role == .head && $0.salary <= funds })
+                .max(by: { $0.adaptation + $0.teaching < $1.adaptation + $1.teaching }) else { continue }
+            front.candidates.removeAll { $0.id == candidate.id }
+            front.staffs[id][head] = candidate
             front.candidates.append(former)
+            front.record(candidate, at: id, from: nil, year: year)
         }
         front.replenish(random: &random)
         staffOffice = front
-        for id in vacancies { refreshScheme(id) }
+        for id in changed { refreshScheme(id) }
     }
 }
