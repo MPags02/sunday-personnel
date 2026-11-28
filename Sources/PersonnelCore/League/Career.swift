@@ -72,6 +72,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var campGamesPlayed: Int?
     public var preseasonStatistics: [Int: PlayerLine]?
     public var campProtected: Set<Int>?
+    public var openingDepthReports: [Int: [OpeningDepthDecision]]?
     public var teamStatistics: [Int: [Int: PlayerLine]]?
     public var filmArchive: [FilmEntry]?
     public var injuriesByPlayer: [Int: [InjuryRecord]]?

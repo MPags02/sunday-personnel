@@ -53,6 +53,12 @@ struct CampDepth {
 
     private static func filmAdjustment(_ line: PlayerLine?) -> Double {
         guard let line else { return 0 }
+        let teams = min(3, Double(line.specialSnaps ?? 0) / 8) + min(4, Double(line.puntStops ?? 0) * 1.5)
+        return positionFilm(line) + teams
+    }
+
+    static func positionFilm(_ line: PlayerLine?) -> Double {
+        guard let line else { return 0 }
         var football = 0.0
         if line.attempts > 0 {
             football += Double(line.passYards - line.attempts * 6 + line.passTD * 10 - line.interceptions * 32) / Double(line.attempts + 22)
@@ -66,8 +72,7 @@ struct CampDepth {
             football += Double(5 * line.pressures - (f.rushOpportunities ?? 0)) / Double(8 + (f.rushOpportunities ?? 0)) * 3
         }
         if let p = line.punting { football += Double(p.net - p.expectedNet) / Double(12 + p.punts) * 0.35 }
-        let teams = min(3, Double(line.specialSnaps ?? 0) / 8) + min(4, Double(line.puntStops ?? 0) * 1.5)
-        return max(-6, min(6, football)) + teams
+        return max(-6, min(6, football))
     }
 }
 

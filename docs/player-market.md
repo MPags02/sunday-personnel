@@ -70,11 +70,11 @@ Two saved leagues went through the same four bidding rounds, seven-round draft, 
 | Signed players | 242 → 258 | 83 → 258 |
 | Signings with multiple cap-backed bidders | 82 → 127 | 2 → 49 |
 | Vacant starting jobs after bidding | 1 → 0 of 4 | 4 → 0 of 30 |
-| Still active with the buyer entering Week 5 | 196 → 231 | 54 → 191 |
-| Played for the buyer through four weeks | 170 → 179 | 48 → 158 |
-| At least 50 scrimmage snaps for the buyer | 125 → 124 | 31 → 82 |
+| Still active with the buyer entering Week 5 | 196 → 232 | 54 → 190 |
+| Played for the buyer through four weeks | 170 → 182 | 48 → 145 |
+| At least 50 scrimmage snaps for the buyer | 125 → 125 | 31 → 60 |
 
-In the mature league, Fox River missed receiver Cedric Rhodes when he signed with Flint Hills. Fox River signed Desmond Irving for two seasons at $750,000 per year with $1.02 million guaranteed. He played 43 scrimmage snaps and 68 special-teams snaps for Fox River over the first four weeks. Across the same spring, 220 of 258 deals paid under $1 million per year. In two separate twelve-season careers, 48 of 270 and 68 of 285 signings had competing bidders in year twelve. Veteran price distribution and the volume of unsigned players remain points to follow.
+In the mature league, Fox River missed receiver Cedric Rhodes when he signed with Flint Hills. Fox River signed Desmond Irving for two seasons at $750,000 per year with $1.02 million guaranteed. He played 35 scrimmage snaps and 70 special-teams snaps for Fox River over the first four weeks. Across the same spring, 220 of 258 deals paid under $1 million per year. In two separate twelve-season careers, 50 of 244 and 47 of 260 signings had competing bidders in year twelve. Veteran price distribution and the volume of unsigned players remain points to follow.
 
 An audit of that mature spring found 2,592 available players. The under-$1 million group had a median age of 33 and a median underlying grade of 63. One of those 220 players graded at least 75. Players earning $1 million or more had a median grade of 80. The median rival entered bidding with $222.89 million committed under the $255 million cap, before reserving salaries for rookies and vacant jobs. Follow unsigned players with starter-level ability through multiple seasons to distinguish the effects of age, opportunity and an unaffordable asking price.
 

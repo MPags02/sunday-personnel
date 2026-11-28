@@ -113,6 +113,7 @@ public extension Career {
         let coach = staffMember(.head, club: id)?.name ?? office.coach
         add("Front office", ["\(office.mandate) · \(lastSeasonWins(for: id)) wins last season",
                              "\(coach) · \(club.plan.offense.rawValue) / \(club.plan.defense.rawValue)"])
+        add("Opening depth chart", (openingDepthReports?[id] ?? []).map(\.detail))
         let matches = schedule.filter { $0.includes(id) }
         let recent = matches.filter(\.played).suffix(4).reversed().map { fixture -> String in
             let home = fixture.home == id, scored = home ? fixture.homeScore! : fixture.awayScore!
@@ -137,7 +138,7 @@ public extension Career {
             func millions(_ value: Int) -> String { String(format: "$%.2fM", Double(value) / 1000) }
             add("Roster and cap", ["\(club.players.count) active players · \(millions(m.cap - m.committed(club))) cap room",
                                    "\(millions(m.committed(club, year: 1))) already committed for the following season"])
-            let starters = Position.allCases.flatMap { club.depth(at: $0).prefix($0.startingJobs) }
+            let starters = Position.allCases.flatMap { club.depth(at: $0).prefix($0.startingJobs(in: club.plan)) }
             let expiring = starters.filter { (m.contracts[$0.id]?.years ?? 0) <= 1 && m.extensions[$0.id] == nil }
             add("Starters nearing free agency", expiring.map { "\($0.position.rawValue) \($0.name) · age \($0.age)" })
         }

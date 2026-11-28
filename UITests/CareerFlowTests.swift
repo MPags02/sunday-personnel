@@ -88,6 +88,12 @@ final class CareerFlowTests: XCTestCase {
         awaitIdle(app)
         tap(app.buttons["Start next season"], app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 90))
+        app.tabBars.buttons["League"].tap()
+        tap(app.buttons["standings-club-1"], app: app)
+        let decision = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'earned a starting job ahead of'")).firstMatch
+        for _ in 0..<3 where !decision.exists || !decision.isHittable { app.swipeUp() }
+        XCTAssertTrue(decision.waitForExistence(timeout: 15))
+        capture("Opening depth chart decision", in: app)
     }
 
     func testHireSetDepthChartScoutAndReadGameFilm() throws {

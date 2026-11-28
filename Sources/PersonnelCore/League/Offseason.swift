@@ -226,7 +226,9 @@ public extension Career {
         guard club.players.count == 53 else { throw CampError.roster }
         // Preserve user depth order for retained players. CPU teams set their own chart.
         if id != userClub {
-            club.players.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+            let decisions = setRivalOpeningDepth(&club, previousSeason: m.lastSeason)
+            if openingDepthReports == nil { openingDepthReports = [:] }
+            if !decisions.isEmpty || openingDepthReports?[id]?.first?.year != year + 1 { openingDepthReports?[id] = decisions }
         }
         clubs[id] = club
         m.freeAgents = available

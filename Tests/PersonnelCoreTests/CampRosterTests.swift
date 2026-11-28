@@ -2,6 +2,86 @@ import XCTest
 @testable import PersonnelCore
 
 final class CampRosterTests: XCTestCase {
+    func testRivalOpeningQuarterbackDependsOnSchemeAndTheGMRetainsTheirOwnOrder() throws {
+        var base = Career(seed: 1027)
+        let gm = base.openings[0]
+        try base.acceptJob(gm)
+        let rival = (gm + 1) % base.clubs.count
+        base.market?.phase = .camp
+        let quarterbacks = base.clubs[rival].depth(at: .qb)
+        let quick = quarterbacks[0].id, vertical = quarterbacks[1].id
+        for i in base.clubs[rival].players.indices where base.clubs[rival].players[i].position == .qb {
+            var p = base.clubs[rival].players[i]
+            p.weeksOut = 0
+            if p.id == quick || p.id == vertical {
+                p.skills = Skills(power: p.id == vertical ? 97 : 55, speed: 72, technique: 85,
+                    awareness: p.id == quick ? 97 : 55, hands: 65, stamina: 88)
+                p.style.vertical = p.id == vertical ? 0.95 : 0.05
+            } else { p.skills = Skills(power: 35, speed: 35, technique: 35, awareness: 35, hands: 35, stamina: 35) }
+            base.clubs[rival].players[i] = p
+        }
+        for (scheme, expected) in [(Attack.spread, vertical), (.quick, quick)] {
+            var game = base
+            game.clubs[rival].plan.offense = scheme
+            try game.completeCampRoster(for: rival)
+            XCTAssertEqual(game.clubs[rival].depth(at: .qb).first?.id, expected)
+            var fixture = try FootballGame(home: game.clubs[rival], away: game.clubs[gm], seed: 803)
+            XCTAssertGreaterThan(fixture.finish().players[expected]?.attempts ?? 0, 0)
+            if scheme == .spread {
+                let decision = try XCTUnwrap(game.openingDepthReports?[rival]?.first { $0.starter == vertical })
+                XCTAssertEqual(decision.reserve, quick)
+                XCTAssertTrue(decision.detail.contains("vertical passer"))
+                XCTAssertTrue(game.clubReport(rival).contains { $0.lines.contains(decision.detail) })
+                var next = game
+                next.year += 1
+                next.market?.phase = .season
+                next.teamStatistics = [rival: [:]]
+                let player = try XCTUnwrap(next.clubs[rival].depth(at: .qb).first)
+                XCTAssertTrue(next.openingDepthFile(for: player, club: rival).last?.contains("0 attempts") == true)
+                var tape = PlayerLine()
+                tape.snaps = 49; tape.attempts = 22; tape.passYards = 197
+                next.teamStatistics?[rival]?[player.id] = tape
+                XCTAssertTrue(next.openingDepthFile(for: player, club: rival).last?.contains("22 attempts for 197 yards") == true)
+            }
+        }
+        let before = base.clubs[gm].depth(at: .qb).reversed().map(\.id)
+        for id in before.reversed() { base.clubs[gm].move(id, to: 0) }
+        try base.completeCampRoster(for: gm)
+        let kept = Set(base.clubs[gm].players.map(\.id))
+        XCTAssertEqual(base.clubs[gm].depth(at: .qb).map(\.id), before.filter { kept.contains($0) })
+        XCTAssertNil(base.openingDepthReports?[gm])
+    }
+
+    func testPositionFilmCanDecideAStartingJobWhilePuntCoverageCanEarnARosterPlace() throws {
+        var game = Career(seed: 27)
+        var club = game.clubs[0]
+        let evaluator = game.staffMember(.scouting, club: 0)
+        let quality = (evaluator?.evaluation ?? 65) + (evaluator?.specialty == .qb ? 8 : 0)
+        var p = club.depth(at: .qb)[0]
+        p.weeksOut = 0
+        var pair: [Athlete] = []
+        for id in 50_000..<51_000 {
+            p.id = id
+            if [0, 30].allSatisfy({ Evaluation.grade(p, observer: 0, evidence: $0, scoutQuality: quality) == p.grade }) { pair.append(p) }
+            if pair.count == 2 { break }
+        }
+        XCTAssertEqual(pair.count, 2)
+        club.players = pair
+        var coverage = PlayerLine()
+        coverage.snaps = 30; coverage.specialSnaps = 30; coverage.puntStops = 3
+        game.preseasonStatistics = [pair[1].id: coverage]
+        XCTAssertTrue(game.setRivalOpeningDepth(&club, previousSeason: [:]).isEmpty)
+        XCTAssertEqual(club.players.map(\.id), pair.map(\.id))
+        var passing = PlayerLine()
+        passing.snaps = 30; passing.attempts = 25; passing.passYards = 320; passing.passTD = 3
+        game.preseasonStatistics = [pair[1].id: passing]
+        let decision = try XCTUnwrap(game.setRivalOpeningDepth(&club, previousSeason: [:]).first)
+        XCTAssertEqual(club.players[0].id, pair[1].id)
+        XCTAssertTrue(decision.detail.contains("Preseason work"))
+        club.players = pair
+        game.preseasonStatistics = [:]
+        XCTAssertTrue(try XCTUnwrap(game.setRivalOpeningDepth(&club, previousSeason: [pair[1].id: passing]).first).detail.contains("Last season"))
+    }
     func testSigningRoomFundsTheSameFlexibleFiftyThreeAsCutdown() throws {
         var game = Career(seed: 571)
         let user = game.openings[0]

@@ -314,6 +314,10 @@ struct AthleteCard: View {
                     }
                 }
             }
+            if let career = store.career, let team = career.playerAffiliation(athlete.id).club {
+                let depth = career.openingDepthFile(for: athlete, club: team)
+                if !depth.isEmpty { Section("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
+            }
             if let career = store.career,
                let recent = career.priorSeasons(athlete.id).last(where: { $0.development != nil }) {
                 Section("Development · \(String(recent.year)) season") {
@@ -483,6 +487,7 @@ struct LeagueRoom: View {
                                 LabeledContent(career.clubs[row.id].name, value: row.label)
                             }
                         }
+                        .accessibilityIdentifier("standings-club-\(row.id)")
                     }
                 }
             }
