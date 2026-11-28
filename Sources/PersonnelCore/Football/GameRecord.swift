@@ -63,13 +63,13 @@ public struct PressureReference: Codable, Equatable {
     private var expectedHundredths = 0
 
     init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool) {
-        // Rounded frequencies from 75,774 enforced dropbacks. See docs/player-market.md.
+        // Rounded frequencies from 75,673 enforced dropbacks. See docs/player-market.md.
         let rate: Int
         switch (deep, helped) {
         case (true, false): rate = manPressure ? 49 : 41
-        case (true, true): rate = manPressure ? 42 : 28
+        case (true, true): rate = manPressure ? 41 : 28
         case (false, false): rate = manPressure ? 18 : 10
-        case (false, true): rate = manPressure ? 9 : 4
+        case (false, true): rate = manPressure ? 11 : 5
         }
         sets = 1
         pressures = pressured ? 1 : 0
@@ -98,15 +98,35 @@ extension Optional where Wrapped == PressureReference {
     }
 }
 
+public struct PickupWork: Codable, Equatable {
+    public var sets = 0, contacts = 0, releases = 0
+    var expectedHundredths = 0
+
+    mutating func add(_ other: Self) {
+        sets += other.sets
+        contacts += other.contacts
+        releases += other.releases
+        expectedHundredths += other.expectedHundredths
+    }
+
+    public var summary: String {
+        "\(contacts) successful chips on \(sets) pickups. Bought time for the intended read on \(releases)."
+    }
+
+    var contactsAboveExpected: Double { Double(contacts) - Double(expectedHundredths) / 100 }
+}
+
 /// Counts assignments that survived enforcement. A defensive snap against a run
 /// establishes exposure to the play without awarding a tackle or a gap win.
 public struct ProAssignments: Codable, Equatable {
     public var carries = 0, blocks = 0, runsFaced = 0, wideZone = 0
     public var soloSets = 0, aidedSets = 0, manReads = 0, zoneReads = 0
+    public var pickups: PickupWork?
 
     mutating func add(_ other: Self) {
         carries += other.carries; blocks += other.blocks; runsFaced += other.runsFaced; wideZone += other.wideZone
         soloSets += other.soloSets; aidedSets += other.aidedSets; manReads += other.manReads; zoneReads += other.zoneReads
+        if let chart = other.pickups { pickups = pickups ?? PickupWork(); pickups?.add(chart) }
     }
 
     public var summary: [String] {
@@ -116,6 +136,7 @@ public struct ProAssignments: Codable, Equatable {
         if runsFaced > 0 { runs.append("on defense for \(runsFaced) designed runs") }
         if !runs.isEmpty { notes.append(runs.joined(separator: ", ") + " (\(wideZone) wide zone)") }
         if soloSets + aidedSets > 0 { notes.append("\(soloSets) unassisted pass sets · \(aidedSets) with protection help") }
+        if let pickups { notes.append(pickups.summary) }
         if manReads + zoneReads > 0 { notes.append("\(manReads) first-read assignments in man · \(zoneReads) in zone") }
         return notes
     }
@@ -203,6 +224,16 @@ public struct GameRecord: Codable, Equatable {
             for id in event.defensiveUnit { chart(id) { $0.runsFaced += 1; $0.wideZone += zone } }
         }
         if let pass = event.pass {
+            if let pickup = pass.pickup {
+                chart(pickup.playerID) { assignment in
+                    var work = assignment.pickups ?? PickupWork()
+                    work.sets += 1
+                    work.contacts += pickup.madeContact ? 1 : 0
+                    work.releases += pickup.boughtRelease ? 1 : 0
+                    work.expectedHundredths += pickup.expectedContact
+                    assignment.pickups = work
+                }
+            }
             let reference: PressureReference?
             if let help = event.extraBlocker, let shell = event.coverage {
                 reference = PressureReference(deep: pass.lookedDeep, helped: help, manPressure: shell == .press, pressured: pass.pressured)

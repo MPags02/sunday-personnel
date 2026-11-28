@@ -13,6 +13,13 @@ public extension GameRecord {
 }
 
 public extension PlayEvent {
+    var schemeSummary: String? {
+        guard let attack, let coverage else { return nil }
+        var note = "\(attack.rawValue) vs \(coverage.rawValue)"
+        if pass != nil, let extraBlocker { note += extraBlocker ? " · Outlet stayed in protection" : " · Outlet released" }
+        return note
+    }
+
     func includes(player: Int) -> Bool {
         offensiveUnit.contains(player) || defensiveUnit.contains(player) ||
         [passerID, targetID, carrierID, defenderID, returnerID].contains(player)
@@ -31,6 +38,7 @@ public extension PlayerLine {
         if takeaways > 0 { parts.append("\(takeaways) takeaways") }
         if let returnYards { parts.append("\(returnYards) return yards") }
         if let film, film.passBlocks > 0 { parts.append("\(film.pressuresAllowed) pressures on \(film.passBlocks) charted blocks") }
+        if let work = film?.assignments?.pickups { parts.append(work.summary) }
         return parts.isEmpty ? "\(snaps) snaps" : parts.joined(separator: " · ")
     }
 }
@@ -44,6 +52,7 @@ public enum BoxStat: String, CaseIterable {
     case turnovers = "Turnovers lost"
     case pressured = "Pressured dropbacks"
     case runSupport = "Safety in run support"
+    case pickups = "Extra blocker pickups"
     case deep = "Deep attempts"
     case penalties = "Accepted penalties"
 
@@ -64,6 +73,7 @@ public enum BoxStat: String, CaseIterable {
         case .turnovers: return [.interception,.fumble].contains(play.kind) ? 1 : nil
         case .pressured: return play.pass?.pressured == true ? 1 : nil
         case .runSupport: return play.runSupportID == nil ? nil : 1
+        case .pickups: return play.pass?.pickup == nil ? nil : 1
         case .deep: return play.pass?.target == .downfield ? 1 : nil
         case .points,.penalties: return nil
         }

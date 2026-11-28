@@ -83,8 +83,13 @@ enum DevelopmentWork {
         let film = line.film ?? FilmCounts()
         switch position {
         case .qb: return (line.attempts + line.sacksTaken, "pass attempts and sacks")
-        case .wr,.te: return (film.firstReads, "first-read routes")
-        case .rb: return (line.rushes + line.targets, "carries and targets")
+        case .wr: return (film.firstReads, "first-read routes")
+        case .te:
+            if let count = film.assignments?.pickups?.sets { return (film.firstReads + count, "first-read routes and protection pickups") }
+            return (film.firstReads, "first-read routes")
+        case .rb:
+            if let count = film.assignments?.pickups?.sets { return (line.rushes + line.targets + count, "carries, targets and protection pickups") }
+            return (line.rushes + line.targets, "carries and targets")
         case .ot,.og,.c: return (film.passBlocks, "charted pass blocks")
         case .edge,.dt: return (film.rushOpportunities ?? 0, "charted pass rushes")
         case .cb,.s,.lb: return (film.coverageReads ?? 0, "charted coverage assignments")

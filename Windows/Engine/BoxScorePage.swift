@@ -3,9 +3,7 @@ import Foundation
 func gameFilmRow(_ play: PlayEvent, in career: Career) -> Entry {
     let clock = String(format: "Q%d  %d:%02d", play.quarter, play.seconds / 60, play.seconds % 60)
     var notes = [play.detail]
-    if let attack = play.attack, let cover = play.coverage {
-        notes.append("\(attack.rawValue) vs \(cover.rawValue) · \(play.extraBlocker == true ? "Back in protection" : "Back available")")
-    }
+    if let scheme = play.schemeSummary { notes.append(scheme) }
     if let pass = play.pass {
         notes.append(String(format: "Route ready %.2f s · pressure arrival %.2f s · QB decision %.2f s",
                             pass.routeTime, pass.pressureTime, pass.actionTime))

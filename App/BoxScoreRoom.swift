@@ -22,6 +22,7 @@ struct BoxScoreRoom: View {
                     } label: {
                         LabeledContent(stat.rawValue, value: String(total))
                     }
+                    .accessibilityIdentifier("box-stat-\(stat.rawValue)")
                     .disabled(contributing.isEmpty)
                 }
             }
@@ -67,8 +68,8 @@ struct FilmRow: View {
             Text("Q\(play.quarter)  \(play.seconds / 60):\(String(format: "%02d", play.seconds % 60))   ·   \(career.clubs[play.offenseID].name)")
                 .font(.caption.monospaced()).foregroundStyle(.secondary)
             Text(play.detail)
-            if let attack = play.attack, let coverage = play.coverage {
-                Text("\(attack.rawValue) vs \(coverage.rawValue) · \(play.extraBlocker == true ? "Back in protection" : "Back available")")
+            if let scheme = play.schemeSummary {
+                Text(scheme)
                     .font(.caption).foregroundStyle(.secondary)
             }
             if play.kind != .kickoff {

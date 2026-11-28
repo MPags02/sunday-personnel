@@ -27,6 +27,8 @@ The Windows app opens in dark mode and remembers the choice in the top bar. On t
 
 On a quarterback card, **Project in our offense** puts his scouted skills behind your healthy line with your receivers against division opponents. Compare him with QB1 or another prospect. The scouting file shows which skills still rely on broad estimates. A drafted quarterback keeps the club's original passing outlook on his career card.
 
+After a game, open **Film → Box score → Extra blocker pickups** to see which backs and tight ends helped the tackle. A play names the helper and edge rusher and tells you when the chip bought time for the quarterback's intended read. The same player's season file and contract evaluation carry his protection work forward.
+
 In free agency, use **Manage pending offers** to edit terms or move a player to first priority. A fallback offer at the same position withdraws if an earlier player signs with you. After the round, open **Last bidding round** from the office or free agency to see your results, the winning terms and why players took their deals.
 
 In the Windows contract dialog, **Review cap charges** shows each season's salary, room left after roster and draft reserves, and the guarantee owed if you release the player afterward. You can change the terms and review them again before placing a bid or offering an extension.

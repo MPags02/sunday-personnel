@@ -16,6 +16,35 @@ final class PassingTests: XCTestCase {
         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
     }
 
+    func testPickupCanSaveTheReadAndCostsTheOutletEvenWhenItMisses() {
+        var weak = matchup()
+        weak.holdsOutlet = true
+        weak.outlet.skills.power = 41
+        var strong = weak
+        strong.outlet.skills.power = 91
+        var released = strong
+        released.holdsOutlet = false
+        var weakReleased = released
+        weakReleased.outlet.skills.power = 41
+        var sacksSaved = 0, deepReadsSaved = 0, missedCheckdowns = 0
+        for seed in UInt64(0)..<2_048 {
+            let first = Passing.resolve(weak, seed: seed), second = Passing.resolve(strong, seed: seed)
+            let outlet = Passing.resolve(released, seed: seed)
+            XCTAssertEqual(outlet, Passing.resolve(weakReleased, seed: seed))
+            XCTAssertNil(outlet.pickup)
+            XCTAssertEqual(second.pickup?.playerID, strong.outlet.id)
+            XCTAssertEqual(second.pickup?.boughtRelease, outlet.pressured && !second.pressured)
+            XCTAssertNotEqual(second.target, .outlet)
+            XCTAssertGreaterThanOrEqual(second.pressureTime, first.pressureTime)
+            if first.result == .sacked && second.result != .sacked { sacksSaved += 1 }
+            if second.lookedDeep && second.pickup?.boughtRelease == true { deepReadsSaved += 1 }
+            if second.pickup?.madeContact == false && outlet.target == .outlet { missedCheckdowns += 1 }
+        }
+        XCTAssertGreaterThan(sacksSaved, 0)
+        XCTAssertGreaterThan(deepReadsSaved, 0)
+        XCTAssertGreaterThan(missedCheckdowns, 0)
+    }
+
     func testSteppingUpTheSafetyOpensDeepWindowsWithTheSameProtection() {
         let protected = matchup()
         var reducedHelp = protected

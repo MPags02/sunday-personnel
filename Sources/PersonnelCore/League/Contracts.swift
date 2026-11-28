@@ -231,6 +231,7 @@ public enum Evaluation {
         }
         let fit: Double
         let description: String
+        let protectionShare = club.plan.extraProtection ?? (club.plan.offense == .protected ? 0.77 : 0.20)
         switch player.position {
         case .qb:
             let deep = [.spread, .protected].contains(club.plan.offense)
@@ -238,8 +239,16 @@ public enum Evaluation {
             description = deep ? "The coordinator wants downfield reads." : "This staff values early releases."
         case .wr,.te:
             let vertical = [.spread, .protected].contains(club.plan.offense)
-            fit = ((vertical ? player.skills.speed : player.skills.technique) - 70) * 0.12
-            description = vertical ? "Downfield separation matters in this offense." : "The staff looks for early separation."
+            let routeSkill = vertical ? player.skills.speed : player.skills.technique
+            if player.position == .te {
+                let blockShare = protectionShare * 0.60
+                fit = ((routeSkill - 70) * (1 - blockShare) + (player.passProtectionHelp - 70) * blockShare) * 0.12
+                description = protectionShare >= 0.45 ? "The coach often keeps a tight end in to chip the edge." :
+                    "The coach usually releases a tight end into the route."
+            } else {
+                fit = (routeSkill - 70) * 0.12
+                description = vertical ? "Downfield separation matters in this offense." : "The staff looks for early separation."
+            }
         case .cb,.s,.lb:
             fit = ((club.plan.defense == .press ? player.skills.speed : player.skills.awareness) - 70) * 0.11
             description = club.plan.defense == .press ? "Defenders must survive isolated assignments." : "The scheme prizes reading routes."
@@ -250,7 +259,7 @@ public enum Evaluation {
             fit = (player.skills.technique - 70) * 0.07
             description = "Individual execution matters in this role."
         }
-        let recent = production(player, film: film)
+        let recent = production(player, film: film, protectionShare: protectionShare)
         var performance = recent.change * recent.share
         var notes = recent.evidence
         var earlierFilmYear: Int?
@@ -261,7 +270,7 @@ public enum Evaluation {
                 let age = lastFullSeason - season.year
                 if age > 3 { break }
                 guard age > 0, season.line.snaps > 0 else { continue }
-                let prior = production(player, film: season.line)
+                let prior = production(player, film: season.line, protectionShare: protectionShare)
                 let weight = (1 - recent.share) * prior.share * pow(0.5, Double(age))
                 if weight > bestWeight {
                     bestWeight = weight
@@ -284,7 +293,7 @@ public enum Evaluation {
                          expectedRole: opportunity, fit: description + roleNote, evidence: notes, earlierFilmYear: earlierFilmYear)
     }
 
-    private static func production(_ player: Athlete, film: PlayerLine) -> (change: Double, share: Double, evidence: String) {
+    private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double) -> (change: Double, share: Double, evidence: String) {
         let performance, sample: Double
         let evidence: String
         if [.wr,.te].contains(player.position) && film.targets > 0 {
@@ -353,7 +362,20 @@ public enum Evaluation {
                 evidence = film.snaps > 0 ? "Staff evaluated \(film.snaps) competitive snaps." : "Limited professional evidence."
             }
         }
-        return (performance, sample, evidence)
+        guard [.te,.rb].contains(player.position), let work = film.film?.assignments?.pickups, work.sets > 0 else {
+            return (performance, sample, evidence)
+        }
+        let assignments = Double(work.sets)
+        let contactMargin = work.contactsAboveExpected / assignments
+        let pickupGrade = min(7, max(-7, contactMargin * 24))
+        let roleWeight = (player.position == .te ? 0.60 : 0.35) * protectionShare
+        let pickupSample = min(1, assignments / 75)
+        // Combine independent duties before applying the normal recent/older film discount.
+        let blockWeight = roleWeight * pickupSample
+        let otherWeight = (1 - blockWeight) * sample
+        let confidence = blockWeight + otherWeight
+        let note = (sample > 0 ? evidence + " " : "") + work.summary
+        return (confidence > 0 ? (pickupGrade * blockWeight + performance * otherWeight) / confidence : 0, confidence, note)
     }
 
     public static func appeal(of deal: Deal, to player: Athlete, club: GameClub, value: Valuation) -> Double {

@@ -201,7 +201,9 @@ public struct FootballGame {
 
     private mutating func resolvePass(_ group: Formation, attack: Attack, shell: Coverage, help: Bool,
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
-        var matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: group.outlet,
+        var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
+        let outlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
+        var matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: outlet,
                                   protection: group.protection - 9 * learning, rush: group.rush, coverage: group.cover - 9 * defensiveLearning,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
         let safetyWeight = shell == .quarters ? 0.36 : 0.12
@@ -225,7 +227,7 @@ public struct FootballGame {
         event.blockerID = group.tackle.id
         event.rusherID = group.edge.id
         event.coverID = group.corner.id
-        let receiver = pass.target == .outlet ? group.outlet : group.target
+        let receiver = pass.target == .outlet ? outlet : group.target
         if pass.target != nil { event.targetID = receiver.id }
         if pass.pressured { event.defenderID = group.edge.id }
         let description: String
@@ -252,6 +254,15 @@ public struct FootballGame {
         }
         event.detail = description + ". " + pass.observation
         if let note = pass.matchupNote { event.detail += " " + note }
+        if let pickup = pass.pickup {
+            if pickup.boughtRelease {
+                event.detail += " \(outlet.name) chipped \(group.edge.name) and bought time for the \(pass.lookedDeep ? "deep" : "short") read."
+            } else if pickup.madeContact {
+                event.detail += " \(outlet.name) stayed in and got a hand on \(group.edge.name)."
+            } else {
+                event.detail += " \(outlet.name) gave up his outlet route but missed the pickup on \(group.edge.name)."
+            }
+        }
     }
 
     private mutating func resolveRun(_ group: Formation, zone: Bool, safetyDown: Bool, event: inout PlayEvent) {

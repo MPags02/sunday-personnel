@@ -1,11 +1,25 @@
 import Foundation
 
+extension Athlete {
+    var passProtectionHelp: Double {
+        let anchor = position == .rb ? 0.32 : 0.46
+        return skills.power * anchor + skills.technique * 0.32 + skills.awareness * (0.68 - anchor)
+    }
+}
+
 public enum PassResult: String, Codable {
     case caught, incomplete, intercepted, sacked, scrambled, thrownAway
 }
 
 public enum PassTarget: String, Codable {
     case underneath, downfield, outlet
+}
+
+public struct ProtectionPickup: Codable, Equatable {
+    public let playerID: Int
+    public let madeContact, boughtRelease: Bool
+    // Expected contact from an average helper facing this rush, measured in hundredths.
+    let expectedContact: Int
 }
 
 public struct PassEvidence: Codable, Equatable {
@@ -21,6 +35,7 @@ public struct PassEvidence: Codable, Equatable {
     public var catchable: Bool?
     public var drop: Bool?
     public var matchupNote: String?
+    public var pickup: ProtectionPickup?
 
     public var observation: String {
         if pressured {
@@ -97,9 +112,14 @@ public enum Passing {
             - (receiver.skills.technique - 65) * 0.006
         let plannedRelease = window + 0.19 - (qb.skills.awareness - 65) * 0.004
         let blitz = matchup.shell == .press
-        let pressure = max(0.65, 1.43 + 3.52 * protectionDraw
+        var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
+        let matchupEdge = matchup.outlet.passProtectionHelp - matchup.rush - (blitz ? 4 : 0)
+        let contacted = maxProtect && pickup.unit() < chance(0.76 + matchupEdge * 0.009)
+        let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
+        let rushArrival = 1.43 + 3.52 * protectionDraw
             + (matchup.protection - matchup.rush) * 0.036
-            + (maxProtect ? 0.42 : 0) - (blitz ? 0.33 : 0) - (matchup.edgeWidth - 0.5) * 0.40)
+            - (blitz ? 0.33 : 0) - (matchup.edgeWidth - 0.5) * 0.40
+        let pressure = max(0.65, rushArrival + helpTime)
         let baseSeparation = 0.65 + (receiver.skills.technique - matchup.coverage) * 0.009
             + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
@@ -113,6 +133,12 @@ public enum Passing {
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+            if maxProtect {
+                let neutral = chance(0.76 + (70 - matchup.rush - (blitz ? 4 : 0)) * 0.009)
+                play.pickup = ProtectionPickup(playerID: matchup.outlet.id, madeContact: contacted,
+                                               boughtRelease: contacted && !pressured && max(0.65, rushArrival) <= plannedRelease,
+                                               expectedContact: Int((neutral * 100).rounded()))
+            }
             if deep && matchup.safetyInRunSupport && open && separationDraw >= chance(baseSeparation) {
                 play.matchupNote = "The first downfield read opened behind the safety who stepped toward the run."
             } else if cornerGamble > 0.27 && deep && open && matchup.shell != .quarters {

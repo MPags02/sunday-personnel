@@ -19,6 +19,25 @@ final class FootballGameTests: XCTestCase {
             let game = match.finish()
             let runs = game.events.filter { $0.kind == .run || ($0.kind == .fumble && $0.passerID == nil) }
             let passes = game.events.filter { $0.pass != nil }
+            let held = passes.filter { $0.extraBlocker == true }
+            let helpers = Set(held.compactMap { $0.pass?.pickup?.playerID })
+            let people = home.players + away.players
+            XCTAssertEqual(Set(people.filter { helpers.contains($0.id) }.map(\.position)), [.rb,.te])
+            for player in people where helpers.contains(player.id) {
+                let snaps = held.filter { $0.pass?.pickup?.playerID == player.id }
+                let chart = try XCTUnwrap(game.players[player.id]?.film?.assignments?.pickups)
+                XCTAssertEqual(chart.sets, snaps.count)
+                XCTAssertEqual(chart.contacts, snaps.filter { $0.pass?.pickup?.madeContact == true }.count)
+                XCTAssertEqual(chart.releases, snaps.filter { $0.pass?.pickup?.boughtRelease == true }.count)
+                XCTAssertTrue(snaps.allSatisfy { $0.firstReadID != player.id && $0.blockerID != player.id && $0.targetID != player.id })
+                XCTAssertTrue(snaps.allSatisfy { $0.offensiveUnit.contains(player.id) && $0.detail.contains(player.name) })
+                var two = PlayerLine()
+                two.add(game.players[player.id]!); two.add(game.players[player.id]!)
+                XCTAssertEqual(two.film?.assignments?.pickups?.sets, 2 * chart.sets)
+                XCTAssertEqual(try JSONDecoder().decode(PlayerLine.self, from: JSONEncoder().encode(two)), two)
+            }
+            XCTAssertEqual(game.events.filter { BoxStat.pickups.contribution($0, for: $0.offenseID) == 1 }.count, held.count)
+            XCTAssertTrue(held.allSatisfy { $0.pass?.pickup != nil })
             fouls += game.events.filter { $0.kind == .offensivePenalty || $0.kind == .defensivePenalty }.count
             let work = game.players.values.compactMap { $0.film?.assignments }
             XCTAssertEqual(work.reduce(0) { $0 + $1.carries }, runs.count)

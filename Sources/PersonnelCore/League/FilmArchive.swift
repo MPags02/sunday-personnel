@@ -10,11 +10,13 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
 }
 
 private enum Matchup: Hashable {
-    case pressure(Int, Int), coverage(Int, Int), shortRun(Int), puntStop(Int)
+    case pressure(Int, Int), pickup(Int, Int), coverage(Int, Int), shortRun(Int), puntStop(Int)
 
     init?(_ play: PlayEvent) {
         if let pass = play.pass, pass.pressured, let blocker = play.blockerID, let rusher = play.rusherID {
             self = .pressure(blocker, rusher)
+        } else if let pickup = play.pass?.pickup, pickup.boughtRelease, let edge = play.rusherID {
+            self = .pickup(pickup.playerID, edge)
         } else if let pass = play.pass, !pass.separated, let receiver = play.firstReadID, let defender = play.coverID {
             self = .coverage(receiver, defender)
         } else if play.kind == .run, play.yards <= 1, let runner = play.carrierID {
@@ -27,6 +29,8 @@ private enum Matchup: Hashable {
         switch self {
         case let .pressure(blocker, rusher):
             return "\(name(blocker)) faced \(name(rusher)). Pressure reached the passer on \(count) charted \(count == 1 ? "snap" : "snaps") in this matchup."
+        case let .pickup(helper, rusher):
+            return "\(name(helper)) bought time for the planned release against \(name(rusher)) on \(count) \(count == 1 ? "pickup" : "pickups")."
         case let .coverage(receiver, defender):
             return "\(name(defender)) stayed with first read \(name(receiver)) on \(count) unpressured \(count == 1 ? "snap" : "snaps")."
         case let .shortRun(runner): return "\(name(runner)) had \(count) \(count == 1 ? "carry" : "carries") of one yard or less."

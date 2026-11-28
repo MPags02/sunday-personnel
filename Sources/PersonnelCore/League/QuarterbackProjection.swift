@@ -211,8 +211,13 @@ public extension Career {
         }
         if result.calls.isEmpty { result.notes.append("No division practice calls available with today's rosters.") }
         else {
-            let help = result.calls.filter { $0.matchup.holdsOutlet == true }.count
-            result.notes.append("\(result.callCount) practice calls against \(result.opponents.joined(separator: ", ")). The coach kept an extra blocker on \(help) calls, giving up the outlet.")
+            let help = result.calls.filter { $0.matchup.holdsOutlet == true }
+            result.notes.append("\(result.callCount) practice calls against \(result.opponents.joined(separator: ", ")). The coach kept an extra blocker on \(help.count) calls, giving up the outlet.")
+            let groups = Dictionary(grouping: help, by: { $0.matchup.outlet.id })
+            if let mostUsed = groups.values.max(by: { ($0.count, $0[0].matchup.outlet.id) < ($1.count, $1[0].matchup.outlet.id) }) {
+                let player = mostUsed[0].matchup.outlet
+                result.notes.append("\(player.position.rawValue) \(player.name) stayed in most often, on \(mostUsed.count) of those calls.")
+            }
         }
         return result
     }

@@ -32,7 +32,7 @@ public extension Career {
                 } else {
                     let extra = (quarterback.style.vertical > 0.55 ? 0.24 : 0.16) * adjustment
                     team.plan.extraProtection = min(0.94, (team.plan.extraProtection ?? 0.2) + extra)
-                    protection = "The coach will keep a back in more often to help \(tackle.name) against \(rusher.name). That costs \(quarterback.name) an outlet."
+                    protection = "The coach will keep a back or tight end in more often to help \(tackle.name) against \(rusher.name). That costs \(quarterback.name) an outlet."
                 }
             } else if reach < -6 && quarterback.style.vertical > 0.55 {
                 team.plan.verticalReadAdjustment = 0.09 * adjustment

@@ -2,6 +2,30 @@ import XCTest
 @testable import PersonnelCore
 
 final class TradeStaffTests: XCTestCase {
+    func testProtectionStaffPricesChipsIndependentlyOfReceivingTotals() throws {
+        let game = Career(seed: 918)
+        var protective = game.clubs[0], quick = protective
+        protective.plan.extraProtection = 0.80
+        quick.plan.extraProtection = 0.10
+        let end = try XCTUnwrap(protective.depth(at: .te).first)
+        func tape(contacts: Int) -> PlayerLine {
+            var line = PlayerLine(), film = FilmCounts(), duties = ProAssignments()
+            line.snaps = 500; line.targets = 22; line.catches = 13; line.receivingYards = 160
+            duties.pickups = PickupWork(sets: 80, contacts: contacts, releases: 6, expectedHundredths: 6_000)
+            film.assignments = duties; line.film = film
+            return line
+        }
+        let clean = tape(contacts: 72), missed = tape(contacts: 40)
+        func premium(_ club: GameClub) -> Int {
+            Evaluation.value(end, to: club, line: clean, cap: 255_000).estimate -
+                Evaluation.value(end, to: club, line: missed, cap: 255_000).estimate
+        }
+        XCTAssertGreaterThan(premium(protective), premium(quick))
+        XCTAssertGreaterThan(premium(quick), 0)
+        XCTAssertGreaterThan(CampDepth.positionFilm(clean), CampDepth.positionFilm(missed))
+        XCTAssertTrue(Evaluation.value(end, to: protective, line: clean, cap: 255_000).evidence.contains("72 successful chips"))
+        XCTAssertTrue(Evaluation.value(end, to: protective, line: clean, cap: 255_000).evidence.contains("13 catches"))
+    }
     func testPickRightsChangeHandsAndCannotBeSpentTwice() throws {
         var game = Career(seed: 144)
         let user = game.openings[0]

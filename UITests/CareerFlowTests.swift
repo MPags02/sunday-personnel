@@ -190,6 +190,12 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Box score"], app: app)
         XCTAssertTrue(app.navigationBars["Box score"].waitForExistence(timeout: 20))
         capture("Box score", in: app)
+        tap(app.buttons["box-stat-Extra blocker pickups"], app: app)
+        XCTAssertTrue(app.navigationBars["Extra blocker pickups"].waitForExistence(timeout: 15))
+        let chip = app.descendants(matching: .any).matching(NSPredicate(format:
+            "label CONTAINS 'Outlet stayed in protection' AND (label CONTAINS 'chipped' OR label CONTAINS 'pickup on' OR label CONTAINS 'got a hand on')")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 10))
+        capture("Protection pickup film", in: app)
 
         app.terminate()
         app.launch()

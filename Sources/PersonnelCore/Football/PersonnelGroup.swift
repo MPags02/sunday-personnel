@@ -85,8 +85,20 @@ struct AvailableRoster {
 
 struct Formation {
     let offense, defense: [Athlete]
-    let passer, back, target, outlet, edge, corner, tackle: Athlete
+    let passer, back, target, edge, corner, tackle: Athlete
     let protection, rush, cover, runBlock, pursuit: Double
+
+    func secondaryReceiver(keptIn: Bool, draw: Double) -> Athlete {
+        let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id }
+        func fit(_ p: Athlete) -> Double {
+            if keptIn { return p.passProtectionHelp }
+            return p.skills.hands * 0.5 + p.skills.awareness * 0.3 + p.skills.speed * 0.2
+        }
+        guard let end = eligible.max(by: { fit($0) < fit($1) }) else { return back }
+        let heavy = offense[10].position == .te
+        let share = (keptIn ? 0.46 : 0.29) + (heavy ? 0.20 : 0) + (fit(end) - fit(back)) * 0.012
+        return draw < min(0.90, max(0.08, share)) ? end : back
+    }
 
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
@@ -105,7 +117,6 @@ struct Formation {
         default: receiverIndex = 10
         }
         target = offense[receiverIndex]
-        outlet = back
         edge = defense[leftEdge ? 3 : 0]
         corner = defense[receiverIndex >= 9 ? 6 : outside]
         self.tackle = offense[leftEdge ? 2 : 6]

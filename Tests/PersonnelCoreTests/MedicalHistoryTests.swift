@@ -55,6 +55,9 @@ final class MedicalHistoryTests: XCTestCase {
         XCTAssertEqual(first.followUp?.clearance, "After \(career.year) Week 2")
         XCTAssertTrue(career.medicalHistory(for: starter.id)[0].contains(backup.name))
 
+        // Stage a new injury with the promoted quarterback available. He may have been hurt in week two.
+        let promoted = try XCTUnwrap(career.clubs[club].players.firstIndex { $0.id == backup.id })
+        career.clubs[club].players[promoted].weeksOut = 0
         incident.recoveryWeeks = 1
         career.recordInjury(incident, home: gameWeek.home, away: gameWeek.away, preseason: false)
         XCTAssertEqual(career.injuriesByPlayer?[starter.id]?.first, first)
