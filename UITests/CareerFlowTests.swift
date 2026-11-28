@@ -164,7 +164,9 @@ final class CareerFlowTests: XCTestCase {
         tap(comparator, app: app)
         let options = app.buttons.matching(NSPredicate(format: "label CONTAINS 'QB1'"))
         XCTAssertTrue(options.firstMatch.exists)
-        tap(options.firstMatch, app: app)
+        // Cyrus Nash is the second public-ranked quarterback in the seeded 918 class.
+        tap(app.buttons["Cyrus Nash"], app: app)
+        XCTAssertTrue(comparator.label.contains("Cyrus Nash") || String(describing: comparator.value).contains("Cyrus Nash"))
         let metric = app.staticTexts["Net yards / passing play"]
         for _ in 0..<4 where !metric.isHittable { app.swipeUp() }
         XCTAssertTrue(metric.isHittable)
