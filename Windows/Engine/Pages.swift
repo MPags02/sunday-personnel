@@ -46,7 +46,12 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     switch room {
     case "Calendar" where m.phase == .season: p = calendarPage(g)
     case "Roster": p = playerPage(g, t, m, market: false)
-    case "Free agents": p = playerPage(g, t, m, market: true)
+    case "Free agents":
+        p = playerPage(g, t, m, market: true)
+        if m.lastBiddingRound != nil { p.actions.append(Choice("navigate", "Last bidding round", option: "Bidding results")) }
+    case "Bidding results" where m.lastBiddingRound != nil:
+        p = biddingResultsPage(g, t, m.lastBiddingRound!)
+    case "Pending offers": p = pendingOffersPage(g, t, m)
     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
     case "Scouting": p = draftPage(g, t, m)
     case "Staff": p = staffPage(g, t, m)
@@ -97,6 +102,9 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         else if room == "Schedule" || room.hasPrefix("Schedule/") { p = schedulePage(g, room: room, user: id) }
         else if let rivalID, g.clubs.indices.contains(rivalID) { p = rivalPage(g, g.clubs[rivalID], m, observer: id) }
         else { p = officePage(g, t, m) }
+    }
+    if ["Office", "Free agents"].contains(p.screen), m.offers.contains(where: { $0.clubID == id }) {
+        p.actions.append(Choice("navigate", "Manage pending offers", option: "Pending offers"))
     }
     p.context = "\(t.name)   /   \(g.year)   /   \(m.phase == .season ? g.weekName : m.phase.rawValue)   /   \(money(m.cap - m.committed(t))) cap room"
     p.navigation = m.phase == .camp ? rooms + ["Cutdown"] : rooms
@@ -182,6 +190,9 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         if (g.campGamesPlayed ?? 0) < 3 { p.actions.append(Choice("preseason", "Play preseason game")) }
         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
         p.actions += [Choice("navigate", "Review proposed 53", option: "Cutdown"), Choice("next", "Start next season")]
+    }
+    if [.freeAgency, .draft, .camp].contains(m.phase), m.lastBiddingRound?.year == g.year + 1 {
+        p.actions.append(Choice("navigate", "Last bidding round", option: "Bidding results"))
     }
     let office = g.offices[t.id]
     var notes = [("Ownership", office.mandate, office.lastReview ?? office.reason),
@@ -272,7 +283,10 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         if let d, !market { detail.append("Current contract  ·  " + offerText(d)) }
         if let d = m.extensions[a.id], !market { detail.append("Agreed extension  ·  " + offerText(d)) }
-        if let bid = m.offers.first(where: { $0.playerID == a.id && $0.clubID == t.id }) { detail.append("Your offer  ·  " + offerText(bid.deal)) }
+        let bid = m.offers.first { $0.playerID == a.id && $0.clubID == t.id }
+        if let bid {
+            detail.append("Your offer  ·  " + offerText(bid.deal) + (bid.fallbackAtPosition == true ? "\nFallback at \(pos)." : ""))
+        }
         if a.position == .qb {
             detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) deep attempts")
         } else if [.wr,.te,.rb].contains(a.position) {
@@ -284,9 +298,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         var actions: [Choice] = []
         if market {
-            if [.season,.freeAgency,.camp].contains(m.phase) { actions.append(Choice("offer", "Make offer", annual: v.estimate)) }
+            if [.season,.freeAgency,.camp].contains(m.phase) { actions.append(bid.map(Choice.editOffer) ?? Choice("offer", "Make offer", annual: v.estimate)) }
             if [.season,.camp].contains(m.phase) && g.considersPracticeJob(a, club: t.id) { actions.append(Choice("practice", "Sign to practice squad")) }
-            if m.offers.contains(where: { $0.playerID == a.id && $0.clubID == t.id }) { actions.append(Choice("withdraw", "Withdraw offer")) }
+            if bid != nil { actions.append(Choice("withdraw", "Withdraw offer")) }
         } else {
             if m.phase == .season && a.weeksOut >= 2 { actions.append(Choice("ir", "Place on injured reserve")) }
             if rank > 0 { actions.append(Choice("raise", "Move up")) }

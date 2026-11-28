@@ -25,6 +25,8 @@ Decisions save automatically. Open **Careers → Resume career** to continue. To
 
 The Windows app opens in dark mode and remembers the choice in the top bar. On the scouting board, sort by scheme fit, filter by position, or pin players to a shortlist. Select **Compare…** on one prospect and choose a second to see both reports. Scouting assignments add the evaluator's finding and show how the estimated range changed.
 
+In free agency, use **Manage pending offers** to edit terms or move a player to first priority. A fallback offer at the same position withdraws if an earlier player signs with you. After the round, open **Last bidding round** from the office or free agency to see your results, the winning terms and why players took their deals.
+
 To build on Windows 11 x64, install Swift 6.4.3 and the Visual Studio C++ build tools with a Windows SDK. Run **Windows\build.ps1** in PowerShell. The resulting ZIP includes the game and its runtime. **Windows\test-offseason.py** checks the packaged engine and save recovery. **Windows\test-desktop.ps1** plays a career through the actual Windows controls with an isolated save folder.
 
 ## On a Mac

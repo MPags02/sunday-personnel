@@ -1,0 +1,50 @@
+import Foundation
+
+func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddingRound) -> Page {
+    let ours = round.managedClub == club.id
+    var page = Page(screen: "Bidding results", title: round.title, subtitle: round.summary,
+                    columns: ["Player", "Pos", "Result", "Bids", "Annual pay"])
+    page.actions = [Choice("navigate", "Back to free agents", option: "Free agents")]
+    page.rows = round.entries.compactMap { entry in
+        guard entry.signing != nil || ours else { return nil }
+        let destination = entry.signing.map { career.clubs[$0.club].name }
+        let outcome = ours ? entry.bid?.outcome.rawValue : nil
+        let result = [outcome, destination].compactMap { $0 }.joined(separator: " · ")
+        let terms = entry.signing?.terms ?? entry.bid?.terms
+        let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "—"
+        var actions = entry.signing.map { [Choice("navigate", "Open signing club", option: "Club/\($0.club)")] } ?? []
+        if ours && entry.bid?.outcome == .countered && career.agentCounter(for: entry.id, extending: false) != nil {
+            actions.append(Choice("focus", "Review agent's counter", option: "Free agents"))
+        }
+        return Entry(key: String(entry.id), cells: [entry.player.name, entry.player.position.rawValue, result,
+            entry.signing.map { String($0.bidders) } ?? "—", salary],
+            detail: entry.report(clubs: career.clubs, showBid: ours).joined(separator: "\n\n"), actions: actions,
+            card: entry.card(in: career, year: round.year, observer: club.id, showBid: ours))
+    }
+    if page.rows.isEmpty { page.subtitle = "No players signed in this round." }
+    return page
+}
+
+func pendingOffersPage(_ career: Career, _ club: GameClub, _ market: LeagueMarket) -> Page {
+    var page = Page(screen: "Pending offers", title: "Pending offers",
+        subtitle: "Offers settle in the order shown. A fallback is withdrawn if an earlier player at his position signs with you.",
+        columns: ["Player", "Priority", "Pos", "Offer", "Annual pay"])
+    let offers = market.offers.filter { $0.clubID == club.id }
+    let pool = Dictionary(uniqueKeysWithValues: market.freeAgents.map { ($0.id, $0) })
+    page.rows = offers.enumerated().compactMap { index, bid in
+        guard let player = pool[bid.playerID] else { return nil }
+        var actions = [Choice.editOffer(bid)]
+        if index > 0 { actions.append(Choice("prioritize", "Make first priority")) }
+        actions.append(Choice("withdraw", "Withdraw offer"))
+        let salary = String(format: "$%.2fM", Double(bid.deal.originalAnnual) / 1_000)
+        let kind = bid.fallbackAtPosition == true ? "Fallback" : "Firm"
+        let card = PlayerCardFace(player, career: career.id, affiliation: "Free agent", edition: "Contract offer",
+            grade: String(Evaluation.grade(player, observer: club.id)), gradeLabel: "Staff grade", context: salary, contextLabel: "Offered per year")
+        return Entry(key: String(player.id), cells: [player.name, String(index + 1), player.position.rawValue, kind, salary],
+            detail: bid.deal.marketSummary + " · " + bid.deal.shape.rawValue, actions: actions, card: card)
+    }
+    if !offers.isEmpty { page.actions.append(Choice("resolve", "Resolve bidding round")) }
+    else { page.subtitle = "You have no pending offers." }
+    page.actions.append(Choice("navigate", "Browse free agents", option: "Free agents"))
+    return page
+}

@@ -59,6 +59,21 @@ After a signing, publish the terms and the reason the player or agent gives. Ret
 
 In a twelve-season career with four bidding rounds each spring, 82 of the first year's 242 signings drew competing cap-backed offers. In year twelve, two of 95 did. The pool of free agents grew from 323 to 2,313. A second career that usually ran just one round still had only three contested signings out of 113 when all four rounds were played in year twelve. These runs used the same initial league and draft strategy.
 
-The current rival shortlist ranks likely playing time, how much of the estimated salary the club can fund, and a separate preference draw for each candidate. Many candidates can earn a high playing-time estimate at an open position. In an isolated experiment, giving each club's projected player grade more weight and reducing the random variation concentrated interest in the same players. From the same season-31 starting point, contested deals rose from two to six, while completed signings fell from 83 to 26 over four rounds. The playable build retains the existing shortlist.
+Simply ranking rivals' first bids by projected ability concentrated demand. In a season-31 test, contested deals rose from two to six while completed signings fell from 83 to 26. The missing decision came after the club lost its preferred player.
 
-The next design to test follows the club that loses a bid. A team seeking two tackles can still use a second starter. A team seeking one quarterback should be able to pursue its next affordable choice when its first signs elsewhere. Use actual depth, replacement options, available money and commitments to other offers. Compare the same opening and mature leagues on credible offers for sought-after players, vacancies filled, price, guarantees and the work each signing earns by October.
+Rivals now pursue jobs with ranked alternatives. A club with two vacant tackle spots can hire two players. A club replacing one quarterback can turn to its next affordable choice when the first signs elsewhere. Each club weighs its scheme, incumbents and returning players against the projected contribution and cost of the candidate. A fringe player must have a plausible path onto the roster. The club checks every year of the contract again as its other signings close.
+
+Two saved leagues went through the same four bidding rounds, seven-round draft, three preseason games and first four regular-season weeks on both versions. Vacancies are missing starters at the position for the club's current scheme. Playing time counts snaps for the club that actually signed the player.
+
+| Four-round outcome | First spring, before → after | Season 31, before → after |
+| --- | --- | --- |
+| Signed players | 242 → 258 | 83 → 258 |
+| Signings with multiple cap-backed bidders | 82 → 127 | 2 → 49 |
+| Vacant starting jobs after bidding | 1 → 0 of 4 | 4 → 0 of 30 |
+| Still active with the buyer entering Week 5 | 196 → 231 | 54 → 191 |
+| Played for the buyer through four weeks | 170 → 179 | 48 → 158 |
+| At least 50 scrimmage snaps for the buyer | 125 → 124 | 31 → 82 |
+
+In the mature league, Fox River missed receiver Cedric Rhodes when he signed with Flint Hills. Fox River signed Desmond Irving for two seasons at $750,000 per year with $1.02 million guaranteed. He played 43 scrimmage snaps and 68 special-teams snaps for Fox River over the first four weeks. Across the same spring, 220 of 258 deals paid under $1 million per year. In two separate twelve-season careers, 48 of 270 and 68 of 285 signings had competing bidders in year twelve. Veteran price distribution and the volume of unsigned players remain points to follow.
+
+The last bidding round is available from the office during the spring and from free agency afterward. The report preserves the GM's offer order, terms and outcomes, followed by other league signings. When two acceptable bids compete, the agent explains the largest advantage in pay, security, opportunity or the next contract. When a club signs an alternate, the report names the earlier target and where he signed. A current counteroffer links back to negotiations. Windows and iPhone both support conditional offers and changes in priority before the round closes.

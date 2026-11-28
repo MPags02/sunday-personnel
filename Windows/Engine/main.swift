@@ -10,6 +10,7 @@ struct Request: Decodable {
     var annual: Int?
     var years: Int?
     var guaranteed: Int?
+    var fallback: Bool?
     var seed: UInt64?
     var playerID: Int { Int(key ?? "") ?? -1 }
     func deal() throws -> Deal {
@@ -23,12 +24,24 @@ struct Choice: Encodable {
     var option: String?
     var confirm: String?
     var annual: Int?
+    var years, guaranteed: Int?
+    var structure: String?
+    var fallback: Bool?
     init(_ code: String, _ title: String, option: String? = nil, confirm: String? = nil, annual: Int? = nil) {
         self.code = code
         self.title = title
         self.option = option
         self.confirm = confirm
         self.annual = annual
+    }
+
+    static func editOffer(_ offer: MarketOffer) -> Choice {
+        var choice = Choice("offer", "Edit offer", annual: offer.deal.originalAnnual)
+        choice.years = offer.deal.years
+        choice.guaranteed = offer.deal.guaranteed
+        choice.structure = offer.deal.shape.rawValue
+        choice.fallback = offer.fallbackAtPosition == true
+        return choice
     }
 }
 
@@ -169,7 +182,9 @@ func respond(_ r: Request) throws -> Page {
         }
     case "retention": try game.openRetention()
     case "freeAgency": try game.openFreeAgency()
-    case "resolve": try game.resolveMarketRound()
+    case "resolve":
+        try game.resolveMarketRound()
+        if destination == "Pending offers" { destination = game.market?.phase == .freeAgency ? "Bidding results" : "Free agents" }
     case "draft": try game.beginDraft(); destination = "Scouting"
     case "pick":
         try game.chooseProspect(id)
@@ -192,7 +207,8 @@ func respond(_ r: Request) throws -> Page {
     case "release": try game.release(id)
     case "tag": try game.useTag(on: id)
     case "extend": try game.negotiateExtension(id, deal: r.deal())
-    case "offer": try game.makeOffer(to: id, deal: r.deal())
+    case "offer": try game.makeOffer(to: id, deal: r.deal(), fallback: r.fallback == true)
+    case "prioritize": game.prioritizeOffer(to: id)
     case "withdraw": game.withdrawOffer(to: id)
     case "practice": try game.signPracticePlayer(id)
     case "ir": try game.placeOnIR(id)

@@ -137,6 +137,9 @@ struct ClubTabs: View {
                             Button("Start next season") { store.edit { try $0.startNextSeason() } }
                         case .season: EmptyView()
                         }
+                        if [.freeAgency, .draft, .camp].contains(market.phase), let round = market.lastBiddingRound, round.year == career.year + 1 {
+                            NavigationLink("Last bidding round") { BiddingRoundRoom(round: round, career: career, club: club) }
+                        }
                     }
                 }
             }

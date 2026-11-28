@@ -72,6 +72,15 @@ public extension Position {
         }
     }
 
+    func startingJobs(in plan: StaffPlan) -> Int {
+        switch self {
+        case .wr: return plan.offense == .protected ? 2 : 3
+        case .te: return plan.offense == .protected ? 2 : 1
+        case .cb: return (plan.nickelRate ?? 0.6) >= 0.62 ? 3 : 2
+        default: return startingJobs
+        }
+    }
+
     var starterSalary: Int {
         switch self {
         case .qb: return 29_000
@@ -103,6 +112,32 @@ public struct Valuation: Equatable {
     public let expectedRole: Double
     public let fit: String
     public let evidence: String
+}
+
+struct OfferAppeal {
+    let pay, security, role, nextContract: Double
+    var total: Double { pay + security + role + nextContract }
+
+    func signingReason(over alternative: OfferAppeal, deal: Deal, other: Deal) -> String {
+        let advantages = [pay - alternative.pay, security - alternative.security,
+                          role - alternative.role, nextContract - alternative.nextContract]
+        guard let largest = advantages.max(), largest >= 1 else {
+            return "His agent rated the leading offers almost evenly."
+        }
+        if largest == advantages[1] {
+            let guarantee = String(format: "$%.2fM", Double(deal.guaranteed) / 1_000)
+            return "The \(guarantee) guarantee gave this offer its strongest advantage."
+        }
+        if largest == advantages[2] {
+            return "His projected playing time and supporting cast gave this job the edge."
+        }
+        if largest == advantages[3] {
+            return deal.years < other.years
+                ? "The shorter deal gave him a better chance to play his way into his next contract."
+                : "He valued the chance to produce here before his next negotiation."
+        }
+        return "The timing and expected pay per season made this his preferred offer."
+    }
 }
 
 public enum Evaluation {
@@ -155,13 +190,7 @@ public enum Evaluation {
                              projectedDepth: [Athlete]? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let observed = Double(grade(player, observer: club.id, evidence: film.snaps, scoutQuality: scoutQuality))
-        let seats: Int
-        switch player.position {
-        case .wr: seats = club.plan.offense == .protected ? 2 : 3
-        case .te: seats = club.plan.offense == .protected ? 2 : 1
-        case .cb: seats = (club.plan.nickelRate ?? 0.6) >= 0.62 ? 3 : 2
-        default: seats = player.position.startingJobs
-        }
+        let seats = player.position.startingJobs(in: club.plan)
         let depth = projectedDepth ?? club.depth(at: player.position)
         let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: club.id)) }
         func role(after weeks: Int) -> Double {
@@ -273,6 +302,10 @@ public enum Evaluation {
     }
 
     public static func appeal(of deal: Deal, to player: Athlete, club: GameClub, value: Valuation) -> Double {
+        assess(deal, for: player, club: club, value: value).total
+    }
+
+    static func assess(_ deal: Deal, for player: Athlete, club: GameClub, value: Valuation) -> OfferAppeal {
         let preferences = PlayerPreferences(player)
         var protected = deal.guaranteed
         var presentPay = 0.0
@@ -290,7 +323,8 @@ public enum Evaluation {
         let receiving = [.wr,.te].contains(player.position)
         let situation = value.expectedRole * (receiving ? 0.55 + max(0, qb - 50) / 65 : 1)
         let upside = deal.years <= 2 && player.age <= 29 ? (3 - Double(deal.years)) * 0.17 : 0
-        return annual + stability + Double(value.estimate) * situation *
-            (0.12 * preferences.opportunity + upside * preferences.ambition)
+        let opportunity = Double(value.estimate) * situation
+        return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
+                           nextContract: opportunity * upside * preferences.ambition)
     }
 }

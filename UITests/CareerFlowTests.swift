@@ -51,6 +51,15 @@ final class CareerFlowTests: XCTestCase {
         if jobs.exists { tap(jobs, app: app); awaitIdle(app) }
         tap(app.buttons["Open free agency"], app: app)
         tap(app.buttons["Resolve bidding round 1"], app: app)
+        awaitIdle(app)
+        tap(app.buttons["Last bidding round"], app: app)
+        XCTAssertTrue(app.navigationBars["Bidding results"].waitForExistence(timeout: 15))
+        let signing = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'market-result-'")).firstMatch
+        tap(signing, app: app)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'guaranteed'")).firstMatch.waitForExistence(timeout: 10))
+        capture("Free agency decision", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["Start the draft"], app: app)
         awaitIdle(app)
         tap(app.buttons["Make your draft pick"], app: app)

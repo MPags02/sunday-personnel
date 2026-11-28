@@ -1,0 +1,143 @@
+import XCTest
+@testable import PersonnelCore
+
+final class RivalMarketTests: XCTestCase {
+    private func market(for position: Position, buyers: Int) throws -> (Career, [Int], [Athlete]) {
+        var game = Career(seed: 6026)
+        let gm = game.openings[0]
+        try game.acceptJob(gm)
+        let bidders = Array(game.clubs.indices.filter { $0 != gm }.prefix(buyers))
+        var ledger = try XCTUnwrap(game.market)
+        ledger.phase = .freeAgency
+        ledger.round = 3
+        ledger.contracts = [:]
+        for id in game.clubs.indices {
+            if bidders.contains(id) { game.clubs[id].players.removeAll { $0.position == position } }
+            else { ledger.dead[id] = Array(repeating: ledger.cap, count: 4) }
+        }
+        let levels = [96.0, 70.0, 61.0, 54.0]
+        let candidates = zip(ledger.freeAgents.filter { $0.position == position }, levels).map { player, level in
+            var candidate = player
+            candidate.skills = Skills(power: level, speed: level, technique: level, awareness: level, hands: level, stamina: level)
+            return candidate
+        }
+        ledger.freeAgents = candidates
+        game.market = ledger
+        return (game, bidders, candidates)
+    }
+
+    func testLosingTheFirstQuarterbackLeadsToARealSecondOffer() throws {
+        var (game, bidders, pool) = try market(for: .qb, buyers: 2)
+        try game.resolveMarketRound()
+        let market = try XCTUnwrap(game.market)
+        let top = try XCTUnwrap(market.signings?[pool[0].id])
+        XCTAssertEqual(top.bidders, 2)
+        let other = try XCTUnwrap(bidders.first { $0 != top.club })
+        let alternative = try XCTUnwrap(game.clubs[other].depth(at: .qb).first)
+        let deal = try XCTUnwrap(market.signings?[alternative.id])
+        XCTAssertEqual(deal.previousTarget, pool[0].id)
+        XCTAssertTrue(deal.reason.contains(pool[0].name))
+        XCTAssertTrue(deal.reason.contains(game.clubs[top.club].name))
+        XCTAssertNil(top.previousTarget)
+        XCTAssertEqual(bidders.map { game.clubs[$0].depth(at: .qb).count }, [1, 1])
+        XCTAssertEqual(market.freeAgents.count, pool.count - 2)
+        let round = try XCTUnwrap(market.lastBiddingRound)
+        XCTAssertEqual(round.number, 3)
+        XCTAssertEqual(round.signingCount, 2)
+        XCTAssertEqual(round.contestedCount, 1)
+        XCTAssertEqual(round.entries.map(\.id), [pool[0].id, alternative.id])
+        XCTAssertEqual(round.entries.last?.signing?.previousTarget, pool[0].id)
+    }
+
+    func testBothTackleJobsCanBeFilledInTheSameRound() throws {
+        var (game, buyers, pool) = try market(for: .ot, buyers: 1)
+        try game.resolveMarketRound()
+        let market = try XCTUnwrap(game.market)
+        let tackles = game.clubs[buyers[0]].depth(at: .ot)
+        XCTAssertEqual(tackles.count, 2)
+        XCTAssertEqual(market.freeAgents.count, pool.count - 2)
+        XCTAssertTrue(tackles.allSatisfy { market.signings?[$0.id]?.club == buyers[0] })
+    }
+
+    func testNextChoiceMustStillBeUnsignedAndAffordableEveryYear() throws {
+        let expensive = try Deal(annual: 12_000, years: 2, guaranteed: 15_000, shape: .back)
+        let affordable = try Deal(annual: 6_000, years: 1, guaranteed: 4_000, shape: .even)
+        let bids = [expensive, affordable, affordable].enumerated().map {
+            MarketOffer(playerID: $0.offset + 1, clubID: 8, deal: $0.element)
+        }
+        var search = RivalMarketSearch(club: 8, position: .cb, candidates: bids, openings: 1)
+        XCTAssertEqual(search.nextOffers(signed: [2], room: [20_000, 8_000]).map(\.offer.playerID), [3])
+        XCTAssertFalse(search.active)
+    }
+
+    func testTwoReplacementsKeepDistinctEarlierTargets() throws {
+        let deal = try Deal(annual: 7_000, years: 1, guaranteed: 3_000, shape: .even)
+        let offers = [140, 141, 142].map { MarketOffer(playerID: $0, clubID: 9, deal: deal) }
+        var search = RivalMarketSearch(club: 9, position: .ot, candidates: offers, openings: 2)
+        search.lostBids = [(41, 4), (63, 7)]
+        let next = search.nextOffers(signed: [140], room: [7_000])
+        XCTAssertEqual(next.map(\.offer.playerID), [141, 142])
+        XCTAssertEqual(next.compactMap { $0.after?.player }, [41, 63])
+        XCTAssertTrue(search.lostBids.isEmpty)
+    }
+
+    func testClubWithAFullUnitPassesOnWeakerCampCompetition() throws {
+        var (game, buyers, pool) = try market(for: .p, buyers: 1)
+        var veteran = game.clubs[game.userClub!].depth(at: .p)[0]
+        game.clubs[game.userClub!].players.removeAll { $0.id == veteran.id }
+        veteran.skills = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
+        game.clubs[buyers[0]].players.append(veteran)
+        game.market?.freeAgents = Array(pool.dropFirst())
+        try game.resolveMarketRound()
+        XCTAssertEqual(game.clubs[buyers[0]].depth(at: .p).map(\.id), [veteran.id])
+        XCTAssertEqual(game.market?.freeAgents.count, pool.count - 1)
+        XCTAssertEqual(game.market?.lastBiddingRound?.entries, [])
+    }
+
+    func testSpringReportPreservesPriorityAndWithdrawnFallbackThroughSaveAndDraft() throws {
+        var (game, _, pool) = try market(for: .wr, buyers: 0)
+        let gm = try XCTUnwrap(game.userClub)
+        game.market?.dead[gm] = []
+        game.market?.newsYear = game.year + 1
+        let high = try Deal(annual: 36_000, years: 2, guaranteed: 66_000, shape: .back)
+        let backup = try Deal(annual: 16_000, years: 1, guaranteed: 16_000, shape: .even)
+        try game.makeOffer(to: pool[2].id, deal: backup, fallback: true)
+        try game.makeOffer(to: pool[0].id, deal: high)
+        game.prioritizeOffer(to: pool[0].id)
+        try game.resolveMarketRound()
+        let report = try XCTUnwrap(game.market?.lastBiddingRound)
+        XCTAssertEqual(report.entries.map(\.id), [pool[0].id, pool[2].id])
+        XCTAssertEqual(report.entries.map { $0.bid?.outcome }, [.signed, .fallback])
+        XCTAssertEqual(report.entries.first?.signing?.terms, high)
+        XCTAssertEqual(report.entries.last?.bid?.terms, backup)
+        XCTAssertNil(report.entries.last?.signing)
+        XCTAssertTrue(report.entries[0].report(clubs: game.clubs, showBid: true).joined().contains("$66.00M guaranteed"))
+        try game.beginDraft()
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try CareerDisk(directory: directory).save(game)
+        let restored = try CareerDisk(directory: directory).load(game.id)
+        XCTAssertEqual(restored.market?.phase, .draft)
+        XCTAssertEqual(restored.market?.lastBiddingRound, report)
+    }
+
+    func testShortDealCanWinOnPayOrOnAnotherPayday() throws {
+        let club = Career(seed: 508).clubs[3]
+        var player = club.depth(at: .qb)[0]
+        let value = Valuation(estimate: 25_000, projectedGrade: 82, expectedRole: 1, fit: "", evidence: "")
+        let one = try Deal(annual: 20_000, years: 1, guaranteed: 0, shape: .even)
+        let lower = try Deal(annual: 12_000, years: 3, guaranteed: 8_000, shape: .even)
+        player.age = 33
+        let immediate = Evaluation.assess(one, for: player, club: club, value: value)
+        let rival = Evaluation.assess(lower, for: player, club: club, value: value)
+        XCTAssertGreaterThan(immediate.total, rival.total)
+        XCTAssertEqual(immediate.nextContract, 0)
+        XCTAssertTrue(immediate.signingReason(over: rival, deal: one, other: lower).contains("pay per season"))
+        player.age = 25
+        let three = try Deal(annual: 20_000, years: 3, guaranteed: 0, shape: .even)
+        let early = Evaluation.assess(one, for: player, club: club, value: value)
+        let longer = Evaluation.assess(three, for: player, club: club, value: value)
+        XCTAssertGreaterThan(early.total, longer.total)
+        XCTAssertTrue(early.signingReason(over: longer, deal: one, other: three).contains("next contract"))
+    }
+}

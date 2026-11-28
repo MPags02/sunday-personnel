@@ -1,0 +1,56 @@
+import SwiftUI
+
+struct BiddingRoundRoom: View {
+    let round: SpringBiddingRound
+    let career: Career
+    let club: Int
+    @State private var search = ""
+    private var ours: Bool { round.managedClub == club }
+
+    var body: some View {
+        let matches = round.entries.filter { entry in
+            guard ours || entry.signing != nil else { return false }
+            let team = entry.signing.map { career.clubs[$0.club].name } ?? ""
+            return search.isEmpty || [entry.player.name, entry.player.position.rawValue, team]
+                .contains { $0.localizedCaseInsensitiveContains(search) }
+        }
+        let ownOffers = matches.filter { ours && $0.bid != nil }
+        let signings = matches.filter { !ours || $0.bid == nil }
+        List {
+            Section {
+                Text(round.title).font(.headline)
+                Text(round.summary).foregroundStyle(.secondary)
+            }
+            if !ownOffers.isEmpty { Section("Your offers") { ForEach(ownOffers) { row($0) } } }
+            if !signings.isEmpty { Section("League signings") { ForEach(signings) { row($0) } } }
+            if matches.isEmpty { Text(search.isEmpty ? "No players signed in this round." : "No matching results.") }
+        }
+        .searchable(text: $search, prompt: "Player, position or club")
+        .navigationTitle("Bidding results")
+    }
+
+    private func row(_ entry: SpringMarketEntry) -> some View {
+        let destination = entry.signing.map { career.clubs[$0.club].name } ?? "Free agent"
+        return NavigationLink {
+            List {
+                FootballPlayerCard(face: entry.card(in: career, year: round.year, observer: club, showBid: ours))
+                Section("Bidding report") {
+                    ForEach(entry.report(clubs: career.clubs, showBid: ours), id: \.self) { Text($0) }
+                    if ours, entry.bid?.outcome == .countered, career.agentCounter(for: entry.id, extending: false) != nil {
+                        NavigationLink("Review agent's counter") { DealEditor(player: entry.player, club: club, extending: false) }
+                    }
+                }
+            }.navigationTitle(entry.player.name).navigationBarTitleDisplayMode(.inline)
+        } label: {
+            HStack {
+                PlayerHeadshot(athlete: entry.player, career: career, affiliation: destination)
+                VStack(alignment: .leading) {
+                    Text("\(entry.player.position.rawValue)  \(entry.player.name)").font(.headline)
+                    if ours, let bid = entry.bid { Text(bid.outcome.rawValue).font(.subheadline) }
+                    Text(destination).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityIdentifier("market-result-\(entry.id)")
+    }
+}

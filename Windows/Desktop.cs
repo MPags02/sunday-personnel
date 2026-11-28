@@ -22,6 +22,10 @@ namespace SundayPersonnel {
         public string option { get; set; }
         public string confirm { get; set; }
         public int? annual { get; set; }
+        public int? years { get; set; }
+        public int? guaranteed { get; set; }
+        public string structure { get; set; }
+        public bool? fallback { get; set; }
     }
     public class Entry {
         public string key { get; set; }
@@ -201,6 +205,8 @@ namespace SundayPersonnel {
                 else if (page.screen == "Trade calls") widths = new[] {1.15, 2.0, 1.65};
                 else if (page.screen.StartsWith("Trade/")) widths = new[] {2.1, 1.9, 0.95};
                 else if (page.screen == "Standings") widths = new[] {3.1, 1.0, 1.0, 1.1};
+                else if (page.screen == "Bidding results") widths = new[] {2.1, 0.52, 2.65, 0.55, 1.05};
+                else if (page.screen == "Pending offers") widths = new[] {2.4, 0.85, 0.55, 1.0, 1.1};
                 else if (page.screen.StartsWith("Schedule/")) widths = new[] {2.0, 2.0, 1.0};
                 for (int i = 0; i < page.columns.Length; i++) {
                     double weight = widths != null ? widths[i] : page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :
@@ -302,12 +308,20 @@ namespace SundayPersonnel {
                 panel.Children.Add(box);
                 return box;
             };
-            var annual = input("Annual salary ($1,000s)", choice.annual.Value.ToString());
-            var term = input("Years", "2");
-            var guarantee = input("Total guaranteed ($1,000s)", choice.annual.Value.ToString());
+            var annual = input("Annual salary ($ millions)", (choice.annual.Value / 1000m).ToString("0.###"));
+            var term = input("Years", (choice.years ?? 2).ToString());
+            var guarantee = input("Total guaranteed ($ millions)", ((choice.guaranteed ?? choice.annual.Value) / 1000m).ToString("0.###"));
             panel.Children.Add(new Label { Content = "Salary structure" });
             var shape = new ComboBox { ItemsSource = new[] {"Even", "Front-loaded", "Back-loaded"}, SelectedIndex = 0 };
+            if (choice.structure != null) shape.SelectedItem = choice.structure;
             panel.Children.Add(shape);
+            var fallback = new CheckBox { IsChecked = choice.fallback == true, Margin = new Thickness(0,12,0,0),
+                Content = new TextBlock { Text = "Only if earlier offers at this position fall through", TextWrapping = TextWrapping.Wrap } };
+            if (choice.code == "offer") {
+                AutomationProperties.SetName(fallback, "Fallback offer");
+                fallback.SetResourceReference(CheckBox.ForegroundProperty, "Ink");
+                panel.Children.Add(fallback);
+            }
             var buttons = new WrapPanel { Margin = new Thickness(0, 15, 0, 0) };
             var submit = new Button { Content = "Submit terms", IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
             var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(7, 0, 0, 0), Padding = submit.Padding };
@@ -315,17 +329,28 @@ namespace SundayPersonnel {
             Dictionary<string, object> result = null;
             submit.Click += delegate {
                 int salary, years, guaranteed;
-                if (!int.TryParse(annual.Text, out salary) || !int.TryParse(term.Text, out years) ||
-                    !int.TryParse(guarantee.Text, out guaranteed) || salary < 750 || years < 1 || years > 7 ||
+                if (!TryReadMillions(annual.Text, out salary) || !int.TryParse(term.Text, out years) ||
+                    !TryReadMillions(guarantee.Text, out guaranteed) || salary < 750 || years < 1 || years > 7 ||
                     guaranteed < 0 || guaranteed > (long)years * salary) {
-                    Prompt(dialog, "Revise terms", "Enter at least 750 in annual salary, 1–7 years, and a guarantee within the total contract value.", false);
+                    Prompt(dialog, "Revise terms", "Enter at least $0.75M per year, 1–7 years and a guarantee within the contract total. Use up to three decimal places for dollar amounts in millions.", false);
                     return;
                 }
                 result = new Dictionary<string, object> { {"annual", salary}, {"years", years}, {"guaranteed", guaranteed}, {"option", shape.SelectedItem} };
+                if (choice.code == "offer") result["fallback"] = fallback.IsChecked == true;
                 dialog.DialogResult = true;
             };
             dialog.ShowDialog();
             return result;
+        }
+        static bool TryReadMillions(string text, out int thousands) {
+            decimal amount;
+            thousands = 0;
+            if (!decimal.TryParse(text, System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.CurrentCulture, out amount) || amount < 0 || amount > int.MaxValue / 1000m) return false;
+            var scaled = amount * 1000m;
+            if (decimal.Truncate(scaled) != scaled) return false;
+            thousands = (int)scaled;
+            return true;
         }
     }
 }

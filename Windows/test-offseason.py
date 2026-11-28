@@ -177,10 +177,29 @@ def test(engine, saves):
         assert any("Development · 2026" in r["detail"] and "reviewed his work" in r["detail"] for r in retention)
         assert any("net avg" in r["detail"] for r in retention if r["cells"][1].startswith("P"))
         assert send("freeAgency")["phase"] == "Free agency"
-        player = next(r for r in reversed(send("view", screen="Free agents")["rows"]) if r["actions"])
-        page = send("offer", screen="Free agents", key=player["key"], annual=900, years=1, guaranteed=750, option="Even")
-        assert any("Your offer" in r["detail"] for r in page["rows"])
-        send("resolve")
+        agents = send("view", screen="Free agents")["rows"]
+        targets = [r for r in reversed(agents) if r["cells"][1] == "WR"][:2]
+        second, first = [r["key"] for r in targets]
+        send("offer", screen="Free agents", key=second, annual=1250, years=2, guaranteed=900, option="Back-loaded", fallback=True)
+        page = send("offer", screen="Free agents", key=first, annual=4500, years=1, guaranteed=4500, option="Even")
+        assert any(a["option"] == "Pending offers" for a in page["actions"] if a["code"] == "navigate")
+        pending = send("view", screen="Pending offers")
+        assert [r["key"] for r in pending["rows"]] == [second, first]
+        editing = next(a for a in pending["rows"][0]["actions"] if a["code"] == "offer")
+        assert (editing["annual"], editing["years"], editing["guaranteed"], editing["structure"], editing["fallback"]) == (1250, 2, 900, "Back-loaded", True)
+        pending = send("prioritize", key=first, screen="Pending offers")
+        assert [r["key"] for r in pending["rows"]] == [first, second]
+        recap = send("resolve", screen="Pending offers")
+        assert recap["screen"] == "Bidding results"
+        assert [r["key"] for r in recap["rows"][:2]] == [first, second]
+        assert "Signed with your club" in recap["rows"][0]["detail"]
+        assert "Fallback withdrawn" in recap["rows"][1]["detail"]
+        assert any("turned to " in r["detail"] for r in recap["rows"])
+        stop()
+        proc = launch()
+        office = send("load", key=career)
+        assert any(a.get("option") == "Bidding results" for a in office["actions"])
+        assert send("view", screen="Bidding results")["rows"] == recap["rows"]
         owned = sum(r["cells"][0] == "Draft pick" and r["cells"][2].startswith(str(page["year"] + 1) + " round ")
                     for r in send("view", screen="Trade calls")["rows"])
         page = send("draft")

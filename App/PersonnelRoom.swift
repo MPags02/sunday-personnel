@@ -160,6 +160,9 @@ struct FreeAgentsRoom: View {
                 ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
             }
             if let career = store.career, let market = career.market {
+                if let round = market.lastBiddingRound {
+                    NavigationLink("Last bidding round") { BiddingRoundRoom(round: round, career: career, club: club) }
+                }
                 let players = market.freeAgents.filter { $0.position == position }.sorted {
                     Evaluation.grade($0, observer: club) > Evaluation.grade($1, observer: club)
                 }
