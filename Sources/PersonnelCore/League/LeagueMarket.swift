@@ -90,6 +90,10 @@ public extension Career {
             if seasonEnded { market?.phase = .review }
         }
         if draft == nil { draft = DraftOffice(year: year + 1, random: &random) }
+        if staffOffice == nil {
+            staffOffice = StaffOffice(clubs: clubs, offices: offices, random: &random)
+            for id in clubs.indices { refreshScheme(id) }
+        }
         if pickRights == nil {
             pickRights = ((year + 1)...(year + 3)).flatMap { season in
                 (1...7).flatMap { round in

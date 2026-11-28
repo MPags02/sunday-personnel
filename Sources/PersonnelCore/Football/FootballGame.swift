@@ -72,9 +72,10 @@ public struct FootballGame {
             }
         } else if down == 4 && !chaseFourth {
             let punter = attackers.specialist(.p)
-            let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12)
+            let directional = strength.directionalPunts == true
+            let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
             let landing = spot + distance
-            let returnYards = landing >= 100 ? 0 : random.integer(0...14)
+            let returnYards = landing >= 100 ? 0 : random.integer(0...(directional && punter.skills.technique >= 65 ? 6 : 14))
             let nextSpot = landing >= 100 ? 20 : min(99, 100 - landing + returnYards)
             event.kind = .punt
             event.carrierID = punter.id
@@ -105,7 +106,9 @@ public struct FootballGame {
                 event.yards = -1
                 event.detail = "\(group.passer.name) took a knee."
             } else if random.unit() < chance(passRate) {
-                resolvePass(group, attack: strength.offense, shell: defenders.club.plan.defense, event: &event)
+                let pressuredRecently = record.events.suffix(14).filter { $0.offenseID == attackers.club.id && $0.pass?.pressured == true }.count
+                let adjusts = pressuredRecently >= 2 && random.unit() < (strength.adaptation ?? 0.5)
+                resolvePass(group, attack: adjusts ? .quick : strength.offense, shell: defenders.club.plan.defense, event: &event)
             } else {
                 resolveRun(group, zone: strength.offense == .zone, event: &event)
             }
@@ -147,6 +150,9 @@ public struct FootballGame {
         event.pass = pass
         event.yards = pass.yards
         event.passerID = group.passer.id
+        event.firstReadID = group.target.id
+        event.blockerID = group.tackle.id
+        event.rusherID = group.edge.id
         let receiver = pass.target == .outlet ? group.outlet : group.target
         if pass.target != nil { event.targetID = receiver.id }
         if pass.pressured { event.defenderID = group.edge.id }
@@ -157,7 +163,9 @@ public struct FootballGame {
             description = "\(group.passer.name) found \(receiver.name)"
         case .incomplete, .thrownAway:
             event.kind = .incompletion
-            description = pass.result == .thrownAway ? "\(group.passer.name) threw it away" : "The pass to \(receiver.name) fell incomplete"
+            if pass.result == .thrownAway { description = "\(group.passer.name) threw it away" }
+            else if pass.drop == true { description = "\(receiver.name) dropped a catchable ball" }
+            else { description = "The pass to \(receiver.name) fell incomplete" }
         case .intercepted:
             event.kind = .interception
             event.defenderID = group.corner.id

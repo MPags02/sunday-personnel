@@ -48,7 +48,7 @@ struct AvailableRoster {
 
 struct Formation {
     let offense, defense: [Athlete]
-    let passer, back, target, outlet, edge, corner: Athlete
+    let passer, back, target, outlet, edge, corner, tackle: Athlete
     let protection, rush, cover, runBlock, pursuit: Double
 
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
@@ -72,7 +72,8 @@ struct Formation {
         outlet = back
         edge = defense[leftEdge ? 3 : 0]
         corner = defense[receiverIndex >= 9 ? 6 : outside]
-        let tackle = offense[leftEdge ? 2 : 6].skills
+        self.tackle = offense[leftEdge ? 2 : 6]
+        let tackle = self.tackle.skills
         let interior = (offense[3].skills.power + offense[4].skills.awareness + offense[5].skills.power) / 3
         protection = tackle.technique * 0.47 + tackle.power * 0.25 + interior * 0.28
         let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2

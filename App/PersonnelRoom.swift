@@ -150,7 +150,8 @@ struct DealEditor: View {
     let player: Athlete
     let club: Int
     let extending: Bool
-    @State private var annual = 1.0, guarantee = 1.0
+    @State private var annual = 1.0
+    @State private var guarantee = 1.0
     @State private var years = 1
     @State private var shape = SalaryShape.even
     @State private var initialized = false
@@ -159,8 +160,8 @@ struct DealEditor: View {
         Form {
             if let career = store.career, let market = career.market {
                 let value = career.evaluation(of: player, for: club)
-                let deal = try? Deal(annual: Int(min(150_001, max(0, annual * 1_000)).rounded()), years: years,
-                                     guaranteed: Int(min(1_050_001, max(0, guarantee * 1_000)).rounded()), shape: shape)
+                let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
+                                     guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
                 Section(player.name) {
                     LabeledContent("Staff valuation", value: money(value.estimate) + " / yr")
                     Text(value.fit)

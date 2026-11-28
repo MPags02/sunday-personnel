@@ -23,6 +23,7 @@ public extension Career {
         m.offers = []
         m.lastSeason = statistics
         m.news = []
+        reviewOffices()
         for id in clubs.indices {
             let charges = m.dead[id] ?? []
             m.dead[id] = Array(charges.dropFirst())
@@ -42,7 +43,8 @@ public extension Career {
                     continue
                 }
                 let workload = min(1, Double(statistics[p.id]?.snaps ?? 0) / 600)
-                let practice = p.age < 27 ? random.unit() * (1.8 + workload * 2.6) : random.unit() * 0.9
+                let teaching = Double(staffMember(.development, club: id)?.teaching ?? 65) / 65
+                let practice = p.age < 27 ? random.unit() * (1.8 + workload * 2.6) * teaching : random.unit() * 0.9
                 let decline = Double(max(0, p.age - 27 - laterPeak / 2)) * (0.12 + random.unit() * 0.35)
                 p.skills.technique = min(99, max(30, p.skills.technique + practice - decline))
                 p.skills.awareness = min(99, p.skills.awareness + workload * 1.5 + random.unit())

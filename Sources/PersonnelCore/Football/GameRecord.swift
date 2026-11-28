@@ -11,6 +11,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var kind: PlayKind
     public var yards: Int
     public var passerID, carrierID, targetID, defenderID: Int?
+    public var firstReadID, blockerID, rusherID: Int?
     public var offensiveUnit: [Int] = []
     public var defensiveUnit: [Int] = []
     public var pass: PassEvidence?
@@ -21,6 +22,18 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var detail = ""
 }
 
+public struct FilmCounts: Codable, Equatable {
+    public var firstReads = 0, wonWindow = 0, catchableTargets = 0, drops = 0
+    public var deepLooks = 0, deepAttempts = 0, pressuredDropbacks = 0
+    public var passBlocks = 0, pressuresAllowed = 0
+    mutating func merge(_ other: FilmCounts) {
+        firstReads += other.firstReads; wonWindow += other.wonWindow
+        catchableTargets += other.catchableTargets; drops += other.drops
+        deepLooks += other.deepLooks; deepAttempts += other.deepAttempts; pressuredDropbacks += other.pressuredDropbacks
+        passBlocks += other.passBlocks; pressuresAllowed += other.pressuresAllowed
+    }
+}
+
 public struct PlayerLine: Codable, Equatable {
     public var snaps = 0
     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
@@ -28,6 +41,7 @@ public struct PlayerLine: Codable, Equatable {
     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
     public var defensiveSacks = 0, takeaways = 0, pressures = 0
     public var fieldGoals = 0, fieldGoalAttempts = 0
+    public var film: FilmCounts?
     public init() {}
 }
 
@@ -44,6 +58,34 @@ public struct GameRecord: Codable, Equatable {
             if scorer == homeID { homePoints += event.points } else { awayPoints += event.points }
         }
         for id in event.offensiveUnit + event.defensiveUnit { players[id, default: PlayerLine()].snaps += 1 }
+        if let pass = event.pass {
+            if let id = event.firstReadID {
+                var counts = players[id]?.film ?? FilmCounts()
+                counts.firstReads += 1
+                if pass.separated && pass.routeTime <= pass.actionTime { counts.wonWindow += 1 }
+                players[id, default: PlayerLine()].film = counts
+            }
+            if let id = event.blockerID {
+                var counts = players[id]?.film ?? FilmCounts()
+                counts.passBlocks += 1
+                if pass.pressured { counts.pressuresAllowed += 1 }
+                players[id, default: PlayerLine()].film = counts
+            }
+            if let id = event.passerID {
+                var counts = players[id]?.film ?? FilmCounts()
+                if pass.lookedDeep { counts.deepLooks += 1 }
+                if pass.target == .downfield { counts.deepAttempts += 1 }
+                if pass.pressured { counts.pressuredDropbacks += 1 }
+                players[id, default: PlayerLine()].film = counts
+            }
+            if let id = event.targetID {
+                var counts = players[id]?.film ?? FilmCounts()
+                if pass.catchable == true { counts.catchableTargets += 1 }
+                if pass.drop == true { counts.drops += 1 }
+                players[id, default: PlayerLine()].film = counts
+            }
+            if let id = event.rusherID, pass.pressured { players[id, default: PlayerLine()].pressures += 1 }
+        }
         if let qb = event.passerID {
             switch event.kind {
             case .completion, .incompletion, .interception:
@@ -81,9 +123,6 @@ public struct GameRecord: Codable, Equatable {
         if let defender = event.defenderID {
             if event.kind == .sack { players[defender, default: PlayerLine()].defensiveSacks += 1 }
             if [.interception,.fumble].contains(event.kind) { players[defender, default: PlayerLine()].takeaways += 1 }
-            if event.pass?.pressured == true && event.kind != .interception {
-                players[defender, default: PlayerLine()].pressures += 1
-            }
         }
     }
 }

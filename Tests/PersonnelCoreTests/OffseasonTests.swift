@@ -6,6 +6,7 @@ final class OffseasonTests: XCTestCase {
         var game = Career(seed: 731)
         let club = game.openings[0]
         try game.acceptJob(club)
+        game.staffOffice?.secureJob = true
         let player = try XCTUnwrap(game.draft?.board.first)
         let initial = player.report(observer: club)
         try game.scout(player.id, method: .film)

@@ -46,6 +46,8 @@ public struct Career: Codable, Equatable, Identifiable {
     public var draftArchive: [Int: Prospect]?
     public var retirees: [RetiredPlayer]?
     public var emergencyID: Int?
+    public var tradeInbox: [TradeProposal]?
+    public var staffOffice: StaffOffice?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -110,6 +112,7 @@ public struct Career: Codable, Equatable, Identifiable {
         guard userClub == nil, openings.contains(id) else { throw CareerError.noVacancy }
         userClub = id
         openings = []
+        staffOffice?.jobs.append("\(year) · Hired by \(clubs[id].name).")
     }
 
     public func matchup(for id: Int) -> Fixture? {
@@ -131,6 +134,8 @@ public struct Career: Codable, Equatable, Identifiable {
         guard let userClub else { throw CareerError.chooseJob }
         guard !seasonEnded else { throw CareerError.seasonFinished }
         if market?.offers.isEmpty == false { try resolveMarketRound() }
+        if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
+        if week > 9 { tradeInbox = [] }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
         for index in indices {
             let fixture = schedule[index]
@@ -218,5 +223,10 @@ extension PlayerLine {
         pressures += game.pressures
         fieldGoals += game.fieldGoals
         fieldGoalAttempts += game.fieldGoalAttempts
+        if let observed = game.film {
+            var total = film ?? FilmCounts()
+            total.merge(observed)
+            film = total
+        }
     }
 }

@@ -13,7 +13,7 @@ public struct Deal: Codable, Equatable {
     public var years: Int { salaries.count }
 
     public init(annual: Int, years: Int, guaranteed: Int, shape: SalaryShape) throws {
-        guard annual >= 750 && annual <= 150_000, (1...7).contains(years),
+        guard annual >= 750 && annual <= Int.max / 1_000, (1...7).contains(years),
               (0...(annual * years)).contains(guaranteed) else { throw DealError.invalidTerms }
         let swing = min(annual / 5, annual - 750)
         let ascending = (0..<years).map { index in
@@ -136,8 +136,17 @@ public enum Evaluation {
             let catchRate = Double(film.catches) / Double(film.targets)
             let yardsPerTarget = Double(film.receivingYards) / Double(film.targets)
             let sample = min(1.0, Double(film.targets) / 70)
-            performance = max(-9, min(9, (catchRate - 0.62) * 13 + (yardsPerTarget - 7) * 0.95)) * sample
-            evidence = "\(film.catches) catches on \(film.targets) targets for \(film.receivingYards) yards."
+            var adjustment = 0.0
+            var note = "\(film.catches) catches on \(film.targets) targets for \(film.receivingYards) yards."
+            if let tape = film.film, tape.firstReads > 0 {
+                let quality = Double(tape.catchableTargets) / Double(film.targets)
+                let separation = Double(tape.wonWindow) / Double(tape.firstReads)
+                let hands = Double(tape.drops) / Double(max(1, tape.catchableTargets))
+                adjustment = (0.68 - quality) * 8 + (separation - 0.52) * 8 - hands * 8
+                note += " \(tape.catchableTargets) catchable targets, \(tape.drops) drops. Open on \(tape.wonWindow) of \(tape.firstReads) first reads."
+            }
+            performance = max(-9, min(9, (catchRate - 0.62) * 13 + (yardsPerTarget - 7) * 0.95 + adjustment)) * sample
+            evidence = note
         } else if player.position == .qb && film.attempts > 0 {
             let net = Double(film.passYards - film.sacksTaken * 6 - film.interceptions * 40)
             performance = min(8, max(-8, net / Double(film.attempts + film.sacksTaken) - 5.5)) * min(1, Double(film.attempts) / 180)

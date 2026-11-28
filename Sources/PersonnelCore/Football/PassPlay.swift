@@ -18,6 +18,8 @@ public struct PassEvidence: Codable, Equatable {
     public let pressured: Bool
     public let result: PassResult
     public let yards: Int
+    public var catchable: Bool?
+    public var drop: Bool?
 
     public var observation: String {
         if pressured {
@@ -69,6 +71,7 @@ public enum Passing {
         let ball = random.unit()
         let turnover = random.unit()
         let gain = random.unit()
+        let catchDraw = random.unit()
         let qb = matchup.quarterback
         let receiver = matchup.receiver
         let maxProtect = matchup.attack == .protected
@@ -128,17 +131,27 @@ public enum Passing {
         let longThrow = target == .downfield
         let catcher = outlet ? matchup.outlet : receiver
         let accuracy = (qb.skills.technique - 65) * 0.006
-        let hands = (catcher.skills.hands - 65) * 0.004
         let arm = longThrow ? (qb.skills.power - 65) * 0.006 : 0
         let windowEffect = outlet ? 0 : (open ? 0.14 : -0.21)
-        let completion = chance((outlet ? 0.80 : (longThrow ? 0.40 : 0.61)) + accuracy + hands + arm
+        let completion = chance((outlet ? 0.84 : (longThrow ? 0.43 : 0.64)) + accuracy + arm
             + windowEffect - (pressured ? 0.14 : 0) - congestion * 0.09)
         if ball >= completion {
             let interception = chance(0.04 + (open || outlet ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
-            return outcome(turnover < interception ? .intercepted : .incomplete, 0)
+            var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
+            miss.catchable = false
+            return miss
+        }
+        let dropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022 + (!open && !outlet ? 0.025 : 0))
+        if catchDraw < dropRate {
+            var dropped = outcome(.incomplete, 0)
+            dropped.catchable = true
+            dropped.drop = true
+            return dropped
         }
         let yards = outlet ? Int(gain * 8) : (longThrow ? 13 + Int(gain * 20) : 2 + Int(gain * 12))
-        return outcome(.caught, yards)
+        var reception = outcome(.caught, min(yards, matchup.yardsToGoal))
+        reception.catchable = true
+        return reception
     }
 }

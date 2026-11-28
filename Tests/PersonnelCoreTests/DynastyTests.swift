@@ -6,6 +6,7 @@ final class DynastyTests: XCTestCase {
         var career = Career(seed: 6026)
         let user = career.openings[1]
         try career.acceptJob(user)
+        career.staffOffice?.secureJob = true
         for season in 0..<30 {
             for _ in 1...22 { try career.advanceWeek() }
             XCTAssertEqual(career.history.count, season + 1)
