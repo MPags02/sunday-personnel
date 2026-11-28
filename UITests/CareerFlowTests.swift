@@ -75,7 +75,7 @@ final class CareerFlowTests: XCTestCase {
             let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
             tap(candidate, app: app)
             XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
-            let film = app.buttons["Assign game film"]
+            let film = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'study-film-'")).firstMatch
             if film.exists && film.isEnabled { tap(film, app: app); awaitIdle(app) }
             tap(app.buttons["draft-player"], app: app)
             awaitIdle(app)
@@ -134,17 +134,27 @@ final class CareerFlowTests: XCTestCase {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
         capture("Draft board", in: app)
         let prospect = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
+        let prospectID = prospect.identifier
         tap(prospect, app: app)
         XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
         capture("Scouting report", in: app)
         let inventory = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' on film'")).firstMatch
         for _ in 0..<4 where !inventory.exists { app.swipeUp() }
         XCTAssertTrue(inventory.exists)
-        tap(app.buttons["Assign game film"], app: app)
-        awaitIdle(app)
-        let filed = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'film is on file.'")).firstMatch
-        for _ in 0..<3 where !filed.exists { app.swipeUp() }
+        let study = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'study-film-'")).firstMatch
+        let role = String(study.identifier.dropFirst("study-film-".count))
+        XCTAssertFalse(role.isEmpty)
+        tap(study, app: app)
+        let filed = app.staticTexts["filed-film-\(role)"]
+        XCTAssertTrue(filed.waitForExistence(timeout: 30))
+        let finding = filed.label
+        XCTAssertTrue(finding.contains("graded as wins") || finding.contains("made."))
+        capture("Filed role study", in: app)
+        tap(app.buttons["Back to board"], app: app)
+        tap(app.buttons[prospectID], app: app)
+        for _ in 0..<4 where !filed.exists { app.swipeUp() }
         XCTAssertTrue(filed.waitForExistence(timeout: 10))
+        XCTAssertEqual(filed.label, finding)
         tap(app.buttons["Back to board"], app: app)
         app.tabBars.buttons["Office"].tap()
         tap(advance, app: app)

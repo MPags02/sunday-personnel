@@ -396,7 +396,6 @@ struct ProspectCard: View {
     let club, prospectID: Int
     @State private var rationale = ""
     @State private var question = ""
-    @State private var filmRole: String?
     var body: some View {
         List {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
@@ -422,13 +421,33 @@ struct ProspectCard: View {
                     }
                 }
                 Section("Projected football roles") {
-                    ForEach(PlayerRole.options(at: p.athlete.position), id: \.name) { role in
+                    let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
+                    let roles = PlayerRole.options(at: p.athlete.position)
+                    ForEach(roles.sorted { $0.name == scheme.name && $1.name != scheme.name }, id: \.name) { role in
                         let projection = p.scoutingEstimate(observer: club, role: role)
+                        let tape = p.assignment(for: role)
+                        let filed = p.visits.first { $0.method == .film && $0.roleName == role.name }
                         VStack(alignment: .leading) {
                             LabeledContent(role.name, value: "\(projection.low)–\(projection.high)")
                             Text(role.assignment).font(.caption).foregroundStyle(.secondary)
-                            if let tape = p.assignment(for: role) { Text(tape.inventory).font(.subheadline) }
-                            Text(projection.confidence).font(.caption)
+                            if let tape { Text(tape.inventory).font(.subheadline) }
+                            Text(role.name == scheme.name ? "Club scheme · \(projection.confidence)" : projection.confidence).font(.caption)
+                            if let filed {
+                                Text(filed.finding).font(.subheadline)
+                                    .accessibilityIdentifier("filed-film-\(role.name)")
+                                Text("\(filed.source) · \(String(filed.year)), Week \(filed.week)").font(.caption).foregroundStyle(.secondary)
+                            } else if p.teamID == nil && tape?.reps != 0 {
+                                Button {
+                                    store.edit { try $0.scout(p.id, method: .film, roleName: role.name) }
+                                } label: {
+                                    Text("Study \(role.name.lowercased()) film")
+                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityIdentifier("study-film-\(role.name)")
+                                .disabled(store.busy || board.remainingVisits == 0)
+                            }
                         }
                     }
                     if let scout = career.staffMember(.scouting, club: club), scout.scoutingRegion == p.region {
@@ -436,7 +455,8 @@ struct ProspectCard: View {
                     }
                 }
                 Section("Scouting file") {
-                    ForEach(p.visits) { visit in
+                    LabeledContent("Visits available", value: String(board.remainingVisits))
+                    ForEach(p.visits.filter { $0.method != .film || $0.roleName == nil }) { visit in
                         VStack(alignment: .leading) {
                             Text(visit.roleName ?? visit.method.rawValue).font(.headline)
                             Text(visit.finding)
@@ -444,21 +464,6 @@ struct ProspectCard: View {
                         }
                     }
                     if p.teamID == nil {
-                        let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
-                        let focus = filmRole ?? scheme.name
-                        Picker("Film assignment", selection: Binding(get: { focus }, set: { filmRole = $0 })) {
-                            ForEach(PlayerRole.options(at: p.athlete.position), id: \.name) { role in
-                                Text(role.name).tag(role.name)
-                            }
-                        }
-                        if p.visits.contains(where: { $0.method == .film && $0.roleName == focus }) {
-                            Text("\(focus) film is on file.").font(.subheadline)
-                        } else if p.collegeAssignments?.first(where: { $0.roleName == focus })?.reps == 0 {
-                            Text("There are no college examples of this assignment.").font(.subheadline)
-                        } else {
-                            Button("Assign game film") { store.edit { try $0.scout(p.id, method: .film, roleName: focus) } }
-                                .disabled(board.remainingVisits == 0)
-                        }
                         ForEach(ScoutMethod.allCases.filter { method in method != .film && !p.visits.contains { $0.method == method } }, id: \.self) { method in
                             Button("Assign \(method.rawValue.lowercased())") { store.edit { try $0.scout(p.id, method: method) } }
                                 .disabled(board.remainingVisits == 0)
