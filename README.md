@@ -12,7 +12,7 @@ Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is
 
 | Read | What it covers |
 | --- | --- |
-| [Game design](docs/game-design.md) | The GM's job, the league year, scouting, football behavior, game day, roster economics, opponents, and the iPhone experience. Includes an example season and decisions for review. |
+| [Game design](docs/game-design.md) | The GM's job, the league year, scouting, football behavior and roster economics. The [whole-game review](docs/game-design.md#11-where-the-playable-game-needs-more-work) identifies current gaps and a proposed build order. |
 | [Contracts and player value](docs/player-market.md) | The offer screen, the franchise tag, how clubs decide what a player is worth, and why a player might take a short deal in the right situation. |
 | [PGM3 research](docs/reference-notes.md) | What the reference game already does well, what individual players reported, and which ideas are ours. |
 | [Development sequence](docs/development.md) | How to review the full design, then build it in pieces with a playable outcome and a check for each piece. |

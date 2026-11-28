@@ -6,6 +6,8 @@ Use the [whole-game design](game-design.md) as the working agreement. Walk throu
 
 The agreed GM authority and first-release scope guide implementation. Keep the paper cap ledger, draft board and game recap as test cases for the simulation. Discuss design questions in chat and record decisions in the design.
 
+The [whole-game review and proposed build order](game-design.md#11-where-the-playable-game-needs-more-work) tracks where the playable career falls short. When reviewing a piece, follow one consequence into another room or season and try a second club where a different decision makes sense. Record unexpected weaknesses even when the initial feedback was about a different feature.
+
 ## Playable milestones and how to check them
 
 | Piece | Outcome when built | Evidence that it works |
