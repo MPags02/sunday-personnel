@@ -8,6 +8,11 @@ on:
       - 'SundayPersonnel.xcodeproj/**'
       - '.github/workflows/iphone.yml'
   workflow_dispatch:
+    inputs:
+      large_screenshots:
+        description: Capture the career on an iPhone 17 Pro Max for the store listing
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -17,6 +22,7 @@ jobs:
     timeout-minutes: 35
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      LARGE_SCREENSHOTS: ${{ inputs.large_screenshots || false }}
     steps:
       - uses: actions/checkout@v4
       - name: Exercise a career on the simulator
@@ -29,14 +35,20 @@ jobs:
           if ! xcrun simctl list runtimes -j | jq -e --arg runtime "$runtime" 'any(.runtimes[]; .identifier == $runtime and .isAvailable)' >/dev/null; then
             xcodebuild -downloadPlatform iOS -buildVersion 26.2
           fi
-          device=$(xcrun simctl create "Career playtest" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+          model=iPhone-17-Pro
+          tests=SundayPersonnelUITests
+          if [[ "$LARGE_SCREENSHOTS" == true ]]; then
+            model=iPhone-17-Pro-Max
+            tests=SundayPersonnelUITests/CareerFlowTests/testHireSetDepthChartScoutAndReadGameFilm
+          fi
+          device=$(xcrun simctl create "Career playtest" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
           xcrun simctl bootstatus "$device" -b
-          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination "platform=iOS Simulator,id=$device" -only-testing:"$tests" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iPhone-playtest
+          name: ${{ inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
           path: ${{ runner.temp }}/Screenshots
