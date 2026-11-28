@@ -60,4 +60,28 @@ final class ContractTests: XCTestCase {
         XCTAssertFalse(career.market!.freeAgents.contains { $0.id == reserve.id })
         XCTAssertEqual(career.market?.contracts[reserve.id], guarantee)
     }
+
+    func testPriorityAndFallbackBidsRespectTheRosterPlan() throws {
+        var career = Career(seed: 918)
+        let club = career.openings[1]
+        try career.acceptJob(club)
+        for p in career.clubs[club].depth(at: .lb).suffix(2) { try career.release(p.id) }
+        let punters = career.market!.freeAgents.filter { $0.position == .p }.sorted { $0.grade < $1.grade }
+        let first = punters[0], second = punters[1]
+        let terms = try Deal(annual: 8_000, years: 1, guaranteed: 8_000, shape: .even)
+        try career.makeOffer(to: second.id, deal: terms, fallback: true)
+        try career.makeOffer(to: first.id, deal: terms)
+        career.prioritizeOffer(to: first.id)
+        XCTAssertEqual(career.market?.offers.map(\.playerID), [first.id, second.id])
+
+        var withdrawn = career
+        withdrawn.withdrawOffer(to: first.id)
+        try withdrawn.resolveMarketRound()
+        XCTAssertTrue(withdrawn.clubs[club].players.contains { $0.id == second.id })
+
+        try career.resolveMarketRound()
+        XCTAssertTrue(career.clubs[club].players.contains { $0.id == first.id })
+        XCTAssertTrue(career.market!.freeAgents.contains { $0.id == second.id })
+        XCTAssertLessThanOrEqual(career.market!.committed(career.clubs[club]), 255_000)
+    }
 }

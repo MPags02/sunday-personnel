@@ -26,9 +26,16 @@ struct PersonnelRoom: View {
                 }
                 if !m.offers.isEmpty {
                     Section("Outstanding offers") {
-                        ForEach(m.offers) { offer in
+                        ForEach(Array(m.offers.enumerated()), id: \.element.id) { rank, offer in
                             let name = m.freeAgents.first { $0.id == offer.playerID }?.name ?? "Free agent"
-                            LabeledContent(name, value: "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
+                            VStack(alignment: .leading) {
+                                LabeledContent("\(rank + 1). \(name)", value: "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
+                                if offer.fallbackAtPosition == true { Text("Fallback offer at this position").font(.caption) }
+                                Menu("Manage offer") {
+                                    if rank > 0 { Button("Make first priority") { store.edit { $0.prioritizeOffer(to: offer.playerID) } } }
+                                    Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: offer.playerID) } }
+                                }
+                            }
                         }
                     }
                 }
@@ -168,6 +175,7 @@ struct DealEditor: View {
     @State private var years = 1
     @State private var shape = SalaryShape.even
     @State private var initialized = false
+    @State private var fallback = false
 
     var body: some View {
         Form {
@@ -188,6 +196,11 @@ struct DealEditor: View {
                     Picker("Salary loading", selection: $shape) {
                         ForEach(SalaryShape.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
+                    if !extending && market.offers.contains(where: { offer in
+                        market.freeAgents.contains { $0.id == offer.playerID && $0.id != player.id && $0.position == player.position }
+                    }) {
+                        Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
+                    }
                 }
                 if let deal {
                     Section("Annual cap charges") {
@@ -201,12 +214,13 @@ struct DealEditor: View {
                     } else if let extensionDeal = market.extensions[player.id], extending {
                         Text("Extension signed for \(extensionDeal.years) years.")
                     } else if market.offers.contains(where: { $0.playerID == player.id }) {
-                        Text("Offer submitted. The player will decide when the market advances.")
+                        Button("Update offer") { store.edit { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback) } }
+                        Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
                     } else {
                         Button(extending ? "Offer extension" : "Submit offer") {
                             store.edit {
                                 if extending { try $0.offerExtension(player.id, deal: deal) }
-                                else { try $0.makeOffer(to: player.id, deal: deal) }
+                                else { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback) }
                             }
                         }
                     }
@@ -217,6 +231,15 @@ struct DealEditor: View {
                 guard !initialized, let career = store.career else { return }
                 annual = Double(career.evaluation(of: player, for: club).estimate) / 1000
                 guarantee = annual
+                if let offer = career.market?.offers.first(where: { $0.playerID == player.id && $0.clubID == club }) {
+                    annual = Double(offer.deal.originalAnnual) / 1000
+                    guarantee = Double(offer.deal.guaranteed) / 1000
+                    years = offer.deal.years
+                    if let first = offer.deal.salaries.first, let last = offer.deal.salaries.last {
+                        shape = first == last ? .even : (first > last ? .front : .back)
+                    }
+                    fallback = offer.fallbackAtPosition == true
+                }
                 initialized = true
             }
     }

@@ -9,6 +9,7 @@ public struct MarketOffer: Identifiable, Codable, Equatable {
     public var id: Int { playerID }
     public var playerID, clubID: Int
     public var deal: Deal
+    public var fallbackAtPosition: Bool?
 }
 
 public struct SigningReport: Equatable, Codable {
@@ -214,7 +215,7 @@ public extension Career {
         market = m
     }
 
-    mutating func makeOffer(to playerID: Int, deal: Deal) throws {
+    mutating func makeOffer(to playerID: Int, deal: Deal, fallback: Bool = false) throws {
         guard let id = userClub, var m = market, let p = m.freeAgents.first(where: { $0.id == playerID }) else {
             throw DealError.notEligible
         }
@@ -224,9 +225,23 @@ public extension Career {
         for (year, salary) in deal.salaries.enumerated() {
             guard salary <= signingRoom(m, club: clubs[id], signing: p.position, offset: year) else { throw DealError.overCap }
         }
-        m.offers.removeAll { $0.playerID == playerID && $0.clubID == id }
-        m.offers.append(MarketOffer(playerID: playerID, clubID: id, deal: deal))
+        let offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback)
+        if let i = m.offers.firstIndex(where: { $0.playerID == playerID && $0.clubID == id }) { m.offers[i] = offer }
+        else { m.offers.append(offer) }
         market = m
+    }
+
+    mutating func withdrawOffer(to playerID: Int) {
+        let user = userClub
+        market?.offers.removeAll { $0.playerID == playerID && $0.clubID == user }
+    }
+
+    mutating func prioritizeOffer(to playerID: Int) {
+        guard let user = userClub, var ledger = market,
+              let i = ledger.offers.firstIndex(where: { $0.playerID == playerID && $0.clubID == user }) else { return }
+        let preferred = ledger.offers.remove(at: i)
+        ledger.offers.insert(preferred, at: 0)
+        market = ledger
     }
 
     mutating func resolveMarketRound() throws {
@@ -261,12 +276,17 @@ public extension Career {
                 rivalOffers[offer.playerID, default: []].append(offer)
             }
         }
+        let agents = Dictionary(uniqueKeysWithValues: m.freeAgents.map { ($0.id, $0) })
+        let orderedOffers = m.offers.compactMap { agents[$0.playerID] }
+        let decisions = orderedOffers + priority.filter { !solicited.contains($0.id) }
         var signed = Set<Int>()
-        for p in priority {
+        var filledPositions = Set<Position>()
+        for p in decisions {
             let offers = m.offers.filter { $0.playerID == p.id } + (rivalOffers[p.id] ?? [])
             var best: (offer: MarketOffer, appeal: Double)?
             var viable: [MarketOffer] = []
             for offer in offers {
+                if offer.clubID == user && offer.fallbackAtPosition == true && filledPositions.contains(p.position) { continue }
                 let club = clubs[offer.clubID]
                 guard club.players.count < rosterLimit else { continue }
                 guard offer.deal.salaries.enumerated().allSatisfy({ $0.element <= signingRoom(m, club: club, signing: p.position, offset: $0.offset) }) else { continue }
@@ -294,7 +314,10 @@ public extension Career {
                 clubs[winner.clubID].players.append(p)
                 m.contracts[p.id] = winner.deal
                 signed.insert(p.id)
+                if winner.clubID == user { filledPositions.insert(p.position) }
                 m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(winner.deal.years) year(s) at $\(winner.deal.originalAnnual)k per year. \(reason)")
+            } else if filledPositions.contains(p.position) && m.offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
+                m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
             } else if solicited.contains(p.id) {
                 m.appendNews("\(p.name) kept his options open after reviewing the offers.")
             }
