@@ -193,7 +193,9 @@ namespace SundayPersonnel {
             if (!IsScouting && (changed || records.Columns.Count != page.columns.Length)) {
                 records.Columns.Clear();
                 double[] widths = null;
-                if (page.screen == "Film" || page.screen.StartsWith("Archive/") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
+                if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
+                else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
+                else if (page.screen.StartsWith("History/")) widths = new[] {2.15, 2.1, 1.6};
                 else if (page.screen.StartsWith("Box/")) widths = new[] {2.6, 1.2, 0.9};
                 else if (page.screen == "Archive") widths = new[] {1.3, 3.1, 0.9};
                 else if (page.screen == "Trade calls") widths = new[] {1.15, 2.0, 1.65};

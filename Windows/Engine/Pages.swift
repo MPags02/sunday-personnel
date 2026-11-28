@@ -84,7 +84,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         } else { p.subtitle = "Game film appears after your club plays its first game." }
     case "Standings":
         p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
-        p.actions = [Choice("navigate", "Season schedule", option: "Schedule")]
+        p.actions = [Choice("navigate", "Season schedule", option: "Schedule"), Choice("navigate", "League history", option: "History")]
         p.rows = Standings.ranked(Standings.table(g.schedule)).map { s in
             Entry(key: String(s.id), cells: [g.clubs[s.id].name, s.label, String(s.pointsFor), String(s.pointsAgainst)],
                   detail: "\(g.offices[s.id].mandate) · Head coach \(g.offices[s.id].coach)\n\n\(g.clubs[s.id].plan.offense.rawValue) / \(g.clubs[s.id].plan.defense.rawValue)",
@@ -93,6 +93,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     default:
         if room == "Archive" || room.hasPrefix("Archive/") { p = filmArchivePage(g, room: room) }
         else if room.hasPrefix("Box/"), let game = g.latestGame { p = boxScorePage(g, game: game, room: room) }
+        else if room == "History" || room.hasPrefix("History/") { p = leagueHistoryPage(g, room: room) }
         else if room == "Schedule" || room.hasPrefix("Schedule/") { p = schedulePage(g, room: room, user: id) }
         else if let rivalID, g.clubs.indices.contains(rivalID) { p = rivalPage(g, g.clubs[rivalID], m, observer: id) }
         else { p = officePage(g, t, m) }
