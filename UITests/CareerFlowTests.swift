@@ -85,10 +85,10 @@ final class CareerFlowTests: XCTestCase {
         app.launch()
         app.buttons["Start a career"].tap()
         let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
-        XCTAssertTrue(accept.waitForExistence(timeout: 30))
-        accept.tap()
+        XCTAssertTrue(app.navigationBars["Job offers"].waitForExistence(timeout: 30))
+        tap(accept, app: app)
         let advance = app.buttons["Advance week 1"]
-        XCTAssertTrue(advance.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 30))
         capture("Front office", in: app)
 
         app.tabBars.buttons["Team"].tap()
@@ -106,7 +106,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
 
         app.tabBars.buttons["Personnel"].tap()
-        app.buttons["College scouting and draft"].tap()
+        tap(app.buttons["College scouting and draft"], app: app)
         XCTAssertTrue(app.navigationBars["Draft board"].exists)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
         capture("Draft board", in: app)
@@ -116,11 +116,11 @@ final class CareerFlowTests: XCTestCase {
         capture("Scouting report", in: app)
         tap(app.buttons["Back to board"], app: app)
         app.tabBars.buttons["Office"].tap()
-        advance.tap()
+        tap(advance, app: app)
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 45))
         app.tabBars.buttons["Game day"].tap()
         XCTAssertTrue(app.navigationBars["Game film"].exists)
-        app.buttons["All plays"].tap()
+        tap(app.buttons["All plays"], app: app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Q1'")).firstMatch.exists)
         tap(app.buttons["Box score"], app: app)
         XCTAssertTrue(app.navigationBars["Box score"].waitForExistence(timeout: 20))
