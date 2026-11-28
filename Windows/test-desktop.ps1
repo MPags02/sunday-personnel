@@ -31,6 +31,29 @@ function Click([string]$id) {
     $item = WaitControl $id
     $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
+function SearchBoard([string]$query) {
+    $box = WaitControl Filter
+    $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($query)
+}
+function ChooseBoardOption([string]$id,[string]$value) {
+    $combo = WaitControl $id
+    $expand = $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+    $expand.Expand()
+    $byName = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $value)
+    $byType = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
+    $choice = [System.Windows.Automation.AndCondition]::new($byName, $byType)
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $entry = $combo.FindFirst($scope,$choice)
+        if ($entry) {
+            $entry.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            if ($expand.Current.ExpandCollapseState -eq [System.Windows.Automation.ExpandCollapseState]::Expanded) { $expand.Collapse() }
+            return
+        }
+        Start-Sleep -Milliseconds 100
+    } until ([DateTime]::UtcNow -gt $deadline)
+    throw "Missing board option '$value'."
+}
 function Confirm {
     # A native message box can be exposed as a top-level window or an owned child.
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
@@ -52,11 +75,41 @@ function CloseDesktop {
 }
 try {
     $desktop = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
+    $null = WaitControl 'Light mode' -ByName
+    Click Theme
+    $null = WaitControl 'Dark mode' -ByName
     Click new
     Click job
     Click room-Scouting
+    ChooseBoardOption PositionFilter QB
+    ChooseBoardOption BoardSort 'Scheme fit'
+    if ((WaitControl ReportMeta).Current.Name -notmatch '^QB ') { throw 'Position selector did not filter the board.' }
+    SearchBoard 'QB'
+    $first = (WaitControl DetailTitle).Current.Name
+    Click compare
+    $grid = WaitControl Entries
+    $byType = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::DataItem)
+    $players = $grid.FindAll($scope, $byType)
+    if ($players.Count -lt 2) { throw 'Expected multiple quarterbacks.' }
+    # Sorting deliberately keeps the previous player selected at his new rank.
+    foreach ($player in $players) {
+        $selection = $player.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
+        if (!$selection.Current.IsSelected) { $selection.Select(); break }
+    }
+    $null = WaitControl 'Prospect comparison' -ByName
+    if ((WaitControl DetailTitle).Current.Name -eq $first) { throw 'Comparison did not switch prospects.' }
+    Click compare
     Click pin
     $null = WaitControl 'Unpin prospect' -ByName
+    Click Shortlist
+    if ((WaitControl BoardCount).Current.Name -notmatch '^1 of ') { throw 'Pinned filter did not narrow the list.' }
+    Click film
+    $null = WaitControl 'Latest finding' -ByName
+    if ((WaitControl Status).Current.Name -notmatch 'Report filed') { throw 'Film assignment did not report the new range.' }
+    Click Shortlist
+    SearchBoard 'no matching athlete 99999'
+    Click reset-board
+    $null = WaitControl compare
     Click room-Office
     Click seasonEnd
     Confirm
@@ -108,6 +161,9 @@ try {
     if ($context -notmatch '2027') { throw "Unexpected year after offseason: $context" }
     CloseDesktop
     $desktop = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
+    $null = WaitControl 'Dark mode' -ByName
+    Click Theme
+    $null = WaitControl 'Light mode' -ByName
     Click load
     $null = WaitControl week
     if ((WaitControl Context).Current.Name -ne $context) { throw 'Different career state after relaunch.' }

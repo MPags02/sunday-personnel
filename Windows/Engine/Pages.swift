@@ -212,10 +212,26 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     return p
 }
 
+struct RoleRead: Encodable {
+    let name, assignment: String
+    let low, high: Int
+    let teamRole: Bool
+}
+
+struct ScoutCard: Encodable {
+    let name, position, school, round, confidence, collegeNote, depthNote: String
+    let production: String?
+    let rank: Int?
+    let age, snaps, low, high: Int
+    let pinned: Bool
+    let roles: [RoleRead]
+    let visits: [ScoutVisit]
+}
+
 private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     let office = g.draft
     var p = Page(screen: "Scouting", title: m.phase == .draft ? "Draft board" : "Scouting board",
-                 subtitle: "\(office?.remainingVisits ?? 0) scouting visits available.", columns: ["Prospect", "Pos", "Staff range", "Round", "School"])
+                 subtitle: "\(office?.remainingVisits ?? 0) scouting visits available.", columns: ["Rank", "Prospect", "Pos", "Scheme grade", "Projection"])
     guard let board = office else { return p }
     if m.phase == .draft && board.order.indices.contains(board.cursor) {
         p.subtitle = "On the clock  ·  Round \(board.order[board.cursor].round), pick \(board.cursor + 1) overall  ·  \(board.remainingVisits) visits left."
@@ -224,26 +240,38 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         if a.pinned != b.pinned { return a.pinned }
         return (a.publicRank ?? a.id) < (b.publicRank ?? b.id)
     }
+    let depthNotes = Dictionary(uniqueKeysWithValues: Position.allCases.map { pos -> (Position, String) in
+        let group = t.depth(at: pos)
+        let signed = group.filter { (m.contracts[$0.id]?.years ?? 0) > 1 || m.extensions[$0.id] != nil }.count
+        guard let first = group.first else { return (pos, "No active \(pos.rawValue) on the depth chart.") }
+        return (pos, "\(first.name), age \(first.age), leads your \(pos.rawValue) depth chart. \(signed) of \(group.count) are signed beyond the current contract year.")
+    })
     for prospect in pool {
         let a = prospect.athlete, estimate = prospect.scoutingEstimate(observer: t.id)
         var actions = [Choice("pin", prospect.pinned ? "Unpin prospect" : "Pin prospect")]
         if m.phase == .draft { actions.insert(Choice("pick", "Draft player", confirm: "Select \(a.name) with your current pick?"), at: 0) }
-        var details = [prospect.collegeNote, prospect.collegeProduction ?? "", "\(estimate.confidence) confidence  ·  \(prospect.collegeSnaps) college snaps"]
-        for role in PlayerRole.options(at: a.position) {
+        let preferred = PlayerRole.preferred(at: a.position, in: t.plan)
+        let roles = PlayerRole.options(at: a.position).map { role in
             let fit = prospect.scoutingEstimate(observer: t.id, role: role)
-            details.append("\(role.name)  ·  \(fit.low)–\(fit.high)\n\(role.assignment)")
             if board.remainingVisits > 0 && !prospect.visits.contains(where: { $0.method == .film && $0.roleName == role.name }) {
-                actions.append(Choice("film", "Film: \(role.name)", option: role.name))
+                actions.append(Choice("film", "Study \(role.name.lowercased()) film", option: role.name))
             }
+            return RoleRead(name: role.name, assignment: role.assignment, low: fit.low, high: fit.high, teamRole: role.name == preferred.name)
         }
         if board.remainingVisits > 0 {
             for method in [ScoutMethod.workout, .interview] where !prospect.visits.contains(where: { $0.method == method }) {
                 actions.append(Choice(method == .workout ? "workout" : "interview", method.rawValue))
             }
         }
-        details += prospect.visits.map { "\($0.source)  ·  \($0.roleName ?? $0.method.rawValue)\n\($0.finding)" }
-        p.rows.append(Entry(key: String(a.id), cells: [(prospect.pinned ? "★ " : "") + a.name, a.position.rawValue, "\(estimate.low)–\(estimate.high)", prospect.projectedRound, prospect.school],
-                            detail: details.filter { !$0.isEmpty }.joined(separator: "\n\n"), actions: actions))
+        let card = ScoutCard(name: a.name, position: a.position.rawValue, school: prospect.school, round: prospect.projectedRound,
+                             confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",
+                             production: prospect.collegeProduction,
+                             rank: prospect.publicRank, age: a.age, snaps: prospect.collegeSnaps, low: estimate.low, high: estimate.high,
+                             pinned: prospect.pinned, roles: roles, visits: prospect.visits)
+        let scheme = prospect.scoutingEstimate(observer: t.id, role: preferred)
+        p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
+                                                       "\(scheme.low)–\(scheme.high)", prospect.projectedRound],
+                            detail: prospect.collegeNote, actions: actions, scouting: card))
     }
     return p
 }

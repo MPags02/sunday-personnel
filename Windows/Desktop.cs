@@ -28,8 +28,11 @@ namespace SundayPersonnel {
         public string[] cells { get; set; }
         public string detail { get; set; }
         public Choice[] actions { get; set; }
+        public ScoutCard scouting { get; set; }
     }
     public class Page {
+        public string careerID { get; set; }
+        public int? year { get; set; }
         public string error { get; set; }
         public string screen { get; set; }
         public string context { get; set; }
@@ -41,7 +44,7 @@ namespace SundayPersonnel {
         public Choice[] actions { get; set; }
     }
 
-    internal sealed class Desktop {
+    internal sealed partial class Desktop {
         readonly Window window;
         readonly Process engine;
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
@@ -91,6 +94,8 @@ namespace SundayPersonnel {
             filter = Control<TextBox>("Filter");
             status = Control<TextBlock>("Status");
             careers = Control<Button>("Careers");
+            InitializeAppearance(saves);
+            InitializeScouting();
             var start = new ProcessStartInfo {
                 FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "engine", "PersonnelEngine.exe"),
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
@@ -100,14 +105,13 @@ namespace SundayPersonnel {
             engine = Process.Start(start);
             careers.Click += delegate { Execute("shelf", null, null, null); };
             records.SelectionChanged += delegate { if (!drawing) ShowSelection(); };
-            filter.TextChanged += delegate { if (!drawing) FilterRows(null); };
+            filter.TextChanged += delegate { if (!drawing) FilterRows(SelectedKey()); };
             window.ContentRendered += delegate { if (page == null && !busy) Execute("shelf", null, null, null); };
             window.Closing += delegate(object sender, CancelEventArgs e) {
                 if (busy) { e.Cancel = true; status.Text = "Finishing the current action and saving. You can close the window when it finishes."; }
             };
         }
         T Control<T>(string name) where T : FrameworkElement { return (T)window.FindName(name); }
-        static Brush Color(string hex) { return (Brush)new BrushConverter().ConvertFromString(hex); }
 
         async void Execute(string action, string screen, string key, Dictionary<string, object> fields) {
             if (busy) return;
@@ -131,17 +135,20 @@ namespace SundayPersonnel {
                 var result = json.Deserialize<Page>(line);
                 if (result.error != null) {
                     status.Text = result.error;
-                    MessageBox.Show(window, result.error, "Front office", MessageBoxButton.OK, MessageBoxImage.Information);
+                    Prompt(window, "Front office", result.error, false);
                 } else {
                     bool changed = page == null || page.screen != result.screen;
+                    var previous = records.SelectedItem as Entry;
                     page = result;
                     Draw(changed, key);
                     status.Text = page.screen == "Careers" ? "Careers are stored on this PC." :
                         (action == "view" || action == "load" ? "Career saved on this PC." : "Saved on this PC.");
+                    if (IsScouting && (action == "film" || action == "workout" || action == "interview"))
+                        status.Text = VisitResult(previous, key, action, fields);
                 }
             } catch (Exception ex) {
                 status.Text = ex.GetBaseException().Message;
-                MessageBox.Show(window, status.Text, "Sunday Personnel", MessageBoxButton.OK, MessageBoxImage.Error);
+                Prompt(window, "Sunday Personnel", status.Text, false);
             } finally {
                 ((UIElement)window.Content).IsEnabled = true;
                 busy = false;
@@ -155,14 +162,19 @@ namespace SundayPersonnel {
             careers.Visibility = page.screen == "Careers" ? Visibility.Collapsed : Visibility.Visible;
             var nav = Control<WrapPanel>("Navigation");
             nav.Children.Clear();
+            Control<Border>("NavBand").Visibility = page.navigation.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             foreach (string room in page.navigation) {
                 var dest = room;
                 var button = MakeButton(room, "room-" + room, room == page.screen, () => Execute("view", dest, null, null));
+                if (room != page.screen) {
+                    button.Background = Brushes.Transparent;
+                    button.BorderBrush = Brushes.Transparent;
+                }
                 nav.Children.Add(button);
             }
             SetActions(Control<WrapPanel>("Actions"), page.actions, null);
-            if (changed) filter.Clear();
-            if (changed || records.Columns.Count != page.columns.Length) {
+            ConfigureBoard(changed);
+            if (!IsScouting && (changed || records.Columns.Count != page.columns.Length)) {
                 records.Columns.Clear();
                 for (int i = 0; i < page.columns.Length; i++) {
                     double weight = page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :
@@ -172,12 +184,12 @@ namespace SundayPersonnel {
                 }
             }
             drawing = false;
-            FilterRows(changed ? null : key);
+            FilterRows(IsScouting && (changed || key == null) ? boardSelection : changed ? null : key);
         }
         void FilterRows(string key) {
             if (page == null) return;
             string query = filter.Text.Trim();
-            var rows = page.rows.Where(r => query.Length == 0 ||
+            var rows = IsScouting ? BoardRows(query) : page.rows.Where(r => query.Length == 0 ||
                 r.cells.Any(c => c.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)).ToArray();
             drawing = true;
             records.ItemsSource = rows;
@@ -189,15 +201,24 @@ namespace SundayPersonnel {
         }
         void ShowSelection() {
             var row = records.SelectedItem as Entry;
-            Control<TextBlock>("DetailTitle").Text = row != null ? row.cells[0] : page.screen == "Careers" ? "Your first job" : "No matching records";
+            var report = Control<StackPanel>("ScoutReport");
+            report.Children.Clear();
+            Control<TextBlock>("ReportMeta").Visibility = Visibility.Collapsed;
+            if (IsScouting) { ShowProspect(row); return; }
+            Control<TextBlock>("Detail").Visibility = Visibility.Visible;
+            bool firstCareer = page.screen == "Careers" && page.rows.Length == 0;
+            Control<TextBlock>("DetailTitle").Text = row != null ? row.cells[0] : firstCareer ? "Your first job" : "No matching records";
             Control<TextBlock>("Detail").Text = row != null ? row.detail :
-                page.screen == "Careers" ? "Start a new career to meet the clubs looking for a general manager." : "";
+                firstCareer ? "Start a new career to meet the clubs looking for a general manager." : filter.Text.Length > 0 ? "Clear the filter to see all records." : "";
             SetActions(Control<WrapPanel>("ItemActions"), row == null ? new Choice[0] : row.actions, row == null ? null : row.key);
         }
         Button MakeButton(string text, string id, bool primary, Action action) {
             var button = new Button { Content = text };
             AutomationProperties.SetAutomationId(button, id);
-            if (primary) { button.Background = Color("#254C38"); button.Foreground = Color("#FFFFFF"); }
+            if (primary) {
+                button.SetResourceReference(Button.BackgroundProperty, "Primary");
+                button.SetResourceReference(Button.ForegroundProperty, "OnPrimary");
+            }
             button.Click += delegate { action(); };
             return button;
         }
@@ -207,8 +228,7 @@ namespace SundayPersonnel {
                 Choice selected = choice;
                 panel.Children.Add(MakeButton(choice.title, choice.code, panel.Children.Count == 0, () => {
                     if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
-                    if (selected.confirm != null && MessageBox.Show(window, selected.confirm, selected.title,
-                        MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                    if (selected.confirm != null && !Prompt(window, selected.title, selected.confirm, true)) return;
                     var fields = new Dictionary<string, object>();
                     if (selected.annual.HasValue) {
                         var terms = ContractTerms(window, selected);
@@ -219,10 +239,9 @@ namespace SundayPersonnel {
                 }));
             }
         }
-        static Dictionary<string, object> ContractTerms(Window owner, Choice choice) {
-            var dialog = new Window { Title = choice.title, Owner = owner, Width = 370, SizeToContent = SizeToContent.Height,
-                ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                FontFamily = new FontFamily("Segoe UI"), FontSize = 14, Background = Color("#F5F3EA") };
+        Dictionary<string, object> ContractTerms(Window owner, Choice choice) {
+            var dialog = new Window { Title = choice.title, Width = 370 };
+            DecorateDialog(dialog, owner);
             var panel = new StackPanel { Margin = new Thickness(20) };
             dialog.Content = panel;
             Func<string, string, TextBox> input = (name, value) => {
@@ -248,7 +267,7 @@ namespace SundayPersonnel {
                 if (!int.TryParse(annual.Text, out salary) || !int.TryParse(term.Text, out years) ||
                     !int.TryParse(guarantee.Text, out guaranteed) || salary < 750 || years < 1 || years > 7 ||
                     guaranteed < 0 || guaranteed > (long)years * salary) {
-                    MessageBox.Show(dialog, "Enter at least 750 in annual salary, 1–7 years, and a guarantee within the total contract value.", "Revise terms");
+                    Prompt(dialog, "Revise terms", "Enter at least 750 in annual salary, 1–7 years, and a guarantee within the total contract value.", false);
                     return;
                 }
                 result = new Dictionary<string, object> { {"annual", salary}, {"years", years}, {"guaranteed", guaranteed}, {"option", shape.SelectedItem} };

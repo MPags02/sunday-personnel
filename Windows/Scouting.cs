@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+
+namespace SundayPersonnel {
+    public class RoleRead {
+        public string name { get; set; }
+        public string assignment { get; set; }
+        public int low { get; set; }
+        public int high { get; set; }
+        public bool teamRole { get; set; }
+        public string Range { get { return low + "–" + high; } }
+    }
+    public class ScoutVisit {
+        public string method { get; set; }
+        public string roleName { get; set; }
+        public string source { get; set; }
+        public string finding { get; set; }
+        public int year { get; set; }
+        public int week { get; set; }
+    }
+    public class ScoutCard {
+        public string name { get; set; }
+        public string position { get; set; }
+        public string school { get; set; }
+        public string round { get; set; }
+        public string confidence { get; set; }
+        public string collegeNote { get; set; }
+        public string depthNote { get; set; }
+        public string production { get; set; }
+        public int? rank { get; set; }
+        public bool pinned { get; set; }
+        public int age { get; set; }
+        public int snaps { get; set; }
+        public int low { get; set; }
+        public int high { get; set; }
+        public RoleRead[] roles { get; set; }
+        public ScoutVisit[] visits { get; set; }
+        public RoleRead Scheme { get { return roles.First(r => r.teamRole); } }
+        public string DisplayRank { get { return (pinned ? "★ " : "") + (rank.HasValue ? rank.Value.ToString() : "—"); } }
+        public string Projection { get { return round.Replace("Rounds ", "Rds ").Replace("Round ", "Rd ").Replace("Priority free agent", "Priority FA").Replace("free agency","FA"); } }
+    }
+    internal sealed partial class Desktop {
+        ComboBox positions, order;
+        Button shortlist;
+        bool onlyPinned;
+        string compareKey, reportKey, lastBoard, search = "", boardSelection;
+        bool IsScouting { get { return page != null && page.screen == "Scouting"; } }
+        string SelectedKey() { var row = records.SelectedItem as Entry; return row == null ? null : row.key; }
+
+        void InitializeScouting() {
+            positions = Control<ComboBox>("PositionFilter");
+            order = Control<ComboBox>("BoardSort");
+            shortlist = Control<Button>("Shortlist");
+            order.ItemsSource = new[] {"Public rank", "Scheme fit", "Most scouted"};
+            order.SelectedIndex = 0;
+            positions.SelectionChanged += delegate { if (IsScouting && !drawing) FilterRows(SelectedKey()); };
+            order.SelectionChanged += delegate { if (IsScouting && !drawing) FilterRows(SelectedKey()); };
+            shortlist.Click += delegate { onlyPinned = !onlyPinned; FilterRows(SelectedKey()); };
+        }
+        void ConfigureBoard(bool changed) {
+            var visibility = IsScouting ? Visibility.Visible : Visibility.Collapsed;
+            Control<WrapPanel>("BoardFilters").Visibility = visibility;
+            Control<TextBlock>("BoardCount").Visibility = visibility;
+            Control<Label>("FilterLabel").Content = IsScouting ? "_Search" : "_Filter";
+            records.RowHeight = IsScouting ? 46 : 34;
+            if (!IsScouting) {
+                if (changed) { filter.Clear(); reportKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); }
+                return;
+            }
+            var board = page.careerID + "/" + page.year;
+            if (board != lastBoard) {
+                onlyPinned = false; compareKey = null; boardSelection = null; search = ""; lastBoard = board;
+                order.SelectedIndex = 0; positions.SelectedIndex = -1;
+            }
+            if (changed) filter.Text = search;
+            var pos = positions.SelectedItem as string;
+            var values = new[] { "All positions" }.Concat(page.rows.Select(r => r.scouting.position).Distinct().OrderBy(p => p)).ToArray();
+            positions.ItemsSource = values;
+            positions.SelectedItem = values.Contains(pos) ? pos : values[0];
+            if (!page.rows.Any(r => r.key == compareKey)) compareKey = null;
+            if (!changed && records.Columns.Count > 0) return;
+            records.Columns.Clear();
+            BoardColumn("#", "scouting.DisplayRank", .65, null);
+            BoardColumn("Prospect", "scouting.name", 2.15, "scouting.school");
+            BoardColumn("Pos", "scouting.position", .76, null);
+            BoardColumn("Scheme fit", "scouting.Scheme.Range", 1.86, "scouting.Scheme.name");
+            BoardColumn("Projection", "scouting.Projection", 1.30, null);
+        }
+        void BoardColumn(string title, string path, double width, string sub) {
+            var stack = new FrameworkElementFactory(typeof(StackPanel));
+            var text = new FrameworkElementFactory(typeof(TextBlock));
+            text.SetBinding(TextBlock.TextProperty, new Binding(path));
+            text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+            if (sub != null) text.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
+            stack.AppendChild(text);
+            if (sub != null) {
+                var secondary = new FrameworkElementFactory(typeof(TextBlock));
+                secondary.SetBinding(TextBlock.TextProperty, new Binding(sub));
+                secondary.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+                secondary.SetValue(TextBlock.FontSizeProperty, 12.0);
+                secondary.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+                stack.AppendChild(secondary);
+            }
+            records.Columns.Add(new DataGridTemplateColumn { Header = title, CellTemplate = new DataTemplate { VisualTree = stack },
+                Width = new DataGridLength(width, DataGridLengthUnitType.Star) });
+        }
+        Entry[] BoardRows(string query) {
+            search = filter.Text;
+            string position = positions.SelectedItem as string;
+            IEnumerable<Entry> pool = page.rows.Where(r => (!onlyPinned || r.scouting.pinned) &&
+                (positions.SelectedIndex <= 0 || r.scouting.position == position) &&
+                (query.Length == 0 || new[] {r.scouting.name,r.scouting.school,r.scouting.position,r.scouting.Scheme.name}
+                    .Any(s => s.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)));
+            var ranked = pool.OrderBy(r => r.scouting.rank ?? int.MaxValue);
+            if (order.SelectedIndex == 1) ranked = pool.OrderByDescending(r => r.scouting.Scheme.low + r.scouting.Scheme.high).ThenBy(r => r.scouting.rank ?? int.MaxValue);
+            if (order.SelectedIndex == 2) ranked = pool.OrderByDescending(r => r.scouting.visits.Length).ThenBy(r => r.scouting.rank ?? int.MaxValue);
+            var rows = ranked.ToArray();
+            int pins = page.rows.Count(r => r.scouting.pinned);
+            shortlist.Content = (onlyPinned ? "✓ Shortlist" : "Shortlist") + " (" + pins + ")";
+            shortlist.SetResourceReference(Button.BackgroundProperty, onlyPinned ? "Selected" : "ButtonBg");
+            Control<TextBlock>("BoardCount").Text = rows.Length + " of " + page.rows.Length + " prospects";
+            return rows;
+        }
+        static TextBlock Copy(string value, double size, string brush, bool bold) {
+            var text = new TextBlock { Text = value, FontSize = size, TextWrapping = TextWrapping.Wrap,
+                FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal };
+            text.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            return text;
+        }
+        static void Section(StackPanel body, string name) {
+            var rule = new Border { BorderThickness = new Thickness(0,1,0,0), Padding = new Thickness(0,9,0,4), Margin = new Thickness(0,8,0,0) };
+            rule.SetResourceReference(Border.BorderBrushProperty, "Line");
+            rule.Child = Copy(name, 13, "Muted", true);
+            body.Children.Add(rule);
+        }
+        static void Metric(Grid band, int column, string label, string value) {
+            var cell = new StackPanel { Margin = new Thickness(4,0,4,0) };
+            cell.Children.Add(Copy(label, 12, "Muted", false));
+            cell.Children.Add(Copy(value, 17, "Ink", true));
+            Grid.SetColumn(cell,column); band.Children.Add(cell);
+        }
+        void ShowProspect(Entry row) {
+            var body = Control<StackPanel>("ScoutReport");
+            var actions = Control<WrapPanel>("ItemActions");
+            var title = Control<TextBlock>("DetailTitle");
+            var meta = Control<TextBlock>("ReportMeta");
+            var copy = Control<TextBlock>("Detail");
+            copy.Visibility = row == null ? Visibility.Visible : Visibility.Collapsed;
+            copy.Text = ""; actions.Children.Clear();
+            if (row == null) {
+                title.Text = onlyPinned && !page.rows.Any(r => r.scouting.pinned) ? "Your shortlist is empty" : "No matching prospects";
+                copy.Text = onlyPinned ? "Pin a prospect on the full board to follow him here." : "Try another name, school or position.";
+                if (onlyPinned || filter.Text.Length > 0 || positions.SelectedIndex > 0)
+                    actions.Children.Add(MakeButton("Show full board","reset-board",false, () => {
+                        drawing = true; onlyPinned = false; filter.Clear(); positions.SelectedIndex = 0; drawing = false; FilterRows(null);
+                    }));
+                return;
+            }
+            if (reportKey != row.key) Control<ScrollViewer>("ReportScroll").ScrollToTop();
+            reportKey = boardSelection = row.key;
+            var s = row.scouting;
+            meta.Visibility = Visibility.Visible;
+            meta.Text = s.position + "   /   " + s.school + "   /   Age " + s.age;
+            title.Text = s.name;
+            SetActions(actions, row.actions.Where(a => a.code == "pin" || a.code == "pick").ToArray(), row.key);
+            var reference = page.rows.FirstOrDefault(r => r.key == compareKey);
+            actions.Children.Add(MakeButton(reference == null ? "Compare…" : "End comparison", "compare", false, () => {
+                compareKey = reference == null ? row.key : null; ShowSelection();
+            }));
+            if (reference != null) {
+                if (reference.key == row.key) {
+                    body.Children.Add(Copy("Choose another prospect on the board to compare with " + s.name + ".", 14, "Accent", true));
+                } else {
+                    ShowComparison(body, reference.scouting, s);
+                    return;
+                }
+            }
+            var band = new Grid();
+            for (int i=0; i<3; i++) band.ColumnDefinitions.Add(new ColumnDefinition());
+            Metric(band,0,"Staff grade",s.low + "–" + s.high);
+            Metric(band,1,"Confidence",s.confidence);
+            Metric(band,2,"Public projection",s.Projection);
+            var tile = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(7), Child = band, Margin = new Thickness(0,3,0,1) };
+            tile.SetResourceReference(Border.BackgroundProperty,"HeaderBg"); body.Children.Add(tile);
+            if (s.visits.Length > 0) {
+                Section(body,"Latest finding");
+                Visit(body,s.visits.Last());
+            }
+            Section(body,"Role projections");
+            foreach (var fit in s.roles.OrderByDescending(r => r.teamRole)) {
+                var line = new DockPanel { Margin = new Thickness(0,4,0,0) };
+                var range = Copy(fit.Range,17,"Ink",true); DockPanel.SetDock(range,Dock.Right); line.Children.Add(range);
+                line.Children.Add(Copy(fit.name + (fit.teamRole ? "  ·  Club scheme" : ""),15,fit.teamRole ? "Accent" : "Ink",true));
+                body.Children.Add(line);
+                var scale = new Grid { Height = 4, Margin = new Thickness(0,4,0,3), ToolTip = "Staff estimate on the 25–99 scouting scale" };
+                foreach (var n in new[] { fit.low - 25, fit.high - fit.low, 99 - fit.high })
+                    scale.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(n, GridUnitType.Star) });
+                scale.SetResourceReference(Grid.BackgroundProperty,"Line");
+                var span = new Border(); span.SetResourceReference(Border.BackgroundProperty,fit.teamRole ? "Accent" : "ScrollThumb");
+                Grid.SetColumn(span,1); scale.Children.Add(span); body.Children.Add(scale);
+                body.Children.Add(Copy(fit.assignment,13,"Muted",false));
+            }
+            Section(body,"College tape");
+            if (!string.IsNullOrEmpty(s.production)) body.Children.Add(Copy(s.production,14,"Ink",true));
+            body.Children.Add(Copy(s.snaps + " snaps. " + s.collegeNote,13,"Muted",false));
+            Section(body,"Scouting assignments");
+            var visits = row.actions.Where(a => a.code == "film" || a.code == "workout" || a.code == "interview")
+                .OrderByDescending(a => a.code == "film" && a.option == s.Scheme.name).ToArray();
+            if (visits.Length > 0) {
+                body.Children.Add(Copy("Each assignment uses one visit.",12,"Muted",false));
+                var choices = new WrapPanel(); SetActions(choices, visits, row.key); body.Children.Add(choices);
+            } else {
+                body.Children.Add(Copy(s.visits.Length >= s.roles.Length + 2 ? "Every available assignment is on file." : "Your staff has used its visits for this period.",13,"Muted",false));
+            }
+            if (s.visits.Length > 1) {
+                Section(body,"Earlier findings");
+                foreach (var visit in s.visits.Reverse().Skip(1)) Visit(body,visit);
+            }
+            Section(body,"Your depth chart");
+            body.Children.Add(Copy(s.depthNote,13,"Muted",false));
+        }
+        static void Visit(StackPanel body, ScoutVisit visit) {
+            body.Children.Add(Copy(visit.finding,14,"Ink",false));
+            var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.year,12,"Muted",false);
+            credit.Margin = new Thickness(0,2,0,4); body.Children.Add(credit);
+        }
+        static void ShowComparison(StackPanel body, ScoutCard prior, ScoutCard current) {
+            Section(body,"Prospect comparison");
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(.8, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            var fields = new[] { "", "School", "Staff grade", "Confidence", "Club scheme", "Scheme grade", "Projection", "College production", "Latest finding" };
+            Func<ScoutCard,string[]> values = s => new[] {s.name, s.position + " · " + s.school, s.low + "–" + s.high,
+                s.confidence, s.Scheme.name, s.Scheme.Range, s.round, s.production ?? s.collegeNote,
+                s.visits.Length == 0 ? "No visits yet" : s.visits.Last().finding};
+            var columns = new[] {fields, values(prior), values(current)};
+            for (int i=0; i<fields.Length; i++) {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                for (int j=0; j<columns.Length; j++) {
+                    var cell = new Border { Padding = new Thickness(4,7,4,7), BorderThickness = new Thickness(0,0,0,1) };
+                    cell.SetResourceReference(Border.BorderBrushProperty,"Line");
+                    if (i==0 || i==5) cell.SetResourceReference(Border.BackgroundProperty,"HeaderBg");
+                    cell.Child = Copy(columns[j][i],j==0 ? 12 : i==0 ? 16 : 14, j==0 ? "Muted" : i==0 ? "Accent" : "Ink", i==0 || i==5);
+                    Grid.SetColumn(cell,j); Grid.SetRow(cell,i); grid.Children.Add(cell);
+                }
+            }
+            body.Children.Add(grid);
+        }
+        string VisitResult(Entry before, string key, string action, Dictionary<string,object> fields) {
+            var row = page.rows.FirstOrDefault(r => r.key == key);
+            if (row == null || before == null || before.key != key) return "Scouting report saved.";
+            string role = action == "film" && fields != null ? fields["option"] as string : row.scouting.Scheme.name;
+            var old = before.scouting.roles.First(r => r.name == role);
+            var now = row.scouting.roles.First(r => r.name == role);
+            return "Report filed for " + row.scouting.name + "   ·   " + role + "   " + old.Range + " → " + now.Range + "   ·   Saved";
+        }
+    }
+}

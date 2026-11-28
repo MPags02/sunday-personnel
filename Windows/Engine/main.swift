@@ -37,6 +37,7 @@ struct Entry: Encodable {
     let cells: [String]
     let detail: String
     var actions: [Choice] = []
+    var scouting: ScoutCard?
 }
 
 struct Page: Encodable {

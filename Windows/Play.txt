@@ -6,6 +6,11 @@ folder beside the executable. The game runs offline on x64 Windows 11.
 Choose New career, select a club and accept the job. To jump to the offseason,
 use Office > Sim to offseason. You can also advance one week at a time.
 
+Use Light mode or Dark mode in the top bar to change the appearance.
+On the scouting board, filter by position or school, sort by scheme fit, or
+pin players to your shortlist. Choose Compare on a prospect, then select
+another player. Each film study, workout or interview uses one scouting visit.
+
 From Season review, open retention. Use Roster to negotiate extensions or apply
 the franchise tag, then open free agency. You can make and resolve offers
 before the draft. Pick from Scouting each time your club is on the clock.

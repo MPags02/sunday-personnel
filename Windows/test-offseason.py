@@ -40,8 +40,13 @@ def test(engine, saves):
         page = send("raise", screen="Roster", key=qb)
         assert next(r for r in page["rows"] if r["key"] == qb)["cells"][1] == "QB1"
         prospect = send("view", screen="Scouting")["rows"][0]
+        card = prospect["scouting"]
+        scheme = next(r for r in card["roles"] if r["teamRole"])
+        assert prospect["cells"][3] == f"{scheme['low']}–{scheme['high']}"
         page = send("film", screen="Scouting", key=prospect["key"], option=next(a["option"] for a in prospect["actions"] if a["code"] == "film"))
         assert "2 scouting visits" in page["subtitle"]
+        scouted = next(r["scouting"] for r in page["rows"] if r["key"] == prospect["key"])
+        assert len(scouted["visits"]) == 1 and scouted["visits"][0]["finding"]
         send("pin", screen="Scouting", key=prospect["key"])
         send("week")
         assert len(send("view", screen="Film")["rows"]) > 30
@@ -49,7 +54,7 @@ def test(engine, saves):
         proc = launch()
         send("load", key=career)
         assert next(r for r in send("view", screen="Roster")["rows"] if r["key"] == qb)["cells"][1] == "QB1"
-        assert send("view", screen="Scouting")["rows"][0]["cells"][0].startswith("★")
+        assert send("view", screen="Scouting")["rows"][0]["scouting"]["pinned"]
         assert send("seasonEnd")["phase"] == "Season review"
         print("Season review reached", flush=True)
         page = send("retention")
