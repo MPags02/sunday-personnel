@@ -37,7 +37,9 @@ public struct CareerDisk {
     private func decode(_ data: Data, expectedID: UUID) throws -> Career {
         let envelope = try JSONDecoder().decode(Envelope.self, from: data)
         guard envelope.version == 1, envelope.career.id == expectedID else { throw CocoaError(.fileReadCorruptFile) }
-        return envelope.career
+        var career = envelope.career
+        career.prepareManagement()
+        return career
     }
 
     private func url(_ id: UUID, _ suffix: String) -> URL {

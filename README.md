@@ -6,7 +6,7 @@ Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is
 
 ## Project status
 
-**Whole-game design, draft 0.3.** Job offers grow out of each club's history. The GM hires the staff, builds the roster and sets the depth chart. Coaches decide how to use those players each week. Design review comes before implementation.
+**In development for iPhone.** Start a local career, consider three job offers, set your depth chart and follow a 32-club season through the championship. The same seeded football engine produces the play log and box score. The design documents describe the complete game, including features still in development.
 
 | Read | What it covers |
 | --- | --- |
@@ -17,10 +17,11 @@ Your scout loves a quarterback who keeps his eyes downfield. Your left tackle is
 
 ## On a Mac
 
-Clone the repository to keep the design and its revision history together. Start with the game design. All current files are readable in GitHub or a text editor.
+Clone the repository and open the project in Xcode 16 or later. Choose the SundayPersonnel scheme, an iPhone simulator running iOS 17 or later, and Run. To install on your own iPhone, choose your developer team in Signing & Capabilities. Run the independent simulation and career tests with Swift Package Manager.
 
 ```sh
 git clone https://github.com/MPags02/sunday-personnel.git
 cd sunday-personnel
-open docs/game-design.md
+swift test -c release
+open SundayPersonnel.xcodeproj
 ```

@@ -40,6 +40,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var history: [SeasonFinish]
     public var latestGame: GameRecord?
     public var statistics: [Int: PlayerLine]
+    public var market: LeagueMarket?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -93,6 +94,7 @@ public struct Career: Codable, Equatable, Identifiable {
         history = []
         statistics = [:]
         random = rng
+        prepareManagement()
     }
 
     static func divisionFinish(_ table: [TeamStanding]) -> [Int] {
@@ -123,6 +125,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public mutating func advanceWeek() throws {
         guard let userClub else { throw CareerError.chooseJob }
         guard !seasonEnded else { throw CareerError.seasonFinished }
+        if market?.offers.isEmpty == false { try resolveMarketRound() }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
         for index in indices {
             let fixture = schedule[index]
@@ -145,6 +148,7 @@ public struct Career: Codable, Equatable, Identifiable {
             history.append(SeasonFinish(year: year, champion: winner,
                                         runnerUp: title.home == winner ? title.away : title.home,
                                         standings: Standings.table(schedule)))
+            market?.phase = .review
         }
         week += 1
     }

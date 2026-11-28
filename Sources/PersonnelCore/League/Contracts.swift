@@ -1,0 +1,186 @@
+import Foundation
+
+public enum SalaryShape: String, Codable, CaseIterable {
+    case front = "Front-loaded", even = "Even", back = "Back-loaded"
+}
+
+public struct Deal: Codable, Equatable {
+    /// Money uses whole thousands. One unit is $1,000 throughout the ledger.
+    public var salaries: [Int]
+    public var guaranteed: Int
+    public let originalAnnual: Int
+    public var current: Int { salaries.first ?? 0 }
+    public var years: Int { salaries.count }
+
+    public init(annual: Int, years: Int, guaranteed: Int, shape: SalaryShape) throws {
+        guard annual >= 750 && annual <= 150_000, (1...7).contains(years),
+              (0...(annual * years)).contains(guaranteed) else { throw DealError.invalidTerms }
+        let swing = min(annual / 5, annual - 750)
+        let ascending = (0..<years).map { index in
+            years == 1 ? annual : annual + swing * (2 * index + 1 - years) / (years - 1)
+        }
+        switch shape {
+        case .even: salaries = Array(repeating: annual, count: years)
+        case .front: salaries = ascending.reversed()
+        case .back: salaries = ascending
+        }
+        self.guaranteed = guaranteed
+        originalAnnual = annual
+    }
+
+    public var releaseCharges: [Int] {
+        var balance = guaranteed
+        return salaries.map { salary in
+            let due = min(salary, balance)
+            balance -= due
+            return due
+        }
+    }
+
+    mutating func payYear() {
+        guard !salaries.isEmpty else { return }
+        guaranteed = max(0, guaranteed - salaries.removeFirst())
+    }
+}
+
+public enum DealError: String, Error, LocalizedError {
+    case invalidTerms = "Revise the salary, term or guarantee."
+    case overCap = "This offer exceeds the club's available cap."
+    case notEligible = "The player is unavailable for this move."
+    case tagUsed = "This club has already used its franchise tag."
+    case wrongPhase = "This transaction is unavailable in the current league phase."
+    case expired = "The offer has expired."
+    case fullRoster = "Make room on the roster before completing this transaction."
+    public var errorDescription: String? { rawValue }
+}
+
+public extension Position {
+    var startingJobs: Int {
+        switch self {
+        case .wr,.cb: return 3
+        case .ot,.og,.edge,.dt,.lb,.s: return 2
+        default: return 1
+        }
+    }
+
+    var starterSalary: Int {
+        switch self {
+        case .qb: return 29_000
+        case .wr,.ot,.edge: return 14_500
+        case .cb,.dt: return 12_000
+        case .og,.lb,.s: return 8_500
+        case .te,.c: return 7_000
+        case .rb: return 6_500
+        case .k,.p: return 2_500
+        }
+    }
+}
+
+public struct PlayerPreferences: Equatable {
+    public let security: Double
+    public let ambition: Double
+    public let opportunity: Double
+    public init(_ athlete: Athlete) {
+        var random = RandomSource(seed: UInt64(athlete.id) &* 9_775_873)
+        security = min(1, 0.15 + random.unit() * 0.55 + Double(max(0, athlete.age - 26)) * 0.045)
+        ambition = random.unit()
+        opportunity = 0.3 + random.unit() * 0.7
+    }
+}
+
+public struct Valuation: Equatable {
+    public let estimate: Int
+    public let projectedGrade: Double
+    public let expectedRole: Double
+    public let fit: String
+    public let evidence: String
+}
+
+public enum Evaluation {
+    public static func grade(_ player: Athlete, observer: Int, evidence: Int = 0) -> Int {
+        var random = RandomSource(seed: UInt64(player.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973)
+        let margin = max(2.0, 7.0 / (1 + Double(evidence) / 220))
+        return min(99, max(30, Int((Double(player.grade) + (random.unit() * 2 - 1) * margin).rounded())))
+    }
+
+    public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int) -> Valuation {
+        let film = line ?? PlayerLine()
+        let observed = Double(grade(player, observer: club.id, evidence: film.snaps))
+        let alternatives = club.depth(at: player.position).filter { $0.id != player.id }.prefix(player.position.startingJobs)
+        let replacement = alternatives.map { grade($0, observer: club.id) }.min() ?? 45
+        let opportunity = min(1, max(0.15, 0.70 + (observed - Double(replacement)) * 0.035))
+        let fit: Double
+        let description: String
+        switch player.position {
+        case .qb:
+            let deep = [.spread, .protected].contains(club.plan.offense)
+            fit = (deep ? 1 : -1) * (player.style.vertical - 0.5) * 5
+            description = deep ? "The coordinator wants downfield reads." : "This staff values early releases."
+        case .wr,.te:
+            let vertical = [.spread, .protected].contains(club.plan.offense)
+            fit = ((vertical ? player.skills.speed : player.skills.technique) - 70) * 0.12
+            description = vertical ? "Downfield separation matters in this offense." : "The staff looks for early separation."
+        case .cb,.s,.lb:
+            fit = ((club.plan.defense == .press ? player.skills.speed : player.skills.awareness) - 70) * 0.11
+            description = club.plan.defense == .press ? "Defenders must survive isolated assignments." : "The scheme prizes reading routes."
+        case .ot,.og,.c,.rb:
+            fit = ((club.plan.offense == .zone ? player.skills.speed : player.skills.power) - 65) * 0.09
+            description = club.plan.offense == .zone ? "The run scheme demands movement." : "The run game leans on power."
+        default:
+            fit = (player.skills.technique - 70) * 0.07
+            description = "Individual execution matters in this role."
+        }
+        let performance: Double
+        let evidence: String
+        if [.wr,.te].contains(player.position) && film.targets > 0 {
+            let catchRate = Double(film.catches) / Double(film.targets)
+            let yardsPerTarget = Double(film.receivingYards) / Double(film.targets)
+            let sample = min(1.0, Double(film.targets) / 70)
+            performance = max(-9, min(9, (catchRate - 0.62) * 13 + (yardsPerTarget - 7) * 0.95)) * sample
+            evidence = "\(film.catches) catches on \(film.targets) targets for \(film.receivingYards) yards."
+        } else if player.position == .qb && film.attempts > 0 {
+            let net = Double(film.passYards - film.sacksTaken * 6 - film.interceptions * 40)
+            performance = min(8, max(-8, net / Double(film.attempts + film.sacksTaken) - 5.5)) * min(1, Double(film.attempts) / 180)
+            evidence = "\(film.passYards) yards, \(film.interceptions) interceptions and \(film.sacksTaken) sacks."
+        } else if player.position == .rb && film.rushes > 0 {
+            performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2)) * min(1, Double(film.rushes) / 100)
+            evidence = "\(film.rushYards) yards on \(film.rushes) carries."
+        } else if player.position == .edge && film.snaps > 0 {
+            performance = min(6, max(-4, Double(film.pressures) / Double(film.snaps) * 65 - 2))
+            evidence = "\(film.pressures) pressures across \(film.snaps) snaps."
+        } else {
+            performance = 0
+            evidence = film.snaps > 0 ? "Staff evaluated \(film.snaps) competitive snaps." : "Limited professional evidence."
+        }
+        let projected = observed + fit + performance
+        let talent = pow(max(0.12, (projected - 45) / 33), 2.35)
+        let availability = 1 - Double(min(8, player.weeksOut)) * 0.045
+        let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
+        let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
+            * availability * horizon * Double(cap) / 255_000
+        return Valuation(estimate: max(750, Int(estimate / 50) * 50), projectedGrade: projected,
+                         expectedRole: opportunity, fit: description, evidence: evidence)
+    }
+
+    public static func appeal(of deal: Deal, to player: Athlete, club: GameClub, value: Valuation) -> Double {
+        let preferences = PlayerPreferences(player)
+        var protected = deal.guaranteed
+        var presentPay = 0.0
+        for (year, salary) in deal.salaries.enumerated() {
+            let secure = min(protected, salary)
+            protected -= secure
+            let survival = pow(max(0.40, 0.94 - Double(max(0, player.age - 27)) * 0.025), Double(year))
+            presentPay += (Double(secure) + Double(salary - secure) * survival) * pow(0.94, Double(year))
+        }
+        // Compare annual utility over a common horizon. Guaranteed career earnings and
+        // an early return to market both carry value beyond the face-value annual salary.
+        let annual = presentPay / Double(max(1, deal.years))
+        let stability = preferences.security * Double(deal.guaranteed) * 0.18
+        let qb = club.depth(at: .qb).first.map { Double($0.grade) } ?? 45
+        let receiving = [.wr,.te].contains(player.position)
+        let situation = value.expectedRole * (receiving ? 0.55 + max(0, qb - 50) / 65 : 1)
+        let upside = deal.years <= 2 && player.age <= 29 ? (3 - Double(deal.years)) * 0.17 : 0
+        return annual + stability + Double(value.estimate) * situation *
+            (0.12 * preferences.opportunity + upside * preferences.ambition)
+    }
+}

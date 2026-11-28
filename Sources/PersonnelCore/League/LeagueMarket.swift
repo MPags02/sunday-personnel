@@ -1,0 +1,227 @@
+import Foundation
+
+public enum LeaguePhase: String, Codable {
+    case season = "Season", review = "Season review", retention = "Retention", freeAgency = "Free agency"
+    case draft = "Draft", camp = "Training camp"
+}
+
+public struct MarketOffer: Identifiable, Codable, Equatable {
+    public var id: Int { playerID }
+    public var playerID, clubID: Int
+    public var deal: Deal
+}
+
+public struct LeagueMarket: Codable, Equatable {
+    public var phase: LeaguePhase = .season
+    public var cap: Int
+    public var contracts: [Int: Deal]
+    public var extensions: [Int: Deal] = [:]
+    public var dead: [Int: [Int]] = [:]
+    public var freeAgents: [Athlete] = []
+    public var rights: [Int: Int] = [:]
+    public var tagged: Set<Int> = []
+    public var round = 0
+    public var offers: [MarketOffer] = []
+    public var news: [String] = []
+    public var lastSeason: [Int: PlayerLine] = [:]
+
+    init(clubs: [GameClub], random: inout RandomSource) {
+        cap = 255_000
+        contracts = [:]
+        for club in clubs {
+            var prices: [Int] = []
+            for p in club.players {
+                let value = pow(max(0.11, (Double(p.grade) - 42) / 34), 2.4)
+                prices.append(max(800, Int(Double(p.position.starterSalary) * value * (0.64 + 0.43 * random.unit()))))
+            }
+            let target = Double(cap) * (0.72 + 0.23 * random.unit())
+            let factor = target / Double(prices.reduce(0, +))
+            for (p, price) in zip(club.players, prices) {
+                let salary = max(750, Int(Double(price) * factor / 50) * 50)
+                let term = random.integer(1...4)
+                contracts[p.id] = try! Deal(annual: salary, years: term, guaranteed: salary * term / 3, shape: .even)
+            }
+        }
+        for index in 0..<70 {
+            let position = Position.allCases[index % Position.allCases.count]
+            let age = random.integer(22...34)
+            let level = Double(random.integer(47...75))
+            freeAgents.append(RosterFactory.athlete(id: 4_000 + index, position: position, age: age, level: level, random: &random))
+        }
+    }
+
+    public func committed(_ club: GameClub, year: Int = 0) -> Int {
+        let charges = dead[club.id] ?? []
+        let deadCap = charges.indices.contains(year) ? charges[year] : 0
+        return deadCap + club.players.reduce(0) { sum, p in
+            let term = contracts[p.id]?.salaries ?? []
+            if term.indices.contains(year) { return sum + term[year] }
+            let extensionYear = year - term.count
+            let later = extensions[p.id]?.salaries ?? []
+            return sum + (later.indices.contains(extensionYear) ? later[extensionYear] : 0)
+        }
+    }
+
+    public func tagPrice(_ p: Athlete, clubs: [GameClub]) -> Int {
+        let peers = clubs.flatMap(\.players).filter { $0.position == p.position }
+            .compactMap { contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
+        let average = peers.reduce(0,+) / max(1, peers.count)
+        return max(750, average, (contracts[p.id]?.originalAnnual ?? 750) * 120 / 100)
+    }
+
+    mutating func appendNews(_ text: String) {
+        news.append(text)
+        if news.count > 100 { news.removeFirst(news.count - 100) }
+    }
+
+    mutating func chargeRelease(_ deal: Deal, club: Int) {
+        var amounts = dead[club] ?? []
+        let charges = deal.releaseCharges
+        while amounts.count < charges.count { amounts.append(0) }
+        for year in charges.indices { amounts[year] += charges[year] }
+        dead[club] = amounts
+    }
+}
+
+public extension Career {
+    mutating func prepareManagement() {
+        if market == nil {
+            market = LeagueMarket(clubs: clubs, random: &random)
+            if seasonEnded { market?.phase = .review }
+        }
+    }
+
+    func evaluation(of p: Athlete, for club: Int) -> Valuation {
+        let current = statistics[p.id]
+        let prior = market?.lastSeason[p.id]
+        var evidence = prior ?? PlayerLine()
+        if let current { evidence.add(current) }
+        return Evaluation.value(p, to: clubs[club], line: evidence, cap: market?.cap ?? 255_000)
+    }
+
+    mutating func release(_ playerID: Int) throws {
+        guard let id = userClub, var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }),
+              let contract = m.contracts[playerID], m.extensions[playerID] == nil else { throw DealError.notEligible }
+        guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
+        guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
+        let player = clubs[id].players.remove(at: i)
+        m.chargeRelease(contract, club: id)
+        m.contracts[playerID] = nil
+        m.rights[playerID] = nil
+        m.freeAgents.append(player)
+        m.appendNews("\(clubs[id].name) released \(player.name).")
+        market = m
+    }
+
+    mutating func offerExtension(_ playerID: Int, deal: Deal) throws {
+        guard let id = userClub, var m = market, let p = clubs[id].players.first(where: { $0.id == playerID }),
+              let old = m.contracts[p.id], old.years <= 1, m.extensions[p.id] == nil else { throw DealError.notEligible }
+        guard [.season,.retention].contains(m.phase) else { throw DealError.wrongPhase }
+        let newSeason = old.years
+        for (i, salary) in deal.salaries.enumerated() {
+            guard salary + m.committed(clubs[id], year: i + newSeason) <= m.cap else { throw DealError.overCap }
+        }
+        let value = evaluation(of: p, for: id)
+        let appeal = Evaluation.appeal(of: deal, to: p, club: clubs[id], value: value)
+        guard appeal >= Double(value.estimate) * 1.02 else { throw NegotiationError.moreSecurity }
+        if old.years == 0 {
+            m.contracts[p.id] = deal
+            m.rights[p.id] = nil
+        } else { m.extensions[p.id] = deal }
+        m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).")
+        market = m
+    }
+
+    mutating func useTag(on playerID: Int) throws {
+        guard let id = userClub, var m = market, m.phase == .retention,
+              m.rights[playerID] == id, let p = clubs[id].players.first(where: { $0.id == playerID }) else {
+            throw DealError.notEligible
+        }
+        guard !m.tagged.contains(id) else { throw DealError.tagUsed }
+        let price = m.tagPrice(p, clubs: clubs)
+        guard m.committed(clubs[id]) + price <= m.cap else { throw DealError.overCap }
+        m.contracts[p.id] = try Deal(annual: price, years: 1, guaranteed: price, shape: .even)
+        m.rights[p.id] = nil
+        m.tagged.insert(id)
+        m.appendNews("\(clubs[id].name) used its franchise tag on \(p.name).")
+        market = m
+    }
+
+    mutating func makeOffer(to playerID: Int, deal: Deal) throws {
+        guard let id = userClub, var m = market, m.freeAgents.contains(where: { $0.id == playerID }) else {
+            throw DealError.notEligible
+        }
+        guard [.season,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
+        let limit = m.phase == .season ? 53 : 90
+        guard clubs[id].players.count < limit else { throw DealError.fullRoster }
+        for (year, salary) in deal.salaries.enumerated() {
+            guard m.committed(clubs[id], year: year) + salary <= m.cap else { throw DealError.overCap }
+        }
+        m.offers.removeAll { $0.playerID == playerID && $0.clubID == id }
+        m.offers.append(MarketOffer(playerID: playerID, clubID: id, deal: deal))
+        market = m
+    }
+
+    mutating func resolveMarketRound() throws {
+        guard let user = userClub, var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
+            throw DealError.wrongPhase
+        }
+        let freeAgency = m.phase == .freeAgency
+        let priority = m.freeAgents.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+        // Every bidder faces the same replacements, accounting checks and player preferences.
+        // Build rival shortlists before resolving offers so simultaneous pursuits can conflict.
+        var rivalOffers: [Int: [MarketOffer]] = [:]
+        let solicited = Set(m.offers.map(\.playerID))
+        let rosterLimit = m.phase == .season ? 53 : 90
+        for id in clubs.indices where id != user && clubs[id].players.count < rosterLimit {
+            let room = m.cap - m.committed(clubs[id])
+            guard room >= 750 else { continue }
+            let budget = max(750, room / (freeAgency ? 3 : 2))
+            let candidates = priority.filter { freeAgency || solicited.contains($0.id) ||
+                clubs[id].depth(at: $0.position).filter { $0.weeksOut == 0 }.count < $0.position.startingJobs }
+            var bids: [(Double, MarketOffer)] = []
+            for p in candidates {
+                let value = evaluation(of: p, for: id)
+                let salary = min(budget, max(750, value.estimate * random.integer(86...113) / 100))
+                let term = p.age >= 30 ? random.integer(1...2) : random.integer(1...4)
+                let deal = try Deal(annual: salary, years: term, guaranteed: salary * term * random.integer(35...75) / 100, shape: .even)
+                let interest = value.expectedRole * (0.6 + random.unit() * 0.45) * min(1.0, Double(salary) / Double(value.estimate))
+                bids.append((interest, MarketOffer(playerID: p.id, clubID: id, deal: deal)))
+            }
+            for (_, offer) in bids.sorted(by: { $0.0 > $1.0 }).prefix(freeAgency ? 5 : 1) {
+                rivalOffers[offer.playerID, default: []].append(offer)
+            }
+        }
+        var signed = Set<Int>()
+        for p in priority {
+            let offers = m.offers.filter { $0.playerID == p.id } + (rivalOffers[p.id] ?? [])
+            var best: (offer: MarketOffer, appeal: Double)?
+            for offer in offers {
+                let club = clubs[offer.clubID]
+                guard club.players.count < rosterLimit else { continue }
+                guard offer.deal.salaries.enumerated().allSatisfy({ m.committed(club, year: $0.offset) + $0.element <= m.cap }) else { continue }
+                let value = evaluation(of: p, for: club.id)
+                let appeal = Evaluation.appeal(of: offer.deal, to: p, club: club, value: value)
+                let patience = max(0.58, 0.91 - Double(m.round) * 0.07)
+                if appeal >= Double(value.estimate) * patience && appeal > (best?.appeal ?? 0) { best = (offer, appeal) }
+            }
+            if let winner = best?.offer {
+                clubs[winner.clubID].players.append(p)
+                m.contracts[p.id] = winner.deal
+                signed.insert(p.id)
+                m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(winner.deal.years) year(s) at $\(winner.deal.originalAnnual)k per year.")
+            } else if solicited.contains(p.id) {
+                m.appendNews("\(p.name) kept his options open after reviewing the offers.")
+            }
+        }
+        m.freeAgents.removeAll { signed.contains($0.id) }
+        m.offers = []
+        if freeAgency { m.round += 1 }
+        market = m
+    }
+}
+
+public enum NegotiationError: String, LocalizedError {
+    case moreSecurity = "The agent wants a stronger offer. Increase the guarantee or revisit the salary."
+    public var errorDescription: String? { rawValue }
+}
