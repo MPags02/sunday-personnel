@@ -22,6 +22,7 @@ public struct TradeAssessment: Equatable {
     public var acceptable: Bool
     public var reason: String
     public var difference: Int
+    public var feasible = true
 }
 
 public enum TradeError: String, LocalizedError {
@@ -107,14 +108,14 @@ public extension Career {
             let roster = clubs[id]
             let total = roster.players.count - sent.players.count + received.players.count
             guard total <= (m.phase == .season ? 53 : 90), total >= 11 else {
-                return TradeAssessment(acceptable: false, reason: "\(roster.name) needs a roster spot.", difference: 0)
+                return TradeAssessment(acceptable: false, reason: "\(roster.name) needs a roster spot.", difference: 0, feasible: false)
             }
             let other = id == trade.seller ? trade.buyer : trade.seller
             var projected = roster
             projected.players.removeAll { sent.players.contains($0.id) }
             projected.players.append(contentsOf: clubs[other].players.filter { received.players.contains($0.id) })
             guard (0..<7).allSatisfy({ m.committed(projected, year: $0) <= m.cap }) else {
-                return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0)
+                return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
             }
         }
         let sentPlayers = trade.wanted.players
@@ -134,7 +135,8 @@ public extension Career {
 
     mutating func submitTrade(_ trade: TradeProposal) throws {
         let assessment = try assess(trade)
-        guard assessment.acceptable else { throw TradeError.refused }
+        let incoming = trade.seller == userClub && tradeInbox?.contains(trade) == true
+        guard assessment.feasible && (assessment.acceptable || incoming) else { throw TradeError.refused }
         var next = self
         next.transferAssets(trade)
         if next.market?.phase == .draft { try next.advanceDraft() }
@@ -170,6 +172,39 @@ public extension Career {
             if (try? assess(counter))?.acceptable == true { return counter }
         }
         return nil
+    }
+
+    mutating func shop(_ id: Int) throws {
+        guard tradeWindowOpen else { throw TradeError.deadline }
+        guard let user = userClub, let p = clubs[user].players.first(where: { $0.id == id }),
+              (market?.contracts[id]?.years ?? 0) > 0 else { throw TradeError.ownership }
+        var replies = (tradeInbox ?? []).filter { !$0.wanted.players.contains(id) }
+        var options: [(Double,TradeProposal)] = []
+        for buyer in clubs.indices where buyer != user {
+            let wanted = TradeAssets(players: [id])
+            let ceiling = try tradeValue(wanted, from: user, for: buyer)
+            let reserves = clubs[buyer].depth(at: p.position)
+            let replacement = reserves.last
+            var base = TradeAssets()
+            if clubs[buyer].players.count >= (market?.phase == .season ? 53 : 90), let replacement {
+                base.players = [replacement.id]
+            }
+            let salaryCost = try tradeValue(base, from: buyer, for: buyer)
+            let budget = ceiling * 0.95 - salaryCost
+            guard budget > 0 else { continue }
+            let available = availablePicks(buyer).map { ($0, expectedPickValue($0) * Double(market?.cap ?? 255_000) / 255_000) }
+            if let pick = available.filter({ $0.1 <= budget }).max(by: { $0.1 < $1.1 }) { base.picks = [pick.0.id] }
+            guard !base.empty else { continue }
+            let proposal = TradeProposal(id: random.next(), buyer: buyer, seller: user, offered: base, wanted: wanted, year: year, week: week)
+            guard let check = try? assess(proposal), check.feasible else { continue }
+            let returned = try tradeValue(base, from: buyer, for: user)
+            options.append((returned, proposal))
+        }
+        let best = options.sorted { $0.0 > $1.0 }.prefix(3)
+        replies.append(contentsOf: best.map { $0.1 })
+        tradeInbox = replies
+        market?.appendNews(best.isEmpty ? "No club offered a viable return for \(p.name)." :
+                            "\(best.count) club(s) called about \(p.name). Offers are in the trade desk.")
     }
 
     mutating func runTradeDesk() {

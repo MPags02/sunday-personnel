@@ -244,7 +244,15 @@ struct AthleteCard: View {
             if let seasons = store.career?.priorSeasons(athlete.id), !seasons.isEmpty {
                 Section("Career history") {
                     ForEach(seasons.reversed()) { season in
-                        LabeledContent(String(season.year), value: "\(season.line.snaps) snaps · \(season.line.passTD + season.line.rushTD + season.line.receivingTD) TD")
+                        VStack(alignment: .leading) {
+                            LabeledContent(String(season.year), value: "\(season.line.snaps) snaps · \(season.line.passTD + season.line.rushTD + season.line.receivingTD) TD")
+                            if let grade = season.grade { Text("Season-end staff grade \(grade)").font(.caption) }
+                            if let splits = season.splits, splits.count > 1 {
+                                ForEach(splits.keys.sorted(), id: \.self) { id in
+                                    Text("\(store.career?.clubs[id].name ?? "Club") · \(splits[id]?.snaps ?? 0) snaps").font(.caption)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -304,6 +312,7 @@ struct LeagueRoom: View {
                 Text("Federation").tag(1)
             }.pickerStyle(.segmented)
             NavigationLink("League history") { LeagueHistoryRoom() }
+            NavigationLink("League leaders") { LeagueLeaders(game: career) }
             ForEach(0..<4) { division in
                 let teams = table.filter { $0.id / 4 == conference * 4 + division }
                 Section(["North", "East", "South", "West"][division]) {

@@ -101,6 +101,8 @@ public struct StaffPlan: Equatable, Codable {
     public var extraProtection: Double?
     public var blitzRate: Double?
     public var nickelRate: Double?
+    public var offensiveFamiliarity: Double?
+    public var defensiveFamiliarity: Double?
     public init(offense: Attack, defense: Coverage, aggression: Double = 0.5) {
         self.offense = offense
         self.defense = defense

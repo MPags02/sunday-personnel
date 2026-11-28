@@ -214,7 +214,9 @@ struct LeagueHistoryRoom: View {
                     if !retired.isEmpty {
                         Section("Club retirements") {
                             ForEach(retired.reversed()) { row in
-                                Text("\(row.year) · \(row.athlete.position.rawValue) \(row.athlete.name)")
+                                NavigationLink("\(row.year) · \(row.athlete.position.rawValue) \(row.athlete.name)") {
+                                    AthleteCard(athlete: row.athlete, line: nil)
+                                }
                             }
                         }
                     }

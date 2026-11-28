@@ -133,6 +133,8 @@ public extension Career {
         guard let head = staffMember(.head, club: id), let oc = staffMember(.offense, club: id),
               let dc = staffMember(.defense, club: id) else { return }
         let caller = head.callsOffense ? head : oc
+        if clubs[id].plan.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = 0.4 }
+        if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = 0.4 }
         clubs[id].plan.offense = caller.attack
         clubs[id].plan.defense = dc.defense
         clubs[id].plan.adaptation = Double(caller.adaptation) / 100

@@ -79,9 +79,9 @@ public struct LeagueMarket: Codable, Equatable {
         if news.count > 100 { news.removeFirst(news.count - 100) }
     }
 
-    mutating func chargeRelease(_ deal: Deal, club: Int) {
+    mutating func chargeRelease(_ deal: Deal, club: Int, offset: Int = 0) {
         var amounts = dead[club] ?? []
-        let charges = deal.releaseCharges
+        let charges = Array(repeating: 0, count: offset) + deal.releaseCharges
         while amounts.count < charges.count { amounts.append(0) }
         for year in charges.indices { amounts[year] += charges[year] }
         dead[club] = amounts
@@ -148,16 +148,18 @@ public extension Career {
 
     mutating func release(_ playerID: Int) throws {
         guard let id = userClub, var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }),
-              let contract = m.contracts[playerID], m.extensions[playerID] == nil else { throw DealError.notEligible }
+              let contract = m.contracts[playerID] else { throw DealError.notEligible }
         guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
         guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
         let player = clubs[id].players.remove(at: i)
         m.chargeRelease(contract, club: id)
+        let agreed = m.extensions.removeValue(forKey: playerID)
+        if let agreed { m.chargeRelease(agreed, club: id, offset: contract.years) }
         m.contracts[playerID] = nil
         m.rights[playerID] = nil
         if player.age <= 25 && contract.years > 0 {
             var lists = m.reserves ?? ReserveLists()
-            lists.waivers.append(WaiverPlayer(athlete: player, formerClub: id, contract: contract, claims: []))
+            lists.waivers.append(WaiverPlayer(athlete: player, formerClub: id, contract: contract, agreedExtension: agreed, claims: []))
             m.reserves = lists
         } else { m.freeAgents.append(player) }
         m.appendNews("\(clubs[id].name) released \(player.name).")

@@ -1,0 +1,55 @@
+import XCTest
+@testable import PersonnelCore
+
+final class CareerDecisionTests: XCTestCase {
+    func testDismissalKeepsLeagueAndAllowsAnotherJob() throws {
+        var game = Career(seed: 781)
+        let first = game.openings[0]
+        try game.acceptJob(first)
+        game.offices[first].targetWins = 17
+        game.offices[first].patience = 1
+        for _ in 1...22 { try game.advanceWeek() }
+        let title = game.history.last?.champion
+        try game.openRetention()
+        XCTAssertNil(game.userClub)
+        XCTAssertFalse(game.openings.contains(first))
+        let second = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(second)
+        XCTAssertEqual(game.history.last?.champion, title)
+        XCTAssertEqual(game.market?.phase, .retention)
+        XCTAssertTrue(game.staffOffice!.jobs.contains { $0.contains("Dismissed") })
+        game.retireGM()
+        XCTAssertEqual(game.staffOffice?.retired, true)
+    }
+
+    func testTagExtensionReplacesTenderAndPreservesOneTagLimit() throws {
+        var game = Career(seed: 115)
+        let id = game.openings[1]
+        try game.acceptJob(id)
+        game.staffOffice?.secureJob = true
+        for _ in 1...22 { try game.advanceWeek() }
+        try game.openRetention()
+        let player = try XCTUnwrap(game.clubs[id].players.filter { game.market?.rights[$0.id] == id }
+            .sorted { $0.grade < $1.grade }.first)
+        let tag = game.market!.tagPrice(player, clubs: game.clubs)
+        try game.useTag(on: player.id)
+        let before = game.market!.committed(game.clubs[id])
+        let salary = max(2_000, game.evaluation(of: player, for: id).estimate * 2)
+        let extensionDeal = try Deal(annual: salary, years: 2, guaranteed: salary * 2, shape: .even)
+        try game.offerExtension(player.id, deal: extensionDeal)
+        XCTAssertEqual(game.market?.contracts[player.id], extensionDeal)
+        XCTAssertNil(game.market?.extensions[player.id])
+        XCTAssertEqual(game.market!.committed(game.clubs[id]), before - tag + salary)
+        XCTAssertTrue(game.market!.tagged.contains(id))
+    }
+
+    func testInvalidWeekLeavesCareerUnchanged() throws {
+        var game = Career(seed: 783)
+        try game.acceptJob(game.openings[1])
+        let last = try XCTUnwrap(game.schedule.last(where: { $0.week == 1 }))
+        game.clubs[last.away].players = []
+        let before = game
+        XCTAssertThrowsError(try game.advanceWeek())
+        XCTAssertEqual(game, before)
+    }
+}

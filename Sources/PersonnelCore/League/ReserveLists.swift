@@ -5,6 +5,7 @@ public struct WaiverPlayer: Identifiable, Equatable, Codable {
     public let athlete: Athlete
     public let formerClub: Int
     public let contract: Deal
+    public var agreedExtension: Deal?
     public var claims: [Int]
 }
 
@@ -78,11 +79,12 @@ public extension Career {
                     m.committed(club) + waiver.contract.current <= m.cap { winner = id; break }
             }
             if let winner {
-                let repayment = waiver.contract.releaseCharges
+                let repayment = waiver.contract.releaseCharges + (waiver.agreedExtension?.releaseCharges ?? [])
                 for i in repayment.indices where m.dead[waiver.formerClub]?.indices.contains(i) == true {
                     m.dead[waiver.formerClub]?[i] -= repayment[i]
                 }
                 m.contracts[waiver.id] = waiver.contract
+                m.extensions[waiver.id] = waiver.agreedExtension
                 clubs[winner].players.append(waiver.athlete)
                 m.appendNews("\(clubs[winner].name) claimed \(waiver.athlete.name) on waivers.")
             } else {

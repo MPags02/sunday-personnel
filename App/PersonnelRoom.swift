@@ -102,9 +102,13 @@ struct PlayerContract: View {
                     let price = m.tagPrice(p, clubs: career.clubs)
                     Button("Apply franchise tag · \(money(price))") { store.edit { try $0.useTag(on: p.id) } }
                 }
-                if [.season,.camp,.freeAgency,.retention].contains(m.phase) && m.extensions[p.id] == nil {
+                if career.tradeWindowOpen && deal.years > 0 {
+                    Button("Shop player to the league") { store.edit { try $0.shop(p.id) } }
+                    NavigationLink("Review trade calls") { TradeDesk(club: club) }
+                }
+                if [.season,.camp,.freeAgency,.retention].contains(m.phase) {
                     Section {
-                        LabeledContent("Owed after release", value: money(deal.releaseCharges.reduce(0,+)))
+                        LabeledContent("Owed after release", value: money(deal.guaranteed + (m.extensions[p.id]?.guaranteed ?? 0)))
                         Button("Release player", role: .destructive) { release = true }
                     }
                 }

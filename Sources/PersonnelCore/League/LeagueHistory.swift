@@ -4,6 +4,10 @@ public struct PlayerSeason: Equatable, Codable, Identifiable {
     public var id: Int { year }
     public let year, club: Int
     public let line: PlayerLine
+    public var name: String?
+    public var position: Position?
+    public var grade: Int?
+    public var splits: [Int: PlayerLine]?
 }
 
 public struct LeagueHonors: Equatable, Codable, Identifiable {
@@ -30,7 +34,13 @@ public extension Career {
         for p in market?.freeAgents ?? [] { if names[p.id] == nil { names[p.id] = (p,-1) } }
         for id in statistics.keys.sorted() {
             guard let line = statistics[id], let (p, club) = names[id] else { continue }
-            archive[id, default: []].append(PlayerSeason(year: year, club: club, line: line))
+            var splits: [Int: PlayerLine] = [:]
+            for (team, records) in teamStatistics ?? [:] {
+                if let output = records[id] { splits[team] = output }
+            }
+            let observer = userClub ?? max(0, club)
+            archive[id, default: []].append(PlayerSeason(year: year, club: club, line: line, name: p.name, position: p.position,
+                grade: Evaluation.grade(p, observer: observer, evidence: line.snaps), splits: splits))
             let passing = Double(line.passYards) / 64 + Double(line.passTD * 3 - line.interceptions * 2)
             let skill = Double(line.rushYards + line.receivingYards) / 15 + Double(line.rushTD + line.receivingTD) * 4
             let defensive = Double(line.defensiveSacks * 4 + line.takeaways * 7) + Double(line.pressures) * 0.38

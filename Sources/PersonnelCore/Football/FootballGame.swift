@@ -122,7 +122,10 @@ public struct FootballGame {
                 let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
                 let shell: Coverage = blitz ? .press : (defensivePlan.defense == .press ? .disguise : defensivePlan.defense)
                 let help = random.unit() < (strength.extraProtection ?? (attack == .protected ? 0.77 : 0.20))
-                resolvePass(group, attack: attack, shell: shell, help: help, event: &event)
+                let learning = 1 - (strength.offensiveFamiliarity ?? 1)
+                let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
+                resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
+                            defensiveLearning: defensiveLearning, event: &event)
             } else {
                 resolveRun(group, zone: strength.offense == .zone, event: &event)
             }
@@ -145,7 +148,7 @@ public struct FootballGame {
 
         let change = originalSide != side
         var elapsed = random.integer(4...9)
-        let deadBall = change || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+        let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4) && seconds <= 110
             let outOfBounds = [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
@@ -169,9 +172,10 @@ public struct FootballGame {
         return event
     }
 
-    private mutating func resolvePass(_ group: Formation, attack: Attack, shell: Coverage, help: Bool, event: inout PlayEvent) {
+    private mutating func resolvePass(_ group: Formation, attack: Attack, shell: Coverage, help: Bool,
+                                      learning: Double, defensiveLearning: Double, event: inout PlayEvent) {
         let matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: group.outlet,
-                                  protection: group.protection, rush: group.rush, coverage: group.cover,
+                                  protection: group.protection - 9 * learning, rush: group.rush, coverage: group.cover - 9 * defensiveLearning,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
         event.attack = attack
         event.coverage = shell

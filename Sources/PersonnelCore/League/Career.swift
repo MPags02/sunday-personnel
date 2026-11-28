@@ -52,6 +52,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var honors: [LeagueHonors]?
     public var advancePreferences: AdvancePreferences?
     public var campGamesPlayed: Int?
+    public var teamStatistics: [Int: [Int: PlayerLine]]?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -162,7 +163,13 @@ public struct Career: Codable, Equatable, Identifiable {
             schedule[index].awayScore = game.awayPoints
             if fixture.includes(userClub) { latestGame = game }
             if week <= 18 {
-                for (id, line) in game.players { statistics[id, default: PlayerLine()].add(line) }
+                let home = Set(clubs[fixture.home].players.map(\.id))
+                if teamStatistics == nil { teamStatistics = [:] }
+                for (id, line) in game.players {
+                    statistics[id, default: PlayerLine()].add(line)
+                    let team = home.contains(id) ? fixture.home : fixture.away
+                    teamStatistics?[team, default: [:]][id, default: PlayerLine()].add(line)
+                }
             }
         }
         updateAvailability(injuries)
@@ -193,6 +200,8 @@ public struct Career: Codable, Equatable, Identifiable {
             market?.reserves = lists
         }
         for club in clubs.indices {
+            clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
+            clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)
             for index in clubs[club].players.indices {
                 if clubs[club].players[index].weeksOut > 0 { clubs[club].players[index].weeksOut -= 1 }
                 if let weeks = injuries[clubs[club].players[index].id] { clubs[club].players[index].weeksOut = weeks }

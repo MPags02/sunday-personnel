@@ -65,6 +65,11 @@ public extension Career {
                 p.skills.awareness = min(99, p.skills.awareness + workload * 1.5 + random.unit())
                 p.skills.speed = min(99, max(25, p.skills.speed + practice * 0.3 - decline * 1.4))
                 p.skills.power = min(99, max(30, p.skills.power + practice * 0.4 - decline))
+                if p.position == .qb {
+                    let philosophy = [Attack.spread,.protected].contains(clubs[id].plan.offense) ? 0.74 : 0.31
+                    let habit = (philosophy - p.style.vertical) * workload * teaching * 0.075
+                    p.style.vertical = min(1, max(0, p.style.vertical + habit))
+                }
                 m.contracts[p.id]?.payYear()
                 if m.contracts[p.id]?.years == 0 {
                     if let next = m.extensions.removeValue(forKey: p.id) { m.contracts[p.id] = next }
@@ -81,6 +86,7 @@ public extension Career {
             return p.age > 36 || (p.grade < 47 && p.age > 27) ? nil : p
         }
         statistics = [:]
+        teamStatistics = [:]
         draft?.remainingVisits = 6
         market = m
     }
@@ -139,8 +145,10 @@ public extension Career {
             cuts.append(contentsOf: group.dropFirst(position.rosterSize))
         }
         func remove(_ p: Athlete) {
-            if let deal = m.contracts.removeValue(forKey: p.id) { m.chargeRelease(deal, club: id) }
-            m.extensions[p.id] = nil
+            if let deal = m.contracts.removeValue(forKey: p.id) {
+                m.chargeRelease(deal, club: id)
+                if let agreed = m.extensions.removeValue(forKey: p.id) { m.chargeRelease(agreed, club: id, offset: deal.years) }
+            }
             club.players.removeAll { $0.id == p.id }
             available.append(p)
         }
