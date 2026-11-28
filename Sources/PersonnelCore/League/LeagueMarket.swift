@@ -39,6 +39,7 @@ public struct LeagueMarket: Codable, Equatable {
     public let cap: Int
     public var contracts: [Int: Deal]
     public var extensions: [Int: Deal] = [:]
+    public var renewedDuringRetention: Set<Int>?
     public var dead: [Int: [Int]] = [:]
     public var freeAgents: [Athlete] = []
     public var rights: [Int: Int] = [:]
@@ -92,6 +93,12 @@ public struct LeagueMarket: Codable, Equatable {
             let later = extensions[p.id]?.salaries ?? []
             return sum + (later.indices.contains(extensionYear) ? later[extensionYear] : 0)
         }
+    }
+
+    public func canExtend(_ playerID: Int) -> Bool {
+        guard [.season,.retention].contains(phase), let current = contracts[playerID],
+              current.years <= 1, extensions[playerID] == nil else { return false }
+        return phase != .retention || renewedDuringRetention?.contains(playerID) != true
     }
 
     public func tagPrice(_ p: Athlete, clubs: [GameClub]) -> Int {
@@ -220,10 +227,10 @@ public extension Career {
 
     mutating func offerExtension(_ playerID: Int, deal: Deal) throws {
         guard let id = userClub, var m = market, let p = clubs[id].players.first(where: { $0.id == playerID }),
-              let old = m.contracts[p.id], old.years <= 1, m.extensions[p.id] == nil else { throw DealError.notEligible }
+              let old = m.contracts[p.id] else { throw DealError.notEligible }
         guard [.season,.retention].contains(m.phase) else { throw DealError.wrongPhase }
         let replacesTag = m.phase == .retention && m.taggedPlayers?[id] == p.id
-        guard m.phase != .retention || m.rights[p.id] == id || replacesTag else { throw DealError.notEligible }
+        guard m.canExtend(p.id) else { throw DealError.notEligible }
         if replacesTag { m.contracts[p.id] = nil }
         let newSeason = replacesTag ? 0 : old.years
         for (i, salary) in deal.salaries.enumerated() {
@@ -236,6 +243,8 @@ public extension Career {
             m.contracts[p.id] = deal
             m.rights[p.id] = nil
             if replacesTag { m.taggedPlayers?[id] = nil }
+            if m.renewedDuringRetention == nil { m.renewedDuringRetention = [] }
+            m.renewedDuringRetention?.insert(p.id)
         } else { m.extensions[p.id] = deal }
         m.counters?[p.id] = nil
         m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).")

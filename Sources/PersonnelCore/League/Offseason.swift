@@ -32,6 +32,7 @@ public extension Career {
         m.rights = [:]
         m.offers = []
         m.counters = nil
+        m.renewedDuringRetention = nil
         m.lastSeason = statistics
         m.news = []
         if let lists = m.reserves {

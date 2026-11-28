@@ -122,8 +122,7 @@ struct PlayerContract: View {
                         LabeledContent("Clubs with offers", value: String(report.bidders))
                     }
                 }
-                if deal.years <= 1 && m.extensions[p.id] == nil &&
-                    (m.phase == .season || (m.phase == .retention && (m.rights[p.id] == club || m.taggedPlayers?[club] == p.id))) {
+                if m.canExtend(p.id) {
                     NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
                 }
                 if m.rights[p.id] == club && !m.tagged.contains(club) {
@@ -245,7 +244,7 @@ struct DealEditor: View {
                         Text("Signed with \(career.clubs[signed.club].name). \(signed.reason)")
                     } else if let extensionDeal = market.extensions[player.id], extending {
                         Text("Extension signed for \(extensionDeal.years) years.")
-                    } else if extending && market.phase == .retention && market.rights[player.id] != club && market.taggedPlayers?[club] != player.id {
+                    } else if extending && market.phase == .retention && market.renewedDuringRetention?.contains(player.id) == true {
                         Text("The player is under contract for the coming season.")
                     } else if market.offers.contains(where: { $0.playerID == player.id }) {
                         Button("Update offer") { store.edit { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback) } }

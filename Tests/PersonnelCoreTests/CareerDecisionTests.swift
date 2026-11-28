@@ -43,12 +43,18 @@ final class CareerDecisionTests: XCTestCase {
         try game.useTag(on: player.id)
         let before = game.market!.committed(game.clubs[id])
         let salary = max(2_000, game.evaluation(of: player, for: id).estimate * 2)
-        let extensionDeal = try Deal(annual: salary, years: 2, guaranteed: salary * 2, shape: .even)
+        let extensionDeal = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
         try game.offerExtension(player.id, deal: extensionDeal)
         XCTAssertEqual(game.market?.contracts[player.id], extensionDeal)
         XCTAssertNil(game.market?.extensions[player.id])
         XCTAssertEqual(game.market!.committed(game.clubs[id]), before - tag + salary)
         XCTAssertTrue(game.market!.tagged.contains(id))
+        XCTAssertFalse(game.market!.canExtend(player.id))
+        XCTAssertThrowsError(try game.offerExtension(player.id, deal: extensionDeal))
+        let underContract = try XCTUnwrap(game.clubs[id].players.first { p in
+            p.id != player.id && game.market?.contracts[p.id]?.years == 1 && game.market?.rights[p.id] == nil
+        })
+        XCTAssertTrue(game.market!.canExtend(underContract.id))
     }
 
     func testInvalidWeekLeavesCareerUnchanged() throws {
