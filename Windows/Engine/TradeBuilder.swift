@@ -54,8 +54,10 @@ struct DesktopTradeBuilder {
                              actions: [Choice(selected ? "removeTradeAsset" : "addTradeAsset", selected ? "Remove from proposal" : "Add to proposal")], clubID: owner)
             }
             for pick in game.availablePicks(owner).sorted(by: { ($0.year,$0.round,$0.original) < ($1.year,$1.round,$1.original) }) {
-                page.rows.append(row("pick", pick.id, "\(pick.year) R\(pick.round) · \(game.clubs[pick.original].name)",
-                                     "Original club · \(game.clubs[pick.original].name)", selected: assets.picks.contains(pick.id)))
+                let original = game.clubs[pick.original].name
+                let detail = ["Original club · " + original, game.knownDraftSlot(pick)?.terms].compactMap { $0 }.joined(separator: "\n")
+                page.rows.append(row("pick", pick.id, game.pickLabel(pick) + " · " + original,
+                                     detail, selected: assets.picks.contains(pick.id)))
             }
             for player in club.players {
                 guard let deal = game.market?.contracts[player.id], deal.years > 0 else { continue }

@@ -398,7 +398,7 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     var p = Page(screen: "Trade calls", title: "Trade calls", subtitle: g.tradeWindowOpen ? "Review incoming calls and your club's remaining draft capital." : "The trade window is closed.", columns: ["Desk", "Source", "Package"])
     func assets(_ assets: TradeAssets, club: Int) -> String {
         let names = g.clubs[club].players.filter { assets.players.contains($0.id) }.map(\.name)
-        let picks = g.availablePicks(club).filter { assets.picks.contains($0.id) }.map { "\($0.year) round \($0.round)" }
+        let picks = g.availablePicks(club).filter { assets.picks.contains($0.id) }.map { g.pickLabel($0) }
         return (names + picks).joined(separator: ", ")
     }
     for call in g.tradeInbox ?? [] where call.seller == t.id && g.tradeWindowOpen {
@@ -410,7 +410,7 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
                             actions: [Choice("acceptTrade","Accept trade",confirm:"Send \(wanted) for \(offered)?"), Choice("declineTrade","Decline call")], clubID: call.buyer))
     }
     for pick in g.availablePicks(t.id) {
-        p.rows.append(Entry(key: "pick-\(pick.id)", cells: ["Draft pick", g.clubs[pick.original].name, "\(pick.year) round \(pick.round)"],
+        p.rows.append(Entry(key: "pick-\(pick.id)", cells: ["Draft pick", g.clubs[pick.original].name, g.pickLabel(pick)],
                             detail: "\(t.name) owns this selection.", clubID: pick.original))
     }
     if g.tradeWindowOpen {

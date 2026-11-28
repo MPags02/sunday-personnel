@@ -70,6 +70,39 @@ final class TradeStaffTests: XCTestCase {
         XCTAssertThrowsError(try game.assess(deal))
     }
 
+    func testKnownPickSwapUsesExactSlotsAndTransfersTheRookieReserve() throws {
+        var game = Career(seed: 571)
+        let user = game.openings[0], rival = (user + 1) % 32
+        try game.acceptJob(user)
+        let year = game.year + 1
+        var order = (0..<224).map { PickRight(year: year, round: 1 + $0 / 32, original: $0 % 32, owner: rival) }
+        order[47].owner = user
+        game.pickRights = order
+        game.draft?.order = order
+        game.draft?.cursor = 47
+        game.market?.phase = .draft
+        let earlier = order[47], later = order[48]
+        XCTAssertGreaterThan(game.expectedPickValue(earlier), game.expectedPickValue(later))
+        XCTAssertGreaterThan(game.expectedPickValue(order[31]), game.expectedPickValue(order[32]))
+        XCTAssertEqual(game.pickLabel(later), "\(year) R2 · #49")
+        XCTAssertNil(game.knownDraftSlot(PickRight(year: year + 1, round: 2, original: later.original, owner: rival)))
+        let swap = TradeProposal(id: 0, buyer: user, seller: rival,
+                                 offered: TradeAssets(picks: [earlier.id]), wanted: TradeAssets(picks: [later.id]),
+                                 year: game.year, week: game.week)
+        XCTAssertTrue(try game.assess(swap).acceptable)
+        XCTAssertEqual(game.tradeImpact(swap, for: user), ["\(year) unsigned rookie salaries · $1.53M → $1.50M"])
+        var reverse = swap
+        reverse.buyer = rival
+        reverse.seller = user
+        reverse.offered = swap.wanted
+        reverse.wanted = swap.offered
+        XCTAssertFalse(try game.assess(reverse).acceptable)
+        try game.submitTrade(swap)
+        XCTAssertEqual(game.draft?.cursor, 48)
+        XCTAssertEqual(game.draft?.selected.last?.teamID, rival)
+        XCTAssertEqual(game.draft?.remainingPicks(for: user).map(\.slot), [49])
+    }
+
     func testCoachSetsSchemeAndDepthOrderSurvivesHire() throws {
         var game = Career(seed: 3)
         let id = game.openings[1]

@@ -68,7 +68,24 @@ public extension Career {
         return (pickRights ?? []).filter { $0.owner == club && !spent.contains($0.id) }
     }
 
+    func knownDraftSlot(_ pick: PickRight) -> DraftPickQuote? {
+        guard let draft, draft.year == pick.year,
+              let index = draft.order.firstIndex(where: { $0.id == pick.id }) else { return nil }
+        return draft.quote(at: index)
+    }
+
+    func pickLabel(_ pick: PickRight) -> String {
+        let round = "\(pick.year) R\(pick.round)"
+        return knownDraftSlot(pick).map { round + " · #\($0.slot)" } ?? round
+    }
+
     func expectedPickValue(_ pick: PickRight) -> Double {
+        let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
+        if let quote = knownDraftSlot(pick) {
+            // Preserve the existing value at the midpoint of each 32-pick round.
+            let roundEquivalent = 0.5 + (Double(quote.slot) - 0.5) / 32
+            return 29_000 * capScale / pow(roundEquivalent, 1.25)
+        }
         let played = schedule.filter { $0.week <= 18 && $0.played && $0.includes(pick.original) }
         let wins = played.filter { $0.winner == pick.original }.count
         let ties = played.filter { $0.winner == nil }.count
@@ -77,7 +94,6 @@ public extension Career {
         let yearsAway = max(0, pick.year - year - 1)
         let uncertainty = 1 / Double(1 + yearsAway)
         let slotFactor = 1.0 + (0.5 - winRate) * 1.15 * uncertainty
-        let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
         return 29_000 * capScale * slotFactor / pow(Double(pick.round), 1.25) / (1 + Double(yearsAway) * 0.14)
     }
 
@@ -116,15 +132,31 @@ public extension Career {
         let other = buying ? trade.seller : trade.buyer
         let departing = clubs[club].players.filter { sent.players.contains($0.id) }
         let arriving = clubs[other].players.filter { received.players.contains($0.id) }
-        guard !departing.isEmpty || !arriving.isEmpty else { return [] }
-        let projected = tradeRoster(club, sending: sent, receiving: received, from: other)
         func money(_ amount: Int) -> String { String(format: "$%.2fM", Double(amount) / 1000) }
+        var reserve: [String] = []
+        if let draft, !draft.order.isEmpty, !sent.picks.isEmpty || !received.picks.isEmpty {
+            var before = 0, delta = 0, changed = false
+            for index in draft.order.indices.dropFirst(draft.cursor) {
+                let pick = draft.order[index]
+                if pick.owner == club {
+                    let salary = draft.quote(at: index).annual
+                    before += salary
+                    if sent.picks.contains(pick.id) { delta -= salary; changed = true }
+                } else if pick.owner == other, received.picks.contains(pick.id) {
+                    delta += draft.quote(at: index).annual
+                    changed = true
+                }
+            }
+            if changed { reserve = ["\(draft.year) unsigned rookie salaries · \(money(before)) → \(money(before + delta))"] }
+        }
+        guard !departing.isEmpty || !arriving.isEmpty else { return reserve }
+        let projected = tradeRoster(club, sending: sent, receiving: received, from: other)
         let room = m.cap - m.committed(clubs[club])
         let after = m.cap - m.committed(projected)
         let later = m.cap - m.committed(projected, year: 1)
         let season = [.season, .review].contains(m.phase) ? year : year + 1
         var lines = ["\(season) cap room · \(money(room)) → \(money(after))",
-                     "\(season + 1) cap room after trade · \(money(later))"]
+                     "\(season + 1) cap room after trade · \(money(later))"] + reserve
         for player in departing + arriving {
             guard let deal = m.contracts[player.id] else { continue }
             let years = deal.years + (m.extensions[player.id]?.years ?? 0)
@@ -164,7 +196,12 @@ public extension Career {
         }
         let sentPlayers = trade.wanted.players
         let seller = clubs[trade.seller]
+        // The negotiation margin prices uncertainty in players and future picks.
         var cost = outgoing * 1.05
+        if sentPlayers.isEmpty, trade.offered.players.isEmpty, let draft, !draft.order.isEmpty {
+            let picks = Set(draft.order.dropFirst(draft.cursor).map(\.id))
+            if (trade.offered.picks + trade.wanted.picks).allSatisfy(picks.contains) { cost = outgoing }
+        }
         var vacancy: String?
         for id in sentPlayers {
             guard let p = seller.players.first(where: { $0.id == id }) else { continue }
@@ -182,7 +219,7 @@ public extension Career {
         if gap <= 0 { reason = "\(seller.name) sees enough value in the incoming assets." }
         else if let vacancy { reason = "\(seller.name) needs cover. " + vacancy }
         else if let right = availablePicks(trade.seller).first(where: { trade.wanted.picks.contains($0.id) }) {
-            reason = "\(seller.name) values its \(right.year) round \(right.round) pick above this return."
+            reason = "\(seller.name) values its \(pickLabel(right)) pick above this return."
         } else { reason = "\(seller.name) wants more for the player's production and remaining contract." }
         return TradeAssessment(acceptable: gap <= 0, reason: reason, difference: gap)
     }
@@ -219,7 +256,7 @@ public extension Career {
         }
         func package(_ players: [Athlete], _ picks: [Int]) -> String {
             let labels = (pickRights ?? []).filter { picks.contains($0.id) }.map {
-                "\($0.year) R\($0.round) (\(clubs[$0.original].name))"
+                "\(pickLabel($0)) (\(clubs[$0.original].name))"
             }
             return (players.map(\.name) + labels).joined(separator: ", ")
         }

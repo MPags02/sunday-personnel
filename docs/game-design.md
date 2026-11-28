@@ -92,6 +92,8 @@ When a club is on the clock, show its current slot, the next pick it actually ow
 
 After the other clubs pick, the GM can open the draft tracker to find a pinned or studied player, see which club took him and at which pick, or review every selection. Include the GM's own draft class and remaining picks. A scouted player's original file is still available after a rival selects him. Reading the tracker takes no scouting time.
 
+On draft night, negotiate with the actual overall slots. A straight exchange that gives the other club an earlier choice has value even if the two teams had the same regular-season record. For packages made entirely of known picks, compare the combined slot values. Continue to price future picks as estimates. Clubs use several different charts in real negotiations. This league keeps its existing middle-of-round values and interpolates by overall slot once the order is known. [Minnesota's draft trade examples](https://www.vikings.com/news/2023-nfl-draft-trade-scenarios-comparing-picks)
+
 ## 5. How a snap works
 
 **Who actually helps the tackle?** In 384 matched full games across eight franchises, the coach kept an extra blocker on 6,453 passing plays. Every assignment went to the running back. Changing only his anchor strength from 41 to 91 changed the arrival time of the rush on zero plays. Both versions allowed 594 pressures and 105 sacks. The scouting card already promises an in-line tight end can buy his tackle time.

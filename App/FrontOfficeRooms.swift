@@ -165,7 +165,7 @@ struct TradeDesk: View {
 
     private func assetNames(_ assets: TradeAssets, owner: Int, in game: Career) -> String {
         let names = game.clubs[owner].players.filter { assets.players.contains($0.id) }.map(\.name)
-        let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map { "\($0.year) R\($0.round)" }
+        let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map { game.pickLabel($0) }
         return (names + picks).isEmpty ? "Select assets" : (names + picks).joined(separator: ", ")
     }
 }
@@ -183,8 +183,11 @@ private struct AssetPicker: View {
                             if assets.picks.contains(p.id) { assets.picks.removeAll { $0 == p.id } }
                             else { assets.picks.append(p.id) }
                         } label: {
-                            LabeledContent("\(String(p.year)) · Round \(p.round) · \(game.clubs[p.original].name)",
-                                           value: assets.picks.contains(p.id) ? "Selected" : "")
+                            VStack(alignment: .leading, spacing: 3) {
+                                LabeledContent(game.pickLabel(p) + " · " + game.clubs[p.original].name,
+                                               value: assets.picks.contains(p.id) ? "Selected" : "")
+                                if let quote = game.knownDraftSlot(p) { Text(quote.terms).font(.caption).foregroundStyle(.secondary) }
+                            }
                         }
                     }
                 }
