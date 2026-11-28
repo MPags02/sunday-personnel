@@ -6,6 +6,13 @@ final class CareerFlowTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    private func capture(_ name: String, in app: XCUIApplication) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
     private func tap(_ element: XCUIElement, app: XCUIApplication, timeout: TimeInterval = 40) {
         _ = element.waitForExistence(timeout: 3)
         for _ in 0..<6 where !element.exists || !element.isHittable { app.swipeUp() }
@@ -77,21 +84,31 @@ final class CareerFlowTests: XCTestCase {
         accept.tap()
         let advance = app.buttons["Advance week 1"]
         XCTAssertTrue(advance.waitForExistence(timeout: 30))
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "Front office"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        capture("Front office", in: app)
 
         app.tabBars.buttons["Team"].tap()
         XCTAssertTrue(app.navigationBars["Depth chart"].exists)
         app.buttons["Edit"].tap()
         XCTAssertTrue(app.buttons["Done"].exists)
         app.buttons["Done"].tap()
+        let backup = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'QB2'")).firstMatch
+        XCTAssertTrue(backup.waitForExistence(timeout: 10))
+        let promotedID = backup.identifier
+        tap(backup, app: app)
+        tap(app.buttons["Move to first on the depth chart"], app: app)
+        awaitIdle(app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
 
         app.tabBars.buttons["Personnel"].tap()
         app.buttons["College scouting and draft"].tap()
         XCTAssertTrue(app.navigationBars["Draft board"].exists)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
+        capture("Draft board", in: app)
+        let prospect = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
+        tap(prospect, app: app)
+        XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
+        capture("Scouting report", in: app)
         app.tabBars.buttons["Office"].tap()
         advance.tap()
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 45))
@@ -99,6 +116,9 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Game film"].exists)
         app.buttons["All plays"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Q1'")).firstMatch.exists)
+        tap(app.buttons["Box score"], app: app)
+        XCTAssertTrue(app.navigationBars["Box score"].waitForExistence(timeout: 20))
+        capture("Box score", in: app)
 
         app.terminate()
         app.launch()
@@ -106,5 +126,8 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 30))
         saved.tap()
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 30))
+        app.tabBars.buttons["Team"].tap()
+        XCTAssertTrue(app.buttons[promotedID].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
     }
 }

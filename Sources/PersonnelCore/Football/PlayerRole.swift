@@ -26,6 +26,21 @@ public struct PlayerRole {
         return max(25, min(99, baseline + Int(fit.rounded())))
     }
 
+    public static func preferred(at position: Position, in plan: StaffPlan) -> Self {
+        let primary: Bool
+        switch position {
+        case .qb,.wr: primary = [.spread,.protected].contains(plan.offense)
+        case .te: primary = (plan.extraProtection ?? 0.2) >= 0.45
+        case .rb: primary = plan.offense == .zone
+        case .ot,.og,.c: primary = plan.offense != .zone
+        case .edge,.dt: primary = (plan.blitzRate ?? 0.25) >= 0.30
+        case .cb,.s,.lb: primary = plan.defense == .press
+        case .k: primary = plan.aggression >= 0.5
+        case .p: primary = plan.directionalPunts != true
+        }
+        return options(at: position)[primary ? 0 : 1]
+    }
+
     public static func options(at position: Position) -> [Self] {
         switch position {
         case .qb:

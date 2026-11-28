@@ -143,6 +143,7 @@ public extension Career {
             market?.newsWeek = week
         }
         if draft == nil { draft = DraftOffice(year: year + 1, random: &random) }
+        if draft?.board.first?.publicRank == nil { draft?.rankPublicBoard() }
         if staffOffice == nil {
             staffOffice = StaffOffice(clubs: clubs, offices: offices, random: &random)
             for id in clubs.indices { refreshScheme(id) }

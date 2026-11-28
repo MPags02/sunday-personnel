@@ -26,6 +26,14 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var draftSlot: Int?
     public var selectionRationale: String?
     public var openQuestion: String?
+    public var publicRank: Int?
+    public var projectedRound: String {
+        guard let rank = publicRank else { return "Unranked" }
+        let early = max(1, (rank + 15) / 32)
+        let late = min(8, (rank + 47) / 32)
+        if early > 7 { return "Priority free agent" }
+        return late > 7 ? "Round 7 / free agency" : (early == late ? "Round \(early)" : "Rounds \(early)–\(late)")
+    }
 
     public var region: String {
         switch school {
@@ -40,7 +48,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
         let evidence = visits.reduce(professionalReps) { $0 + ($1.weight ?? 160) }
         let adjustments = visits.compactMap(\.gradeAdjustment)
         let reading = adjustments.reduce(0,+) / max(1, adjustments.count)
-        let midpoint = Evaluation.grade(athlete, observer: observer, evidence: evidence) + reading
+        let midpoint = min(99, max(25, Evaluation.grade(athlete, observer: observer, evidence: evidence) + reading))
         let disagreement = (adjustments.max() ?? 0) - (adjustments.min() ?? 0)
         let uncertainty = max(2, 12 - evidence / 60) + disagreement / 3
         return (max(25, midpoint - uncertainty), min(99, midpoint + uncertainty))
@@ -136,6 +144,17 @@ public struct DraftOffice: Codable, Equatable {
             }
             board.append(Prospect(athlete: player, school: school, collegeSnaps: snaps, collegeNote: note, collegeProduction: production))
         }
+        rankPublicBoard()
+    }
+
+    mutating func rankPublicBoard() {
+        let scores = board.map { p in
+            Double(Evaluation.grade(p.athlete, observer: 32)) + log(Double(p.athlete.position.starterSalary) / 5_000) * 3
+        }
+        let ranking = board.indices.sorted { a, b in
+            scores[a] == scores[b] ? board[a].id < board[b].id : scores[a] > scores[b]
+        }
+        for (rank, index) in ranking.enumerated() { board[index].publicRank = rank + 1 }
     }
 }
 
@@ -249,10 +268,12 @@ public extension Career {
                 return (position, starters.count < position.startingJobs ? 43 : (starters.last?.grade ?? 43))
             })
             let pool = board.board.filter { $0.teamID == nil }
+            let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
             var best: (id: Int, score: Double)?
             for p in pool {
                 let pos = p.athlete.position
-                let estimated = Evaluation.grade(p.athlete, observer: owner)
+                let baseline = Evaluation.grade(p.athlete, observer: owner)
+                let estimated = schemeRoles[pos]!.estimate(p.athlete, baseline: baseline)
                 let need = max(-2, min(8, (72 - (floor[pos] ?? 60)) / 2))
                 let positionalValue = log(Double(pos.starterSalary) / 5_000) * 3
                 let score = Double(estimated + need) + positionalValue + random.unit() * 4

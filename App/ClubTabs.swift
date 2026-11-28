@@ -215,7 +215,7 @@ struct DepthChart: View {
             Section(team.name) {
                 ForEach(Array(players.enumerated()), id: \.element.id) { rank, player in
                     NavigationLink {
-                        AthleteCard(athlete: player, line: career.statistics[player.id])
+                        AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("\(position.rawValue)\(rank + 1)  \(player.name)").font(.headline)
@@ -228,6 +228,7 @@ struct DepthChart: View {
                             Button("Promote") { move(player.id, to: rank - 1) }.tint(.green)
                         }
                     }
+                    .accessibilityIdentifier("depth-\(player.id)")
                 }
                 .onMove { from, destination in
                     guard let source = from.first, editable else { return }
@@ -248,6 +249,7 @@ struct AthleteCard: View {
     @EnvironmentObject var store: FrontOffice
     let athlete: Athlete
     let line: PlayerLine?
+    var depthClub: Int? = nil
     var body: some View {
         List {
             Section {
@@ -255,6 +257,13 @@ struct AthleteCard: View {
                 LabeledContent("Position", value: athlete.position.rawValue)
                 LabeledContent("Age", value: String(athlete.age))
                 LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available")
+                if let club = depthClub, let career = store.career, career.userClub == club,
+                   let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
+                    LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
+                    if rank > 0 {
+                        Button("Move to first on the depth chart") { store.edit { $0.clubs[club].move(athlete.id, to: 0) } }
+                    }
+                }
             }
             Section("Staff observations") {
                 if athlete.position == .qb {

@@ -18,6 +18,7 @@ public struct LeagueHonors: Equatable, Codable, Identifiable {
 
 public struct SalaryComparable: Equatable, Codable {
     public let median, count, cap: Int
+    public var lowerQuartile, upperQuartile: Int?
 }
 
 public extension Career {
@@ -84,7 +85,8 @@ public extension Career {
         }
         ledger.comparables = samples.mapValues { values in
             let ordered = values.sorted()
-            return SalaryComparable(median: ordered[ordered.count / 2], count: ordered.count, cap: ledger.cap)
+            return SalaryComparable(median: ordered[ordered.count / 2], count: ordered.count, cap: ledger.cap,
+                                    lowerQuartile: ordered[(ordered.count - 1) / 4], upperQuartile: ordered[(ordered.count - 1) * 3 / 4])
         }
         market = ledger
     }

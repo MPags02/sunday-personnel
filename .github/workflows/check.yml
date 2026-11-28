@@ -8,6 +8,16 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Generate a career with the historical JSON-save game
+        shell: bash
+        run: |
+          set -euo pipefail
+          legacy=fae0a3ceb2d923793142190c66266407b089243a
+          git fetch --depth=1 origin "$legacy"
+          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
+          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
+          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
+          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
       - name: Test simulation and career rules
         run: swift test -c release
       - name: Build for iPhone Simulator

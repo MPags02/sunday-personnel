@@ -185,6 +185,11 @@ struct DealEditor: View {
                                      guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
                 Section(player.name) {
                     LabeledContent("Staff valuation", value: money(value.estimate) + " / yr")
+                    let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
+                    if let sample = market.comparables?[band], sample.count >= 4,
+                       let low = sample.lowerQuartile, let high = sample.upperQuartile {
+                        LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high)) / yr")
+                    }
                     Text(value.fit)
                     Text(value.evidence).foregroundStyle(.secondary)
                     LabeledContent("Available cap", value: money(market.cap - market.committed(career.clubs[club])))
@@ -205,7 +210,11 @@ struct DealEditor: View {
                 if let deal {
                     Section("Annual cap charges") {
                         ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
-                            LabeledContent("Year \(i + 1)", value: money(salary))
+                            VStack(alignment: .leading) {
+                                LabeledContent("Year \(i + 1)", value: money(salary))
+                                let remaining = max(0, deal.guaranteed - deal.salaries.prefix(i + 1).reduce(0, +))
+                                Text("If released afterward · \(money(remaining)) owed").font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
                     if !extending && !market.freeAgents.contains(where: { $0.id == player.id }),
@@ -250,6 +259,8 @@ struct DraftRoom: View {
     let club: Int
     @State private var position: Position? = nil
     @State private var pinnedOnly = false
+    private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", confidence = "Most scouted" }
+    @State private var order = Order.publicBoard
     var body: some View {
         List {
             if let board = store.career?.draft {
@@ -265,17 +276,24 @@ struct DraftRoom: View {
                         ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
                     }
                     Toggle("Pinned players only", isOn: $pinnedOnly)
+                    Picker("Board order", selection: $order) {
+                        ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
                 }
                 let available = board.board.filter { $0.teamID == nil && (!pinnedOnly || $0.pinned) && (position == nil || $0.athlete.position == position) }
                     .sorted {
-                        let a = Evaluation.grade($0.athlete, observer: club), b = Evaluation.grade($1.athlete, observer: club)
-                        return a == b ? $0.id < $1.id : a > b
+                        if order == .publicBoard { return ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
+                        if order == .confidence && $0.visits.count != $1.visits.count { return $0.visits.count > $1.visits.count }
+                        let a = $0.report(observer: club), b = $1.report(observer: club)
+                        let first = a.low + a.high, second = b.low + b.high
+                        return first == second ? $0.id < $1.id : first > second
                     }
                 ForEach(available) { p in
                     NavigationLink(value: p.id) {
                         VStack(alignment: .leading) {
                             Text(p.athlete.name).font(.headline)
                             Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
+                            Text(p.projectedRound).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     .accessibilityIdentifier("prospect-\(p.id)")
@@ -313,6 +331,7 @@ struct ProspectCard: View {
                     Text(p.athlete.name).font(.system(.title, design: .serif).bold())
                     Text("\(p.athlete.position.rawValue)  ·  \(p.school)  ·  Age \(p.athlete.age)")
                     Text(p.collegeNote)
+                    LabeledContent("Public projection", value: p.projectedRound)
                     LabeledContent("College snaps", value: String(p.collegeSnaps))
                     if let production = p.collegeProduction { Text(production).font(.subheadline) }
                     LabeledContent("Staff estimate", value: "\(grade.low)–\(grade.high)")
