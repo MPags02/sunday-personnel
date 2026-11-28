@@ -31,6 +31,7 @@ public extension Career {
         })
         m.rights = [:]
         m.offers = []
+        m.counters = nil
         m.lastSeason = statistics
         m.news = []
         if let lists = m.reserves {
@@ -115,11 +116,21 @@ public extension Career {
                 if id != userClub && value.expectedRole > 0.54 && random.unit() < 0.57 {
                     let years = p.age >= 30 ? 2 : 3
                     let salary = max(750, value.estimate * random.integer(97...112) / 100)
-                    if (0..<years).allSatisfy({ salary <= signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }) {
-                        m.contracts[p.id] = try Deal(annual: salary, years: years, guaranteed: salary * years / 2, shape: .even)
+                    let opening = try Deal(annual: salary, years: years, guaranteed: salary * years / 2, shape: .even)
+                    let threshold = Double(value.estimate) * 1.02
+                    let terms: Deal?
+                    if Evaluation.appeal(of: opening, to: p, club: clubs[id], value: value) >= threshold {
+                        terms = opening
+                    } else {
+                        terms = Evaluation.counter(to: opening, player: p, club: clubs[id], value: value, target: threshold, cap: m.cap)?.terms
+                    }
+                    if let terms, terms.originalAnnual <= salary * 110 / 100,
+                       terms.salaries.enumerated().allSatisfy({ $0.element <= signingRoom(m, club: clubs[id], signing: p.position, offset: $0.offset) }) {
+                        m.contracts[p.id] = terms
                         retained = true
                     }
-                } else if id != userClub && p.grade >= 86 && !m.tagged.contains(id) {
+                }
+                if !retained && id != userClub && p.grade >= 86 && !m.tagged.contains(id) {
                     let tag = m.tagPrice(p, clubs: clubs)
                     if tag <= room {
                         m.contracts[p.id] = try Deal(annual: tag, years: 1, guaranteed: tag, shape: .even)

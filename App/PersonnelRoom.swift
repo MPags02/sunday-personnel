@@ -42,6 +42,16 @@ struct PersonnelRoom: View {
                         }
                     }
                 }
+                let replies = m.freeAgents.filter { career.agentCounter(for: $0.id, extending: false) != nil }
+                if !replies.isEmpty {
+                    Section("Agent counteroffers") {
+                        ForEach(replies) { player in
+                            NavigationLink("\(player.position.rawValue) · \(player.name)") {
+                                DealEditor(player: player, club: club, extending: false)
+                            }
+                        }
+                    }
+                }
                 if !m.news.isEmpty {
                     Section("Transaction wire") {
                         ForEach(Array(m.news.suffix(16).reversed().enumerated()), id: \.offset) { _, message in Text(message) }
@@ -112,7 +122,8 @@ struct PlayerContract: View {
                         LabeledContent("Clubs with offers", value: String(report.bidders))
                     }
                 }
-                if deal.years <= 1 && m.extensions[p.id] == nil && [.retention,.season].contains(m.phase) {
+                if deal.years <= 1 && m.extensions[p.id] == nil &&
+                    (m.phase == .season || (m.phase == .retention && (m.rights[p.id] == club || m.taggedPlayers?[club] == p.id))) {
                     NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
                 }
                 if m.rights[p.id] == club && !m.tagged.contains(club) {
@@ -210,6 +221,15 @@ struct DealEditor: View {
                         Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
                     }
                 }
+                if let counter = career.agentCounter(for: player.id, extending: extending) {
+                    Section("Agent counteroffer") {
+                        Text(counter.reason)
+                        LabeledContent("Annual salary", value: money(counter.terms.originalAnnual))
+                        LabeledContent("Term", value: "\(counter.terms.years) yr · \(counter.terms.shape.rawValue)")
+                        LabeledContent("Guarantee", value: money(counter.terms.guaranteed))
+                        Button("Use counteroffer terms") { setTerms(counter.terms) }
+                    }
+                }
                 if let deal {
                     Section("Annual cap charges") {
                         ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
@@ -225,13 +245,15 @@ struct DealEditor: View {
                         Text("Signed with \(career.clubs[signed.club].name). \(signed.reason)")
                     } else if let extensionDeal = market.extensions[player.id], extending {
                         Text("Extension signed for \(extensionDeal.years) years.")
+                    } else if extending && market.phase == .retention && market.rights[player.id] != club && market.taggedPlayers?[club] != player.id {
+                        Text("The player is under contract for the coming season.")
                     } else if market.offers.contains(where: { $0.playerID == player.id }) {
                         Button("Update offer") { store.edit { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback) } }
                         Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
                     } else {
                         Button(extending ? "Offer extension" : "Submit offer") {
                             store.edit {
-                                if extending { try $0.offerExtension(player.id, deal: deal) }
+                                if extending { try $0.negotiateExtension(player.id, deal: deal) }
                                 else { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback) }
                             }
                         }
@@ -244,16 +266,18 @@ struct DealEditor: View {
                 annual = Double(career.evaluation(of: player, for: club).estimate) / 1000
                 guarantee = annual
                 if let offer = career.market?.offers.first(where: { $0.playerID == player.id && $0.clubID == club }) {
-                    annual = Double(offer.deal.originalAnnual) / 1000
-                    guarantee = Double(offer.deal.guaranteed) / 1000
-                    years = offer.deal.years
-                    if let first = offer.deal.salaries.first, let last = offer.deal.salaries.last {
-                        shape = first == last ? .even : (first > last ? .front : .back)
-                    }
+                    setTerms(offer.deal)
                     fallback = offer.fallbackAtPosition == true
                 }
                 initialized = true
             }
+    }
+
+    private func setTerms(_ deal: Deal) {
+        annual = Double(deal.originalAnnual) / 1000
+        guarantee = Double(deal.guaranteed) / 1000
+        years = deal.years
+        shape = deal.shape
     }
 }
 

@@ -11,6 +11,10 @@ public struct Deal: Codable, Equatable {
     public let originalAnnual: Int
     public var current: Int { salaries.first ?? 0 }
     public var years: Int { salaries.count }
+    public var shape: SalaryShape {
+        guard let first = salaries.first, let last = salaries.last, first != last else { return .even }
+        return first > last ? .front : .back
+    }
 
     public init(annual: Int, years: Int, guaranteed: Int, shape: SalaryShape) throws {
         guard annual >= 750 && annual <= Int.max / 1_000, (1...7).contains(years),
@@ -98,6 +102,45 @@ public struct Valuation: Equatable {
 }
 
 public enum Evaluation {
+    /// The agent prices the structure he wants using the same decision he will make
+    /// when presented with it. Other clubs can still outbid a free-agent counter.
+    static func counter(to offer: Deal, player: Athlete, club: GameClub, value: Valuation,
+                        target: Double, cap: Int) -> (terms: Deal, reason: String)? {
+        let preferences = PlayerPreferences(player)
+        let years: Int
+        let fraction: Double
+        let shape: SalaryShape
+        let reason: String
+        if player.age <= 29 && value.expectedRole >= 0.60 && preferences.ambition > preferences.security && offer.years > 1 {
+            years = preferences.ambition > 0.72 ? 1 : 2
+            fraction = years == 1 ? 1 : 0.72
+            shape = .front
+            reason = "He wants an early return to market while he can compete for this job."
+        } else if preferences.security >= 0.52 {
+            years = max(offer.years, player.age > 32 ? 2 : 3)
+            fraction = max(0.72, Double(offer.guaranteed) / Double(offer.originalAnnual * offer.years))
+            shape = .front
+            reason = "His agent wants more guaranteed pay while he has a place on the roster."
+        } else {
+            years = offer.years
+            fraction = max(0.45, Double(offer.guaranteed) / Double(offer.originalAnnual * offer.years))
+            shape = offer.shape
+            reason = "He is open to the term if the pay reflects the role this club expects him to fill."
+        }
+        func terms(at step: Int) -> Deal {
+            let annual = step * 50
+            return try! Deal(annual: annual, years: years, guaranteed: Int((Double(annual * years) * fraction).rounded()), shape: shape)
+        }
+        var low = 15, high = cap / 50
+        guard high >= low, appeal(of: terms(at: high), to: player, club: club, value: value) >= target else { return nil }
+        while low < high {
+            let middle = (low + high) / 2
+            if appeal(of: terms(at: middle), to: player, club: club, value: value) >= target { high = middle }
+            else { low = middle + 1 }
+        }
+        return (terms(at: low), reason)
+    }
+
     public static func grade(_ player: Athlete, observer: Int, evidence: Int = 0, scoutQuality: Int = 65) -> Int {
         var random = RandomSource(seed: UInt64(player.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973)
         let margin = max(1.5, (7.0 + Double(65 - scoutQuality) * 0.10) / (1 + Double(evidence) / 220))

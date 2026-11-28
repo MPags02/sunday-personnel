@@ -18,6 +18,14 @@ public struct SigningReport: Equatable, Codable {
     public let reason: String
 }
 
+public struct AgentCounter: Equatable, Codable {
+    public let club, year, week, round: Int
+    public let phase: LeaguePhase
+    public let extensionOffer: Bool
+    public let terms: Deal
+    public let reason: String
+}
+
 public struct LeagueTransaction: Codable, Equatable {
     public let phase: LeaguePhase
     public let week: Int
@@ -46,6 +54,7 @@ public struct LeagueMarket: Codable, Equatable {
     public var frozenTagPrices: [String: Int]?
     public var reserves: ReserveLists?
     public var signings: [Int: SigningReport]?
+    public var counters: [Int: AgentCounter]?
 
     init(clubs: [GameClub], random: inout RandomSource) {
         cap = Self.standardCap
@@ -214,6 +223,7 @@ public extension Career {
               let old = m.contracts[p.id], old.years <= 1, m.extensions[p.id] == nil else { throw DealError.notEligible }
         guard [.season,.retention].contains(m.phase) else { throw DealError.wrongPhase }
         let replacesTag = m.phase == .retention && m.taggedPlayers?[id] == p.id
+        guard m.phase != .retention || m.rights[p.id] == id || replacesTag else { throw DealError.notEligible }
         if replacesTag { m.contracts[p.id] = nil }
         let newSeason = replacesTag ? 0 : old.years
         for (i, salary) in deal.salaries.enumerated() {
@@ -227,8 +237,37 @@ public extension Career {
             m.rights[p.id] = nil
             if replacesTag { m.taggedPlayers?[id] = nil }
         } else { m.extensions[p.id] = deal }
+        m.counters?[p.id] = nil
         m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).")
         market = m
+    }
+
+    func agentCounter(for playerID: Int, extending: Bool) -> AgentCounter? {
+        guard let m = market, let counter = m.counters?[playerID], counter.club == userClub,
+              counter.phase == m.phase, counter.year == year, counter.week == week, counter.round == m.round,
+              counter.extensionOffer == extending else { return nil }
+        if extending {
+            guard clubs[counter.club].players.contains(where: { $0.id == playerID }) else { return nil }
+        } else if !m.freeAgents.contains(where: { $0.id == playerID }) { return nil }
+        return counter
+    }
+
+    mutating func negotiateExtension(_ playerID: Int, deal: Deal) throws {
+        do { try offerExtension(playerID, deal: deal) }
+        catch NegotiationError.moreSecurity {
+            guard let id = userClub, var m = market, let player = clubs[id].players.first(where: { $0.id == playerID }) else {
+                throw DealError.notEligible
+            }
+            let value = evaluation(of: player, for: id)
+            guard let counter = Evaluation.counter(to: deal, player: player, club: clubs[id], value: value,
+                                                   target: Double(value.estimate) * 1.02, cap: m.cap) else {
+                throw NegotiationError.moreSecurity
+            }
+            if m.counters == nil { m.counters = [:] }
+            m.counters?[playerID] = AgentCounter(club: id, year: year, week: week, round: m.round, phase: m.phase,
+                extensionOffer: true, terms: counter.terms, reason: counter.reason)
+            market = m
+        }
     }
 
     mutating func useTag(on playerID: Int) throws {
@@ -242,6 +281,7 @@ public extension Career {
         m.contracts[p.id] = try Deal(annual: price, years: 1, guaranteed: price, shape: .even)
         m.rights[p.id] = nil
         m.tagged.insert(id)
+        m.counters?[p.id] = nil
         if m.taggedPlayers == nil { m.taggedPlayers = [:] }
         m.taggedPlayers?[id] = p.id
         m.appendNews("\(clubs[id].name) used its franchise tag on \(p.name).")
@@ -261,6 +301,7 @@ public extension Career {
         let offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback)
         if let i = m.offers.firstIndex(where: { $0.playerID == playerID && $0.clubID == id }) { m.offers[i] = offer }
         else { m.offers.append(offer) }
+        m.counters?[playerID] = nil
         market = m
     }
 
@@ -347,11 +388,22 @@ public extension Career {
                     bidders: viable.count, terms: winner.deal, reason: reason)
                 clubs[winner.clubID].players.append(p)
                 m.contracts[p.id] = winner.deal
+                m.counters?[p.id] = nil
                 signed.insert(p.id)
                 if winner.clubID == user { filledPositions.insert(p.position) }
                 m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(winner.deal.years) year(s) at $\(winner.deal.originalAnnual)k per year. \(reason)")
             } else if filledPositions.contains(p.position) && m.offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
                 m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
+            } else if let declined = viable.first(where: { $0.clubID == user }) {
+                let value = evaluation(of: p, for: user)
+                let threshold = max(0.58, 0.91 - Double(m.round) * 0.07)
+                if let counter = Evaluation.counter(to: declined.deal, player: p, club: clubs[user], value: value,
+                                                    target: Double(value.estimate) * threshold, cap: m.cap) {
+                    if m.counters == nil { m.counters = [:] }
+                    m.counters?[p.id] = AgentCounter(club: user, year: year, week: week, round: m.round + (freeAgency ? 1 : 0),
+                        phase: m.phase, extensionOffer: false, terms: counter.terms, reason: counter.reason)
+                    m.appendNews("\(p.name)'s agent sent \(clubs[user].name) a counteroffer.")
+                }
             } else if solicited.contains(p.id) {
                 m.appendNews("\(p.name) kept his options open after reviewing the offers.")
             }

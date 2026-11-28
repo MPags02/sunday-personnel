@@ -2,6 +2,54 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractTests: XCTestCase {
+    func testCounterRemainsNegotiableAndSignsOnlyAfterARealOffer() throws {
+        var game = Career(seed: 918)
+        let club = game.openings[1]
+        try game.acceptJob(club)
+        let backup = try XCTUnwrap(game.clubs[club].depth(at: .lb).last)
+        try game.release(backup.id)
+        let player = try XCTUnwrap(game.market?.freeAgents.filter { $0.position == .wr }.max(by: { $0.grade < $1.grade }))
+        let opening = try Deal(annual: 750, years: 4, guaranteed: 0, shape: .back)
+        try game.makeOffer(to: player.id, deal: opening)
+        try game.resolveMarketRound()
+        let reply = try XCTUnwrap(game.agentCounter(for: player.id, extending: false))
+        XCTAssertNil(game.market?.contracts[player.id])
+        XCTAssertTrue(game.market!.freeAgents.contains { $0.id == player.id })
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        try disk.save(game)
+        game = try disk.load(game.id)
+        XCTAssertEqual(game.agentCounter(for: player.id, extending: false), reply)
+        try game.makeOffer(to: player.id, deal: reply.terms)
+        XCTAssertNil(game.agentCounter(for: player.id, extending: false))
+        XCTAssertNil(game.market?.contracts[player.id])
+        try game.resolveMarketRound()
+        XCTAssertEqual(game.market?.contracts[player.id], reply.terms)
+        XCTAssertTrue(game.clubs[club].players.contains { $0.id == player.id })
+    }
+
+    func testExtensionCounterRespectsTheOriginalContractAndSigningWindow() throws {
+        var game = Career(seed: 115)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let player = try XCTUnwrap(game.clubs[club].depth(at: .wr).first)
+        let old = try Deal(annual: 7_000, years: 1, guaranteed: 2_000, shape: .even)
+        game.market?.contracts[player.id] = old
+        let opening = try Deal(annual: 750, years: 4, guaranteed: 0, shape: .even)
+        try game.negotiateExtension(player.id, deal: opening)
+        let reply = try XCTUnwrap(game.agentCounter(for: player.id, extending: true))
+        XCTAssertEqual(game.market?.contracts[player.id], old)
+        XCTAssertNil(game.market?.extensions[player.id])
+        var nextWeek = game
+        try nextWeek.advanceWeek()
+        XCTAssertNil(nextWeek.agentCounter(for: player.id, extending: true))
+        try game.negotiateExtension(player.id, deal: reply.terms)
+        XCTAssertEqual(game.market?.extensions[player.id], reply.terms)
+        XCTAssertEqual(game.market?.contracts[player.id], old)
+        XCTAssertNil(game.agentCounter(for: player.id, extending: true))
+    }
+
     func testAProveItDealCanWinOnOpportunityWhileSecurityCanWinForAnotherPlayer() throws {
         var rng = RandomSource(seed: 1914)
         var featured = RosterFactory.club(id: 0, name: "Coast", firstPlayerID: 1, random: &rng)
