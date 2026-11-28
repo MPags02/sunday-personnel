@@ -5,12 +5,23 @@ public enum ScoutMethod: String, Codable, CaseIterable {
 }
 
 public struct ScoutVisit: Identifiable, Codable, Equatable {
-    public var id: ScoutMethod { method }
+    public var id: String { method.rawValue + "/" + (roleName ?? "") }
     public let method: ScoutMethod
     public let year, week: Int
     public let source, finding: String
     public var weight: Int?
     public var gradeAdjustment: Int?
+    public var roleName: String?
+}
+
+public struct ScoutingEstimate: Equatable {
+    public let midpoint, uncertainty: Int
+    public var low: Int { max(25, midpoint - uncertainty) }
+    public var high: Int { min(99, midpoint + uncertainty) }
+    public var confidence: String {
+        if uncertainty <= 6 { return "Well supported" }
+        return uncertainty <= 9 ? "Developing" : "Limited evidence"
+    }
 }
 
 public struct Prospect: Identifiable, Codable, Equatable {
@@ -45,13 +56,26 @@ public struct Prospect: Identifiable, Codable, Equatable {
     }
 
     public func report(observer: Int, professionalReps: Int = 0) -> (low: Int, high: Int) {
-        let evidence = visits.reduce(professionalReps) { $0 + ($1.weight ?? 160) }
-        let adjustments = visits.compactMap(\.gradeAdjustment)
+        let grade = scoutingEstimate(observer: observer, professionalReps: professionalReps)
+        return (grade.low, grade.high)
+    }
+
+    public func scoutingEstimate(observer: Int, role: PlayerRole? = nil, professionalReps: Int = 0) -> ScoutingEstimate {
+        let relevant = visits.filter { role == nil || $0.roleName == nil || $0.roleName == role?.name }
+        let evidence = relevant.reduce(professionalReps) { total, visit in
+            let weight = visit.weight ?? 160
+            if role != nil && visit.roleName == nil { return total + weight / 2 }
+            if role == nil && visit.roleName != nil { return total + weight * 3 / 4 }
+            return total + weight
+        }
+        let adjustments = relevant.compactMap(\.gradeAdjustment)
         let reading = adjustments.reduce(0,+) / max(1, adjustments.count)
-        let midpoint = min(99, max(25, Evaluation.grade(athlete, observer: observer, evidence: evidence) + reading))
+        let baseline = Evaluation.grade(athlete, observer: observer, evidence: evidence)
+        let projection = role?.estimate(athlete, baseline: baseline) ?? baseline
+        let midpoint = min(99, max(25, projection + reading))
         let disagreement = (adjustments.max() ?? 0) - (adjustments.min() ?? 0)
         let uncertainty = max(2, 12 - evidence / 60) + disagreement / 3
-        return (max(25, midpoint - uncertainty), min(99, midpoint + uncertainty))
+        return ScoutingEstimate(midpoint: midpoint, uncertainty: uncertainty)
     }
 
     public func observation(from method: ScoutMethod) -> String {
@@ -173,23 +197,44 @@ enum RookieScale {
 }
 
 public extension Career {
-    mutating func scout(_ id: Int, method: ScoutMethod) throws {
+    mutating func scout(_ id: Int, method: ScoutMethod, roleName: String? = nil) throws {
         guard let club = userClub, var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else {
             throw DraftError.unavailable
         }
         guard board.remainingVisits > 0 else { throw DraftError.noTime }
-        guard !board.board[i].visits.contains(where: { $0.method == method }) else { throw DraftError.duplicate }
-        let finding = board.board[i].observation(from: method)
+        let prospect = board.board[i]
+        let p = prospect.athlete
+        let focus: PlayerRole?
+        if method == .film {
+            if let roleName {
+                guard let named = PlayerRole.options(at: p.position).first(where: { $0.name == roleName }) else {
+                    throw DraftError.unavailable
+                }
+                focus = named
+            } else { focus = PlayerRole.preferred(at: p.position, in: clubs[club].plan) }
+        } else {
+            guard roleName == nil else { throw DraftError.unavailable }
+            focus = nil
+        }
+        guard !prospect.visits.contains(where: { $0.method == method && $0.roleName == focus?.name }) else { throw DraftError.duplicate }
         let role: StaffRole = method == .film ? .scouting : (method == .workout ? .development : .head)
         let scout = staffMember(role, club: club)
         let specialist = scout?.specialty == board.board[i].athlete.position
         let localFile = scout?.scoutingRegion == board.board[i].region
         let weight = (scout?.evaluation ?? 65) * 2 + (specialist ? 90 : 0) + (localFile ? 45 : 0)
-        let p = board.board[i].athlete
-        let signal = method == .interview ? p.skills.awareness : (method == .workout ? max(p.skills.power, p.skills.speed) : p.skills.technique)
+        let signal: Double
+        let finding: String
+        if let focus {
+            let observed = Evaluation.grade(p, observer: club, evidence: weight, scoutQuality: scout?.evaluation ?? 65)
+            signal = focus.execution(on: p) + Double(observed - p.grade)
+            finding = focus.filmFinding(observed: signal)
+        } else {
+            signal = method == .interview ? p.skills.awareness : max(p.skills.power, p.skills.speed)
+            finding = prospect.observation(from: method)
+        }
         let adjustment = min(5, max(-5, (Int(signal) - p.grade) / 4))
         let visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
-                               finding: finding, weight: weight, gradeAdjustment: adjustment)
+                               finding: finding, weight: weight, gradeAdjustment: adjustment, roleName: focus?.name)
         board.board[i].visits.append(visit)
         board.remainingVisits -= 1
         draft = board

@@ -8,7 +8,8 @@ struct GameGuide: View {
                 Text("The head coach and coordinators choose schemes and play calls. Check the box score after the game. Tap a total to see the plays behind it.")
             }
             Section("Scouting and draft night") {
-                Text("In Personnel, pin a prospect you want to follow. Film, workouts and interviews answer different questions and use one of your staff’s assignments. The public projection estimates when a player might go. Your staff estimates what he could do for your club.")
+                Text("In Personnel, pin a prospect and choose a football role for your scout to watch on film. Man and zone coverage have separate reports. A second assignment costs another look. Workouts and interviews supply evidence for both roles.")
+                Text("On the draft board, choose a position and role to compare players by staff projection or confidence. The public board estimates when each player might go.")
                 Text("On the clock, choose a player or take a trade to the trade desk. Your draft-day notes stay with the player into camp.")
             }
             Section("Building a roster") {

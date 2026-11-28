@@ -328,7 +328,13 @@ struct AthleteCard: View {
                     Text(prospect.collegeNote)
                     if let rationale = prospect.selectionRationale { Text("Draft-day note · " + rationale) }
                     if let question = prospect.openQuestion { Text("Question from draft night · " + question) }
-                    ForEach(prospect.visits) { visit in Text(visit.finding) }
+                    ForEach(prospect.visits) { visit in
+                        VStack(alignment: .leading) {
+                            Text(visit.roleName ?? visit.method.rawValue).font(.headline)
+                            Text(visit.finding)
+                            Text("\(visit.source) · \(String(visit.year)), Week \(visit.week)").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
             if let seasons = store.career?.priorSeasons(athlete.id), !seasons.isEmpty {

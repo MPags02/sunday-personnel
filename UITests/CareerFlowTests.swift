@@ -114,6 +114,11 @@ final class CareerFlowTests: XCTestCase {
         tap(prospect, app: app)
         XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
         capture("Scouting report", in: app)
+        tap(app.buttons["Assign game film"], app: app)
+        awaitIdle(app)
+        let filed = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'film is on file.'")).firstMatch
+        for _ in 0..<3 where !filed.exists { app.swipeUp() }
+        XCTAssertTrue(filed.waitForExistence(timeout: 10))
         tap(app.buttons["Back to board"], app: app)
         app.tabBars.buttons["Office"].tap()
         tap(advance, app: app)

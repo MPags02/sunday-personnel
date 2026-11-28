@@ -2,6 +2,37 @@ import XCTest
 @testable import PersonnelCore
 
 final class OffseasonTests: XCTestCase {
+    func testFilmAssignmentsHaveIndependentEvidenceAndSurviveReload() throws {
+        var game = Career(seed: 931)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let corner = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .cb })
+        let roles = PlayerRole.options(at: .cb)
+        let man = roles[0], zone = roles[1]
+        let originalZone = corner.scoutingEstimate(observer: club, role: zone)
+        let time = try XCTUnwrap(game.draft?.remainingVisits)
+        try game.scout(corner.id, method: .film, roleName: man.name)
+        let first = try XCTUnwrap(game.draft?.board.first { $0.id == corner.id })
+        let manReport = first.scoutingEstimate(observer: club, role: man)
+        XCTAssertLessThan(manReport.uncertainty, corner.scoutingEstimate(observer: club, role: man).uncertainty)
+        XCTAssertEqual(first.scoutingEstimate(observer: club, role: zone), originalZone)
+        XCTAssertThrowsError(try game.scout(corner.id, method: .film, roleName: man.name))
+        XCTAssertThrowsError(try game.scout(corner.id, method: .film, roleName: "Pass protector"))
+        XCTAssertEqual(game.draft?.remainingVisits, time - 1)
+        try game.scout(corner.id, method: .film, roleName: zone.name)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        try disk.save(game)
+        let saved = try XCTUnwrap(try disk.load(game.id).draft?.board.first { $0.id == corner.id })
+        XCTAssertEqual(saved.visits.map(\.roleName), [man.name, zone.name])
+        XCTAssertNotEqual(saved.visits[0].id, saved.visits[1].id)
+        XCTAssertNotEqual(saved.visits[0].finding, saved.visits[1].finding)
+        XCTAssertEqual(saved.scoutingEstimate(observer: club, role: man), manReport)
+        XCTAssertLessThan(saved.scoutingEstimate(observer: club, role: zone).uncertainty, originalZone.uncertainty)
+        XCTAssertEqual(game.draft?.remainingVisits, time - 2)
+    }
+
     func testScoutTimeAndDraftToNextKickoff() throws {
         var game = Career(seed: 731)
         let club = game.openings[0]

@@ -261,8 +261,9 @@ struct DraftRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
     @State private var position: Position? = nil
+    @State private var boardRole: String?
     @State private var pinnedOnly = false
-    private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", confidence = "Most scouted" }
+    private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", confidence = "Staff confidence" }
     @State private var order = Order.publicBoard
     @State private var selectedProspect: Prospect?
     var body: some View {
@@ -279,18 +280,26 @@ struct DraftRoom: View {
                         Text("All").tag(Optional<Position>.none)
                         ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
                     }
+                    if let position {
+                        Picker("Football role", selection: $boardRole) {
+                            Text("Overall").tag(Optional<String>.none)
+                            ForEach(PlayerRole.options(at: position), id: \.name) { role in
+                                Text(role.name).tag(Optional(role.name))
+                            }
+                        }
+                    }
                     Toggle("Pinned players only", isOn: $pinnedOnly)
                     Picker("Board order", selection: $order) {
                         ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                 }
+                let focus = position.flatMap { pos in PlayerRole.options(at: pos).first { $0.name == boardRole } }
                 let available = board.board.filter { $0.teamID == nil && (!pinnedOnly || $0.pinned) && (position == nil || $0.athlete.position == position) }
                     .sorted {
                         if order == .publicBoard { return ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
-                        if order == .confidence && $0.visits.count != $1.visits.count { return $0.visits.count > $1.visits.count }
-                        let a = $0.report(observer: club), b = $1.report(observer: club)
-                        let first = a.low + a.high, second = b.low + b.high
-                        return first == second ? $0.id < $1.id : first > second
+                        let a = $0.scoutingEstimate(observer: club, role: focus), b = $1.scoutingEstimate(observer: club, role: focus)
+                        if order == .confidence && a.uncertainty != b.uncertainty { return a.uncertainty < b.uncertainty }
+                        return a.midpoint == b.midpoint ? $0.id < $1.id : a.midpoint > b.midpoint
                     }
                 ForEach(available) { p in
                     Button { selectedProspect = p } label: {
@@ -299,6 +308,11 @@ struct DraftRoom: View {
                                 Text(p.athlete.name).font(.headline)
                                 Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
                                 Text(p.projectedRound).font(.caption).foregroundStyle(.secondary)
+                                if focus != nil || order != .publicBoard {
+                                    let estimate = p.scoutingEstimate(observer: club, role: focus)
+                                    Text("\(focus?.name ?? "Overall") \(estimate.low)–\(estimate.high) · \(estimate.confidence)")
+                                        .font(.caption)
+                                }
                             }
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary).accessibilityHidden(true)
@@ -316,6 +330,7 @@ struct DraftRoom: View {
                 }
             }
         }.navigationTitle("Draft board")
+            .onChange(of: position) { _, _ in boardRole = nil }
             .sheet(item: $selectedProspect) { player in
                 NavigationStack {
                     ProspectCard(club: club, prospectID: player.id)
@@ -337,10 +352,11 @@ struct ProspectCard: View {
     let club, prospectID: Int
     @State private var rationale = ""
     @State private var question = ""
+    @State private var filmRole: String?
     var body: some View {
         List {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
-                let grade = p.report(observer: club)
+                let grade = p.scoutingEstimate(observer: club)
                 Section {
                     Text(p.athlete.name).font(.system(.title, design: .serif).bold())
                     Text("\(p.athlete.position.rawValue)  ·  \(p.school)  ·  Age \(p.athlete.age)")
@@ -349,15 +365,16 @@ struct ProspectCard: View {
                     LabeledContent("College snaps", value: String(p.collegeSnaps))
                     if let production = p.collegeProduction { Text(production).font(.subheadline) }
                     LabeledContent("Staff estimate", value: "\(grade.low)–\(grade.high)")
-                    let width = grade.high - grade.low
-                    LabeledContent("Confidence", value: width <= 12 ? "Well supported" : (width <= 19 ? "Developing" : "Limited evidence"))
+                    LabeledContent("Confidence", value: grade.confidence)
                     Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
                 }
                 Section("Projected football roles") {
                     ForEach(PlayerRole.options(at: p.athlete.position), id: \.name) { role in
+                        let projection = p.scoutingEstimate(observer: club, role: role)
                         VStack(alignment: .leading) {
-                            LabeledContent(role.name, value: "\(role.estimate(p.athlete, baseline: grade.low))–\(role.estimate(p.athlete, baseline: grade.high))")
+                            LabeledContent(role.name, value: "\(projection.low)–\(projection.high)")
                             Text(role.assignment).font(.caption).foregroundStyle(.secondary)
+                            Text(projection.confidence).font(.caption)
                         }
                     }
                     if let scout = career.staffMember(.scouting, club: club), scout.scoutingRegion == p.region {
@@ -367,13 +384,26 @@ struct ProspectCard: View {
                 Section("Scouting file") {
                     ForEach(p.visits) { visit in
                         VStack(alignment: .leading) {
-                            Text(visit.method.rawValue).font(.headline)
+                            Text(visit.roleName ?? visit.method.rawValue).font(.headline)
                             Text(visit.finding)
-                            Text("\(visit.source) · Week \(visit.week)").font(.caption).foregroundStyle(.secondary)
+                            Text("\(visit.source) · \(String(visit.year)), Week \(visit.week)").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     if p.teamID == nil {
-                        ForEach(ScoutMethod.allCases.filter { method in !p.visits.contains { $0.method == method } }, id: \.self) { method in
+                        let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
+                        let focus = filmRole ?? scheme.name
+                        Picker("Film assignment", selection: Binding(get: { focus }, set: { filmRole = $0 })) {
+                            ForEach(PlayerRole.options(at: p.athlete.position), id: \.name) { role in
+                                Text(role.name).tag(role.name)
+                            }
+                        }
+                        if p.visits.contains(where: { $0.method == .film && $0.roleName == focus }) {
+                            Text("\(focus) film is on file.").font(.subheadline)
+                        } else {
+                            Button("Assign game film") { store.edit { try $0.scout(p.id, method: .film, roleName: focus) } }
+                                .disabled(board.remainingVisits == 0)
+                        }
+                        ForEach(ScoutMethod.allCases.filter { method in method != .film && !p.visits.contains { $0.method == method } }, id: \.self) { method in
                             Button("Assign \(method.rawValue.lowercased())") { store.edit { try $0.scout(p.id, method: method) } }
                                 .disabled(board.remainingVisits == 0)
                         }

@@ -7,20 +7,29 @@ public struct PlayerRole {
     private let primary, supporting: KeyPath<Skills, Double>
     private let preference: KeyPath<Tendencies, Double>?
     private let direction: Double
+    private let film: (strong: String, weak: String)
 
     private init(_ name: String, _ assignment: String, _ primary: KeyPath<Skills, Double>,
-                 _ supporting: KeyPath<Skills, Double>, _ preference: KeyPath<Tendencies, Double>? = nil, _ direction: Double = 1) {
+                 _ supporting: KeyPath<Skills, Double>, _ preference: KeyPath<Tendencies, Double>? = nil, _ direction: Double = 1,
+                 film: (String, String)) {
         self.name = name
         self.assignment = assignment
         self.primary = primary
         self.supporting = supporting
         self.preference = preference
         self.direction = direction
+        self.film = film
     }
+
+    func execution(on player: Athlete) -> Double {
+        player.skills[keyPath: primary] * 0.60 + player.skills[keyPath: supporting] * 0.40
+    }
+
+    func filmFinding(observed: Double) -> String { observed >= 69 ? film.strong : film.weak }
 
     public func estimate(_ player: Athlete, baseline: Int) -> Int {
         let skills = player.skills
-        let execution = skills[keyPath: primary] * 0.60 + skills[keyPath: supporting] * 0.40
+        let execution = self.execution(on: player)
         let preferenceFit = preference.map { (player.style[keyPath: $0] - 0.5) * 9 * direction } ?? 0
         let fit = (execution - skills.grade(at: player.position)) * 0.70 + preferenceFit
         return max(25, min(99, baseline + Int(fit.rounded())))
@@ -44,32 +53,68 @@ public struct PlayerRole {
     public static func options(at position: Position) -> [Self] {
         switch position {
         case .qb:
-            return [Self("Vertical passer", "Hold for the downfield break and drive the ball outside.", \.power, \.technique, \.vertical),
-                    Self("Timing passer", "Identify the rush and deliver to the first open window.", \.awareness, \.technique, \.vertical, -1)]
+            return [Self("Vertical passer", "Hold for the downfield break and drive the ball outside.", \.power, \.technique, \.vertical,
+                         film: ("Drove the deep out from the far hash before the safety closed.",
+                                "The ball hung on the deep out and gave the safety time to recover.")),
+                    Self("Timing passer", "Identify the rush and deliver to the first open window.", \.awareness, \.technique, \.vertical, -1,
+                         film: ("Released the ball before the receiver turned against pressure.",
+                                "Saw the underneath break late enough for the defender to drive on it."))]
         case .wr:
-            return [Self("Field stretcher", "Win the release and threaten the safety with speed.", \.speed, \.technique),
-                    Self("Possession receiver", "Read leverage and finish catches underneath.", \.hands, \.awareness)]
+            return [Self("Field stretcher", "Win the release and threaten the safety with speed.", \.speed, \.technique,
+                         film: ("Stacked the corner after the release and forced help downfield.",
+                                "The corner stayed on his outside shoulder through the vertical break.")),
+                    Self("Possession receiver", "Read leverage and finish catches underneath.", \.hands, \.awareness,
+                         film: ("Settled between defenders and held the ball through contact.",
+                                "Drifted back into coverage while his quarterback looked underneath."))]
         case .te:
-            return [Self("In-line blocker", "Chip the edge and help hold the pocket.", \.power, \.technique),
-                    Self("Receiving tight end", "Separate from linebackers and give the QB an outlet.", \.hands, \.speed)]
+            return [Self("In-line blocker", "Chip the edge and help hold the pocket.", \.power, \.technique,
+                         film: ("The chip knocked the edge rusher off his line and gave the tackle time to set.",
+                                "The rusher slipped his outside hand before the tackle could set.")),
+                    Self("Receiving tight end", "Separate from linebackers and give the QB an outlet.", \.hands, \.speed,
+                         film: ("Separated across the formation and presented an outlet against pressure.",
+                                "The linebacker stayed in phase and crowded the short catch."))]
         case .rb:
-            return [Self("Zone runner", "Press the edge, read pursuit and wait for the cutback.", \.awareness, \.speed, \.patience),
-                    Self("Power runner", "Hit the first crease and sustain contact behind the guards.", \.power, \.technique, \.patience, -1)]
+            return [Self("Zone runner", "Press the edge, read pursuit and wait for the cutback.", \.awareness, \.speed, \.patience,
+                         film: ("Pressed the front side until pursuit opened the cutback.",
+                                "Committed outside before the cutback developed.")),
+                    Self("Power runner", "Hit the first crease and sustain contact behind the guards.", \.power, \.technique, \.patience, -1,
+                         film: ("Stayed square behind the puller and carried the first tackler forward.",
+                                "Lost momentum at first contact in a narrow crease."))]
         case .ot,.og,.c:
-            return [Self("Pass protector", "Recognize pressure and keep the rusher outside the pocket.", \.technique, \.awareness),
-                    Self("Movement blocker", "Reach the defender and seal a running lane before pursuit arrives.", \.speed, \.power)]
+            return [Self("Pass protector", "Recognize pressure and keep the rusher outside the pocket.", \.technique, \.awareness,
+                         film: ("Passed off the twist and met the second rusher with a balanced base.",
+                                "Followed the first rusher too far and left the twist free inside.")),
+                    Self("Movement blocker", "Reach the defender and seal a running lane before pursuit arrives.", \.speed, \.power,
+                         film: ("Reached the defender's play-side shoulder before the back arrived.",
+                                "Arrived behind the reach block and allowed penetration into the lane."))]
         case .edge,.dt:
-            return [Self("Pass rusher", "Win a one-on-one and shorten the quarterback's clock.", \.technique, \.speed),
-                    Self("Run defender", "Hold the gap and keep the linebackers clean.", \.power, \.awareness)]
+            return [Self("Pass rusher", "Win a one-on-one and shorten the quarterback's clock.", \.technique, \.speed,
+                         film: ("Beat the blocker with his hands before help could arrive.",
+                                "The blocker absorbed the initial move and steered him past the pocket.")),
+                    Self("Run defender", "Hold the gap and keep the linebackers clean.", \.power, \.awareness,
+                         film: ("Held the point of attack and forced the runner back toward pursuit.",
+                                "Chased the first step and gave the runner a crease behind him."))]
         case .lb,.s,.cb:
-            return [Self("Man coverage", "Match the release and stay with an isolated receiver.", \.speed, \.technique),
-                    Self("Zone coverage", "Read the quarterback and pass routes between defenders.", \.awareness, \.technique)]
+            return [Self("Man coverage", "Match the release and stay with an isolated receiver.", \.speed, \.technique,
+                         film: ("Stayed on the receiver's hip through the break without safety help.",
+                                "Lost the receiver at the break in isolated coverage.")),
+                    Self("Zone coverage", "Read the quarterback and pass routes between defenders.", \.awareness, \.technique,
+                         film: ("Passed off the shallow route and closed the window behind it.",
+                                "Followed the shallow route and left space behind him."))]
         case .k:
-            return [Self("Long-range kicker", "Reach the uprights from distance.", \.power, \.technique),
-                    Self("Placement kicker", "Repeat the short and intermediate kick reliably.", \.technique, \.awareness)]
+            return [Self("Long-range kicker", "Reach the uprights from distance.", \.power, \.technique,
+                         film: ("Had distance to spare on long attempts without sacrificing his trajectory.",
+                                "Drove long attempts low to reach the posts.")),
+                    Self("Placement kicker", "Repeat the short and intermediate kick reliably.", \.technique, \.awareness,
+                         film: ("Repeated his approach from both hashes on intermediate attempts.",
+                                "His plant foot drifted when the angle changed between hashes."))]
         case .p:
-            return [Self("Distance punter", "Flip field position when the club is pinned deep.", \.power, \.technique),
-                    Self("Directional punter", "Place the ball near a sideline to contain the return.", \.technique, \.awareness)]
+            return [Self("Distance punter", "Flip field position when the club is pinned deep.", \.power, \.technique,
+                         film: ("Carried the ball beyond midfield with time for coverage to arrive.",
+                                "Shortened his follow-through on backed-up punts and gave up distance.")),
+                    Self("Directional punter", "Place the ball near a sideline to contain the return.", \.technique, \.awareness,
+                         film: ("Dropped the ball near the boundary and took away the returner's inside lane.",
+                                "His sideline attempt drifted inside and left room for a return."))]
         }
     }
 }
