@@ -38,14 +38,18 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             for a in group {
                 p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue],
                                     detail: a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : "Available for activation.",
-                                    actions: a.weeksOut > 0 ? [] : [Choice("activate","Activate player")]))
+                                    actions: a.weeksOut > 0 ? [] : [Choice("activate","Activate player")],
+                                    card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.year) reserve list",
+                                        grade: String(Evaluation.grade(a, observer: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status")))
             }
         }
         for waiver in m.reserves?.waivers ?? [] where waiver.formerClub != t.id {
             let claimed = waiver.claims.contains(t.id)
             p.rows.append(Entry(key: String(waiver.id), cells: [waiver.athlete.name, "Waivers", waiver.athlete.position.rawValue],
                                 detail: "\(g.clubs[waiver.formerClub].name) released this player.\n\n\(offerText(waiver.contract))" + (claimed ? "\n\nYour claim is on file." : ""),
-                                actions: claimed ? [] : [Choice("claim","Place claim")]))
+                                actions: claimed ? [] : [Choice("claim","Place claim")],
+                                card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.year) waiver wire",
+                                    grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status")))
         }
     case "Film":
         p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Possession", "Result", "Yards"])
@@ -160,8 +164,27 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.append("Agent counter  ·  \(offerText(c.terms))\n\(c.reason)")
             actions.append(Choice("counter", "Use agent's terms"))
         }
-        p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", String(Evaluation.grade(a, observer: t.id)), String(a.age), market ? money(v.estimate) : contract],
-                            detail: detail.joined(separator: "\n\n"), actions: actions))
+        let grade = String(Evaluation.grade(a, observer: t.id))
+        let face = PlayerCardFace(a, career: g.id, affiliation: market ? "Free agent" : t.name,
+                                  edition: market ? "\(g.year) free agency" : "\(g.year) active roster",
+                                  grade: grade, gradeLabel: "Staff grade", context: market ? money(v.estimate) : contract,
+                                  contextLabel: market ? "Market / yr" : "Contract")
+        var history: [String] = []
+        if let pick = g.draftArchive?[a.id] ?? g.draft?.selected.first(where: { $0.id == a.id }),
+           let slot = pick.draftSlot, let club = pick.teamID {
+            history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(pick.school).")
+        }
+        for season in (g.playerHistory?[a.id] ?? []).reversed() {
+            let line = season.line
+            var stats = ["\(line.snaps) snaps"]
+            if line.attempts > 0 { stats.append("\(line.passYards) passing yd · \(line.passTD) TD") }
+            if line.rushes > 0 { stats.append("\(line.rushYards) rushing yd") }
+            if line.targets > 0 { stats.append("\(line.receivingYards) receiving yd") }
+            if line.pressures > 0 { stats.append("\(line.pressures) pressures") }
+            history.append("\(season.year) · \(g.clubs[season.club].name)\n" + stats.joined(separator: " · "))
+        }
+        p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade, String(a.age), market ? money(v.estimate) : contract],
+                            detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history))
     }
     return p
 }
@@ -272,7 +295,8 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         let scheme = prospect.scoutingEstimate(observer: t.id, role: preferred)
         p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
                                                        "\(scheme.low)–\(scheme.high)", prospect.projectedRound],
-                            detail: prospect.collegeNote, actions: actions, scouting: card))
+                            detail: prospect.collegeNote, actions: actions, scouting: card,
+                            card: PlayerCardFace(prospect: prospect, career: g, observer: t.id, draftYear: board.year)))
     }
     return p
 }

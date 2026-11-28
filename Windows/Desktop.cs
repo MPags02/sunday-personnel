@@ -29,6 +29,8 @@ namespace SundayPersonnel {
         public string detail { get; set; }
         public Choice[] actions { get; set; }
         public ScoutCard scouting { get; set; }
+        public CardFace card { get; set; }
+        public string[] careerNotes { get; set; }
     }
     public class Page {
         public string careerID { get; set; }
@@ -143,8 +145,10 @@ namespace SundayPersonnel {
                     Draw(changed, key);
                     status.Text = page.screen == "Careers" ? "Careers are stored on this PC." :
                         (action == "view" || action == "load" ? "Career saved on this PC." : "Saved on this PC.");
-                    if (IsScouting && (action == "film" || action == "workout" || action == "interview"))
+                    if (IsScouting && (action == "film" || action == "workout" || action == "interview")) {
                         status.Text = VisitResult(previous, key, action, fields);
+                        Control<ScrollViewer>("ReportScroll").ScrollToTop();
+                    }
                 }
             } catch (Exception ex) {
                 status.Text = ex.GetBaseException().Message;
@@ -156,6 +160,7 @@ namespace SundayPersonnel {
         }
         void Draw(bool changed, string key) {
             drawing = true;
+            if (changed) cardBack = false;
             Control<TextBlock>("Context").Text = page.context;
             Control<TextBlock>("Heading").Text = page.title;
             Control<TextBlock>("Subtitle").Text = page.subtitle;
@@ -179,6 +184,10 @@ namespace SundayPersonnel {
                 for (int i = 0; i < page.columns.Length; i++) {
                     double weight = page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :
                         (i == 0 ? 2.5 : i == page.columns.Length - 1 ? 1.7 : 1);
+                    if (i == 0 && page.rows.Any(r => r.card != null)) {
+                        BoardColumn(page.columns[i],"card.name",weight,null,true);
+                        continue;
+                    }
                     records.Columns.Add(new DataGridTextColumn { Header = page.columns[i],
                         Binding = new Binding("cells[" + i + "]"), Width = new DataGridLength(weight, DataGridLengthUnitType.Star) });
                 }
@@ -203,7 +212,8 @@ namespace SundayPersonnel {
             var row = records.SelectedItem as Entry;
             var report = Control<StackPanel>("ScoutReport");
             report.Children.Clear();
-            Control<TextBlock>("ReportMeta").Visibility = Visibility.Collapsed;
+            ShowCard(row == null ? null : row.card);
+            Control<TextBlock>("DetailTitle").Visibility = row != null && row.card != null ? Visibility.Collapsed : Visibility.Visible;
             if (IsScouting) { ShowProspect(row); return; }
             Control<TextBlock>("Detail").Visibility = Visibility.Visible;
             bool firstCareer = page.screen == "Careers" && page.rows.Length == 0;
@@ -211,6 +221,18 @@ namespace SundayPersonnel {
             Control<TextBlock>("Detail").Text = row != null ? row.detail :
                 firstCareer ? "Start a new career to meet the clubs looking for a general manager." : filter.Text.Length > 0 ? "Clear the filter to see all records." : "";
             SetActions(Control<WrapPanel>("ItemActions"), row == null ? new Choice[0] : row.actions, row == null ? null : row.key);
+            if (row != null && row.careerNotes != null) {
+                Control<WrapPanel>("ItemActions").Children.Add(MakeButton(cardBack ? "Player profile" : "Career history",
+                    "career-history",cardBack,() => { cardBack = !cardBack; ShowSelection(); Control<ScrollViewer>("ReportScroll").ScrollToTop(); }));
+                if (cardBack) {
+                    Control<TextBlock>("Detail").Text = "";
+                    Section(report,"Career history");
+                    if (row.careerNotes.Length == 0) report.Children.Add(Copy("Season records appear after the first completed season.",14,"Muted",false));
+                    foreach (var note in row.careerNotes) {
+                        var block = Copy(note,14,"Ink",false); block.Margin = new Thickness(0,4,0,6); report.Children.Add(block);
+                    }
+                }
+            }
         }
         Button MakeButton(string text, string id, bool primary, Action action) {
             var button = new Button { Content = text };

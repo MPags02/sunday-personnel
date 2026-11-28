@@ -101,7 +101,32 @@
         </Border>
         <Border Grid.Column="2" Padding="16,12" CornerRadius="5" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
           <ScrollViewer x:Name="ReportScroll" VerticalScrollBarVisibility="Auto"><StackPanel>
-            <TextBlock x:Name="ReportMeta" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Visibility="Collapsed"/>
+            <Border x:Name="PlayerCard" BorderThickness="1" CornerRadius="3" Margin="0,0,0,7" Visibility="Collapsed">
+              <DockPanel>
+                <Grid DockPanel.Dock="Bottom" Background="#182527">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width=".86*"/><ColumnDefinition Width="1.14*"/></Grid.ColumnDefinitions>
+                  <StackPanel Margin="12,5,6,7"><TextBlock x:Name="GradeCaption" FontSize="10" FontWeight="SemiBold" Foreground="#CFD7D0"/>
+                    <TextBlock x:Name="CardGrade" FontSize="20" FontFamily="Bahnschrift" FontWeight="Bold"/></StackPanel>
+                  <Border Grid.Column="1" Margin="0,6" Padding="13,0,5,0" BorderBrush="#526163" BorderThickness="1,0,0,0"><StackPanel>
+                    <TextBlock x:Name="ContextCaption" FontSize="10" Foreground="#CFD7D0" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="CardContext" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="White"/></StackPanel></Border>
+                </Grid>
+                <Grid x:Name="CardField" Height="146" ClipToBounds="True">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="132"/></Grid.ColumnDefinitions>
+                  <Viewbox Grid.Column="1" Stretch="Fill"><Canvas Width="150" Height="139">
+                    <Path Data="M 47,0 L 150,0 L 150,139 L 0,139 Z" Fill="#24FFFFFF"/>
+                    <Path Data="M 28,0 L 34,0 L -13,139 L -19,139 Z M 38,0 L 40,0 L -7,139 L -9,139 Z" Fill="#45FFFFFF"/>
+                  </Canvas></Viewbox>
+                  <Image Grid.Column="1" x:Name="HeroPortrait" Stretch="UniformToFill"/>
+                  <StackPanel Margin="12,7,0,8" VerticalAlignment="Center">
+                    <TextBlock x:Name="CardEdition" FontSize="10" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="GivenName" Margin="0,5,0,0" FontFamily="Georgia" FontStyle="Italic" FontSize="20" Foreground="#F5F0DB"/>
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Stretch="Uniform"><TextBlock x:Name="FamilyName" FontFamily="Bahnschrift Condensed" FontWeight="Bold" FontSize="37" Foreground="White"/></Viewbox>
+                    <TextBlock x:Name="CardBio" Margin="0,1,0,0" Foreground="#F4F4ED" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Grid>
+              </DockPanel>
+            </Border>
             <TextBlock x:Name="DetailTitle" FontFamily="Georgia" FontSize="25" FontWeight="Bold" TextWrapping="Wrap"/>
             <WrapPanel x:Name="ItemActions" Margin="0,6,0,5"/>
             <TextBlock x:Name="Detail" TextWrapping="Wrap" LineHeight="21"/>

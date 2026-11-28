@@ -80,12 +80,18 @@ try {
     $null = WaitControl 'Dark mode' -ByName
     Click new
     Click job
+    Click room-Roster
+    $veteran = (WaitControl FamilyName).Current.Name
+    if ((WaitControl HeroPortrait).Current.Name -ne "$veteran portrait") { throw 'Roster card portrait did not match the selected player.' }
+    Click career-history
+    $null = WaitControl 'Season records appear after the first completed season.' -ByName
+    Click career-history
     Click room-Scouting
     ChooseBoardOption PositionFilter QB
     ChooseBoardOption BoardSort 'Scheme fit'
-    if ((WaitControl ReportMeta).Current.Name -notmatch '^QB ') { throw 'Position selector did not filter the board.' }
+    if ((WaitControl CardBio).Current.Name -notmatch '^QB ') { throw 'Position selector did not filter the board.' }
     SearchBoard 'QB'
-    $first = (WaitControl DetailTitle).Current.Name
+    $first = (WaitControl FamilyName).Current.Name
     Click compare
     $grid = WaitControl Entries
     $byType = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::DataItem)
@@ -97,12 +103,14 @@ try {
         if (!$selection.Current.IsSelected) { $selection.Select(); break }
     }
     $null = WaitControl 'Prospect comparison' -ByName
-    if ((WaitControl DetailTitle).Current.Name -eq $first) { throw 'Comparison did not switch prospects.' }
+    $second = (WaitControl FamilyName).Current.Name
+    if ($second -eq $first -or (WaitControl HeroPortrait).Current.Name -ne "$second portrait") { throw 'Comparison did not switch player cards.' }
     Click compare
     Click pin
     $null = WaitControl 'Unpin prospect' -ByName
     Click Shortlist
     if ((WaitControl BoardCount).Current.Name -notmatch '^1 of ') { throw 'Pinned filter did not narrow the list.' }
+    Click scout-player
     Click film
     $null = WaitControl 'Latest finding' -ByName
     if ((WaitControl Status).Current.Name -notmatch 'Report filed') { throw 'Film assignment did not report the new range.' }
@@ -110,9 +118,10 @@ try {
     $null = WaitControl 'Individual skill projections' -ByName
     $null = WaitControl 'Ball placement' -ByName
     $null = WaitControl 'Unscouted' -ByName
-    Click interview
-    $null = WaitControl 'Interview' -ByName
     Click individual-ratings
+    Click scout-player
+    Click interview
+    if ((WaitControl Status).Current.Name -notmatch 'Report filed') { throw 'Interview report was not filed.' }
     Click Shortlist
     SearchBoard 'no matching athlete 99999'
     Click reset-board

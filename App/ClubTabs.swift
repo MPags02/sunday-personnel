@@ -221,10 +221,13 @@ struct DepthChart: View {
                     NavigationLink {
                         AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
                     } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(position.rawValue)\(rank + 1)  \(player.name)").font(.headline)
-                            Text(player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Age \(player.age)")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                        HStack {
+                            PlayerHeadshot(athlete: player, career: career, affiliation: team.name)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("\(position.rawValue)\(rank + 1)  \(player.name)").font(.headline)
+                                Text(player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Age \(player.age)")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
                     }
                     .swipeActions(edge: .leading) {
@@ -257,9 +260,14 @@ struct AthleteCard: View {
     var body: some View {
         List {
             Section {
-                Text(athlete.name).font(.system(.title, design: .serif).bold())
-                LabeledContent("Position", value: athlete.position.rawValue)
-                LabeledContent("Age", value: String(athlete.age))
+                if let career = store.career {
+                    let team = career.clubs.first { $0.players.contains { $0.id == athlete.id } }
+                    let contract = career.market?.contracts[athlete.id]
+                    FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: team?.name ?? "Free agent",
+                        edition: "\(career.year) player file", grade: String(Evaluation.grade(athlete, observer: career.userClub ?? team?.id ?? 0)),
+                        gradeLabel: "Staff grade", context: contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                        contextLabel: "Contract"))
+                } else { Text(athlete.name).font(.headline) }
                 LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available")
                 if let club = depthClub, let career = store.career, career.userClub == club,
                    let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {

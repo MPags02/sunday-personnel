@@ -77,7 +77,7 @@ namespace SundayPersonnel {
             Control<WrapPanel>("BoardFilters").Visibility = visibility;
             Control<TextBlock>("BoardCount").Visibility = visibility;
             Control<Label>("FilterLabel").Content = IsScouting ? "_Search" : "_Filter";
-            records.RowHeight = IsScouting ? 46 : 34;
+            records.RowHeight = IsScouting || page.rows.Any(r => r.card != null) ? 50 : 34;
             if (!IsScouting) {
                 if (changed) { filter.Clear(); reportKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); }
                 return;
@@ -96,13 +96,14 @@ namespace SundayPersonnel {
             if (!changed && records.Columns.Count > 0) return;
             records.Columns.Clear();
             BoardColumn("#", "scouting.DisplayRank", .65, null);
-            BoardColumn("Prospect", "scouting.name", 2.15, "scouting.school");
+            BoardColumn("Prospect", "scouting.name", 2.7, "scouting.school", true);
             BoardColumn("Pos", "scouting.position", .76, null);
             BoardColumn("Scheme fit", "scouting.Scheme.Range", 1.86, "scouting.Scheme.name");
             BoardColumn("Projection", "scouting.Projection", 1.30, null);
         }
-        void BoardColumn(string title, string path, double width, string sub) {
+        void BoardColumn(string title, string path, double width, string sub, bool headshot = false) {
             var stack = new FrameworkElementFactory(typeof(StackPanel));
+            stack.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
             var text = new FrameworkElementFactory(typeof(TextBlock));
             text.SetBinding(TextBlock.TextProperty, new Binding(path));
             text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
@@ -116,7 +117,7 @@ namespace SundayPersonnel {
                 secondary.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
                 stack.AppendChild(secondary);
             }
-            records.Columns.Add(new DataGridTemplateColumn { Header = title, CellTemplate = new DataTemplate { VisualTree = stack },
+            records.Columns.Add(new DataGridTemplateColumn { Header = title, CellTemplate = new DataTemplate { VisualTree = headshot ? WithHeadshot(stack) : stack },
                 Width = new DataGridLength(width, DataGridLengthUnitType.Star) });
         }
         Entry[] BoardRows(string query) {
@@ -148,17 +149,10 @@ namespace SundayPersonnel {
             rule.Child = Copy(name, 13, "Muted", true);
             body.Children.Add(rule);
         }
-        static void Metric(Grid band, int column, string label, string value) {
-            var cell = new StackPanel { Margin = new Thickness(4,0,4,0) };
-            cell.Children.Add(Copy(label, 12, "Muted", false));
-            cell.Children.Add(Copy(value, 17, "Ink", true));
-            Grid.SetColumn(cell,column); band.Children.Add(cell);
-        }
         void ShowProspect(Entry row) {
             var body = Control<StackPanel>("ScoutReport");
             var actions = Control<WrapPanel>("ItemActions");
             var title = Control<TextBlock>("DetailTitle");
-            var meta = Control<TextBlock>("ReportMeta");
             var copy = Control<TextBlock>("Detail");
             copy.Visibility = row == null ? Visibility.Visible : Visibility.Collapsed;
             copy.Text = ""; actions.Children.Clear();
@@ -174,9 +168,6 @@ namespace SundayPersonnel {
             if (reportKey != row.key) Control<ScrollViewer>("ReportScroll").ScrollToTop();
             reportKey = boardSelection = row.key;
             var s = row.scouting;
-            meta.Visibility = Visibility.Visible;
-            meta.Text = s.position + "   /   " + s.school + "   /   Age " + s.age;
-            title.Text = s.name;
             SetActions(actions, row.actions.Where(a => a.code == "pin" || a.code == "pick").ToArray(), row.key);
             var reference = page.rows.FirstOrDefault(r => r.key == compareKey);
             actions.Children.Add(MakeButton(showRatings ? "Back to report" : "Individual ratings", "individual-ratings", showRatings, () => {
@@ -199,17 +190,14 @@ namespace SundayPersonnel {
                 if (reference.key == row.key) {
                     body.Children.Add(Copy("Choose another prospect on the board to compare with " + s.name + ".", 14, "Accent", true));
                 } else {
-                    ShowComparison(body, reference.scouting, s);
+                    ShowComparison(body, reference, row);
                     return;
                 }
             }
-            var band = new Grid();
-            for (int i=0; i<3; i++) band.ColumnDefinitions.Add(new ColumnDefinition());
-            Metric(band,0,"Staff grade",s.low + "–" + s.high);
-            Metric(band,1,"Confidence",s.confidence);
-            Metric(band,2,"Public projection",s.Projection);
-            var tile = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(7), Child = band, Margin = new Thickness(0,3,0,1) };
-            tile.SetResourceReference(Border.BackgroundProperty,"HeaderBg"); body.Children.Add(tile);
+            var assignments = new StackPanel();
+            Assignments(assignments,row);
+            actions.Children.Add(MakeButton("Scout…","scout-player",false,() => assignments.BringIntoView()));
+            body.Children.Add(Copy("Staff confidence  ·  " + s.confidence,13,"Muted",false));
             if (s.visits.Length > 0) {
                 Section(body,"Latest finding");
                 Visit(body,s.visits.Last());
@@ -231,7 +219,7 @@ namespace SundayPersonnel {
             Section(body,"College tape");
             if (!string.IsNullOrEmpty(s.production)) body.Children.Add(Copy(s.production,14,"Ink",true));
             body.Children.Add(Copy(s.snaps + " snaps. " + s.collegeNote,13,"Muted",false));
-            Assignments(body,row);
+            body.Children.Add(assignments);
             if (s.visits.Length > 1) {
                 Section(body,"Earlier findings");
                 foreach (var visit in s.visits.Reverse().Skip(1)) Visit(body,visit);
@@ -267,7 +255,9 @@ namespace SundayPersonnel {
             var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.year,12,"Muted",false);
             credit.Margin = new Thickness(0,2,0,4); body.Children.Add(credit);
         }
-        static void ShowComparison(StackPanel body, ScoutCard prior, ScoutCard current) {
+        static void ShowComparison(StackPanel body, Entry first, Entry second) {
+            var prior = first.scouting;
+            var current = second.scouting;
             Section(body,"Prospect comparison");
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(.8, GridUnitType.Star) });
@@ -284,7 +274,14 @@ namespace SundayPersonnel {
                     var cell = new Border { Padding = new Thickness(4,7,4,7), BorderThickness = new Thickness(0,0,0,1) };
                     cell.SetResourceReference(Border.BorderBrushProperty,"Line");
                     if (i==0 || i==5) cell.SetResourceReference(Border.BackgroundProperty,"HeaderBg");
-                    cell.Child = Copy(columns[j][i],j==0 ? 12 : i==0 ? 16 : 14, j==0 ? "Muted" : i==0 ? "Accent" : "Ink", i==0 || i==5);
+                    var label = Copy(columns[j][i],j==0 ? 12 : i==0 ? 16 : 14, j==0 ? "Muted" : i==0 ? "Accent" : "Ink", i==0 || i==5);
+                    if (i == 0 && j > 0) {
+                        var identity = new StackPanel();
+                        identity.Children.Add(new Image { Source = (j == 1 ? first : second).card.Picture,
+                            Width = 36, Height = 40, HorizontalAlignment = HorizontalAlignment.Left });
+                        identity.Children.Add(label);
+                        cell.Child = identity;
+                    } else cell.Child = label;
                     Grid.SetColumn(cell,j); Grid.SetRow(cell,i); grid.Children.Add(cell);
                 }
             }

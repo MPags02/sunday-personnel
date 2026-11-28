@@ -106,8 +106,10 @@ struct PlayerContract: View {
             if let career = store.career, let m = career.market,
                let p = career.clubs[club].players.first(where: { $0.id == playerID }),
                let deal = m.contracts[p.id] {
-                Section(p.name) {
-                    LabeledContent("Position", value: p.position.rawValue)
+                Section {
+                    FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
+                        edition: "\(career.year) active roster", grade: String(Evaluation.grade(p, observer: career.userClub ?? club)),
+                        gradeLabel: "Staff grade", context: "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
                     LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
                     ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
                         LabeledContent("Year \(i + 1)", value: money(salary))
@@ -166,10 +168,13 @@ struct FreeAgentsRoom: View {
                     NavigationLink {
                         DealEditor(player: p, club: club, extending: false)
                     } label: {
-                        VStack(alignment: .leading) {
-                            Text(p.name).font(.headline)
-                            Text("Age \(p.age) · Staff grade \(Evaluation.grade(p, observer: club))")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                        HStack {
+                            PlayerHeadshot(athlete: p, career: career, affiliation: "Free agent")
+                            VStack(alignment: .leading) {
+                                Text(p.name).font(.headline)
+                                Text("Age \(p.age) · Staff grade \(Evaluation.grade(p, observer: club))")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -196,8 +201,14 @@ struct DealEditor: View {
                 let value = career.evaluation(of: player, for: club)
                 let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
                                      guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
-                Section(player.name) {
-                    LabeledContent("Staff valuation", value: money(value.estimate) + " / yr")
+                Section {
+                    let signedClub = market.signings?[player.id]?.club
+                    let affiliation = extending ? career.clubs[club].name :
+                        (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
+                    FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
+                        edition: "\(career.year) \(extending ? "contract extension" : "free agency")",
+                        grade: String(Evaluation.grade(player, observer: club)), gradeLabel: "Staff grade",
+                        context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
                     let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
                     if let sample = market.comparables?[band], sample.count >= 4,
                        let low = sample.lowerQuartile, let high = sample.upperQuartile {
@@ -327,6 +338,7 @@ struct DraftRoom: View {
                 ForEach(available) { p in
                     Button { selectedProspect = p } label: {
                         HStack {
+                            PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
                                 Text(p.athlete.name).font(.headline)
                                 Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
@@ -381,13 +393,10 @@ struct ProspectCard: View {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
                 let grade = p.scoutingEstimate(observer: club)
                 Section {
-                    Text(p.athlete.name).font(.system(.title, design: .serif).bold())
-                    Text("\(p.athlete.position.rawValue)  ·  \(p.school)  ·  Age \(p.athlete.age)")
+                    FootballPlayerCard(face: PlayerCardFace(prospect: p, career: career, observer: club, draftYear: board.year))
                     Text(p.collegeNote)
-                    LabeledContent("Public projection", value: p.projectedRound)
                     LabeledContent("College snaps", value: String(p.collegeSnaps))
                     if let production = p.collegeProduction { Text(production).font(.subheadline) }
-                    LabeledContent("Staff estimate", value: "\(grade.low)–\(grade.high)")
                     LabeledContent("Confidence", value: grade.confidence)
                     Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
                     DisclosureGroup("Individual ratings") {

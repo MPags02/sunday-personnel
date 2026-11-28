@@ -38,6 +38,8 @@ struct Entry: Encodable {
     let detail: String
     var actions: [Choice] = []
     var scouting: ScoutCard?
+    var card: PlayerCardFace?
+    var careerNotes: [String]?
 }
 
 struct Page: Encodable {

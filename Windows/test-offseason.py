@@ -25,6 +25,12 @@ def test(engine, saves):
         proc.stdin.close()
         assert proc.wait(timeout=30) == 0
 
+    art = json.loads((Path(__file__).resolve().parents[1] / "App/Assets.xcassets/PlayerArt.dataset/parts.json").read_text())
+
+    def identity(portrait):
+        features = {k: v for k, v in portrait["colors"].items() if k not in {"kit", "kitDark", "trim"}}
+        return json.dumps([portrait["layers"], features], sort_keys=True)
+
     proc = launch()
     try:
         assert not send("shelf")["rows"]
@@ -40,6 +46,12 @@ def test(engine, saves):
         page = send("raise", screen="Roster", key=qb)
         assert next(r for r in page["rows"] if r["key"] == qb)["cells"][1] == "QB1"
         board = send("view", screen="Scouting")["rows"]
+        portraits = [r["card"]["portrait"] for r in board]
+        assert len({identity(p) for p in portraits}) == len(board)
+        for portrait in portraits:
+            for layer in portrait["layers"]:
+                assert all(shape["ink"] in portrait["colors"] for shape in art[layer["part"]])
+                assert "clip" not in layer or layer["clip"] in art
         prospect = next(r for r in board if r["scouting"]["position"] == "QB")
         card = prospect["scouting"]
         def ratings(card):
@@ -71,7 +83,9 @@ def test(engine, saves):
         proc = launch()
         send("load", key=career)
         assert next(r for r in send("view", screen="Roster")["rows"] if r["key"] == qb)["cells"][1] == "QB1"
-        restored = send("view", screen="Scouting")["rows"][0]["scouting"]
+        restored_row = send("view", screen="Scouting")["rows"][0]
+        assert restored_row["card"]["portrait"] == prospect["card"]["portrait"]
+        restored = restored_row["scouting"]
         assert restored["pinned"] and ratings(restored) == final_ratings
         assert send("seasonEnd")["phase"] == "Season review"
         print("Season review reached", flush=True)
@@ -86,12 +100,21 @@ def test(engine, saves):
         assert any("Your offer" in r["detail"] for r in page["rows"])
         send("resolve")
         page = send("draft")
-        signed = []
+        signed = {}
         while page["phase"] == "Draft":
             prospect = page["rows"][0]
-            signed.append(prospect["key"])
+            signed[prospect["key"]] = prospect["card"]
             page = send("pick", screen="Scouting", key=prospect["key"])
         assert len(signed) == 7 and page["phase"] == "Training camp"
+        rookies = [r for r in send("view", screen="Roster")["rows"] if r["key"] in signed]
+        assert len(rookies) == len(signed)
+        for row in rookies:
+            college, pro = signed[row["key"]], row["card"]
+            assert college["name"] == pro["name"] and college["affiliation"] != pro["affiliation"]
+            assert identity(college["portrait"]) == identity(pro["portrait"])
+            assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Staff range"
+            assert any(college["affiliation"] in note for note in row["careerNotes"])
+        print("All seven draftees kept their faces from their college cards to the pro roster.", flush=True)
         send("preseason")
         send("camp")
         assert len(send("view", screen="Roster")["rows"]) == 53
@@ -105,7 +128,7 @@ def test(engine, saves):
         assert send("shelf")["rows"][0]["key"] == career
         page = send("load", key=career)
         assert page["year"] == year and page["title"] == "Week 1" and page["careerID"] == career
-        assert [r["key"] for r in send("view", screen="Roster")["rows"]] == [r["key"] for r in roster]
+        assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]
         duplicate = subprocess.run([engine], input='{"action":"shelf"}\n', capture_output=True,
                                    encoding="utf-8", env=env, check=True, timeout=30)
         assert "busy" in json.loads(duplicate.stdout)["error"]

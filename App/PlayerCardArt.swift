@@ -1,0 +1,107 @@
+import SwiftUI
+import UIKit
+
+private func cardColor(_ hex: String) -> UIColor {
+    let n = UInt32(hex, radix: 16) ?? 0
+    return UIColor(red: CGFloat((n >> 16) & 255) / 255, green: CGFloat((n >> 8) & 255) / 255,
+                   blue: CGFloat(n & 255) / 255, alpha: 1)
+}
+
+private enum PortraitArt {
+    struct Source: Decodable { let ink, path: String; let width: Double? }
+    struct Shape { let ink: String; let path: CGPath; let width: CGFloat }
+    static let parts: [String:[Shape]] = {
+        guard let data = NSDataAsset(name: "PlayerArt")?.data,
+              let art = try? JSONDecoder().decode([String:[Source]].self, from: data) else { return [:] }
+        return art.mapValues { group in group.map { Shape(ink: $0.ink, path: path($0.path), width: CGFloat($0.width ?? 0)) } }
+    }()
+
+    // The shared drawing file uses absolute M, L, Q, C and Z operations with space-delimited coordinates.
+    static func path(_ source: String) -> CGPath {
+        let result = CGMutablePath()
+        var tokens = source.split(separator: " ").makeIterator()
+        func point() -> CGPoint {
+            guard let x = tokens.next().flatMap({ Double($0) }), let y = tokens.next().flatMap({ Double($0) }) else {
+                preconditionFailure("Invalid player art coordinate")
+            }
+            return CGPoint(x: x,y: y)
+        }
+        while let op = tokens.next() {
+            switch op {
+            case "M": result.move(to: point())
+            case "L": result.addLine(to: point())
+            case "Q": let control = point(); result.addQuadCurve(to: point(), control: control)
+            case "C": let a = point(), b = point(); result.addCurve(to: point(), control1: a, control2: b)
+            case "Z": result.closeSubpath()
+            default: preconditionFailure("Invalid player art command")
+            }
+        }
+        return result
+    }
+}
+
+struct PlayerPortraitView: View {
+    let portrait: PlayerPortrait
+    var body: some View {
+        Canvas { canvas, size in
+            let palette = portrait.colors.mapValues { cardColor($0).cgColor }
+            canvas.withCGContext { c in
+                c.scaleBy(x: size.width / 180, y: size.height / 200)
+                c.setLineCap(.round); c.setLineJoin(.round)
+                for layer in portrait.layers {
+                    c.saveGState()
+                    c.concatenate(CGAffineTransform(a: layer.sx,b: 0,c: 0,d: layer.sy,tx: layer.dx,ty: layer.dy))
+                    if let name = layer.clip, let outline = PortraitArt.parts[name]?.first {
+                        c.addPath(outline.path); c.clip()
+                    }
+                    for shape in PortraitArt.parts[layer.part] ?? [] {
+                        guard let ink = palette[shape.ink] else { continue }
+                        c.addPath(shape.path)
+                        if shape.width == 0 { c.setFillColor(ink); c.fillPath() }
+                        else { c.setStrokeColor(ink); c.setLineWidth(shape.width); c.strokePath() }
+                    }
+                    c.restoreGState()
+                }
+            }
+        }
+        .aspectRatio(0.9, contentMode: .fit).clipped().accessibilityHidden(true)
+    }
+}
+
+struct PlayerHeadshot: View {
+    let athlete: Athlete
+    let career: Career
+    let affiliation: String
+    var body: some View {
+        let portrait = PlayerPortrait(career: career.id, player: athlete.id, affiliation: affiliation)
+        PlayerPortraitView(portrait: portrait).frame(width: 37,height: 41)
+            .background(Color(uiColor: cardColor(portrait.ground))).clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+struct FootballPlayerCard: View {
+    let face: PlayerCardFace
+    var body: some View {
+        let names = face.name.split(separator: " ")
+        let accent = Color(uiColor: cardColor(face.portrait.accent))
+        VStack(spacing: 0) {
+            HStack(spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(face.edition.uppercased()).font(.caption2.bold()).foregroundStyle(accent)
+                    Text(names.dropLast().joined(separator: " ")).font(.system(.title3,design:.serif).italic())
+                    Text((names.last.map(String.init) ?? face.name).uppercased())
+                        .font(.system(.title,design:.default,weight:.black).width(.condensed)).minimumScaleFactor(0.5).lineLimit(1)
+                    Text("\(face.position)  /  \(face.affiliation)  /  Age \(face.age)").font(.caption.bold())
+                }.padding(.leading,12).padding(.vertical,10).frame(maxWidth:.infinity,alignment:.leading)
+                PlayerPortraitView(portrait:face.portrait).frame(width:106,height:118).background(.white.opacity(0.08))
+            }.background(LinearGradient(colors:[Color(uiColor:cardColor(face.portrait.ground)),Color(uiColor:cardColor(face.portrait.field))],startPoint:.leading,endPoint:.trailing))
+            HStack {
+                VStack(alignment:.leading) { Text(face.gradeLabel.uppercased()).font(.caption2); Text(face.grade).bold().foregroundStyle(accent) }
+                Spacer()
+                VStack(alignment:.trailing) { Text(face.contextLabel.uppercased()).font(.caption2); Text(face.context).bold() }
+            }.padding(.horizontal,12).padding(.vertical,5).background(Color(red:0.09,green:0.14,blue:0.15))
+        }.foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius:5))
+            .overlay(RoundedRectangle(cornerRadius:5).strokeBorder(accent.opacity(0.7)))
+            .accessibilityElement(children:.combine)
+    }
+}
