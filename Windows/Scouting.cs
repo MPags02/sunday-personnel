@@ -259,7 +259,15 @@ namespace SundayPersonnel {
                 .OrderByDescending(a => a.code == "film" && a.option == s.Scheme.name).ToArray();
             if (visits.Length > 0) {
                 body.Children.Add(Copy("Each assignment uses one visit.",12,"Muted",false));
-                var choices = new WrapPanel(); SetActions(choices, visits, row.key); body.Children.Add(choices);
+                foreach (var visit in visits) {
+                    var choices = new WrapPanel();
+                    SetActions(choices, new[] {visit}, row.key, false);
+                    var button = (Button)choices.Children[0];
+                    var detail = string.Join(Environment.NewLine, visit.coverage);
+                    AutomationProperties.SetHelpText(button, detail);
+                    body.Children.Add(choices);
+                    body.Children.Add(Copy(detail, 13, "Muted", false));
+                }
             } else {
                 body.Children.Add(Copy(s.visits.Length >= s.roles.Count(r => r.reps != 0) + 2 ? "Every available assignment is on file." : "Your staff has used its visits for this period.",13,"Muted",false));
             }
@@ -281,8 +289,16 @@ namespace SundayPersonnel {
             Func<ScoutCard,string[]> values = s => new[] {s.name, s.position + " · " + s.school, s.low + "–" + s.high,
                 s.confidence, s.Scheme.name, s.Scheme.Range, s.Scheme.inventory ?? "Uncharted", s.round, s.production ?? s.collegeNote,
                 s.visits.Length == 0 ? "No visits yet" : s.visits.Last().finding};
-            var columns = new[] {fields, values(prior), values(current)};
-            for (int i=0; i<fields.Length; i++) {
+            var columns = new[] { fields.ToList(), values(prior).ToList(), values(current).ToList() };
+            if (prior.position == current.position) {
+                foreach (var role in prior.roles.Where(r => !r.teamRole)) {
+                    var other = current.roles.First(r => r.name == role.name);
+                    columns[0].InsertRange(7, new[] {role.name, "College film"});
+                    columns[1].InsertRange(7, new[] {role.Range, role.inventory ?? "Uncharted"});
+                    columns[2].InsertRange(7, new[] {other.Range, other.inventory ?? "Uncharted"});
+                }
+            }
+            for (int i=0; i<columns[0].Count; i++) {
                 grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 for (int j=0; j<columns.Length; j++) {
                     var cell = new Border { Padding = new Thickness(4,7,4,7), BorderThickness = new Thickness(0,0,0,1) };

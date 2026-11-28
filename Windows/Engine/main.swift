@@ -23,6 +23,7 @@ struct Request: Decodable {
 
 struct Choice: Encodable {
     let code, title: String
+    var coverage: [String]?
     var option: String?
     var confirm: String?
     var annual: Int?

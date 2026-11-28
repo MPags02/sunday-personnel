@@ -1,0 +1,92 @@
+import SwiftUI
+
+struct ScoutCoverage: View {
+    let visit: ScoutAssignment
+    var body: some View {
+        ForEach(visit.coverage, id: \.self) { line in
+            Text(line).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct DraftComparisonRoom: View {
+    let career: Career
+    let club: Int
+    let prospect: Prospect
+    @State private var rivalID: Int?
+
+    private var candidates: [Prospect] {
+        (career.draft?.board ?? []).filter {
+            $0.id != prospect.id && $0.teamID == nil && $0.athlete.position == prospect.athlete.position
+        }.sorted { ($0.publicRank ?? Int.max, $0.id) < ($1.publicRank ?? Int.max, $1.id) }
+    }
+
+    var body: some View {
+        let peers = candidates
+        let rank = prospect.publicRank ?? 1
+        // A pinned prospect comes first, then the nearest public draft slot.
+        let nearby = peers.min {
+            if $0.pinned != $1.pinned { return $0.pinned }
+            return abs(($0.publicRank ?? rank) - rank) < abs(($1.publicRank ?? rank) - rank)
+        }
+        let choice = Binding<Int?>(get: { rivalID ?? nearby?.id }, set: { rivalID = $0 })
+        List {
+            if let rival = peers.first(where: { $0.id == choice.wrappedValue }) {
+                Section {
+                    Picker("Compare with", selection: choice) {
+                        ForEach(peers) { p in
+                            Text(p.athlete.name).tag(Optional(p.id))
+                        }
+                    }.accessibilityIdentifier("draft-comparator")
+                    ForEach([prospect, rival]) { p in
+                        HStack {
+                            PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
+                            VStack(alignment: .leading) {
+                                Text(p.athlete.name).font(.headline)
+                                Text("\(p.school) · \(p.projectedRound)").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                let preferred = PlayerRole.preferred(at: prospect.athlete.position, in: career.clubs[club].plan)
+                ForEach(PlayerRole.options(at: prospect.athlete.position).sorted { $0.name == preferred.name && $1.name != preferred.name }, id: \.name) { role in
+                    Section(role.name + (role.name == preferred.name ? " · Club scheme" : "")) {
+                        ForEach([prospect, rival]) { p in
+                            let estimate = p.scoutingEstimate(observer: club, role: role)
+                            VStack(alignment: .leading) {
+                                LabeledContent(p.athlete.name, value: "\(estimate.low)–\(estimate.high)")
+                                if let tape = p.assignment(for: role) {
+                                    Text(tape.inventory).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+                let firstRatings = prospect.individualRatings(observer: club)
+                let otherRatings = rival.individualRatings(observer: club)
+                let pairs = Array(zip(firstRatings, otherRatings))
+                Section("Individual ratings") {
+                    ForEach(pairs.filter { $0.0.low != nil || $0.1.low != nil }, id: \.0.id) { first, second in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(first.label).font(.headline)
+                            LabeledContent(prospect.athlete.name, value: range(first))
+                            LabeledContent(rival.athlete.name, value: range(second))
+                        }
+                    }
+                    let unknown = pairs.filter { $0.0.low == nil && $0.1.low == nil }.map { $0.0.label }
+                    if !unknown.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Unscouted for both").font(.headline)
+                            Text(unknown.joined(separator: ", ")).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }.navigationTitle("Compare prospects")
+    }
+
+    private func range(_ rating: ScoutedRating) -> String {
+        guard let low = rating.low, let high = rating.high else { return "Unscouted" }
+        return "\(low)–\(high)"
+    }
+}

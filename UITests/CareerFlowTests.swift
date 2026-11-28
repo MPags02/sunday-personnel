@@ -201,10 +201,19 @@ final class CareerFlowTests: XCTestCase {
         tap(prospect, app: app)
         XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
         capture("Scouting report", in: app)
+        tap(app.buttons["compare-prospects"], app: app)
+        XCTAssertTrue(app.buttons["draft-comparator"].waitForExistence(timeout: 10))
+        let comparisonTape = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' on film'")).firstMatch
+        for _ in 0..<4 where !comparisonTape.isHittable { app.swipeUp() }
+        XCTAssertTrue(comparisonTape.isHittable)
+        capture("Compare draft prospects", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         let inventory = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' on film'")).firstMatch
         for _ in 0..<4 where !inventory.exists { app.swipeUp() }
         XCTAssertTrue(inventory.exists)
         let study = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'study-film-'")).firstMatch
+        for _ in 0..<4 where !study.isHittable { app.swipeUp() }
+        XCTAssertTrue(study.isHittable)
         let role = String(study.identifier.dropFirst("study-film-".count))
         XCTAssertFalse(role.isEmpty)
         tap(study, app: app)

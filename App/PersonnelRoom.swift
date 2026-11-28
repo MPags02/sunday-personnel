@@ -441,6 +441,7 @@ struct ProspectCard: View {
         List {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
                 let grade = p.scoutingEstimate(observer: club)
+                let assignments = p.scoutingAssignments
                 Section {
                     FootballPlayerCard(face: PlayerCardFace(prospect: p, career: career, observer: club, draftYear: board.year))
                     Text(p.collegeNote)
@@ -452,6 +453,11 @@ struct ProspectCard: View {
                         NavigationLink("Project in our offense") {
                             QuarterbackFitRoom(career: career, club: club, prospect: p)
                         }.accessibilityIdentifier("project-passer")
+                    }
+                    if board.board.contains(where: { $0.teamID == nil && $0.id != p.id && $0.athlete.position == p.athlete.position }) {
+                        NavigationLink("Compare prospects") {
+                            DraftComparisonRoom(career: career, club: club, prospect: p)
+                        }.accessibilityIdentifier("compare-prospects")
                     }
                     DisclosureGroup("Individual ratings") {
                         ForEach(p.individualRatings(observer: club)) { rating in
@@ -482,7 +488,8 @@ struct ProspectCard: View {
                                 Text(filed.finding).font(.subheadline)
                                     .accessibilityIdentifier("filed-film-\(role.name)")
                                 Text("\(filed.source) · \(String(filed.year)), Week \(filed.week)").font(.caption).foregroundStyle(.secondary)
-                            } else if p.teamID == nil && tape?.reps != 0 {
+                            } else if let visit = assignments.first(where: { $0.roleName == role.name }) {
+                                ScoutCoverage(visit: visit)
                                 Button {
                                     store.edit { try $0.scout(p.id, method: .film, roleName: role.name) }
                                 } label: {
@@ -509,10 +516,14 @@ struct ProspectCard: View {
                             Text("\(visit.source) · \(String(visit.year)), Week \(visit.week)").font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    if p.teamID == nil {
-                        ForEach(ScoutMethod.allCases.filter { method in method != .film && !p.visits.contains { $0.method == method } }, id: \.self) { method in
-                            Button("Assign \(method.rawValue.lowercased())") { store.edit { try $0.scout(p.id, method: method) } }
-                                .disabled(board.remainingVisits == 0)
+                    ForEach(assignments.filter { $0.method != .film }) { visit in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Button("Assign \(visit.method.rawValue.lowercased())") {
+                                store.edit { try $0.scout(p.id, method: visit.method) }
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(store.busy || board.remainingVisits == 0)
+                            ScoutCoverage(visit: visit)
                         }
                     }
                 }

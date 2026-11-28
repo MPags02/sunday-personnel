@@ -466,15 +466,19 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         let roles = PlayerRole.options(at: a.position).map { role in
             let fit = prospect.scoutingEstimate(observer: t.id, role: role)
             let tape = prospect.assignment(for: role)
-            if board.remainingVisits > 0 && tape?.reps != 0 && !prospect.visits.contains(where: { $0.method == .film && $0.roleName == role.name }) {
-                actions.append(Choice("film", "Study \(role.name.lowercased()) film", option: role.name))
-            }
             return RoleRead(name: role.name, assignment: role.assignment, inventory: tape?.inventory, reps: tape?.reps,
                             low: fit.low, high: fit.high, teamRole: role.name == preferred.name)
         }
         if board.remainingVisits > 0 {
-            for method in [ScoutMethod.workout, .interview] where !prospect.visits.contains(where: { $0.method == method }) {
-                actions.append(Choice(method == .workout ? "workout" : "interview", method.rawValue))
+            for visit in prospect.scoutingAssignments {
+                var choice: Choice
+                if let role = visit.roleName {
+                    choice = Choice("film", "Study \(role.lowercased()) film", option: role)
+                } else {
+                    choice = Choice(visit.method == .workout ? "workout" : "interview", visit.method.rawValue)
+                }
+                choice.coverage = visit.coverage
+                actions.append(choice)
             }
         }
         let card = ScoutCard(name: a.name, position: a.position.rawValue, school: prospect.school, round: prospect.projectedRound,

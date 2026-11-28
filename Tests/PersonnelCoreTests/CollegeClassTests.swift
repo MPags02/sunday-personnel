@@ -58,6 +58,45 @@ final class CollegeClassTests: XCTestCase {
         XCTAssertNil(tested.individualRatings(observer: club).first { $0.label == "Coverage technique" }?.low)
     }
 
+    func testVisitCoverageUsesAvailableTapeAndMatchesTheRatingsActuallyFiled() throws {
+        var game = Career(seed: 191)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let board = try XCTUnwrap(game.draft).board
+        for position in Position.allCases {
+            let p = try XCTUnwrap(board.first { $0.athlete.position == position })
+            for option in p.scoutingAssignments {
+                var copy = game
+                try copy.scout(p.id, method: option.method, roleName: option.roleName)
+                let filed = try XCTUnwrap(copy.draft?.board.first { $0.id == p.id })
+                let ratings = filed.individualRatings(observer: club).filter { $0.low != nil }
+                XCTAssertEqual(Set(ratings.map(\.label)), Set(option.firstLook))
+                XCTAssertTrue(option.crossCheck.isEmpty)
+                XCTAssertFalse(filed.scoutingAssignments.contains { $0.id == option.id })
+                for next in filed.scoutingAssignments {
+                    let known = Set(ratings.map(\.label))
+                    XCTAssertTrue(known.isDisjoint(with: next.firstLook))
+                    XCTAssertTrue(Set(next.crossCheck).isSubset(of: known))
+                }
+            }
+        }
+        var tackle = try XCTUnwrap(board.first { $0.athlete.position == .ot })
+        let role = PlayerRole.options(at: .ot)[0]
+        let i = try XCTUnwrap(tackle.collegeAssignments?.firstIndex { $0.roleName == role.name })
+        let tape = tackle.collegeAssignments![i]
+        tackle.collegeAssignments![i] = CollegeAssignment(roleName: role.name, unit: tape.unit, reps: 0,
+                                                          wins: 0, primaryWins: 0, supportingWins: 0)
+        XCTAssertFalse(tackle.scoutingAssignments.contains { $0.roleName == role.name })
+        XCTAssertEqual(tackle.individualRatings(observer: club).first { $0.label == "Hand technique" }?.evidence,
+                       "No college tape for this skill")
+        tackle.collegeAssignments = nil
+        XCTAssertTrue(tackle.scoutingAssignments.contains { $0.roleName == role.name })
+        XCTAssertEqual(tackle.individualRatings(observer: club).first { $0.label == "Hand technique" }?.evidence,
+                       "Study pass protector film")
+        tackle.teamID = club
+        XCTAssertTrue(tackle.scoutingAssignments.isEmpty)
+    }
+
     func testClassesVaryInSupplyAndSchoolContextAndReproduceFromSeed() throws {
         var counts = Set<Int>(), early = Set<Int>()
         for seed: UInt64 in [31, 418, 731, 901, 1157] {

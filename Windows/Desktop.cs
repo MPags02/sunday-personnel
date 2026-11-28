@@ -17,6 +17,7 @@ using System.Windows.Media;
 
 namespace SundayPersonnel {
     public class Choice {
+        public string[] coverage { get; set; }
         public string code { get; set; }
         public string title { get; set; }
         public string option { get; set; }
@@ -290,12 +291,12 @@ namespace SundayPersonnel {
             button.Click += delegate { action(); };
             return button;
         }
-        void SetActions(WrapPanel panel, Choice[] actions, string key) {
+        void SetActions(WrapPanel panel, Choice[] actions, string key, bool emphasizeFirst = true) {
             panel.Children.Clear();
             var source = page;
             foreach (var choice in actions) {
                 Choice selected = choice;
-                panel.Children.Add(MakeButton(choice.title, choice.code, panel.Children.Count == 0, () => {
+                panel.Children.Add(MakeButton(choice.title, choice.code, emphasizeFirst && panel.Children.Count == 0, () => {
                     if (busy || choosingAction || source != page || (key != null && key != SelectedKey())) return;
                     choosingAction = true;
                     try {

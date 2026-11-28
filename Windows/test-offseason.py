@@ -121,6 +121,11 @@ def test(engine, saves):
         page = send("film", screen="Scouting", key=prospect["key"], option="Vertical passer")
         assert "2 scouting visits" in page["subtitle"]
         scouted = next(r["scouting"] for r in page["rows"] if r["key"] == prospect["key"])
+        prospect_after = next(r for r in page["rows"] if r["key"] == prospect["key"])
+        workout = next(a for a in prospect_after["actions"] if a["code"] == "workout")
+        assert workout["coverage"] == ["First look · Mobility, Stamina", "Cross-check · Arm strength"]
+        timing = next(a for a in prospect_after["actions"] if a.get("option") == "Timing passer")
+        assert timing["coverage"] == ["First look · Coverage processing", "Cross-check · Ball placement"]
         assert len(scouted["visits"]) == 1 and scouted["visits"][0]["finding"]
         vertical = next(role for role in card["roles"] if role["name"] == "Vertical passer")
         assert scouted["visits"][0]["finding"].startswith(f"{vertical['reps']} downfield throws,")

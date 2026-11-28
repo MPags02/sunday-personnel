@@ -45,7 +45,55 @@ enum PersonnelSkill: Int, Codable {
     }
 }
 
+extension ScoutMethod {
+    func evidenceWeight(for skill: PersonnelSkill, role: PlayerRole? = nil) -> Double {
+        switch self {
+        case .workout: return skill.workoutWeight
+        case .interview: return skill == .awareness ? 1 : 0
+        case .film:
+            // Early careers could file game film without a role.
+            return role?.filmWeight(for: skill.key) ?? (skill == .technique ? 0.5 : 0)
+        }
+    }
+}
+
+public struct ScoutAssignment: Identifiable {
+    public let method: ScoutMethod
+    public let roleName: String?
+    public let firstLook, crossCheck: [String]
+    public var id: String { roleName ?? method.rawValue }
+    public var coverage: [String] {
+        var lines: [String] = []
+        if !firstLook.isEmpty { lines.append("First look · " + firstLook.joined(separator: ", ")) }
+        if !crossCheck.isEmpty { lines.append("Cross-check · " + crossCheck.joined(separator: ", ")) }
+        return lines
+    }
+}
+
 public extension Prospect {
+    /// Plan from the public tape inventory and previously filed sources alone.
+    var scoutingAssignments: [ScoutAssignment] {
+        guard teamID == nil else { return [] }
+        let roles = PlayerRole.options(at: athlete.position)
+        let skills = PersonnelSkill.report(at: athlete.position)
+        var choices: [(ScoutMethod, PlayerRole?)] = roles.filter { assignment(for: $0)?.reps != 0 }.map { (.film, $0) }
+        choices += [(.workout, nil), (.interview, nil)]
+        let covered = Set(skills.compactMap { skill, _ -> PersonnelSkill? in
+            visits.contains { visit in
+                let role = roles.first { $0.name == visit.roleName }
+                if let role, visit.method == .film, assignment(for: role)?.reps == 0 { return false }
+                return visit.method.evidenceWeight(for: skill, role: role) > 0
+            } ? skill : nil
+        })
+        return choices.compactMap { method, role in
+            guard !visits.contains(where: { $0.method == method && $0.roleName == role?.name }) else { return nil }
+            let measures = skills.filter { method.evidenceWeight(for: $0.0, role: role) > 0 }
+            return ScoutAssignment(method: method, roleName: role?.name,
+                                   firstLook: measures.filter { !covered.contains($0.0) }.map { $0.1 },
+                                   crossCheck: measures.filter { covered.contains($0.0) }.map { $0.1 })
+        }
+    }
+
     /// Reconstruct the file using only visits already earned. Reading it never advances the career RNG.
     func individualRatings(observer: Int) -> [ScoutedRating] {
         individualRatings(observer: observer, using: visits)
@@ -63,7 +111,7 @@ extension Prospect {
                 switch visit.method {
                 case .film:
                     if let i = roles.firstIndex(where: { $0.name == visit.roleName }) {
-                        relevance = roles[i].filmWeight(for: rating.key)
+                        relevance = visit.method.evidenceWeight(for: rating, role: roles[i])
                         source = roles[i].name + " film"
                         salt = i + 1
                         if let file = assignment(for: roles[i]) {
@@ -77,17 +125,16 @@ extension Prospect {
                             continue
                         }
                     } else {
-                        // Early saves could file film without an assigned role.
-                        relevance = rating == .technique ? 0.5 : 0
+                        relevance = visit.method.evidenceWeight(for: rating)
                         source = "Game film"
                         salt = 0
                     }
                 case .workout:
-                    relevance = rating.workoutWeight
+                    relevance = visit.method.evidenceWeight(for: rating)
                     source = "Position workout"
                     salt = 20
                 case .interview:
-                    relevance = rating == .awareness ? 1 : 0
+                    relevance = visit.method.evidenceWeight(for: rating)
                     source = "Interview"
                     salt = 21
                 }
@@ -105,9 +152,9 @@ extension Prospect {
                 let hint: String
                 if rating == .awareness { hint = "Try an interview" }
                 else if rating.workoutWeight > 0 { hint = "Try a workout" }
-                else if let role = roles.first(where: { $0.filmWeight(for: rating.key) > 0 }) {
+                else if let role = roles.first(where: { $0.filmWeight(for: rating.key) > 0 && assignment(for: $0)?.reps != 0 }) {
                     hint = "Study " + role.name.lowercased() + " film"
-                } else { hint = "No evidence on file" }
+                } else { hint = "No college tape for this skill" }
                 return ScoutedRating(id: rating.rawValue, label: label, low: nil, high: nil, evidence: hint)
             }
             // A tiny college sample is anchored by the broad personnel file.
