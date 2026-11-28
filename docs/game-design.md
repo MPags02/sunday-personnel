@@ -41,6 +41,8 @@ The launch design uses 32 fictional clubs and generated players. The proposed sc
 
 A quiet week should fit into a short phone session. Advance can stop when an injury leaves a roster vacancy, an offer is expiring or a pinned prospect has new film. The user chooses which optional events interrupt a multiweek sim. The draft clock waits for the human GM.
 
+The office offers a weekly waiver wire report alongside other optional reading. Show players available now, recent claims with both clubs, and players who cleared. Date the results so a GM returning to a save can tell what happened last week. Opening the report or filing a claim is optional. Advancing one week, over a bye, or through the season never requires a waiver decision. The league's transaction listing uses player, date, clubs and transaction type as the basic facts. [NFL transaction wire](https://www.nfl.com/transactions/league/waivers/2026/11)
+
 ## 3. What makes a player distinct
 
 A player should be recognizable when his name turns up again on draft night, in a trade call or on a rival roster. In one new 32-club league, 1,136 of the 1,696 active players shared their full name with another active player. In an older free-agent market, a receiver and a back both appeared as Rory Okoro. Use a broader set of given and family names. Give every veteran in a new league a distinct full name, including the opening free-agent pool and the players involved in the trades a new GM inherits. Do the same within each incoming draft class. A later class can produce a namesake from another generation. Saved names, modular faces and career records stay attached to the original player ID. Generating an alternate name must consume no extra football or draft randomness.

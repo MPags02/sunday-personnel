@@ -56,7 +56,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Scouting": p = draftPage(g, t, m)
     case "Staff": p = staffPage(g, t, m)
     case "Trade calls": p = tradePage(g, t)
-    case let route where route.hasPrefix("Waiver/"):
+    case "Waiver wire report": p = weeklyWaiverPage(g, t)
+    case let route where route.hasPrefix("Waiver/") || route.hasPrefix("Waiver report/"):
         p = waiverClaimPage(g, t, m, room: route)
     case "Reserves":
         p = Page(screen: room, title: "Reserve lists", subtitle: "Review practice squad players, medical availability and the waiver wire.", columns: ["Player", "List", "Position"])
@@ -210,8 +211,14 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         let picks = draft.selected.filter { $0.teamID == t.id }
         if !picks.isEmpty { notes.append(("Draft class", "\(picks.count) signed", picks.map { "#\($0.draftSlot ?? 0)  \($0.athlete.position.rawValue)  \($0.athlete.name)" }.joined(separator: "\n"))) }
     }
-    notes += m.news.suffix(35).reversed().map { ("League wire", $0, $0) }
+    let briefingCount = notes.count
+    notes += m.briefingNews.suffix(35).reversed().map { ("League wire", $0, $0) }
     p.rows = notes.enumerated().map { Entry(key: String($0.offset), cells: [$0.element.0, $0.element.1], detail: $0.element.2) }
+    if m.phase == .season {
+        p.rows.insert(Entry(key: "waiver-report", cells: ["Optional this week", "Waiver wire report"],
+                            detail: "Available players, recent claims and clearances.",
+                            actions: [Choice("navigate", "Open report", option: "Waiver wire report")]), at: briefingCount)
+    }
     if let events = g.calendarEvents {
         p.rows = events.enumerated().map { index, event in
             let target: (String, String)
@@ -486,8 +493,9 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
 
 private func waiverClaimPage(_ game: Career, _ club: GameClub, _ ledger: LeagueMarket, room: String) -> Page {
     var page = Page(screen: room, title: "Waiver claim", subtitle: "This waiver has settled.")
-    page.actions = [Choice("navigate", "Back to reserve lists", option: "Reserves")]
-    guard let id = Int(room.dropFirst("Waiver/".count)),
+    let fromReport = room.hasPrefix("Waiver report/")
+    page.actions = [Choice("navigate", fromReport ? "Back to report" : "Back to reserve lists", option: fromReport ? "Waiver wire report" : "Reserves")]
+    guard let id = room.split(separator: "/").last.flatMap({ Int($0) }),
           let w = ledger.reserves?.waivers.first(where: { $0.id == id }), w.formerClub != club.id else { return page }
     let filed = w.claims.contains(club.id)
     let saved = w.releasing(for: club.id)
@@ -522,6 +530,27 @@ private func waiverClaimPage(_ game: Career, _ club: GameClub, _ ledger: LeagueM
         page.rows.append(Entry(key: move.map { String($0.id) } ?? "open",
             cells: [label, money(move?.charges.reduce(0, +) ?? 0), move.map { "\($0.healthyAfter) \($0.player.position.rawValue)" } ?? "—"],
             detail: lines.joined(separator: "\n"), actions: room?.allSatisfy { $0 >= 0 } == true ? [action] : []))
+    }
+    return page
+}
+
+private func weeklyWaiverPage(_ game: Career, _ club: GameClub) -> Page {
+    let report = game.weeklyWaiverReport
+    var page = Page(screen: "Waiver wire report", title: "Waiver wire report",
+                    subtitle: "\(report.available.count) available   ·   \(report.claimed.count) claimed   ·   \(report.cleared.count) cleared",
+                    columns: ["Player", "Status", "Club", "Period"])
+    page.actions = [Choice("navigate", "Back to office", option: "Office")]
+    for w in report.available {
+        let filed = w.claims.contains(club.id)
+        let actions = w.formerClub == club.id ? [] : [Choice("navigate", filed ? "Review filed claim" : "Review claim", option: "Waiver report/\(w.id)")]
+        page.rows.append(Entry(key: "wire-\(w.id)", cells: ["\(w.athlete.position.rawValue) · \(w.athlete.name)", filed ? "Claim filed" : "Available",
+            game.clubs[w.formerClub].name, "This week"], detail: "Current salary · \(money(w.contract.current))", actions: actions))
+    }
+    for (status, rows) in [("Claimed", report.claimed), ("Cleared waivers", report.cleared)] {
+        for row in rows {
+            page.rows.append(Entry(key: "result-\(row.id)", cells: [row.name, status, row.clubs, row.period],
+                                   detail: [status, row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · ")))
+        }
     }
     return page
 }

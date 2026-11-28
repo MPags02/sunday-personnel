@@ -40,6 +40,7 @@ public struct LeagueTransaction: Codable, Equatable {
     public let summary: String
     public var clubIDs: [Int]?
     public var playerIDs: [Int]?
+    var waiver: WaiverNotice?
 }
 
 public struct LeagueMarket: Codable, Equatable {
@@ -132,13 +133,15 @@ public struct LeagueMarket: Codable, Equatable {
         return max(750, average, (contracts[p.id]?.originalAnnual ?? 750) * 120 / 100)
     }
 
-    mutating func appendNews(_ text: String, clubs: [Int]? = nil, players: [Int]? = nil) {
-        news.append(text)
-        if news.count > 100 { news.removeFirst(news.count - 100) }
+    mutating func appendNews(_ text: String, clubs: [Int]? = nil, players: [Int]? = nil, waiver: WaiverNotice? = nil) {
+        if waiver == nil || phase != .season {
+            news.append(text)
+            if news.count > 100 { news.removeFirst(news.count - 100) }
+        }
         if let year = newsYear {
             if transactionSeasons == nil { transactionSeasons = [:] }
             transactionSeasons?[year, default: []].append(LeagueTransaction(phase: phase, week: newsWeek ?? 1, summary: text,
-                                                                           clubIDs: clubs, playerIDs: players))
+                                                                           clubIDs: clubs, playerIDs: players, waiver: waiver))
         }
     }
 

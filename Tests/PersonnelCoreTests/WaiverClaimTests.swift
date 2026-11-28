@@ -106,6 +106,28 @@ final class WaiverClaimTests: XCTestCase {
         XCTAssertNotEqual(game.waiverPriority.first, club)
     }
 
+    func testOptionalWeeklyReportUsesLiveWaiversAndDatedOutcomesFromExistingSaves() throws {
+        var (game, club, former, pool, outgoing) = try wire()
+        let other = game.clubs[former].name, team = game.clubs[club].name
+        try game.claim(pool[0].id, releasing: outgoing.id)
+        let before = game
+        XCTAssertEqual(game.weeklyWaiverReport.available.count, 2)
+        XCTAssertEqual(game, before)
+        try game.advanceWeek()
+        let report = game.weeklyWaiverReport
+        XCTAssertTrue(report.claimed.contains { $0.name == pool[0].name && $0.clubs == "\(other) → \(team)" && $0.period == "Last week" })
+        XCTAssertTrue(report.cleared.contains { $0.name == pool[1].name && $0.period == "Last week" })
+        XCTAssertTrue(report.available.contains { $0.id == outgoing.id })
+        XCTAssertFalse(game.market!.briefingNews.contains { $0.hasSuffix(" cleared waivers.") })
+        var old = game.market!.transactionSeasons![game.year]!
+        for i in old.indices { old[i].waiver = nil }
+        game.market?.transactionSeasons?[game.year] = old
+        XCTAssertEqual(game.weeklyWaiverReport.claimed.map(\.name), report.claimed.map(\.name))
+        XCTAssertEqual(game.weeklyWaiverReport.cleared.map(\.name), report.cleared.map(\.name))
+        game.week += 1
+        XCTAssertFalse(game.weeklyWaiverReport.claimed.contains { $0.name == pool[0].name })
+    }
+
     func testHigherPriorityFullRivalMakesRoomAndStartsWinner() throws {
         var (game, club, former, pool, outgoing) = try wire()
         let rival = (former + 1) % 32

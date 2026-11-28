@@ -44,22 +44,70 @@ struct ReserveRoom: View {
                 Section("Waiver wire") {
                     if lists.waivers.isEmpty { Text("No pending waivers.").foregroundStyle(.secondary) }
                     ForEach(lists.waivers) { w in
-                        NavigationLink {
-                            if w.formerClub == club {
-                                AthleteCard(athlete: w.athlete, line: career.statistics[w.id])
-                            } else { WaiverClaimRoom(waiver: w, club: club) }
-                        } label: {
-                            VStack(alignment: .leading) {
-                                Text("\(w.athlete.position.rawValue) · \(w.athlete.name)")
-                                Text("\(career.clubs[w.formerClub].name) · \(money(w.contract.current))")
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                                if w.claims.contains(club) { Text("Claim filed").font(.caption) }
-                            }
-                        }.accessibilityIdentifier(w.formerClub == club ? "own-waiver-\(w.id)" : "waiver-\(w.id)")
+                        WaiverWireLink(career: career, club: club, w: w)
                     }
                 }
             }
         }.navigationTitle("Reserve lists")
+    }
+}
+
+private struct WaiverWireLink: View {
+    let career: Career
+    let club: Int
+    let w: WaiverPlayer
+    var body: some View {
+        NavigationLink {
+            if w.formerClub == club {
+                AthleteCard(athlete: w.athlete, line: career.statistics[w.id])
+            } else { WaiverClaimRoom(waiver: w, club: club) }
+        } label: {
+            VStack(alignment: .leading) {
+                Text("\(w.athlete.position.rawValue) · \(w.athlete.name)")
+                Text("\(career.clubs[w.formerClub].name) · \(money(w.contract.current))")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                if w.claims.contains(club) { Text("Claim filed").font(.caption) }
+            }
+        }.accessibilityIdentifier(w.formerClub == club ? "own-waiver-\(w.id)" : "waiver-\(w.id)")
+    }
+}
+
+struct WeeklyWaiverRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    private enum Category: String, CaseIterable { case available = "Available", claimed = "Claimed", cleared = "Cleared" }
+    @State private var category = Category.available
+    var body: some View {
+        List {
+            if let career = store.career {
+                let report = career.weeklyWaiverReport
+                Picker("Wire activity", selection: $category) {
+                    ForEach(Category.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.segmented)
+                switch category {
+                case .available:
+                    Section("Available this week · \(report.available.count)") {
+                        ForEach(report.available) { w in WaiverWireLink(career: career, club: club, w: w) }
+                        if report.available.isEmpty { Text("No players on waivers.").foregroundStyle(.secondary) }
+                    }
+                case .claimed: results("Claimed", report.claimed)
+                case .cleared: results("Cleared waivers", report.cleared)
+                }
+            }
+        }.navigationTitle("Waiver wire report")
+    }
+
+    private func results(_ title: String, _ rows: [WeeklyWaiverReport.Result]) -> some View {
+        Section("\(title) · \(rows.count)") {
+            ForEach(rows) { row in
+                VStack(alignment: .leading) {
+                    Text(row.name)
+                    Text([row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            if rows.isEmpty { Text("None reported.").foregroundStyle(.secondary) }
+        }
     }
 }
 

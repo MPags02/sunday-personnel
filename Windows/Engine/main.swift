@@ -268,14 +268,13 @@ func respond(_ r: Request) throws -> Page {
     case "practice": try game.signPracticePlayer(id)
     case "ir": try game.placeOnIR(id)
     case "activate": try game.activateReserve(id)
-    case "claim":
-        let waiverID = destination.hasPrefix("Waiver/") ? Int(destination.dropFirst("Waiver/".count)) : nil
-        try game.claim(waiverID ?? id, releasing: r.releasing ?? r.option.flatMap(Int.init))
-        destination = "Reserves"
-    case "withdrawClaim":
-        guard destination.hasPrefix("Waiver/"), let waiverID = Int(destination.dropFirst("Waiver/".count)) else { throw DealError.notEligible }
-        try game.withdrawClaim(waiverID)
-        destination = "Reserves"
+    case "claim", "withdrawClaim":
+        let fromReport = destination.hasPrefix("Waiver report/")
+        let review = fromReport || destination.hasPrefix("Waiver/")
+        let waiverID = review ? destination.split(separator: "/").last.flatMap { Int($0) } : nil
+        if r.action == "claim" { try game.claim(waiverID ?? id, releasing: r.releasing ?? r.option.flatMap(Int.init)) }
+        else { try game.withdrawClaim(waiverID ?? id) }
+        destination = fromReport ? "Waiver wire report" : "Reserves"
     case "hire":
         guard let role = StaffRole(rawValue: r.option ?? "") else { throw StaffError.unavailable }
         try game.hire(id, for: role)

@@ -148,10 +148,11 @@ extension Career {
                 }
                 if !audience.contains(id) { audience.append(id) }
                 ledger.appendNews("\(clubs[id].name) claimed \(waiver.athlete.name) on waivers from \(clubs[waiver.formerClub].name).",
-                                  clubs: audience, players: [waiver.id])
+                                  clubs: audience, players: [waiver.id], waiver: WaiverNotice(name: waiver.athlete.name, former: clubs[waiver.formerClub].name, winner: clubs[id].name))
             } else {
                 ledger.freeAgents.append(waiver.athlete)
-                ledger.appendNews("\(waiver.athlete.name) cleared waivers.", clubs: audience, players: [waiver.id])
+                ledger.appendNews("\(waiver.athlete.name) cleared waivers.", clubs: audience, players: [waiver.id],
+                                  waiver: WaiverNotice(name: waiver.athlete.name, former: clubs[waiver.formerClub].name, winner: nil))
             }
         }
         market = ledger

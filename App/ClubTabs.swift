@@ -81,7 +81,6 @@ struct ClubTabs: View {
                     LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
                     LabeledContent("Opposing defense", value: career.clubs[other].plan.defense.rawValue)
                     LabeledContent("Our offense", value: team.plan.offense.rawValue)
-                    NavigationLink("Scout this matchup") { MatchupBrief(game: career, club: club, opponent: other) }
                 }
             } else if !career.seasonEnded {
                 Section { Text(career.week <= 18 ? "Your club has a bye this week." : "Follow the remaining playoff clubs.") }
@@ -100,6 +99,13 @@ struct ClubTabs: View {
                     NavigationLink("Advance several weeks") {
                         AdvanceCalendar(week: career.week)
                     }
+                }
+                Section("Optional this week") {
+                    if let fixture {
+                        let other = fixture.home == club ? fixture.away : fixture.home
+                        NavigationLink("Scout this matchup") { MatchupBrief(game: career, club: club, opponent: other) }
+                    }
+                    NavigationLink("Waiver wire report") { WeeklyWaiverRoom(club: club) }
                 }
             } else if let finish = career.history.last {
                 Section("Season review") {

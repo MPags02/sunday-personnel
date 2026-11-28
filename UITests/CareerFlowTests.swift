@@ -60,8 +60,10 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
         tap(app.buttons["Advance week 1"], app: app)
         awaitIdle(app)
-        tap(app.tabBars.buttons["Personnel"], app: app)
-        tap(app.buttons["Reserve lists and waivers"], app: app)
+        tap(app.buttons["Waiver wire report"], app: app)
+        tap(app.buttons["Claimed"], app: app)
+        tap(app.buttons["Cleared"], app: app)
+        tap(app.buttons["Available"], app: app)
         let wire = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'waiver-[0-9]+'")).firstMatch
         tap(wire, app: app)
         let file = app.navigationBars.buttons["File claim"]
