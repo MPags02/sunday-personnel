@@ -69,6 +69,13 @@ def test(engine, saves):
         assert any(r["key"] == f"{rival}/pick/{given_id}" for r in reopened)
         assert send("view", screen="Reserves")["screen"] == "Reserves"
         qbs = [r for r in send("view", screen="Roster")["rows"] if r["cells"][1].startswith("QB")]
+        roster = send("view", screen="Roster")["rows"]
+        eligible = next(r for r in roster if any(a["code"] == "extend" for a in r["actions"]))
+        signed = plistlib.loads((saves / (career + ".career")).read_bytes())["career"]["market"]["contracts"][eligible["key"]]
+        first_year = 2026 + len(signed["salaries"])
+        extension = send("previewTerms", screen="Roster", key=eligible["key"], annual=2000, years=2, guaranteed=3000, option="Front-loaded")
+        assert [r["key"] for r in extension["rows"]] == [str(first_year), str(first_year + 1)]
+        assert extension["rows"][0]["cells"][1::2] == ["$2,400,000", "$600,000"]
         qb = qbs[1]["key"]
         page = send("raise", screen="Roster", key=qb)
         assert next(r for r in page["rows"] if r["key"] == qb)["cells"][1] == "QB1"
@@ -180,6 +187,14 @@ def test(engine, saves):
         agents = send("view", screen="Free agents")["rows"]
         targets = [r for r in reversed(agents) if r["cells"][1] == "WR"][:2]
         second, first = [r["key"] for r in targets]
+        source = saves / (career + ".career")
+        before_preview = source.read_bytes()
+        forecast = send("previewTerms", screen="Free agents", key=second, annual=1250, years=2, guaranteed=1900, option="Back-loaded")
+        assert [r["cells"][0:2] for r in forecast["rows"]] == [["2027", "$1,000,000"], ["2028", "$1,500,000"]]
+        assert [r["cells"][3] for r in forecast["rows"]] == ["$900,000", "$0"]
+        expensive = send("previewTerms", screen="Free agents", key=first, annual=250_000, years=1, guaranteed=0, option="Even")
+        assert "2027" in expensive["subtitle"] and expensive["rows"][0]["cells"][2].startswith("Short $")
+        assert source.read_bytes() == before_preview
         send("offer", screen="Free agents", key=second, annual=1250, years=2, guaranteed=900, option="Back-loaded", fallback=True)
         page = send("offer", screen="Free agents", key=first, annual=4500, years=1, guaranteed=4500, option="Even")
         assert any(a["option"] == "Pending offers" for a in page["actions"] if a["code"] == "navigate")

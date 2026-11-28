@@ -133,16 +133,7 @@ namespace SundayPersonnel {
                 request["action"] = action;
                 if (screen != null) request["screen"] = screen;
                 if (key != null) request["key"] = key;
-                var line = await Task.Run(() => {
-                    // Use UTF-8 without a stream preamble, including for localized player and role names.
-                    byte[] bytes = Encoding.UTF8.GetBytes(json.Serialize(request) + "\n");
-                    var pipe = engine.StandardInput.BaseStream;
-                    pipe.Write(bytes, 0, bytes.Length);
-                    pipe.Flush();
-                    return engine.StandardOutput.ReadLine();
-                });
-                if (line == null) throw new IOException("The game engine stopped. Reopen Sunday Personnel to resume the last completed save.");
-                var result = json.Deserialize<Page>(line);
+                var result = await ReadPage(request);
                 if (result.error != null) {
                     status.Text = result.error;
                     Prompt(window, "Front office", result.error, false);
@@ -288,7 +279,7 @@ namespace SundayPersonnel {
                     if (selected.confirm != null && !Prompt(window, selected.title, selected.confirm, true)) return;
                     var fields = new Dictionary<string, object>();
                     if (selected.annual.HasValue) {
-                        var terms = ContractTerms(window, selected);
+                        var terms = ContractTerms(window, selected, key);
                         if (terms == null) return;
                         fields = terms;
                     } else if (selected.option != null) fields["option"] = selected.option;
@@ -296,7 +287,20 @@ namespace SundayPersonnel {
                 }));
             }
         }
-        Dictionary<string, object> ContractTerms(Window owner, Choice choice) {
+        Task<Page> ReadPage(Dictionary<string, object> request) {
+            return Task.Run(() => {
+                lock (engine) {
+                    var bytes = Encoding.UTF8.GetBytes(json.Serialize(request) + "\n");
+                    var pipe = engine.StandardInput.BaseStream;
+                    pipe.Write(bytes, 0, bytes.Length);
+                    pipe.Flush();
+                    var line = engine.StandardOutput.ReadLine();
+                    if (line == null) throw new IOException("The game engine stopped. Reopen Sunday Personnel to resume your save.");
+                    return json.Deserialize<Page>(line);
+                }
+            });
+        }
+        Dictionary<string, object> ContractTerms(Window owner, Choice choice, string playerKey) {
             var dialog = new Window { Title = choice.title, Width = 370 };
             DecorateDialog(dialog, owner);
             var panel = new StackPanel { Margin = new Thickness(20) };
@@ -325,19 +329,40 @@ namespace SundayPersonnel {
             var buttons = new WrapPanel { Margin = new Thickness(0, 15, 0, 0) };
             var submit = new Button { Content = "Submit terms", IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
             var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(7, 0, 0, 0), Padding = submit.Padding };
-            buttons.Children.Add(submit); buttons.Children.Add(cancel); panel.Children.Add(buttons);
-            Dictionary<string, object> result = null;
-            submit.Click += delegate {
+            var preview = new Button { Content = "Review cap charges", Margin = cancel.Margin, Padding = submit.Padding };
+            buttons.Children.Add(submit); buttons.Children.Add(preview); buttons.Children.Add(cancel); panel.Children.Add(buttons);
+            Func<Dictionary<string, object>> readTerms = delegate {
                 int salary, years, guaranteed;
                 if (!TryReadMillions(annual.Text, out salary) || !int.TryParse(term.Text, out years) ||
                     !TryReadMillions(guarantee.Text, out guaranteed) || salary < 750 || years < 1 || years > 7 ||
                     guaranteed < 0 || guaranteed > (long)years * salary) {
                     Prompt(dialog, "Revise terms", "Enter at least $0.75M per year, 1–7 years and a guarantee within the contract total. Use up to three decimal places for dollar amounts in millions.", false);
-                    return;
+                    return null;
                 }
-                result = new Dictionary<string, object> { {"annual", salary}, {"years", years}, {"guaranteed", guaranteed}, {"option", shape.SelectedItem} };
-                if (choice.code == "offer") result["fallback"] = fallback.IsChecked == true;
-                dialog.DialogResult = true;
+                var terms = new Dictionary<string, object> { {"annual", salary}, {"years", years}, {"guaranteed", guaranteed}, {"option", shape.SelectedItem} };
+                if (choice.code == "offer") terms["fallback"] = fallback.IsChecked == true;
+                return terms;
+            };
+            preview.Click += async delegate {
+                var terms = readTerms();
+                if (terms == null) return;
+                terms["action"] = "previewTerms";
+                terms["screen"] = page.screen;
+                terms["key"] = playerKey;
+                panel.IsEnabled = false;
+                try {
+                    var forecast = await ReadPage(terms);
+                    if (!dialog.IsVisible) return;
+                    if (forecast.error != null) Prompt(dialog, "Cap charges", forecast.error, false);
+                    else ShowContractForecast(dialog, forecast);
+                } catch (Exception error) {
+                    if (dialog.IsVisible) Prompt(dialog, "Cap charges", error.Message, false);
+                } finally { panel.IsEnabled = true; }
+            };
+            Dictionary<string, object> result = null;
+            submit.Click += delegate {
+                result = readTerms();
+                if (result != null) dialog.DialogResult = true;
             };
             dialog.ShowDialog();
             return result;
@@ -351,6 +376,38 @@ namespace SundayPersonnel {
             if (decimal.Truncate(scaled) != scaled) return false;
             thousands = (int)scaled;
             return true;
+        }
+        void ShowContractForecast(Window owner, Page forecast) {
+            var dialog = new Window { Title = "Cap charges", Width = Math.Min(650, SystemParameters.WorkArea.Width) };
+            DecorateDialog(dialog, owner);
+            var panel = new StackPanel { Margin = new Thickness(20) };
+            var title = new TextBlock { Text = forecast.title, FontSize = 21, FontWeight = FontWeights.SemiBold };
+            panel.Children.Add(title);
+            panel.Children.Add(new TextBlock { Text = forecast.subtitle, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,5,0,12) });
+            var grid = new Grid();
+            foreach (var column in forecast.columns) grid.ColumnDefinitions.Add(new ColumnDefinition {
+                Width = new GridLength(column == "Season" ? 0.6 : 1.35, GridUnitType.Star) });
+            var lines = new List<string[]> { forecast.columns };
+            lines.AddRange(forecast.rows.Select(r => r.cells));
+            for (int i = 0; i < lines.Count; i++) {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                for (int j = 0; j < lines[i].Length; j++) {
+                    var cell = new TextBlock { Text = lines[i][j], TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,3,9,4),
+                        FontWeight = i == 0 ? FontWeights.SemiBold : FontWeights.Normal };
+                    Grid.SetRow(cell, i); Grid.SetColumn(cell, j); grid.Children.Add(cell);
+                }
+            }
+            panel.Children.Add(grid);
+            panel.Children.Add(new TextBlock { Text = "Draft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.",
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,14,0,10) });
+            var back = new Button { Content = "Back to terms", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right };
+            back.Click += delegate { dialog.DialogResult = true; };
+            panel.Children.Add(back);
+            var scroll = new ScrollViewer { Content = panel, MaxHeight = SystemParameters.WorkArea.Height * 0.85,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            scroll.SetResourceReference(ScrollViewer.BackgroundProperty, "Canvas");
+            dialog.Content = scroll;
+            dialog.ShowDialog();
         }
     }
 }

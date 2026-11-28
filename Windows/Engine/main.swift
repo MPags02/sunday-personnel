@@ -125,6 +125,9 @@ func respond(_ r: Request) throws -> Page {
     guard var game = current else { throw DesktopError("Open a career first.") }
     var destination = r.screen ?? "Office"
     let id = r.playerID
+    if r.action == "previewTerms" {
+        return try contractPreview(game, playerID: id, extending: destination == "Roster", deal: r.deal())
+    }
     if r.action == "tradeTarget" { destination = "Trade/" + (r.option ?? "") }
     if destination.hasPrefix("Trade/") {
         guard let buyer = game.userClub, let seller = Int(destination.dropFirst(6)), game.clubs.indices.contains(seller),
