@@ -23,7 +23,7 @@ final class CareerFlowTests: XCTestCase {
         for _ in 0..<24 {
             if retain.exists { break }
             tap(multi, app: app)
-            app.buttons["To season review"].tap()
+            tap(app.buttons["To season review"], app: app)
             awaitIdle(app)
         }
         tap(retain, app: app)
@@ -78,6 +78,7 @@ final class CareerFlowTests: XCTestCase {
         app.tabBars.buttons["Personnel"].tap()
         app.buttons["College scouting and draft"].tap()
         XCTAssertTrue(app.navigationBars["Draft board"].exists)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
         app.tabBars.buttons["Office"].tap()
         advance.tap()
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 45))

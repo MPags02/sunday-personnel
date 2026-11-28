@@ -44,4 +44,29 @@ final class CareerTests: XCTestCase {
         try b.advanceWeek()
         XCTAssertEqual(a, b)
     }
+
+    func testOlderJSONCareerOpensAndMigratesOnNextSave() throws {
+        struct LegacyEnvelope: Encodable {
+            let version: Int
+            let career: Career
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let disk = CareerDisk(directory: dir)
+        var original = Career(seed: UInt64.max)
+        try original.acceptJob(original.openings[0])
+        original.random = RandomSource(seed: UInt64.max)
+        let file = dir.appendingPathComponent(original.id.uuidString).appendingPathExtension("career")
+        let legacy = try JSONEncoder().encode(LegacyEnvelope(version: 1, career: original))
+        try legacy.write(to: file)
+        var restored = try disk.load(original.id)
+        XCTAssertEqual(restored, original)
+        try restored.advanceWeek()
+        try disk.save(restored)
+        XCTAssertTrue(try Data(contentsOf: file).starts(with: Data("bplist00".utf8)))
+        XCTAssertEqual(try disk.load(original.id), restored)
+        try Data([0]).write(to: file)
+        XCTAssertEqual(try disk.load(original.id), original)
+    }
 }

@@ -50,6 +50,7 @@ public struct PlayerLine: Codable, Equatable {
     public var returns: Int?
     public var returnYards: Int?
     public var returnTD: Int?
+    public var specialSnaps: Int?
     public init() {}
 }
 
@@ -65,7 +66,13 @@ public struct GameRecord: Codable, Equatable {
         if let scorer = event.scoringTeam {
             if scorer == homeID { homePoints += event.points } else { awayPoints += event.points }
         }
-        for id in event.offensiveUnit + event.defensiveUnit { players[id, default: PlayerLine()].snaps += 1 }
+        for id in event.offensiveUnit + event.defensiveUnit {
+            players[id, default: PlayerLine()].snaps += 1
+            if [.kickoff,.punt,.fieldGoal,.missedKick].contains(event.kind) {
+                let prior = players[id]?.specialSnaps ?? 0
+                players[id, default: PlayerLine()].specialSnaps = prior + 1
+            }
+        }
         if let returner = event.returnerID {
             var line = players[returner] ?? PlayerLine()
             line.returns = (line.returns ?? 0) + 1

@@ -53,6 +53,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var advancePreferences: AdvancePreferences?
     public var campGamesPlayed: Int?
     public var teamStatistics: [Int: [Int: PlayerLine]]?
+    public var filmArchive: [FilmEntry]?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -117,6 +118,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public mutating func acceptJob(_ id: Int) throws {
         guard userClub == nil, openings.contains(id) else { throw CareerError.noVacancy }
         userClub = id
+        latestGame = nil
         openings = []
         staffOffice?.jobs.append("\(year) · Hired by \(clubs[id].name).")
     }
@@ -162,6 +164,7 @@ public struct Career: Codable, Equatable, Identifiable {
             schedule[index].homeScore = game.homePoints
             schedule[index].awayScore = game.awayPoints
             if fixture.includes(userClub) { latestGame = game }
+            fileGame(game, fixture: fixture)
             if week <= 18 {
                 let home = Set(clubs[fixture.home].players.map(\.id))
                 if teamStatistics == nil { teamStatistics = [:] }
@@ -254,6 +257,7 @@ extension PlayerLine {
         pressures += game.pressures
         fieldGoals += game.fieldGoals
         fieldGoalAttempts += game.fieldGoalAttempts
+        if let special = game.specialSnaps { specialSnaps = (specialSnaps ?? 0) + special }
         if let count = game.returns {
             returns = (returns ?? 0) + count
             returnYards = (returnYards ?? 0) + (game.returnYards ?? 0)

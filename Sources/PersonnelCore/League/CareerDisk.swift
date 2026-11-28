@@ -21,7 +21,9 @@ public struct CareerDisk {
 
     public func save(_ career: Career) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let data = try JSONEncoder().encode(Envelope(version: 1, career: career))
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let data = try encoder.encode(Envelope(version: 1, career: career))
         let current = url(career.id, "career")
         if let prior = try? Data(contentsOf: current), (try? decode(prior, expectedID: career.id)) != nil {
             try prior.write(to: url(career.id, "backup"), options: .atomic)
@@ -35,7 +37,12 @@ public struct CareerDisk {
     }
 
     private func decode(_ data: Data, expectedID: UUID) throws -> Career {
-        let envelope = try JSONDecoder().decode(Envelope.self, from: data)
+        let envelope: Envelope
+        if data.starts(with: Data("bplist00".utf8)) {
+            envelope = try PropertyListDecoder().decode(Envelope.self, from: data)
+        } else {
+            envelope = try JSONDecoder().decode(Envelope.self, from: data)
+        }
         guard envelope.version == 1, envelope.career.id == expectedID else { throw CocoaError(.fileReadCorruptFile) }
         var career = envelope.career
         career.prepareManagement()

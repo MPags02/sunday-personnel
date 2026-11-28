@@ -60,6 +60,8 @@ public struct FootballGame {
         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
         if !kneel && (endOfHalfKick || (down == 4 && withinRange && !chaseFourth)) {
+            event.offensiveUnit = attackers.kickingUnit(with: kicker).map(\.id)
+            event.defensiveUnit = defenders.kickingUnit(with: defenders.specialist(.dt)).map(\.id)
             let accuracy = chance(1.04 - max(0, Double(kickDistance - 28)) * 0.013
                 + (kicker.skills.technique - 65) * 0.006)
             event.carrierID = kicker.id
@@ -76,6 +78,8 @@ public struct FootballGame {
             }
         } else if down == 4 && !chaseFourth {
             let punter = attackers.specialist(.p)
+            event.offensiveUnit = attackers.kickingUnit(with: punter).map(\.id)
+            event.defensiveUnit = defenders.kickingUnit(with: returner(for: 1 - side)).map(\.id)
             let directional = strength.directionalPunts == true
             let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
             let landing = spot + distance
@@ -129,7 +133,7 @@ public struct FootballGame {
             } else {
                 resolveRun(group, zone: strength.offense == .zone, event: &event)
             }
-            handleBall(&event)
+            if !enforceLiveFoul(group, event: &event) { handleBall(&event) }
             updateWear(group)
             if random.unit() < 0.014 {
                 let offensive = random.unit() < 0.5
@@ -278,6 +282,31 @@ public struct FootballGame {
         }
     }
 
+    private mutating func enforceLiveFoul(_ group: Formation, event: inout PlayEvent) -> Bool {
+        let originalKind = event.kind
+        guard [.run,.completion,.incompletion,.sack,.scramble,.fumble,.interception].contains(originalKind) else { return false }
+        let contact = random.unit()
+        let holding = max(0.007, 0.017 + (group.rush - group.protection) * 0.0004)
+        let interfered = event.pass?.target != nil && event.pass?.separated == true
+            && [.incompletion,.interception].contains(originalKind)
+        if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
+            event.kind = .offensivePenalty
+            event.yards = -min(10, spot / 2)
+            event.detail = "Holding on \(group.tackle.name) during the block. The down is replayed."
+        } else if interfered && contact > 0.967 {
+            event.kind = .defensivePenalty
+            let depth = event.pass?.target == .downfield ? random.integer(12...28) : random.integer(3...10)
+            event.yards = min(99 - spot, depth)
+            event.detail = "Pass interference on \(group.corner.name). Ball at the foul and an automatic first down."
+        } else { return false }
+        event.pass = nil
+        event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
+        event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil
+        spot += event.yards
+        if event.kind == .defensivePenalty { firstDown(&event) }
+        return true
+    }
+
     private func score(_ points: Int, for team: Int, event: inout PlayEvent) {
         event.points = points
         event.scoringTeam = rosters[team].club.id
@@ -325,6 +354,10 @@ public struct FootballGame {
         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
                               kind: .kickoff, yards: 0)
+        let returning = rosters[side].kickingUnit(with: specialist)
+        let coverage = rosters[1 - side].kickingUnit(with: kicker)
+        event.offensiveUnit = returning.map(\.id)
+        event.defensiveUnit = coverage.map(\.id)
         if random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012) {
             event.detail = "\(kicker.name) kicked a touchback."
             resetSeries(at: 25)
@@ -332,7 +365,9 @@ public struct FootballGame {
             let start = random.integer(1...8)
             let blocking = random.unit()
             let big = blocking > 0.985 && specialist.skills.speed > 70
-            let gain = min(100 - start, random.integer(10...25) + Int((specialist.skills.speed - 55) / 6) + (big ? random.integer(35...85) : 0))
+            let blocks = returning.reduce(0.0) { $0 + $1.skills.technique } / 11
+            let pursuit = coverage.reduce(0.0) { $0 + $1.skills.speed } / 11
+            let gain = min(100 - start, max(0, random.integer(10...25) + Int((specialist.skills.speed - 55) / 6 + (blocks - pursuit) / 4) + (big ? random.integer(35...85) : 0)))
             event.returnerID = specialist.id
             event.returnYards = gain
             event.yards = gain

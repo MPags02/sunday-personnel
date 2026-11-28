@@ -73,10 +73,8 @@ struct ClubTabs: View {
                             store.edit { try $0.advanceWeek() }
                         }
                     }
-                    Menu("Advance several weeks") {
-                        Button("Four weeks") { store.edit { try $0.advance(to: $0.week + 4) } }
-                        Button("To the playoffs") { store.edit { try $0.advance(to: 19) } }
-                        Button("To season review") { store.edit { try $0.advance(to: 23) } }
+                    NavigationLink("Advance several weeks") {
+                        AdvanceCalendar(week: career.week)
                     }
                 }
             } else if let finish = career.history.last {
@@ -135,6 +133,30 @@ struct ClubTabs: View {
             Button("Continue career", role: .cancel) {}
         }
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Careers") { store.career = nil } } }
+    }
+}
+
+private struct AdvanceCalendar: View {
+    @EnvironmentObject var store: FrontOffice
+    @Environment(\.dismiss) private var dismiss
+    let week: Int
+
+    var body: some View {
+        List {
+            Section {
+                Button("Four weeks") { advance(to: min(23, week + 4)) }
+                if week < 19 { Button("To the playoffs") { advance(to: 19) } }
+                Button("To season review") { advance(to: 23) }
+            } footer: {
+                Text("The calendar pauses at deadlines and for the decisions you selected in Career options.")
+            }
+        }
+        .navigationTitle("Advance calendar")
+    }
+
+    private func advance(to week: Int) {
+        dismiss()
+        store.edit { try $0.advance(to: week) }
     }
 }
 
@@ -213,6 +235,8 @@ struct AthleteCard: View {
             if let line {
                 Section("Regular season") {
                     LabeledContent("Snaps", value: String(line.snaps))
+                    if let special = line.specialSnaps, special > 0 { LabeledContent("Special teams snaps", value: String(special)) }
+                    if let count = line.returns, count > 0 { LabeledContent("Returns", value: "\(count) · \(line.returnYards ?? 0) yards") }
                     if line.attempts > 0 {
                         LabeledContent("Passing", value: "\(line.completions)/\(line.attempts) · \(line.passYards) yd")
                         LabeledContent("TD / INT", value: "\(line.passTD) / \(line.interceptions)")
@@ -238,6 +262,7 @@ struct AthleteCard: View {
                 Section("Original scouting file") {
                     Text("\(prospect.school) · Pick \(prospect.draftSlot ?? 0)")
                     Text(prospect.collegeNote)
+                    if let rationale = prospect.selectionRationale { Text("Draft-day note · " + rationale) }
                     ForEach(prospect.visits) { visit in Text(visit.finding) }
                 }
             }

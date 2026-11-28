@@ -37,6 +37,13 @@ final class DynastyTests: XCTestCase {
         }
         XCTAssertGreaterThan(Set(career.history.map(\.champion)).count, 3)
         XCTAssertEqual(career.draftArchive?.count, 224 * 30)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = CareerDisk(directory: folder)
+        try disk.save(career)
+        let saved = try Data(contentsOf: folder.appendingPathComponent(career.id.uuidString).appendingPathExtension("career"))
+        XCTAssertEqual(try disk.load(career.id), career)
+        print("30-season save: \(saved.count / 1_048_576) MiB")
         print("30-season dynasty: \(Set(career.history.map(\.champion)).count) different champions")
     }
 }

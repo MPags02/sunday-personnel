@@ -11,6 +11,12 @@ public struct MarketOffer: Identifiable, Codable, Equatable {
     public var deal: Deal
 }
 
+public struct SigningReport: Equatable, Codable {
+    public let year, week, club, bidders: Int
+    public let terms: Deal
+    public let reason: String
+}
+
 public struct LeagueMarket: Codable, Equatable {
     public var phase: LeaguePhase = .season
     public var cap: Int
@@ -28,6 +34,7 @@ public struct LeagueMarket: Codable, Equatable {
     public var taggedPlayers: [Int: Int]?
     public var frozenTagPrices: [String: Int]?
     public var reserves: ReserveLists?
+    public var signings: [Int: SigningReport]?
 
     init(clubs: [GameClub], random: inout RandomSource) {
         cap = 255_000
@@ -256,20 +263,36 @@ public extension Career {
         for p in priority {
             let offers = m.offers.filter { $0.playerID == p.id } + (rivalOffers[p.id] ?? [])
             var best: (offer: MarketOffer, appeal: Double)?
+            var viable: [MarketOffer] = []
             for offer in offers {
                 let club = clubs[offer.clubID]
                 guard club.players.count < rosterLimit else { continue }
                 guard offer.deal.salaries.enumerated().allSatisfy({ $0.element <= signingRoom(m, club: club, signing: p.position, offset: $0.offset) }) else { continue }
+                viable.append(offer)
                 let value = evaluation(of: p, for: club.id)
                 let appeal = Evaluation.appeal(of: offer.deal, to: p, club: club, value: value)
                 let patience = max(0.58, 0.91 - Double(m.round) * 0.07)
                 if appeal >= Double(value.estimate) * patience && appeal > (best?.appeal ?? 0) { best = (offer, appeal) }
             }
             if let winner = best?.offer {
+                let reason: String
+                let competitors = viable.filter { $0.clubID != winner.clubID }
+                if competitors.isEmpty {
+                    reason = "This was the only cap-backed offer that reached his agent."
+                } else if winner.deal.years <= 2 && competitors.contains(where: { $0.deal.years > winner.deal.years && $0.deal.guaranteed > winner.deal.guaranteed }) {
+                    reason = "He chose a shorter route back to free agency and backed his chance to produce here."
+                } else if winner.deal.guaranteed > (competitors.map { $0.deal.guaranteed }.max() ?? 0) {
+                    reason = "The guaranteed money made this the strongest security offer."
+                } else {
+                    reason = "The salary, projected role and staff fit made this his preferred destination."
+                }
+                if m.signings == nil { m.signings = [:] }
+                m.signings?[p.id] = SigningReport(year: year, week: week, club: winner.clubID,
+                    bidders: viable.count, terms: winner.deal, reason: reason)
                 clubs[winner.clubID].players.append(p)
                 m.contracts[p.id] = winner.deal
                 signed.insert(p.id)
-                m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(winner.deal.years) year(s) at $\(winner.deal.originalAnnual)k per year.")
+                m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(winner.deal.years) year(s) at $\(winner.deal.originalAnnual)k per year. \(reason)")
             } else if solicited.contains(p.id) {
                 m.appendNews("\(p.name) kept his options open after reviewing the offers.")
             }

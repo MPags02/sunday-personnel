@@ -106,9 +106,18 @@ public enum Evaluation {
     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65) -> Valuation {
         let film = line ?? PlayerLine()
         let observed = Double(grade(player, observer: club.id, evidence: film.snaps, scoutQuality: scoutQuality))
-        let alternatives = club.depth(at: player.position).filter { $0.id != player.id }.prefix(player.position.startingJobs)
+        let seats: Int
+        switch player.position {
+        case .wr: seats = club.plan.offense == .protected ? 2 : 3
+        case .te: seats = club.plan.offense == .protected ? 2 : 1
+        case .cb: seats = (club.plan.nickelRate ?? 0.6) >= 0.62 ? 3 : 2
+        default: seats = player.position.startingJobs
+        }
+        let alternatives = club.depth(at: player.position).filter { $0.id != player.id }.prefix(seats)
         let replacement = alternatives.map { grade($0, observer: club.id) }.min() ?? 45
-        let opportunity = min(1, max(0.15, 0.70 + (observed - Double(replacement)) * 0.035))
+        let competition = alternatives.filter { grade($0, observer: club.id) > Int(observed) }.count
+        let opportunity = min(1, max(0.15, 0.83 + (observed - Double(replacement)) * 0.032
+            - Double(competition) / Double(seats) * 0.25))
         let fit: Double
         let description: String
         switch player.position {

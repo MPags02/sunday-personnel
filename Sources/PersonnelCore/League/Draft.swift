@@ -10,6 +10,7 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
     public let year, week: Int
     public let source, finding: String
     public var weight: Int?
+    public var gradeAdjustment: Int?
 }
 
 public struct Prospect: Identifiable, Codable, Equatable {
@@ -23,11 +24,15 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var collegeProduction: String?
     public var teamID: Int?
     public var draftSlot: Int?
+    public var selectionRationale: String?
 
     public func report(observer: Int, professionalReps: Int = 0) -> (low: Int, high: Int) {
         let evidence = visits.reduce(professionalReps) { $0 + ($1.weight ?? 160) }
-        let midpoint = Evaluation.grade(athlete, observer: observer, evidence: evidence)
-        let uncertainty = max(2, 12 - evidence / 60)
+        let adjustments = visits.compactMap(\.gradeAdjustment)
+        let reading = adjustments.reduce(0,+) / max(1, adjustments.count)
+        let midpoint = Evaluation.grade(athlete, observer: observer, evidence: evidence) + reading
+        let disagreement = (adjustments.max() ?? 0) - (adjustments.min() ?? 0)
+        let uncertainty = max(2, 12 - evidence / 60) + disagreement / 3
         return (max(25, midpoint - uncertainty), min(99, midpoint + uncertainty))
     }
 
@@ -146,11 +151,15 @@ public extension Career {
         guard board.remainingVisits > 0 else { throw DraftError.noTime }
         guard !board.board[i].visits.contains(where: { $0.method == method }) else { throw DraftError.duplicate }
         let finding = board.board[i].observation(from: method)
-        let scout = staffMember(.scouting, club: club)
+        let role: StaffRole = method == .film ? .scouting : (method == .workout ? .development : .head)
+        let scout = staffMember(role, club: club)
         let specialist = scout?.specialty == board.board[i].athlete.position
         let weight = (scout?.evaluation ?? 65) * 2 + (specialist ? 90 : 0)
+        let p = board.board[i].athlete
+        let signal = method == .interview ? p.skills.awareness : (method == .workout ? max(p.skills.power, p.skills.speed) : p.skills.technique)
+        let adjustment = min(5, max(-5, (Int(signal) - p.grade) / 4))
         let visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
-                               finding: finding, weight: weight)
+                               finding: finding, weight: weight, gradeAdjustment: adjustment)
         board.board[i].visits.append(visit)
         board.remainingVisits -= 1
         draft = board
@@ -185,9 +194,13 @@ public extension Career {
         try advanceDraft()
     }
 
-    mutating func chooseProspect(_ id: Int) throws {
+    mutating func chooseProspect(_ id: Int, rationale: String? = nil) throws {
         guard let club = userClub, let office = draft, office.cursor < office.order.count,
               office.order[office.cursor].owner == club else { throw DraftError.wrongPick }
+        if let i = office.board.firstIndex(where: { $0.id == id && $0.teamID == nil }), let rationale {
+            let note = rationale.trimmingCharacters(in: .whitespacesAndNewlines)
+            draft?.board[i].selectionRationale = note.isEmpty ? nil : String(note.prefix(280))
+        }
         try recordPick(id)
         try advanceDraft()
     }

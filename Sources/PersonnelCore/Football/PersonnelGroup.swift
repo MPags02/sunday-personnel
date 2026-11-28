@@ -45,6 +45,22 @@ struct AvailableRoster {
         byPosition[position]?.first ?? healthy.max { $0.skills.power < $1.skills.power }!
     }
 
+    func kickingUnit(with specialist: Athlete) -> [Athlete] {
+        // Reserve receivers and defensive backs earn game-day work as gunners and blockers.
+        var unit = [specialist]
+        let order: [Position] = [.c,.lb,.cb,.wr,.s,.te,.rb,.edge,.og,.dt,.ot]
+        for position in order {
+            let group = byPosition[position] ?? []
+            let reserves = Array(group.dropFirst(position.startingJobs)) + Array(group.prefix(position.startingJobs))
+            for player in reserves.prefix(position == .lb || position == .cb ? 2 : 1)
+            where unit.count < 11 && !unit.contains(where: { $0.id == player.id }) {
+                unit.append(player)
+            }
+        }
+        for player in healthy where unit.count < 11 && !unit.contains(where: { $0.id == player.id }) { unit.append(player) }
+        return unit
+    }
+
     mutating func withdraw(_ player: Athlete) -> Bool {
         guard healthy.count > 11 else { return false }
         healthy.removeAll { $0.id == player.id }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 func money(_ thousands: Int) -> String {
     (Double(thousands) / 1_000).formatted(.currency(code: "USD").precision(.fractionLength(1...2))) + "m"
@@ -95,6 +96,12 @@ struct PlayerContract: View {
                         Text("Extension agreed · \(next.years) years at \(money(next.originalAnnual)) per year.")
                     }
                 }
+                if let report = m.signings?[p.id] {
+                    Section("Last free agency") {
+                        Text(report.reason)
+                        LabeledContent("Clubs with offers", value: String(report.bidders))
+                    }
+                }
                 if deal.years <= 1 && m.extensions[p.id] == nil && [.retention,.season].contains(m.phase) {
                     NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
                 }
@@ -188,7 +195,10 @@ struct DealEditor: View {
                             LabeledContent("Year \(i + 1)", value: money(salary))
                         }
                     }
-                    if let extensionDeal = market.extensions[player.id], extending {
+                    if !extending && !market.freeAgents.contains(where: { $0.id == player.id }),
+                       let signed = market.signings?[player.id] {
+                        Text("Signed with \(career.clubs[signed.club].name). \(signed.reason)")
+                    } else if let extensionDeal = market.extensions[player.id], extending {
                         Text("Extension signed for \(extensionDeal.years) years.")
                     } else if market.offers.contains(where: { $0.playerID == player.id }) {
                         Text("Offer submitted. The player will decide when the market advances.")
@@ -232,7 +242,10 @@ struct DraftRoom: View {
                     Toggle("Pinned players only", isOn: $pinnedOnly)
                 }
                 let available = board.board.filter { $0.teamID == nil && (!pinnedOnly || $0.pinned) && (position == nil || $0.athlete.position == position) }
-                    .sorted { $0.report(observer: club).high > $1.report(observer: club).high }
+                    .sorted {
+                        let a = Evaluation.grade($0.athlete, observer: club), b = Evaluation.grade($1.athlete, observer: club)
+                        return a == b ? $0.id < $1.id : a > b
+                    }
                 ForEach(available) { p in
                     NavigationLink {
                         ProspectCard(club: club, prospectID: p.id)
@@ -253,12 +266,18 @@ struct DraftRoom: View {
                 }
             }
         }.navigationTitle("Draft board")
+            .onChange(of: store.career?.draft?.cursor) { _, cursor in
+                guard UIAccessibility.isVoiceOverRunning, let cursor, let board = store.career?.draft else { return }
+                let text = cursor == board.order.count ? "Draft complete." : "Your club is on the clock at pick \(cursor + 1)."
+                UIAccessibility.post(notification: .announcement, argument: text)
+            }
     }
 }
 
 struct ProspectCard: View {
     @EnvironmentObject var store: FrontOffice
     let club, prospectID: Int
+    @State private var rationale = ""
     var body: some View {
         List {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
@@ -290,7 +309,8 @@ struct ProspectCard: View {
                 if let owner = p.teamID {
                     Text("Selected by \(career.clubs[owner].name) with pick \(p.draftSlot ?? 0).")
                 } else if career.market?.phase == .draft && board.cursor < board.order.count && board.order[board.cursor].owner == club {
-                    Button("Draft \(p.athlete.name)") { store.edit { try $0.chooseProspect(p.id) } }.fontWeight(.bold)
+                    TextField("Why make this pick? (optional)", text: $rationale, axis: .vertical)
+                    Button("Draft \(p.athlete.name)") { store.edit { try $0.chooseProspect(p.id, rationale: rationale) } }.fontWeight(.bold)
                 }
             }
         }.navigationTitle("Scouting report")

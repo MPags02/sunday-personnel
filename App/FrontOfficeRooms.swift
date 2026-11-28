@@ -209,6 +209,25 @@ struct LeagueHistoryRoom: View {
                         }
                     }
                 }
+                if let archive = game.filmArchive, !archive.isEmpty {
+                    NavigationLink("Archived game film") {
+                        List(archive.reversed()) { entry in
+                            NavigationLink {
+                                List(entry.plays) { play in
+                                    VStack(alignment: .leading) {
+                                        Text("Q\(play.quarter) · \(play.seconds / 60):\(String(format: "%02d", play.seconds % 60))").font(.caption)
+                                        Text(play.detail)
+                                    }
+                                }.navigationTitle("Key plays")
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    Text("\(String(entry.year)) · Week \(entry.week)").font(.caption)
+                                    Text("\(game.clubs[entry.away].name) \(entry.awayPoints) at \(game.clubs[entry.home].name) \(entry.homePoints)")
+                                }
+                            }
+                        }.navigationTitle("Film archive")
+                    }
+                }
                 if let club = game.userClub {
                     let retired = (game.retirees ?? []).filter { $0.clubID == club }
                     if !retired.isEmpty {
