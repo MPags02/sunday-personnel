@@ -106,8 +106,8 @@ public struct FootballGame {
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
-            let passRate = strength.offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0)
-                + (late && trailing ? 0.21 : 0) - (distance <= 2 ? 0.18 : 0)
+            let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
+                                                 down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side])
             if kneel {
                 event.kind = .kneel
                 event.carrierID = group.passer.id

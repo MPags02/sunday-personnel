@@ -144,6 +144,8 @@ Across the same 512 matchups, safeties drew 5,100 primary assignments and made 1
 
 The same simulation supplies a played-out game, a highlight and a season sim. The week establishes staff choices, available players and matchup context. Each snap supplies personnel, score, field position, down, distance, clock and fatigue. The offense chooses a concept and protection. The defense chooses a front, rush and coverage. Assignments resolve into opportunities and decisions. The resulting event drives the clock, field position, stats, injury exposure and film.
 
+Coaches change their run/pass mix as the second-half clock runs down. With a lead, the staff weighs the value of another first down against the value of keeping the clock moving. Third-and-long still gives a passing team reason to throw. An offense chasing two scores starts conserving time earlier than one down a field goal. Timeouts give the trailing club more room to use its usual offense. The GM sees those choices in the play log.
+
 **Pass example.** It is third-and-eight. Mercer prefers the deep dig. His receiver is working across a safety. The right tackle is isolated against a speed rusher.
 
 | Change one thing | What happens on the example play | What the GM can learn |
