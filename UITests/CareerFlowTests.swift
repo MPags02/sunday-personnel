@@ -373,9 +373,9 @@ final class CareerFlowTests: XCTestCase {
         let otherName = alternative.label
         tap(alternative, app: app)
         XCTAssertTrue(comparator.label.contains(otherName) || String(describing: comparator.value).contains(otherName))
-        let metric = app.staticTexts["Net yards / passing play"]
-        for _ in 0..<4 where !metric.isHittable { app.swipeUp() }
-        XCTAssertTrue(metric.isHittable)
+        let measures = app.descendants(matching: .any)
+        XCTAssertTrue(measures["passing-measure-0"].isHittable)
+        XCTAssertTrue(measures["passing-measure-6"].isHittable, "The second-read comparison should be visible without a swipe at standard text size.")
         capture("Quarterback passing outlook", in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["Back to board"], app: app)

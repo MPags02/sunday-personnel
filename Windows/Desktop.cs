@@ -537,8 +537,13 @@ namespace SundayPersonnel {
                 }
             }
             panel.Children.Add(grid);
-            panel.Children.Add(new TextBlock { Text = note,
-                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,14,0,10) });
+            var notes = new TextBlock { Text = note, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,8,0,6) };
+            if (passing) {
+                var assumptions = new Expander { Header = "Practice personnel and scouting assumptions", Content = notes,
+                    Margin = new Thickness(0,10,0,2) };
+                assumptions.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "Ink");
+                panel.Children.Add(assumptions);
+            } else { panel.Children.Add(notes); }
             var back = new Button { Content = backLabel, IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(12,4,20,12) };
             back.Click += delegate { dialog.DialogResult = true; };

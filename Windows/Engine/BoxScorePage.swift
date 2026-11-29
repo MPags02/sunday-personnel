@@ -9,6 +9,9 @@ private struct MatchupColumns {
         case .passesDefended:
             (first, second) = ("Target", "Defender")
             players = { ($0.targetID, $0.pass?.breakupByID ?? $0.defenderID) }
+        case .progressions:
+            (first, second) = ("First read", "Second read")
+            players = { ($0.firstReadID, $0.pass?.secondRead?.receiverID) }
         case .deepSafety:
             (first, second) = ("First read", "Deep safety")
             players = { ($0.firstReadID, $0.pass?.deepSafetyID) }
@@ -77,7 +80,7 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
         if stat == .passesDefended && game.chartsPassBreakups != true { continue }
         let values = game.events.compactMap { stat.contribution($0, for: club) }
         let count = values.count
-        if stat == .onside && count == 0 { continue }
+        if (stat == .onside || stat == .progressions) && count == 0 { continue }
         let total = values.reduce(0, +)
         let row = Entry(key: "stat-\(stat.rawValue)", cells: [stat.rawValue, String(total), ""],
                         detail: "\(stat.rawValue) · \(total)\n\n\(team.name) · \(count) contributing \(count == 1 ? "play" : "plays")",

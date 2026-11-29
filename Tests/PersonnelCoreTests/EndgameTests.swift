@@ -37,7 +37,9 @@ final class EndgameTests: XCTestCase {
 
     func testRecoveredBallStartsTheRightDriveAndWalkoffTouchdownsEndAtSix() throws {
         var won = 0, lost = 0, short = 0, walkoffs = 0, triesThatMattered = 0
-        for seed in 0..<8 {
+        // A conversion that can still change the final result is rare. Keep sampling until both endings occur.
+        for seed in 0..<32 {
+            if seed >= 8 && min(won, lost, short, walkoffs, triesThatMattered) > 0 { break }
             let league = Career(seed: UInt64(93_017 + seed * 223))
             for i in 0..<128 {
                 let home = league.clubs[i % 32], away = league.clubs[(i % 32 + 5 + 2 * (i / 32)) % 32]
@@ -92,6 +94,10 @@ final class EndgameTests: XCTestCase {
                 }
             }
         }
-        XCTAssertGreaterThan(min(won, lost, short, walkoffs, triesThatMattered), 0)
+        XCTAssertGreaterThan(won, 0)
+        XCTAssertGreaterThan(lost, 0)
+        XCTAssertGreaterThan(short, 0)
+        XCTAssertGreaterThan(walkoffs, 0)
+        XCTAssertGreaterThan(triesThatMattered, 0)
     }
 }

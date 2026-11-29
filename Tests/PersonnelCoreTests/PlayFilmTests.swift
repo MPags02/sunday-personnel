@@ -20,7 +20,7 @@ final class PlayFilmTests: XCTestCase {
                 let rows = Dictionary(uniqueKeysWithValues: film.credits.map { ($0.label, $0.value) })
                 let chart = Dictionary(uniqueKeysWithValues: film.chart.map { ($0.label, $0.value) })
                 XCTAssertEqual(rows["Pressure"], pass.pressured ? play.rusherID.map(name) : nil)
-                let defender = pass.target == .outlet ? pass.outletCoverage?.defenderID : (pass.target == nil ? nil : play.coverID)
+                let defender = pass.target == .outlet ? pass.outletCoverage?.defenderID : (pass.target == nil ? nil : (pass.secondRead?.targeted == true ? pass.secondRead?.defenderID : play.coverID))
                 XCTAssertEqual(rows["In coverage"] ?? chart["In coverage"], defender.map(name))
                 if play.kind == .interception {
                     XCTAssertEqual(defender, play.defenderID)
@@ -36,7 +36,7 @@ final class PlayFilmTests: XCTestCase {
                     XCTAssertNotNil(pass.breakupContact)
                     XCTAssertEqual(pass.result, .incomplete)
                     XCTAssertNotEqual(pass.drop, true)
-                    XCTAssertFalse(pass.outletCoverage?.open ?? pass.separated)
+                    XCTAssertEqual(pass.targetOpen, false)
                     XCTAssertEqual(BoxStat.passesDefended.contribution(play, for: defense), 1)
                     XCTAssertNil(BoxStat.passesDefended.contribution(play, for: play.offenseID))
                     seen.insert(pass.target == .outlet ? "outlet breakup" : "primary breakup")
@@ -47,6 +47,59 @@ final class PlayFilmTests: XCTestCase {
             }
         }
         XCTAssertEqual(seen, ["pressured interception", "switch to outlet defender", "primary breakup", "outlet breakup", "drop", "sack"])
+    }
+
+    func testProgressionsRecordOnlyReachedWindowsAndSurviveSaving() throws {
+        let career = Career(seed: 211)
+        var outcomes = Set<String>()
+        for seed in 1...18 {
+            var sim = try FootballGame(home: career.clubs[seed], away: career.clubs[seed + 7], seed: UInt64(seed))
+            let game = sim.finish()
+            var receiver = [Int: SecondRouteWork](), defender = receiver
+            var passers = [Int: ProgressionWork]()
+            for play in game.events {
+                guard let pass = play.pass, let read = pass.secondRead else { continue }
+                let qb = try XCTUnwrap(play.passerID)
+                XCTAssertFalse(pass.separated)
+                XCTAssertNotEqual(read.receiverID, play.firstReadID)
+                XCTAssertNotEqual(read.defenderID, play.coverID)
+                XCTAssertNotEqual(read.receiverID, pass.pickup?.playerID)
+                XCTAssertTrue(play.offensiveUnit.contains(read.receiverID))
+                XCTAssertTrue(play.defensiveUnit.contains(read.defenderID))
+                XCTAssertFalse(read.deep && 100 - play.spot < 12)
+                XCTAssertEqual(BoxStat.progressions.contribution(play, for: play.offenseID), 1)
+                var qbWork = passers[qb, default: ProgressionWork()]
+                qbWork.decisions += 1
+                if pass.pressured { qbWork.pressures += 1 }
+                if read.targeted {
+                    qbWork.secondThrows += 1
+                    XCTAssertEqual(play.targetID, read.receiverID)
+                    XCTAssertEqual(play.targetDefender, read.defenderID)
+                    XCTAssertNotNil(read.open)
+                }
+                passers[qb] = qbWork
+                guard let open = read.open else {
+                    XCTAssertTrue(pass.pressured)
+                    XCTAssertLessThan(pass.actionTime, read.readyTime)
+                    if play.kind == .sack { outcomes.insert("rush cut off second read") }
+                    continue
+                }
+                XCTAssertGreaterThanOrEqual(pass.actionTime, read.readyTime)
+                let caught = read.targeted && play.kind == .completion
+                if caught && open { outcomes.insert("found open receiver") }
+                if !open && pass.target == .outlet { outcomes.insert("checked down after two reads") }
+                let assignment = SecondRouteWork(reads: 1, openings: open ? 1 : 0, targets: read.targeted ? 1 : 0,
+                                                 catches: caught ? 1 : 0, expectedOpenHundredths: read.expectedOpenHundredths)
+                receiver[read.receiverID, default: SecondRouteWork()].add(assignment)
+                defender[read.defenderID, default: SecondRouteWork()].add(assignment)
+            }
+            let restored = try PropertyListDecoder().decode(GameRecord.self, from: PropertyListEncoder().encode(game))
+            XCTAssertEqual(restored.events, game.events)
+            XCTAssertEqual(restored.players.compactMapValues { $0.film?.assignments?.secondRoutes }, receiver)
+            XCTAssertEqual(restored.players.compactMapValues { $0.film?.assignments?.secondCoverage }, defender)
+            XCTAssertEqual(restored.players.compactMapValues { $0.film?.assignments?.progressions }, passers)
+        }
+        XCTAssertEqual(outcomes, ["rush cut off second read", "found open receiver", "checked down after two reads"])
     }
 
     func testOlderOutletWithNoRecordedDefenderDoesNotBorrowTheDeepSafety() throws {
@@ -61,6 +114,8 @@ final class PlayFilmTests: XCTestCase {
         let film = old.film(name: { "Player \($0)" })
         XCTAssertEqual(film.credits.map(\.line), ["Target: Player 11", "Pressure: Player 27"])
         XCTAssertFalse(film.credits.contains { $0.label == "Breakup" })
+        XCTAssertNil(old.pass?.secondRead)
+        XCTAssertNil(BoxStat.progressions.contribution(old, for: old.offenseID))
         XCTAssertTrue(film.chart.contains { $0.line == "QB decision: 2.00 s" })
     }
 }

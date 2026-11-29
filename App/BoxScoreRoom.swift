@@ -8,6 +8,7 @@ struct BoxScoreRoom: View {
     var body: some View {
         let club = away ? game.awayID : game.homeID
         let name = career.filmNameLookup()
+        let progressed = game.events.contains { $0.offenseID == club && $0.pass?.secondRead != nil }
         let attemptedOnside = game.events.contains { $0.onside?.kickingClub == club }
         List {
             Picker("Club", selection: $away) {
@@ -15,7 +16,7 @@ struct BoxScoreRoom: View {
                 Text(career.clubs[game.homeID].name).tag(false)
             }
             Section("Team totals") {
-                ForEach(BoxStat.allCases.filter { ($0 != .onside || attemptedOnside) && ($0 != .passesDefended || game.chartsPassBreakups == true) }, id: \.self) { stat in
+                ForEach(BoxStat.allCases.filter { ($0 != .progressions || progressed) && ($0 != .onside || attemptedOnside) && ($0 != .passesDefended || game.chartsPassBreakups == true) }, id: \.self) { stat in
                     let contributing = game.events.filter { stat.contribution($0, for: club) != nil }
                     let total = contributing.reduce(0) { $0 + (stat.contribution($1, for: club) ?? 0) }
                     NavigationLink {

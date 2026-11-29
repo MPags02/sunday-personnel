@@ -45,6 +45,9 @@ public extension PlayerLine {
         if let returnYards { parts.append("\(returnYards) return yards") }
         if let count = onsideRecoveries { parts.append("\(count) onside \(count == 1 ? "recovery" : "recoveries")") }
         if let film, film.passBlocks > 0 { parts.append("\(film.pressuresAllowed) pressures on \(film.passBlocks) charted blocks") }
+        if let work = film?.assignments?.secondRoutes { parts.append(work.receiving) }
+        if let work = film?.assignments?.secondCoverage { parts.append(work.defending) }
+        if let work = film?.assignments?.progressions { parts.append(work.summary) }
         if let work = film?.assignments?.pickups { parts.append(work.summary) }
         if let work = film?.assignments?.checkdowns { parts.append(work.summary) }
         return parts.isEmpty ? "\(snaps) snaps" : parts.joined(separator: " · ")
@@ -64,6 +67,7 @@ public enum BoxStat: String, CaseIterable {
     case pickups = "Extra blocker pickups"
     case deepSafety = "Deep safety assignments"
     case checkdowns = "Checkdowns defended"
+    case progressions = "QB progressions"
     case deep = "Deep attempts"
     case penalties = "Accepted penalties"
     case onside = "Onside kicks recovered"
@@ -96,6 +100,7 @@ public enum BoxStat: String, CaseIterable {
         case .pressured: return play.pass?.pressured == true ? 1 : nil
         case .runSupport: return play.runSupportID == nil ? nil : 1
         case .pickups: return play.pass?.pickup == nil ? nil : 1
+        case .progressions: return play.pass?.secondRead != nil ? 1 : nil
         case .deep: return play.pass?.target == .downfield ? 1 : nil
         case .points,.penalties,.deepSafety,.checkdowns,.onside,.passesDefended: return nil
         }

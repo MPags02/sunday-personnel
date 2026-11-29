@@ -158,15 +158,17 @@ Price the depth chart the player would join when the extension begins. Red Mesa�
 
 Red Mesa’s 2027 extension report for defensive tackle Kareem Esparza showed 29 first pressures on 276 charted rushes, four sacks and 22.1 expected pressures. His club estimated $11.20M annually. Henry Lee faced 264 assignments with 19.2 expected, recorded 20 pressures and one sack, and drew a $10.05M estimate. Age, staff grades, role and comparable deals also contribute to those prices.
 
-The reference comes from 76,590 dropbacks over 1,024 games. Each dropback contributes an edge assignment and an interior assignment. A defender earns a pressure by reaching the quarterback first and beating his intended release. The comparison uses alignment, route depth, pressure-man versus zone calls, and whether a back or tight end stayed in on the edge. An inside blocker’s assignment stays solo when the tackle gets a chip. Historical snaps keep the benchmark they earned when played.
+The reference with second reads in the passing game comes from 75,564 dropbacks over 1,024 games. Each dropback contributes an edge assignment and an interior assignment. A defender earns a pressure by reaching the quarterback first and beating his intended release. The comparison uses alignment, route depth, pressure-man versus zone calls, and whether a back or tight end stayed in on the edge. An inside blocker’s assignment stays solo when the tackle gets a chip. Historical snaps keep the benchmark they earned when played.
 
 | Call | Edge, short read | Inside, short read | Edge, deep read | Inside, deep read |
 | --- | ---: | ---: | ---: | ---: |
-| Zone | 8% | 4% | 28% | 16% |
-| Pressure man | 13% | 7% | 34% | 18% |
-| Zone with edge chip | 5% | 5% | 18% | 18% |
-| Pressure man with edge chip | 8% | 8% | 27% | 19% |
+| Zone | 10% | 6% | 28% | 16% |
+| Pressure man | 15% | 8% | 34% | 19% |
+| Zone with edge chip | 6% | 6% | 18% | 19% |
+| Pressure man with edge chip | 9% | 10% | 27% | 23% |
 
-A second set of 1,024 games supplied 75,529 dropbacks. All 16 rates fell within 2.9 percentage points of their benchmarks. These rates describe this simulation’s first pressures.
+A second set of 1,024 games supplied 74,415 dropbacks. All 16 rates fell within 3.2 percentage points of their benchmarks. These rates describe this simulation’s first pressures.
 
-The QB scouting room scripts home and away games against each division opponent with staff estimates of the line. Both passers replay the same calls. Two cohorts covered 687 prospects and 24,732 independently seeded games. On the 258 pairs that agreed in two independent halves about the better producer, the yardage projection picked that quarterback 212 times. The role grade picked him 182 times. Average predicted and observed first-pressure rates differed by less than half a pressure per 100 dropbacks for each lane in each cohort. Individual forecasts can miss by more.
+The QB scouting room scripts home and away games against each division opponent with staff estimates of the line. Both passers replay the same calls. Two cohorts covered 687 prospects and 24,732 independently seeded games. On the 255 pairs where two independent halves agreed about the better producer, the yardage projection picked that quarterback 207 times. The role grade picked him 188 times. In each cohort, the average predicted first-pressure rate was within 0.4 per 100 dropbacks in both lanes. The second-read throw rate was within 0.33 throws per 100 and pressure after progressing was within 0.01. Individual forecasts can miss by more.
+
+A receiver can win a second route even when the quarterback checks down. Clubs count those openings when grading separation. An untargeted receiver gets a smaller adjustment from separation alone. The defender earns credit for closing the window against the expected opening rate for that route and receiver. If the rush arrives before the quarterback can turn to the route, only the quarterback and protection record that outcome.

@@ -4,15 +4,17 @@ public struct PassingProjection: Equatable {
     public let name, scouting: String
     public let netYards, deepRate, sackRate, pickRate: Double
     public let lowYards, highYards: Double
-    public let insidePressureRate, edgePressureRate: Double
+    public let insidePressureRate, edgePressureRate, secondTargetRate, latePressureRate: Double
 
     public var readings: [String] {
         func number(_ value: Double) -> String { String(format: "%.1f", value) }
         return [number(netYards), lowYards == highYards ? "—" : "\(number(lowYards))–\(number(highYards))",
-                number(deepRate), number(sackRate), number(pickRate), "\(number(insidePressureRate)) / \(number(edgePressureRate))"]
+                number(deepRate), number(sackRate), number(pickRate), "\(number(insidePressureRate)) / \(number(edgePressureRate))",
+                "\(number(secondTargetRate)) / \(number(latePressureRate))"]
     }
     public static let measures = ["Net yards / passing play", "Skill scenarios · net yards",
-                                  "Downfield throws / 100 dropbacks", "Sacks / 100 dropbacks", "Interceptions / 100 dropbacks", "First pressure / 100 · inside / edge"]
+                                  "Downfield throws / 100 dropbacks", "Sacks / 100 dropbacks", "Interceptions / 100 dropbacks", "First pressure / 100 · inside / edge",
+                                  "Second read / 100 · throws / pressures"]
 
     public func comparison(with other: Self) -> String {
         if min(highYards, other.highYards) >= max(lowYards, other.lowYards) {
@@ -30,6 +32,7 @@ private struct PracticeCall {
 
 private struct PassingRead {
     let yards, deep, sacks, picks, insidePressure, edgePressure: Double
+    let secondThrows, latePressure: Double
     let longReads, longPressures, shortReads, shortPressures: Int
     var protection: String {
         guard longReads > 0, shortReads > 0 else { return "" }
@@ -53,7 +56,7 @@ public struct PassingEnvironment {
     private func rates(_ passer: Athlete) -> PassingRead {
         var yards = 0, deep = 0, sacks = 0, picks = 0, scrambles = 0
         var longReads = 0, longPressures = 0, shortPressures = 0
-        var insidePressures = 0
+        var insidePressures = 0, secondThrows = 0, latePressures = 0
         let trials = 16
         for call in calls {
             var look = call.matchup
@@ -66,6 +69,10 @@ public struct PassingEnvironment {
             for _ in 0..<trials {
                 let snap = Passing.resolve(look, seed: draws.next())
                 if snap.pressured && snap.rushLane == .interior { insidePressures += 1 }
+                if let second = snap.secondRead {
+                    if second.targeted { secondThrows += 1 }
+                    if snap.pressured { latePressures += 1 }
+                }
                 if snap.lookedDeep {
                     longReads += 1
                     if snap.pressured { longPressures += 1 }
@@ -82,6 +89,8 @@ public struct PassingEnvironment {
                            sacks: 100 * Double(sacks) / Double(total), picks: 100 * Double(picks) / Double(total),
                            insidePressure: 100 * Double(insidePressures) / Double(total),
                            edgePressure: 100 * Double(longPressures + shortPressures - insidePressures) / Double(total),
+                           secondThrows: 100 * Double(secondThrows) / Double(total),
+                           latePressure: 100 * Double(latePressures) / Double(total),
                            longReads: longReads, longPressures: longPressures, shortReads: total - longReads, shortPressures: shortPressures)
     }
 
@@ -109,7 +118,8 @@ public struct PassingEnvironment {
         return PassingProjection(name: file.athlete.name, scouting: [read.note, evidence, middle.protection].joined(separator: " "), netYards: middle.yards,
                                  deepRate: middle.deep, sackRate: middle.sacks, pickRate: middle.picks,
                                  lowYards: min(low, high, middle.yards), highYards: max(low, high, middle.yards),
-                                 insidePressureRate: middle.insidePressure, edgePressureRate: middle.edgePressure)
+                                 insidePressureRate: middle.insidePressure, edgePressureRate: middle.edgePressure,
+                                 secondTargetRate: middle.secondThrows, latePressureRate: middle.latePressure)
     }
 
     public func startingProjection() -> PassingProjection? {
@@ -118,7 +128,8 @@ public struct PassingEnvironment {
         return PassingProjection(name: starter.name, scouting: "Current QB1 · staff practice estimate. " + result.protection, netYards: result.yards,
                                  deepRate: result.deep, sackRate: result.sacks, pickRate: result.picks,
                                  lowYards: result.yards, highYards: result.yards,
-                                 insidePressureRate: result.insidePressure, edgePressureRate: result.edgePressure)
+                                 insidePressureRate: result.insidePressure, edgePressureRate: result.edgePressure,
+                                 secondTargetRate: result.secondThrows, latePressureRate: result.latePressure)
     }
 }
 
@@ -171,6 +182,10 @@ public extension Career {
             if sets > 0 { lines.append("pressure allowed on \(blocks.reduce(0) { $0 + $1.pressuresAllowed }) of \(sets) charted \(label) sets") }
         }
         if reads > 0 { lines.append("receivers open on \(routes.reduce(0) { $0 + $1.wonWindow }) of \(reads) first reads") }
+        let second = routes.compactMap { $0.assignments?.secondRoutes }
+        if !second.isEmpty {
+            lines.append("receivers open on \(second.reduce(0) { $0 + $1.openings }) of \(second.reduce(0) { $0 + $1.reads }) reached second reads")
+        }
         result.notes.append(lines.isEmpty ? "No club film on these starters' pass sets or first reads yet." :
                                 "\(filmYear ?? year) club film · " + lines.joined(separator: " · ") + ".")
         let slots: [(Position, Int)] = [(.ot,2),(.og,2),(.c,1),(.wr,2),(.rb,1),(.te,1)]

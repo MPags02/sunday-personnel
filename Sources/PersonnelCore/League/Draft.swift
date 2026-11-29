@@ -356,7 +356,10 @@ public extension Career {
                 let room = passingEnvironment(for: club)
                 if let read = room.projection(for: prospect) {
                     let notes = room.notes.prefix(2).joined(separator: " ")
-                    draft?.board[i].selectionProjection?.passingOutlook = "Draft-night passing outlook · \(notes) \(read.readings[1]) net yards per passing play, \(read.readings[3]) sacks per 100 dropbacks across \(room.callCount) scripted calls."
+                    let decisions = String(format: "%.1f second-read throws · %.1f late pressures", read.secondTargetRate, read.latePressureRate)
+                    draft?.board[i].selectionProjection?.passingOutlook = "Draft-night passing outlook · \(read.readings[1]) net yards per passing play"
+                        + "\nPer 100 dropbacks · \(read.readings[3]) sacks · \(decisions)"
+                        + "\n\(room.callCount) practice calls · \(notes)"
                 }
             }
         }

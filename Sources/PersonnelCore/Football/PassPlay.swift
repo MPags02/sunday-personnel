@@ -42,6 +42,21 @@ public struct OutletCoverage: Codable, Equatable {
     let expectedOpenHundredths: Int
 }
 
+public struct SecondRead: Codable, Equatable {
+    public let receiverID, defenderID: Int
+    public let deep: Bool
+    public let readyTime: Double
+    /// Nil when the rush interrupted the progression before the QB could see this window.
+    public let open: Bool?
+    let expectedOpenHundredths: Int
+    public fileprivate(set) var targeted = false
+}
+
+struct SecondRoute {
+    let receiver, defender: Athlete
+    let deep: Bool
+}
+
 public struct PassEvidence: Codable, Equatable {
     public let lookedDeep: Bool
     public let target: PassTarget?
@@ -59,13 +74,28 @@ public struct PassEvidence: Codable, Equatable {
     /// Lane to arrive first, even if the ball was out before either rush.
     public var rushLane: RushLane?
     public var otherRush: RushAssignment?
+    public var secondRead: SecondRead?
     public var deepSafetyID: Int?
     public var outletCoverage: OutletCoverage?
     public var breakupByID: Int?
     public var breakupContact: BreakupContact?
     var expectedFirstReadHundredths: Int?
 
+    var targetOpen: Bool? {
+        guard let target else { return nil }
+        if target == .outlet { return outletCoverage?.open }
+        if let secondRead, secondRead.targeted { return secondRead.open }
+        return separated
+    }
+
     public var observation: String {
+        if let read = secondRead {
+            if read.open == nil { return "The rush interrupted the move to the second receiver." }
+            if read.targeted { return read.open == true ? "The quarterback found space on his second read." : "The quarterback challenged coverage on his second read." }
+            if target == .outlet { return "The quarterback went through two routes and checked down." }
+            if pressured { return "Pressure reached the quarterback after he turned to his second read." }
+            return "Both routes were covered and the quarterback discarded the ball."
+        }
         if pressured {
             switch result {
             case .sacked: return lookedDeep ? "The rush got home while the quarterback waited on the deep route." : "The rush beat the release on the short concept."
@@ -108,6 +138,7 @@ public struct PassMatchup {
     public var edgeWidth = 0.5
     public var verticalReadAdjustment = 0.0
     public var safetyInRunSupport = false
+    var secondRoute: SecondRoute?
     var interiorRush: (protection: Double, rush: Double)?
     var duties: CoverageDuties?
     var coverageLearning = 0.0
@@ -168,6 +199,32 @@ public enum Passing {
         return (outlet ? 0.84 : (deep ? 0.43 : 0.64)) + accuracy + arm
     }
 
+    private static func progression(_ matchup: PassMatchup, firstDeep: Bool, firstRelease: Double,
+                                    pressure: Double, seed: UInt64) -> (read: SecondRead, release: Double)? {
+        guard let route = matchup.secondRoute, pressure > firstRelease else { return nil }
+        let qb = matchup.quarterback
+        let deep = route.deep && matchup.yardsToGoal >= 12
+        var draw = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
+        // He knows the called route and the time it usually takes, before learning whether it wins.
+        let longWait = deep && !firstDeep ? 0.55 : 0
+        let patience = chance(0.24 + qb.style.patience * 0.64 + (qb.skills.awareness - 65) * 0.005
+                              - longWait * 0.26 - (qb.style.risk - 0.5) * 0.24)
+        guard draw.unit() < patience else { return nil }
+        let reset = firstRelease + max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
+        let window = routeWindow(route.receiver, deep: deep, timing: draw.unit()) + 0.14
+        let ready = max(reset, window)
+        let release = max(reset, releaseTime(qb, window: window))
+        let routeSkills = route.receiver.skills, cover = route.defender.skills
+        let speedWeight = deep ? 0.011 : 0.004
+        let neutral = 0.59 + (routeSkills.technique - 70) * 0.013 + (routeSkills.speed - 70) * speedWeight
+            - (deep && matchup.shell == .quarters ? 0.12 : 0) - max(0, Double(20 - matchup.yardsToGoal) / 20) * 0.21
+        let separation = chance(neutral + (70 - cover.technique) * 0.013 + (70 - cover.speed) * speedWeight
+                                + matchup.coverageLearning * 0.009)
+        let open = pressure >= ready ? draw.unit() < separation : nil
+        return (SecondRead(receiverID: route.receiver.id, defenderID: route.defender.id, deep: deep,
+                           readyTime: ready, open: open, expectedOpenHundredths: Int((chance(neutral) * 100).rounded())), release)
+    }
+
     /// Each opportunity reserves its draws up front so paired matchups face the same luck.
     public static func resolve(_ matchup: PassMatchup, seed: UInt64) -> PassEvidence {
         var random = RandomSource(seed: seed)
@@ -194,7 +251,7 @@ public enum Passing {
         if deep, let duties = matchup.duties { cover = duties.grade(duties.deep, in: matchup.shell) - matchup.coverageLearning }
         else { cover = matchup.coverage }
         let window = routeWindow(receiver, deep: deep, timing: timingDraw)
-        let plannedRelease = releaseTime(qb, window: window)
+        let firstRelease = releaseTime(qb, window: window)
         let blitz = matchup.shell == .press
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
         let matchupEdge = matchup.outlet.passProtectionHelp - matchup.rush - (blitz ? 4 : 0)
@@ -222,6 +279,9 @@ public enum Passing {
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
         let separation = chance(baseSeparation + safetyStep)
         let open = separationDraw < separation
+        let next = open ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease, pressure: pressure, seed: seed)
+        let plannedRelease = next?.release ?? firstRelease
+        var secondTarget: SecondRoute?
         let pressured = pressure <= plannedRelease
         var actionTime = plannedRelease
         var target: PassTarget? = deep ? .downfield : .underneath
@@ -231,6 +291,8 @@ public enum Passing {
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
             if matchup.interiorRush != nil { play.rushLane = interiorFirst ? .interior : .edge }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
+            play.secondRead = next?.read
+            play.secondRead?.targeted = secondTarget != nil
             play.outletCoverage = outletChart
             if assigned != nil {
                 play.expectedFirstReadHundredths = window <= actionTime ? Int((chance(neutralSeparation + safetyStep) * 100).rounded()) : 0
@@ -273,11 +335,24 @@ public enum Passing {
             } else if escape < chance(0.12 + (qb.skills.speed - 60) * 0.012 + (interiorFirst ? 0 : matchup.edgeWidth - 0.5) * 0.22) {
                 target = nil
                 return outcome(.scrambled, 1 + Int(gain * 10))
-            } else if force < qb.style.risk * 0.45 && pressure >= window {
-                target = deep ? .downfield : .underneath
+            } else if force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
+                if let read = next?.read {
+                    secondTarget = matchup.secondRoute
+                    target = read.deep ? .downfield : .underneath
+                }
             } else {
                 target = nil
                 return outcome(.sacked, -3 - Int(gain * 7))
+            }
+        } else if let read = next?.read {
+            if read.open == true || force < qb.style.risk {
+                secondTarget = matchup.secondRoute
+                target = read.deep ? .downfield : .underneath
+            } else if !maxProtect {
+                target = .outlet
+            } else {
+                target = nil
+                return outcome(.thrownAway, 0)
             }
         } else if deep && !open && !maxProtect && force > qb.style.risk {
             target = .outlet
@@ -285,9 +360,9 @@ public enum Passing {
 
         let outlet = target == .outlet
         let longThrow = target == .downfield
-        let catcher = outlet ? matchup.outlet : receiver
-        var catchWindow = open
-        var windowEffect = outlet ? 0 : (open ? 0.14 : -0.21)
+        let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
+        var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
+        var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
         if outlet, let duties = matchup.duties {
             let chart = duties.outletRead(receiver: catcher, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed)
             outletChart = chart
@@ -307,7 +382,7 @@ public enum Passing {
             let openWindow = chance(base + (outlet ? 0.035 : 0.14) - penalty)
             let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
             if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
-               let defender = outlet ? matchup.duties?.outlet : assigned {
+               let defender = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned) {
                 var contest = RandomSource(seed: seed ^ 0x991c4d158fba20e7)
                 let reach = chance(0.62 + (defender.skills.technique - catcher.skills.technique) * 0.008
                                    + (defender.skills.awareness - 65) * 0.003)
@@ -318,7 +393,7 @@ public enum Passing {
             }
             return miss
         }
-        let dropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022 + (!open && !outlet ? 0.025 : 0))
+        let dropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022 + (!catchWindow && !outlet ? 0.025 : 0))
         if catchDraw < dropRate {
             var dropped = outcome(.incomplete, 0)
             dropped.catchable = true

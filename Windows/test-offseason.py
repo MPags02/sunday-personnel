@@ -126,6 +126,8 @@ def test(engine, saves):
         assert [c["portrait"] for c in projected["comparisonCards"]] == [prospect["card"]["portrait"], other["card"]["portrait"]]
         assert "practice calls against" in projected["subtitle"] and "broad estimate" in projected["context"]
         assert projected == send("projectPasser", key=prospect["key"], option=other["key"])
+        late = next(row for row in projected["rows"] if row["cells"][0] == "Second read / 100 · throws / pressures")
+        assert all(all(float(value) > 0 for value in pair.split(" / ")) for pair in late["cells"][1:])
         assert before_report == save_path.read_bytes()
         def ratings(card):
             return {r["label"]: r for r in card["ratings"] if "low" in r}
@@ -215,6 +217,19 @@ def test(engine, saves):
                 assert all(("Pressure: " + p["cells"][3]) in p["detail"] for p in clips["rows"])
                 assert all("Pressure: " in p["detail"] and "In coverage:" not in p["detail"] for p in clips["rows"])
                 assert all(any(s.startswith("QB decision: ") for s in p["snapChart"]) for p in clips["rows"])
+            reads = [p for p in played["events"] if p["offenseID"] == club and "secondRead" in p.get("pass", {})]
+            if reads:
+                total = totals["stat-QB progressions"]
+                assert int(total["cells"][1]) == len(reads)
+                clips = send("view", screen=total["actions"][0]["option"])
+                assert clips["columns"] == ["Time", "First read", "Result", "Second read"]
+                assert [p["key"] for p in clips["rows"]] == [str(p["id"]) for p in reads]
+                for row, play in zip(clips["rows"], reads):
+                    second = play["pass"]["secondRead"]
+                    assert row["cells"][1] == names[play["firstReadID"]]
+                    assert row["cells"][3] == names[second["receiverID"]]
+                    if second["targeted"]:
+                        assert second["receiverID"] == play["targetID"]
             chips = [p for p in played["events"] if p["offenseID"] == club and "pickup" in p.get("pass", {})]
             if chips:
                 clips = send("view", screen=totals["stat-Extra blocker pickups"]["actions"][0]["option"])
@@ -261,6 +276,14 @@ def test(engine, saves):
         playoffs = send("advanceCalendar", screen="Calendar", option="23")
         assert playoffs["title"] == "Wild card" and send("view", screen="Schedule/19")["rows"]
         assert send("seasonEnd")["phase"] == "Season review"
+        archive = plistlib.loads(save_path.read_bytes())["career"]["playerHistory"]
+        for role, count_key in [("progressions", "decisions"), ("secondRoutes", "reads"), ("secondCoverage", "reads")]:
+            observed = {pid: line["film"]["assignments"][role] for pid, line in played["players"].items()
+                        if role in line.get("film", {}).get("assignments", {})}
+            assert observed, role
+            for pid, first_week in observed.items():
+                season_work = archive[pid][-1]["line"]["film"]["assignments"][role]
+                assert season_work[count_key] >= first_week[count_key]
         history = send("view", screen="History")
         assert len(history["rows"]) == 1 and history["rows"][0]["key"] == "2026"
         season = send("view", screen=history["rows"][0]["actions"][0]["option"])
@@ -365,8 +388,10 @@ def test(engine, saves):
             if row["key"] == next(iter(signed)):
                 assert any(filed_grade in note for note in row["careerNotes"])
             if row["key"] == next(iter(signed)) and college["position"] == "QB" and draft_outlook["rows"]:
-                assert any("Draft-night passing outlook" in note and draft_outlook["rows"][1]["cells"][1] in note
-                           for note in row["careerNotes"])
+                saved_outlook = next(note for note in row["careerNotes"] if "Draft-night passing outlook" in note)
+                assert draft_outlook["rows"][1]["cells"][1] in saved_outlook
+                throws, pressures = draft_outlook["rows"][-1]["cells"][1].split(" / ")
+                assert f"{throws} second-read throws · {pressures} late pressures" in saved_outlook
             assert "Draft-day note · Adds competition." in row["careerNotes"]
             assert "Question from draft night · Does the college assignment translate in camp?" in row["careerNotes"]
         print(f"All {owned} draftees kept their faces from their college cards to the pro roster.", flush=True)

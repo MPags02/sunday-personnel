@@ -2,6 +2,38 @@ import XCTest
 @testable import PersonnelCore
 
 final class TradeStaffTests: XCTestCase {
+    func testSecondReadWindowsMatterToBothClubsWithTheSameBoxScore() throws {
+        let club = Career(seed: 815).clubs[0]
+        let wideout = try XCTUnwrap(club.depth(at: .wr).first)
+        let corner = try XCTUnwrap(club.depth(at: .cb).first)
+        func line(_ openings: Int, for defender: Bool, targets: Int = 30) -> PlayerLine {
+            let work = SecondRouteWork(reads: 110, openings: openings, targets: targets, catches: targets / 2, expectedOpenHundredths: 5700)
+            var duties = ProAssignments(), film = FilmCounts(), line = PlayerLine()
+            if defender { duties.secondCoverage = work }
+            else {
+                duties.secondRoutes = work
+                line.targets = targets
+                line.catches = targets / 2
+                line.receivingYards = targets * 7
+                film.catchableTargets = targets * 2 / 3
+            }
+            film.assignments = duties
+            line.film = film
+            line.snaps = 320
+            return line
+        }
+        func price(_ player: Athlete, _ line: PlayerLine) -> Valuation {
+            Evaluation.value(player, to: club, line: line, cap: 255_000)
+        }
+        for targets in [0, 30] {
+            XCTAssertGreaterThan(price(wideout, line(80, for: false, targets: targets)).estimate,
+                                 price(wideout, line(30, for: false, targets: targets)).estimate)
+        }
+        XCTAssertGreaterThan(price(corner, line(30, for: true)).estimate, price(corner, line(80, for: true)).estimate)
+        XCTAssertGreaterThan(CampDepth.positionFilm(line(80, for: false)), CampDepth.positionFilm(line(30, for: false)))
+        XCTAssertGreaterThan(CampDepth.positionFilm(line(30, for: true)), CampDepth.positionFilm(line(80, for: true)))
+    }
+
     func testCheckdownFilmPricesTheDefenderWhoHadTheAssignment() throws {
         let club = Career(seed: 815).clubs[0]
         let player = try XCTUnwrap(club.depth(at: .s).first)
@@ -191,7 +223,7 @@ final class TradeStaffTests: XCTestCase {
         line.film?.rushingReference = blocking
         let deep = Evaluation.value(player, to: career.clubs[team], line: line, cap: 255_000)
         XCTAssertGreaterThan(quick.estimate, deep.estimate)
-        XCTAssertTrue(quick.evidence.contains("23 pressures on 120 charted rushes · 4.8 expected · 7 sacks"))
+        XCTAssertTrue(quick.evidence.contains("23 pressures on 120 charted rushes · 7.2 expected · 7 sacks"))
     }
 
     func testSamePressureTotalCarriesDifferentValueDependingOnTheJob() throws {

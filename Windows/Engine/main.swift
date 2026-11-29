@@ -167,9 +167,10 @@ func respond(_ r: Request) throws -> Page {
         page.rows = PassingProjection.measures.enumerated().map { index, measure in
             Entry(key: String(index), cells: [measure] + passers.map { $0.readings[index] }, detail: "")
         }
-        var notes = passers.map { "\($0.name) · \($0.scouting)" }
-        if let second { notes.append(first.comparison(with: second)) }
-        page.context = (notes + [PassingEnvironment.method]).joined(separator: "\n\n")
+        page.subtitle = "\(room.callCount) practice calls against \(room.opponents.count) division opponents"
+        if let second { page.subtitle += "\n" + first.comparison(with: second) }
+        let notes = passers.map { "\($0.name) · \($0.scouting)" }
+        page.context = (room.notes + notes + [PassingEnvironment.method]).joined(separator: "\n\n")
         return page
     }
     if r.action == "releaseOptions" {

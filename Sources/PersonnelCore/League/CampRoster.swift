@@ -122,7 +122,12 @@ struct CampDepth {
             }
             let expectedAllowed = f.blockingReference.expectedPressures(total: f.passBlocks, legacyRate: 1.0 / 6)
             football += (expectedAllowed - Double(f.pressuresAllowed)) / Double(10 + f.passBlocks) * 18
-            football += Double(2 * f.wonWindow - f.firstReads) / Double(8 + f.firstReads) * 3
+            let routes = f.assignments?.secondRoutes
+            let reads = f.firstReads + (routes?.reads ?? 0)
+            football += Double(2 * (f.wonWindow + (routes?.openings ?? 0)) - reads) / Double(8 + reads) * 3
+            if let work = f.assignments?.secondCoverage {
+                football += work.windowsDeniedAboveExpected * 6 / Double(8 + work.reads)
+            }
             football += (f.expectedOpenWindows(legacyRate: 0.50) - Double(f.openWindowsAllowed ?? 0)) / Double(8 + (f.coverageReads ?? 0)) * 6
             let rushes = f.rushOpportunities ?? 0
             let expectedCreated = f.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)

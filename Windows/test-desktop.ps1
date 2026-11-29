@@ -201,10 +201,10 @@ try {
         Start-Sleep -Milliseconds 100
     } until ([DateTime]::UtcNow -gt $deadline)
     if (!$report) { throw 'The quarterback comparison window did not open.' }
-    foreach ($label in 'Net yards / passing play','Sacks / 100 dropbacks','Back to board') {
+    foreach ($label in 'Net yards / passing play','Sacks / 100 dropbacks','Second read / 100 · throws / pressures','Back to board') {
         $match = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$label)
         $item = $report.FindFirst($scope,$match)
-        if (!$item) { throw "Quarterback comparison missing $label." }
+        if (!$item -or $item.Current.IsOffscreen) { throw "Quarterback comparison should show $label before scrolling." }
     }
     $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     if ((WaitControl FamilyName).Current.Name -ne $second) { throw 'Passing comparison lost the board selection.' }

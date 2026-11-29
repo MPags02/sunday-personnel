@@ -70,8 +70,8 @@ public struct PressureReference: Codable, Equatable {
     private var expectedHundredths = 0
 
     // Per 100 assignments. Within each route depth: zone, pressure man, then both calls with an edge chip.
-    private static let edgeRates = [8, 13, 5, 8, 28, 34, 18, 27]
-    private static let interiorRates = [4, 7, 5, 8, 16, 18, 18, 19]
+    private static let edgeRates = [10, 15, 6, 9, 28, 34, 18, 27]
+    private static let interiorRates = [6, 8, 6, 10, 16, 19, 19, 23]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
     init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil) {
@@ -147,6 +147,33 @@ public struct CheckdownWork: Codable, Equatable {
     }
 }
 
+public struct SecondRouteWork: Codable, Equatable {
+    public var reads = 0, openings = 0, targets = 0, catches = 0
+    var expectedOpenHundredths = 0
+    var windowsDeniedAboveExpected: Double { Double(expectedOpenHundredths) / 100 - Double(openings) }
+
+    mutating func add(_ other: Self) {
+        reads += other.reads
+        openings += other.openings
+        targets += other.targets
+        catches += other.catches
+        expectedOpenHundredths += other.expectedOpenHundredths
+    }
+
+    public var receiving: String { "Second read · open on \(openings)/\(reads) · \(catches)/\(targets) caught" }
+    public var defending: String { "Second-read coverage · closed \(reads - openings)/\(reads) · \(catches)/\(targets) caught" }
+}
+
+public struct ProgressionWork: Codable, Equatable {
+    public var decisions = 0, secondThrows = 0, pressures = 0
+    mutating func add(_ other: Self) {
+        decisions += other.decisions
+        secondThrows += other.secondThrows
+        pressures += other.pressures
+    }
+    public var summary: String { "\(decisions) progressions · \(secondThrows) second-read throws · \(pressures) late pressures" }
+}
+
 public struct CoverageReference: Codable, Equatable {
     public var reads = 0
     var expectedHundredths = 0
@@ -160,6 +187,8 @@ public struct ProAssignments: Codable, Equatable {
     public var soloSets = 0, aidedSets = 0, manReads = 0, zoneReads = 0
     public var pickups: PickupWork?
     public var checkdowns: CheckdownWork?
+    public var secondRoutes, secondCoverage: SecondRouteWork?
+    public var progressions: ProgressionWork?
     public var coverageReference: CoverageReference?
 
     mutating func add(_ other: Self) {
@@ -167,6 +196,9 @@ public struct ProAssignments: Codable, Equatable {
         soloSets += other.soloSets; aidedSets += other.aidedSets; manReads += other.manReads; zoneReads += other.zoneReads
         if let chart = other.pickups { pickups = pickups ?? PickupWork(); pickups?.add(chart) }
         if let chart = other.checkdowns { checkdowns = checkdowns ?? CheckdownWork(); checkdowns?.add(chart) }
+        if let work = other.secondRoutes { secondRoutes = secondRoutes ?? SecondRouteWork(); secondRoutes?.add(work) }
+        if let work = other.secondCoverage { secondCoverage = secondCoverage ?? SecondRouteWork(); secondCoverage?.add(work) }
+        if let work = other.progressions { progressions = progressions ?? ProgressionWork(); progressions?.add(work) }
         if let sample = other.coverageReference {
             var pooled = coverageReference ?? CoverageReference()
             pooled.reads += sample.reads
@@ -182,6 +214,9 @@ public struct ProAssignments: Codable, Equatable {
         if runsFaced > 0 { runs.append("on defense for \(runsFaced) designed runs") }
         if !runs.isEmpty { notes.append(runs.joined(separator: ", ") + " (\(wideZone) wide zone)") }
         if soloSets + aidedSets > 0 { notes.append("\(soloSets) unassisted pass sets · \(aidedSets) with protection help") }
+        if let secondRoutes { notes.append(secondRoutes.receiving) }
+        if let secondCoverage { notes.append(secondCoverage.defending) }
+        if let progressions { notes.append(progressions.summary) }
         if let pickups { notes.append(pickups.summary) }
         if let checkdowns { notes.append(checkdowns.summary) }
         if let sample = coverageReference {
@@ -308,6 +343,31 @@ public struct GameRecord: Codable, Equatable {
         if let pass = event.pass {
             if let id = pass.breakupByID, event.kind == .incompletion {
                 players[id, default: PlayerLine()].passBreakups = (players[id]?.passBreakups ?? 0) + 1
+            }
+            if let read = pass.secondRead {
+                if let qb = event.passerID {
+                    chart(qb) { work in
+                        let snap = ProgressionWork(decisions: 1, secondThrows: read.targeted ? 1 : 0, pressures: pass.pressured ? 1 : 0)
+                        var total = work.progressions ?? ProgressionWork()
+                        total.add(snap)
+                        work.progressions = total
+                    }
+                }
+                if let open = read.open {
+                    let snap = SecondRouteWork(reads: 1, openings: open ? 1 : 0, targets: read.targeted ? 1 : 0,
+                                               catches: read.targeted && event.kind == .completion ? 1 : 0,
+                                               expectedOpenHundredths: read.expectedOpenHundredths)
+                    chart(read.receiverID) { work in
+                        var total = work.secondRoutes ?? SecondRouteWork()
+                        total.add(snap)
+                        work.secondRoutes = total
+                    }
+                    chart(read.defenderID) { work in
+                        var total = work.secondCoverage ?? SecondRouteWork()
+                        total.add(snap)
+                        work.secondCoverage = total
+                    }
+                }
             }
             if let outlet = pass.outletCoverage {
                 chart(outlet.defenderID) { assignments in

@@ -23,6 +23,8 @@ Sign in to GitHub, open a successful **Play on Windows** run and download **Sund
 
 The native x64 Windows playtest runs offline and uses the iPhone game's Swift simulation, fixed salary cap and career save format. Extract the Windows ZIP and open **SundayPersonnel.exe**. Pick a job, then choose **Office → Sim to offseason** to go directly to retention, free agency, the seven-round draft and camp. You can also play one week at a time. The desktop includes depth charts, scouting, coaches, free agency, incoming trade calls, reserve lists, game film and standings.
 
+From **Film → Box score → QB progressions**, compare plays where your quarterback moved past a covered first read. Expand a snap to see the second receiver, whether he got open, and who applied pressure.
+
 Decisions save automatically. Open **Careers → Resume career** to continue. To back up or move saves, close the game and copy the folder at %LOCALAPPDATA%\Sunday Personnel\Careers. Replacing the program folder preserves your careers.
 
 The Windows app opens in dark mode and remembers the choice in the top bar. On a prospect's report, **Role on our board** follows the club scheme by default. Choose a different job to evaluate a specialist. Sort the board by role grade or pin a player to your shortlist. If you draft him, his rookie file keeps the grade you used. Select **Compare…** on one prospect and choose a second to see both reports.

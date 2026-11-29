@@ -146,6 +146,24 @@ struct Formation {
         return CoverageDuties(short: short, deep: deep, outlet: outlet)
     }
 
+    func progressionRoute(for attack: Attack, draw: inout RandomSource) -> SecondRoute {
+        // The other outside route has a separate defender and stays available when the outlet chips.
+        let side: Int
+        switch target.id {
+        case offense[7].id: side = 8
+        case offense[8].id: side = 7
+        default: side = draw.unit() < 0.5 ? 7 : 8
+        }
+        let vertical: Double
+        switch attack {
+        case .spread: vertical = 0.71
+        case .protected: vertical = 0.63
+        case .quick: vertical = 0.24
+        case .zone: vertical = 0.38
+        }
+        return SecondRoute(receiver: offense[side], defender: defense[side], deep: draw.unit() < vertical)
+    }
+
     func secondaryReceiver(keptIn: Bool, draw: Double) -> Athlete {
         let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id }
         func fit(_ p: Athlete) -> Double {

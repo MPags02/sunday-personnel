@@ -217,6 +217,8 @@ public struct FootballGame {
         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
         matchup.edgeWidth = group.edge.style.vertical
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
+        let second = group.progressionRoute(for: attack, draw: &assignment)
+        matchup.secondRoute = second
         matchup.duties = duties
         matchup.coverageLearning = defensiveLearning * 9
         if safetyDown {
@@ -240,9 +242,10 @@ public struct FootballGame {
         event.blockerID = pass.rushLane == .interior ? inside.blocker.id : group.tackle.id
         event.rusherID = firstRusher.id
         let primary = pass.lookedDeep ? duties.deep : duties.short
-        let coveringTarget = pass.target == .outlet ? duties.outlet : primary
+        let secondThrow = pass.secondRead?.targeted == true
+        let coveringTarget = pass.target == .outlet ? duties.outlet : (secondThrow ? second.defender : primary)
         event.coverID = primary.id
-        let receiver = pass.target == .outlet ? outlet : group.target
+        let receiver = pass.target == .outlet ? outlet : (secondThrow ? second.receiver : group.target)
         if pass.target != nil { event.targetID = receiver.id }
         if pass.pressured { event.defenderID = firstRusher.id }
         let description: String
@@ -268,6 +271,9 @@ public struct FootballGame {
             description = "\(group.passer.name) scrambled"
         }
         event.detail = description + ". " + pass.observation
+        if let read = pass.secondRead, read.open == false && !read.targeted {
+            event.detail += " \(second.defender.name) stayed with \(second.receiver.name)."
+        }
         if let note = pass.matchupNote { event.detail += " " + note }
         if pass.deepSafetyID != nil {
             event.detail += " \(primary.name) took the deep assignment on \(group.target.name)."
@@ -383,7 +389,7 @@ public struct FootballGame {
         guard [.run,.completion,.incompletion,.sack,.scramble,.fumble,.interception].contains(originalKind) else { return false }
         let contact = random.unit()
         let holding = max(0.007, 0.017 + (group.rush - group.protection) * 0.0004)
-        let targetOpen = event.pass?.outletCoverage?.open ?? event.pass?.separated
+        let targetOpen = event.pass?.targetOpen
         let interfered = event.pass?.target != nil && targetOpen == true
             && [.incompletion,.interception].contains(originalKind)
         if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
@@ -394,7 +400,7 @@ public struct FootballGame {
             event.kind = .defensivePenalty
             let depth = event.pass?.target == .downfield ? random.integer(12...28) : random.integer(3...10)
             event.yards = min(99 - spot, depth)
-            let defender = event.pass?.outletCoverage?.defenderID ?? event.coverID
+            let defender = event.targetDefender
             let name = group.defense.first { $0.id == defender }?.name ?? group.corner.name
             event.detail = "Pass interference on \(name). Ball at the foul and an automatic first down."
         } else { return false }
