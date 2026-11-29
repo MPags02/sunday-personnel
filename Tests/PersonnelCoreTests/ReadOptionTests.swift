@@ -2,6 +2,43 @@ import XCTest
 @testable import PersonnelCore
 
 final class ReadOptionTests: XCTestCase {
+    func testChangingOnlyArmStrengthLeavesTheSameKeeperAndContact() throws {
+        let league = Career(seed: 78340)
+        let defense = league.clubs[19]
+        let defenders = try AvailableRoster(defense)
+        var team = league.clubs[7]
+        let starter = team.depth(at: .qb)[0].id
+        let index = try XCTUnwrap(team.players.firstIndex { $0.id == starter })
+        team.players[index].skills.speed = 84
+        func lineup(arm: Double) throws -> Formation {
+            var club = team
+            club.players[index].skills.power = arm
+            return Formation(attackers: try AvailableRoster(club), defenders: defenders, nickel: false, heavy: false,
+                             targetDraw: 0.3, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
+        }
+        let weakerArm = try lineup(arm: 48), strongerArm = try lineup(arm: 94)
+        var contacts = 0, escapes = 0
+        for seed in 79001...79512 {
+            func keeper(_ unit: Formation) -> (read: ReadOption, yards: Int?) {
+                var draw = RandomSource(seed: UInt64(seed))
+                var read = ReadOption(group: unit, offense: team.plan, defense: defense.plan,
+                                      safetyDown: false, priorKeeps: 1, draw: &draw)
+                guard read.kept else { return (read, nil) }
+                let yards = read.keeperYards(group: unit, safetyDown: false, yardsToGoal: 70, toGo: 8, down: 3, draw: &draw)
+                return (read, yards)
+            }
+            let weak = keeper(weakerArm), strong = keeper(strongerArm)
+            XCTAssertEqual(weak.read, strong.read)
+            XCTAssertEqual(weak.yards, strong.yards)
+            if let contact = weak.read.firstContact {
+                contacts += 1
+                if contact.escaped { escapes += 1 }
+            }
+        }
+        XCTAssertGreaterThan(escapes, 0)
+        XCTAssertGreaterThan(contacts, escapes)
+    }
+
     func testActualCarrierMeshDecisionContactAndFilmReconcile() throws {
         let league = Career(seed: 78340)
         var offense = league.clubs[7], defense = league.clubs[19]

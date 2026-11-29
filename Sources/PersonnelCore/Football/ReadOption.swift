@@ -66,7 +66,9 @@ public struct ReadOption: Codable, Equatable {
             let avoidHit = 0.32 + (qb.skills.awareness - 65) * 0.005 + (safeGain >= toGo ? 0.20 : 0)
             if draw.unit() < avoidHit { slid = true; return safeGain }
         }
-        let escaped = draw.unit() < min(0.45, max(0.045, 0.18 + speed * 0.005 + (qb.skills.power - defender.skills.power) * 0.003 - (late ? 0.065 : 0)))
+        let tackleStrength = (defender.skills.power - 65) * 0.003
+        let escapeChance = 0.20 + speed * 0.005 - tackleStrength - (late ? 0.065 : 0)
+        let escaped = draw.unit() < min(0.45, max(0.045, escapeChance))
         if beforeContact < yardsToGoal { firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped) }
         let extra = escaped ? 2 + Int(pow(draw.unit(), 2) * (edge == .crash && scrapeID == nil ? 30 : 11)) : 0
         return max(-7, beforeContact + extra)
