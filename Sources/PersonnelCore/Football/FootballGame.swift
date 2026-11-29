@@ -794,6 +794,9 @@ public struct FootballGame {
             case .qb: exertion = play.readOption?.kept == true && play.carrierID == player.id ? 0.38 : 0.09
             case .ot, .og, .c: exertion = 0.09
             case .rb: exertion = player.id == back.id && (carried || caught) ? 0.45 : 0.24
+            case .wr where player.id == group.offense[7].id || player.id == group.offense[8].id
+                || (!group.personnel.twoTightEnds && player.id == group.offense[10].id):
+                exertion = play.receiverExertion(player.id)
             case .edge, .dt: exertion = 0.29
             default: exertion = 0.21
             }

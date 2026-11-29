@@ -24,6 +24,8 @@ The GM hires and evaluates staff, runs scouting, controls contracts and the draf
 
 Moving a rookie to QB1 makes him the starter when healthy. Moving a corner to CB3 gives him the next spot when the defense needs a third corner. A coordinator who plays nickel on most downs might give that CB3 more snaps than a starting linebacker. In both cases the GM's order holds. Injuries and fatigue bring in the next available player. A temporary substitution preserves the saved order when the starter returns.
 
+A deep route or a long run after the catch can give the next wideout a turn. A strong, rested backup can relieve a starter earlier on a long drive. He takes that receiver’s spot while the other receivers keep their assignments. Across 64 team-seasons in 2021 and 2022, the fourth wide receiver by offensive playing time had a median of 290 snaps. The fifth had 189. A GM can see whether signing another receiver paid off in the game’s existing snap and target counts. [NFL Next Gen Stats participation via nflverse](https://nflreadr.nflverse.com/reference/load_participation.html) · [Green Bay on sharing receiver assignments](https://www.packers.com/news/no-1-receiver-no-need-for-these-packers-2024)
+
 Winning championships matters. So do building a perennial playoff team, finding a late-round starter and watching an assistant succeed elsewhere. Owners evaluate results against the job they offered, the team's trajectory and the promises you made. A dismissal opens the job market in the same league. A sandbox career can turn job security off.
 
 ## 2. One football year
