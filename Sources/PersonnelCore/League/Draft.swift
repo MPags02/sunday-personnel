@@ -138,6 +138,7 @@ public struct DraftOffice: Codable, Equatable {
     public let year: Int
     public var board: [Prospect]
     public var remainingVisits = 3
+    public var visitsLabel: String { remainingVisits == 1 ? "1 scouting visit" : "\(remainingVisits) scouting visits" }
     public var order: [PickRight] = []
     public var cursor = 0
     public var selected: [Prospect] = []

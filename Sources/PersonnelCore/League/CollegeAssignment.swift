@@ -26,16 +26,16 @@ public struct RunningBackTape: Codable, Equatable {
         }
     }
 
-    public var lines: [String] {
-        func line(_ lane: RunRead.Lane, _ carries: Carries, countPresses: Bool) -> String {
-            guard carries.total > 0 else { return lane.label + " · No reps" }
+    public var reads: [FilmFact] {
+        func fact(_ label: String, _ carries: Carries, countPresses: Bool) -> FilmFact {
             let count = countPresses ? carries.pressed : carries.total - carries.pressed
-            let action = countPresses ? "pressed the block" : "got downhill immediately"
-            return "\(lane.label) · \(count)/\(carries.total) \(action)"
+            return FilmFact(label: label, value: carries.total > 0 ? "\(count)/\(carries.total)" : "No reps")
         }
-        return [line(.developing, developing, countPresses: true), line(.open, open, countPresses: false),
-                line(.penetration, penetration, countPresses: false)]
+        return [fact("Pressed a developing block", developing, countPresses: true),
+                fact("Hit an open crease", open, countPresses: false),
+                fact("Got downhill vs. penetration", penetration, countPresses: false)]
     }
+    public var lines: [String] { reads.map(\.line) }
 
     /// Difference in timing value from splitting the two decisions evenly on these same carries.
     var timingGrade: Double {

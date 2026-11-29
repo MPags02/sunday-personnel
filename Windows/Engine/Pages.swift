@@ -449,7 +449,7 @@ struct ScoutCard: Encodable {
         let method: ScoutMethod
         let roleName: String?
         let source, finding, filedOn: String
-        let timing: [String]?
+        let timing: [FilmFact]?
     }
     let visits: [Visit]
 }
@@ -485,14 +485,14 @@ private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Pag
 private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     let office = g.draft
     var p = Page(screen: "Scouting", title: m.phase == .draft ? "Draft board" : "Scouting board",
-                 subtitle: "\(office?.remainingVisits ?? 0) scouting visits available.", columns: ["Rank", "Prospect", "Pos", "Board role grade", "Projection"])
+                 subtitle: "\(office?.visitsLabel ?? "0 scouting visits") available.", columns: ["Rank", "Prospect", "Pos", "Board role grade", "Projection"])
     guard let board = office else { return p }
     if !board.order.isEmpty { p.actions.append(Choice("navigate", "Draft tracker", option: "Draft tracker")) }
     let picks = board.remainingPicks(for: t.id)
     let current = picks.first.flatMap { m.phase == .draft && $0.slot == board.cursor + 1 ? $0 : nil }
     if let current {
         let next = picks.dropFirst().first.map { "Next club pick #\($0.slot)" } ?? "Final club pick"
-        p.subtitle = "On the clock  ·  Round \(current.round), pick \(current.slot) overall  ·  \(next)  ·  \(board.remainingVisits) visits left.\n" + current.terms
+        p.subtitle = "On the clock  ·  Round \(current.round), pick \(current.slot) overall  ·  \(next)  ·  \(board.visitsLabel) left.\n" + current.terms
     }
     let pool = board.board.filter { $0.teamID == nil }.sorted { a,b in
         if a.pinned != b.pinned { return a.pinned }
@@ -535,7 +535,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         }
         let visits = prospect.visits.map { visit in
             ScoutCard.Visit(method: visit.method, roleName: visit.roleName, source: visit.source,
-                            finding: visit.finding, filedOn: visit.dateLabel, timing: visit.runTiming?.lines)
+                            finding: visit.finding, filedOn: visit.dateLabel, timing: visit.runTiming?.reads)
         }
         let card = ScoutCard(name: a.name, position: a.position.rawValue, school: prospect.school, round: prospect.projectedRound,
                              confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",

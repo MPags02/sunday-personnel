@@ -121,9 +121,6 @@ struct DraftComparisonRoom: View {
                 let preferred = PlayerRole.preferred(at: prospect.athlete.position, in: career.clubs[club].plan)
                 ForEach(PlayerRole.options(at: prospect.athlete.position).sorted { $0.name == preferred.name && $1.name != preferred.name }, id: \.name) { role in
                     Section(role.name + (role.name == preferred.name ? " · Club scheme" : "")) {
-                        let hasTiming = [prospect, rival].contains { candidate in
-                            candidate.visits.contains { $0.roleName == role.name && $0.runTiming != nil }
-                        }
                         ForEach([prospect, rival]) { p in
                             let estimate = p.scoutingEstimate(observer: club, role: role)
                             VStack(alignment: .leading) {
@@ -131,11 +128,15 @@ struct DraftComparisonRoom: View {
                                 if let tape = p.assignment(for: role) {
                                     Text(tape.inventory).font(.caption).foregroundStyle(.secondary)
                                 }
-                                if let timing = p.visits.first(where: { $0.roleName == role.name })?.runTiming {
-                                    ForEach(timing.lines, id: \.self) { Text($0).font(.caption) }
-                                } else if hasTiming {
-                                    Text("No timing chart on file").font(.caption).foregroundStyle(.secondary)
-                                }
+                            }
+                        }
+                        let first = prospect.visits.first { $0.roleName == role.name }?.runTiming?.reads
+                        let second = rival.visits.first { $0.roleName == role.name }?.runTiming?.reads
+                        ForEach(first ?? second ?? []) { read in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(read.label).font(.subheadline.bold())
+                                LabeledContent(prospect.athlete.name, value: first?.first { $0.id == read.id }?.value ?? "Uncharted")
+                                LabeledContent(rival.athlete.name, value: second?.first { $0.id == read.id }?.value ?? "Uncharted")
                             }
                         }
                     }

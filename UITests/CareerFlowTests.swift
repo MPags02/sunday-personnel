@@ -38,6 +38,28 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 90), .completed)
     }
 
+    func testRunningBackStudyShowsItsReadsBesideAnUnstudiedBack() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "31"
+        app.launch()
+        app.buttons["Start a career"].tap()
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        tap(app.tabBars.buttons["Personnel"], app: app)
+        tap(app.buttons["College scouting and draft"], app: app)
+        tap(app.buttons["board-position"], app: app)
+        tap(app.buttons["RB"], app: app)
+        tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch, app: app)
+        tap(app.buttons["study-film-Zone runner"], app: app)
+        let filed = app.staticTexts["filed-film-Zone runner"]
+        XCTAssertTrue(filed.waitForExistence(timeout: 20))
+        XCTAssertTrue(filed.label.contains("Pressed a developing block"))
+        tap(app.buttons["compare-prospects"], app: app)
+        let timing = app.staticTexts["Pressed a developing block"]
+        for _ in 0..<6 where !timing.isHittable { app.swipeUp() }
+        XCTAssertTrue(timing.isHittable)
+        capture("Running back reads", in: app)
+    }
+
     func testFullRosterOfferRetainsItsNamedRelease() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"

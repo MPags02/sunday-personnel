@@ -56,7 +56,7 @@ public extension Career {
                    }
                }) {
                 let role = p.evaluationRole(in: clubs[club].plan).name
-                events.append(CalendarEvent(.scouting, "\(board.remainingVisits) scouting visits available. \(p.athlete.name) · \(role).", player: p.id))
+                events.append(CalendarEvent(.scouting, "\(board.visitsLabel) available. \(p.athlete.name) · \(role).", player: p.id))
             }
             if !events.isEmpty {
                 calendarEvents = events

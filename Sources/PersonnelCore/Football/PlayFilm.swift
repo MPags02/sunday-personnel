@@ -1,6 +1,6 @@
 import Foundation
 
-public struct FilmFact: Identifiable, Equatable {
+public struct FilmFact: Identifiable, Equatable, Encodable {
     public let label, value: String
     public var id: String { label }
     public var line: String { "\(label): \(value)" }

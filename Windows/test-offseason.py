@@ -167,7 +167,8 @@ def test(engine, saves):
         assert any("presses a block" in s for s in assignment["coverage"])
         studied = send("film", screen="Scouting", key=back["key"], option=assignment["option"])
         timing = next(r for r in studied["rows"] if r["key"] == back["key"])["scouting"]["visits"][-1]["timing"]
-        assert len(timing) == 3 and any("Block developing" in line for line in timing)
+        assert [item["label"] for item in timing] == ["Pressed a developing block", "Hit an open crease", "Got downhill vs. penetration"]
+        assert all("/" in item["value"] or item["value"] == "No reps" for item in timing)
         roster_film = send("view", screen="Roster")["rows"]
         for pos in ("OT", "EDGE"):
             assert any(row["cells"][1].startswith(pos) and "comparable snaps" in row["detail"] for row in roster_film)

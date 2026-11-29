@@ -18,12 +18,16 @@ namespace SundayPersonnel {
         public bool teamRole { get; set; }
         public string Range { get { return low + "–" + high; } }
     }
+    public class ScoutFact {
+        public string label { get; set; }
+        public string value { get; set; }
+    }
     public class ScoutVisit {
         public string method { get; set; }
         public string roleName { get; set; }
         public string source { get; set; }
         public string finding { get; set; }
-        public string[] timing { get; set; }
+        public ScoutFact[] timing { get; set; }
         public string filedOn { get; set; }
     }
     public class ScoutedRating {
@@ -289,7 +293,9 @@ namespace SundayPersonnel {
         }
         static void Visit(StackPanel body, ScoutVisit visit) {
             body.Children.Add(Copy(visit.finding,14,"Ink",false));
-            foreach (var read in visit.timing ?? new string[0]) body.Children.Add(Copy(read,13,"Ink",false));
+            if (visit.timing != null) {
+                foreach (var read in visit.timing) body.Children.Add(Copy(read.label + " · " + read.value,13,"Ink",false));
+            }
             var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.filedOn,12,"Muted",false);
             credit.Margin = new Thickness(0,2,0,4); body.Children.Add(credit);
         }
@@ -301,39 +307,43 @@ namespace SundayPersonnel {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(.8, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition());
-            var fields = new[] { "", "School", "Staff grade", "Confidence", "Club scheme", "Scheme grade", "Scheme film", "Projection", "College production", "Latest finding" };
-            Func<ScoutCard,string[]> values = s => new[] {s.name, s.position + " · " + s.school, s.low + "–" + s.high,
-                s.confidence, s.Scheme.name, s.Scheme.Range, s.Scheme.inventory ?? "Uncharted", s.round, s.production ?? s.collegeNote,
-                s.visits.Length == 0 ? "No visits yet" : s.visits.Last().finding};
-            var columns = new[] { fields.ToList(), values(prior).ToList(), values(current).ToList() };
-            if (prior.boardRole != null || current.boardRole != null) {
-                columns[0].Add("Role on our board");
-                columns[1].Add(prior.BoardFit.name + " · " + prior.BoardFit.Range);
-                columns[2].Add(current.BoardFit.name + " · " + current.BoardFit.Range);
-            }
+            var rows = new List<string[]>();
+            Action<string,string,string> add = (label, a, b) => rows.Add(new[] {label, a, b});
+            add("", prior.name, current.name);
+            add("School", prior.position + " · " + prior.school, current.position + " · " + current.school);
+            add("Staff grade", prior.low + "–" + prior.high, current.low + "–" + current.high);
+            add("Confidence", prior.confidence, current.confidence);
+            add("Club scheme", prior.Scheme.name, current.Scheme.name);
+            add("Scheme grade", prior.Scheme.Range, current.Scheme.Range);
+            add("Scheme film", prior.Scheme.inventory ?? "Uncharted", current.Scheme.inventory ?? "Uncharted");
             if (prior.position == current.position) {
-                foreach (var role in prior.roles) {
+                foreach (var role in prior.roles.OrderByDescending(r => r.teamRole)) {
+                    if (!role.teamRole) {
+                        var other = current.roles.First(r => r.name == role.name);
+                        add(role.name, role.Range, other.Range);
+                        add("College film", role.inventory ?? "Uncharted", other.inventory ?? "Uncharted");
+                    }
                     var a = prior.visits.FirstOrDefault(v => v.roleName == role.name && v.timing != null);
                     var b = current.visits.FirstOrDefault(v => v.roleName == role.name && v.timing != null);
                     if (a == null && b == null) continue;
-                    columns[0].Add(role.name + " · Run timing");
-                    columns[1].Add(a == null ? "No chart on file" : string.Join(Environment.NewLine, a.timing));
-                    columns[2].Add(b == null ? "No chart on file" : string.Join(Environment.NewLine, b.timing));
-                }
-                foreach (var role in prior.roles.Where(r => !r.teamRole)) {
-                    var other = current.roles.First(r => r.name == role.name);
-                    columns[0].InsertRange(7, new[] {role.name, "College film"});
-                    columns[1].InsertRange(7, new[] {role.Range, role.inventory ?? "Uncharted"});
-                    columns[2].InsertRange(7, new[] {other.Range, other.inventory ?? "Uncharted"});
+                    var reads = (a ?? b).timing;
+                    for (int n=0; n<reads.Length; n++)
+                        add(reads[n].label, a == null ? "Uncharted" : a.timing[n].value, b == null ? "Uncharted" : b.timing[n].value);
                 }
             }
-            for (int i=0; i<columns[0].Count; i++) {
+            if (prior.boardRole != null || current.boardRole != null)
+                add("Role on our board", prior.BoardFit.name + " · " + prior.BoardFit.Range, current.BoardFit.name + " · " + current.BoardFit.Range);
+            add("Draft projection", prior.round, current.round);
+            add("College production", prior.production ?? prior.collegeNote, current.production ?? current.collegeNote);
+            add("Latest finding", prior.visits.Length == 0 ? "No visits yet" : prior.visits.Last().finding,
+                current.visits.Length == 0 ? "No visits yet" : current.visits.Last().finding);
+            for (int i=0; i<rows.Count; i++) {
                 grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                for (int j=0; j<columns.Length; j++) {
+                for (int j=0; j<rows[i].Length; j++) {
                     var cell = new Border { Padding = new Thickness(4,7,4,7), BorderThickness = new Thickness(0,0,0,1) };
                     cell.SetResourceReference(Border.BorderBrushProperty,"Line");
                     if (i==0 || i==5) cell.SetResourceReference(Border.BackgroundProperty,"HeaderBg");
-                    var label = Copy(columns[j][i],j==0 ? 12 : i==0 ? 16 : 14, j==0 ? "Muted" : i==0 ? "Accent" : "Ink", i==0 || i==5);
+                    var label = Copy(rows[i][j],j==0 ? 12 : i==0 ? 16 : 14, j==0 ? "Muted" : i==0 ? "Accent" : "Ink", i==0 || i==5);
                     if (i == 0 && j > 0) {
                         var identity = new StackPanel();
                         identity.Children.Add(new Image { Source = (j == 1 ? first : second).card.Picture,
