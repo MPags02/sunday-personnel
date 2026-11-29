@@ -105,8 +105,9 @@ final class FootballGameTests: XCTestCase {
             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
             let game = match.finish()
             let runs = game.events.filter { $0.kind == .run || ($0.kind == .fumble && $0.passerID == nil) }
-            XCTAssertEqual(runs.count, game.events.filter { $0.runRead != nil }.count)
-            for run in runs {
+            let backfieldHandoffs = runs.filter { $0.readOption?.kept != true }
+            XCTAssertEqual(backfieldHandoffs.count, game.events.filter { $0.runRead != nil }.count)
+            for run in backfieldHandoffs {
                 let read = try XCTUnwrap(run.runRead)
                 let facts = run.film(name: { String($0) }).chart
                 XCTAssertTrue(facts.contains(FilmFact(label: "Blocking", value: read.lane.label)))

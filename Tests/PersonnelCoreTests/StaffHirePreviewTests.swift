@@ -19,8 +19,11 @@ final class StaffHirePreviewTests: XCTestCase {
         while !career.seasonEnded { try career.advanceWeek() }
         let final = Standings.table(career.schedule)[club]
         try career.openRetention()
-        let outgoing = try XCTUnwrap(career.staffOffice?.candidates.first { $0.id == current.id })
-        let incoming = try XCTUnwrap(career.staffMember(.offense, club: club))
+        let office = try XCTUnwrap(career.staffOffice)
+        // The retention meeting can place either coach into a new job before the next game.
+        let people = office.candidates + office.staffs.flatMap { $0 }
+        let outgoing = try XCTUnwrap(people.first { $0.id == current.id })
+        let incoming = try XCTUnwrap(people.first { $0.id == new.id })
         XCTAssertEqual(outgoing.games, played)
         XCTAssertEqual(outgoing.wins, before.wins)
         XCTAssertEqual(incoming.games, final.wins + final.losses + final.ties - played)

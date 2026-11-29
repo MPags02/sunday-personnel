@@ -61,7 +61,9 @@ public extension Career {
         let splits = splitStatLines(season.splits ?? [:], at: position)
         let club = clubs.indices.contains(season.club) ? clubs[season.club].name : "Club unrecorded"
         let label = splits.isEmpty ? club : "\(splits.count)-club total"
-        return ["\(season.year) · " + label, season.line.headlineWithSnaps(at: position)] + splits
+        var lines = ["\(season.year) · " + label, season.line.headlineWithSnaps(at: position)] + splits
+        if position == .qb, let rush = season.line.historicalQBRushLine { lines.append(rush) }
+        return lines
     }
 
     func priorSeasons(_ playerID: Int) -> [PlayerSeason] { playerHistory?[playerID] ?? [] }

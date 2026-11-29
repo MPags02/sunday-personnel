@@ -15,7 +15,11 @@ public extension GameRecord {
 public extension PlayEvent {
     var filmClubID: Int { (points > 0 ? scoringTeam : nil) ?? onside?.recoveringClub ?? offenseID }
     var showsOffensiveDown: Bool { kind != .kickoff && filmClubID == offenseID }
-    var filmResult: String { onside != nil ? "Onside recovery" : kind.rawValue }
+    var filmResult: String {
+        if onside != nil { return "Onside recovery" }
+        if let readOption { return (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " fumble" : "") }
+        return kind.rawValue
+    }
     var filmYards: String {
         if let onside { return "\(onside.distance) kick" }
         if kind == .fieldGoal || kind == .missedKick { return "\(117 - spot) kick" }

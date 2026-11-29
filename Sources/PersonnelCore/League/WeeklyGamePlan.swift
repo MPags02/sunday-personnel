@@ -4,6 +4,7 @@ public struct WeeklyGamePlan {
     public let team: GameClub
     public let protectionNote, coverageNote: String
     public let protectionMatchup: ProtectionDuel?
+    public let readOptionNote: String?
 }
 
 public extension Career {
@@ -81,6 +82,12 @@ public extension Career {
         if let back = starter(opponent, .rb), let line = statistics[back.id], line.rushes >= 18, line.rushYards >= line.rushes * 5 {
             coverage += " \(back.name) has \(line.rushYards) yards on \(line.rushes) carries. If he keeps finding room, the staff can send a safety forward and leave less help over the top."
         }
-        return WeeklyGamePlan(team: team, protectionNote: protection, coverageNote: coverage, protectionMatchup: matchup)
+        var readOptionNote: String?
+        if let qb = starter(team, .qb), let back = starter(team, .rb), let end = starter(opponent, .edge),
+           ReadOption.callShare(quarterback: qb, back: back, plan: team.plan, edge: end) >= 0.12 {
+            readOptionNote = "\(qb.name) can keep outside when the end chases \(back.name)."
+        }
+        return WeeklyGamePlan(team: team, protectionNote: protection, coverageNote: coverage, protectionMatchup: matchup,
+                              readOptionNote: readOptionNote)
     }
 }

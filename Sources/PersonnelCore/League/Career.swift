@@ -298,6 +298,9 @@ extension PlayerLine {
         rushes += game.rushes
         rushYards += game.rushYards
         rushTD += game.rushTD
+        if let sample = game.rushUsage {
+            if rushUsage == nil { rushUsage = sample } else { rushUsage?.add(sample) }
+        }
         targets += game.targets
         catches += game.catches
         receivingYards += game.receivingYards

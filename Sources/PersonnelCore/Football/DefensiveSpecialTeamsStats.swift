@@ -38,7 +38,9 @@ public struct ReturnBreakdown: Codable, Equatable {
 
 extension PlayerLine {
     var passesDefended: Int? {
-        guard coverageCharted == true || (coverageCharted == nil && interceptionsMade != nil && passBreakups != nil) else { return nil }
+        if let coverageCharted {
+            guard coverageCharted else { return nil }
+        } else if interceptionsMade == nil || passBreakups == nil { return nil }
         return (passBreakups ?? 0) + (interceptionsMade ?? 0)
     }
 

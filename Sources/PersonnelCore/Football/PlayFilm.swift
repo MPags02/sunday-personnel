@@ -117,16 +117,24 @@ public extension PlayEvent {
         } else {
             switch kind {
             case .run, .kneel, .fumble:
-                let title = kind == .run ? "Run" : (kind == .kneel ? "Kneel" : "Fumble")
+                let title = readOption.map { ($0.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " · fumble" : "") } ??
+                    (kind == .run ? "Run" : (kind == .kneel ? "Kneel" : "Fumble"))
                 film.result = "\(title) · \(yards < 0 ? "loss of " : "")\(distance)"
                 film.credits = [player("Runner", carrierID), player("Recovered by", kind == .fumble ? defenderID : nil)].compactMap { $0 }
+                if let read = readOption {
+                    film.credits.append(FilmFact(label: "Read defender", value: "\(name(read.edgeID)) · \(read.edge.rawValue)"))
+                    let readResult = read.correct ? "Correct" : "Wrong read"
+                    film.chart.append(FilmFact(label: "QB read", value: "\(name(read.quarterbackID)) · \(readResult)" + (read.late ? " · late" : "")))
+                    if let scrape = player("Scrape exchange", read.scrapeID) { film.chart.append(scrape) }
+                    if read.slid { film.chart.append(FilmFact(label: "Finish", value: "Slid before contact")) }
+                }
                 if let read = runRead {
                     film.chart.append(FilmFact(label: "Blocking", value: read.lane.label))
                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
-                    if let contact = read.firstContact {
-                        let result = contact.escaped ? "tackle broken" : "tackle made"
-                        film.chart.append(FilmFact(label: "First contact", value: "\(name(contact.defenderID)) · \(result)"))
-                    }
+                }
+                if let contact = firstRunContact {
+                    let result = contact.escaped ? "tackle broken" : "tackle made"
+                    film.chart.append(FilmFact(label: "First contact", value: "\(name(contact.defenderID)) · \(result)"))
                 }
                 if let fact = player("Run support", runSupportID) {
                     if focus == .runSupport { film.credits.append(fact) } else { film.chart.append(fact) }

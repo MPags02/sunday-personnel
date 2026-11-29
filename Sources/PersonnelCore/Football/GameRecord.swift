@@ -33,6 +33,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var pass: PassEvidence?
     public var extraPointKickerID: Int?
     public var runRead: RunRead?
+    public var readOption: ReadOption?
+    public var chartedHandoff: Bool?
     public var points = 0
     public var scoringTeam: Int?
     public var firstDown = false
@@ -300,6 +302,7 @@ public struct PlayerLine: Codable, Equatable {
     public var snaps = 0
     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
     public var rushes = 0, rushYards = 0, rushTD = 0
+    public var rushUsage: RushUsage?
     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
     public var defensiveSacks = 0, takeaways = 0, pressures = 0
     public var passBreakups, interceptionsMade: Int?
@@ -384,12 +387,12 @@ public struct GameRecord: Codable, Equatable {
                 players[id, default: PlayerLine()].specialSnaps = prior + 1
             }
         }
-        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil {
+        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil || event.readOption != nil {
             for id in event.defensiveUnit where players[id]?.coverageCharted == nil {
                 players[id, default: PlayerLine()].coverageCharted = true
             }
         }
-        if let contact = event.runRead?.firstContact, event.kind == .run || event.kind == .fumble {
+        if let contact = event.firstRunContact, event.kind == .run || event.kind == .fumble {
             var work = players[contact.defenderID]?.runContacts ?? RunContactLine()
             work.contacts += 1
             if !contact.escaped { work.stops += 1 }
@@ -578,6 +581,14 @@ public struct GameRecord: Codable, Equatable {
             }
         }
         if let carrier = event.carrierID {
+            if let type = event.rushingType {
+                if players[carrier]?.rushUsage == nil { players[carrier, default: PlayerLine()].rushUsage = RushUsage() }
+                players[carrier]?.rushUsage?.recordCarry(type, play: event)
+            }
+            if let option = event.readOption, event.kind == .run || event.kind == .fumble {
+                if players[option.quarterbackID]?.rushUsage == nil { players[option.quarterbackID, default: PlayerLine()].rushUsage = RushUsage() }
+                players[option.quarterbackID]?.rushUsage?.recordDecision(option)
+            }
             switch event.kind {
             case .run, .scramble, .fumble, .kneel:
                 players[carrier, default: PlayerLine()].rushes += 1

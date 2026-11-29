@@ -30,6 +30,7 @@ struct MatchupBrief: View {
             }
             Section("Staff tendencies") {
                 LabeledContent("Attack", value: offense.plan.offense.rawValue)
+                if let note = plan.readOptionNote { LabeledContent("Read option", value: note) }
                 LabeledContent("Opposing defense", value: defense.plan.defense.rawValue)
                 Text(plan.protectionNote)
                 LabeledContent("Planned extra protection", value: (plan.team.plan.extraProtection ?? 0.2).formatted(.percent.precision(.fractionLength(0))))

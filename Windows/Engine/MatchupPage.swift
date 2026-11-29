@@ -45,6 +45,9 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
         page.rows.append(player(corner, role: "Corner", file: rivalFile, facts: coverage))
     }
     let offense = own.team.plan, defense = other.team.plan
+    if let note = own.readOptionNote {
+        page.rows.append(Entry(key: "read-option", cells: ["Run package", "Read option"], detail: note))
+    }
     let extra = offense.extraProtection ?? (offense.offense == .protected ? 0.77 : 0.20)
     let blitz = defense.blitzRate ?? (defense.defense == .press ? 0.54 : 0.20)
     page.rows.append(Entry(key: "offense", cells: ["Our offense", offense.offense.rawValue],

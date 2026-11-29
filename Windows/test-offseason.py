@@ -28,23 +28,32 @@ def test_injury_return(send, saves):
     visit = report["visits"][0]
     assert "first contacts" in visit["finding"] and any("Stopped at first contact" in x for x in visit["contactEvidence"])
     # Exercise a naturally injured starter with an available same-position replacement.
-    starter = fill = None
-    for _ in range(9):
-        send("week")
-        roster = send("view", screen="Roster")["rows"]
-        injured = [p for p in roster if p["cells"][1].endswith("1") and any(a["code"] == "ir" for a in p["actions"])]
-        if injured:
-            free = send("view", screen="Free agents")["rows"]
-            for player in injured:
-                position = player["cells"][1][:-1]
-                fill = next((p for p in free if p["cells"][1] == position and any(a["code"] == "practice" for a in p["actions"])), None)
-                if fill:
-                    starter = player
-                    break
-        if starter:
+    def find_injured_starter():
+        for _ in range(9):
+            send("week")
+            roster = send("view", screen="Roster")["rows"]
+            injured = [p for p in roster if p["cells"][1].endswith("1") and any(a["code"] == "ir" for a in p["actions"])]
+            if injured:
+                free = send("view", screen="Free agents")["rows"]
+                for player in injured:
+                    position = player["cells"][1][:-1]
+                    fill = next((p for p in free if p["cells"][1] == position and any(a["code"] == "practice" for a in p["actions"])), None)
+                    if fill:
+                        return player, fill
+        return None
+
+    eligible = find_injured_starter()
+    for seed in range(83802, 83807):
+        if eligible:
             break
-    assert starter and fill, "No IR-eligible starter with a practice-squad replacement during the opening nine weeks"
+        page = send("new", seed=seed)
+        save = page["careerID"]
+        send("job", key=page["rows"][0]["key"])
+        eligible = find_injured_starter()
+    assert eligible, "No IR-eligible starter with a practice-squad replacement in six opening schedules"
+    starter, fill = eligible
     key, slot = starter["key"], starter["cells"][1]
+    position = slot[:-1]
     send("ir", key=key)
     send("practice", key=fill["key"])
     send("activate", key=fill["key"])
