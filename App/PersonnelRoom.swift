@@ -397,7 +397,12 @@ struct DraftRoom: View {
                             }.pickerStyle(.inline)
                         }
                     }
-                    Toggle("Pinned players only", isOn: $pinnedOnly)
+                    Toggle(isOn: $pinnedOnly) {
+                        Text("Pinned only")
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.body)
                     DraftFilterMenu("Board order", value: order.rawValue) {
                         Picker("Board order", selection: $order) {
                             ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }

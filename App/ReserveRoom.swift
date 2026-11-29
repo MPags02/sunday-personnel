@@ -68,6 +68,8 @@ private struct WaiverWireLink: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 if w.claims.contains(club) { Text("Claim filed").font(.caption) }
             }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }.accessibilityIdentifier(w.formerClub == club ? "own-waiver-\(w.id)" : "waiver-\(w.id)")
     }
 }

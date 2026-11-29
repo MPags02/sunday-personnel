@@ -110,7 +110,9 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Claimed"], app: app)
         tap(app.buttons["Cleared"], app: app)
         tap(app.buttons["Available"], app: app)
-        let wire = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'waiver-[0-9]+'")).firstMatch
+        let firstPlayer = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'waiver-[0-9]+'")).firstMatch
+        XCTAssertTrue(firstPlayer.waitForExistence(timeout: 10))
+        let wire = app.buttons[firstPlayer.identifier]
         tap(wire, app: app)
         let file = app.navigationBars.buttons["File claim"]
         XCTAssertTrue(file.waitForExistence(timeout: 10))
@@ -127,12 +129,14 @@ final class CareerFlowTests: XCTestCase {
         let saved = app.staticTexts["filed-waiver-release"]
         XCTAssertTrue(saved.waitForExistence(timeout: 15))
         tap(app.navigationBars.buttons["BackButton"], app: app)
+        XCTAssertTrue(app.navigationBars["Waiver wire report"].waitForExistence(timeout: 10))
         tap(wire, app: app)
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         XCTAssertTrue(saved.label.contains(name))
         tap(app.buttons["Withdraw claim"], app: app)
         awaitIdle(app)
         tap(app.navigationBars.buttons["BackButton"], app: app)
+        XCTAssertTrue(app.navigationBars["Waiver wire report"].waitForExistence(timeout: 10))
         tap(wire, app: app)
         let spot = app.buttons["waiver-release"]
         XCTAssertTrue(spot.waitForExistence(timeout: 10))
