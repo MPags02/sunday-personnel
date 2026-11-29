@@ -124,6 +124,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             p.rows = f.events.map { gameFilmRow($0, in: g, name: name) }
         } else { p.subtitle = "Game film appears after your club plays its first game." }
     case let route where route == "Leaders" || route.hasPrefix("Leaders/"): p = leagueLeaderPage(g, room: route)
+    case let route where route.hasPrefix("Player playoffs/"): p = playerPlayoffsPage(g, room: route)
     case let route where route.hasPrefix("Player games/"): p = playerGamesPage(g, room: route)
     case let route where route == "Playoff picture" || route.hasPrefix("Playoff picture/"):
         p = playoffPicturePage(g, room: route, user: id)
@@ -177,9 +178,11 @@ private func gmCareerPage(_ career: Career) -> Page {
 }
 
 private func archivedCareerPage(_ career: Career, room: String, team: GameClub, market: LeagueMarket) -> Page {
-    let permitted = ["GM career", "History", "Archive", "Club", "Leaders"]
+    let permitted = ["GM career", "History", "Archive", "Club", "Leaders", "Player games", "Player playoffs"]
     var page: Page
     switch room.split(separator: "/").first {
+    case "Player playoffs": page = playerPlayoffsPage(career, room: room)
+    case "Player games": page = playerGamesPage(career, room: room)
     case "Leaders": page = leagueLeaderPage(career, room: room)
     case "History": page = leagueHistoryPage(career, room: room)
     case "Archive": page = filmArchivePage(career, room: room)
@@ -189,12 +192,17 @@ private func archivedCareerPage(_ career: Career, room: String, team: GameClub, 
         } else { page = gmCareerPage(career) }
     default: page = gmCareerPage(career)
     }
-    func historical(_ action: Choice) -> Bool {
-        guard action.code == "navigate", let destination = action.option?.split(separator: "/").first else { return false }
-        return permitted.contains(String(destination))
+    func historical(_ action: Choice) -> Choice? {
+        guard let destination = action.option?.split(separator: "/").first,
+              permitted.contains(String(destination)) else { return nil }
+        if action.code == "navigate" { return action }
+        guard action.code == "focus", let key = action.focusKey else { return nil }
+        var link = Choice("navigate", action.title, option: action.option)
+        link.focusKey = key
+        return link
     }
-    page.actions = page.actions.filter(historical)
-    for i in page.rows.indices { page.rows[i].actions = page.rows[i].actions.filter(historical) }
+    page.actions = page.actions.compactMap(historical)
+    for i in page.rows.indices { page.rows[i].actions = page.rows[i].actions.compactMap(historical) }
     page.navigation = ["GM career", "History", "Archive", "Leaders"]
     page.context = "\(team.name)   /   \(career.personnelYear)   /   Retired"
     page.careerID = career.id.uuidString
@@ -409,9 +417,10 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
 
 struct PlayerReports: Encodable {
     var development, draft, draftOverview, valuation, seasonStats: [String]?
-    var gameLog: String?
+    var gameLog, playoffLog: String?
 
     init(_ g: Career, player: Athlete, observer: Int?) {
+        if g.hasPlayedPlayoffs { playoffLog = "Player playoffs/\(player.id)/career" }
         if let season = g.latestStatSeason(for: player.id) {
             gameLog = "Player games/\(player.id)/\(season.year)"
             let headline = season.line.headline(at: player.position)

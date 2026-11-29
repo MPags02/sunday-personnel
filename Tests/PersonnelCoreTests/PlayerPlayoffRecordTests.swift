@@ -1,0 +1,102 @@
+import XCTest
+@testable import PersonnelCore
+
+final class PlayerPlayoffRecordTests: XCTestCase {
+    private func file(_ career: inout Career, home: Int, away: Int, week: Int, fixture: Int, seed: UInt64) throws -> GameRecord {
+        career.week = week
+        var match = try FootballGame(home: career.clubs[home], away: career.clubs[away], seed: seed, playoff: true)
+        let game = match.finish()
+        let final = Fixture(id: fixture, week: week, home: home, away: away,
+                            homeScore: game.homePoints, awayScore: game.awayPoints)
+        career.schedule.append(final)
+        career.fileGame(game, fixture: final)
+        return game
+    }
+
+    func testClubAndRivalAppearancesComeFromTheActualBooksAndSurviveReopening() throws {
+        var career = Career(seed: 64512)
+        career.userClub = 0
+        let first = try file(&career, home: 0, away: 1, week: 19, fixture: 272, seed: 901)
+        let second = try file(&career, home: 2, away: 1, week: 20, fixture: 278, seed: 902)
+        let last = try file(&career, home: 1, away: 3, week: 22, fixture: 284, seed: 903)
+        let runner = try XCTUnwrap(career.clubs[1].depth(at: .rb).first)
+        let rival = try XCTUnwrap(career.clubs[2].depth(at: .qb).first)
+        var expected = PlayerLine()
+        for game in [first, second, last] { expected.add(try XCTUnwrap(game.players[runner.id])) }
+        XCTAssertGreaterThan(expected.rushes, 0)
+        XCTAssertEqual(career.otherPlayoffBooks?.count, 1)
+        XCTAssertEqual(career.filmArchive?.count, 2)
+        XCTAssertTrue(career.leaderGames(for: runner.id, season: career.year, stat: .rushing).isEmpty)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = CareerDisk(directory: folder)
+        try disk.save(career)
+        let reopened = try disk.load(career.id)
+        let record = reopened.playoffRecord(for: runner.id, season: career.year)
+        XCTAssertEqual(record.total, expected)
+        XCTAssertEqual(record.games.map(\.week), [22, 20, 19])
+        XCTAssertEqual(record.games.map(\.club), [1, 1, 1])
+        XCTAssertEqual(record.games.map(\.player.name), Array(repeating: runner.name, count: 3))
+        XCTAssertEqual(record.booksOnFile, 3)
+        XCTAssertEqual(record.leagueGamesPlayed, 3)
+        XCTAssertNil(record.coverage)
+        XCTAssertEqual(reopened.playoffRecord(for: rival.id).games.first?.player.line, second.players[rival.id])
+        XCTAssertTrue(reopened.playoffRecord(for: -1).games.isEmpty)
+        XCTAssertEqual(reopened.playoffRecord(for: -1).appearanceCount, "0 appearances")
+        XCTAssertTrue(reopened.statistics.isEmpty)
+        XCTAssertTrue(reopened.priorSeasons(runner.id).isEmpty)
+    }
+
+    func testRushBreakdownIdentifiesWhichTypeScored() {
+        var usage = RushUsage(), keep = RushProduction(), scramble = RushProduction()
+        keep.carries = 1
+        keep.yards = 1
+        keep.firstDowns = 1
+        keep.touchdowns = 1
+        scramble.carries = 1
+        scramble.yards = 7
+        usage.runs = [.sneak: keep, .scramble: scramble]
+        var line = PlayerLine()
+        line.rushes = 2
+        line.rushYards = 8
+        line.rushTD = 1
+        line.rushUsage = usage
+        let facts = line.supportingFacts(at: .qb)
+        XCTAssertTrue(facts.contains { $0.hasPrefix("QB sneaks · 1 for 1 yd · 1 TD") })
+        XCTAssertTrue(facts.contains("Scrambles · 1 for 7 yd"))
+    }
+
+    func testLegacyFeaturedBooksRemainPartialAlongsideLaterSeasonsAndClubChanges() throws {
+        var career = Career(seed: 8888)
+        career.userClub = 0
+        let oldYear = career.year
+        let first = try file(&career, home: 0, away: 1, week: 19, fixture: 272, seed: 801)
+        _ = try file(&career, home: 2, away: 3, week: 19, fixture: 273, seed: 802)
+        let qb = try XCTUnwrap(career.clubs[1].depth(at: .qb).first)
+        let rival = try XCTUnwrap(career.clubs[2].depth(at: .qb).first)
+        career.filmArchive?[0].playoffParticipants = nil
+        career.otherPlayoffBooks = nil
+        let legacy = career.playoffRecord(for: qb.id)
+        XCTAssertEqual(legacy.appearanceCount, "1 appearance on file")
+        XCTAssertEqual(legacy.coverage, "Partial league records · 1 of 2 playoff games on file")
+        XCTAssertEqual(legacy.total.attempts, first.players[qb.id]?.attempts)
+        XCTAssertTrue(career.playoffRecord(for: rival.id).games.isEmpty)
+        XCTAssertNotNil(career.playoffRecord(for: rival.id).coverage)
+        career.history = [SeasonFinish(year: oldYear, champion: 0, runnerUp: 1, standings: [])]
+        career.year += 1
+        career.schedule = []
+        career.clubs[1].players.removeAll { $0.id == qb.id }
+        career.clubs[4].players.insert(qb, at: 0)
+        career.clubs[4].move(qb.id, to: 0)
+        let later = try file(&career, home: 4, away: 5, week: 19, fixture: 272, seed: 803)
+        career.clubs[4].players.removeAll { $0.id == qb.id }
+        career.retirees = [RetiredPlayer(athlete: qb, clubID: 4, year: career.year)]
+        let careerLine = career.playoffRecord(for: qb.id)
+        XCTAssertEqual(careerLine.booksOnFile, 2)
+        XCTAssertEqual(careerLine.leagueGamesPlayed, 14)
+        XCTAssertEqual(careerLine.games.map(\.club), [4, 1])
+        XCTAssertEqual(careerLine.total.attempts, (first.players[qb.id]?.attempts ?? 0) + (later.players[qb.id]?.attempts ?? 0))
+        XCTAssertNil(career.playoffRecord(for: qb.id, season: career.year).coverage)
+        XCTAssertEqual(career.playoffRecord(for: qb.id, season: oldYear).booksOnFile, 1)
+    }
+}

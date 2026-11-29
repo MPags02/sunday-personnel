@@ -77,6 +77,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var openingDepthReports: [Int: [OpeningDepthDecision]]?
     public var teamStatistics: [Int: [Int: PlayerLine]]?
     public var filmArchive: [FilmEntry]?
+    var otherPlayoffBooks: [PlayoffGameBook]?
     var leagueGameStats: [LeagueGameStats]?
     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
     public var injuriesByPlayer: [Int: [InjuryRecord]]?

@@ -477,7 +477,25 @@ def test(engine, saves):
         playoffs = send("advanceCalendar", screen="Calendar", option="23")
         assert playoffs["title"] == "Wild card" and send("view", screen="Schedule/19")["rows"]
         assert send("seasonEnd")["phase"] == "Season review"
-        archive = plistlib.loads(save_path.read_bytes())["career"]["playerHistory"]
+        completed = plistlib.loads(save_path.read_bytes())["career"]
+        featured = [game for game in completed["filmArchive"] if game["week"] > 18]
+        rival_games = completed["otherPlayoffBooks"]
+        assert len(featured) + len(rival_games) == 13
+        game = rival_games[0]
+        book = plistlib.loads(game["book"]["data"])
+        passer = max(book["home"], key=lambda player: player["line"]["attempts"])
+        club_file = "Club/" + str(game["home"])
+        player_file = next(row for row in send("view", screen=club_file)["rows"] if row["key"] == str(passer["id"]))
+        playoff_route = player_file["reports"]["playoffLog"] + "/from/" + club_file
+        record = send("view", screen=playoff_route)
+        assert record["rows"][0]["cells"][0] == "Career playoffs" and "Partial" not in record["subtitle"]
+        game_key = str(completed["year"] * 1000 + game["fixture"])
+        appearance = next(row for row in record["rows"] if row["key"] == game_key)
+        passer_line = send("view", screen=appearance["actions"][0]["option"])
+        assert passer_line["rows"][0]["cells"][0] == appearance["cells"][2]
+        assert str(passer["line"]["passYards"]) in appearance["cells"][2]
+        assert record["actions"][0]["option"] == club_file and record["actions"][0]["focusKey"] == str(passer["id"])
+        archive = completed["playerHistory"]
         for role, count_key in [("progressions", "decisions"), ("secondRoutes", "reads"), ("secondCoverage", "reads")]:
             observed = {pid: line["film"]["assignments"][role] for pid, line in played["players"].items()
                         if role in line.get("film", {}).get("assignments", {})}
@@ -688,6 +706,7 @@ def test(engine, saves):
         page = send("load", key=career)
         assert page["year"] == year and page["title"] == "Week 1" and page["careerID"] == career
         assert page.get("notice") is None
+        assert send("view", screen=playoff_route)["rows"] == record["rows"]
         assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]
         duplicate = subprocess.run([engine], input='{"action":"shelf"}\n', capture_output=True,
                                    encoding="utf-8", env=env, check=True, timeout=30)
@@ -719,6 +738,9 @@ def test(engine, saves):
         assert send("load", key=career)["rows"] == retired["rows"]
         assert send("view", screen="Roster")["screen"] == "GM career"
         assert send("view", screen=player_route)["rows"][0] == player_file
+        post_archive = send("view", screen=playoff_route)
+        assert post_archive["rows"] == record["rows"] and post_archive["phase"] == "Retired"
+        assert post_archive["actions"][0]["code"] == "navigate" and post_archive["actions"][0]["focusKey"] == str(passer["id"])
         for route in ["History", directory_route, player_route, "History/2026", "Leaders/career/pressures", film_route, away_book_route, f"Club/{user}"]:
             archive_page = send("view", screen=route)
             assert archive_page["rows"] and archive_page["phase"] == "Retired"

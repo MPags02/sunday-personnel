@@ -47,6 +47,7 @@ namespace SundayPersonnel {
     }
     public class PlayerReports {
         public string gameLog { get; set; }
+        public string playoffLog { get; set; }
         public string[] development { get; set; }
         public string[] draft { get; set; }
         public string[] draftOverview { get; set; }
@@ -409,6 +410,7 @@ namespace SundayPersonnel {
                 sections.Add("Season statistics", row.reports.seasonStats);
                 Control<TextBlock>("Detail").Text = row.reports.seasonStats[0] + "\n\n" + row.detail;
             }
+            if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);
             if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
             if (row.reports != null && row.reports.draft != null) sections.Add("Original scouting file", row.reports.draft);
@@ -457,6 +459,11 @@ namespace SundayPersonnel {
             };
             picker.SelectionChanged += delegate {
                 if (picker.SelectedItem == null) return;
+                if ((string)picker.SelectedItem == "Playoff statistics") {
+                    selectedFile = "Player profile";
+                    Execute("view", row.reports.playoffLog + "/from/" + page.screen, null, null);
+                    return;
+                }
                 selectedFile = (string)picker.SelectedItem;
                 show();
                 Control<ScrollViewer>("ReportScroll").ScrollToTop();
@@ -483,7 +490,7 @@ namespace SundayPersonnel {
                     if (busy || choosingAction || source != page || (key != null && key != SelectedKey())) return;
                     choosingAction = true;
                     try {
-                        if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
+                        if (selected.code == "navigate") { Execute("view", selected.option, selected.focusKey, null); return; }
                         if (selected.code == "focus") { Execute("view", selected.option, selected.focusKey ?? key, null); return; }
                         var fields = new Dictionary<string, object>();
                         if (selected.code == "import" || selected.code == "export") {

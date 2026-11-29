@@ -108,6 +108,7 @@ extension PlayerLine {
             // An ordinary back's headline already shows his lone type of carry.
             if type == .handoff && usage.runs.count == 1 && result.carries == rushes { continue }
             var fact = "\(type.rawValue) · \(result.carries) for \(result.yards) yd"
+            if result.touchdowns > 0 { fact += " · \(result.touchdowns) TD" }
             if type == .sneak || type == .optionKeep || type == .optionGive {
                 let conversion = result.firstDowns == 1 ? "first down" : "first downs"
                 let contact = result.contacts == 1 ? "charted contact" : "charted contacts"

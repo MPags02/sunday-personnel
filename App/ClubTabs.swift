@@ -368,6 +368,10 @@ struct AthleteCard: View {
                             }
                         }.accessibilityIdentifier("player-season-headline")
                     }
+                    if career.hasPlayedPlayoffs {
+                        NavigationLink("Playoff statistics") { PlayerPlayoffsRoom(game: career, athlete: athlete) }
+                            .accessibilityIdentifier("player-playoff-record")
+                    }
                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
                     if receivesRoutes {
                         LabeledContent("Route preference", value: athlete.style.routePreference)

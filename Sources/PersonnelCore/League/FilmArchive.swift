@@ -9,6 +9,7 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
     public var reviewNote: String?
     public var scoringSummary: GameScoringSummary?
     public var gameBook: ArchivedGameBook?
+    var playoffParticipants: Set<Int>?
 
     public func result(for club: Int, in game: Career) -> String {
         game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
@@ -67,7 +68,18 @@ public extension Career {
 
     mutating func fileGame(_ game: GameRecord, fixture: Fixture) {
         let featured = fixture.includes(userClub ?? -1) || fixture.week == 22
-        guard featured else { return }
+        guard featured || fixture.week > 18 else { return }
+        let book = GameBook(game: game, clubs: clubs)
+        let archive = ArchivedGameBook(book)
+        let participants = fixture.week > 18 ? Set((book.home + book.away).map(\.id)) : nil
+        guard featured else {
+            if let archive, let participants {
+                if otherPlayoffBooks == nil { otherPlayoffBooks = [] }
+                otherPlayoffBooks?.append(PlayoffGameBook(year: year, fixture: fixture, game: game,
+                                                         participants: participants, book: archive))
+            }
+            return
+        }
         var homeScore = 0, awayScore = 0
         var moments: [(play: PlayEvent, importance: Int)] = []
         var matchups: [Matchup: [PlayEvent]] = [:]
@@ -110,7 +122,7 @@ public extension Career {
                                homePoints: game.homePoints, awayPoints: game.awayPoints, plays: selected.sorted { $0.id < $1.id },
                                reviewPlayID: study?.play.id, reviewNote: note,
                                scoringSummary: game.scoringSummary,
-                               gameBook: ArchivedGameBook(GameBook(game: game, clubs: clubs)))
+                               gameBook: archive, playoffParticipants: participants)
         if filmArchive == nil { filmArchive = [] }
         filmArchive?.append(moment)
     }
