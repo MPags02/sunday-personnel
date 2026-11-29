@@ -242,6 +242,9 @@ private struct AssetPicker: View {
                             LabeledContent("\(player.position.rawValue)  \(player.name)",
                                            value: assets.players.contains(player.id) ? "Selected" : "")
                         }
+                        .accessibilityIdentifier("trade-player-\(player.id)")
+                        .accessibilityLabel("\(player.position.rawValue) \(player.name)")
+                        .accessibilityAddTraits(assets.players.contains(player.id) ? .isSelected : [])
                     }
                 }
             }

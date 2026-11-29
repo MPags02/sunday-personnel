@@ -309,7 +309,14 @@ final class CareerFlowTests: XCTestCase {
                 capture("Offer the current draft pick", in: app)
                 outgoing.tap()
                 app.buttons["Players"].tap()
-                XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'QB'")).firstMatch.exists)
+                let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-player-'")).firstMatch
+                XCTAssertTrue(player.waitForExistence(timeout: 10))
+                XCTAssertTrue(player.isHittable)
+                let selection = app.buttons[player.identifier]
+                selection.tap()
+                XCTAssertTrue(selection.isSelected)
+                selection.tap()
+                XCTAssertFalse(selection.isSelected)
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 app.buttons["Back to board"].tap()
