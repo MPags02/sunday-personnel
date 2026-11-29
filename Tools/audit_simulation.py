@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 import plistlib
 import subprocess
@@ -213,7 +214,7 @@ def audit(career):
     }
 
 
-def audit_plays(game, by_period, by_score):
+def audit_plays(game, by_period, by_score, throw_clock=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
@@ -251,6 +252,27 @@ def audit_plays(game, by_period, by_score):
                 credit("passerID", "passTD")
                 credit("targetID", "receivingTD")
         passing_film = play.get("pass", {})
+        if throw_clock is not None and kind in ("completion", "incompletion", "interception") and "actionTime" in passing_film:
+            seconds = passing_film["actionTime"]
+            if not math.isfinite(seconds) or seconds < 0:
+                raise ValueError(f"Invalid release time at play {play['id']}: {seconds}")
+            air = passing_film.get("targetAirYards")
+            if passing_film.get("result") == "thrownAway":
+                depth = "throwaway"
+            elif air is None:
+                depth = "target depth uncharted"
+            elif air < 0:
+                depth = "behind the line"
+            elif air <= 5:
+                depth = "0-5 air yards"
+            elif air <= 12:
+                depth = "6-12 air yards"
+            elif air <= 19:
+                depth = "13-19 air yards"
+            else:
+                depth = "20+ air yards"
+            for group in ("all charted attempts", "pressured" if passing_film.get("pressured") else "clean pocket", depth):
+                throw_clock[group].append(seconds)
         if passing and passing_film.get("pressured"):
             credit("rusherID", "pressures")
         if kind == "sack":
@@ -305,6 +327,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                 save = Path(directory) / (jobs["careerID"] + ".career")
                 if play_by_play:
                     by_period, by_score = defaultdict(Counter), defaultdict(Counter)
+                    throw_clock = defaultdict(list)
                     seen = set()
                     player_lines = 0
                     for week in range(1, 19):
@@ -312,7 +335,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                         game = read_career(save).get("latestGame") or {}
                         fixture = (game.get("playedFixture") or {}).get("scheduled", {})
                         if fixture.get("week") == week and fixture["fixture"] not in seen:
-                            player_lines += audit_plays(game, by_period, by_score)
+                            player_lines += audit_plays(game, by_period, by_score, throw_clock)
                             seen.add(fixture["fixture"])
                     if len(seen) != 17:
                         raise ValueError(f"Found {len(seen)} featured regular-season games in the fresh league")
@@ -327,6 +350,11 @@ def audit_fresh_season(executable, seed, play_by_play=False):
         if play_by_play:
             result["featured_play_by_play"] = {"games": len(seen), "player_box_scores": player_lines,
                                                "calls_by_quarter": by_period, "calls_by_score_and_time": by_score}
+            result["featured_play_by_play"]["snap_to_throw"] = {
+                group: {"attempts": len(times), "mean_seconds": round(sum(times) / len(times), 3),
+                        "under_2_5_seconds_pct": round(100 * sum(time < 2.5 for time in times) / len(times), 2)}
+                for group, times in sorted(throw_clock.items())
+            }
         return result
 
 
