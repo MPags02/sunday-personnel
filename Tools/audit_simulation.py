@@ -238,6 +238,25 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
             if play.get(role) is not None:
                 players[str(play[role])][quarter][stat] += amount
 
+        def count_units(first, second, special):
+            if not first and not second:
+                return
+            if len(first) != 11 or len(second) != 11 or len(set(first + second)) != 22:
+                raise ValueError(f"Invalid on-field personnel at play {play['id']}")
+            for participant in first + second:
+                line = players[str(participant)][quarter]
+                line["snaps"] += 1
+                if special:
+                    line["specialSnaps"] += 1
+
+        count_units(play.get("offensiveUnit", []), play.get("defensiveUnit", []),
+                    kind in ("kickoff", "punt", "fieldGoal", "missedKick"))
+        try_unit = play.get("extraPointPersonnel")
+        if try_unit is not None:
+            if play.get("extraPointKickerID") not in try_unit["kicking"]:
+                raise ValueError(f"Extra-point kicker missing from his unit at play {play['id']}")
+            count_units(try_unit["kicking"], try_unit["rushing"], True)
+
         if kind in ("completion", "incompletion", "interception"):
             credit("passerID", "attempts")
             credit("targetID", "targets")
@@ -325,7 +344,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
             raise ValueError(f"Scoring plays disagree with the final score for {side} in {fixture}")
     stats = ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken",
              "rushes", "rushYards", "targets", "catches", "receivingYards", "receivingTD",
-             "defensiveSacks", "pressures", "sacksAllowed")
+             "defensiveSacks", "pressures", "sacksAllowed", "snaps", "specialSnaps")
     for player in players.keys() | game["players"].keys():
         quarters = players[player]
         official = game["players"].get(player, {})
