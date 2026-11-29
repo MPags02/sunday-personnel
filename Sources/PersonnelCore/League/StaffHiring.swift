@@ -1,0 +1,141 @@
+import Foundation
+
+public extension StaffMember {
+    var jobProfile: String {
+        switch role {
+        case .head: return callsOffense ? "Calls the \(attack.rawValue.lowercased()) offense." : "Delegates offensive calls to the coordinator."
+        case .offense: return "\(attack.rawValue) · Adaptability \(adaptation)"
+        case .defense: return "\(defense.rawValue) · Teaching \(teaching)"
+        case .special: return directionalPunts ? "Directional punts and boundary coverage" : "Distance punts and open-field coverage"
+        case .development: return "Teaching \(teaching) · \(specialty.rawValue) background"
+        case .scouting: return "\(scoutingRegion) region · \(specialty.rawValue) specialist · Evaluation \(evaluation)"
+        case .medical: return "Availability assessment \(evaluation)"
+        }
+    }
+}
+
+public enum StaffHireRoute {
+    case available(Int, as: StaffRole)
+    case promotion(Int, from: Int)
+
+    public var role: StaffRole {
+        if case let .available(_, as: role) = self { return role }
+        return .head
+    }
+
+    var source: Int? {
+        if case let .promotion(_, from: club) = self { return club }
+        return nil
+    }
+}
+
+struct PlannedStaffAppointment {
+    var office: StaffOffice
+    let hire: StaffMember
+    let replacement: StaffMember?
+    let blockedClub: Int?
+}
+
+extension StaffOffice {
+    func payroll(at club: Int) -> Int { staffs[club].reduce(0) { $0 + $1.salary } }
+
+    func offensiveCaller(at club: Int) -> StaffMember? {
+        guard let head = staffs[club].first(where: { $0.role == .head }) else { return nil }
+        return head.callsOffense ? head : staffs[club].first { $0.role == .offense }
+    }
+
+    func appointment(_ route: StaffHireRoute, at club: Int, year: Int) -> PlannedStaffAppointment? {
+        var next = self
+        var hire: StaffMember
+        var replacement: StaffMember?
+        switch route {
+        case let .available(id, role):
+            guard let i = candidates.firstIndex(where: { $0.id == id }) else { return nil }
+            hire = candidates[i]
+            guard hire.role == role || (role == .head && [.offense, .defense, .special].contains(hire.role)) else { return nil }
+            hire.role = role
+            next.candidates.remove(at: i)
+        case let .promotion(id, source):
+            guard staffs.indices.contains(source), let i = staffs[source].firstIndex(where: { $0.id == id }),
+                  [.offense, .defense, .special].contains(staffs[source][i].role),
+                  let head = staffs[source].first(where: { $0.role == .head }) else { return nil }
+            hire = staffs[source][i]
+            guard let assistant = candidates.filter({ $0.role == hire.role }).min(by: { $0.salary < $1.salary }) else { return nil }
+            next.staffs[source][i] = assistant
+            next.candidates.removeAll { $0.id == assistant.id }
+            replacement = assistant
+            hire.callsOffense = hire.role == .offense
+            hire.role = .head
+            hire.mentor = head.name
+        }
+        guard let slot = staffs[club].firstIndex(where: { $0.role == hire.role }) else { return nil }
+        next.candidates.append(staffs[club][slot])
+        next.staffs[club][slot] = hire
+        next.record(hire, at: club, from: route.source, year: year)
+        if let source = route.source, let replacement { next.record(replacement, at: source, from: nil, year: year) }
+        let blocked = ([club] + [route.source].compactMap { $0 }).first { next.payroll(at: $0) > budgets[$0] }
+        return PlannedStaffAppointment(office: next, hire: hire, replacement: replacement, blockedClub: blocked)
+    }
+}
+
+public struct StaffHirePreview {
+    public let hire, caller, defensiveCoordinator: StaffMember
+    public let replacement: StaffMember?
+    public let replacementClub, blockedClub: String?
+    public let payroll, change, budget: Int
+    public var canHire: Bool { blockedClub == nil }
+
+    public var summary: [String] {
+        func money(_ amount: Int) -> String { String(format: "$%.2fM", Double(amount) / 1_000) }
+        let delta = change == 0 ? "no change" : (change > 0 ? "+" : "−") + money(abs(change))
+        var lines = ["\(hire.role.rawValue) · \(money(hire.salary))/yr", "Staff payroll · \(money(payroll)) / \(money(budget)) (\(delta))"]
+        if let blockedClub { lines.append("Over budget · \(blockedClub)") }
+        if hire.role == .head || hire.role == .offense {
+            let role = caller.role == .head ? "HC" : "OC"
+            lines.append("Offense · \(caller.attack.rawValue) · \(role) \(caller.name) calls plays")
+        }
+        if hire.role == .head || hire.role == .defense {
+            lines.append("Defense · \(defensiveCoordinator.defense.rawValue) · DC \(defensiveCoordinator.name)")
+        }
+        if let replacement, let replacementClub {
+            lines.append("\(replacement.role.rawValue) · \(replacement.name) at \(replacementClub)")
+        }
+        return lines
+    }
+}
+
+extension Career {
+    private func plannedStaffJob(_ route: StaffHireRoute) throws -> PlannedStaffAppointment {
+        guard let club = userClub, let front = staffOffice else { throw StaffError.unavailable }
+        if let source = route.source {
+            guard clubs.indices.contains(source),
+                  source == club || [.retention, .freeAgency, .draft, .camp].contains(market?.phase ?? .season) else { throw StaffError.unavailable }
+        }
+        guard let change = front.appointment(route, at: club, year: year) else {
+            throw route.source == nil ? StaffError.unavailable : StaffError.budget
+        }
+        return change
+    }
+
+    public func previewStaffHire(_ route: StaffHireRoute) -> StaffHirePreview? {
+        guard let club = userClub, let front = staffOffice, let plan = try? plannedStaffJob(route),
+              let caller = plan.office.offensiveCaller(at: club),
+              let dc = plan.office.staffs[club].first(where: { $0.role == .defense }) else { return nil }
+        let payroll = plan.office.payroll(at: club)
+        return StaffHirePreview(hire: plan.hire, caller: caller, defensiveCoordinator: dc, replacement: plan.replacement,
+            replacementClub: route.source.map { clubs[$0].name }, blockedClub: plan.blockedClub.map { clubs[$0].name },
+            payroll: payroll, change: payroll - front.payroll(at: club), budget: front.budgets[club])
+    }
+
+    public mutating func fillStaffJob(_ route: StaffHireRoute) throws {
+        guard let club = userClub else { throw StaffError.unavailable }
+        var plan = try plannedStaffJob(route)
+        guard plan.blockedClub == nil else { throw StaffError.budget }
+        plan.office.replenish(random: &random)
+        staffOffice = plan.office
+        if let source = route.source, source != club { refreshScheme(source) }
+        refreshScheme(club)
+        let verb = route.source == nil ? "hired" : "appointed"
+        market?.appendNews("\(clubs[club].name) \(verb) \(plan.hire.name) as \(plan.hire.role.rawValue.lowercased()).")
+    }
+}

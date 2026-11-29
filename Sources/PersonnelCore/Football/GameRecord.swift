@@ -5,6 +5,10 @@ public enum PlayKind: String, Codable {
     case kickoff, punt, fieldGoal, missedKick, offensivePenalty, defensivePenalty
 }
 
+public struct PuntFairCatch: Codable, Equatable {
+    public let receiverID, gunnerID: Int
+}
+
 public struct PlayEvent: Codable, Equatable, Identifiable {
     public var id: Int
     public var quarter, seconds, offenseID, down, toGo, spot: Int
@@ -17,6 +21,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var injuredID, recoveryWeeks: Int?
     public var returnerID, returnYards: Int?
     public var puntStopID: Int?
+    public var puntFairCatch: PuntFairCatch?
     public var onside: OnsideKick?
     public var attack: Attack?
     public var coverage: Coverage?
@@ -30,6 +35,13 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var firstDown = false
     public var timeoutTeam: Int?
     public var detail = ""
+
+    var puntFieldPosition: (receivingSpot: Int, netYards: Int)? {
+        guard kind == .punt else { return nil }
+        let landing = 100 - spot - yards
+        let receivingSpot = landing <= 0 ? 20 : landing + (returnYards ?? 0)
+        return (receivingSpot, 100 - spot - receivingSpot)
+    }
 }
 
 public struct FilmCounts: Codable, Equatable {
@@ -488,14 +500,13 @@ public struct GameRecord: Codable, Equatable {
                 players[carrier, default: PlayerLine()].fieldGoalAttempts += 1
                 if event.kind == .fieldGoal { players[carrier, default: PlayerLine()].fieldGoals += 1 }
             case .punt:
+                guard let position = event.puntFieldPosition else { break }
                 var punts = players[carrier]?.punting ?? PuntingLine()
-                let landing = 100 - event.spot - event.yards
-                let receivingSpot = landing <= 0 ? 20 : landing + (event.returnYards ?? 0)
                 punts.punts += 1
                 punts.yards += event.yards
-                punts.net += 100 - event.spot - receivingSpot
+                punts.net += position.netYards
                 punts.expectedNet += min(38, max(0, 100 - event.spot - 10))
-                if receivingSpot < 20 { punts.insideTwenty += 1 }
+                if position.receivingSpot < 20 { punts.insideTwenty += 1 }
                 players[carrier, default: PlayerLine()].punting = punts
             default: break
             }

@@ -33,7 +33,9 @@ public extension PlayEvent {
 }
 
 public extension PlayerLine {
-    var boxSummary: String {
+    var boxSummary: String { boxFacts.joined(separator: " · ") }
+
+    var boxFacts: [String] {
         var parts: [String] = []
         if attempts > 0 || sacksTaken > 0 {
             parts.append("\(completions)/\(attempts) passing · \(passYards) yd · \(passTD) TD · \(interceptions) INT · \(sacksTaken) \(sacksTaken == 1 ? "sack" : "sacks") taken")
@@ -54,7 +56,7 @@ public extension PlayerLine {
         if let work = film?.assignments?.progressions { parts.append(work.summary) }
         if let work = film?.assignments?.pickups { parts.append(work.summary) }
         if let work = film?.assignments?.checkdowns { parts.append(work.summary) }
-        return parts.isEmpty ? "\(snaps) snaps" : parts.joined(separator: " · ")
+        return parts.isEmpty ? ["\(snaps) snaps"] : parts
     }
 }
 

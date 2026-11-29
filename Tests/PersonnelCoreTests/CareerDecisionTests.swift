@@ -29,6 +29,7 @@ final class CareerDecisionTests: XCTestCase {
     }
     func testDismissalKeepsLeagueAndAllowsAnotherJob() throws {
         var game = Career(seed: 781)
+        XCTAssertNil(game.vacancyOwnerDecision)
         let first = game.openings[0]
         try game.acceptJob(first)
         game.offices[first].targetWins = 17
@@ -38,8 +39,16 @@ final class CareerDecisionTests: XCTestCase {
         try game.openRetention()
         XCTAssertNil(game.userClub)
         XCTAssertFalse(game.openings.contains(first))
+        let decision = try XCTUnwrap(game.vacancyOwnerDecision)
+        XCTAssertTrue(decision.contains(game.clubs[first].name))
+        XCTAssertTrue(decision.contains(game.offices[first].mandate))
+        XCTAssertTrue(decision.contains("1-season review"))
+        var otherDeparture = game
+        otherDeparture.staffOffice?.jobs.append("Departed voluntarily.")
+        XCTAssertNil(otherDeparture.vacancyOwnerDecision)
         let second = try XCTUnwrap(game.openings.first)
         try game.acceptJob(second)
+        XCTAssertNil(game.vacancyOwnerDecision)
         XCTAssertEqual(game.history.last?.champion, title)
         XCTAssertEqual(game.market?.phase, .retention)
         XCTAssertTrue(game.staffOffice!.jobs.contains { $0.contains("Dismissed") })

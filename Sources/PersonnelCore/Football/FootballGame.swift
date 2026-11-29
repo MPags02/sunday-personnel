@@ -457,6 +457,7 @@ public struct FootballGame {
         let space = Double(random.integer(-12...15)) + (blocking - pursuit(gunner)) * 0.24 - placement
         let start = 100 - landing
         if space + (runner.style.risk - 0.5) * 12 < -4 {
+            event.puntFairCatch = PuntFairCatch(receiverID: runner.id, gunnerID: gunner.id)
             event.detail = "\(runner.name) called for a fair catch at his own \(start) with \(gunner.name) closing."
             changePossession(at: start)
             return

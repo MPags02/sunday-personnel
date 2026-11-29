@@ -37,7 +37,69 @@ extension LeagueMarket {
     }
 }
 
+public struct InjuryReturnReview {
+    public let player: Athlete
+    public let active, limit: Int
+    public let priorRank: Int?
+    public let currentDepth: String
+    public let options: [Exit]
+    public var full: Bool { active >= limit }
+
+    public struct Exit: Identifiable {
+        public let release: ReleaseOption
+        public let returnSlot, depthAfter: String
+        public let roomAfter: Int
+        public var id: Int { release.id }
+        public var guarantee: Int { release.charges.reduce(0, +) }
+    }
+}
+
+private extension GameClub {
+    mutating func activate(_ player: Athlete, restoring rank: Int?) {
+        players.append(player)
+        if let rank { move(player.id, to: rank) }
+    }
+
+    func returnDepth(at position: Position) -> String {
+        let players = depth(at: position).prefix(position.startingJobs(in: plan) + 1)
+        return players.enumerated().map { index, athlete in
+            "\(position.rawValue)\(index + 1) \(athlete.name)" + (athlete.weeksOut > 0 ? " (out \(athlete.weeksOut) wk)" : "")
+        }.joined(separator: " · ")
+    }
+}
+
 public extension Career {
+    func clearedFromIR(for club: Int) -> [Athlete] {
+        (market?.reserves?.injured[club] ?? []).filter { $0.weeksOut == 0 }
+    }
+
+    func injuryReturn(for id: Int, club: Int) -> InjuryReturnReview? {
+        guard clubs.indices.contains(club), let ledger = market,
+              let player = clearedFromIR(for: club).first(where: { $0.id == id }) else { return nil }
+        let team = clubs[club], limit = ledger.phase == .season ? 53 : 90
+        let rank = ledger.reserves?.depthBeforeInjury?[id]
+        let exits = team.players.count == limit ? releaseOptions(for: player, club: club) : []
+        let options = exits.map { release in
+            var after = team
+            after.players.removeAll { $0.id == release.id }
+            // The returning player's contract already counts on IR.
+            let room = ledger.cap - ledger.committed(after) - (release.charges.first ?? 0)
+            after.activate(player, restoring: rank)
+            let slot = after.depth(at: player.position).firstIndex { $0.id == id }!
+            return InjuryReturnReview.Exit(release: release, returnSlot: "\(player.position.rawValue)\(slot + 1)",
+                                           depthAfter: after.returnDepth(at: release.player.position), roomAfter: room)
+        }.sorted { a, b in
+            let sameA = a.release.player.position == player.position, sameB = b.release.player.position == player.position
+            if sameA != sameB { return sameA }
+            if a.release.player.position != b.release.player.position {
+                return a.release.player.position.rawValue < b.release.player.position.rawValue
+            }
+            return a.release.rank > b.release.rank
+        }
+        return InjuryReturnReview(player: player, active: team.players.count, limit: limit, priorRank: rank.map { $0 + 1 },
+                                  currentDepth: team.returnDepth(at: player.position), options: options)
+    }
+
     func considersPracticeJob(_ player: Athlete, club: Int) -> Bool {
         guard player.age <= 25, market?.offers.contains(where: { $0.playerID == player.id }) != true else { return false }
         if player.grade < 65 { return true }
@@ -65,9 +127,21 @@ public extension Career {
         market?.appendNews("\(clubs[club].name) moved \(player.name) to injured reserve with \(player.weeksOut) weeks projected recovery.", clubs: [club], players: [id])
     }
 
-    mutating func activateReserve(_ id: Int) throws {
+    mutating func activateReserve(_ id: Int, releasing exit: Int? = nil) throws {
         guard let club = userClub else { throw DealError.notEligible }
-        try activateReserve(id, for: club)
+        guard let exit else {
+            try activateReserve(id, for: club)
+            return
+        }
+        guard let ledger = market,
+              let returning = ledger.reserves?.injured[club]?.first(where: { $0.id == id && $0.weeksOut == 0 }),
+              clubs[club].players.count == (ledger.phase == .season ? 53 : 90) else { throw DealError.replacementUnavailable }
+        _ = try signingOpening(in: ledger, club: clubs[club], for: returning, releasing: exit)
+        var next = self
+        try next.release(exit, from: club)
+        try next.activateReserve(id, for: club)
+        guard let updated = next.market, updated.committed(next.clubs[club]) <= updated.cap else { throw DealError.overCap }
+        self = next
     }
 
     internal mutating func activateReserve(_ id: Int, for club: Int) throws {
@@ -79,8 +153,7 @@ public extension Career {
         } else if let index = lists.practice[club]?.firstIndex(where: { $0.id == id }) {
             player = lists.practice[club]!.remove(at: index)
         } else { throw DealError.notEligible }
-        clubs[club].players.append(player)
-        if let rank = lists.depthBeforeInjury?.removeValue(forKey: id) { clubs[club].move(id, to: rank) }
+        clubs[club].activate(player, restoring: lists.depthBeforeInjury?.removeValue(forKey: id))
         m.reserves = lists
         m.appendNews("\(clubs[club].name) activated \(player.name).", clubs: [club], players: [id])
         market = m

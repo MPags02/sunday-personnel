@@ -56,6 +56,54 @@ final class ReserveTests: XCTestCase {
         XCTAssertEqual(game.clubs[user].players.count, 53)
     }
 
+    func testClearedStarterCanReturnForAnotherPositionWithAnAtomicRelease() throws {
+        var game = Career(seed: 448)
+        let club = game.openings[2]
+        try game.acceptJob(club)
+        let starter = try XCTUnwrap(game.clubs[club].depth(at: .wr).first)
+        let starterIndex = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == starter.id })
+        game.clubs[club].players[starterIndex].weeksOut = 2
+        try game.placeOnIR(starter.id)
+        let fill = try XCTUnwrap(game.market?.freeAgents.first { game.considersPracticeJob($0, club: club) })
+        try game.signPracticePlayer(fill.id)
+        try game.activateReserve(fill.id)
+        let beforeClearance = game
+        XCTAssertThrowsError(try game.activateReserve(starter.id, releasing: fill.id))
+        XCTAssertEqual(game, beforeClearance)
+
+        game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        let cleared = game
+        let review = try XCTUnwrap(game.injuryReturn(for: starter.id, club: club))
+        XCTAssertEqual(review.priorRank, 1)
+        XCTAssertEqual(review.active, 53)
+        let exit = try XCTUnwrap(review.options.first { $0.release.player.position != .wr && $0.id != fill.id && $0.roomAfter >= 0 })
+        XCTAssertEqual(exit.returnSlot, "WR1")
+        XCTAssertGreaterThanOrEqual(exit.release.healthyAfter, exit.release.player.position.startingJobs(in: game.clubs[club].plan))
+        XCTAssertEqual(game, cleared)
+        XCTAssertThrowsError(try game.activateReserve(starter.id))
+        XCTAssertThrowsError(try game.activateReserve(starter.id, releasing: -1))
+        XCTAssertEqual(game, cleared)
+
+        var short = cleared
+        short.market?.dead[club] = [LeagueMarket.standardCap * 2]
+        let before = short
+        XCTAssertThrowsError(try short.activateReserve(starter.id, releasing: exit.id))
+        XCTAssertEqual(short, before)
+
+        try game.activateReserve(starter.id, releasing: exit.id)
+        XCTAssertEqual(game.clubs[club].players.count, 53)
+        XCTAssertEqual(game.clubs[club].depth(at: .wr).first?.id, starter.id)
+        XCTAssertTrue(game.clubs[club].players.contains { $0.id == fill.id })
+        XCTAssertFalse(game.clubs[club].players.contains { $0.id == exit.id })
+        let market = try XCTUnwrap(game.market)
+        XCTAssertEqual(market.cap - market.committed(game.clubs[club]), exit.roomAfter)
+        XCTAssertEqual((market.dead[club]?.first ?? 0) - (cleared.market?.dead[club]?.first ?? 0), exit.release.charges.first ?? 0)
+        XCTAssertNil(game.injuryReturn(for: starter.id, club: club))
+        let completed = game
+        XCTAssertThrowsError(try game.activateReserve(starter.id, releasing: fill.id))
+        XCTAssertEqual(game, completed)
+    }
+
     func testPracticePromotionAndWaiverSettlement() throws {
         var game = Career(seed: 733)
         let user = game.openings[0]

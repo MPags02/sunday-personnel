@@ -536,6 +536,15 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Box score"], app: app)
         XCTAssertTrue(app.navigationBars["Box score"].waitForExistence(timeout: 20))
         capture("Box score", in: app)
+        assertVisibleWithoutScrolling(app.buttons["Players"], in: app)
+        app.buttons["Players"].tap()
+        let passer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-'")).firstMatch
+        assertVisibleWithoutScrolling(passer, in: app)
+        XCTAssertTrue(passer.label.contains("QB") && passer.label.contains("TD") && passer.label.contains("INT"))
+        passer.tap()
+        assertVisibleWithoutScrolling(app.staticTexts["individual-game-line"], in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Charting"].tap()
         tap(app.buttons["box-stat-Extra blocker pickups"], app: app)
         XCTAssertTrue(app.staticTexts["Extra blocker pickups"].waitForExistence(timeout: 15))
         let chip = app.descendants(matching: .any).matching(NSPredicate(format:

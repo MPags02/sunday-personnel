@@ -35,14 +35,16 @@ private struct StaffSearch: View {
                let incumbent = career.staffMember(role, club: club) {
                 Section("Under contract") {
                     Text(incumbent.name).font(.title2.bold())
-                    Text(staffProfile(incumbent))
+                    Text(incumbent.jobProfile)
                     LabeledContent("Salary", value: money(incumbent.salary))
                     if let mentor = incumbent.mentor { Text("Previously worked under \(mentor).") }
                 }
                 if role == .head {
                     Section("Internal promotions") {
                         ForEach(front.staffs[club].filter { [.offense,.defense,.special].contains($0.role) }) { assistant in
-                            Button("Promote \(assistant.name)") { store.edit { try $0.promoteCoordinator(assistant.role) } }
+                            NavigationLink(assistant.name) {
+                                StaffHireReview(person: assistant, route: .promotion(assistant.id, from: club))
+                            }
                         }
                     }
                     if [.retention,.freeAgency,.draft,.camp].contains(career.market?.phase ?? .season) {
@@ -51,11 +53,13 @@ private struct StaffSearch: View {
                                 ForEach(career.clubs.filter { $0.id != club }) { other in
                                     Section(other.name) {
                                         ForEach(front.staffs[other.id].filter { [.offense,.defense,.special].contains($0.role) }) { coach in
-                                            VStack(alignment: .leading) {
-                                                Text(coach.name).font(.headline)
-                                                Text("\(coach.role.rawValue) · \(coach.wins) wins in \(coach.games) games")
-                                                Button("Hire as head coach") { store.edit { try $0.appointHeadCoach(coach.id, from: other.id) } }
-                                                    .buttonStyle(.bordered)
+                                            NavigationLink {
+                                                StaffHireReview(person: coach, route: .promotion(coach.id, from: other.id))
+                                            } label: {
+                                                VStack(alignment: .leading) {
+                                                    Text(coach.name).font(.headline)
+                                                    Text("\(coach.role.rawValue) · \(coach.wins) wins in \(coach.games) games")
+                                                }
                                             }
                                         }
                                     }
@@ -66,30 +70,54 @@ private struct StaffSearch: View {
                 }
                 Section("Available candidates") {
                     ForEach(front.candidates.filter { $0.role == role }) { candidate in
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(candidate.name).font(.headline)
-                            Text(staffProfile(candidate))
-                            Text("\(candidate.wins) wins in \(candidate.games) games on staff")
-                                .font(.caption).foregroundStyle(.secondary)
-                            Button("Hire for \(money(candidate.salary))") { store.edit { try $0.hire(candidate.id, for: role) } }
-                                .buttonStyle(.bordered)
-                        }.padding(.vertical, 4)
+                        NavigationLink {
+                            StaffHireReview(person: candidate, route: .available(candidate.id, as: role))
+                        } label: {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(candidate.name).font(.headline)
+                                Text(candidate.jobProfile)
+                                Text("\(money(candidate.salary))/yr · \(candidate.wins) wins in \(candidate.games) games on staff")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
             }
         }.navigationTitle(role.rawValue)
     }
 
-    private func staffProfile(_ member: StaffMember) -> String {
-        switch role {
-        case .head: return member.callsOffense ? "Calls the \(member.attack.rawValue.lowercased()) offense personally." : "Delegates offensive calls to the coordinator."
-        case .offense: return "\(member.attack.rawValue) · Adaptability \(member.adaptation)"
-        case .defense: return "\(member.defense.rawValue) · Teaching \(member.teaching)"
-        case .special: return member.directionalPunts ? "Favors directional punts and boundary coverage." : "Favors distance and open-field coverage."
-        case .scouting: return "\(member.scoutingRegion) region · \(member.specialty.rawValue) specialist · Evaluation \(member.evaluation)"
-        case .development: return "Teaching \(member.teaching) · \(member.specialty.rawValue) background"
-        case .medical: return "Availability assessment \(member.evaluation)"
+}
+
+private struct StaffHireReview: View {
+    @EnvironmentObject var store: FrontOffice
+    @Environment(\.dismiss) private var dismiss
+    let person: StaffMember
+    let route: StaffHireRoute
+    private var appointed: Bool {
+        guard let game = store.career, let club = game.userClub else { return false }
+        return game.staffMember(route.role, club: club)?.id == person.id
+    }
+
+    var body: some View {
+        List {
+            if let game = store.career, let preview = game.previewStaffHire(route) {
+                Section("Appointment") {
+                    ForEach(preview.summary, id: \.self) { Text($0) }
+                    Button("Appoint \(person.name)") {
+                        store.edit { try $0.fillStaffJob(route) }
+                    }.disabled(!preview.canHire)
+                }
+                Section("Current job") {
+                    Text(person.role.rawValue)
+                    Text(person.jobProfile)
+                    Text("\(person.wins) wins in \(person.games) games on staff")
+                }
+            } else {
+                Text("This appointment is unavailable.")
+            }
         }
+        .navigationTitle(person.name).navigationBarTitleDisplayMode(.inline)
+        .onChange(of: appointed) { _, installed in if installed { dismiss() } }
     }
 }
 

@@ -331,6 +331,10 @@ final class FootballGameTests: XCTestCase {
                 }
                 if punt.detail.contains("fair catch") {
                     fairCatches += 1
+                    let fairCatch = try XCTUnwrap(punt.puntFairCatch)
+                    XCTAssertTrue(punt.defensiveUnit.contains(fairCatch.receiverID))
+                    XCTAssertTrue(punt.offensiveUnit.contains(fairCatch.gunnerID))
+                    XCTAssertNil(punt.puntStopID)
                     XCTAssertNil(punt.returnerID)
                     XCTAssertNil(punt.returnYards)
                 }

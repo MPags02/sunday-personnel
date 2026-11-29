@@ -84,6 +84,14 @@ struct ClubTabs: View {
             }
             if !career.seasonEnded {
                 Section("This week") {
+                    let cleared = career.clearedFromIR(for: club)
+                    if let first = cleared.first {
+                        if cleared.count == 1 {
+                            NavigationLink("\(first.name) cleared · Review return") { InjuryReturnRoom(playerID: first.id, club: club) }
+                        } else {
+                            NavigationLink("\(cleared.count) cleared from IR") { ReserveRoom(club: club) }
+                        }
+                    }
                     if let fixture {
                         let other = fixture.home == club ? fixture.away : fixture.home
                         LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
@@ -512,10 +520,22 @@ struct GameRoom: View {
         let name = career.filmNameLookup()
         let hasSacks = (playerID.flatMap { game.players[$0]?.sacksTaken } ?? 0) > 0
         List {
-            Section("Final") {
-                ClubScoreLine(club: career.clubs[game.awayID], points: game.awayPoints, away: true)
-                ClubScoreLine(club: career.clubs[game.homeID], points: game.homePoints, away: false)
-            }.font(.headline)
+            if let playerID, let line = game.players[playerID] {
+                let facts = line.boxFacts
+                Section("Game line") {
+                    Text(facts[0]).accessibilityIdentifier("individual-game-line")
+                    if facts.count > 1 {
+                        DisclosureGroup("More statistics") {
+                            ForEach(Array(facts.dropFirst().enumerated()), id: \.offset) { _, fact in Text(fact) }
+                        }
+                    }
+                }
+            } else {
+                Section("Final") {
+                    ClubScoreLine(club: career.clubs[game.awayID], points: game.awayPoints, away: true)
+                    ClubScoreLine(club: career.clubs[game.homeID], points: game.homePoints, away: false)
+                }.font(.headline)
+            }
             if playerID == nil {
                 NavigationLink("Box score") { BoxScoreRoom(game: game, career: career) }
             }
@@ -542,7 +562,7 @@ struct GameRoom: View {
                             film: play.film(name: name, focus: sacksOnly && hasSacks ? .sacks : nil))
                 }
             }
-        }.navigationTitle("Game film")
+        }.navigationTitle(playerID.map(name) ?? "Game film")
     }
 }
 

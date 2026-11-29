@@ -2,6 +2,49 @@ import XCTest
 @testable import PersonnelCore
 
 final class PlayFilmTests: XCTestCase {
+    func testPuntFilmShowsReceivingPositionAndOnlyRecordedCredits() throws {
+        var punt = PlayEvent(id: 8, quarter: 2, seconds: 334, offenseID: 2, down: 4, toGo: 10,
+                             spot: 42, kind: .punt, yards: 50)
+        punt.carrierID = 4013
+        punt.detail = "Ahmad Gao called for a fair catch at his own 8 with Francisco Ross closing."
+        let oldData = try PropertyListEncoder().encode(punt)
+        let legacy = try PropertyListDecoder().decode(PlayEvent.self, from: oldData)
+        let name = { (id: Int) in String(id) }
+        let oldFilm = legacy.film(name: name)
+        XCTAssertEqual(oldFilm.credits.map(\.line), ["Receiving start: Own 8 · 50 yd net"])
+        XCTAssertTrue(oldFilm.chart.contains { $0.label == "Original call" && $0.value.contains("Francisco Ross") })
+
+        punt.puntFairCatch = PuntFairCatch(receiverID: 44, gunnerID: 246)
+        XCTAssertEqual(punt.film(name: name).credits.map(\.line), ["Receiving start: Own 8 · 50 yd net", "Fair catch: 44", "Closing gunner: 246"])
+        XCTAssertNil(punt.returnerID)
+        XCTAssertNil(punt.puntStopID)
+
+        var touchback = punt
+        touchback.spot = 49
+        touchback.yards = 51
+        touchback.puntFairCatch = nil
+        touchback.detail = ""
+        XCTAssertEqual(touchback.film(name: name).result, "Punt · touchback")
+        XCTAssertEqual(touchback.film(name: name).credits.map(\.line), ["Receiving start: Own 20 · 31 yd net"])
+
+        var returned = punt
+        returned.puntFairCatch = nil
+        returned.detail = ""
+        returned.returnerID = 44
+        returned.returnYards = 45
+        XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Receiving start: Opponent 47 · 5 yd net", "Returner: 44"])
+        returned.returnYards = 92
+        returned.points = 7
+        XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Net punt: -42 yd", "Returner: 44"])
+        XCTAssertTrue(returned.film(name: name).result.contains("touchdown"))
+
+        for kind in [PlayKind.fumble, .kickoff] {
+            returned.kind = kind
+            XCTAssertNil(returned.puntFieldPosition)
+            XCTAssertFalse(returned.film(name: name).credits.contains { $0.label == "Receiving start" || $0.label == "Net punt" })
+        }
+    }
+
     func testSackOnlyPasserHasACompletePassingLine() {
         var quarterback = PlayerLine()
         quarterback.sacksTaken = 1

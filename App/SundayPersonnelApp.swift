@@ -116,6 +116,9 @@ struct JobBoard: View {
     var body: some View {
         NavigationStack {
             List {
+                if let decision = career.vacancyOwnerDecision {
+                    Text(decision).font(.subheadline)
+                }
                 ForEach(career.openings, id: \.self) { id in
                     let team = career.clubs[id]
                     let owner = career.offices[id]

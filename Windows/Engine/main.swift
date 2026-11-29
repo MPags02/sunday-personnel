@@ -337,7 +337,13 @@ func respond(_ r: Request) throws -> Page {
     case "withdraw": game.withdrawOffer(to: id)
     case "practice": try game.signPracticePlayer(id)
     case "ir": try game.placeOnIR(id)
-    case "activate": try game.activateReserve(id)
+    case "activate":
+        try game.activateReserve(r.option.flatMap(Int.init) ?? id)
+        if destination.hasPrefix("IR return/") { destination = "Reserves" }
+    case "returnFromIR":
+        guard let returning = r.option.flatMap(Int.init) else { throw DealError.notEligible }
+        try game.activateReserve(returning, releasing: id)
+        destination = "Roster"
     case "claim", "withdrawClaim":
         let fromReport = destination.hasPrefix("Waiver report/")
         let review = fromReport || destination.hasPrefix("Waiver/")

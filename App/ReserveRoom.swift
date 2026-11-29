@@ -8,7 +8,7 @@ struct ReserveRoom: View {
             if let career = store.career, let m = career.market {
                 let lists = m.reserves ?? ReserveLists()
                 Section("Injured reserve") {
-                    let players = lists.injured[club] ?? []
+                    let players = (lists.injured[club] ?? []).sorted { $0.weeksOut < $1.weeksOut }
                     if players.isEmpty { Text("No players on injured reserve.").foregroundStyle(.secondary) }
                     ForEach(players) { p in
                         NavigationLink {
@@ -16,7 +16,13 @@ struct ReserveRoom: View {
                         } label: {
                             LabeledContent(p.name, value: p.weeksOut > 0 ? "\(p.weeksOut) wk" : "Cleared")
                         }
-                        if p.weeksOut == 0 { Button("Activate \(p.name)") { store.edit { try $0.activateReserve(p.id) } } }
+                        if p.weeksOut == 0 {
+                            if career.clubs[club].players.count >= (m.phase == .season ? 53 : 90) {
+                                NavigationLink("Choose a roster spot for \(p.name)") { InjuryReturnRoom(playerID: p.id, club: club) }
+                            } else {
+                                Button("Activate \(p.name)") { store.edit { try $0.activateReserve(p.id) } }
+                            }
+                        }
                     }
                     if m.phase == .season {
                         ForEach(career.clubs[club].players.filter { $0.weeksOut >= 2 }) { p in
@@ -49,6 +55,65 @@ struct ReserveRoom: View {
                 }
             }
         }.navigationTitle("Reserve lists")
+    }
+}
+
+struct InjuryReturnRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    @Environment(\.dismiss) private var dismiss
+    let playerID, club: Int
+    @State private var position: Position?
+    @State private var pending: InjuryReturnReview.Exit?
+
+    var body: some View {
+        Group {
+            if let career = store.career, let review = career.injuryReturn(for: playerID, club: club) {
+                List {
+                    Section {
+                        Text(review.player.name).font(.headline)
+                        if let rank = review.priorRank {
+                            LabeledContent("Before injury", value: "\(review.player.position.rawValue)\(rank)")
+                        }
+                        LabeledContent("Active roster", value: "\(review.active) / \(review.limit)")
+                        if !review.currentDepth.isEmpty { Text(review.currentDepth).font(.subheadline) }
+                    } header: { Text("Medically cleared") }
+                    if review.full {
+                        let positions = Position.allCases.filter { pos in review.options.contains { $0.release.player.position == pos } }
+                        let group = position ?? (positions.contains(review.player.position) ? review.player.position : positions.first)
+                        Section("Release for this roster spot") {
+                            Picker("Position", selection: Binding(get: { group }, set: { position = $0 })) {
+                                ForEach(positions) { pos in Text(pos.rawValue).tag(Optional(pos)) }
+                            }
+                            ForEach(review.options.filter { $0.release.player.position == group }) { exit in
+                                Button { pending = exit } label: {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(exit.release.label).font(.headline)
+                                        Text("\(money(exit.guarantee)) retained · \(money(exit.roomAfter)) room after")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                }.disabled(store.busy || exit.roomAfter < 0)
+                            }
+                            if review.options.isEmpty { Text("No eligible roster spot.").foregroundStyle(.secondary) }
+                        }
+                    } else {
+                        Button("Activate \(review.player.name)") { store.edit { try $0.activateReserve(playerID) } }
+                            .disabled(store.busy)
+                    }
+                }
+                .alert("Release and activate?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { exit in
+                    Button("Release \(exit.release.player.name)", role: .destructive) {
+                        store.edit { try $0.activateReserve(playerID, releasing: exit.id) }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: { exit in
+                    Text("\(review.player.name) returns at \(exit.returnSlot).\n\(exit.depthAfter)\n\(money(exit.guarantee)) stays guaranteed. \(money(exit.roomAfter)) cap room after.")
+                }
+            } else { Text("This player is no longer awaiting a return.") }
+        }
+        .navigationTitle("Return from IR").navigationBarTitleDisplayMode(.inline)
+        .onChange(of: store.career?.clubs[club].players.contains { $0.id == playerID }) { _, active in
+            if active == true { dismiss() }
+        }
     }
 }
 

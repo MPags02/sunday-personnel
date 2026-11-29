@@ -164,7 +164,8 @@ namespace SundayPersonnel {
                     bool changed = page == null || page.screen != result.screen;
                     var previous = records.SelectedItem as Entry;
                     page = result;
-                    Draw(changed, key, action == "view" && key != null);
+                    var focus = action == "returnFromIR" ? request["option"] as string : key;
+                    Draw(changed, focus, focus != null && (action == "view" || action == "returnFromIR"));
                     status.Text = page.screen == "Careers" ? "Careers are stored on this PC." :
                         (action == "view" || action == "load" ? "Career saved on this PC." : "Saved on this PC.");
                     if (action == "export") status.Text = "Career exported to " + Path.GetFileName((string)fields["option"]) + ".";
@@ -305,10 +306,15 @@ namespace SundayPersonnel {
                 records.Columns[2].MinWidth = 52;
                 records.Columns[3].Visibility = records.ActualWidth > 0 && records.ActualWidth < 440 ? Visibility.Collapsed : Visibility.Visible;
             }
-            if (!page.screen.StartsWith("Box/") || records.Columns.Count != 4 ||
-                !Object.Equals(records.Columns[0].Header, "Time")) return;
+            if (records.Columns.Count != 4 || !Object.Equals(records.Columns[0].Header, "Time")) return;
+            records.Columns[0].MinWidth = 84;
+            if (!page.screen.StartsWith("Box/")) return;
+            // A single passer's sack reel already names him in its heading.
+            bool onePasser = page.screen.Contains("/sacks/");
+            records.Columns[1].Visibility = onePasser ? Visibility.Collapsed : Visibility.Visible;
             // The selected result is already the heading in the adjacent snap chart.
-            records.Columns[2].Visibility = records.ActualWidth > 0 && records.ActualWidth < 500 ?
+            double resultThreshold = onePasser ? 380 : 500;
+            records.Columns[2].Visibility = records.ActualWidth > 0 && records.ActualWidth < resultThreshold ?
                 Visibility.Collapsed : Visibility.Visible;
         }
         void FilterRows(string key) {

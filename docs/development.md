@@ -20,6 +20,8 @@ From the draft clock, “Trade this pick” carries the exact pick into a propos
 
 From league history, open the regular-season leaders for that year. Selecting a player shows which clubs earned the total. Career totals include the current year once, and tied players share a rank. Keep the same archive available after GM retirement. [NFL season statistics](https://www.nfl.com/stats/player-stats/category/passing-yards/2025/REG/all/passingyards/DESC)
 
+Check game reports at the size where people actually play. In a 6–43 loss, Gulf Landing quarterback Eli Choi finished 16 of 29 for 144 yards with nine sacks. From the box score, the GM should be able to reach his line, select his sacks, and identify who forced the safety. On Windows, measure the clock and player names inside the cells as well as whether the buttons fit. On iPhone, keep team totals, individual lines and charted assignments directly selectable, and retain larger text for people who use it. [Apple scroll view guidance](https://developer.apple.com/design/human-interface-guidelines/scroll-views)
+
 | Piece | Outcome when built | Evidence that it works |
 | --- | --- | --- |
 | 1. Football behavior | Run a fixed set of downs with fictional players, assignments, matchups and a readable event record. | In repeated paired scenarios, a deep-preferring QB behind a weak line takes more sacks on average than the same QB behind good protection. Hold preference fixed and change accuracy, recognition or separation independently. Verify the expected mechanisms and exceptions. A quick passer still suffers an immediate protection loss. |

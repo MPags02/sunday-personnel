@@ -39,6 +39,9 @@ public extension PlayEvent {
     func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil) -> PlayFilm {
         var film = PlayFilm(result: "")
         func player(_ label: String, _ id: Int?) -> FilmFact? { id.map { FilmFact(label: label, value: name($0)) } }
+        func yardLine(_ spot: Int) -> String {
+            spot == 50 ? "Midfield" : (spot < 50 ? "Own \(spot)" : "Opponent \(100 - spot)")
+        }
         let distance = "\(abs(yards)) \(abs(yards) == 1 ? "yard" : "yards")"
         if let pass {
             switch pass.result {
@@ -87,7 +90,7 @@ public extension PlayEvent {
             film.result = "Onside kick · \(kick.distance) yards"
             film.credits = [FilmFact(label: "Recovery", value: name(kick.recovererID)), FilmFact(label: "Kicker", value: name(kick.kickerID))]
             let ball = kick.recoveringClub == kick.kickingClub ? 100 - spot : spot
-            film.chart = [FilmFact(label: "Next series", value: ball == 50 ? "Midfield" : (ball < 50 ? "Own \(ball)" : "Opponent \(100 - ball)")),
+            film.chart = [FilmFact(label: "Next series", value: yardLine(ball)),
                           FilmFact(label: "Deficit at kick", value: "\(kick.deficit)"),
                           FilmFact(label: "Timeouts", value: "\(kick.timeouts)")]
         } else {
@@ -110,11 +113,22 @@ public extension PlayEvent {
             case .punt, .kickoff:
                 let kick = kind == .punt ? "Punt" : "Kickoff"
                 if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
-                else if detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
-                else if detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
+                else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
+                else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
                 else { film.result = kick }
                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
-                if kind == .punt, let fact = player("Punter", carrierID) { film.chart.append(fact) }
+                if let position = puntFieldPosition {
+                    let field = points >= 6 ? FilmFact(label: "Net punt", value: "\(position.netYards) yd") :
+                        FilmFact(label: "Receiving start", value: "\(yardLine(position.receivingSpot)) · \(position.netYards) yd net")
+                    film.credits.insert(field, at: 0)
+                    if let catchers = puntFairCatch {
+                        film.credits.append(FilmFact(label: "Fair catch", value: name(catchers.receiverID)))
+                        film.credits.append(FilmFact(label: "Closing gunner", value: name(catchers.gunnerID)))
+                    } else if detail.localizedCaseInsensitiveContains("fair catch") {
+                        film.chart.append(FilmFact(label: "Original call", value: detail.components(separatedBy: ". ").first ?? detail))
+                    }
+                    if let fact = player("Punter", carrierID) { film.chart.append(fact) }
+                }
             case .fieldGoal, .missedKick:
                 film.result = "\(kind == .fieldGoal ? "Field goal" : "Missed field goal") · \(117 - spot) yards"
                 film.credits = [player("Kicker", carrierID)].compactMap { $0 }

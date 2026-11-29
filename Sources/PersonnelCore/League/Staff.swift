@@ -87,28 +87,9 @@ public struct StaffOffice: Codable, Equatable {
     /// A coordinator can leave a successful staff for a head job. Both payrolls
     /// must cover the appointments before either club gives up its incumbent.
     mutating func promote(_ coach: Int, from source: Int, to destination: Int, year: Int) -> Bool {
-        guard let sourceIndex = staffs[source].firstIndex(where: { $0.id == coach && [.offense,.defense,.special].contains($0.role) }),
-              let headIndex = staffs[destination].firstIndex(where: { $0.role == .head }) else { return false }
-        var member = staffs[source][sourceIndex]
-        let formerRole = member.role
-        guard let replacement = candidates.filter({ $0.role == formerRole }).min(by: { $0.salary < $1.salary }),
-              let sourceHead = staffs[source].first(where: { $0.role == .head }) else { return false }
-        let departingSalary = member.salary
-        let oldHead = staffs[destination][headIndex]
-        member.mentor = sourceHead.name
-        member.role = .head
-        member.callsOffense = formerRole == .offense
-        let hiringCost = member.salary - oldHead.salary
-        let replacementCost = replacement.salary - departingSalary
-        let pay = staffs[destination].reduce(0) { $0 + $1.salary }
-        guard pay + hiringCost + (source == destination ? replacementCost : 0) <= budgets[destination] else { return false }
-        if source != destination && staffs[source].reduce(0, { $0 + $1.salary }) + replacementCost > budgets[source] { return false }
-        staffs[source][sourceIndex] = replacement
-        staffs[destination][headIndex] = member
-        candidates.removeAll { $0.id == replacement.id }
-        candidates.append(oldHead)
-        record(member, at: destination, from: source, year: year)
-        record(replacement, at: source, from: nil, year: year)
+        guard let change = appointment(.promotion(coach, from: source), at: destination, year: year),
+              change.blockedClub == nil else { return false }
+        self = change.office
         return true
     }
 }
@@ -134,23 +115,7 @@ public extension Career {
     }
 
     mutating func hire(_ candidate: Int, for role: StaffRole) throws {
-        guard let club = userClub, var front = staffOffice else { throw StaffError.unavailable }
-        guard let index = front.candidates.firstIndex(where: { $0.id == candidate }),
-              let slot = front.staffs[club].firstIndex(where: { $0.role == role }) else { throw StaffError.unavailable }
-        var member = front.candidates[index]
-        guard member.role == role || (role == .head && [.offense,.defense,.special].contains(member.role)) else { throw StaffError.unavailable }
-        member.role = role
-        let payroll = front.staffs[club].reduce(0) { $0 + $1.salary }
-        let incumbent = front.staffs[club][slot]
-        guard payroll - incumbent.salary + member.salary <= front.budgets[club] else { throw StaffError.budget }
-        front.candidates.remove(at: index)
-        front.candidates.append(incumbent)
-        front.staffs[club][slot] = member
-        front.record(member, at: club, from: nil, year: year)
-        front.replenish(random: &random)
-        staffOffice = front
-        refreshScheme(club)
-        market?.appendNews("\(clubs[club].name) hired \(member.name) as \(role.rawValue.lowercased()).")
+        try fillStaffJob(.available(candidate, as: role))
     }
 
     mutating func promoteCoordinator(_ role: StaffRole) throws {
@@ -159,20 +124,12 @@ public extension Career {
     }
 
     mutating func appointHeadCoach(_ coach: Int, from source: Int) throws {
-        guard let club = userClub, var front = staffOffice, clubs.indices.contains(source),
-              source == club || [.retention,.freeAgency,.draft,.camp].contains(market?.phase ?? .season) else { throw StaffError.unavailable }
-        guard front.promote(coach, from: source, to: club, year: year) else { throw StaffError.budget }
-        front.replenish(random: &random)
-        staffOffice = front
-        if source != club { refreshScheme(source) }
-        refreshScheme(club)
-        market?.appendNews("\(clubs[club].name) appointed \(offices[club].coach) as head coach.")
+        try fillStaffJob(.promotion(coach, from: source))
     }
 
     mutating func refreshScheme(_ id: Int) {
-        guard let head = staffMember(.head, club: id), let oc = staffMember(.offense, club: id),
+        guard let head = staffMember(.head, club: id), let caller = staffOffice?.offensiveCaller(at: id),
               let dc = staffMember(.defense, club: id) else { return }
-        let caller = head.callsOffense ? head : oc
         if clubs[id].plan.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = 0.4 }
         if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = 0.4 }
         clubs[id].plan.offense = caller.attack
@@ -208,7 +165,7 @@ public extension Career {
             }
         }
         if vacancies.contains(user) {
-            front.jobs.append("\(year) · Dismissed by \(clubs[user].name) after finishing \(finish.standings[user].label).")
+            front.jobs.append(dismissalEvent(club: user, record: finish.standings[user].label, season: finish.year))
             userClub = nil
             let available = vacancies.filter { $0 != user }
             openings = Array(available.prefix(3))
@@ -242,5 +199,22 @@ public extension Career {
         front.replenish(random: &random)
         staffOffice = front
         for id in changed { refreshScheme(id) }
+    }
+}
+
+extension Career {
+    private func dismissalEvent(club: Int, record: String, season: Int) -> String {
+        "\(season) · Dismissed by \(clubs[club].name) after finishing \(record)."
+    }
+
+    /// Career history already records the last job event in existing saves. Only a dismissal
+    /// for the just-completed season belongs on the current hiring board.
+    public var vacancyOwnerDecision: String? {
+        guard userClub == nil, staffOffice?.retired != true, let event = staffOffice?.jobs.last,
+              let finish = history.last,
+              let previous = finish.standings.first(where: { dismissalEvent(club: $0.id, record: $0.label, season: finish.year) == event }) else { return nil }
+        let owner = offices[previous.id]
+        let mandate = owner.targetWins < 8 ? "Win \(owner.targetWins) games" : owner.mandate
+        return "Dismissed by \(clubs[previous.id].name) after \(previous.label) · \(mandate) · \(owner.patience)-season review"
     }
 }

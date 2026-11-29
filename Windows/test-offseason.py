@@ -8,6 +8,46 @@ import sys
 import tempfile
 
 
+def test_injury_return(send, saves):
+    page = send("new", seed=83801)
+    save = page["careerID"]
+    send("job", key=page["rows"][0]["key"])
+    for _ in range(3):
+        send("week")
+    roster = send("view", screen="Roster")["rows"]
+    starter = next(p for p in roster if p["cells"][1] == "EDGE1" and any(a["code"] == "ir" for a in p["actions"]))
+    key = starter["key"]
+    send("ir", key=key)
+    fill = next(p for p in send("view", screen="Free agents")["rows"]
+                if p["cells"][1] == "EDGE" and any(a["code"] == "practice" for a in p["actions"]))
+    send("practice", key=fill["key"])
+    send("activate", key=fill["key"])
+    send("week")
+    office = send("week")
+    route = "IR return/" + key
+    assert office["actions"][0].get("option") == route
+    healthy = next(r for r in send("view", screen="Reserves")["rows"] if r["key"] == key)
+    assert healthy["actions"][0].get("option") == route
+    save_path = saves / (save + ".career")
+    before = save_path.read_bytes()
+    review = send("view", screen=route)
+    assert "Previously EDGE1" in review["subtitle"] and "53/53" in review["subtitle"]
+    temp = next(r for r in review["rows"] if r["key"] == fill["key"])
+    assert temp["cells"][2] == "$250,000" and "returns at EDGE1" in temp["detail"]
+    send("view", screen="Reserves")
+    send("load", key=save)
+    assert save_path.read_bytes() == before
+    other = send("view", screen=next(a["option"] for a in review["actions"] if a["title"] == "All positions"))
+    cut = next(r for r in other["rows"] if r["cells"][1].startswith("RB") and r["actions"])
+    choice = cut["actions"][0]
+    assert starter["cells"][0] in choice["confirm"] and cut["cells"][0] in choice["confirm"]
+    after = send(choice["code"], screen=other["screen"], key=cut["key"], option=choice["option"])
+    by_id = {p["key"]: p for p in after["rows"]}
+    assert len(by_id) == 53 and by_id[key]["cells"][1] == "EDGE1"
+    assert fill["key"] in by_id and cut["key"] not in by_id
+    print("Cleared EDGE returned after a cross-position release. His replacement stayed on the roster.", flush=True)
+
+
 def test(engine, saves):
     env = dict(os.environ, SUNDAY_PERSONNEL_SAVES=str(saves), PATH=os.environ["SystemRoot"] + r"\System32")
 
@@ -518,7 +558,7 @@ def test(engine, saves):
             proc.stdin.flush()
             assert "read-only" in json.loads(proc.stdout.readline())["error"]
         assert save_path.read_bytes() == saved
-        assert send("new", seed=73)["careerID"] != career
+        test_injury_return(send, saves)
         stop()
         print("All owned picks, camp cutdown, year two, retirement and the read-only archive passed.", flush=True)
     finally:
