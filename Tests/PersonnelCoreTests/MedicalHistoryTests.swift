@@ -97,6 +97,32 @@ final class MedicalHistoryTests: XCTestCase {
         XCTAssertNil(career.injuriesByPlayer?[starter.id]?.last?.followUp?.otherStarters)
     }
 
+    func testAMoveCountsTheNewClubsGamesAndKeepsTheOriginalCoverSeparate() throws {
+        var career = Career(seed: 208)
+        let former = 2, current = 6, opponent = 9
+        let index = try XCTUnwrap(career.clubs[former].players.firstIndex { $0.position == .c })
+        var player = career.clubs[former].players.remove(at: index)
+        player.weeksOut = 3
+        career.clubs[current].players.append(player)
+        var file = MedicalFollowUp(position: .c, otherStarters: [], adjustment: 0)
+        file.games = 18
+        file.chartedCover = [70: .init(name: "Prior cover", snaps: 414)]
+        career.injuriesByPlayer = [player.id: [.init(year: 2026, week: 1, club: former, expectedWeeks: 54,
+                                                   preseason: false, followUp: file)]]
+        let book = GameRecord(homeID: current, awayID: former)
+        career.observeMedicalAbsences(in: book)
+        career.observeMedicalAbsences(in: GameRecord(homeID: former, awayID: opponent))
+        let saved = try PropertyListEncoder().encode(career)
+        career = try PropertyListDecoder().decode(Career.self, from: saved)
+        career.observeMedicalAbsences(in: book)
+        let report = try XCTUnwrap(career.injuriesByPlayer?[player.id]?.first?.followUp)
+        XCTAssertEqual(report.games, 20)
+        XCTAssertEqual(report.missedAfterMove, [current: 2])
+        XCTAssertEqual(report.chartedCover, file.chartedCover)
+        let label = try XCTUnwrap(career.medicalHistory(for: player.id).first)
+        XCTAssertTrue(label.contains("Recorded games missed · 20 · \(career.clubs[former].name) 18 · \(career.clubs[current].name) 2"))
+    }
+
     func testSpringClearanceAndUnobservedOlderRecords() throws {
         var career = Career(seed: 90)
         let club = career.openings[0]

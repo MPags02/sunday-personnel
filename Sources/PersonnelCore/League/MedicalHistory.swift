@@ -19,6 +19,7 @@ struct MedicalFollowUp: Codable, Equatable {
     var elapsed = 0
     var clearance: String?
     var games = 0
+    var missedAfterMove: [Int: Int]?
     // Legacy follow-ups counted the listed position group's workload without recording its assignments.
     var cover: [Int: Work] = [:]
     var chartedCover: [Int: Work]?
@@ -88,9 +89,16 @@ extension Career {
             lazy var assignments = game.scrimmageWork(for: id)
             for athlete in unavailable {
                 guard let index = injuriesByPlayer?[athlete.id]?.indices.last,
-                      let report = injuriesByPlayer?[athlete.id]?[index], report.club == id,
+                      let report = injuriesByPlayer?[athlete.id]?[index],
                       var follow = report.followUp, follow.clearance == nil else { continue }
                 follow.games += 1
+                if report.club != id {
+                    var moved = follow.missedAfterMove ?? [:]
+                    moved[id, default: 0] += 1
+                    follow.missedAfterMove = moved
+                    injuriesByPlayer?[athlete.id]?[index].followUp = follow
+                    continue
+                }
                 if let incumbents = follow.otherStarters {
                     let kicking = follow.position == .k || follow.position == .p
                     if kicking || assignments != nil {
@@ -133,7 +141,16 @@ extension Career {
             } else {
                 lines.append("Awaiting medical clearance.")
             }
-            lines.append("\(follow.games) competitive \(follow.games == 1 ? "game" : "games") missed with \(club).")
+            if let away = follow.missedAfterMove, !away.isEmpty {
+                let home = follow.games - away.values.reduce(0, +)
+                let totals = ["\(club) \(home)"] + away.keys.sorted().map { id in
+                    let name = clubs.indices.contains(id) ? clubs[id].name : "Former club"
+                    return "\(name) \(away[id, default: 0])"
+                }
+                lines.append("Recorded games missed · \(follow.games) · " + totals.joined(separator: " · "))
+            } else {
+                lines.append("\(follow.games) competitive \(follow.games == 1 ? "game" : "games") missed with \(club).")
+            }
             let unit = follow.position == .k ? "field-goal attempts" : follow.position == .p ? "punts" : "scrimmage snaps"
             func credits(_ values: [Int: MedicalFollowUp.Work]) -> String {
                 values.sorted { a, b in a.value.snaps == b.value.snaps ? a.key < b.key : a.value.snaps > b.value.snaps }
