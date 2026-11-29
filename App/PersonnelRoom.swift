@@ -242,6 +242,7 @@ struct FreeAgentsRoom: View {
 
 struct DealEditor: View {
     @EnvironmentObject var store: FrontOffice
+    @Environment(\.dynamicTypeSize) private var typeSize
     let player: Athlete
     let club: Int
     let extending: Bool
@@ -254,107 +255,96 @@ struct DealEditor: View {
     @State private var releasing: Int?
 
     var body: some View {
-        Form {
+        Group {
             if let career = store.career, let market = career.market {
                 let value = career.evaluation(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
                 let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
                                      guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
-                Section {
-                    let signedClub = market.signings?[player.id]?.club
-                    let affiliation = extending ? career.clubs[club].name :
-                        (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
-                    FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
-                        edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
-                        grade: String(Evaluation.grade(player, observer: club)), gradeLabel: "Staff grade",
-                        context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
-                    LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
-                    LabeledContent("Agent priority", value: value.agentFocus(for: player))
-                }
-                Section("Offer") {
-                    Stepper("Years · \(years)", value: $years, in: 1...7)
-                    LabeledContent("Annual salary ($m)") { TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer") }
-                    LabeledContent("Total guarantee ($m)") { TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                    Picker("Salary loading", selection: $shape) {
-                        ForEach(SalaryShape.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                let outcome = signingStatus(in: market)
+                Form {
+                    Section {
+                        let signedClub = market.signings?[player.id]?.club
+                        let affiliation = extending ? career.clubs[club].name :
+                            (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
+                        FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
+                            edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
+                            grade: String(Evaluation.grade(player, observer: club)), gradeLabel: "Staff grade",
+                            context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
+                        LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
+                        LabeledContent("Agent priority", value: value.agentFocus(for: player))
                     }
-                    if !extending && market.offers.contains(where: { offer in
-                        market.freeAgents.contains { $0.id == offer.playerID && $0.id != player.id && $0.position == player.position }
-                    }) {
-                        Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
+                    Section("Offer") {
+                        Stepper("Years · \(years)", value: $years, in: 1...7)
+                        LabeledContent("Annual salary ($m)") { TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer") }
+                        LabeledContent("Total guarantee ($m)") { TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                        Picker("Salary loading", selection: $shape) {
+                            ForEach(SalaryShape.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }
+                        if !extending && market.offers.contains(where: { offer in
+                            market.freeAgents.contains { $0.id == offer.playerID && $0.id != player.id && $0.position == player.position }
+                        }) {
+                            Toggle("Only if earlier \(player.position.rawValue) offers fall through", isOn: $fallback)
+                        }
                     }
-                }
-                if !extending && market.freeAgents.contains(where: { $0.id == player.id }) {
-                    ConditionalReleaseSection(career: career, club: club, incoming: player, releasing: $releasing)
-                }
-                if let counter = career.agentCounter(for: player.id, extending: extending) {
-                    Section("Agent counteroffer") {
-                        Text(counter.reason)
-                        LabeledContent("Annual salary", value: money(counter.terms.originalAnnual))
-                        LabeledContent("Term", value: "\(counter.terms.years) yr · \(counter.terms.shape.rawValue)")
-                        LabeledContent("Guarantee", value: money(counter.terms.guaranteed))
-                        Button("Use counteroffer terms") { setTerms(counter.terms) }
+                    if !extending && market.freeAgents.contains(where: { $0.id == player.id }) {
+                        ConditionalReleaseSection(career: career, club: club, incoming: player, releasing: $releasing)
                     }
-                }
-                if let deal {
-                    if let outlook = try? career.contractOutlook(for: player, club: club, deal: deal, extending: extending, releasing: releasing) {
-                        Section {
-                            if let first = outlook.seasons.first {
-                                capRow(first)
-                                let later = Array(outlook.seasons.dropFirst())
-                                if !later.isEmpty {
-                                    if let short = later.first(where: { $0.room < 0 }) {
-                                        LabeledContent("Cap shortfall in \(String(short.year))", value: short.roomLabel)
-                                    }
-                                    DisclosureGroup(later.count == 1 ? "Final year" : "Remaining \(later.count) years") {
-                                        ForEach(later) { season in capRow(season) }
+                    if let counter = career.agentCounter(for: player.id, extending: extending) {
+                        Section("Agent counteroffer") {
+                            Text(counter.reason)
+                            LabeledContent("Annual salary", value: money(counter.terms.originalAnnual))
+                            LabeledContent("Term", value: "\(counter.terms.years) yr · \(counter.terms.shape.rawValue)")
+                            LabeledContent("Guarantee", value: money(counter.terms.guaranteed))
+                            Button("Use counteroffer terms") { setTerms(counter.terms) }
+                        }
+                    }
+                    if let deal {
+                        if let outlook = try? career.contractOutlook(for: player, club: club, deal: deal, extending: extending, releasing: releasing) {
+                            Section {
+                                if let first = outlook.seasons.first {
+                                    capRow(first)
+                                    let later = Array(outlook.seasons.dropFirst())
+                                    if !later.isEmpty {
+                                        if let short = later.first(where: { $0.room < 0 }) {
+                                            LabeledContent("Cap shortfall in \(String(short.year))", value: short.roomLabel)
+                                        }
+                                        DisclosureGroup(later.count == 1 ? "Final year" : "Remaining \(later.count) years") {
+                                            ForEach(later) { season in capRow(season) }
+                                        }
                                     }
                                 }
+                            } header: { Text("Annual cap charges") } footer: { Text("Room includes reserves for unsigned picks and open roster spots.") }
+                        }
+                    } else { Text("Enter a valid salary and a guarantee within the total contract value.") }
+                    if let outcome { Text(outcome) }
+                    Section {
+                        DisclosureGroup("Valuation details") {
+                            let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
+                            if let sample = market.comparables?[band], sample.count >= 4,
+                               let low = sample.lowerQuartile, let high = sample.upperQuartile {
+                                LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high)) / yr")
                             }
-                        } header: { Text("Annual cap charges") } footer: { Text("Room includes reserves for unsigned picks and open roster spots.") }
-                    }
-                    if !extending && !market.freeAgents.contains(where: { $0.id == player.id }),
-                       let signed = market.signings?[player.id] {
-                        Text("Signed with \(career.clubs[signed.club].name). \(signed.reason)")
-                    } else if let extensionDeal = market.extensions[player.id], extending {
-                        Text("Extension signed for \(extensionDeal.years) years.")
-                    } else if extending && market.phase == .retention && market.renewedDuringRetention?.contains(player.id) == true {
-                        Text("The player is under contract for the coming season.")
-                    } else if market.offers.contains(where: { $0.playerID == player.id }) {
-                        Button("Update offer") { store.edit { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback, releasing: releasing) } }
-                        Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
-                    } else {
-                        Button(extending ? "Offer extension" : "Submit offer") {
-                            store.edit {
-                                if extending { try $0.negotiateExtension(player.id, deal: deal) }
-                                else { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback, releasing: releasing) }
-                            }
+                            Text(value.fit)
+                            Text(value.evidence).foregroundStyle(.secondary)
                         }
                     }
-                } else { Text("Enter a valid salary and a guarantee within the total contract value.") }
-                Section {
-                    DisclosureGroup("Valuation details") {
-                        let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
-                        if let sample = market.comparables?[band], sample.count >= 4,
-                           let low = sample.lowerQuartile, let high = sample.upperQuartile {
-                            LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high)) / yr")
+                    Section("Agent’s view") {
+                        LabeledContent("Projected job", value: value.job)
+                        if let outlook = value.receiving {
+                            LabeledContent("Projected QB", value: outlook.quarterbacks)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("Projected quarterback")
+                                .accessibilityValue(outlook.quarterbacks)
+                                .accessibilityIdentifier("receiving-qb")
+                            DisclosureGroup(outlook.work) {
+                                Text(outlook.practice).font(.headline)
+                                Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
+                            }
                         }
-                        Text(value.fit)
-                        Text(value.evidence).foregroundStyle(.secondary)
                     }
                 }
-                Section("Agent’s view") {
-                    LabeledContent("Projected job", value: value.job)
-                    if let outlook = value.receiving {
-                        LabeledContent("Projected QB", value: outlook.quarterbacks)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("Projected quarterback")
-                            .accessibilityValue(outlook.quarterbacks)
-                            .accessibilityIdentifier("receiving-qb")
-                        DisclosureGroup(outlook.work) {
-                            Text(outlook.practice).font(.headline)
-                            Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if outcome == nil { offerActions(in: market, deal: deal) }
                 }
             }
         }.navigationTitle(extending ? "Extension" : "Contract offer")
@@ -372,6 +362,48 @@ struct DealEditor: View {
                 }
                 initialized = true
             }
+    }
+
+    private func signingStatus(in market: LeagueMarket) -> String? {
+        if extending {
+            if let deal = market.extensions[player.id] { return "Extension signed for \(deal.years) years." }
+            if market.phase == .retention && market.renewedDuringRetention?.contains(player.id) == true {
+                return "The player is under contract for the coming season."
+            }
+        } else if !market.freeAgents.contains(where: { $0.id == player.id }) {
+            if let signed = market.signings?[player.id], let career = store.career {
+                return "Signed with \(career.clubs[signed.club].name). \(signed.reason)"
+            }
+            return "This player has left free agency."
+        }
+        return nil
+    }
+
+    private func offerActions(in market: LeagueMarket, deal: Deal?) -> some View {
+        let pending = market.offers.contains { $0.playerID == player.id && $0.clubID == club }
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            Button {
+                guard let deal else { return }
+                store.edit {
+                    if extending { try $0.negotiateExtension(player.id, deal: deal) }
+                    else { try $0.makeOffer(to: player.id, deal: deal, fallback: fallback, releasing: releasing) }
+                }
+            } label: {
+                Text(extending ? "Offer extension" : (pending ? "Update offer" : "Submit offer"))
+                    .fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(deal == nil || !initialized)
+            if pending {
+                Button("Withdraw offer") { store.edit { $0.withdrawOffer(to: player.id) } }
+                    .frame(minHeight: 44)
+            }
+        }
+        .disabled(store.busy)
+        .padding(.horizontal).padding(.vertical, 4)
+        .frame(maxWidth: .infinity)
+        .background(.regularMaterial)
     }
 
     private func capRow(_ season: ContractSeason) -> some View {

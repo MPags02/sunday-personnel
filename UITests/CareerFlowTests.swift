@@ -79,6 +79,7 @@ final class CareerFlowTests: XCTestCase {
         let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).firstMatch
         tap(player, app: app)
         assertVisibleWithoutScrolling(app.textFields["annual-offer"], in: app)
+        assertVisibleWithoutScrolling(app.buttons["Submit offer"], in: app)
         let openingRoom = app.descendants(matching: .any).matching(identifier: "contract-room-2026").firstMatch
         for _ in 0..<8 where !openingRoom.exists || !openingRoom.isHittable { app.swipeUp() }
         XCTAssertTrue(openingRoom.exists, "Price the offer even before nominating a release.")
@@ -88,8 +89,11 @@ final class CareerFlowTests: XCTestCase {
         let agreement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'stays on your roster until'")).firstMatch
         XCTAssertTrue(agreement.waitForExistence(timeout: 10))
         capture("Conditional roster spot", in: app)
-        tap(app.buttons["Submit offer"], app: app)
-        tap(app.buttons["Withdraw offer"], app: app)
+        assertVisibleWithoutScrolling(app.buttons["Submit offer"], in: app)
+        app.buttons["Submit offer"].tap()
+        assertVisibleWithoutScrolling(app.buttons["Update offer"], in: app)
+        assertVisibleWithoutScrolling(app.buttons["Withdraw offer"], in: app)
+        app.buttons["Withdraw offer"].tap()
         XCTAssertTrue(app.buttons["Submit offer"].waitForExistence(timeout: 10))
 
         tap(app.buttons["conditional-release"], app: app)

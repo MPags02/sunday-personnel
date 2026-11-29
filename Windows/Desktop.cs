@@ -348,24 +348,43 @@ namespace SundayPersonnel {
             });
         }
         Dictionary<string, object> ContractTerms(Window owner, Choice choice, string playerKey) {
-            var dialog = new Window { Title = choice.title, Width = 410, MaxHeight = SystemParameters.WorkArea.Height };
+            var player = records.SelectedItem as Entry;
+            var caption = player != null && player.key == playerKey && player.card != null ? choice.title + " · " + player.card.name : choice.title;
+            var dialog = new Window { Title = caption, Width = Math.Min(410, SystemParameters.WorkArea.Width),
+                MaxHeight = Math.Min(owner.ActualHeight, SystemParameters.WorkArea.Height) };
             DecorateDialog(dialog, owner);
-            var panel = new StackPanel { Margin = new Thickness(20) };
-            dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            var content = new Grid();
+            content.SetResourceReference(Grid.BackgroundProperty, "Canvas");
+            content.RowDefinitions.Add(new RowDefinition());
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var panel = new StackPanel { Margin = new Thickness(16, 12, 16, 4) };
+            var fields = new Grid();
+            fields.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            fields.ColumnDefinitions.Add(new ColumnDefinition());
+            panel.Children.Add(fields);
+            Action<string,Control> addField = (name, control) => {
+                var label = new Label { Content = name, Target = control, VerticalContentAlignment = VerticalAlignment.Center };
+                var row = fields.RowDefinitions.Count;
+                fields.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetRow(label, row);
+                Grid.SetRow(control, row);
+                Grid.SetColumn(control, 1);
+                control.Margin = new Thickness(8, 3, 0, 3);
+                fields.Children.Add(label);
+                fields.Children.Add(control);
+            };
             Func<string, string, TextBox> input = (name, value) => {
                 var box = new TextBox { Text = value, Padding = new Thickness(5) };
                 AutomationProperties.SetName(box, name);
-                panel.Children.Add(new Label { Content = name, Target = box });
-                panel.Children.Add(box);
+                addField(name, box);
                 return box;
             };
             var annual = input("Annual salary ($ millions)", (choice.annual.Value / 1000m).ToString("0.###"));
             var term = input("Years", (choice.years ?? 2).ToString());
             var guarantee = input("Total guaranteed ($ millions)", ((choice.guaranteed ?? choice.annual.Value) / 1000m).ToString("0.###"));
-            panel.Children.Add(new Label { Content = "Salary structure" });
             var shape = new ComboBox { ItemsSource = new[] {"Even", "Front-loaded", "Back-loaded"}, SelectedIndex = 0 };
             if (choice.structure != null) shape.SelectedItem = choice.structure;
-            panel.Children.Add(shape);
+            addField("Salary structure", shape);
             var fallback = new CheckBox { IsChecked = choice.fallback == true, Margin = new Thickness(0,12,0,0),
                 Content = new TextBlock { Text = "Only if earlier offers at this position fall through", TextWrapping = TextWrapping.Wrap } };
             var release = new ComboBox { MaxDropDownHeight = 290 };
@@ -381,7 +400,7 @@ namespace SundayPersonnel {
                     explanation.Text = release.SelectedIndex >= 0 ? rosterOptions[release.SelectedIndex].detail : "";
                 };
                 dialog.Loaded += async delegate {
-                    panel.IsEnabled = false;
+                    content.IsEnabled = false;
                     try {
                         var options = await ReadPage(new Dictionary<string, object> { {"action", "releaseOptions"}, {"key", playerKey} });
                         if (!dialog.IsVisible) return;
@@ -396,17 +415,23 @@ namespace SundayPersonnel {
                         release.SelectedIndex = selected;
                     } catch (Exception error) {
                         if (dialog.IsVisible) { Prompt(dialog, "Roster spot", error.Message, false); dialog.DialogResult = false; }
-                    } finally { panel.IsEnabled = true; }
+                    } finally { content.IsEnabled = true; }
                 };
                 AutomationProperties.SetName(fallback, "Fallback offer");
                 fallback.SetResourceReference(CheckBox.ForegroundProperty, "Ink");
                 panel.Children.Add(fallback);
             }
-            var buttons = new WrapPanel { Margin = new Thickness(0, 15, 0, 0) };
+            var buttons = new WrapPanel { Margin = new Thickness(16, 6, 16, 12) };
             var submit = new Button { Content = "Submit terms", IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
+            submit.SetResourceReference(Button.BackgroundProperty, "Primary");
+            submit.SetResourceReference(Button.ForegroundProperty, "OnPrimary");
             var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(7, 0, 0, 0), Padding = submit.Padding };
             var preview = new Button { Content = "Review cap charges", Margin = cancel.Margin, Padding = submit.Padding };
-            buttons.Children.Add(submit); buttons.Children.Add(preview); buttons.Children.Add(cancel); panel.Children.Add(buttons);
+            buttons.Children.Add(submit); buttons.Children.Add(preview); buttons.Children.Add(cancel);
+            Grid.SetRow(buttons, 1);
+            content.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            content.Children.Add(buttons);
+            dialog.Content = content;
             Func<Dictionary<string, object>> readTerms = delegate {
                 int salary, years, guaranteed;
                 if (!TryReadMillions(annual.Text, out salary) || !int.TryParse(term.Text, out years) ||
@@ -429,7 +454,7 @@ namespace SundayPersonnel {
                 terms["action"] = "previewTerms";
                 terms["screen"] = page.screen;
                 terms["key"] = playerKey;
-                panel.IsEnabled = false;
+                content.IsEnabled = false;
                 try {
                     var forecast = await ReadPage(terms);
                     if (!dialog.IsVisible) return;
@@ -438,7 +463,7 @@ namespace SundayPersonnel {
                         forecast.context + "\n\nDraft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.", "Back to terms");
                 } catch (Exception error) {
                     if (dialog.IsVisible) Prompt(dialog, "Cap charges", error.Message, false);
-                } finally { panel.IsEnabled = true; }
+                } finally { content.IsEnabled = true; }
             };
             Dictionary<string, object> result = null;
             submit.Click += delegate {

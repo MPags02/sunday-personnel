@@ -17,9 +17,9 @@ function WaitControl([string]$value, [switch]$ByName) {
     $property = if ($ByName) { [System.Windows.Automation.AutomationElement]::NameProperty } else { [System.Windows.Automation.AutomationElement]::AutomationIdProperty }
     $match = [System.Windows.Automation.PropertyCondition]::new($property, $value)
     $timer = [Diagnostics.Stopwatch]::StartNew()
+    $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
     while ($timer.Elapsed.TotalSeconds -lt 150) {
-        $win = WindowRoot
-        if ($win) {
+        foreach ($win in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $pidMatch)) {
             $item = $win.FindFirst($scope, $match)
             if ($item -and $item.Current.IsEnabled -and !$item.Current.IsOffscreen) { return $item }
         }
@@ -109,6 +109,21 @@ try {
     Click career-history
     $null = WaitControl 'Player profile' -ByName
     Click career-history
+    $owner = WindowRoot
+    $beforeOffer = $owner.Current.BoundingRectangle
+    $offerResize = $owner.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
+    $offerResize.Resize(760,545)
+    Click 'room-Free agents'
+    Click offer
+    $ownerBounds = $owner.Current.BoundingRectangle
+    foreach ($name in 'Annual salary ($ millions)','Total guaranteed ($ millions)','Release if signed','Submit terms','Review cap charges','Cancel') {
+        $bounds = (WaitControl $name -ByName).Current.BoundingRectangle
+        if ($bounds.Height -lt 12 -or $bounds.Top -lt $ownerBounds.Top -or $bounds.Bottom -gt $ownerBounds.Bottom) {
+            throw "Contract control '$name' needs scrolling in the minimum window."
+        }
+    }
+    (WaitControl 'Cancel' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $offerResize.Resize($beforeOffer.Width,$beforeOffer.Height)
     Click room-Scouting
     ChooseBoardOption PositionFilter QB
     ChooseBoardOption BoardSort 'Board role grade'
