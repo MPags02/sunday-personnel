@@ -84,19 +84,18 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
         app.tabBars.buttons["Personnel"].tap()
         tap(app.buttons["College scouting and draft"], app: app)
-        tap(app.buttons["board-position"], app: app)
-        tap(app.buttons["DT"], app: app)
-
-        let search = app.navigationBars.buttons["search-draft-board"]
-        XCTAssertTrue(search.isHittable, app.navigationBars.debugDescription)
-        search.tap()
+        let search = app.buttons["search-draft-board"]
         let field = app.textFields["prospect-query"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText("lance patterson")
-        XCTAssertTrue(app.staticTexts["No matching prospects"].waitForExistence(timeout: 10),
-                      "The active DT filter excludes this running back.")
-        app.buttons["clear-prospect-query"].tap()
+        func openSearch() {
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                search.exists && search.isHittable
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+            search.tap()
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            field.tap()
+        }
+        openSearch()
         field.typeText("xavier hale")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'"))
         let hale = rows.matching(NSPredicate(format: "label CONTAINS 'Xavier Hale'")).firstMatch
@@ -113,11 +112,19 @@ final class CareerFlowTests: XCTestCase {
         field.tap()
         app.buttons["clear-prospect-query"].tap()
         field.typeText("st. arden")
-        XCTAssertTrue(hale.waitForExistence(timeout: 10))
+        XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 10))
         XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { $0.label.contains("St. Arden") })
         search.tap()
-        XCTAssertFalse(field.exists)
-        XCTAssertEqual(app.buttons["board-position"].value as? String, "DT")
+        let pinned = app.switches["Pinned only"]
+        XCTAssertTrue(pinned.waitForExistence(timeout: 10))
+        pinned.tap()
+        openSearch()
+        field.typeText("xavier hale")
+        XCTAssertTrue(app.staticTexts["No matching prospects"].waitForExistence(timeout: 10),
+                      "Searching a pinned board must exclude unpinned prospects.")
+        XCTAssertFalse(hale.exists)
+        search.tap()
+        XCTAssertEqual(pinned.value as? String, "1")
     }
 
     func testFullRosterOfferRetainsItsNamedRelease() throws {
