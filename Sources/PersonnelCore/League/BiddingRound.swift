@@ -4,12 +4,14 @@ public enum BidOutcome: String, Codable {
     case signed = "Signed with your club", elsewhere = "Signed elsewhere", countered = "Agent countered"
     case declined = "Player declined", fallback = "Fallback withdrawn", cap = "Insufficient cap room", full = "Roster full"
     case replacementUnavailable = "Agreed roster move unavailable"
+    case waiting = "Listening to other clubs"
 }
 
 public struct SpringBid: Codable, Equatable {
     public let terms: Deal
     public let outcome: BidOutcome
     public let counter: Deal?
+    public let interestedClub: Int?
 }
 
 public struct SpringMarketEntry: Codable, Equatable, Identifiable {
@@ -17,6 +19,10 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
     public let player: Athlete
     public let signing: SigningReport?
     public let bid: SpringBid?
+
+    public func canRevisitInterest(in market: LeagueMarket?) -> Bool {
+        bid?.outcome == .waiting && market?.phase == .freeAgency && market?.freeAgents.contains { $0.id == id } == true
+    }
 
     public func card(in career: Career, year: Int, observer: Int, showBid: Bool) -> PlayerCardFace {
         let terms = signing?.terms ?? (showBid ? bid?.terms : nil)
@@ -29,7 +35,12 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
     public func report(clubs: [GameClub], showBid: Bool) -> [String] {
         var lines: [String] = []
         if showBid, let bid {
-            lines.append("\(bid.outcome.rawValue) · Your offer was \(bid.terms.marketSummary).")
+            if bid.outcome == .waiting, let club = bid.interestedClub, clubs.indices.contains(club) {
+                lines.append("Starting-role inquiry · \(clubs[club].name)")
+                lines.append("Your offer · \(bid.terms.marketSummary)")
+            } else {
+                lines.append("\(bid.outcome.rawValue) · Your offer was \(bid.terms.marketSummary).")
+            }
             if let counter = bid.counter { lines.append("Agent's counter · \(counter.marketSummary)") }
         }
         if let signing {
@@ -59,13 +70,14 @@ public struct SpringBiddingRound: Codable, Equatable {
     public var summary: String { "\(signingCount) signed · \(contestedCount) had competing offers" }
 
     static func capture(_ market: LeagueMarket, year: Int, user: Int, agents: [Int: Athlete],
-                        signed: Set<Int>, outcomes: [Int: BidOutcome]) -> Self {
+                        signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:]) -> Self {
         let own: [SpringMarketEntry] = market.offers.compactMap { offer in
             let id = offer.playerID
             guard offer.clubID == user, let player = agents[id], let outcome = outcomes[id] else { return nil }
             let counter = outcome == .countered ? market.counters?[id]?.terms : nil
             return SpringMarketEntry(player: player, signing: signed.contains(id) ? market.signings?[id] : nil,
-                bid: SpringBid(terms: offer.deal, outcome: outcome, counter: counter))
+                bid: SpringBid(terms: offer.deal, outcome: outcome, counter: counter,
+                               interestedClub: outcome == .waiting ? interestedClubs[id] : nil))
         }
         let others = signed.subtracting(own.map(\.id)).compactMap { id -> SpringMarketEntry? in
             guard let player = agents[id], let signing = market.signings?[id] else { return nil }

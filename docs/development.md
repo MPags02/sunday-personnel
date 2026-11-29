@@ -18,6 +18,8 @@ A GM who knows a prospect’s name, school, position or projected role should be
 
 From the draft clock, “Trade this pick” carries the exact pick into a proposal. Show each potential partner’s next pick in this draft, closest first. A club with no picks left can still offer a veteran or future capital. Let the GM inspect or abandon the deal while the clock waits.
 
+From league history, open the regular-season leaders for that year. Selecting a player shows which clubs earned the total. Career totals include the current year once, and tied players share a rank. Keep the same archive available after GM retirement. [NFL season statistics](https://www.nfl.com/stats/player-stats/category/passing-yards/2025/REG/all/passingyards/DESC)
+
 | Piece | Outcome when built | Evidence that it works |
 | --- | --- | --- |
 | 1. Football behavior | Run a fixed set of downs with fictional players, assignments, matchups and a readable event record. | In repeated paired scenarios, a deep-preferring QB behind a weak line takes more sacks on average than the same QB behind good protection. Hold preference fixed and change accuracy, recognition or separation independently. Verify the expected mechanisms and exceptions. A quick passer still suffers an immediate protection loss. |
@@ -75,6 +77,8 @@ With the 48th pick, the Kings selected tackle Mateo Cobb. His 114 isolated colle
 The GM moved Cobb to OT2 and Gao to S2. In the rookie season, Cobb allowed 10 pressures on 212 charted blocks against 22.4 expected. Gao logged 44 charted coverage assignments. In the following spring, the staff reported gains in pressure recognition for Cobb and play recognition for Gao. Both reports retained the original draft grades. This career was played through the Windows engine using the reports and decisions exposed to the GM.
 
 ## Playtest builds and device checks
+
+Run parallel playtests in different parts of the career. Keep the seed, club, player and decision for any surprising outcome. Replay the same situation after a change and rotate the next pass into other parts of the game. Development continues while independent GM and physical iPhone feedback is pending.
 
 On the job board, check that all three clubs can be compared before the first swipe on a standard-size phone. During an interview, the accept button should remain accessible while the GM reads further down. At larger text sizes, allow the list to grow. [Apple list guidance](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)
 

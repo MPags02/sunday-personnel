@@ -2,6 +2,24 @@ import XCTest
 @testable import PersonnelCore
 
 final class OffseasonTests: XCTestCase {
+    func testUndraftedRookieCanWinAwardOverPriorClassPlayerMakingHisDebut() {
+        var game = Career(seed: 123)
+        game.year = 2027
+        let rookie = game.clubs[0].depth(at: .rb)[0]
+        let veteran = game.clubs[1].depth(at: .rb)[0]
+        game.draftArchive = [
+            rookie.id: Prospect(athlete: rookie, school: "Ridge", collegeSnaps: 100, collegeNote: "", collegeClassYear: 2027),
+            veteran.id: Prospect(athlete: veteran, school: "Valley", collegeSnaps: 100, collegeNote: "", draftSlot: 17, collegeClassYear: 2026)
+        ]
+        var firstLine = PlayerLine(), veteranLine = PlayerLine()
+        firstLine.rushYards = 800
+        veteranLine.rushYards = 1_400
+        game.statistics = [rookie.id: firstLine, veteran.id: veteranLine]
+        game.archiveStatistics()
+        XCTAssertEqual(game.honors?.last?.rookie, rookie.id)
+        XCTAssertEqual(game.honors?.last?.mvp, veteran.id)
+    }
+
     func testPassingOnOpeningBidsStillLetsRivalsSignBeforeTheDraft() throws {
         var manual = Career(seed: 418)
         let user = manual.openings[0]
@@ -86,6 +104,7 @@ final class OffseasonTests: XCTestCase {
         var picked: [Int] = []
         var calls: [Int: ScoutingEstimate] = [:]
         var roles: [Int: String] = [:]
+        var undraftedTarget: Prospect?
         while game.market?.phase == .draft {
             let office = try XCTUnwrap(game.draft)
             XCTAssertEqual(office.order[office.cursor].owner, club)
@@ -98,6 +117,17 @@ final class OffseasonTests: XCTestCase {
                 try game.setBoardRole(role.name, for: candidate.id)
                 XCTAssertEqual(game.draft?.remainingVisits, office.remainingVisits)
             }
+            if picked.count == owned {
+                var preview = game
+                try preview.chooseProspect(candidate.id)
+                let undrafted = try XCTUnwrap(preview.undraftedRookies.first)
+                let target = undrafted.prospect
+                let job = target.evaluationRole(in: game.clubs[club].plan)
+                try game.setBoardRole(job.name, for: target.id)
+                try game.scout(target.id, method: .workout)
+                if !target.pinned { game.pinProspect(target.id) }
+                undraftedTarget = game.draft?.board.first { $0.id == target.id }
+            }
             roles[candidate.id] = role.name
             calls[candidate.id] = candidate.scoutingEstimate(observer: club, role: role)
             try game.chooseProspect(candidate.id, rationale: "Fits a role we expect to use.", openQuestion: "Can he handle a faster opponent?")
@@ -105,10 +135,30 @@ final class OffseasonTests: XCTestCase {
         }
         XCTAssertEqual(picked.count, owned)
         XCTAssertEqual(game.draft?.selected.count, 224)
+        let target = try XCTUnwrap(undraftedTarget)
+        let unsigned = try XCTUnwrap(game.undraftedRookies.first { $0.id == target.id })
+        XCTAssertTrue(unsigned.available)
+        XCTAssertEqual(unsigned.status, "Free agent")
+        XCTAssertEqual(game.collegeFile(for: target.id), target)
+        XCTAssertEqual(game.collegeEntry(for: target), "Undrafted · " + target.school)
+        XCTAssertThrowsError(try game.scout(target.id, method: .interview))
+        XCTAssertThrowsError(try game.setBoardRole(nil, for: target.id))
+        game.pinProspect(target.id)
+        XCTAssertEqual(game.collegeFile(for: target.id), target)
         try game.completeCampRoster(for: club)
         try game.startNextSeason()
         XCTAssertEqual(game.year, firstYear + 1)
         XCTAssertEqual(game.week, 1)
+        let archived = try XCTUnwrap(game.collegeFile(for: target.id))
+        XCTAssertNil(archived.draftSlot)
+        XCTAssertNil(archived.teamID)
+        XCTAssertEqual(archived.collegeClassYear, game.year)
+        XCTAssertEqual(archived.originalScoutingNotes, target.originalScoutingNotes)
+        let ratings = target.individualRatings(observer: club)
+        XCTAssertTrue(ratings.contains { $0.low != nil })
+        XCTAssertEqual(archived.individualRatings(observer: club).map(\.low), ratings.map(\.low))
+        XCTAssertEqual(archived.individualRatings(observer: club).map(\.high), ratings.map(\.high))
+        XCTAssertTrue(game.undraftedRookies.isEmpty)
         XCTAssertNotNil(game.draftArchive?[picked[0]])
         XCTAssertEqual(game.draftArchive?[picked[0]]?.openQuestion, "Can he handle a faster opponent?")
         for id in picked {

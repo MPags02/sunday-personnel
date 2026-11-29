@@ -46,6 +46,9 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     let rivalID = room.hasPrefix("Club/") ? Int(room.dropFirst(5)) : nil
     switch room {
     case "Calendar" where m.phase == .season: p = calendarPage(g)
+    case "Matchup" where m.phase == .season:
+        if let fixture = g.matchup(for: id) { p = matchupPage(g, club: t, fixture: fixture) }
+        else { p = officePage(g, t, m) }
     case "GM career": p = gmCareerPage(g)
     case "Roster": p = playerPage(g, t, m, market: false)
     case "Expiring contracts" where m.phase == .retention: p = retentionPage(g, t, m)
@@ -56,7 +59,8 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p = biddingResultsPage(g, t, m.lastBiddingRound!)
     case "Pending offers": p = pendingOffersPage(g, t, m)
     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
-    case "Scouting": p = draftPage(g, t, m)
+    case "Scouting", "Undrafted rookies":
+        p = m.phase == .camp ? undraftedPage(g, t, m) : draftPage(g, t, m)
     case "Draft trade":
         guard m.phase == .draft, let board = g.draft, let pick = board.onClock, pick.owner == t.id else {
             return desktopPage(g, "Scouting")
@@ -84,7 +88,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                                     actions: a.weeksOut > 0 ? [] : [Choice("activate","Activate player")],
                                     card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.personnelYear) reserve list",
                                         grade: String(Evaluation.grade(a, observer: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status"),
-                                    careerNotes: g.medicalHistory(for: a.id)))
+                                    careerNotes: g.medicalHistory(for: a.id), reports: PlayerReports(g, player: a, observer: t.id)))
             }
         }
         for waiver in m.reserves?.waivers ?? [] {
@@ -94,7 +98,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                                 actions: waiver.formerClub == t.id ? [] : [Choice("navigate", claimed ? "Review filed claim" : "Review claim", option: "Waiver/\(waiver.id)")],
                                 card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.personnelYear) waiver wire",
                                     grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
-                                careerNotes: g.medicalHistory(for: waiver.id)))
+                                careerNotes: g.medicalHistory(for: waiver.id), reports: PlayerReports(g, player: waiver.athlete, observer: t.id)))
         }
     case "Film":
         p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Possession", "Result", "Yards"])
@@ -107,9 +111,10 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             let name = g.filmNameLookup()
             p.rows = f.events.map { gameFilmRow($0, in: g, name: name) }
         } else { p.subtitle = "Game film appears after your club plays its first game." }
+    case let route where route == "Leaders" || route.hasPrefix("Leaders/"): p = leagueLeaderPage(g, room: route)
     case "Standings":
         p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
-        p.actions = [Choice("navigate", "Season schedule", option: "Schedule"), Choice("navigate", "League history", option: "History")]
+        p.actions = [Choice("navigate", "Season schedule", option: "Schedule"), Choice("navigate", "League leaders", option: "Leaders"), Choice("navigate", "League history", option: "History")]
         p.rows = Standings.ranked(Standings.table(g.schedule)).map { s in
             Entry(key: String(s.id), cells: [g.clubs[s.id].name, s.label, String(s.pointsFor), String(s.pointsAgainst)],
                   detail: "\(g.offices[s.id].mandate) · Head coach \(g.offices[s.id].coach)\n\n\(g.clubs[s.id].plan.offense.rawValue) / \(g.clubs[s.id].plan.defense.rawValue)",
@@ -153,9 +158,10 @@ private func gmCareerPage(_ career: Career) -> Page {
 }
 
 private func archivedCareerPage(_ career: Career, room: String, team: GameClub, market: LeagueMarket) -> Page {
-    let permitted = ["GM career", "History", "Archive", "Club"]
+    let permitted = ["GM career", "History", "Archive", "Club", "Leaders"]
     var page: Page
     switch room.split(separator: "/").first {
+    case "Leaders": page = leagueLeaderPage(career, room: room)
     case "History": page = leagueHistoryPage(career, room: room)
     case "Archive": page = filmArchivePage(career, room: room)
     case "Club" where room.hasPrefix("Club/"):
@@ -170,7 +176,7 @@ private func archivedCareerPage(_ career: Career, room: String, team: GameClub, 
     }
     page.actions = page.actions.filter(historical)
     for i in page.rows.indices { page.rows[i].actions = page.rows[i].actions.filter(historical) }
-    page.navigation = ["GM career", "History", "Archive"]
+    page.navigation = ["GM career", "History", "Archive", "Leaders"]
     page.context = "\(team.name)   /   \(career.personnelYear)   /   Retired"
     page.careerID = career.id.uuidString
     page.year = career.year
@@ -255,6 +261,7 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.actions = [Choice("navigate", "Open draft board", option: "Scouting")]
     case .camp:
         p.subtitle = "\(t.players.count) active players · \(g.campGamesPlayed ?? 0) of 3 preseason games played."
+        p.actions.append(Choice("navigate", "Undrafted rookies", option: "Undrafted rookies"))
         if (g.campGamesPlayed ?? 0) < 3 { p.actions.append(Choice("preseason", "Play preseason game")) }
         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
         p.actions += [Choice("navigate", "Review proposed 53", option: "Cutdown"), Choice("next", "Start next season")]
@@ -266,7 +273,7 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     var notes = [("Ownership", office.mandate, office.lastReview ?? office.reason),
                  ("Coaching staff", t.plan.offense.rawValue + " / " + t.plan.defense.rawValue, "Head coach  ·  \(g.staffMember(.head, club: t.id)?.name ?? office.coach)"),
                  ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))")]
-    if let game = g.matchup(for: t.id) {
+    if m.phase == .season, let game = g.matchup(for: t.id) {
         let plan = g.weeklyPlan(for: t.id, against: game.home == t.id ? game.away : game.home)
         notes.append(("Matchup", "Coach's game plan", plan.protectionNote + "\n\n" + plan.coverageNote))
     }
@@ -276,7 +283,10 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     }
     let briefingCount = notes.count
     notes += m.briefingNews.suffix(35).reversed().map { ("League wire", $0, $0) }
-    p.rows = notes.enumerated().map { Entry(key: String($0.offset), cells: [$0.element.0, $0.element.1], detail: $0.element.2) }
+    p.rows = notes.enumerated().map { index, note in
+        let actions = note.0 == "Matchup" ? [Choice("navigate", "Open matchup brief", option: "Matchup")] : []
+        return Entry(key: String(index), cells: [note.0, note.1], detail: note.2, actions: actions)
+    }
     if m.phase == .season {
         p.rows.insert(Entry(key: "waiver-report", cells: ["Optional this week", "Waiver wire report"],
                             detail: "Available players, recent claims and clearances.",
@@ -358,10 +368,16 @@ struct PlayerReports: Encodable {
     var development, draft: [String]?
 
     init(_ g: Career, player: Athlete, observer: Int?) {
-        let pick = g.draftArchive?[player.id] ?? g.draft?.selected.first { $0.id == player.id }
-        if let pick, let slot = pick.draftSlot, let team = pick.teamID {
-            var notes = ["Pick #\(slot) · \(g.clubs[team].name) · \(pick.school)"]
+        let pick = g.collegeFile(for: player.id)
+        if let pick {
+            var notes = [g.collegeEntry(for: pick)]
             notes += pick.originalScoutingNotes
+            if let observer {
+                notes += pick.individualRatings(observer: observer).compactMap { rating in
+                    guard let low = rating.low, let high = rating.high else { return nil }
+                    return "\(rating.label) · \(low)–\(high) · \(rating.evidence)"
+                }
+            }
             if let usage = g.rookieWorkload(for: pick) { notes.append(usage) }
             draft = notes
         }
@@ -395,7 +411,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         var contract = d.map { "\($0.years) yr · \(money($0.current))" } ?? "Unsigned"
         if m.rights[a.id] == t.id { contract = "Expiring" }
         let role = PlayerRole.preferred(at: a.position, in: t.plan)
-        let estimateLabel = canExtend ? "Club extension estimate" : "Market estimate"
+        let estimateLabel = canExtend ? "Club extension estimate" : "Club estimate"
         var detail = ["\(role.name)  ·  \(role.assignment)", v.fit, v.evidence, "\(estimateLabel)  ·  \(money(v.estimate)) per year"]
         if market { detail.insert(agentView(a, value: v), at: 1) }
         if !market { detail += g.openingDepthFile(for: a, club: t.id) }
@@ -451,11 +467,14 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let face = PlayerCardFace(a, career: g.id, affiliation: market ? "Free agent" : t.name,
                                   edition: market ? "\(g.personnelYear) free agency" : "\(g.personnelYear) active roster",
                                   grade: grade, gradeLabel: "Staff grade", context: market ? money(v.estimate) : contract,
-                                  contextLabel: market ? "Market / yr" : "Contract")
+                                  contextLabel: market ? "Club estimate / yr" : "Contract")
         var history = g.medicalHistory(for: a.id) + (moves[a.id] ?? [])
-        if let pick = g.draftArchive?[a.id] ?? g.draft?.selected.first(where: { $0.id == a.id }),
-           let slot = pick.draftSlot, let club = pick.teamID {
-            history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(pick.school).")
+        if let file = g.collegeFile(for: a.id) {
+            if let slot = file.draftSlot, let club = file.teamID, g.clubs.indices.contains(club) {
+                history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(file.school).")
+            } else {
+                history.append(g.collegeEntry(for: file))
+            }
         }
         for season in (g.playerHistory?[a.id] ?? []).reversed() {
             let line = season.line
@@ -585,6 +604,42 @@ private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Pag
     }
     if page.rows.isEmpty {
         page.subtitle += all ? "\nNo selections yet." : "\nNo selections from our board yet."
+    }
+    return page
+}
+
+private func undraftedPage(_ game: Career, _ team: GameClub, _ market: LeagueMarket) -> Page {
+    var page = Page(screen: "Undrafted rookies", title: "Undrafted rookies", subtitle: "",
+                    columns: ["Player", "Pos", "Status", "School"])
+    let pool = game.undraftedRookies
+    page.subtitle = "\(pool.filter(\.available).count) free agents · \(pool.count) undrafted"
+    page.actions = [Choice("navigate", "Draft tracker", option: "Draft tracker")]
+    if !market.offers.isEmpty { page.actions.append(Choice("navigate", "Pending offers", option: "Pending offers")) }
+    let moves = game.rosterMoves(for: Set(pool.map(\.id)))
+    page.rows = pool.map { rookie in
+        let prospect = rookie.prospect, player = rookie.player
+        let actions: [Choice]
+        if rookie.available {
+            let bid = market.offers.first { $0.playerID == rookie.id && $0.clubID == team.id }
+            let estimate = game.evaluation(of: player, for: team.id).estimate
+            var offer = bid.map(Choice.editOffer) ?? Choice("offer", "Make offer", annual: estimate)
+            if bid == nil { offer.releasing = game.agentCounter(for: player.id, extending: false)?.releasing }
+            actions = [offer, Choice("focus", "Open free-agent file", option: "Free agents")]
+        }
+        else if rookie.reserveList == "On waivers" { actions = [Choice("navigate", "Review waiver", option: "Waiver/\(rookie.id)")] }
+        else if rookie.club == team.id {
+            actions = [Choice("focus", "Open player file", option: rookie.reserveList == nil ? "Roster" : "Reserves")]
+        } else if let club = rookie.club, rookie.reserveList == nil {
+            actions = [Choice("focus", "Open club player file", option: "Club/\(club)")]
+        } else { actions = [] }
+        let face = PlayerCardFace(player, career: game.id, affiliation: rookie.status, edition: "\(game.personnelYear) undrafted class",
+                                  grade: String(Evaluation.grade(player, observer: team.id)), gradeLabel: "Staff grade",
+                                  context: prospect.school, contextLabel: "College")
+        let notes = [prospect.pinned ? "Pinned on our board" : nil, prospect.boardRole]
+        return Entry(key: String(rookie.id), cells: [player.name, player.position.rawValue, rookie.status, prospect.school],
+                     detail: notes.compactMap { $0 }.joined(separator: "\n"), actions: actions, card: face,
+                     careerNotes: game.medicalHistory(for: rookie.id) + (moves[rookie.id] ?? []),
+                     reports: PlayerReports(game, player: player, observer: team.id))
     }
     return page
 }

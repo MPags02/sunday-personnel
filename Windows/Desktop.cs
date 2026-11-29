@@ -21,6 +21,7 @@ namespace SundayPersonnel {
         public string code { get; set; }
         public string title { get; set; }
         public string option { get; set; }
+        public string focusKey { get; set; }
         public string confirm { get; set; }
         public int? annual { get; set; }
         public int? years { get; set; }
@@ -216,9 +217,9 @@ namespace SundayPersonnel {
             bool importReview = page.screen == "Import career";
             ArrangeRecords(jobOffers, importReview);
             ConfigureBoard(changed);
+            if (openSelectedPlayer) filter.Clear();
             if (openSelectedPlayer && IsScouting) {
                 onlyPinned = false;
-                filter.Clear();
                 positions.SelectedIndex = 0;
             }
             if (!IsScouting && (changed || records.Columns.Count != page.columns.Length)) {
@@ -237,6 +238,7 @@ namespace SundayPersonnel {
                 else if (page.screen == "Trade calls") widths = new[] {1.15, 2.0, 1.65};
                 else if (page.screen.StartsWith("Trade/")) widths = new[] {2.1, 1.9, 0.95};
                 else if (page.screen == "Standings") widths = new[] {3.1, 1.0, 1.0, 1.1};
+                else if (page.screen == "Undrafted rookies") widths = new[] {3.1, 0.7, 2.6, 1.7};
                 else if (page.screen == "Roster" || page.screen == "Free agents") widths = new[] {3.45, 0.94, 0.94, 0.78, 2.22};
                 else if (page.screen == "Bidding results") widths = new[] {2.1, 0.52, 2.65, 0.55, 1.05};
                 else if (page.screen == "Pending offers") widths = new[] {2.4, 0.85, 0.55, 1.0, 1.1};
@@ -363,7 +365,7 @@ namespace SundayPersonnel {
             Action show = () => {
                 var notes = sections[selectedFile];
                 foreach (Button action in Control<WrapPanel>("ItemActions").Children.OfType<Button>()) {
-                    action.Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
+                    action.Visibility = notes == null || page.screen == "Undrafted rookies" ? Visibility.Visible : Visibility.Collapsed;
                 }
                 FitPlayerCard();
                 Control<TextBlock>("Detail").Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
@@ -406,7 +408,7 @@ namespace SundayPersonnel {
                     choosingAction = true;
                     try {
                         if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
-                        if (selected.code == "focus") { Execute("view", selected.option, key, null); return; }
+                        if (selected.code == "focus") { Execute("view", selected.option, selected.focusKey ?? key, null); return; }
                         var fields = new Dictionary<string, object>();
                         if (selected.code == "import" || selected.code == "export") {
                             Microsoft.Win32.FileDialog picker;

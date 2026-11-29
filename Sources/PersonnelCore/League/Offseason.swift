@@ -278,9 +278,12 @@ public extension Career {
         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         try fillRivalPracticeSquads()
-        if let chosen = draft?.selected {
+        if let board = draft {
             var archive = draftArchive ?? [:]
-            for p in chosen { archive[p.id] = p }
+            for var file in board.selected + board.board.filter({ $0.teamID == nil }) {
+                file.collegeClassYear = board.year
+                archive[file.id] = file
+            }
             draftArchive = archive
         }
         if market?.reserves == nil { market?.reserves = ReserveLists() }

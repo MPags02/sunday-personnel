@@ -28,13 +28,17 @@ public extension PlayEvent {
         offensiveUnit.contains(player) || defensiveUnit.contains(player) ||
         [passerID, targetID, carrierID, defenderID, returnerID].contains(player)
     }
+
+    func isSackTaken(by player: Int) -> Bool { kind == .sack && passerID == player }
 }
 
 public extension PlayerLine {
     var boxSummary: String {
         var parts: [String] = []
-        if attempts > 0 { parts.append("\(completions)/\(attempts) passing · \(passYards) yd") }
-        if rushes > 0 { parts.append("\(rushes) carries · \(rushYards) yd") }
+        if attempts > 0 || sacksTaken > 0 {
+            parts.append("\(completions)/\(attempts) passing · \(passYards) yd · \(passTD) TD · \(interceptions) INT · \(sacksTaken) \(sacksTaken == 1 ? "sack" : "sacks") taken")
+        }
+        if rushes > 0 { parts.append("\(rushes) \(rushes == 1 ? "carry" : "carries") · \(rushYards) yd") }
         if targets > 0 { parts.append("\(catches)/\(targets) receiving · \(receivingYards) yd") }
         if pressures > 0 || defensiveSacks > 0 { parts.append("\(pressures) pressures · \(defensiveSacks) sacks") }
         if let count = passBreakups { parts.append("\(count) pass \(count == 1 ? "breakup" : "breakups")") }

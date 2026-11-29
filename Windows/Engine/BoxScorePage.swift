@@ -59,13 +59,18 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
     page.visiting = ClubIdentity.all[game.awayID]
     if path.count == 4 {
         let plays: [PlayEvent]
-        let focus = path[2] == "stat" ? BoxStat(rawValue: String(path[3])) : nil
-        if let stat = focus {
+        var focus: BoxStat?
+        if path[2] == "stat", let stat = BoxStat(rawValue: String(path[3])) {
+            focus = stat
             page.title = "\(team.name) · \(stat.rawValue)"
             plays = game.events.filter { stat.contribution($0, for: club) != nil }
-        } else if path[2] == "player", let player = Int(path[3]), game.participants(for: club).contains(player) {
+        } else if ["player", "sacks"].contains(String(path[2])), let player = Int(path[3]), game.participants(for: club).contains(player) {
             page.title = people[player]?.player.name ?? career.priorSeasons(player).last?.name ?? "Player \(player)"
-            plays = game.events.filter { $0.includes(player: player) }
+            if path[2] == "sacks" {
+                page.title += " · Sacks taken"
+                focus = .sacks
+                plays = game.events.filter { $0.isSackTaken(by: player) }
+            } else { plays = game.events.filter { $0.includes(player: player) } }
         } else { plays = [] }
         page.columns = ["Quarter", "Possession", "Result", "Yards"]
         if let columns = MatchupColumns(focus) { page.columns = ["Time", columns.first, "Result", columns.second] }
@@ -87,18 +92,32 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
                         actions: count == 0 ? [] : [Choice("navigate", "Watch contributing plays", option: "\(base)/stat/\(stat.rawValue)")])
         page.rows.append(row)
     }
+    var leadingPasser: (id: Int, name: String, dropbacks: Int)?
     for id in game.participants(for: club) {
         guard let line = game.players[id] else { continue }
         let person = people[id]?.player
         let archive = person == nil ? career.priorSeasons(id).last : nil
         let name = person?.name ?? archive?.name ?? "Player \(id)"
+        let dropbacks = line.attempts + line.sacksTaken
+        if (person?.position ?? archive?.position) == .qb, dropbacks > (leadingPasser?.dropbacks ?? 0) {
+            leadingPasser = (id, name, dropbacks)
+        }
         let card = person.map {
             PlayerCardFace($0, career: career.id, affiliation: team.name, edition: "Game film",
                            grade: String(line.snaps), gradeLabel: "Game snaps", context: $0.position.rawValue,
                            contextLabel: "Position", away: club == game.awayID)
         }
+        var actions = [Choice("navigate", "Watch player snaps", option: "\(base)/player/\(id)")]
+        if line.sacksTaken > 0 {
+            actions.append(Choice("navigate", "Watch sacks taken", option: "\(base)/sacks/\(id)"))
+        }
         page.rows.append(Entry(key: String(id), cells: [name, "\(line.snaps) snaps", person?.position.rawValue ?? archive?.position?.rawValue ?? ""],
-                               detail: line.boxSummary, actions: [Choice("navigate", "Watch player snaps", option: "\(base)/player/\(id)")], card: card))
+                               detail: line.boxSummary, actions: actions, card: card))
+    }
+    if let passer = leadingPasser {
+        var shortcut = Choice("focus", "QB line · \(passer.name)", option: base)
+        shortcut.focusKey = String(passer.id)
+        page.actions.append(shortcut)
     }
     return page
 }

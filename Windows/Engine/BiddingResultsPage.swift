@@ -16,6 +16,9 @@ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddi
         if ours && entry.bid?.outcome == .countered && career.agentCounter(for: entry.id, extending: false) != nil {
             actions.append(Choice("focus", "Review agent's counter", option: "Free agents"))
         }
+        if ours && entry.canRevisitInterest(in: career.market) {
+            actions.append(Choice("focus", "Review free agent", option: "Free agents"))
+        }
         return Entry(key: String(entry.id), cells: [entry.player.name, entry.player.position.rawValue, result,
             entry.signing.map { String($0.bidders) } ?? "—", salary],
             detail: entry.report(clubs: career.clubs, showBid: ours).joined(separator: "\n\n"), actions: actions,

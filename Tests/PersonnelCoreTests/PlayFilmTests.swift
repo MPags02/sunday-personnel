@@ -2,6 +2,16 @@ import XCTest
 @testable import PersonnelCore
 
 final class PlayFilmTests: XCTestCase {
+    func testSackOnlyPasserHasACompletePassingLine() {
+        var quarterback = PlayerLine()
+        quarterback.sacksTaken = 1
+        XCTAssertEqual(quarterback.boxSummary, "0/0 passing · 0 yd · 0 TD · 0 INT · 1 sack taken")
+
+        var defender = PlayerLine()
+        defender.defensiveSacks = 1
+        XCTAssertFalse(defender.boxSummary.contains("passing"))
+    }
+
     func testPressureCoverageAndBreakupsFollowTheActualThrow() throws {
         let career = Career(seed: 211)
         let name = career.filmNameLookup()

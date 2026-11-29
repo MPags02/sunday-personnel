@@ -513,6 +513,10 @@ try {
     if ((WaitControl Context).Current.Name -notlike '*Retired') { throw 'The archived club still shows active-office controls.' }
     Click room-History
     $null = WaitControl 'League history' -ByName
+    (WaitControl 'Open season' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    (WaitControl 'League leaders' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'Season' -ByName
+    if ((WaitControl Heading).Current.Name -ne 'Passing yards') { throw 'The historical season did not open its passing leaderboard.' }
     CloseDesktop
     $archivedHash = (Get-FileHash -LiteralPath $record).Hash
     $desktop = Start-Process -FilePath $resumeExe -PassThru -WindowStyle Hidden

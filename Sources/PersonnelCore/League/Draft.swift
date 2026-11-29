@@ -46,6 +46,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var collegeAssignments: [CollegeAssignment]?
     public var teamID: Int?
     public var draftSlot: Int?
+    public var collegeClassYear: Int?
     public var selectionRationale: String?
     public var selectionProjection: DraftRoleProjection?
     public var openQuestion: String?
@@ -132,6 +133,16 @@ public struct PickRight: Identifiable, Codable, Equatable {
     public var id: Int { year * 1000 + round * 40 + original }
     public let year, round, original: Int
     public var owner: Int
+}
+
+public struct UndraftedRookie: Identifiable {
+    public let prospect: Prospect
+    public let player: Athlete
+    public let club: Int?
+    public let reserveList: String?
+    public let available: Bool
+    public let status: String
+    public var id: Int { player.id }
 }
 
 public struct DraftTradePartner: Identifiable {
@@ -259,15 +270,46 @@ enum RookieScale {
 }
 
 public extension Career {
+    func collegeFile(for id: Int) -> Prospect? {
+        if let archived = draftArchive?[id] { return archived }
+        if market?.phase == .camp { return draft?.board.first { $0.id == id } }
+        return draft?.selected.first { $0.id == id }
+    }
+
+    func collegeEntry(for prospect: Prospect) -> String {
+        if let slot = prospect.draftSlot, let owner = prospect.teamID, clubs.indices.contains(owner) {
+            return "Pick #\(slot) · \(clubs[owner].name) · \(prospect.school)"
+        }
+        return "Undrafted · \(prospect.school)"
+    }
+
+    var undraftedRookies: [UndraftedRookie] {
+        guard market?.phase == .camp, let board = draft else { return [] }
+        let people = currentPersonnel()
+        let free = Set((market?.freeAgents ?? []).map(\.id))
+        return board.board.filter { $0.teamID == nil }.map { p in
+            let file = playerAffiliation(p.id)
+            let name = file.club.map { clubs[$0].name }
+            let status = free.contains(p.id) ? "Free agent" : [name, file.status].compactMap { $0 }.joined(separator: " · ")
+            return UndraftedRookie(prospect: p, player: people[p.id]?.player ?? p.athlete, club: file.club,
+                                   reserveList: file.status, available: free.contains(p.id),
+                                   status: status.isEmpty ? "Outside the active league" : status)
+        }.sorted {
+            if $0.prospect.pinned != $1.prospect.pinned { return $0.prospect.pinned }
+            if $0.prospect.visits.count != $1.prospect.visits.count { return $0.prospect.visits.count > $1.prospect.visits.count }
+            return ($0.prospect.publicRank ?? $0.id) < ($1.prospect.publicRank ?? $1.id)
+        }
+    }
+
     mutating func setBoardRole(_ roleName: String?, for id: Int) throws {
-        guard userClub != nil, let index = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
+        guard market?.phase != .camp, userClub != nil, let index = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
               let position = draft?.board[index].athlete.position else { throw DraftError.unavailable }
         if let roleName, !PlayerRole.options(at: position).contains(where: { $0.name == roleName }) { throw DraftError.unavailable }
         draft?.board[index].boardRole = roleName
     }
 
     mutating func scout(_ id: Int, method: ScoutMethod, roleName: String? = nil) throws {
-        guard let club = userClub, var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else {
+        guard market?.phase != .camp, let club = userClub, var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else {
             throw DraftError.unavailable
         }
         guard board.remainingVisits > 0 else { throw DraftError.noTime }
@@ -325,7 +367,7 @@ public extension Career {
     }
 
     mutating func pinProspect(_ id: Int) {
-        guard let i = draft?.board.firstIndex(where: { $0.id == id }) else { return }
+        guard market?.phase != .camp, let i = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else { return }
         draft?.board[i].pinned.toggle()
     }
 

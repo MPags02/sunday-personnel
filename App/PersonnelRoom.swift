@@ -22,7 +22,7 @@ struct PersonnelRoom: View {
                     NavigationLink("Free agents") { FreeAgentsRoom(club: club) }
                     NavigationLink("Trade desk") { TradeDesk(club: club) }
                     NavigationLink("Reserve lists and waivers") { ReserveRoom(club: club) }
-                    NavigationLink("College scouting and draft") { DraftRoom(club: club) }
+                    NavigationLink(m.phase == .camp ? "Undrafted rookies" : "College scouting and draft") { DraftRoom(club: club) }
                 }
                 if !m.offers.isEmpty {
                     Section("Outstanding offers") {
@@ -270,6 +270,9 @@ struct DealEditor: View {
                             edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
                             grade: String(Evaluation.grade(player, observer: club)), gradeLabel: "Staff grade",
                             context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
+                        if let prospect = career.collegeFile(for: player.id) {
+                            NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
+                        }
                         LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
                         LabeledContent("Agent priority", value: value.agentFocus(for: player))
                     }
@@ -489,13 +492,17 @@ struct DraftRoom: View {
         .onAppear { searchFocused = true }
     }
 
-    @ViewBuilder private var filters: some View {
+    private var positionFilter: some View {
         DraftFilterMenu("Position", value: position?.rawValue ?? "All") {
             Picker("Position", selection: $position) {
                 Text("All").tag(Optional<Position>.none)
                 ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
             }.pickerStyle(.inline)
         }.accessibilityIdentifier("board-position")
+    }
+
+    @ViewBuilder private var filters: some View {
+        positionFilter
         if let position, order != .boardFit {
             DraftFilterMenu("Football role", value: boardRole ?? "Overall") {
                 Picker("Football role", selection: $boardRole) {
@@ -556,9 +563,54 @@ struct DraftRoom: View {
         }
     }
 
+    @ViewBuilder private func campRookies(_ career: Career) -> some View {
+        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rookies = career.undraftedRookies.filter { rookie in
+            (!pinnedOnly || rookie.prospect.pinned) && (position == nil || rookie.player.position == position)
+                && (term.isEmpty || [rookie.player.name, rookie.player.position.rawValue, rookie.prospect.school,
+                                     rookie.status, rookie.prospect.evaluationRole(in: career.clubs[club].plan).name]
+                                      .contains { $0.localizedStandardContains(term) })
+        }
+        if !searching {
+            Section {
+                Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+                NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
+                DisclosureGroup("Filters", isExpanded: $filtersOpen) {
+                    positionFilter
+                    Toggle("Pinned only", isOn: $pinnedOnly)
+                }
+            }
+        }
+        Section("Undrafted rookies · \(rookies.count)") {
+            if rookies.isEmpty { Text("No matching rookies").foregroundStyle(.secondary) }
+            ForEach(rookies) { rookie in
+                NavigationLink {
+                    if rookie.available {
+                        DealEditor(player: rookie.player, club: club, extending: false)
+                    } else {
+                        AthleteCard(athlete: rookie.player, line: career.statistics[rookie.id], depthClub: rookie.club)
+                    }
+                } label: {
+                    HStack {
+                        PlayerHeadshot(athlete: rookie.player, career: career, affiliation: rookie.prospect.school)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(rookie.player.name).font(.headline)
+                            Text("\(rookie.player.position.rawValue) · \(rookie.status)").font(.subheadline)
+                            Text([rookie.prospect.school, rookie.prospect.boardRole].compactMap { $0 }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        if rookie.prospect.pinned { Image(systemName: "pin.fill").accessibilityLabel("Pinned") }
+                    }
+                }.accessibilityIdentifier("undrafted-rookie-\(rookie.id)")
+            }
+        }
+    }
+
     var body: some View {
         List {
-            if let career = store.career, let board = career.draft {
+            if let career = store.career, career.market?.phase == .camp {
+                campRookies(career)
+            } else if let career = store.career, let board = career.draft {
                 let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
                 let showingResults = searching || !term.isEmpty
                 if !showingResults {
@@ -618,7 +670,7 @@ struct DraftRoom: View {
                     .accessibilityIdentifier("prospect-\(p.id)")
                 }
             }
-        }.navigationTitle("Draft board").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle(store.career?.market?.phase == .camp ? "Undrafted rookies" : "Draft board").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -698,7 +750,7 @@ struct ProspectCard: View {
         }.navigationTitle("Scouting report").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                if let career = store.career, let board = career.draft,
+                if let career = store.career, career.market?.phase != .camp, let board = career.draft,
                    let prospect = board.board.first(where: { $0.id == prospectID }),
                    board.board.contains(where: { $0.teamID == nil && $0.id != prospect.id && $0.athlete.position == prospect.athlete.position }) {
                     NavigationLink {
@@ -718,12 +770,13 @@ struct ProspectCard: View {
         List {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
                 let grade = p.scoutingEstimate(observer: club)
-                let assignments = p.teamID == nil ? p.scoutingAssignments : []
+                let openFile = p.teamID == nil && career.market?.phase != .camp
+                let assignments = openFile ? p.scoutingAssignments : []
                 let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
                 let roles = PlayerRole.options(at: p.athlete.position)
                 Section {
                     FootballPlayerCard(face: PlayerCardFace(prospect: p, career: career, observer: club, draftYear: board.year))
-                    if p.teamID == nil {
+                    if openFile {
                         DraftFilterMenu("Role on our board", value: p.boardRole ?? "Club scheme · \(scheme.name)") {
                             Button("Follow club scheme") { store.edit { try $0.setBoardRole(nil, for: p.id) } }
                             ForEach(roles, id: \.name) { role in
@@ -746,12 +799,12 @@ struct ProspectCard: View {
                     NavigationLink("Individual ratings") {
                         ProspectRatings(prospect: p, observer: club)
                     }.accessibilityIdentifier("individual-ratings")
-                    if p.athlete.position == .qb {
+                    if p.athlete.position == .qb && career.market?.phase != .camp {
                         NavigationLink("Project in our offense") {
                             QuarterbackFitRoom(career: career, club: club, prospect: p)
                         }.accessibilityIdentifier("project-passer")
                     }
-                    if p.teamID == nil {
+                    if openFile {
                         Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
                             .buttonStyle(.borderless)
                     }
@@ -795,7 +848,7 @@ struct ProspectCard: View {
                     }
                 }
                 Section("Scouting file") {
-                    if p.teamID == nil {
+                    if openFile {
                         LabeledContent("Visits available", value: String(board.remainingVisits))
                     } else if p.visits.isEmpty {
                         Text("No visits on file.").foregroundStyle(.secondary)

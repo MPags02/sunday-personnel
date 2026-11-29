@@ -438,7 +438,8 @@ public extension Career {
         let freeAgency = m.phase == .freeAgency
         let priority = m.freeAgents.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
         let limit = m.phase == .season ? 53 : 90
-        var searches = try rivalMarketSearches(in: m, priority: priority, user: user, limit: limit)
+        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
+        var searches = plan.searches
         if dueForUpgradeReview {
             searches += try rivalReplacementSearches(in: m, priority: priority, user: user)
             m.lastUpgradeReviewYear = year
@@ -448,6 +449,7 @@ public extension Career {
         let rank = Dictionary(uniqueKeysWithValues: priority.enumerated().map { ($1.id, $0) })
         var userOffers = m.offers
         var outcomes: [Int: BidOutcome] = [:]
+        var interestedClubs: [Int: Int] = [:]
         var signed = Set<Int>(), userFilled = Set<Position>()
         repeat {
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
@@ -478,12 +480,13 @@ public extension Career {
                     }
                 }
                 let choice = settleBids(offers, for: player, user: user, filled: userFilled,
-                                        followups: followups, ledger: &m)
+                                        followups: followups, inquiries: plan.inquiries[pid] ?? [], ledger: &m)
                 if let outcome = choice.userOutcome { outcomes[pid] = outcome }
+                if let club = choice.interestedClub { interestedClubs[pid] = club }
                 if let buyer = choice.winner {
                     signed.insert(pid)
                     if buyer == user { userFilled.insert(player.position) }
-                    else if outcomes[pid] == .countered || outcomes[pid] == .declined { outcomes[pid] = .elsewhere }
+                    else if [.countered, .declined, .waiting].contains(outcomes[pid]) { outcomes[pid] = .elsewhere }
                 }
                 for bid in interested {
                     let i = bid.search
@@ -497,15 +500,37 @@ public extension Career {
         m.freeAgents.removeAll { signed.contains($0.id) }
         if freeAgency {
             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
-                                                            agents: agents, signed: signed, outcomes: outcomes)
+                                                            agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs)
             m.round += 1
         }
         m.offers = []
         market = m
     }
 
+    private func betterStartingInquiry(for player: Athlete, than offer: MarketOffer, appeal: OfferAppeal,
+                                       inquiries: [MarketOffer], ledger: LeagueMarket) -> Int? {
+        // A conversation can fall through. Take the signed money unless the possible job is substantially better.
+        let discount = ledger.round == 1 ? 0.75 : 0.65
+        var best = appeal.total
+        var interestedClub: Int?
+        for inquiry in inquiries where inquiry.clubID != offer.clubID {
+            let club = clubs[inquiry.clubID]
+            guard let opening = try? signingOpening(in: ledger, club: club, for: player, releasing: nil),
+                  inquiry.deal.fits(room: offerRoom(in: ledger, opening: opening, position: player.position, years: inquiry.deal.years)) else { continue }
+            let value = evaluation(of: player, for: club.id)
+            let depth = club.depth(at: player.position) + (ledger.reserves?.injured[club.id] ?? []).filter { $0.position == player.position }
+            let starters = player.position.startingJobs(in: club.plan)
+            let grades = depth.map { evaluation(of: $0, for: club.id).projectedGrade }.sorted(by: >)
+            guard value.expectedRole >= 0.6, grades.count < starters || value.projectedGrade >= grades[starters - 1] + 5 else { continue }
+            let possible = Evaluation.appeal(of: inquiry.deal, to: player, club: club, value: value) * discount
+            if possible > best { best = possible; interestedClub = club.id }
+        }
+        return interestedClub
+    }
+
     private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
-                                     followups: [Int: (id: Int, note: String)], ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?) {
+                                     followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
+                                     ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
         let freeAgency = m.phase == .freeAgency
         var acceptable: [(offer: MarketOffer, appeal: OfferAppeal)] = []
         var viable: [MarketOffer] = []
@@ -535,6 +560,9 @@ public extension Career {
         acceptable.sort { $0.appeal.total > $1.appeal.total }
         if let best = acceptable.first {
             let winner = best.offer
+            if viable.count == 1, let interested = betterStartingInquiry(for: p, than: winner, appeal: best.appeal, inquiries: inquiries, ledger: m) {
+                return (nil, [winner.clubID], winner.clubID == user ? .waiting : userOutcome, winner.clubID == user ? interested : nil)
+            }
             if userOutcome == .declined { userOutcome = winner.clubID == user ? .signed : .elsewhere }
             var reason: String
             if let alternative = acceptable.dropFirst().first {
@@ -586,7 +614,7 @@ public extension Career {
         } else if offers.contains(where: { $0.clubID == user }) {
             m.appendNews("\(p.name) kept his options open after reviewing the offers.")
         }
-        return (acceptable.first?.offer.clubID, Set(viable.map(\.clubID)), userOutcome)
+        return (acceptable.first?.offer.clubID, Set(viable.map(\.clubID)), userOutcome, nil)
     }
 }
 

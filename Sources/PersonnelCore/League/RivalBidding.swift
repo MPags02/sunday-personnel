@@ -2,6 +2,12 @@ import Foundation
 
 typealias LostMarketBid = (player: Int, destination: Int)
 
+struct RivalMarketPlan {
+    var searches: [RivalMarketSearch] = []
+    /// Early calls about a starting job, before the club commits to an offer.
+    var inquiries: [Int: [MarketOffer]] = [:]
+}
+
 /// One club's ranked alternatives for the same job during a bidding round.
 struct RivalMarketSearch {
     let club: Int
@@ -65,11 +71,11 @@ extension RivalMarketSearch {
 }
 
 extension Career {
-    mutating func rivalMarketSearches(in m: LeagueMarket, priority: [Athlete], user: Int, limit: Int) throws -> [RivalMarketSearch] {
+    mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int, limit: Int) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         let solicited = Set(m.offers.map(\.playerID))
         let draftSupply = spring ? draft?.remainingSupply ?? [:] : [:]
-        var searches: [RivalMarketSearch] = []
+        var plan = RivalMarketPlan()
         for club in clubs where club.id != user && club.players.count < limit {
             let id = club.id
             // A pending trade call already commits this club to a particular vacancy and salary.
@@ -100,7 +106,7 @@ extension Career {
                     openings[pos] = max(1, vacant)
                 }
             }
-            var bids: [(score: Double, position: Position, offer: MarketOffer)] = []
+            var bids: [(score: Double, position: Position, offer: MarketOffer, starterUpgrade: Bool)] = []
             for p in priority where p.weeksOut == 0 && !reserved.contains(p.position) {
                 guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
                 let value = evaluation(of: p, for: id)
@@ -146,12 +152,12 @@ extension Career {
                 } else {
                     score = value.expectedRole * (0.6 + preference * 0.45) * fraction
                 }
-                bids.append((score, p.position, MarketOffer(playerID: p.id, clubID: id, deal: deal, negotiationNote: negotiation)))
+                bids.append((score, p.position, MarketOffer(playerID: p.id, clubID: id, deal: deal, negotiationNote: negotiation), priorityGain > 0))
             }
             bids.sort { $0.score == $1.score ? $0.offer.playerID < $1.offer.playerID : $0.score > $1.score }
             if !spring {
                 if let first = bids.first {
-                    searches.append(RivalMarketSearch(club: id, position: first.position, candidates: [first.offer], openings: 1))
+                    plan.searches.append(RivalMarketSearch(club: id, position: first.position, candidates: [first.offer], openings: 1))
                 }
                 continue
             }
@@ -163,11 +169,18 @@ extension Career {
                 if jobs == 5 { break }
             }
             for pos in Position.allCases {
-                guard let count = selected[pos] else { continue }
-                let alternatives = bids.lazy.filter { $0.position == pos }.prefix(count * 6).map(\.offer)
-                searches.append(RivalMarketSearch(club: id, position: pos, candidates: Array(alternatives), openings: count))
+                let candidates = bids.lazy.filter { $0.position == pos }
+                if (1...2).contains(m.round) {
+                    for bid in candidates.prefix(2) where bid.starterUpgrade {
+                        plan.inquiries[bid.offer.playerID, default: []].append(bid.offer)
+                    }
+                }
+                if let count = selected[pos] {
+                    let alternatives = candidates.prefix(count * 6).map(\.offer)
+                    plan.searches.append(RivalMarketSearch(club: id, position: pos, candidates: Array(alternatives), openings: count))
+                }
             }
         }
-        return searches
+        return plan
     }
 }

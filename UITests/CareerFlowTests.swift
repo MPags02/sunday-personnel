@@ -387,6 +387,19 @@ final class CareerFlowTests: XCTestCase {
         for _ in 0..<3 where !decision.exists || !decision.isHittable { app.swipeUp() }
         XCTAssertTrue(decision.waitForExistence(timeout: 15))
         capture("Opening depth chart decision", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["League history"], app: app)
+        let season = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-history-'")).firstMatch
+        assertVisibleWithoutScrolling(season, in: app)
+        assertVisibleWithoutScrolling(app.buttons["Award winners"], in: app)
+        season.tap()
+        let leaders = app.buttons["League leaders"]
+        assertVisibleWithoutScrolling(leaders, in: app)
+        leaders.tap()
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'league-leader-'")).firstMatch
+        assertVisibleWithoutScrolling(first, in: app)
+        first.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["league-leader-total"].waitForExistence(timeout: 10))
     }
 
     func testHireSetDepthChartScoutAndReadGameFilm() throws {

@@ -257,30 +257,31 @@ struct LeagueHistoryRoom: View {
     var body: some View {
         List {
             if let game = store.career {
-                Section("GM career") {
-                    ForEach(Array((game.staffOffice?.jobs ?? []).enumerated()), id: \.offset) { _, item in Text(item) }
+                Section("Championships") {
+                    if let latest = game.history.last {
+                        SeasonHistoryLink(game: game, season: latest)
+                        if game.history.count > 1 {
+                            NavigationLink("All seasons") { ChampionshipIndex(game: game) }
+                        }
+                    } else {
+                        Text("The first championship is still ahead.")
+                    }
                 }
-                Section("Champions") {
-                    if game.history.isEmpty { Text("The first championship is still ahead.") }
-                    ForEach(game.history.reversed()) { season in
-                        NavigationLink {
-                            List {
-                                ForEach(0..<8) { division in
-                                    let conference = division < 4 ? "Continental" : "Federation"
-                                    let region = ["North","East","South","West"][division % 4]
-                                    Section(conference + " · " + region) {
-                                        ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division })) { row in
-                                            LabeledContent(game.clubs[row.id].name, value: row.label)
-                                        }
-                                    }
-                                }
-                            }.navigationTitle("\(String(season.year)) standings")
-                        } label: {
-                            VStack(alignment: .leading) {
-                                Text("\(String(season.year))  ·  \(game.clubs[season.champion].name)").font(.headline)
-                                Text("Runner-up · \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
+                NavigationLink("League leaders") { LeagueLeaders(game: game) }
+                if let honors = game.honors, !honors.isEmpty {
+                    NavigationLink("Award winners") {
+                        List(honors.reversed()) { award in
+                            Section(String(award.year)) {
+                                SeasonAwardRows(award: award)
                             }
                         }
+                        .navigationTitle("Award winners")
+                    }
+                }
+                if let jobs = game.staffOffice?.jobs, !jobs.isEmpty {
+                    NavigationLink("GM appointments") {
+                        List(Array(jobs.reversed().enumerated()), id: \.offset) { _, item in Text(item) }
+                            .navigationTitle("GM appointments")
                     }
                 }
                 if let seasons = game.market?.transactionSeasons, !seasons.isEmpty {
@@ -295,18 +296,6 @@ struct LeagueHistoryRoom: View {
                                 }.navigationTitle("\(String(year)) transactions")
                             }
                         }.navigationTitle("Transactions")
-                    }
-                }
-                if let honors = game.honors, !honors.isEmpty {
-                    Section("Awards") {
-                        ForEach(honors.reversed()) { award in
-                            VStack(alignment: .leading) {
-                                Text(String(award.year)).font(.headline)
-                                Text("MVP · " + award.mvpName)
-                                Text("Defense · " + award.defenderName)
-                                Text("Rookie · " + award.rookieName)
-                            }
-                        }
                     }
                 }
                 if let changes = game.staffOffice?.appointments, !changes.isEmpty {
@@ -340,16 +329,74 @@ struct LeagueHistoryRoom: View {
                 if let club = game.userClub {
                     let retired = (game.retirees ?? []).filter { $0.clubID == club }
                     if !retired.isEmpty {
-                        Section("Club retirements") {
-                            ForEach(retired.reversed()) { row in
-                                NavigationLink("\(row.year) · \(row.athlete.position.rawValue) \(row.athlete.name)") {
+                        NavigationLink("Club retirements") {
+                            List(retired.reversed()) { row in
+                                NavigationLink("\(String(row.year)) · \(row.athlete.position.rawValue) \(row.athlete.name)") {
                                     AthleteCard(athlete: row.athlete, line: nil)
                                 }
-                            }
+                            }.navigationTitle("Club retirements")
                         }
                     }
                 }
             }
         }.navigationTitle("League history")
+    }
+}
+
+private struct ChampionshipIndex: View {
+    let game: Career
+    @State private var query = ""
+
+    var body: some View {
+        let seasons = game.history.reversed().filter { season in
+            query.isEmpty || String(season.year).contains(query)
+                || game.clubs[season.champion].name.localizedCaseInsensitiveContains(query)
+                || game.clubs[season.runnerUp].name.localizedCaseInsensitiveContains(query)
+        }
+        List {
+            if seasons.isEmpty { ContentUnavailableView.search(text: query) }
+            ForEach(seasons) { season in SeasonHistoryLink(game: game, season: season) }
+        }
+        .navigationTitle("All seasons")
+        .searchable(text: $query, prompt: "Year or finalist")
+    }
+}
+
+private struct SeasonHistoryLink: View {
+    let game: Career
+    let season: SeasonFinish
+
+    var body: some View {
+        NavigationLink {
+            List {
+                NavigationLink("League leaders") { LeagueLeaders(game: game, startingYear: season.year) }
+                if let award = game.honors?.first(where: { $0.year == season.year }) {
+                    Section("Awards") { SeasonAwardRows(award: award) }
+                }
+                ForEach(0..<8) { division in
+                    let conference = division < 4 ? "Continental" : "Federation"
+                    let region = ["North","East","South","West"][division % 4]
+                    Section(conference + " · " + region) {
+                        ForEach(Standings.ranked(season.standings.filter { $0.id / 4 == division })) { row in
+                            LabeledContent(game.clubs[row.id].name, value: row.label)
+                        }
+                    }
+                }
+            }.navigationTitle("\(String(season.year)) season")
+        } label: {
+            VStack(alignment: .leading) {
+                Text("\(String(season.year)) · \(game.clubs[season.champion].name)").font(.headline)
+                Text("Runner-up · \(game.clubs[season.runnerUp].name)").foregroundStyle(.secondary)
+            }
+        }.accessibilityIdentifier("season-history-\(season.year)")
+    }
+}
+
+private struct SeasonAwardRows: View {
+    let award: LeagueHonors
+    var body: some View {
+        LabeledContent("MVP", value: award.mvpName)
+        LabeledContent("Defender of the year", value: award.defenderName)
+        LabeledContent("Rookie of the year", value: award.rookieName)
     }
 }

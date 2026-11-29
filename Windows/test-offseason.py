@@ -45,6 +45,20 @@ def test(engine, saves):
         assert len(send("view", screen="Office")["rows"]) == 3
         page = send("job", screen=f"Interview/{user}", option=str(user))
         assert page["phase"] == "Season"
+        matchup_link = next(a for row in page["rows"] for a in row["actions"] if a["title"] == "Open matchup brief")
+        matchup = send("view", screen=matchup_link["option"])
+        assert matchup["subtitle"].endswith(page["subtitle"].split(" · ")[-1].strip())
+        rival_file = next(a["option"] for a in matchup["actions"] if a["title"] == "Opponent report")
+        matchups = {row["cells"][0]: row for row in matchup["rows"]}
+        for assignment, destination in [("Blocker", "Roster"), ("Rusher", rival_file),
+                                        ("Receiver", "Roster"), ("Corner", rival_file)]:
+            row = matchups[assignment]
+            link, = row["actions"]
+            assert link["code"] == "focus" and link["option"] == destination
+            player = next(p for p in send("view", screen=destination)["rows"] if p["key"] == row["key"])
+            assert player["card"]["name"] == row["cells"][1]
+        assert "Planned extra protection" in matchups["Our offense"]["detail"]
+        assert "Base blitz calls" in matchups["Their defense"]["detail"]
         free = send("view", screen="Free agents")["rows"][0]
         options = send("releaseOptions", key=free["key"])
         assert "full" in options["subtitle"] and options["rows"][0]["key"] == ""
@@ -210,6 +224,24 @@ def test(engine, saves):
             assert int(totals["stat-Points"]["cells"][1]) == points
             sacks = [str(p["id"]) for p in played["events"] if p["offenseID"] == club and p["kind"] == "sack"]
             assert int(totals["stat-Sacks taken"]["cells"][1]) == len(sacks)
+            passers = [r for r in box["rows"] if r["cells"][2] == "QB"]
+            def dropbacks(row):
+                stats = played["players"][row["key"]]
+                return stats["attempts"] + stats["sacksTaken"]
+            starter = max(passers, key=dropbacks)
+            jump = next(a for a in box["actions"] if a["title"] == "QB line · " + starter["cells"][0])
+            assert jump["code"] == "focus" and jump["option"] == route and jump["focusKey"] == starter["key"]
+            for passer in passers:
+                line = played["players"][passer["key"]]
+                if line["attempts"] or line["sacksTaken"]:
+                    word = "sack" if line["sacksTaken"] == 1 else "sacks"
+                    assert f'{line["passTD"]} TD · {line["interceptions"]} INT · {line["sacksTaken"]} {word} taken' in passer["detail"]
+                film_link = next((a for a in passer["actions"] if a["title"] == "Watch sacks taken"), None)
+                assert bool(film_link) == (line["sacksTaken"] > 0)
+                if film_link:
+                    clips = send("view", screen=film_link["option"])
+                    expected = [str(p["id"]) for p in played["events"] if p["kind"] == "sack" and str(p.get("passerID")) == passer["key"]]
+                    assert [r["key"] for r in clips["rows"]] == expected
             if sacks:
                 clips = send("view", screen=totals["stat-Sacks taken"]["actions"][0]["option"])
                 assert [p["key"] for p in clips["rows"]] == sacks
@@ -284,6 +316,15 @@ def test(engine, saves):
             for pid, first_week in observed.items():
                 season_work = archive[pid][-1]["line"]["film"]["assignments"][role]
                 assert season_work[count_key] >= first_week[count_key]
+        standings = send("view", screen="Standings")
+        leaders = send("view", screen=next(a["option"] for a in standings["actions"] if a["title"] == "League leaders"))
+        assert leaders["rows"] and leaders["rows"][0]["cells"][1] == "1"
+        leader = leaders["rows"][0]
+        assert int(leader["cells"][2].replace(",", "")) == archive[leader["key"]][-1]["line"]["passYards"]
+        stats = send("view", screen=next(a["option"] for a in leaders["actions"] if a["title"] == "Statistic"))
+        pressure = next(row for row in stats["rows"] if row["cells"][0] == "Pressures")
+        pressure = send("view", screen=pressure["actions"][0]["option"])
+        assert pressure["rows"][0]["card"]["contextLabel"] == "Pressures"
         history = send("view", screen="History")
         assert len(history["rows"]) == 1 and history["rows"][0]["key"] == "2026"
         season = send("view", screen=history["rows"][0]["actions"][0]["option"])
@@ -391,6 +432,13 @@ def test(engine, saves):
             page = send("pick", screen="Scouting", key=prospect["key"], rationale="Adds competition.",
                         openQuestion="Does the college assignment translate in camp?")
         assert len(signed) == owned and owned > 0 and page["phase"] == "Training camp"
+        camp_pool = send("view", screen="Scouting")
+        assert camp_pool["screen"] == "Undrafted rookies" and any(a.get("option") == "Draft tracker" for a in camp_pool["actions"])
+        unsigned = camp_pool["rows"][0]
+        assert unsigned["actions"][0]["code"] == "offer" and "careerNotes" in unsigned
+        assert unsigned["cells"][2] == "Free agent" and unsigned["reports"]["draft"][0] == "Undrafted · " + unsigned["cells"][3]
+        same_player = next(r for r in send("view", screen="Free agents")["rows"] if r["key"] == unsigned["key"])
+        assert same_player["reports"]["draft"] == unsigned["reports"]["draft"]
         rookies = [r for r in send("view", screen="Roster")["rows"] if r["key"] in signed]
         assert len(rookies) == len(signed)
         for row in rookies:
@@ -428,6 +476,9 @@ def test(engine, saves):
         page = send("next")
         year = page["year"]
         assert year == 2027 and page["title"] == "Week 1"
+        archive = plistlib.loads(save_path.read_bytes())["career"]["draftArchive"][unsigned["key"]]
+        assert "draftSlot" not in archive and "teamID" not in archive and archive["collegeClassYear"] == year
+        assert archive["school"] == unsigned["cells"][3]
         roster = send("view", screen="Roster")["rows"]
         assert any(r["key"] in signed for r in roster)
         stop()
@@ -458,7 +509,7 @@ def test(engine, saves):
         proc = launch()
         assert send("load", key=career)["rows"] == retired["rows"]
         assert send("view", screen="Roster")["screen"] == "GM career"
-        for route in ["History", "History/2026", film_route, f"Club/{user}"]:
+        for route in ["History", "History/2026", "Leaders/career/pressures", film_route, f"Club/{user}"]:
             archive_page = send("view", screen=route)
             assert archive_page["rows"] and archive_page["phase"] == "Retired"
             assert all(a["code"] == "navigate" for row in [archive_page] + archive_page["rows"] for a in row.get("actions", []))

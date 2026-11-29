@@ -30,7 +30,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
     var page = Page(screen: base, title: "\(year) season", subtitle: "\(champion.name) won the championship.",
                     columns: ["Award / club", "Recipient / record", "Season result"])
     page.identity = ClubIdentity.all[champion.id]
-    page.actions = [Choice("navigate", "All seasons", option: "History")]
+    page.actions = [Choice("navigate", "League leaders", option: "Leaders/\(year)/passing"), Choice("navigate", "All seasons", option: "History")]
     let score = final.map { "\(career.clubs[$0.away].name) \($0.awayPoints) at \(career.clubs[$0.home].name) \($0.homePoints)" }
     page.rows = [Entry(key: "final", cells: ["Championship", champion.name, "vs \(runner.name)"],
                        detail: score ?? "\(champion.name) beat \(runner.name).",
@@ -68,8 +68,12 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
                 let team = career.clubs.indices.contains(row.club) ? career.clubs[row.club].name : "Club unrecorded"
                 return "\(row.year) · \(team)\n\(row.line.boxSummary)"
             }
-            if let pick = career.draftArchive?[id], let slot = pick.draftSlot, let team = pick.teamID, career.clubs.indices.contains(team) {
-                notes.append("Drafted #\(slot) by \(career.clubs[team].name) out of \(pick.school).")
+            if let pick = career.collegeFile(for: id) {
+                if let slot = pick.draftSlot, let team = pick.teamID, career.clubs.indices.contains(team) {
+                    notes.append("Drafted #\(slot) by \(career.clubs[team].name) out of \(pick.school).")
+                } else {
+                    notes.append(career.collegeEntry(for: pick))
+                }
                 notes.append(contentsOf: pick.originalScoutingNotes)
                 if let usage = career.rookieWorkload(for: pick) { notes.append(usage) }
             }

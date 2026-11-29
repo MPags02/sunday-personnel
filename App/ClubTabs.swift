@@ -133,6 +133,7 @@ struct ClubTabs: View {
                             NavigationLink("Make your draft pick") { DraftRoom(club: club) }
                         case .camp:
                             LabeledContent("Active roster", value: "\(team.players.count) / 53")
+                            NavigationLink("Undrafted rookies") { DraftRoom(club: club) }
                             NavigationLink("Camp position battles") { CampRoom(club: club) }
                             if !market.offers.isEmpty {
                                 Button("Resolve camp offers") { store.edit { try $0.resolveMarketRound() } }
@@ -327,7 +328,7 @@ struct AthleteCard: View {
                 }
             }
             if let career = store.career {
-                let prospect = career.draftArchive?[athlete.id] ?? career.draft?.selected.first(where: { $0.id == athlete.id })
+                let prospect = career.collegeFile(for: athlete.id)
                 let seasons = career.priorSeasons(athlete.id)
                 Section {
                     if let recent = seasons.last(where: { $0.development != nil }), let review = recent.development {
@@ -348,7 +349,7 @@ struct AthleteCard: View {
                         }
                     }
                     if let prospect {
-                        NavigationLink("Original scouting file") { scoutingFile(prospect, career: career) }
+                        NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                     }
                     if let line { NavigationLink("Season statistics") { seasonStatistics(line) } }
                     if !seasons.isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
@@ -423,30 +424,6 @@ struct AthleteCard: View {
         }.navigationTitle("Season statistics")
     }
 
-    private func scoutingFile(_ prospect: Prospect, career: Career) -> some View {
-        List {
-            Text("\(prospect.school) · Pick \(prospect.draftSlot ?? 0)")
-            if let call = prospect.selectionProjection {
-                Text(call.summary).font(.headline)
-                if let outlook = call.passingOutlook { Text(outlook) }
-            }
-            if let usage = career.rookieWorkload(for: prospect) { Text(usage).font(.subheadline) }
-            Text(prospect.collegeNote)
-            ForEach(prospect.collegeAssignments ?? [], id: \.roleName) { tape in
-                Text("\(tape.roleName) · \(tape.inventory)").font(.caption)
-            }
-            if let rationale = prospect.selectionRationale { Text("Draft-day note · " + rationale) }
-            if let question = prospect.openQuestion { Text("Question from draft night · " + question) }
-            ForEach(prospect.visits) { visit in
-                VStack(alignment: .leading) {
-                    Text(visit.roleName ?? visit.method.rawValue).font(.headline)
-                    Text(visit.report)
-                    Text("\(visit.source) · \(visit.dateLabel)").font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        }.navigationTitle("Original scouting file")
-    }
-
     private var careerHistory: some View {
         List {
             if let seasons = store.career?.priorSeasons(athlete.id), !seasons.isEmpty {
@@ -483,13 +460,57 @@ struct AthleteCard: View {
     }
 }
 
+struct CollegeScoutingFile: View {
+    let prospect: Prospect
+    let career: Career
+    var body: some View {
+        List {
+            Text(career.collegeEntry(for: prospect))
+            if let observer = career.userClub {
+                if let role = prospect.filedRoleRange(observer: observer) { LabeledContent("Our board role", value: role) }
+                let observed = prospect.individualRatings(observer: observer).filter { $0.low != nil && $0.high != nil }
+                if !observed.isEmpty {
+                    DisclosureGroup("Individual ratings") {
+                        ForEach(observed) { rating in
+                            if let low = rating.low, let high = rating.high {
+                                LabeledContent(rating.label, value: "\(low)–\(high)")
+                                Text(rating.evidence).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+            if let call = prospect.selectionProjection {
+                Text(call.summary).font(.headline)
+                if let outlook = call.passingOutlook { Text(outlook) }
+            }
+            if let usage = career.rookieWorkload(for: prospect) { Text(usage).font(.subheadline) }
+            Text(prospect.collegeNote)
+            ForEach(prospect.collegeAssignments ?? [], id: \.roleName) { tape in
+                Text("\(tape.roleName) · \(tape.inventory)").font(.caption)
+            }
+            if let rationale = prospect.selectionRationale { Text("Draft-day note · " + rationale) }
+            if let question = prospect.openQuestion { Text("Question from draft night · " + question) }
+            ForEach(prospect.visits) { visit in
+                VStack(alignment: .leading) {
+                    Text(visit.roleName ?? visit.method.rawValue).font(.headline)
+                    Text(visit.report)
+                    Text("\(visit.source) · \(visit.dateLabel)").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }.navigationTitle("Original scouting file")
+    }
+}
+
 struct GameRoom: View {
     let game: GameRecord
     let career: Career
     var playerID: Int? = nil
     @State private var highlights = true
+    @State private var sacksOnly = false
     var body: some View {
         let name = career.filmNameLookup()
+        let hasSacks = (playerID.flatMap { game.players[$0]?.sacksTaken } ?? 0) > 0
         List {
             Section("Final") {
                 ClubScoreLine(club: career.clubs[game.awayID], points: game.awayPoints, away: true)
@@ -504,14 +525,21 @@ struct GameRoom: View {
                         Text("Highlights").tag(true)
                         Text("All plays").tag(false)
                     }.pickerStyle(.segmented)
+                } else if hasSacks {
+                    Picker("Player film", selection: $sacksOnly) {
+                        Text("All snaps").tag(false)
+                        Text("Sacks taken").tag(true)
+                    }.pickerStyle(.segmented)
                 }
                 ForEach(game.events.filter { play in
                     if let playerID {
+                        if sacksOnly && hasSacks { return play.isSackTaken(by: playerID) }
                         return play.includes(player: playerID)
                     }
                     return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20
                 }) { play in
-                    FilmRow(play: play, club: career.clubs[play.filmClubID].name, film: play.film(name: name))
+                    FilmRow(play: play, club: career.clubs[play.filmClubID].name,
+                            film: play.film(name: name, focus: sacksOnly && hasSacks ? .sacks : nil))
                 }
             }
         }.navigationTitle("Game film")

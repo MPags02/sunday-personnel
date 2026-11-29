@@ -138,13 +138,22 @@ public extension Prospect {
         collegeAssignments?.first { $0.roleName == role.name }
     }
 
+    func filedRoleRange(observer: Int) -> String? {
+        guard selectionProjection == nil, let boardRole,
+              let role = PlayerRole.options(at: athlete.position).first(where: { $0.name == boardRole }) else { return nil }
+        let observer = visits.last?.observingClub ?? observer
+        let grade = scoutingEstimate(observer: observer, role: role)
+        return "\(role.name) · \(grade.low)–\(grade.high)"
+    }
+
     var originalScoutingNotes: [String] {
         var notes: [String] = []
         if let call = selectionProjection {
             notes.append(call.summary)
             if let outlook = call.passingOutlook { notes.append(outlook) }
         } else if let boardRole {
-            notes.append("Our board role · \(boardRole)")
+            let grade = visits.last?.observingClub.flatMap { filedRoleRange(observer: $0) }
+            notes.append("Our board role · " + (grade ?? boardRole))
         }
         notes.append(collegeNote)
         notes += (collegeAssignments ?? []).map { "\($0.roleName) · \($0.inventory)" }
@@ -157,7 +166,7 @@ public extension Prospect {
 
 public extension Career {
     func rookieWorkload(for prospect: Prospect) -> String? {
-        guard let draftYear = prospect.selectionProjection?.year else { return nil }
+        guard let draftYear = prospect.collegeClassYear ?? prospect.selectionProjection?.year else { return nil }
         let completed = playerHistory?[prospect.id]?.first { $0.year == draftYear }
         guard completed != nil || (year == draftYear && week > 1) else { return nil }
         let line = completed?.line ?? statistics[prospect.id] ?? PlayerLine()

@@ -25,6 +25,7 @@ struct Choice: Encodable {
     let code, title: String
     var coverage: [String]?
     var option: String?
+    var focusKey: String?
     var confirm: String?
     var annual: Int?
     var years, guaranteed: Int?

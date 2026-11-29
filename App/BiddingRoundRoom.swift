@@ -39,6 +39,9 @@ struct BiddingRoundRoom: View {
                     if ours, entry.bid?.outcome == .countered, career.agentCounter(for: entry.id, extending: false) != nil {
                         NavigationLink("Review agent's counter") { DealEditor(player: entry.player, club: club, extending: false) }
                     }
+                    if ours, entry.canRevisitInterest(in: career.market) {
+                        NavigationLink("Review offer terms") { DealEditor(player: entry.player, club: club, extending: false) }
+                    }
                 }
             }.navigationTitle(entry.player.name).navigationBarTitleDisplayMode(.inline)
         } label: {
