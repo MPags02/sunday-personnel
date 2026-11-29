@@ -58,7 +58,7 @@ private struct StaffSearch: View {
                                             } label: {
                                                 VStack(alignment: .leading) {
                                                     Text(coach.name).font(.headline)
-                                                    Text("\(coach.role.rawValue) · \(coach.wins) wins in \(coach.games) games")
+                                                    Text("\(coach.role.rawValue) · \(coach.recordSummary)")
                                                 }
                                             }
                                         }
@@ -76,7 +76,7 @@ private struct StaffSearch: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(candidate.name).font(.headline)
                                 Text(candidate.jobProfile)
-                                Text("\(money(candidate.salary))/yr · \(candidate.wins) wins in \(candidate.games) games on staff")
+                                Text("\(money(candidate.salary))/yr · \(candidate.recordSummary)")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -110,7 +110,7 @@ private struct StaffHireReview: View {
                 Section("Current job") {
                     Text(person.role.rawValue)
                     Text(person.jobProfile)
-                    Text("\(person.wins) wins in \(person.games) games on staff")
+                    Text(person.recordSummary)
                 }
             } else {
                 Text("This appointment is unavailable.")

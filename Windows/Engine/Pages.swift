@@ -551,7 +551,7 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
             let title = preview.hire.role == person.role ? "If hired" : "If appointed head coach"
             detail += [title] + preview.summary
         }
-        detail.append("Teaching \(person.teaching) · Adaptation \(person.adaptation) · Evaluation \(person.evaluation)")
+        detail += [person.recordSummary, "Teaching \(person.teaching) · Adaptation \(person.adaptation) · Evaluation \(person.evaluation)"]
         return Entry(key: String(person.id), cells: [person.name, person.role.rawValue, employer, money(person.salary)],
                      detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [])
     }

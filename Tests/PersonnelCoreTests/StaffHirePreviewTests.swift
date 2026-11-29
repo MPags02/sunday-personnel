@@ -2,6 +2,55 @@ import XCTest
 @testable import PersonnelCore
 
 final class StaffHirePreviewTests: XCTestCase {
+    func testRegularSeasonStaffResultsFollowThePeopleWorkingEachGame() throws {
+        var career = Career(seed: 891)
+        let club = career.openings[0]
+        try career.acceptJob(club)
+        while career.week < 10 { try career.advanceWeek() }
+        let current = try XCTUnwrap(career.staffMember(.offense, club: club))
+        let before = Standings.table(career.schedule)[club]
+        let played = before.wins + before.losses + before.ties
+        XCTAssertEqual(current.wins, before.wins)
+        XCTAssertEqual(current.games, played)
+        let new = try XCTUnwrap(career.staffOffice?.candidates.first {
+            $0.role == .offense && career.previewStaffHire(.available($0.id, as: .offense))?.canHire == true
+        })
+        try career.hire(new.id, for: .offense)
+        while !career.seasonEnded { try career.advanceWeek() }
+        let final = Standings.table(career.schedule)[club]
+        try career.openRetention()
+        let outgoing = try XCTUnwrap(career.staffOffice?.candidates.first { $0.id == current.id })
+        let incoming = try XCTUnwrap(career.staffMember(.offense, club: club))
+        XCTAssertEqual(outgoing.games, played)
+        XCTAssertEqual(outgoing.wins, before.wins)
+        XCTAssertEqual(incoming.games, final.wins + final.losses + final.ties - played)
+        XCTAssertEqual(incoming.wins, final.wins - before.wins)
+    }
+
+    func testOlderRecordsOnlyCreditKnownTenuresOnce() throws {
+        var career = Career(seed: 891)
+        let club = career.openings[0], rival = (club + 1) % career.clubs.count
+        try career.acceptJob(club)
+        let oc = try XCTUnwrap(career.staffMember(.offense, club: club))
+        let fixtures = [Fixture(id: 0, week: 1, home: club, away: rival, homeScore: 24, awayScore: 3),
+                        Fixture(id: 1, week: 2, home: rival, away: club, homeScore: 7, awayScore: 7),
+                        Fixture(id: 2, week: 19, home: club, away: rival, homeScore: 14, awayScore: 7)]
+        career.schedule = fixtures
+        career.staffOffice?.creditsGamesAsPlayed = nil
+        career.staffOffice?.record(oc, at: club, from: nil, year: career.year)
+        var offseason = career
+        offseason.market?.phase = .retention
+        offseason.restoreStaffRecords()
+        XCTAssertEqual(offseason.staffMember(.head, club: club)?.games, 0)
+        career.restoreStaffRecords()
+        career.restoreStaffRecords()
+        XCTAssertEqual(career.staffMember(.head, club: club)?.recordSummary, "1 win in 2 regular-season games on staff")
+        XCTAssertEqual(career.staffMember(.offense, club: club)?.games, 0)
+        XCTAssertTrue(career.staffMember(.offense, club: club)?.recordSummary.contains("Earlier games unverified") == true)
+        XCTAssertEqual(career.staffMember(.head, club: rival)?.games, 2)
+        XCTAssertEqual(career.staffMember(.head, club: rival)?.wins, 0)
+    }
+
     func testCoordinatorOfferShowsWhichCoachActuallyCallsPlays() throws {
         var initial = Career(seed: 27)
         let club = initial.openings[0]

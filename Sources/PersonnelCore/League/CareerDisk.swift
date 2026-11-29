@@ -324,6 +324,7 @@ public struct CareerDisk {
               career.schedule.allSatisfy({ indices.contains($0.home) && indices.contains($0.away) }),
               career.year > 0, career.year < Int.max - 4 else { throw CocoaError(.fileReadCorruptFile) }
         career.prepareManagement()
+        career.restoreStaffRecords()
         career.restoreActiveLinebackerTape()
         career.restoreLatestFixture()
         return (career, history, envelope.savedAt)

@@ -22,6 +22,12 @@ public struct StaffMember: Identifiable, Equatable, Codable {
     public var mentor: String?
     public var scoutingRegion: String { ["North", "West", "South", "East"][id % 4] }
     public var wins = 0, games = 0
+    var missingTenureGames: Bool?
+    public var recordSummary: String {
+        let record = games == 0 ? "No regular-season games recorded" :
+            "\(wins) \(wins == 1 ? "win" : "wins") in \(games) regular-season \(games == 1 ? "game" : "games") on staff"
+        return missingTenureGames == true ? record + " · Earlier games unverified" : record
+    }
     public var salary: Int { role.base + (teaching + adaptation + evaluation - 150) * role.base / 150 }
 
     static func generate(_ id: Int, _ role: StaffRole, random: inout RandomSource) -> Self {
@@ -43,8 +49,10 @@ public struct StaffOffice: Codable, Equatable {
     public var secureJob = false
     public var retired = false
     public var appointments: [CoachAppointment]?
+    var creditsGamesAsPlayed: Bool?
 
     init(clubs: [GameClub], offices: [JobOpening], random: inout RandomSource) {
+        creditsGamesAsPlayed = true
         var staffs: [[StaffMember]] = []
         var budgets: [Int] = []
         var nextID = 1
@@ -66,6 +74,16 @@ public struct StaffOffice: Codable, Equatable {
         self.candidates = []
         self.nextID = nextID
         replenish(random: &random)
+    }
+
+    mutating func creditRegularSeasonGame(_ fixture: Fixture) {
+        guard fixture.week <= 18, fixture.homeScore != nil, fixture.awayScore != nil else { return }
+        for club in [fixture.home, fixture.away] {
+            for index in staffs[club].indices {
+                staffs[club][index].games += 1
+                if fixture.winner == club { staffs[club][index].wins += 1 }
+            }
+        }
     }
 
     mutating func replenish(random: inout RandomSource) {
@@ -144,16 +162,34 @@ public extension Career {
         offices[id].coach = head.name
     }
 
+    /// Older versions posted a whole season when ownership met. Credit an unfinished
+    /// season only for posts that were held throughout the recorded games.
+    mutating func restoreStaffRecords() {
+        guard var front = staffOffice, front.creditsGamesAsPlayed != true else { return }
+        front.creditsGamesAsPlayed = true
+        if market?.phase == .season || market?.phase == .review {
+            let changes = (front.appointments ?? []).filter { $0.year == year }
+            for row in Standings.table(schedule) where row.wins + row.losses + row.ties > 0 {
+                for index in front.staffs[row.id].indices {
+                    let role = front.staffs[row.id][index].role
+                    if changes.contains(where: { $0.club == row.id && $0.role == role }) {
+                        front.staffs[row.id][index].missingTenureGames = true
+                    } else {
+                        front.staffs[row.id][index].wins += row.wins
+                        front.staffs[row.id][index].games += row.wins + row.losses + row.ties
+                    }
+                }
+            }
+        }
+        staffOffice = front
+    }
+
     /// Owner decisions use the original mandate and patience. The GM's old league keeps running.
     mutating func reviewOffices() {
         guard let user = userClub, var front = staffOffice, let finish = history.last else { return }
         var vacancies: [Int] = []
         for row in finish.standings {
             let id = row.id
-            for slot in front.staffs[id].indices {
-                front.staffs[id][slot].wins += row.wins
-                front.staffs[id][slot].games += 17
-            }
             let round = schedule.filter { $0.includes(id) && $0.week > 18 }.map(\.week).max() ?? 0
             let review = offices[id].evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
             offices[id].lastReview = review.assessment
