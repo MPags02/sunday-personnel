@@ -117,7 +117,10 @@ final class CareerFlowTests: XCTestCase {
         search.tap()
         let pinned = app.switches["Pinned only"]
         XCTAssertTrue(pinned.waitForExistence(timeout: 10))
-        pinned.tap()
+        // The accessibility frame spans the list row. The native switch is at its trailing edge.
+        pinned.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: pinned)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
         openSearch()
         field.typeText("xavier hale")
         XCTAssertTrue(app.staticTexts["No matching prospects"].waitForExistence(timeout: 10),
