@@ -75,6 +75,50 @@ final class CareerFlowTests: XCTestCase {
         capture("Running back reads", in: app)
     }
 
+    func testFindLateRoundProspectWithoutScrolling() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["SUNDAY_CAREER_SEED"] = "31"
+        app.launch()
+        app.buttons["Start a career"].tap()
+        tap(firstJob(in: app), app: app)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+        app.tabBars.buttons["Personnel"].tap()
+        tap(app.buttons["College scouting and draft"], app: app)
+        tap(app.buttons["board-position"], app: app)
+        tap(app.buttons["DT"], app: app)
+
+        let field = app.searchFields.firstMatch
+        if !field.exists || !field.isHittable {
+            let search = app.navigationBars.buttons["Search"]
+            XCTAssertTrue(search.isHittable, app.navigationBars.debugDescription)
+            search.tap()
+        }
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("lance patterson")
+        XCTAssertTrue(app.staticTexts["No matching prospects"].waitForExistence(timeout: 10),
+                      "The active DT filter excludes this running back.")
+        field.buttons.firstMatch.tap()
+        field.typeText("xavier hale")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'"))
+        let hale = rows.matching(NSPredicate(format: "label CONTAINS 'Xavier Hale'")).firstMatch
+        XCTAssertTrue(hale.waitForExistence(timeout: 10))
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertTrue(hale.isHittable)
+        capture("Find a late-round prospect", in: app)
+        hale.tap()
+        XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
+        app.buttons["Back to board"].tap()
+        XCTAssertTrue(hale.waitForExistence(timeout: 10))
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(field.value as? String, "xavier hale")
+        field.tap()
+        field.buttons.firstMatch.tap()
+        field.typeText("st. arden")
+        XCTAssertTrue(hale.waitForExistence(timeout: 10))
+        XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { $0.label.contains("St. Arden") })
+    }
+
     func testFullRosterOfferRetainsItsNamedRelease() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
