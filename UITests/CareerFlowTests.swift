@@ -373,10 +373,16 @@ final class CareerFlowTests: XCTestCase {
         let otherName = alternative.label
         tap(alternative, app: app)
         XCTAssertTrue(comparator.label.contains(otherName) || String(describing: comparator.value).contains(otherName))
-        let measures = app.descendants(matching: .any)
-        XCTAssertTrue(measures["passing-measure-0"].isHittable)
-        XCTAssertTrue(measures["passing-measure-6"].isHittable, "The second-read comparison should be visible without a swipe at standard text size.")
         capture("Quarterback passing outlook", in: app)
+        let measures = app.descendants(matching: .any)
+        let hierarchy = XCTAttachment(string: app.debugDescription)
+        hierarchy.name = "Quarterback comparison accessibility tree"
+        add(hierarchy)
+        for index in [0, 6] {
+            let measure = measures["passing-measure-\(index)"]
+            XCTAssertTrue(measure.waitForExistence(timeout: 8) && measure.isHittable,
+                          "Measure \(index) should be visible without a swipe at standard text size.")
+        }
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["Back to board"], app: app)
         app.tabBars.buttons["Office"].tap()

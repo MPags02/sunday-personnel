@@ -5,6 +5,7 @@ struct QuarterbackFitRoom: View {
     let club: Int
     let prospect: Prospect
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var valueWidth: CGFloat = 73
     @State private var environment: PassingEnvironment?
     @State private var comparison: Int?
     @State private var first: PassingProjection?
@@ -52,31 +53,31 @@ struct QuarterbackFitRoom: View {
                                 }.monospacedDigit()
                             }
                         } else {
-                            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 7) {
-                                GridRow {
-                                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                                    Text(first.name).gridColumnAlignment(.trailing)
-                                    if let second { Text(second.name).gridColumnAlignment(.trailing) }
-                                }.font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                                ForEach(PassingProjection.measures.indices, id: \.self) { i in
-                                    if i == 2 {
-                                        Text("Per 100 dropbacks").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                                            .gridCellColumns(second == nil ? 2 : 3)
+                            HStack(alignment: .bottom, spacing: 8) {
+                                Text("Measure").frame(maxWidth: .infinity, alignment: .leading)
+                                Text(first.name).frame(width: valueWidth, alignment: .trailing)
+                                if let second { Text(second.name).frame(width: valueWidth, alignment: .trailing) }
+                            }.font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            ForEach(PassingProjection.measures.indices, id: \.self) { i in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    if i == 2 { Text("Per 100 dropbacks").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                        Text(tableLabels[i]).frame(maxWidth: .infinity, alignment: .leading)
+                                        Text(first.readings[i]).frame(width: valueWidth, alignment: .trailing)
+                                        if let second { Text(second.readings[i]).frame(width: valueWidth, alignment: .trailing) }
                                     }
-                                    GridRow {
-                                        Text(tableLabels[i])
-                                        Text(first.readings[i])
-                                        if let second { Text(second.readings[i]) }
-                                    }
-                                    .accessibilityElement(children: .ignore)
-                                    .accessibilityLabel(PassingProjection.measures[i])
-                                    .accessibilityIdentifier("passing-measure-\(i)")
-                                    .accessibilityValue([first.name + " " + first.readings[i], second.map { $0.name + " " + $0.readings[i] }].compactMap { $0 }.joined(separator: ", "))
                                 }
-                            }.font(.subheadline).monospacedDigit()
+                                .font(.subheadline).monospacedDigit()
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(PassingProjection.measures[i])
+                                .accessibilityValue([first.name + " " + first.readings[i], second.map { $0.name + " " + $0.readings[i] }].compactMap { $0 }.joined(separator: ", "))
+                                .accessibilityIdentifier("passing-measure-\(i)")
+                                .listRowInsets(EdgeInsets(top: 3, leading: 16, bottom: 3, trailing: 16))
+                            }
                         }
                         if let second { Text(first.comparison(with: second)) }
                     }
+                    .environment(\.defaultMinListRowHeight, typeSize.isAccessibilitySize ? 44 : 30)
                     DisclosureGroup("Practice personnel and calls") {
                         ForEach(room.notes, id: \.self) { Text($0) }
                     }
