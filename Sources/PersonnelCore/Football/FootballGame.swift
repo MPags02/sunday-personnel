@@ -109,11 +109,14 @@ public struct FootballGame {
             if spot >= lineToGain { firstDown(&event) }
         } else {
             let defensivePlan = defenders.club.plan
-            let nickelBase = defensivePlan.baseNickelRate
-            let nickel = random.unit() < nickelBase + (distance >= 8 && down >= 2 ? 0.15 : 0)
+            let nickelDraw = random.unit()
             let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
+            let offense = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
+            let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
+                                                                margin: margin, down: down, distance: distance, spot: spot)
             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
-                                  targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear, defensiveWear: wear)
+                                  targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
+                                  defensiveWear: wear, selectedOffense: offense)
             event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)

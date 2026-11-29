@@ -2,6 +2,68 @@ import XCTest
 @testable import PersonnelCore
 
 final class PersonnelGroupingTests: XCTestCase {
+    func testEarlyDownNickelRespondsToTheActualAvailableReceivers() throws {
+        let clubs = Career(seed: 64511).clubs
+        var offense = try AvailableRoster(clubs[0])
+        var plan = clubs[1].plan
+        plan.nickelRate = 0.6
+        plan.adaptation = 0.40
+        plan.defensiveAdaptation = 0.75
+        func rate(_ unit: [Athlete], quarter: Int = 1, seconds: Int = 760, margin: Int = 0,
+                  down: Int = 1, distance: Int = 10, spot: Int = 32) -> Double {
+            plan.nickelRate(against: unit, quarter: quarter, seconds: seconds, margin: margin, down: down, distance: distance, spot: spot)
+        }
+        let ends = offense.offensiveUnit(twoEnds: true, wear: [:])
+        let wide = offense.offensiveUnit(twoEnds: false, wear: [:])
+        XCTAssertLessThan(rate(ends), 0.6)
+        XCTAssertGreaterThan(rate(wide), 0.6)
+        XCTAssertGreaterThan(rate(ends), 0)
+        XCTAssertLessThan(rate(wide), 1)
+        let adaptiveWide = rate(wide), adaptiveEnds = rate(ends)
+        plan.defensiveAdaptation = 0
+        XCTAssertLessThan(rate(wide), adaptiveWide)
+        XCTAssertGreaterThan(rate(ends), adaptiveEnds)
+        let initialWide = rate(wide), initialEnds = rate(ends)
+        plan.adaptation = 1
+        XCTAssertEqual(rate(wide), initialWide)
+        XCTAssertEqual(rate(ends), initialEnds)
+        for player in clubs[0].depth(at: .te).dropFirst() { XCTAssertTrue(offense.withdraw(player)) }
+        let replacement = offense.offensiveUnit(twoEnds: true, wear: [:])
+        XCTAssertEqual(replacement[10].position, .wr)
+        XCTAssertEqual(rate(replacement), rate(wide))
+        XCTAssertEqual(Set(replacement.map(\.id)).count, 11)
+        XCTAssertEqual(rate(wide, quarter: 4), 0.6)
+        XCTAssertEqual(rate(wide, quarter: 2, seconds: 120), 0.6)
+        XCTAssertEqual(rate(wide, margin: 14), 0.6)
+        XCTAssertEqual(rate(wide, down: 3), 0.75)
+        XCTAssertEqual(rate(wide, distance: 2), 0.6)
+        XCTAssertEqual(rate(wide, spot: 80), 0.6)
+    }
+
+    func testDefensiveSubstitutionChangesWhoFacesThreeWideAndTwoTightEnds() throws {
+        let clubs = Career(seed: 64511).clubs
+        let positions = Dictionary(uniqueKeysWithValues: (clubs[0].players + clubs[1].players).map { ($0.id, $0.position) })
+        var samples: [Int: (nickel: Int, total: Int)] = [:]
+        for seed in 1...20 {
+            var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
+            var scores: [Int: Int] = [:]
+            for play in match.finish().events {
+                defer { if let team = play.scoringTeam { scores[team, default: 0] += play.points } }
+                guard play.quarter == 1, play.down == 1, play.spot < 80, play.toGo >= 3,
+                      abs(scores[clubs[0].id, default: 0] - scores[clubs[1].id, default: 0]) <= 8,
+                      play.offensiveUnit.count == 11, play.defensiveUnit.count == 11 else { continue }
+                let wideouts = play.offensiveUnit.suffix(4).filter { positions[$0] == .wr }.count
+                let defensiveBacks = play.defensiveUnit.filter { positions[$0] == .cb || positions[$0] == .s }.count
+                samples[wideouts, default: (0, 0)].total += 1
+                samples[wideouts, default: (0, 0)].nickel += defensiveBacks >= 5 ? 1 : 0
+            }
+        }
+        let wide = try XCTUnwrap(samples[3]), ends = try XCTUnwrap(samples[2])
+        XCTAssertGreaterThan(wide.total, 30)
+        XCTAssertGreaterThan(ends.total, 25)
+        XCTAssertGreaterThan(Double(wide.nickel) / Double(wide.total), Double(ends.nickel) / Double(ends.total) + 0.20)
+    }
+
     func testSecondTightEndsTradeRoleMedicalCoverAndKickingDutyFollowTheStaff() throws {
         var career = Career(seed: 918)
         let club = career.openings[0], buyer = (club + 1) % 32

@@ -88,6 +88,11 @@ struct AvailableRoster {
         return result
     }
 
+    func offensiveUnit(twoEnds: Bool, wear: [Int: Double]) -> [Athlete] {
+        let slots = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false).offenseSlots
+        return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear))
+    }
+
     func specialist(_ position: Position) -> Athlete {
         byPosition[position]?.first ?? adjacentCover(for: position, excluding: [], wear: [:])
             ?? lastResort(for: position, excluding: [])
@@ -169,6 +174,19 @@ public struct ProtectionDuel {
     public let blocker, rusher: Athlete
     let protection, rush: Double
     var advantage: Double { rush - protection }
+}
+
+extension StaffPlan {
+    func nickelRate(against offense: [Athlete], quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int, spot: Int) -> Double {
+        let base = baseNickelRate + (distance >= 8 && down >= 2 ? 0.15 : 0)
+        guard quarter <= 3, quarter != 2 || seconds > 120, abs(margin) <= 8,
+              down <= 2, distance >= 3, spot < 80 else { return base }
+        let adjust = defensiveAdaptation ?? 0.5
+        let eligibles = offense.suffix(4)
+        if eligibles.filter({ $0.position == .te }).count >= 2 { return base * (0.79 - 0.15 * adjust) }
+        if eligibles.filter({ $0.position == .wr }).count >= 3 { return base + (1 - base) * (0.68 + 0.26 * adjust) }
+        return base
+    }
 }
 
 /// The two variable scrimmage slots are the second tight end/third receiver and the nickel corner/third linebacker.
@@ -289,10 +307,10 @@ struct Formation {
     }
 
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
-         targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
+         targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
+         selectedOffense: [Athlete]? = nil) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
-        let wideouts = attackers.receivers(for: heavy ? 2 : 3, wear: offensiveWear)
-        let offense = attackers.unit(personnel.offenseSlots, wear: offensiveWear, wideouts: wideouts)
+        let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
         let defense = defenders.unit(personnel.defenseSlots, wear: defensiveWear)
         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
         self.personnel = personnel
