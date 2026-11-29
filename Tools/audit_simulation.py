@@ -135,6 +135,22 @@ def season_profiles(career, seasons, completed):
                    for group, stats in cohorts.items()}
 
 
+def scoring_credits(play, club_field):
+    """A touchdown and a return on its try can award points to opposing clubs."""
+    if play.get(club_field) is not None and play["points"]:
+        yield play[club_field], play["points"]
+    if returned := play.get("defensiveTryReturn"):
+        yield returned["clubID"], 2
+
+
+def archived_quarter_scores(summary):
+    scoreboard = Counter()
+    for play in summary["plays"]:
+        for club, points in scoring_credits(play, "clubID"):
+            scoreboard[club, play["quarter"]] += points
+    return scoreboard
+
+
 def audit(career):
     errors = Counter()
     examples = {}
@@ -212,9 +228,7 @@ def audit(career):
     for game in career.get("filmArchive", []):
         if not 1 <= game["week"] <= 18 or "scoringSummary" not in game:
             continue
-        scoreboard = Counter()
-        for play in game["scoringSummary"]["plays"]:
-            scoreboard[play["clubID"], play["quarter"]] += play["points"]
+        scoreboard = archived_quarter_scores(game["scoringSummary"])
         for side in ["home", "away"]:
             team = game[side]
             for period in range(1, 5):
@@ -364,10 +378,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
         if kind in ("run", "fumble", "scramble", "kneel"):
             credit("carrierID", "rushes")
             credit("carrierID", "rushYards", play["yards"])
-        if play.get("scoringTeam") is not None:
-            scores[play["scoringTeam"]] += play["points"]
-        if conversion_return := play.get("defensiveTryReturn"):
-            scores[conversion_return["clubID"]] += 2
+        for scoring_club, points in scoring_credits(play, "scoringTeam"):
+            scores[scoring_club] += points
 
     fixture = game["playedFixture"]["scheduled"]
     for side in ("home", "away"):
