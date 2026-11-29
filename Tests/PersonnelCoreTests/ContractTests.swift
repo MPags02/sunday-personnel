@@ -2,6 +2,39 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractTests: XCTestCase {
+    func testQuarterbackValuationUsesQuarterbackWorkWhenThePlayerCoveredAnotherPosition() throws {
+        var game = Career(seed: 11)
+        let club = game.openings[2]
+        try game.acceptJob(club)
+        let quarterback = game.clubs[club].depth(at: .qb)[1]
+        var line = PlayerLine()
+        line.snaps = 119
+        func value(_ line: PlayerLine) -> Valuation {
+            game.statistics[quarterback.id] = line
+            return game.evaluation(of: quarterback, for: club)
+        }
+        let baseline = value(line)
+        var film = FilmCounts()
+        film.passBlocks = 13
+        film.pressuresAllowed = 0
+        line.film = film
+        let emergency = value(line)
+        XCTAssertEqual(emergency.estimate, baseline.estimate)
+        XCTAssertEqual(emergency.projectedGrade, baseline.projectedGrade)
+        XCTAssertTrue(emergency.evidence.contains("No recorded pass attempts."))
+        film.coverageReads = 10
+        line.film = film
+        XCTAssertEqual(value(line).estimate, baseline.estimate)
+        line.sacksTaken = 1
+        XCTAssertTrue(value(line).evidence.contains("1 sack."))
+        line.attempts = 123
+        line.passYards = 1_061
+        line.interceptions = 1
+        let playing = value(line)
+        XCTAssertGreaterThan(playing.estimate, emergency.estimate)
+        XCTAssertTrue(playing.evidence.contains("1061 yards, 1 interception and 1 sack."))
+    }
+
     func testSparseCoverageUsesOnlyChartedReadsAndActualTargets() throws {
         var game = Career(seed: 91_783)
         let club = game.openings[0]

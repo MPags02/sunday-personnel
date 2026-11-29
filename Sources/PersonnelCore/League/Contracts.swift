@@ -353,11 +353,17 @@ public enum Evaluation {
             sample = min(0.4, Double(reads) / 180)
             performance = (Double(openings) / Double(reads) - 0.52) * 8
             evidence = "No targets. Open on \(openings) of \(reads) charted reads."
-        } else if player.position == .qb && film.attempts > 0 {
+        } else if player.position == .qb {
+            let dropbacks = film.attempts + film.sacksTaken
+            guard dropbacks > 0 else {
+                return (0, 0, film.snaps > 0 ? "No recorded pass attempts." : "Limited professional evidence.")
+            }
             let net = Double(film.passYards - film.sacksTaken * 6 - film.interceptions * 40)
-            sample = min(1, Double(film.attempts) / 180)
-            performance = min(8, max(-8, net / Double(film.attempts + film.sacksTaken) - 5.5))
-            evidence = "\(film.passYards) yards, \(film.interceptions) interceptions and \(film.sacksTaken) sacks."
+            sample = min(1, Double(max(film.attempts, 1)) / 180)
+            performance = min(8, max(-8, net / Double(dropbacks) - 5.5))
+            let interceptions = film.interceptions == 1 ? "interception" : "interceptions"
+            let sacks = film.sacksTaken == 1 ? "sack" : "sacks"
+            evidence = "\(film.passYards) yards, \(film.interceptions) \(interceptions) and \(film.sacksTaken) \(sacks)."
         } else if player.position == .rb && film.rushes > 0 {
             sample = min(1, Double(film.rushes) / 100)
             performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2))
