@@ -401,8 +401,23 @@ try {
     Click load
     Confirm -RecoveryNotice
     if ((WaitControl Status).Current.Name -notlike '*previous save*Training camp*') { throw 'The recovery notice did not identify the restored camp save.' }
+    Click room-Standings
+    (WaitControl 'GM career' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Click retire
+    Confirm
+    $null = WaitControl 'Career archive' -ByName
+    if ((WaitControl Context).Current.Name -notlike '*Retired') { throw 'The archived club still shows active-office controls.' }
+    Click room-History
+    $null = WaitControl 'League history' -ByName
     CloseDesktop
-    Write-Output "Windows desktop controls passed through $picks club picks, camp and a saved relaunch: $context"
+    $archivedHash = (Get-FileHash -LiteralPath $record).Hash
+    $desktop = Start-Process -FilePath $resumeExe -PassThru -WindowStyle Hidden
+    $null = WaitControl 'Open career archive' -ByName
+    Click load
+    $null = WaitControl 'Career archive' -ByName
+    CloseDesktop
+    if ((Get-FileHash -LiteralPath $record).Hash -ne $archivedHash) { throw 'Reopening changed the archived save.' }
+    Write-Output "Windows desktop controls passed through $picks club picks, camp, a saved relaunch and retirement: $context"
 } finally {
     if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
     $env:SUNDAY_PERSONNEL_SAVES = $oldSaves

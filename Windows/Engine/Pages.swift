@@ -41,10 +41,12 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         return p
     }
     let t = g.clubs[id]
+    if g.staffOffice?.retired == true { return archivedCareerPage(g, room: room, team: t, market: m) }
     var p: Page
     let rivalID = room.hasPrefix("Club/") ? Int(room.dropFirst(5)) : nil
     switch room {
     case "Calendar" where m.phase == .season: p = calendarPage(g)
+    case "GM career": p = gmCareerPage(g)
     case "Roster": p = playerPage(g, t, m, market: false)
     case "Expiring contracts" where m.phase == .retention: p = retentionPage(g, t, m)
     case "Free agents":
@@ -112,6 +114,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     if ["Office", "Free agents"].contains(p.screen), m.offers.contains(where: { $0.clubID == id }) {
         p.actions.append(Choice("navigate", "Manage pending offers", option: "Pending offers"))
     }
+    if p.screen == "Standings" { p.actions.append(Choice("navigate", "GM career", option: "GM career")) }
     p.context = "\(t.name)   /   \(g.personnelYear)   /   \(g.calendarPeriod)   /   \(money(m.cap - m.committed(t))) cap room"
     p.navigation = m.phase == .camp ? rooms + ["Cutdown"] : rooms
     p.careerID = g.id.uuidString
@@ -119,6 +122,49 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     p.phase = m.phase.rawValue
     if p.screen == "Office" { p.identity = ClubIdentity.all[t.id] }
     return p
+}
+
+private func gmCareerPage(_ career: Career) -> Page {
+    let retired = career.staffOffice?.retired == true
+    let jobs = career.staffOffice?.jobs ?? []
+    var page = Page(screen: "GM career", title: retired ? "Career archive" : "GM career",
+                    subtitle: retired ? "\(career.history.count) completed league \(career.history.count == 1 ? "season" : "seasons")" : "Front-office appointments",
+                    columns: ["Career history"])
+    page.rows = jobs.indices.reversed().map { i in
+        Entry(key: String(i), cells: [jobs[i]], detail: jobs[i])
+    }
+    if !retired {
+        page.actions = [Choice("navigate", "League history", option: "History"), Choice("navigate", "Film archive", option: "Archive")]
+        page.actions.append(Choice("retire", "Retire as GM", confirm: "Finish this GM’s career? You can revisit seasons and film after retirement."))
+    }
+    return page
+}
+
+private func archivedCareerPage(_ career: Career, room: String, team: GameClub, market: LeagueMarket) -> Page {
+    let permitted = ["GM career", "History", "Archive", "Club"]
+    var page: Page
+    switch room.split(separator: "/").first {
+    case "History": page = leagueHistoryPage(career, room: room)
+    case "Archive": page = filmArchivePage(career, room: room)
+    case "Club" where room.hasPrefix("Club/"):
+        if let id = Int(room.dropFirst(5)), career.clubs.indices.contains(id) {
+            page = rivalPage(career, career.clubs[id], market, observer: team.id)
+        } else { page = gmCareerPage(career) }
+    default: page = gmCareerPage(career)
+    }
+    func historical(_ action: Choice) -> Bool {
+        guard action.code == "navigate", let destination = action.option?.split(separator: "/").first else { return false }
+        return permitted.contains(String(destination))
+    }
+    page.actions = page.actions.filter(historical)
+    for i in page.rows.indices { page.rows[i].actions = page.rows[i].actions.filter(historical) }
+    page.navigation = ["GM career", "History", "Archive"]
+    page.context = "\(team.name)   /   \(career.personnelYear)   /   Retired"
+    page.careerID = career.id.uuidString
+    page.year = career.year
+    page.phase = "Retired"
+    if page.screen == "GM career" { page.identity = ClubIdentity.all[team.id] }
+    return page
 }
 
 private func interviewFinances(_ game: Career, team: GameClub, market: LeagueMarket) -> String {

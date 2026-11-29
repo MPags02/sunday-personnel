@@ -431,8 +431,30 @@ def test(engine, saves):
         recovered = send("load", key=career)
         assert recovered["careerID"] == career and recovered["phase"] == "Training camp"
         assert "previous save" in recovered["notice"] and "Training camp" in recovered["notice"]
+        standings = send("view", screen="Standings")
+        gm = send("view", screen=next(a["option"] for a in standings["actions"] if a["title"] == "GM career"))
+        assert next(a for a in gm["actions"] if a["code"] == "retire")["confirm"]
+        retired = send("retire", screen=gm["screen"])
+        assert retired["phase"] == "Retired" and any("Retired as GM" in r["cells"][0] for r in retired["rows"])
+        saved = save_path.read_bytes()
+        shelf = send("shelf")
+        assert shelf["rows"][0]["actions"][0]["title"] == "Open career archive"
         stop()
-        print("All owned picks, camp cutdown, year two and exact roster reload passed.", flush=True)
+        proc = launch()
+        assert send("load", key=career)["rows"] == retired["rows"]
+        assert send("view", screen="Roster")["screen"] == "GM career"
+        for route in ["History", "History/2026", film_route, f"Club/{user}"]:
+            archive_page = send("view", screen=route)
+            assert archive_page["rows"] and archive_page["phase"] == "Retired"
+            assert all(a["code"] == "navigate" for row in [archive_page] + archive_page["rows"] for a in row.get("actions", []))
+        for action in ["week", "pin", "retire"]:
+            proc.stdin.write(json.dumps({"action": action, "key": prospect["key"]}) + "\n")
+            proc.stdin.flush()
+            assert "read-only" in json.loads(proc.stdout.readline())["error"]
+        assert save_path.read_bytes() == saved
+        assert send("new", seed=73)["careerID"] != career
+        stop()
+        print("All owned picks, camp cutdown, year two, retirement and the read-only archive passed.", flush=True)
     finally:
         if proc.poll() is None:
             proc.kill()

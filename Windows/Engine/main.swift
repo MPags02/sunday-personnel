@@ -111,8 +111,10 @@ func shelf() throws -> Page {
     var p = Page(screen: "Careers", title: "Sunday Personnel", subtitle: "Choose a career or take a new front-office job.", columns: ["Saved career"])
     p.actions = [Choice("new", "New career")]
     p.rows = try disk.ids().map { id in
-        Entry(key: id.uuidString, cells: [(try? disk.label(for: id)) ?? "Unreadable career"], detail: "Career files are saved in \(base).",
-              actions: [Choice("load", "Resume career")])
+        let label = (try? disk.label(for: id)) ?? "Unreadable career"
+        let open = label.hasSuffix(" · Retired") ? "Open career archive" : "Resume career"
+        return Entry(key: id.uuidString, cells: [label], detail: "Career files are saved in \(base).",
+                     actions: [Choice("load", open)])
     }
     return p
 }
@@ -135,6 +137,12 @@ func respond(_ r: Request) throws -> Page {
     }
     guard var game = current else { throw DesktopError("Open a career first.") }
     var destination = r.screen ?? "Office"
+    if game.staffOffice?.retired == true {
+        guard r.action == "view" || r.action == "load" else { throw DesktopError("This GM has retired. The career archive is read-only.") }
+        var page = desktopPage(game, destination)
+        page.notice = notice
+        return page
+    }
     let id = r.playerID
     if r.action == "projectPasser" {
         guard let club = game.userClub, let office = game.draft,
@@ -217,6 +225,10 @@ func respond(_ r: Request) throws -> Page {
     }
     if r.action != "view" { tradeBuilder = nil }
     switch r.action {
+    case "retire":
+        guard game.userClub != nil, game.staffOffice?.retired == false else { throw DesktopError("Take a GM job before retiring.") }
+        game.retireGM()
+        destination = "GM career"
     case "view", "load": break
     case "job":
         try game.acceptJob(r.option.flatMap(Int.init) ?? id)
