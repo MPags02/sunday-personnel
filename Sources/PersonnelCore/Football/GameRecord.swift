@@ -491,19 +491,31 @@ public struct GameRecord: Codable, Equatable {
                 }
             }
             let responsibility = event.sackResponsibility
-            let charted = chartsSackProtection == true && responsibility != .uncharted && responsibility != .unassigned
+            let freeRush = pass.blitz?.arrivedFirst == true && pass.blitz?.blockerID == nil
+            let charted = chartsSackProtection == true && responsibility != .uncharted && (responsibility != .unassigned || freeRush)
+            // A back picking up the fifth man cannot also chip the tackle's opponent.
+            let edgeHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
-                       deep: pass.lookedDeep, edgeHelp: event.extraBlocker, coverage: event.coverage, pressured: pass.pressured,
+                       deep: pass.lookedDeep, edgeHelp: pass.blitz?.arrivedFirst == true ? false : edgeHelp, coverage: event.coverage, pressured: pass.pressured,
                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, edgeHelp: event.extraBlocker, coverage: event.coverage, pressured: false,
+                           deep: pass.lookedDeep, edgeHelp: edgeHelp, coverage: event.coverage, pressured: false,
                            sackAllowed: charted ? false : nil)
+            }
+            if let blitz = pass.blitz {
+                if let placed = blitz.displaced {
+                    recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+                               edgeHelp: edgeHelp, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
+                } else {
+                    recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+                               edgeHelp: false, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
+                }
             }
             if let id = event.firstReadID {
                 var counts = players[id]?.film ?? FilmCounts()
                 counts.firstReads += 1
-                if pass.separated && pass.routeTime <= pass.actionTime { counts.wonWindow += 1 }
+                if pass.separated && pass.routeTime <= pass.decisionTime { counts.wonWindow += 1 }
                 players[id, default: PlayerLine()].film = counts
             }
             if let id = event.passerID {
@@ -550,7 +562,7 @@ public struct GameRecord: Codable, Equatable {
                 }
                 var counts = players[id]?.film ?? FilmCounts()
                 counts.coverageReads = (counts.coverageReads ?? 0) + 1
-                if pass.separated && pass.routeTime <= pass.actionTime { counts.openWindowsAllowed = (counts.openWindowsAllowed ?? 0) + 1 }
+                if pass.separated && pass.routeTime <= pass.decisionTime { counts.openWindowsAllowed = (counts.openWindowsAllowed ?? 0) + 1 }
                 if event.targetID != nil && event.targetID == event.firstReadID {
                     counts.timesTargeted = (counts.timesTargeted ?? 0) + 1
                     if event.kind == .completion { counts.catchesAllowed = (counts.catchesAllowed ?? 0) + 1 }

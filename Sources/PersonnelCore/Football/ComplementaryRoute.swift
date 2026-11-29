@@ -2,7 +2,7 @@ import Foundation
 
 extension Formation {
     func progressionRoute(for attack: Attack, outlet: Athlete, duties: CoverageDuties,
-                          safetyDown: Bool, draw: inout RandomSource) -> SecondRoute {
+                          safetyDown: Bool, draw: inout RandomSource, rushing blitzer: Int? = nil) -> SecondRoute {
         let call: (vertical: Double, slot: Double, tightEnd: Double)
         switch attack {
         case .quick: call = (0.24, 0.90, 0.66)
@@ -34,9 +34,10 @@ extension Formation {
         if selected <= 8 { matches = [selected, 6, 4, 5, 9, 10] }
         else if deep { matches = [10, 9, 6, 5, 4] }
         else { matches = selected == 9 ? [5, 4, 6, 9, 10] : [6, 4, 5, 10, 9] }
-        let defender = matches.map { defense[$0] }.first {
-            $0.id != duties.short.id && $0.id != duties.deep.id && $0.id != duties.outlet.id && (!safetyDown || $0.id != defense[9].id)
-        } ?? defense[selected <= 8 ? selected : 6]
+        let defender = (matches + [7,8,4,5,6,9,10]).lazy.map { defense[$0] }.first {
+            $0.id != duties.short.id && $0.id != duties.deep.id && $0.id != duties.outlet.id &&
+                $0.id != blitzer && (!safetyDown || $0.id != defense[9].id)
+        }!
         return SecondRoute(receiver: offense[selected], defender: defender, deep: deep)
     }
 }

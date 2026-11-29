@@ -59,21 +59,26 @@ public struct ReceivingOutlook: Equatable {
                 let vertical = Passing.downfieldShare(qb, attack: club.plan.offense, adjustment: club.plan.verticalReadAdjustment ?? 0)
                 let passes = share * club.plan.offense.passRate
                 let learning = 9 * (1 - (club.plan.offensiveFamiliarity ?? 1))
-                let span = Passing.rushArrival(protection: 70, rush: 70, draw: 1) - Passing.rushArrival(protection: 70, rush: 70, draw: 0)
+                func clock(for protection: Double) -> (start: Double, span: Double) {
+                    let start = Passing.rushArrival(protection: protection - learning, rush: 70, draw: 0)
+                    return (start, Passing.rushArrival(protection: protection - learning, rush: 70, draw: 1) - start)
+                }
                 for index in 0..<2 {
                     let tackle = index < edges.count ? edges[index].skills : replacement
                     let guardSkills = index < inside.count ? inside[index].skills : replacement
-                    let edge = Passing.rushArrival(protection: tackle.edgeProtection - learning, rush: 70, draw: 0)
-                    let guardTime = Passing.rushArrival(protection: guardSkills.interiorProtection(alongside: center) - learning, rush: 70, draw: 0)
-                    let centerTime = Passing.rushArrival(protection: center.interiorProtection(alongside: guardSkills) - learning, rush: 70, draw: 0)
+                    let edge = clock(for: tackle.edgeProtection)
+                    let guardTime = clock(for: guardSkills.interiorProtection(alongside: center))
+                    let centerTime = clock(for: center.interiorProtection(alongside: guardSkills))
                     func reachable(deep: Bool) -> Double {
                         let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, deep: deep, timing: 0.5))
                         var onTime = 0.0
                         // Average four equally likely fronts and integrate over the continuous shared pocket clock.
                         for leverage in [0.125, 0.375, 0.625, 0.875] {
-                            func survives(_ interior: Double) -> Double {
-                                let clocks = RushClocks(edge: edge, inside: interior, leverage: leverage)
-                                return min(1, max(0, 1 + (min(clocks.edge, clocks.inside) - release) / span))
+                            func survives(_ interior: (start: Double, span: Double)) -> Double {
+                                let clocks = RushClocks(edge: edge.start, inside: interior.start, leverage: leverage)
+                                let edgeThreshold = (release - clocks.edge) / edge.span
+                                let insideThreshold = (release - clocks.inside) / interior.span
+                                return min(1, max(0, 1 - max(edgeThreshold, insideThreshold)))
                             }
                             onTime += (0.75 * survives(guardTime) + 0.25 * survives(centerTime)) / 4
                         }

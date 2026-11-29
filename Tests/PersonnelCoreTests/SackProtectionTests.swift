@@ -103,24 +103,29 @@ final class SackProtectionTests: XCTestCase {
                 let defense = club == game.homeID ? archived.away : archived.home
                 XCTAssertEqual(players.reduce(0) { $0 + $1.line.sacksTaken }, sacks.count)
                 XCTAssertEqual(defense.reduce(0) { $0 + $1.line.defensiveSacks }, sacks.count)
-                var onLine = 0, afterRead = 0
+                var onBlocker = 0, afterRead = 0, unblocked = 0
                 for play in sacks {
                     switch play.sackResponsibility {
                     case .blocker(let blocker):
-                        XCTAssertTrue(play.offensiveUnit[2...6].contains(blocker))
+                        XCTAssertTrue(play.offensiveUnit[2...6].contains(blocker) ||
+                                      (play.pass?.blitz?.helperPicksUp == true && play.pass?.pickup?.playerID == blocker))
                         XCTAssertEqual(play.rusherID, play.defenderID)
                         XCTAssertNil(play.pass?.secondRead)
-                        onLine += 1
+                        onBlocker += 1
                         if play.pass?.rushLane == .edge { edges += 1 } else { interior += 1 }
                     case .extendedPlay:
                         XCTAssertNotNil(play.pass?.secondRead)
                         afterRead += 1
-                    default: XCTFail("Current simulated rushes have two documented assignments")
+                    case .unassigned:
+                        XCTAssertEqual(play.pass?.blitz?.arrivedFirst, true)
+                        XCTAssertNil(play.blockerID)
+                        unblocked += 1
+                    default: XCTFail("A current sack must have a documented result")
                     }
                 }
                 extended += afterRead
-                XCTAssertEqual(onLine + afterRead, sacks.count)
-                XCTAssertEqual(players.compactMap { $0.line.sacksAllowed }.reduce(0, +), onLine)
+                XCTAssertEqual(onBlocker + afterRead + unblocked, sacks.count)
+                XCTAssertEqual(players.compactMap { $0.line.sacksAllowed }.reduce(0, +), onBlocker)
                 for row in players where row.line.sacksAllowed != nil {
                     XCTAssertEqual(row.line.sacksAllowed, sacks.filter { $0.sackAllowedBy == row.id }.count)
                     XCTAssertEqual(row.line.film?.sackProtection?.sets, row.line.film?.passBlocks)

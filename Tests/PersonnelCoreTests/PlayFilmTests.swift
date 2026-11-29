@@ -139,11 +139,11 @@ final class PlayFilmTests: XCTestCase {
                 passers[qb] = qbWork
                 guard let open = read.open else {
                     XCTAssertTrue(pass.pressured)
-                    XCTAssertLessThan(pass.actionTime, read.readyTime)
+                    XCTAssertLessThan(pass.decisionTime, read.readyTime)
                     if play.kind == .sack { outcomes.insert("rush cut off second read") }
                     continue
                 }
-                XCTAssertGreaterThanOrEqual(pass.actionTime, read.readyTime)
+                XCTAssertGreaterThanOrEqual(pass.decisionTime, read.readyTime)
                 let caught = read.targeted && play.kind == .completion
                 if caught && open { outcomes.insert("found open receiver") }
                 if !open && pass.target == .outlet { outcomes.insert("checked down after two reads") }

@@ -256,7 +256,10 @@ public struct FootballGame {
         group.callBackfieldRoute(for: attack, draw: &concept)
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
         let outlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
-        let duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
+        var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
+        var pressureCall = RandomSource(seed: random.state ^ 0xb374c69e1025a83d)
+        let blitzer = shell == .press ? group.blitz(helper: help ? outlet : nil, safetyDown: safetyDown,
+                                                    duties: &duties, draw: &pressureCall) : nil
         let coverage = duties.grade(duties.short, in: shell) - 9 * defensiveLearning
         var front = RandomSource(seed: random.state ^ 0x66e5d046e23493cd)
         let inside = group.interiorMatchup(overCenter: front.unit() < 0.25)
@@ -265,10 +268,12 @@ public struct FootballGame {
                                   protection: outside.protection - 9 * learning, rush: outside.rush, coverage: coverage,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
+        matchup.blitz = blitzer
         matchup.edgeWidth = group.edge.style.vertical
         matchup.backReadAlignment = group.backReadAlignment
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
-        let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown, draw: &assignment)
+        let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
+                                            draw: &assignment, rushing: blitzer?.rusher.id)
         matchup.secondRoute = second
         matchup.duties = duties
         matchup.coverageLearning = defensiveLearning * 9
@@ -282,15 +287,24 @@ public struct FootballGame {
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
         var pass = Passing.resolve(matchup, seed: draw)
-        pass.otherRush = pass.rushLane == .interior
-            ? RushAssignment(blockerID: group.tackle.id, rusherID: group.edge.id)
-            : RushAssignment(blockerID: inside.blocker.id, rusherID: inside.rusher.id)
+        let firstDuel = pass.rushLane == .interior ? inside : outside
+        let opposite = pass.rushLane == .interior ? outside : inside
+        pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)
+        let firstRusher: Athlete
+        if pass.blitz?.arrivedFirst == true, let blitzer {
+            pass.blitz?.displaced = RushAssignment(blockerID: firstDuel.blocker.id, rusherID: firstDuel.rusher.id)
+            firstRusher = blitzer.rusher
+            event.blockerID = blitzer.blocker?.id
+        } else {
+            firstRusher = firstDuel.rusher
+            event.blockerID = firstDuel.blocker.id
+        }
+        let helpOpponent = blitzer.flatMap { $0.helperPicksUp ? $0.rusher : nil } ?? outside.rusher
+        if blitzer != nil { pass.pickup?.opponentID = helpOpponent.id }
         event.pass = pass
         event.yards = pass.yards
         event.passerID = group.passer.id
         event.firstReadID = group.target.id
-        let firstRusher = pass.rushLane == .interior ? inside.rusher : group.edge
-        event.blockerID = pass.rushLane == .interior ? inside.blocker.id : group.tackle.id
         event.rusherID = firstRusher.id
         let primary = pass.lookedDeep ? duties.deep : duties.short
         let secondThrow = pass.secondRead?.targeted == true
@@ -335,11 +349,11 @@ public struct FootballGame {
         }
         if let pickup = pass.pickup {
             if pickup.boughtRelease {
-                event.detail += " \(outlet.name) chipped \(group.edge.name) and bought time for the \(pass.lookedDeep ? "deep" : "short") read."
+                event.detail += " \(outlet.name) met \(helpOpponent.name) and bought time for the \(pass.lookedDeep ? "deep" : "short") read."
             } else if pickup.madeContact {
-                event.detail += " \(outlet.name) stayed in and got a hand on \(group.edge.name)."
+                event.detail += " \(outlet.name) stayed in and got a hand on \(helpOpponent.name)."
             } else {
-                event.detail += " \(outlet.name) gave up his outlet route but missed the pickup on \(group.edge.name)."
+                event.detail += " \(outlet.name) gave up his outlet route but missed the pickup on \(helpOpponent.name)."
             }
         }
     }

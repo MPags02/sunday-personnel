@@ -16,6 +16,27 @@ final class PassingTests: XCTestCase {
         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
     }
 
+    func testAThreatCanArriveWhileTheQuarterbackIsFinishingHisThrow() {
+        var pass = matchup()
+        pass.interiorRush = (52, 91)
+        let plays = series(pass)
+        let releases = plays.filter { $0.releasedUnderPressure == true }
+        XCTAssertFalse(releases.isEmpty)
+        for play in releases {
+            XCTAssertTrue(play.pressured)
+            XCTAssertNotNil(play.target)
+            XCTAssertGreaterThan(play.actionTime, play.pressureTime)
+            XCTAssertNotEqual(play.result, .sacked)
+        }
+        let sacks = plays.filter { $0.result == .sacked }
+        XCTAssertFalse(sacks.isEmpty)
+        for play in sacks {
+            XCTAssertGreaterThan(play.actionTime, play.pressureTime)
+            XCTAssertEqual(play.decisionTime, play.pressureTime)
+            XCTAssertNil(play.target)
+        }
+    }
+
     func testAnInsideRushCompetesWithTheQuarterbacksReleaseAndTheEdgeChip() {
         var weak = matchup()
         weak.interiorRush = (44, 92)

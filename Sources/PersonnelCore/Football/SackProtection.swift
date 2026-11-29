@@ -16,7 +16,10 @@ public extension PlayEvent {
         if timing == .extendedPlay { return .extendedPlay }
         // The recorded rusher must have won his assigned lane against a blocker on this snap.
         guard pass.rushLane != nil, let blockerID, let rusherID, defenderID == rusherID,
-              offensiveUnit.dropFirst(2).prefix(5).contains(blockerID), defensiveUnit.contains(rusherID) else { return .unassigned }
+              defensiveUnit.contains(rusherID) else { return .unassigned }
+        let solePickup = pass.blitz?.helperPicksUp == true && pass.blitz?.rusherID == rusherID &&
+            pass.blitz?.blockerID == blockerID && pass.pickup?.playerID == blockerID && offensiveUnit.contains(blockerID)
+        guard offensiveUnit.dropFirst(2).prefix(5).contains(blockerID) || solePickup else { return .unassigned }
         return .blocker(blockerID)
     }
 

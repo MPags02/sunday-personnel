@@ -22,10 +22,13 @@ final class FootballGameTests: XCTestCase {
             for play in game.events {
                 guard let pass = play.pass else { continue }
                 let other = try XCTUnwrap(pass.otherRush)
-                let blocker = try XCTUnwrap(play.blockerID), rusher = try XCTUnwrap(play.rusherID)
+                let rusher = try XCTUnwrap(play.rusherID)
                 let insideFirst = pass.rushLane == .interior
-                let edge = insideFirst ? other : RushAssignment(blockerID: blocker, rusherID: rusher)
-                let inside = insideFirst ? RushAssignment(blockerID: blocker, rusherID: rusher) : other
+                let front: RushAssignment
+                if let displaced = pass.blitz?.displaced { front = displaced }
+                else { front = RushAssignment(blockerID: try XCTUnwrap(play.blockerID), rusherID: rusher) }
+                let edge = insideFirst ? other : front
+                let inside = insideFirst ? front : other
                 XCTAssertTrue([play.offensiveUnit[2],play.offensiveUnit[6]].contains(edge.blockerID))
                 XCTAssertTrue([play.defensiveUnit[0],play.defensiveUnit[3]].contains(edge.rusherID))
                 XCTAssertTrue(play.offensiveUnit[3...5].contains(inside.blockerID))
@@ -33,12 +36,13 @@ final class FootballGameTests: XCTestCase {
                 XCTAssertNotEqual(inside.rusherID, away.players[inactive].id)
                 sets[edge.blockerID, default: 0] += 1
                 sets[inside.blockerID, default: 0] += 1
+                if let blocker = pass.blitz?.blockerID { sets[blocker, default: 0] += 1 }
                 if pass.pressured { pressures[rusher, default: 0] += 1 }
                 if insideFirst && pass.pressured { insideWins += 1 }
-                if let chip = pass.pickup {
+                if let chip = pass.pickup, pass.blitz?.helperPicksUp != true {
                     helped[edge.blockerID, default: 0] += 1
                     XCTAssertEqual(play.pickupOpponentID, edge.rusherID)
-                    if insideFirst && pass.pressured && chip.madeContact {
+                    if insideFirst && pass.pressured && chip.madeContact && pass.blitz?.arrivedFirst != true {
                         splitPickups += 1
                         let film = play.film(name: String.init, focus: .pickups)
                         XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: String(inside.rusherID))))
@@ -61,7 +65,7 @@ final class FootballGameTests: XCTestCase {
     func testArchivedEdgePickupRetainsItsOriginalCreditWithoutInteriorAssignments() throws {
         let (home, away) = clubs()
         var game = try FootballGame(home: home, away: away, seed: 504)
-        let play = try XCTUnwrap(game.finish().events.first { $0.pass?.pickup != nil && $0.pass?.rushLane == .edge })
+        let play = try XCTUnwrap(game.finish().events.first { $0.pass?.pickup != nil && $0.pass?.rushLane == .edge && $0.pass?.blitz == nil })
         var archive = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(play)) as? [String: Any])
         var evidence = try XCTUnwrap(archive["pass"] as? [String: Any])
         evidence.removeValue(forKey: "rushLane")
@@ -158,7 +162,16 @@ final class FootballGameTests: XCTestCase {
                 XCTAssertEqual(chart.sets, snaps.count)
                 XCTAssertEqual(chart.contacts, snaps.filter { $0.pass?.pickup?.madeContact == true }.count)
                 XCTAssertEqual(chart.releases, snaps.filter { $0.pass?.pickup?.boughtRelease == true }.count)
-                XCTAssertTrue(snaps.allSatisfy { $0.firstReadID != player.id && $0.blockerID != player.id && $0.targetID != player.id })
+                for snap in snaps {
+                    XCTAssertNotEqual(snap.firstReadID, player.id)
+                    XCTAssertNotEqual(snap.targetID, player.id)
+                    if snap.blockerID == player.id {
+                        let blitz = try XCTUnwrap(snap.pass?.blitz)
+                        XCTAssertTrue(blitz.arrivedFirst && blitz.helperPicksUp)
+                        XCTAssertEqual(blitz.blockerID, player.id)
+                        XCTAssertEqual(blitz.rusherID, snap.rusherID)
+                    }
+                }
                 XCTAssertTrue(snaps.allSatisfy { $0.offensiveUnit.contains(player.id) && $0.detail.contains(player.name) })
                 var two = PlayerLine()
                 two.add(game.players[player.id]!); two.add(game.players[player.id]!)
@@ -173,15 +186,25 @@ final class FootballGameTests: XCTestCase {
             XCTAssertEqual(work.reduce(0) { $0 + $1.blocks }, runs.count * 5)
             XCTAssertEqual(work.reduce(0) { $0 + $1.runsFaced }, runs.count * 11)
             XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, runs.filter { $0.offenseID == home.id }.count * 17)
-            XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, passes.count + passes.filter { $0.extraBlocker == false }.count)
-            XCTAssertEqual(work.reduce(0) { $0 + $1.aidedSets }, passes.filter { $0.extraBlocker == true }.count)
+            let blockedBlitzes = passes.filter { $0.pass?.blitz?.blockerID != nil }.count
+            let aided = passes.filter { $0.extraBlocker == true && $0.pass?.blitz?.helperPicksUp != true }.count
+            XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, 2 * passes.count + blockedBlitzes - aided)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.aidedSets }, aided)
             XCTAssertEqual(work.reduce(0) { $0 + $1.manReads }, passes.filter { $0.coverage == .press }.count)
             XCTAssertEqual(work.reduce(0) { $0 + $1.zoneReads }, passes.filter { $0.coverage != .press }.count)
             let blocking = game.players.values.compactMap { $0.film?.blockingReference }
             let rushing = game.players.values.compactMap { $0.film?.rushingReference }
-            XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, 2 * passes.count)
+            let blitzes = passes.compactMap { $0.pass?.blitz }
+            XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, 2 * passes.count + blockedBlitzes)
+            XCTAssertEqual(rushing.reduce(0) { $0 + $1.sets }, 2 * passes.count + blitzes.count)
             XCTAssertEqual(rushing.reduce(0) { $0 + $1.pressures }, passes.filter { $0.pass?.pressured == true }.count)
-            XCTAssertEqual(blocking.reduce(0) { $0 + $1.expected }, rushing.reduce(0) { $0 + $1.expected }, accuracy: 0.001)
+            let freeRush = passes.reduce(0.0) { sum, snap in
+                guard let pass = snap.pass, let blitz = pass.blitz, blitz.blockerID == nil else { return sum }
+                let reference = PressureReference(deep: pass.lookedDeep, helped: false, manPressure: snap.coverage == .press,
+                                                  pressured: blitz.arrivedFirst && pass.pressured, lane: blitz.lane)
+                return sum + reference.expected
+            }
+            XCTAssertEqual(blocking.reduce(0) { $0 + $1.expected } + freeRush, rushing.reduce(0) { $0 + $1.expected }, accuracy: 0.001)
             let id = try XCTUnwrap(runs.first?.defensiveUnit.first)
             let line = try XCTUnwrap(game.players[id])
             let defended = runs.filter { $0.defensiveUnit.contains(id) }.count
