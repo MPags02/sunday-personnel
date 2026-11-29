@@ -383,9 +383,21 @@ def test(engine, saves):
                 assert len(clips["rows"]) == len(chips)
                 for row, play in zip(clips["rows"], chips):
                     p = play["pass"]
-                    edge_id = p["otherRush"]["rusherID"] if p["rushLane"] == "Interior" else play["rusherID"]
+                    blitz = p.get("blitz", {})
+                    if blitz.get("helperPicksUp"):
+                        opponent = blitz["rusherID"]
+                        assert blitz["blockerID"] == p["pickup"]["playerID"]
+                    elif p["rushLane"] == "Interior":
+                        opponent = p["otherRush"]["rusherID"]
+                    elif blitz.get("arrivedFirst"):
+                        opponent = blitz["displaced"]["rusherID"]
+                    else:
+                        opponent = play["rusherID"]
+                    assert opponent in play["defensiveUnit"]
+                    if blitz:
+                        assert p["pickup"]["opponentID"] == opponent
                     assert row["cells"][1] == names[p["pickup"]["playerID"]]
-                    assert row["cells"][3] == names[edge_id]
+                    assert row["cells"][3] == names[opponent]
             blocker = next(r for r in box["rows"] if r["cells"][2] in ("OT", "OG"))
             player_film = next(a["option"] for a in blocker["actions"] if a["title"] == "Watch player snaps")
             snaps = send("view", screen=player_film)
