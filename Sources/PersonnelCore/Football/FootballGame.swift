@@ -133,17 +133,19 @@ public struct FootballGame {
                 event.yards = -1
                 event.detail = "\(group.passer.name) took a knee."
             } else if random.unit() < chance(passRate) {
-                let pressuredRecently = record.events.suffix(14).filter { $0.offenseID == attackers.club.id && $0.pass?.pressured == true }.count
-                let adjusts = pressuredRecently >= 2 && random.unit() < (strength.adaptation ?? 0.5)
-                let attack = adjusts ? Attack.quick : strength.offense
-                let pressureRate = defensivePlan.blitzRate ?? (defensivePlan.defense == .press ? 0.54 : 0.20)
-                let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
-                let shell: Coverage = blitz ? .press : (defensivePlan.defense == .press ? .disguise : defensivePlan.defense)
-                let help = random.unit() < (strength.extraProtection ?? (attack == .protected ? 0.77 : 0.20))
-                let learning = 1 - (strength.offensiveFamiliarity ?? 1)
-                let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
-                resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
-                            defensiveLearning: defensiveLearning, safetyDown: safetyDown, event: &event)
+                if !chooseSneak(group, front: shortFront, inPlaceOfPass: true, event: &event) {
+                    let pressuredRecently = record.events.suffix(14).filter { $0.offenseID == attackers.club.id && $0.pass?.pressured == true }.count
+                    let adjusts = pressuredRecently >= 2 && random.unit() < (strength.adaptation ?? 0.5)
+                    let attack = adjusts ? Attack.quick : strength.offense
+                    let pressureRate = defensivePlan.blitzRate ?? (defensivePlan.defense == .press ? 0.54 : 0.20)
+                    let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
+                    let shell: Coverage = blitz ? .press : (defensivePlan.defense == .press ? .disguise : defensivePlan.defense)
+                    let help = random.unit() < (strength.extraProtection ?? (attack == .protected ? 0.77 : 0.20))
+                    let learning = 1 - (strength.offensiveFamiliarity ?? 1)
+                    let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
+                    resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
+                                defensiveLearning: defensiveLearning, safetyDown: safetyDown, event: &event)
+                }
             } else {
                 event.attack = strength.offense
                 event.shortYardage = shortFront
@@ -192,7 +194,7 @@ public struct FootballGame {
         let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
-            let outOfBounds = event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
+            let outOfBounds = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
@@ -366,9 +368,42 @@ public struct FootballGame {
         }
     }
 
+    private mutating func chooseSneak(_ group: Formation, front: ShortYardageFront?, inPlaceOfPass: Bool,
+                                      event: inout PlayEvent) -> Bool {
+        guard let front, QuarterbackSneak.eligible(down: down, toGo: event.toGo, yardsToGoal: 100 - spot) else { return false }
+        // At the one, preserve the calls already committed to the back. The
+        // remaining choice is whether to throw or take the immediate center gap.
+        if inPlaceOfPass {
+            guard spot == 99, QuarterbackSneak.clockAllowsGoalRun(quarter: quarter, seconds: seconds, timeouts: timeouts[side],
+                                                                 down: down, playoff: playoff) else { return false }
+        } else if spot == 99 { return false }
+        let offense = rosters[side].club.plan
+        var call = RandomSource(seed: random.state ^ 0xad3831d7918c6a51)
+        let left = QuarterbackSneak.Gap(in: group, left: true)
+        let right = QuarterbackSneak.Gap(in: group, left: false)
+        let recognition = min(0.88, max(0.12, 0.5 + (left.leverage - right.leverage) * group.passer.skills.awareness / 7_000))
+        let gap = call.unit() < recognition ? left : right
+        let preference = QuarterbackSneak.share(group: group, plan: offense, wear: wear[group.passer.id, default: 0],
+                                                 leverage: gap.leverage, pinched: front.pinched)
+        if call.unit() < preference * (inPlaceOfPass ? 0.75 : 1) {
+            let sneak = QuarterbackSneak.run(group: group, gap: gap, pinched: front.pinched, yardsToGoal: 100 - spot, draw: &call)
+            event.attack = offense.offense
+            event.shortYardage = front
+            event.shortYardage?.assignSneak(gap)
+            event.sneak = sneak.evidence
+            event.carrierID = group.passer.id
+            event.yards = sneak.yards
+            event.detail = "\(group.passer.name) followed \(gap.center.name) on the quarterback sneak."
+            finishCarry(group.passer, recoverer: gap.tackle, event: &event)
+            return true
+        }
+        return false
+    }
+
     private mutating func resolveRun(_ group: Formation, zone: Bool, safetyDown: Bool, event: inout PlayEvent) {
         let back = group.back
         let offense = rosters[side].club.plan
+        if chooseSneak(group, front: event.shortYardage, inPlaceOfPass: false, event: &event) { return }
         let share = ReadOption.callShare(quarterback: group.passer, back: back, plan: offense, edge: group.edge)
         var mesh = RandomSource(seed: random.state ^ 0xd38d8ad4bcf7ec11)
         var track = RandomSource(seed: random.state ^ 0x452821e638d01377)
@@ -519,6 +554,7 @@ public struct FootballGame {
         event.runRead = nil
         event.readOption = nil
         event.shortYardage = nil
+        event.sneak = nil
         event.chartedHandoff = nil
         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
         event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil; event.coverID = nil
@@ -791,7 +827,7 @@ public struct FootballGame {
         for player in group.offense + group.defense {
             let exertion: Double
             switch player.position {
-            case .qb: exertion = play.readOption?.kept == true && play.carrierID == player.id ? 0.38 : 0.09
+            case .qb: exertion = (play.sneak != nil || play.readOption?.kept == true) && play.carrierID == player.id ? 0.38 : 0.09
             case .ot, .og, .c: exertion = 0.09
             case .rb: exertion = player.id == back.id && (carried || caught) ? 0.45 : 0.24
             case .wr where player.id == group.offense[7].id || player.id == group.offense[8].id

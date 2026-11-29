@@ -17,6 +17,7 @@ public extension PlayEvent {
     var showsOffensiveDown: Bool { kind != .kickoff && filmClubID == offenseID }
     var filmResult: String {
         if onside != nil { return "Onside recovery" }
+        if sneak != nil { return kind == .fumble ? "QB sneak fumble" : "QB sneak" }
         if let readOption { return (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " fumble" : "") }
         return kind.rawValue
     }

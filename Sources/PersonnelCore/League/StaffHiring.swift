@@ -1,10 +1,18 @@
 import Foundation
 
 public extension StaffMember {
+    private var sneakProfile: String {
+        if sneakPreference < 0.22 { return " · Prefers the back in short yardage" }
+        if sneakPreference > 0.78 { return " · Favors the QB sneak" }
+        return ""
+    }
     var jobProfile: String {
         switch role {
-        case .head: return callsOffense ? "Calls the \(attack.rawValue.lowercased()) offense." : "Delegates offensive calls to the coordinator."
-        case .offense: return "\(attack.rawValue) · Adaptability \(adaptation)"
+        case .head:
+            guard callsOffense else { return "Delegates offensive calls to the coordinator." }
+            let scheme = "Calls the \(attack.rawValue.lowercased()) offense"
+            return scheme + (sneakProfile.isEmpty ? "." : sneakProfile)
+        case .offense: return "\(attack.rawValue) · Adaptability \(adaptation)" + sneakProfile
         case .defense: return "\(defense.rawValue) · Teaching \(teaching)"
         case .special: return directionalPunts ? "Directional punts and boundary coverage" : "Distance punts and open-field coverage"
         case .development: return "Teaching \(teaching) · \(specialty.rawValue) background"

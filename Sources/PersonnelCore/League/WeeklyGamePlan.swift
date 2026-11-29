@@ -11,6 +11,7 @@ public extension Career {
     func weeklyPlan(for id: Int, against rival: Int) -> WeeklyGamePlan {
         var team = clubs[id]
         let opponent = clubs[rival]
+        if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
         let adjustment = team.plan.adaptation ?? 0.5
         let coordinator = staffMember(.defense, club: id)
         let defensiveAdjustment = coordinator.map { Double($0.adaptation) / 100 } ?? team.plan.defensiveAdaptation ?? 0.5

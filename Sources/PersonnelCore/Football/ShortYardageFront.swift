@@ -54,6 +54,12 @@ public struct ShortYardageFront: Codable, Equatable {
         }
     }
 
+    mutating func assignSneak(_ gap: QuarterbackSneak.Gap) {
+        track = .inside
+        blockerID = gap.center.id
+        defenderID = gap.tackle.id
+    }
+
     /// Replace the usual whole-line average with the block at the runner's track.
     func lane(in group: Formation) -> Double {
         if track == .outside {

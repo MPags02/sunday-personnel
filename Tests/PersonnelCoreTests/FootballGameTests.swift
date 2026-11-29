@@ -109,7 +109,9 @@ final class FootballGameTests: XCTestCase {
             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
             let game = match.finish()
             let runs = game.events.filter { $0.kind == .run || ($0.kind == .fumble && $0.passerID == nil) }
-            let backfieldHandoffs = runs.filter { $0.readOption?.kept != true }
+            let backfieldHandoffs = runs.filter { $0.rushingType == .handoff || $0.rushingType == .optionGive }
+            let quarterbackCarries = runs.filter { $0.rushingType == .optionKeep || $0.rushingType == .sneak }
+            XCTAssertEqual(backfieldHandoffs.count + quarterbackCarries.count, runs.count)
             XCTAssertEqual(backfieldHandoffs.count, game.events.filter { $0.runRead != nil }.count)
             for run in backfieldHandoffs {
                 let read = try XCTUnwrap(run.runRead)
@@ -185,7 +187,7 @@ final class FootballGameTests: XCTestCase {
             XCTAssertEqual(work.reduce(0) { $0 + $1.carries }, runs.count)
             XCTAssertEqual(work.reduce(0) { $0 + $1.blocks }, runs.count * 5)
             XCTAssertEqual(work.reduce(0) { $0 + $1.runsFaced }, runs.count * 11)
-            XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, runs.filter { $0.offenseID == home.id }.count * 17)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, runs.filter { $0.offenseID == home.id && $0.sneak == nil }.count * 17)
             let blockedBlitzes = passes.filter { $0.pass?.blitz?.blockerID != nil }.count
             let aided = passes.filter { $0.extraBlocker == true && $0.pass?.blitz?.helperPicksUp != true }.count
             XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, 2 * passes.count + blockedBlitzes - aided)

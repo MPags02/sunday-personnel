@@ -64,7 +64,11 @@ extension PlayerLine {
         if let downed = puntsDowned, downed > 0 { facts.append("\(downed) \(downed == 1 ? "punt" : "punts") downed in coverage") }
         if let stops = puntStops, stops > 0 { facts.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards") }
         if let count = onsideRecoveries, count > 0 { facts.append("\(count) onside \(count == 1 ? "recovery" : "recoveries")") }
-        if let film { facts += film.supportingStatFacts }
+        if let film {
+            let sneaks = rushUsage?.runs[.sneak]?.carries ?? 0
+            let alreadyShown = sneaks > 0 && film.assignments?.carries == sneaks && film.assignments?.wideZone == 0
+            facts += film.supportingStatFacts(includingCarries: !alreadyShown)
+        }
         return facts
     }
 
@@ -85,7 +89,7 @@ extension PlayerLine {
 }
 
 private extension FilmCounts {
-    var supportingStatFacts: [String] {
+    func supportingStatFacts(includingCarries: Bool) -> [String] {
         var facts: [String] = []
         if firstReads > 0 { facts.append("Open on first read · \(wonWindow)/\(firstReads)") }
         if catchableTargets > 0 { facts.append("\(catchableTargets) catchable \(catchableTargets == 1 ? "target" : "targets") · \(drops) \(drops == 1 ? "drop" : "drops")") }
@@ -107,7 +111,7 @@ private extension FilmCounts {
             if let targets = timesTargeted, targets > 0 { facts.append("\(catchesAllowed ?? 0)/\(targets) completions allowed on first-read targets") }
         }
         if let work = assignments {
-            facts += work.summary
+            facts += work.summary(includingCarries: includingCarries)
             if let timing = work.progressions?.timing, timing.reads > 0 {
                 facts.append("\(timing.cleanWindows) clean second-read windows · \(timing.interrupted) cut short on \(timing.reads) charted progressions")
             }

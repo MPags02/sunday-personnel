@@ -35,6 +35,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var runRead: RunRead?
     public var readOption: ReadOption?
     public var shortYardage: ShortYardageFront?
+    public var sneak: QuarterbackSneak?
     public var chartedHandoff: Bool?
     public var points = 0
     public var scoringTeam: Int?
@@ -263,9 +264,11 @@ public struct ProAssignments: Codable, Equatable {
         }
     }
 
-    public var summary: [String] {
+    public var summary: [String] { summary(includingCarries: true) }
+
+    func summary(includingCarries: Bool) -> [String] {
         var runs: [String] = [], notes: [String] = []
-        if carries > 0 { runs.append("\(carries) designed carries") }
+        if includingCarries && carries > 0 { runs.append("\(carries) designed carries") }
         if blocks > 0 { runs.append("\(blocks) run-blocking snaps") }
         if runsFaced > 0 { runs.append("on defense for \(runsFaced) designed runs") }
         if !runs.isEmpty { notes.append(runs.joined(separator: ", ") + " (\(wideZone) wide zone)") }
@@ -388,7 +391,7 @@ public struct GameRecord: Codable, Equatable {
                 players[id, default: PlayerLine()].specialSnaps = prior + 1
             }
         }
-        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil || event.readOption != nil {
+        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil || event.readOption != nil || event.sneak != nil {
             for id in event.defensiveUnit where players[id]?.coverageCharted == nil {
                 players[id, default: PlayerLine()].coverageCharted = true
             }
@@ -432,7 +435,7 @@ public struct GameRecord: Codable, Equatable {
         }
         if let attack = event.attack, event.kind == .run || event.kind == .fumble,
            event.pass == nil, let runner = event.carrierID, event.offensiveUnit.count == 11 {
-            let zone = attack == .zone ? 1 : 0
+            let zone = attack == .zone && event.sneak == nil ? 1 : 0
             chart(runner) { $0.carries += 1; $0.wideZone += zone }
             // Both tackles, both guards and the center occupy slots 2...6 in Formation.
             for id in event.offensiveUnit[2...6] { chart(id) { $0.blocks += 1; $0.wideZone += zone } }

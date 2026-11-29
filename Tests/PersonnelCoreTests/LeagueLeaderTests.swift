@@ -92,7 +92,14 @@ final class LeagueLeaderTests: XCTestCase {
         let saved = game.leaderGames(for: leader.id, season: game.year, stat: .passing)
         XCTAssertEqual(game.leaderGameCoverage(for: leader, season: game.year, games: saved), "1 game on file · Earlier weeks cover featured games only.")
         try game.advanceWeek()
-        XCTAssertEqual(game.leaderGames(for: lineman.id, season: nil, stat: .sacksAllowed).map(\.week), [2, 1])
+        let secondEntry = try XCTUnwrap(game.previousClubGame(job))
+        XCTAssertEqual(secondEntry.week, 2)
+        let secondBook = try XCTUnwrap(secondEntry.gameBook?.read())
+        let earlier = Set((book.home + book.away).filter { ($0.line.film?.sackProtection?.sets ?? 0) > 0 }.map(\.id))
+        let both = try XCTUnwrap((secondBook.home + secondBook.away).first {
+            earlier.contains($0.id) && ($0.line.film?.sackProtection?.sets ?? 0) > 0
+        })
+        XCTAssertEqual(game.leaderGames(for: both.id, season: nil, stat: .sacksAllowed).map(\.week), [2, 1])
         game.year += 1
         XCTAssertNil(game.previousClubGame(job))
     }

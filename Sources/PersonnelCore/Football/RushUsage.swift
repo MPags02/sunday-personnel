@@ -2,7 +2,7 @@ import Foundation
 
 public enum RushingType: String, Codable, CaseIterable {
     case optionKeep = "Designed keeps", optionGive = "Option handoffs", handoff = "Other handoffs"
-    case scramble = "Scrambles", kneel = "Kneels"
+    case sneak = "QB sneaks", scramble = "Scrambles", kneel = "Kneels"
 }
 
 public struct RushProduction: Codable, Equatable {
@@ -19,6 +19,32 @@ public struct RushProduction: Codable, Equatable {
 public struct RushUsage: Codable, Equatable {
     public var runs: [RushingType: RushProduction] = [:]
     public var reads = 0, gives = 0, right = 0, late = 0
+    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late }
+    public init() {}
+
+    // Older clients can still open a career that contains sneaks. Keep the new
+    // production out of their dictionary of known rushing types on disk.
+    public init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        runs = try box.decode([RushingType: RushProduction].self, forKey: .runs)
+        if let sneaks = try box.decodeIfPresent(RushProduction.self, forKey: .sneaks) { runs[.sneak] = sneaks }
+        reads = try box.decode(Int.self, forKey: .reads)
+        gives = try box.decode(Int.self, forKey: .gives)
+        right = try box.decode(Int.self, forKey: .right)
+        late = try box.decode(Int.self, forKey: .late)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var box = encoder.container(keyedBy: CodingKeys.self)
+        var earlierTypes = runs
+        try box.encodeIfPresent(earlierTypes.removeValue(forKey: .sneak), forKey: .sneaks)
+        try box.encode(earlierTypes, forKey: .runs)
+        try box.encode(reads, forKey: .reads)
+        try box.encode(gives, forKey: .gives)
+        try box.encode(right, forKey: .right)
+        try box.encode(late, forKey: .late)
+    }
+
     mutating func recordDecision(_ option: ReadOption) {
         reads += 1
         if !option.kept { gives += 1 }
@@ -46,6 +72,7 @@ public extension PlayEvent {
         case .kneel: return .kneel
         case .scramble: return .scramble
         case .run, .fumble:
+            if sneak != nil { return .sneak }
             if let readOption { return readOption.kept ? .optionKeep : .optionGive }
             return chartedHandoff == true ? .handoff : nil
         default: return nil
@@ -81,8 +108,10 @@ extension PlayerLine {
             // An ordinary back's headline already shows his lone type of carry.
             if type == .handoff && usage.runs.count == 1 && result.carries == rushes { continue }
             var fact = "\(type.rawValue) · \(result.carries) for \(result.yards) yd"
-            if type == .optionKeep || type == .optionGive {
-                fact += " · \(result.firstDowns) first downs · \(result.contacts) charted contacts"
+            if type == .sneak || type == .optionKeep || type == .optionGive {
+                let conversion = result.firstDowns == 1 ? "first down" : "first downs"
+                let contact = result.contacts == 1 ? "charted contact" : "charted contacts"
+                fact += " · \(result.firstDowns) \(conversion) · \(result.contacts) \(contact)"
             }
             facts.append(fact)
         }

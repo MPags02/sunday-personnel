@@ -10,7 +10,9 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
             var engine = try FootballGame(home: career.clubs[0], away: career.clubs[1], seed: UInt64(seed))
             let game = engine.finish()
             for (id, line) in game.players {
-                let contacts = game.events.compactMap(\.runRead?.firstContact).filter { $0.defenderID == id }
+                let contacts = game.events.filter { $0.kind == .run || $0.kind == .fumble }.compactMap {
+                    $0.runRead?.firstContact ?? $0.readOption?.firstContact ?? $0.sneak?.firstContact
+                }.filter { $0.defenderID == id }
                 XCTAssertEqual(line.runContacts?.contacts ?? 0, contacts.count)
                 XCTAssertEqual(line.runContacts?.stops ?? 0, contacts.filter { !$0.escaped }.count)
                 observedContact = observedContact || !contacts.isEmpty

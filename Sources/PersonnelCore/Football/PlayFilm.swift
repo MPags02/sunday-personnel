@@ -126,8 +126,11 @@ public extension PlayEvent {
         } else {
             switch kind {
             case .run, .kneel, .fumble:
-                let title = readOption.map { ($0.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " · fumble" : "") } ??
-                    (kind == .run ? "Run" : (kind == .kneel ? "Kneel" : "Fumble"))
+                let title: String
+                if sneak != nil { title = kind == .fumble ? "QB sneak · fumble" : "QB sneak" }
+                else if let readOption {
+                    title = (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " · fumble" : "")
+                } else { title = kind == .run ? "Run" : (kind == .kneel ? "Kneel" : "Fumble") }
                 film.result = "\(title) · \(yards < 0 ? "loss of " : "")\(distance)"
                 film.credits = [player("Runner", carrierID), player("Recovered by", kind == .fumble ? defenderID : nil)].compactMap { $0 }
                 if let read = readOption {
@@ -143,7 +146,8 @@ public extension PlayEvent {
                     if front.adjusted { alignment += front.pinched ? " · adjusted to inside gains" : " · adjusted to outside gains" }
                     film.chart.append(FilmFact(label: "Defensive front", value: alignment))
                     if let blocker = front.blockerID, let defender = front.defenderID {
-                        film.chart.append(FilmFact(label: "\(track.rawValue) block", value: "\(name(blocker)) vs \(name(defender))"))
+                        let blocking = sneak.map { "\(name(blocker)) + \(name($0.guardID))" } ?? name(blocker)
+                        film.chart.append(FilmFact(label: "\(track.rawValue) block", value: "\(blocking) vs \(name(defender))"))
                     }
                 }
                 if let read = runRead {
