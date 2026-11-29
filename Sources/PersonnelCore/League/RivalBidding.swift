@@ -73,6 +73,9 @@ extension RivalMarketSearch {
 extension Career {
     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int, limit: Int) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
+        // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
+        let weeksUntilNeeded = spring ? MedicalCalendar.beforeContract(phase: m.phase, week: week,
+                                                                       played: completedPreseasonGames, offset: 0) : 0
         let solicited = Set(m.offers.map(\.playerID))
         let draftSupply = spring ? draft?.remainingSupply ?? [:] : [:]
         var plan = RivalMarketPlan()
@@ -107,7 +110,7 @@ extension Career {
                 }
             }
             var bids: [(score: Double, position: Position, offer: MarketOffer, starterUpgrade: Bool)] = []
-            for p in priority where p.weeksOut == 0 && !reserved.contains(p.position) {
+            for p in priority where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
                 guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
                 let value = evaluation(of: p, for: id)
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1

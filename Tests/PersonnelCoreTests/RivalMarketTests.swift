@@ -68,6 +68,30 @@ final class RivalMarketTests: XCTestCase {
         return (game, bidders, candidates)
     }
 
+    func testSpringBuyerCanSignARecoveringStarterBeforeOpeningDay() throws {
+        let (base, bidders, pool) = try market(for: .qb, buyers: 1)
+        let player = pool[0].id
+        func trial(_ phase: LeaguePhase, recoveringFor weeks: Int) throws -> Career {
+            var game = base
+            game.market?.phase = phase
+            game.market?.freeAgents[0].weeksOut = weeks
+            try game.resolveMarketRound()
+            return game
+        }
+        let spring = try trial(.freeAgency, recoveringFor: 2)
+        let signing = try XCTUnwrap(spring.market?.signings?[player])
+        XCTAssertEqual(signing.club, bidders[0])
+        XCTAssertEqual(spring.clubs[signing.club].players.first { $0.id == player }?.weeksOut, 2)
+        XCTAssertGreaterThan(signing.terms.current, 750)
+        let healthy = try trial(.freeAgency, recoveringFor: 0)
+        XCTAssertEqual(healthy.market?.signings?[player]?.terms, signing.terms)
+        for phase in [LeaguePhase.camp, .season] {
+            XCTAssertNil(try trial(phase, recoveringFor: 2).market?.signings?[player])
+        }
+        let opening = MedicalCalendar.beforeContract(phase: .freeAgency, week: 1, played: 0, offset: 0)
+        XCTAssertNil(try trial(.freeAgency, recoveringFor: opening + 1).market?.signings?[player])
+    }
+
     func testLosingTheFirstQuarterbackLeadsToARealSecondOffer() throws {
         var (game, bidders, pool) = try market(for: .qb, buyers: 2)
         try game.resolveMarketRound()
