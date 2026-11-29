@@ -81,11 +81,11 @@ final class BackReceivingTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(play.yards, air)
                 if air < 0 {
                     caughtBehindLine += 1
-                    XCTAssertEqual(alignment, .backfield)
+                    if alignment == .slot { XCTAssertEqual(pass.screen, .perimeter) }
                     let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
-                    XCTAssertEqual(saved.pass?.backReadAlignment, .backfield)
+                    XCTAssertEqual(saved.pass?.backReadAlignment, alignment)
                     let chart = saved.film(name: { "Player \($0)" }).chart
-                    XCTAssertTrue(chart.contains { $0.label == "First read" && $0.value.hasSuffix("Backfield") })
+                    XCTAssertTrue(chart.contains { $0.label == "First read" && $0.value.hasSuffix(alignment.rawValue) })
                     XCTAssertTrue(chart.contains { $0.label == "Target depth" && $0.value == "\(air) air yd" })
                 }
             }

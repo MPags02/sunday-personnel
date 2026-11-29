@@ -53,6 +53,11 @@ public extension PlayEvent {
             case .intercepted: film.result = "Interception"
             case .thrownAway: film.result = "Throwaway"
             }
+            if let screen = pass.screen { film.result += " · " + screen.rawValue.lowercased() }
+            if let block = pass.screenBlock {
+                let result = block.sealed ? "sealed the edge" : "edge held"
+                film.chart.append(FilmFact(label: "Screen block", value: "\(name(block.blockerID)) vs. \(name(block.defenderID)) · \(result)"))
+            }
             if pass.target == .downfield {
                 film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
             } else if pass.target == .outlet { film.result += " · checkdown" }

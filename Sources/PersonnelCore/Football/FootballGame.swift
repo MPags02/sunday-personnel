@@ -282,6 +282,11 @@ public struct FootballGame {
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
         matchup.blitz = blitzer
+        if !help {
+            var screenCall = RandomSource(seed: random.state ^ 0xbad8cf6d12a1f390)
+            matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside,
+                                          blitz: blitzer, draw: &screenCall)
+        }
         matchup.edgeWidth = group.edge.style.vertical
         matchup.backReadAlignment = group.backReadAlignment
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0

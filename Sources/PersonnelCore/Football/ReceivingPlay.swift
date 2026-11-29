@@ -1,12 +1,18 @@
 enum ReceivingPlay {
+    static func outletDepth(receiver: Athlete, release: Double, draw: Double) -> Int {
+        // A back starts behind the QB. An attached end can turn upfield sooner.
+        let start = receiver.position == .rb ? -5.0 : -2.0
+        let pace = 1.8 + max(0, receiver.skills.speed - 45) * 0.018
+        return Int((start + max(0, release - 1.25) * pace + draw * 6 - 1.5).rounded())
+    }
+
     /// Measured from the offense's goal line so a defender catching the ball there has already scored.
     static func interceptionSpot(from line: Int, airYards: Int) -> Int {
         min(100, max(0, line + airYards))
     }
 
-    static func targetDepth(qb: Athlete, deep: Bool, outlet: Bool, backRelease: Bool, draw: Double) -> Int {
+    static func targetDepth(qb: Athlete, deep: Bool, backRelease: Bool, draw: Double) -> Int {
         if backRelease { return -3 + Int(draw * 10) }
-        if outlet { return Int(draw * 8) }
         if !deep { return 1 + Int(draw * 12) }
         if draw <= 0.91 { return 13 + Int(draw * 20) }
         let reach = 12 + max(0, qb.skills.power - 40) * 0.40

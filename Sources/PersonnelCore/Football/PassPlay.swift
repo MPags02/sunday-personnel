@@ -81,6 +81,8 @@ public struct PassEvidence: Codable, Equatable {
     public var targetAirYards: Int?
     /// A designed first read for the back. Older tape does not record his alignment.
     public var backReadAlignment: BackReadAlignment?
+    public var screen: ScreenKind?
+    public var screenBlock: ScreenBlock?
     public var releasedUnderPressure: Bool?
     public var catchable: Bool?
     public var drop: Bool?
@@ -160,6 +162,7 @@ public struct PassMatchup {
     var backReadAlignment: BackReadAlignment?
     public var safetyInRunSupport = false
     var secondRoute: SecondRoute?
+    var screen: ScreenPass?
     var interiorRush: (protection: Double, rush: Double)?
     var blitz: Blitz?
     var duties: CoverageDuties?
@@ -270,7 +273,7 @@ public enum Passing {
         let receiver = matchup.receiver
         let maxProtect = matchup.holdsOutlet ?? (matchup.attack == .protected)
         let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
-        let deep = matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
+        let deep = matchup.screen == nil && matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
         let congestion = max(0, Double(20 - matchup.yardsToGoal) / 20)
         let receiverVertical = receiver.style.vertical - 0.5
         let assigned = deep ? matchup.duties?.deep : matchup.duties?.short
@@ -278,7 +281,11 @@ public enum Passing {
         let cover: Double
         if deep, let duties = matchup.duties { cover = duties.grade(duties.deep, in: matchup.shell) - matchup.coverageLearning }
         else { cover = matchup.coverage }
-        let window = routeWindow(receiver, deep: deep, timing: timingDraw)
+        let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
+        let window: Double
+        if let screen = matchup.screen, let screenDepth {
+            window = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
+        } else { window = routeWindow(receiver, deep: deep, timing: timingDraw) }
         let firstRelease = releaseTime(qb, window: window)
         let blitz = matchup.shell == .press
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
@@ -315,7 +322,7 @@ public enum Passing {
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
         let separation = chance(baseSeparation + safetyStep)
         let open = separationDraw < separation
-        let next = open ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease, pressure: pressure, seed: seed)
+        let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease, pressure: pressure, seed: seed)
         let plannedRelease = next?.release ?? firstRelease
         var secondTarget: SecondRoute?
         let pressured = pressure <= plannedRelease
@@ -326,6 +333,7 @@ public enum Passing {
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+            play.screen = matchup.screen?.kind
             play.targetAirYards = targetAirYards
             play.backReadAlignment = matchup.backReadAlignment
             if pressured && target != nil && actionTime > pressure { play.releasedUnderPressure = true }
@@ -376,7 +384,7 @@ public enum Passing {
             let recognition = chance(0.56 + (qb.skills.awareness - 65) * 0.0065
                 + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0))
             if pressureRead < recognition {
-                if !maxProtect && pressure >= 1.35 {
+                if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
                     target = .outlet
                 } else {
                     target = nil
@@ -412,7 +420,10 @@ public enum Passing {
         let outlet = target == .outlet
         let longThrow = target == .downfield
         let backRelease = matchup.backReadAlignment == .backfield && !outlet && !longThrow && secondTarget == nil
-        let routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, outlet: outlet, backRelease: backRelease, draw: gain)
+        let routeYards: Int
+        if let screenDepth { routeYards = screenDepth }
+        else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
+        else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
         let air = min(routeYards, matchup.yardsToGoal)
         targetAirYards = air
         let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
@@ -424,7 +435,7 @@ public enum Passing {
             catchWindow = chart.open
             windowEffect = catchWindow ? 0.035 : -0.14
         }
-        let base = placement(qb, deep: longThrow, outlet: outlet, airYards: air)
+        let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air)
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
         let completion = chance(base + windowEffect - penalty)
         if ball >= completion {
@@ -456,9 +467,16 @@ public enum Passing {
             return dropped
         }
         let pursuit = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
-        let afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: pursuit?.skills.speed ?? cover,
-                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
+        let block = matchup.screen?.block(receiver: catcher, seed: seed)
+        let afterCatch: Int
+        if let screen = matchup.screen, let block {
+            afterCatch = screen.yardsAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
+        } else {
+            afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: pursuit?.skills.speed ?? cover,
+                                                 open: catchWindow, nearLine: backRelease || outlet, seed: seed)
+        }
         var reception = outcome(.caught, min(routeYards + afterCatch, matchup.yardsToGoal))
+        reception.screenBlock = block
         reception.catchable = true
         return reception
     }
