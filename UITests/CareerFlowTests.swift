@@ -66,10 +66,12 @@ final class CareerFlowTests: XCTestCase {
         let filed = app.staticTexts["filed-film-Zone runner"]
         XCTAssertTrue(filed.waitForExistence(timeout: 20))
         XCTAssertTrue(filed.label.contains("Pressed a developing block"))
-        tap(app.buttons["compare-prospects"], app: app)
+        let compare = app.navigationBars.buttons["compare-prospects"]
+        XCTAssertTrue(compare.isHittable)
+        compare.tap()
+        XCTAssertTrue(app.navigationBars["Compare prospects"].waitForExistence(timeout: 15))
         let timing = app.staticTexts["Pressed a developing block"]
-        for _ in 0..<6 where !timing.isHittable { app.swipeUp() }
-        XCTAssertTrue(timing.isHittable)
+        assertVisibleWithoutScrolling(timing, in: app)
         capture("Running back reads", in: app)
     }
 

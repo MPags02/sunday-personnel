@@ -614,6 +614,7 @@ private struct ProspectRatings: View {
 struct ProspectCard: View {
     @EnvironmentObject var store: FrontOffice
     let club, prospectID: Int
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var rationale = ""
     @State private var question = ""
     var body: some View {
@@ -621,6 +622,22 @@ struct ProspectCard: View {
             report
             draftAction
         }.navigationTitle("Scouting report").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if let career = store.career, let board = career.draft,
+                   let prospect = board.board.first(where: { $0.id == prospectID }),
+                   board.board.contains(where: { $0.teamID == nil && $0.id != prospect.id && $0.athlete.position == prospect.athlete.position }) {
+                    NavigationLink {
+                        DraftComparisonRoom(career: career, club: club, prospect: prospect)
+                    } label: {
+                        if typeSize.isAccessibilitySize { Image(systemName: "rectangle.split.2x1") }
+                        else { Text("Compare") }
+                    }
+                    .accessibilityLabel("Compare prospects")
+                    .accessibilityIdentifier("compare-prospects")
+                }
+            }
+        }
     }
 
     private var report: some View {
@@ -660,13 +677,9 @@ struct ProspectCard: View {
                             QuarterbackFitRoom(career: career, club: club, prospect: p)
                         }.accessibilityIdentifier("project-passer")
                     }
-                    if board.board.contains(where: { $0.teamID == nil && $0.id != p.id && $0.athlete.position == p.athlete.position }) {
-                        NavigationLink("Compare prospects") {
-                            DraftComparisonRoom(career: career, club: club, prospect: p)
-                        }.accessibilityIdentifier("compare-prospects")
-                    }
                     if p.teamID == nil {
                         Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
+                            .buttonStyle(.borderless)
                     }
                     LabeledContent("Confidence", value: grade.confidence)
                     DisclosureGroup("College production · \(String(p.collegeSnaps)) snaps") {
