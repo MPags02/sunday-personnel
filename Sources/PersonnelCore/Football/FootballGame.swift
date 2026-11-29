@@ -117,6 +117,13 @@ public struct FootballGame {
             event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
+            var shortFront: ShortYardageFront?
+            if !kneel, ShortYardageFront.applies(down: down, distance: distance, spot: spot) {
+                var front = RandomSource(seed: random.state ^ 0x74d0b851932e61ac)
+                shortFront = ShortYardageFront(yardsToGoal: 100 - spot, shortDown: down >= 3 && distance <= 2,
+                                               group: group, plan: defensivePlan,
+                                               recent: record.events.suffix(55), offenseID: event.offenseID, draw: front.unit())
+            }
             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
             let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side])
@@ -139,6 +146,7 @@ public struct FootballGame {
                             defensiveLearning: defensiveLearning, safetyDown: safetyDown, event: &event)
             } else {
                 event.attack = strength.offense
+                event.shortYardage = shortFront
                 resolveRun(group, zone: strength.offense == .zone, safetyDown: safetyDown, event: &event)
             }
             if !enforceLiveFoul(group, event: &event) {
@@ -363,27 +371,36 @@ public struct FootballGame {
         let offense = rosters[side].club.plan
         let share = ReadOption.callShare(quarterback: group.passer, back: back, plan: offense, edge: group.edge)
         var mesh = RandomSource(seed: random.state ^ 0xd38d8ad4bcf7ec11)
+        var track = RandomSource(seed: random.state ^ 0x452821e638d01377)
         let workload = max(0.45, 1 - wear[group.passer.id, default: 0] * 0.45)
         if mesh.unit() < share * workload {
             let recent = record.events.suffix(35).filter { $0.offenseID == event.offenseID && $0.readOption?.kept == true }.count
             var option = ReadOption(group: group, offense: offense, defense: rosters[1 - side].club.plan,
                                     safetyDown: safetyDown, priorKeeps: recent, draw: &mesh)
+            event.shortYardage?.assign(in: group, zone: zone, option: option, draw: track.unit())
             if option.kept {
                 event.carrierID = group.passer.id
                 event.yards = option.keeperYards(group: group, safetyDown: safetyDown, yardsToGoal: 100 - spot,
-                                                toGo: lineToGain - spot, down: down, draw: &mesh)
+                                                toGo: lineToGain - spot, down: down, front: event.shortYardage, draw: &mesh)
                 event.readOption = option
                 event.detail = "\(group.passer.name) kept the read option against \(group.edge.name)."
                 if !option.slid { finishCarry(group.passer, recoverer: group.defense[4], event: &event) }
                 return
             }
             event.readOption = option
-        } else { event.chartedHandoff = true }
+        } else {
+            event.chartedHandoff = true
+            event.shortYardage?.assign(in: group, zone: zone, option: nil, draw: track.unit())
+        }
         let linebacker = group.defense[4], safety = group.defense[9]
         let support = safetyDown ? 0.08 + (safety.skills.awareness + safety.skills.power) / 1_600 : 0
-        let initialLane = random.unit() + (group.runBlock - group.pursuit) * 0.008
+        let laneDraw = random.unit()
+        let usualLane = laneDraw + (group.runBlock - group.pursuit) * 0.008
             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
-            + (event.readOption?.handoffLaneAdjustment ?? 0)
+        let blockedLane = event.shortYardage.map { front in
+            usualLane + (laneDraw + front.lane(in: group) - usualLane) * front.alignmentWeight
+        } ?? usualLane
+        let initialLane = blockedLane + (event.readOption?.handoffLaneAdjustment ?? 0)
         let lane = initialLane - support
         var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
         var read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
@@ -398,6 +415,9 @@ public struct FootballGame {
             let gain = 0.98 + powerAdvantage * 0.009 - random.unit() * (zone ? 2.8 : 2.0) + timingGain + reads * 0.4
             let penetration = min(1.25, (0.20 - lane) * 5)
             yards = gain + min(0, gain) * penetration
+            if let defender = event.shortYardage?.defenderID, Int(yards.rounded()) < 100 - spot {
+                read.firstContact = RunRead.Contact(defenderID: initialLane >= 0.20 ? safety.id : defender, escaped: false)
+            }
             event.detail = initialLane >= 0.20 ? "\(safety.name) filled the crease before \(back.name) could clear the line." :
                 "\(back.name) met penetration behind the line."
         } else if lane > 0.82 && random.unit() < escape {
@@ -416,6 +436,7 @@ public struct FootballGame {
             let breakChance = fit.escapeChance(space: space, zone: zone, tired: tired)
             let escaped = timing.unit() < breakChance
             let contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain)
+                - (event.shortYardage?.contactDepthCost ?? 0)
             yards = contactDepth + (escaped ? 4 + 7 * stride * stride : 0)
             if Int(contactDepth.rounded()) < 100 - spot {
                 read.firstContact = RunRead.Contact(defenderID: linebacker.id, escaped: escaped)
@@ -497,6 +518,7 @@ public struct FootballGame {
         event.pass = nil
         event.runRead = nil
         event.readOption = nil
+        event.shortYardage = nil
         event.chartedHandoff = nil
         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
         event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil; event.coverID = nil

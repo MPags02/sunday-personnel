@@ -50,7 +50,7 @@ public struct ReadOption: Codable, Equatable {
     var handoffLaneAdjustment: Double { (edge == .contain ? 0.055 : -0.20) - (late ? 0.13 : 0) }
 
     mutating func keeperYards(group: Formation, safetyDown: Bool, yardsToGoal: Int, toGo: Int, down: Int,
-                              draw: inout RandomSource) -> Int {
+                              front: ShortYardageFront? = nil, draw: inout RandomSource) -> Int {
         let qb = group.passer
         let defender = edge == .contain ? group.edge : (scrapeID.flatMap { id in group.defense.first { $0.id == id } } ?? group.defense[9])
         let speed = qb.skills.speed - defender.skills.speed
@@ -60,7 +60,8 @@ public struct ReadOption: Codable, Equatable {
         if edge == .contain { lane = -3.0 + draw.unit() * 6.0 }
         else if scrapeID != nil { lane = -1.2 + draw.unit() * 6.8 }
         else { lane = 3.4 + draw.unit() * 6.8 - (safetyDown ? 2.2 : 0) }
-        let beforeContact = Int((lane + speed * 0.062 + blocked - timing).rounded())
+        let edgeSpace = front?.keeperSpace(against: edge, scraped: scrapeID != nil) ?? 0
+        let beforeContact = Int((lane + speed * 0.062 + blocked - timing + edgeSpace).rounded())
         let safeGain = beforeContact - 1
         if beforeContact < yardsToGoal && safeGain >= 3 && (safeGain >= toGo || down <= 2) {
             let avoidHit = 0.32 + (qb.skills.awareness - 65) * 0.005 + (safeGain >= toGo ? 0.20 : 0)

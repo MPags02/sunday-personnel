@@ -34,6 +34,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var extraPointKickerID: Int?
     public var runRead: RunRead?
     public var readOption: ReadOption?
+    public var shortYardage: ShortYardageFront?
     public var chartedHandoff: Bool?
     public var points = 0
     public var scoringTeam: Int?

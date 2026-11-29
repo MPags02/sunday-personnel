@@ -137,6 +137,15 @@ public extension PlayEvent {
                     if let scrape = player("Scrape exchange", read.scrapeID) { film.chart.append(scrape) }
                     if read.slid { film.chart.append(FilmFact(label: "Finish", value: "Slid before contact")) }
                 }
+                if let front = shortYardage, let track = front.track {
+                    var alignment = front.pinched ? "Pinched inside" : "Balanced"
+                    if front.goalLine { alignment += front.yardsToGoal <= 3 ? " · goal line" : " · compressed field" }
+                    if front.adjusted { alignment += front.pinched ? " · adjusted to inside gains" : " · adjusted to outside gains" }
+                    film.chart.append(FilmFact(label: "Defensive front", value: alignment))
+                    if let blocker = front.blockerID, let defender = front.defenderID {
+                        film.chart.append(FilmFact(label: "\(track.rawValue) block", value: "\(name(blocker)) vs \(name(defender))"))
+                    }
+                }
                 if let read = runRead {
                     film.chart.append(FilmFact(label: "Blocking", value: read.lane.label))
                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
