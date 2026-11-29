@@ -279,6 +279,12 @@ try {
     (WaitControl 'Review expiring contracts' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $null = WaitControl 'Back to office' -ByName
     ResizeDesktop 760 545
+    $backBounds = (WaitControl 'Back to office' -ByName).Current.BoundingRectangle
+    $headingBounds = (WaitControl Heading).Current.BoundingRectangle
+    $subtitleBounds = (WaitControl Subtitle).Current.BoundingRectangle
+    if ($backBounds.Left -lt $headingBounds.Right - 1 -or $backBounds.Top -ge $subtitleBounds.Bottom) {
+        throw 'A single back action took a separate row beside a short retention heading.'
+    }
     if ((WaitControl Subtitle).Current.Name -notlike 'No expiring contracts*') {
         $null = WaitControl CompactName
         $listBottom = (WaitControl Entries).Current.BoundingRectangle.Bottom

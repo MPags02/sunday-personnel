@@ -122,6 +122,9 @@ namespace SundayPersonnel {
             careers.Click += delegate { Execute("shelf", null, null, null); };
             records.SelectionChanged += delegate { if (!drawing) ShowSelection(); };
             records.SizeChanged += delegate { FitMatchupColumns(); };
+            Control<Grid>("PageBody").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
+                if (e.WidthChanged) FitPageActions();
+            };
             Control<ScrollViewer>("ReportScroll").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
                 bool compact = e.NewSize.Height < 430;
                 Control<DockPanel>("FullPlayerCard").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
@@ -202,6 +205,7 @@ namespace SundayPersonnel {
                 nav.Children.Add(button);
             }
             SetActions(Control<WrapPanel>("Actions"), page.actions, null);
+            FitPageActions();
             ConfigureBoard(changed);
             if (openSelectedPlayer && IsScouting) {
                 onlyPinned = false;
@@ -247,6 +251,23 @@ namespace SundayPersonnel {
             if (IsScouting && selection == null) selection = boardSelection;
             FilterRows(openSelectedPlayer ? key : selection);
         }
+        void FitPageActions() {
+            var body = Control<Grid>("PageBody");
+            var heading = Control<DockPanel>("PageHeading");
+            var actions = Control<WrapPanel>("Actions");
+            bool besideTitle = false;
+            if (page != null && page.actions.Length == 1 && page.actions[0].code == "navigate") {
+                var naturalSize = new Size(double.PositiveInfinity, double.PositiveInfinity);
+                heading.Measure(naturalSize);
+                actions.Measure(naturalSize);
+                besideTitle = heading.DesiredSize.Width + actions.DesiredSize.Width + 12 <= body.ActualWidth;
+            }
+            Grid.SetColumnSpan(heading, besideTitle ? 1 : 2);
+            Grid.SetRow(actions, besideTitle ? 0 : 1);
+            Grid.SetColumn(actions, besideTitle ? 1 : 0);
+            Grid.SetColumnSpan(actions, besideTitle ? 1 : 2);
+        }
+
         void FitMatchupColumns() {
             if (page == null || !page.screen.StartsWith("Box/") || records.Columns.Count != 4 ||
                 !Object.Equals(records.Columns[0].Header, "Time")) return;
