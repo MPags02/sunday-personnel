@@ -617,12 +617,30 @@ struct ProspectCard: View {
     @State private var rationale = ""
     @State private var question = ""
     var body: some View {
+        VStack(spacing: 0) {
+            report
+            draftAction
+        }.navigationTitle("Scouting report").navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var report: some View {
         List {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
                 let grade = p.scoutingEstimate(observer: club)
                 let assignments = p.teamID == nil ? p.scoutingAssignments : []
+                let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
+                let roles = PlayerRole.options(at: p.athlete.position)
                 Section {
                     FootballPlayerCard(face: PlayerCardFace(prospect: p, career: career, observer: club, draftYear: board.year))
+                    if p.teamID == nil {
+                        DraftFilterMenu("Role on our board", value: p.boardRole ?? "Club scheme · \(scheme.name)") {
+                            Button("Follow club scheme") { store.edit { try $0.setBoardRole(nil, for: p.id) } }
+                            ForEach(roles, id: \.name) { role in
+                                Button(role.name) { store.edit { try $0.setBoardRole(role.name, for: p.id) } }
+                                    .accessibilityIdentifier(role.name == scheme.name ? "file-scheme-role" : "file-alternate-role-\(role.name)")
+                            }
+                        }.disabled(store.busy).accessibilityIdentifier("prospect-board-role")
+                    }
                     if let owner = p.teamID, let slot = p.draftSlot {
                         LabeledContent("Pick #\(slot)", value: career.clubs[owner].name)
                         if let call = p.selectionProjection { Text(call.summary).accessibilityIdentifier("draft-role-projection") }
@@ -657,17 +675,6 @@ struct ProspectCard: View {
                     }
                 }
                 Section("Projected football roles") {
-                    let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
-                    let roles = PlayerRole.options(at: p.athlete.position)
-                    if p.teamID == nil {
-                        DraftFilterMenu("Role on our board", value: p.boardRole ?? "Club scheme · \(scheme.name)") {
-                            Button("Follow club scheme") { store.edit { try $0.setBoardRole(nil, for: p.id) } }
-                            ForEach(roles, id: \.name) { role in
-                                Button(role.name) { store.edit { try $0.setBoardRole(role.name, for: p.id) } }
-                                    .accessibilityIdentifier(role.name == scheme.name ? "file-scheme-role" : "file-alternate-role-\(role.name)")
-                            }
-                        }.disabled(store.busy).accessibilityIdentifier("prospect-board-role")
-                    }
                     ForEach(roles.sorted { $0.name == scheme.name && $1.name != scheme.name }, id: \.name) { role in
                         let projection = p.scoutingEstimate(observer: club, role: role)
                         let tape = p.assignment(for: role)
@@ -730,31 +737,31 @@ struct ProspectCard: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let career = store.career, career.market?.phase == .draft, let board = career.draft,
-               board.cursor < board.order.count, board.order[board.cursor].owner == club,
-               let p = board.board.first(where: { $0.id == prospectID }), p.teamID == nil,
-               let pick = board.remainingPicks(for: club).first {
-                let role = p.evaluationRole(in: career.clubs[club].plan)
-                let grade = p.scoutingEstimate(observer: club, role: role)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Pick #\(pick.slot) · \(pick.terms)").font(.subheadline)
-                    Text("\(role.name) · \(grade.low)–\(grade.high)").font(.subheadline).foregroundStyle(.secondary)
-                    Button {
-                        store.edit { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
-                    } label: {
-                        Text("Draft \(p.athlete.name)").fontWeight(.bold)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(store.busy)
-                    .accessibilityIdentifier("draft-player")
+    }
+
+    @ViewBuilder private var draftAction: some View {
+        if let career = store.career, career.market?.phase == .draft, let board = career.draft,
+           board.cursor < board.order.count, board.order[board.cursor].owner == club,
+           let p = board.board.first(where: { $0.id == prospectID }), p.teamID == nil,
+           let pick = board.remainingPicks(for: club).first {
+            let role = p.evaluationRole(in: career.clubs[club].plan)
+            let grade = p.scoutingEstimate(observer: club, role: role)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Pick #\(pick.slot) · \(pick.terms)").font(.subheadline)
+                Text("\(role.name) · \(grade.low)–\(grade.high)").font(.subheadline).foregroundStyle(.secondary)
+                Button {
+                    store.edit { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
+                } label: {
+                    Text("Draft \(p.athlete.name)").fontWeight(.bold)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .padding(.horizontal).padding(.vertical, 6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.regularMaterial)
+                .buttonStyle(.borderedProminent)
+                .disabled(store.busy)
+                .accessibilityIdentifier("draft-player")
             }
+            .padding(.horizontal).padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.regularMaterial)
         }
-        .navigationTitle("Scouting report").navigationBarTitleDisplayMode(.inline)
     }
 }

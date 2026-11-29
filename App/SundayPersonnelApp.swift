@@ -98,7 +98,11 @@ struct CareerHome: View {
                     List {
                         Section {
                             Text("Sunday Personnel").font(.system(.largeTitle, design: .serif).weight(.bold))
-                            Button("Start a career", systemImage: "plus.circle.fill") { store.newCareer() }
+                            Button { store.newCareer() } label: {
+                                Label("Start a career", systemImage: "plus.circle.fill")
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
                             NavigationLink("Game guide") { GameGuide() }
                         }
                         if !store.saves.isEmpty {

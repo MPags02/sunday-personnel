@@ -251,7 +251,9 @@ final class CareerFlowTests: XCTestCase {
             if selections == 0 {
                 capture("Draft decision", in: app)
                 let menu = app.buttons["prospect-board-role"]
-                tap(menu, app: app)
+                XCTAssertTrue(menu.isHittable)
+                XCTAssertLessThan(menu.frame.maxY, pick.frame.minY)
+                menu.tap()
                 let alternate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'file-alternate-role-'")).firstMatch
                 XCTAssertTrue(alternate.waitForExistence(timeout: 10))
                 filedRole = alternate.label
