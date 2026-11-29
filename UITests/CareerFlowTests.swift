@@ -385,26 +385,40 @@ final class CareerFlowTests: XCTestCase {
         let title = app.staticTexts["Sunday Personnel"]
         XCTAssertTrue(title.waitForExistence(timeout: 20))
         let regularHeight = title.frame.height
+        func inspectScoutingBoard(largeText: Bool) throws -> (assignments: CGFloat, order: CGFloat) {
+            tap(app.buttons["Start a career"], app: app)
+            tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
+            let teamTab = app.tabBars.buttons["Team"]
+            XCTAssertTrue(teamTab.waitForExistence(timeout: 30))
+            teamTab.tap()
+            tap(app.buttons["Compare players"], app: app)
+            XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 20))
+            // The system audit changes type sizes. Let it use the unpinned launch.
+            let checks: XCUIAccessibilityAuditType = largeText ? .sufficientElementDescription : [.sufficientElementDescription, .dynamicType]
+            if largeText { capture("Depth comparison at accessibility text size", in: app) }
+            try app.performAccessibilityAudit(for: checks)
+            tap(app.tabBars.buttons["Personnel"], app: app)
+            tap(app.buttons["College scouting and draft"], app: app)
+            let order = app.buttons["board-order"]
+            tap(order, app: app)
+            tap(app.buttons["Staff projection"], app: app)
+            XCTAssertEqual(order.value as? String, "Staff projection")
+            let assignments = app.staticTexts["3 scouting assignments left"]
+            XCTAssertTrue(assignments.waitForExistence(timeout: 15))
+            XCTAssertTrue(app.switches["Pinned only"].exists)
+            let sizes = (assignments.frame.height, order.frame.height)
+            if largeText { capture("Draft board at accessibility text size", in: app) }
+            try app.performAccessibilityAudit(for: checks)
+            return sizes
+        }
+        let normal = try inspectScoutingBoard(largeText: false)
         app.terminate()
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
         app.launch()
         XCTAssertTrue(title.waitForExistence(timeout: 20))
         XCTAssertGreaterThan(title.frame.height, regularHeight * 1.2)
-        tap(app.buttons["Start a career"], app: app)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
-        let teamTab = app.tabBars.buttons["Team"]
-        XCTAssertTrue(teamTab.waitForExistence(timeout: 30), "Accepting the job at large text size should open the club.")
-        teamTab.tap()
-        tap(app.buttons["Compare players"], app: app)
-        XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 20))
-        capture("Depth comparison at accessibility text size", in: app)
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
-        tap(app.tabBars.buttons["Personnel"], app: app)
-        tap(app.buttons["College scouting and draft"], app: app)
-        let order = app.buttons["board-order"]
-        tap(order, app: app)
-        tap(app.buttons["Staff projection"], app: app)
-        XCTAssertEqual(order.value as? String, "Staff projection")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
+        let large = try inspectScoutingBoard(largeText: true)
+        XCTAssertGreaterThan(large.assignments, normal.assignments * 1.2)
+        XCTAssertGreaterThan(large.order, normal.order * 1.2)
     }
 }
