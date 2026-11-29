@@ -114,7 +114,8 @@ namespace SundayPersonnel {
             stack.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
             var text = new FrameworkElementFactory(typeof(TextBlock));
             text.SetBinding(TextBlock.TextProperty, new Binding(path));
-            text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+            if (headshot && sub == null) text.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+            else text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
             if (sub != null) text.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
             stack.AppendChild(text);
             if (sub != null) {

@@ -140,11 +140,11 @@
                 </DockPanel>
                 <Grid x:Name="CompactPlayerCard" Background="{Binding Background, ElementName=CardField}" Visibility="Collapsed">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                  <Image Width="51" Height="58" Margin="5,3" Stretch="Uniform"
+                  <Image x:Name="CompactPortrait" Width="51" Height="58" Margin="5,3" Stretch="Uniform"
                          Source="{Binding Source, ElementName=HeroPortrait}"/>
                   <StackPanel Grid.Column="1" Margin="3,4,7,4" VerticalAlignment="Center">
                     <TextBlock x:Name="CompactName" Foreground="White" FontFamily="Georgia" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding Text, ElementName=CardBio}" Foreground="#F4F4ED" FontSize="12" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="CompactBio" Text="{Binding Text, ElementName=CardBio}" Foreground="#F4F4ED" FontSize="12" TextWrapping="Wrap"/>
                     <TextBlock x:Name="CompactFigures" Foreground="#E5F3B0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
                   </StackPanel>
                 </Grid>

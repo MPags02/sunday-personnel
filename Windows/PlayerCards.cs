@@ -127,10 +127,25 @@ namespace SundayPersonnel {
     }
     internal sealed partial class Desktop {
         string selectedFile = "Player profile";
+        void FitPlayerCard() {
+            var height = Control<ScrollViewer>("ReportScroll").ActualHeight;
+            bool reading = selectedFile != "Player profile";
+            bool compact = height < 430 || (reading && height < 570);
+            bool shortReport = reading && height < 330;
+            Control<DockPanel>("FullPlayerCard").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            Control<Grid>("CompactPlayerCard").Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+            Control<TextBlock>("CompactBio").Visibility = shortReport ? Visibility.Collapsed : Visibility.Visible;
+            Control<TextBlock>("CompactFigures").Visibility = shortReport ? Visibility.Collapsed : Visibility.Visible;
+            var portrait = Control<Image>("CompactPortrait");
+            portrait.Width = shortReport ? 33 : 51;
+            portrait.Height = shortReport ? 38 : 58;
+        }
+
         void ShowCard(CardFace card) {
             var host = Control<Border>("PlayerCard");
             host.Visibility = card == null ? Visibility.Collapsed : Visibility.Visible;
             if (card == null) { Control<Image>("HeroPortrait").Source = null; return; }
+            FitPlayerCard();
             var recipe = card.portrait;
             var mark = Control<Image>("CardCrest");
             mark.Source = ClubMarks.Get(recipe.clubID);

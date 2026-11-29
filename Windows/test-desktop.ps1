@@ -305,6 +305,17 @@ try {
         Start-Sleep -Milliseconds 180
     } until ($inRetention -or [DateTime]::UtcNow -gt $deadline)
     if (!$inRetention) { throw 'Retention did not open.' }
+    Click room-Roster
+    ResizeDesktop 760 545
+    ChooseBoardOption player-files 'Development'
+    $finding = (WaitControl player-file-note-1).Current.BoundingRectangle
+    $viewport = (WaitControl ReportScroll).Current.BoundingRectangle
+    if ($finding.Top -lt $viewport.Top -or $finding.Bottom -gt $viewport.Bottom) {
+        throw 'The latest development finding requires scrolling in the compact player file.'
+    }
+    ChooseBoardOption player-files 'Player profile'
+    $null = WaitControl release
+    Click room-Office
     (WaitControl 'Review expiring contracts' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $null = WaitControl 'Back to office' -ByName
     ResizeDesktop 760 545

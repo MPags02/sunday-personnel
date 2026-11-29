@@ -128,16 +128,12 @@ namespace SundayPersonnel {
             records.SelectionChanged += delegate { if (!drawing) ShowSelection(); };
             records.SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
                 // Let the grid distribute its star widths before hiding the redundant result column.
-                if (e.WidthChanged) records.Dispatcher.InvokeAsync(FitMatchupColumns, System.Windows.Threading.DispatcherPriority.Loaded);
+                if (e.WidthChanged) records.Dispatcher.InvokeAsync(FitRecordColumns, System.Windows.Threading.DispatcherPriority.Loaded);
             };
             Control<Grid>("PageBody").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
                 if (e.WidthChanged) FitPageActions();
             };
-            Control<ScrollViewer>("ReportScroll").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
-                bool compact = e.NewSize.Height < 430;
-                Control<DockPanel>("FullPlayerCard").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-                Control<Grid>("CompactPlayerCard").Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-            };
+            Control<ScrollViewer>("ReportScroll").SizeChanged += delegate { FitPlayerCard(); };
             filter.TextChanged += delegate { if (!drawing) FilterRows(SelectedKey()); };
             window.ContentRendered += delegate { if (page == null && !busy) Execute("shelf", null, null, null); };
             window.Closing += delegate(object sender, CancelEventArgs e) {
@@ -233,6 +229,7 @@ namespace SundayPersonnel {
                 else if (page.screen == "Trade calls") widths = new[] {1.15, 2.0, 1.65};
                 else if (page.screen.StartsWith("Trade/")) widths = new[] {2.1, 1.9, 0.95};
                 else if (page.screen == "Standings") widths = new[] {3.1, 1.0, 1.0, 1.1};
+                else if (page.screen == "Roster" || page.screen == "Free agents") widths = new[] {3.45, 0.94, 0.94, 0.78, 2.22};
                 else if (page.screen == "Bidding results") widths = new[] {2.1, 0.52, 2.65, 0.55, 1.05};
                 else if (page.screen == "Pending offers") widths = new[] {2.4, 0.85, 0.55, 1.0, 1.1};
                 else if (page.screen == "Expiring contracts") widths = new[] {2.43, 0.93, 1.54, 1.50};
@@ -253,7 +250,7 @@ namespace SundayPersonnel {
                         Binding = new Binding("cells[" + i + "]"), Width = new DataGridLength(weight, DataGridLengthUnitType.Star) });
                 }
             }
-            FitMatchupColumns();
+            FitRecordColumns();
             drawing = false;
             string selection = changed ? null : key;
             if (IsScouting && selection == null) selection = boardSelection;
@@ -276,8 +273,14 @@ namespace SundayPersonnel {
             Grid.SetColumnSpan(actions, besideTitle ? 1 : 2);
         }
 
-        void FitMatchupColumns() {
-            if (page == null || !page.screen.StartsWith("Box/") || records.Columns.Count != 4 ||
+        void FitRecordColumns() {
+            if (page == null) return;
+            if ((page.screen == "Roster" || page.screen == "Free agents") && records.Columns.Count == 5) {
+                records.Columns[1].MinWidth = 52;
+                records.Columns[2].MinWidth = 52;
+                records.Columns[3].Visibility = records.ActualWidth > 0 && records.ActualWidth < 440 ? Visibility.Collapsed : Visibility.Visible;
+            }
+            if (!page.screen.StartsWith("Box/") || records.Columns.Count != 4 ||
                 !Object.Equals(records.Columns[0].Header, "Time")) return;
             // The selected result is already the heading in the adjacent snap chart.
             records.Columns[2].Visibility = records.ActualWidth > 0 && records.ActualWidth < 500 ?
@@ -336,13 +339,18 @@ namespace SundayPersonnel {
             Control<WrapPanel>("ItemActions").Children.Add(picker);
             Action show = () => {
                 var notes = sections[selectedFile];
+                foreach (Button action in Control<WrapPanel>("ItemActions").Children.OfType<Button>()) {
+                    action.Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
+                }
+                FitPlayerCard();
                 Control<TextBlock>("Detail").Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
                 report.Children.Clear();
                 if (notes == null) return;
                 if (notes.Length == 0) report.Children.Add(Copy("Season records appear after the first completed season.", 14, "Muted", false));
-                foreach (var note in notes) {
-                    var block = Copy(note, 14, "Ink", false);
-                    block.Margin = new Thickness(0, 4, 0, 4);
+                for (int i = 0; i < notes.Length; i++) {
+                    var block = Copy(notes[i], 14, "Ink", i == 0 && selectedFile == "Development");
+                    AutomationProperties.SetAutomationId(block, "player-file-note-" + i);
+                    block.Margin = new Thickness(0, 2, 0, 2);
                     report.Children.Add(block);
                 }
             };
