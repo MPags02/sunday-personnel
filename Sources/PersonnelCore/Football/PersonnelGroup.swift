@@ -29,16 +29,33 @@ struct AvailableRoster {
         return limits
     }
 
+    private func firstAvailable(_ position: Position, excluding used: Set<Int>, wear: [Int: Double]) -> Athlete? {
+        let available = (byPosition[position] ?? []).filter { !used.contains($0.id) }
+        return available.first { wear[$0.id, default: 0] < rotationThresholds[$0.id, default: 0.85] }
+            ?? available.min { wear[$0.id, default: 0] < wear[$1.id, default: 0] }
+    }
+
+    private func adjacentCover(for position: Position, excluding used: Set<Int>, wear: [Int: Double]) -> Athlete? {
+        for neighbor in position.coverPositions {
+            if let player = firstAvailable(neighbor, excluding: used, wear: wear) { return player }
+        }
+        return nil
+    }
+
+    private func lastResort(for position: Position, excluding used: Set<Int>) -> Athlete {
+        let available = healthy.filter { !used.contains($0.id) }
+        let fieldPlayers = available.filter { !$0.position.protectOnEmergencyDuty }
+        // Use a specialist or quarterback on unrelated duty only if the club has exhausted its field players.
+        return (fieldPlayers.isEmpty ? available : fieldPlayers).max {
+            $0.skills.grade(at: position) < $1.skills.grade(at: position)
+        }!
+    }
+
     func unit(_ slots: [Position], wear: [Int: Double]) -> [Athlete] {
-        var used = Set<Int>()
-        var result: [Athlete] = []
-        // Reserve natural-position starters before filling vacancies out of position.
-        var vacancies: [Int] = []
+        var used = Set<Int>(), result: [Athlete] = [], vacancies: [Int] = []
+        // Preserve every natural-position assignment before borrowing cover for other jobs.
         for position in slots {
-            let group = byPosition[position] ?? []
-            let available = group.filter { !used.contains($0.id) }
-            if let player = available.first(where: { wear[$0.id, default: 0] < rotationThresholds[$0.id, default: 0.85] }) ??
-                available.min(by: { wear[$0.id, default: 0] < wear[$1.id, default: 0] }) {
+            if let player = firstAvailable(position, excluding: used, wear: wear) {
                 result.append(player)
                 used.insert(player.id)
             } else {
@@ -46,16 +63,34 @@ struct AvailableRoster {
                 result.append(healthy[0])
             }
         }
+        var unfilled: [Int] = []
         for slot in vacancies {
-            let emergency = healthy.first { !used.contains($0.id) }!
-            result[slot] = emergency
-            used.insert(emergency.id)
+            if let player = adjacentCover(for: slots[slot], excluding: used, wear: wear) {
+                result[slot] = player
+                used.insert(player.id)
+            } else {
+                unfilled.append(slot)
+            }
+        }
+        for slot in unfilled {
+            let player = lastResort(for: slots[slot], excluding: used)
+            result[slot] = player
+            used.insert(player.id)
         }
         return result
     }
 
     func specialist(_ position: Position) -> Athlete {
-        byPosition[position]?.first ?? healthy.max { $0.skills.power < $1.skills.power }!
+        byPosition[position]?.first ?? adjacentCover(for: position, excluding: [], wear: [:])
+            ?? lastResort(for: position, excluding: [])
+    }
+
+    var returner: Athlete {
+        let regulars = [.wr, .rb, .cb].flatMap { (position: Position) in byPosition[position] ?? [] }
+        let cover = regulars.isEmpty ? healthy.filter { !$0.position.protectOnEmergencyDuty } : regulars
+        let eligible = cover.isEmpty ? healthy : cover
+        func fit(_ player: Athlete) -> Double { player.skills.speed + 0.4 * player.skills.hands }
+        return eligible.max { fit($0) < fit($1) }!
     }
 
     func kickingUnit(with specialist: Athlete) -> [Athlete] {
@@ -71,7 +106,12 @@ struct AvailableRoster {
                 unit.append(player)
             }
         }
-        for player in healthy where unit.count < 11 && !unit.contains(where: { $0.id == player.id }) { unit.append(player) }
+        if unit.count < 11 {
+            let remaining = healthy.filter { player in !unit.contains { $0.id == player.id } }
+            let fieldPlayers = remaining.filter { !$0.position.protectOnEmergencyDuty }
+            let specialists = remaining.filter { $0.position.protectOnEmergencyDuty }
+            unit.append(contentsOf: (fieldPlayers + specialists).prefix(11 - unit.count))
+        }
         return unit
     }
 
@@ -82,6 +122,30 @@ struct AvailableRoster {
         if player.position == .rb { rotationThresholds = Self.backfieldThresholds(byPosition[.rb] ?? []) }
         return true
     }
+}
+
+private extension Position {
+    // These are emergency neighbors, after all available players at the requested position.
+    var coverPositions: [Position] {
+        switch self {
+        case .c: return [.og, .ot]
+        case .og: return [.c, .ot]
+        case .ot: return [.og, .c, .te]
+        case .qb: return [.wr, .rb, .te]
+        case .rb: return [.wr, .te]
+        case .wr: return [.te, .rb, .cb]
+        case .te: return [.wr, .ot, .rb]
+        case .edge: return [.lb, .dt]
+        case .dt: return [.edge, .lb]
+        case .lb: return [.s, .edge]
+        case .cb: return [.s, .wr]
+        case .s: return [.cb, .lb]
+        case .k: return [.p]
+        case .p: return [.k]
+        }
+    }
+
+    var protectOnEmergencyDuty: Bool { self == .qb || self == .k || self == .p }
 }
 
 extension Skills {

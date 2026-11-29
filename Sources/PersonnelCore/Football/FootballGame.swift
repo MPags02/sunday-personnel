@@ -450,15 +450,9 @@ public struct FootballGame {
         lineToGain = min(100, spot + 10)
     }
 
-    private func returner(for index: Int) -> Athlete {
-        let roster = rosters[index]
-        let candidates = [.wr,.rb,.cb].flatMap { (pos: Position) in roster.byPosition[pos] ?? [] }
-        return candidates.max { $0.skills.speed + 0.4 * $0.skills.hands < $1.skills.speed + 0.4 * $1.skills.hands } ?? roster.healthy[0]
-    }
-
     private mutating func resolvePunt(_ event: inout PlayEvent) {
         let punter = rosters[side].specialist(.p), receiver = 1 - side
-        let runner = returner(for: receiver)
+        let runner = rosters[receiver].returner
         let coverage = rosters[side].kickingUnit(with: punter)
         let returning = rosters[receiver].kickingUnit(with: runner)
         let directional = rosters[side].club.plan.directionalPunts == true
@@ -566,7 +560,7 @@ public struct FootballGame {
 
     private mutating func kickOff() -> PlayEvent {
         pendingKickoff = false
-        let specialist = returner(for: side)
+        let specialist = rosters[side].returner
         let kicker = rosters[1 - side].specialist(.k)
         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
