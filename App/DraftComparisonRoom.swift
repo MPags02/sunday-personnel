@@ -35,6 +35,7 @@ struct DraftFilterMenu<Choices: View>: View {
 struct DraftTrackerRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
+    var tradePinsOnly = false
     @State private var allSelections = false
 
     var body: some View {
@@ -42,11 +43,14 @@ struct DraftTrackerRoom: View {
             if let career = store.career, let board = career.draft {
                 let remaining = board.remainingPicks(for: club)
                 LabeledContent("Our remaining picks", value: remaining.isEmpty ? "None" : remaining.map { "#\($0.slot)" }.joined(separator: ", "))
-                Picker("Selections", selection: $allSelections) {
-                    Text("Our board").tag(false)
-                    Text("All selections").tag(true)
-                }.pickerStyle(.segmented)
-                let picks = board.selected.reversed().filter { allSelections || $0.draftInterest(for: club) != nil }
+                if !tradePinsOnly {
+                    Picker("Selections", selection: $allSelections) {
+                        Text("Our board").tag(false)
+                        Text("All selections").tag(true)
+                    }.pickerStyle(.segmented)
+                }
+                let selections = tradePinsOnly ? board.pinsTakenAfterTrade(for: club) : board.selected
+                let picks = selections.reversed().filter { allSelections || $0.draftInterest(for: club) != nil }
                 if picks.isEmpty {
                     Text(allSelections ? "No selections yet." : "No selections from our board yet.")
                         .foregroundStyle(.secondary)
@@ -65,7 +69,7 @@ struct DraftTrackerRoom: View {
                     }
                 }
             }
-        }.navigationTitle("Draft tracker")
+        }.navigationTitle(tradePinsOnly ? "Pinned players taken" : "Draft tracker")
     }
 }
 

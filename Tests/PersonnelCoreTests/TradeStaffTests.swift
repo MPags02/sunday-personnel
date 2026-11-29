@@ -122,7 +122,7 @@ final class TradeStaffTests: XCTestCase {
                                  offered: TradeAssets(picks: [earlier.id]), wanted: TradeAssets(picks: [later.id]),
                                  year: game.year, week: game.week)
         XCTAssertTrue(try game.assess(swap).acceptable)
-        XCTAssertEqual(game.tradeImpact(swap, for: user), ["\(year) unsigned rookie salaries · $1.53M → $1.50M"])
+        XCTAssertEqual(game.tradeImpact(swap, for: user), ["Next turn #49 · 1 pick before you", "\(year) unsigned rookie salaries · $1.53M → $1.50M"])
         var reverse = swap
         reverse.buyer = rival
         reverse.seller = user
@@ -133,6 +133,47 @@ final class TradeStaffTests: XCTestCase {
         XCTAssertEqual(game.draft?.cursor, 48)
         XCTAssertEqual(game.draft?.selected.last?.teamID, rival)
         XCTAssertEqual(game.draft?.remainingPicks(for: user).map(\.slot), [49])
+    }
+
+    func testConsecutiveTradeBacksRespectRetainedPicksAndReportOnlyNewlyTakenPins() throws {
+        var game = Career(seed: 64_128)
+        let user = game.openings[0], rival = (user + 1) % 32, other = (user + 2) % 32
+        try game.acceptJob(user)
+        let year = game.year + 1
+        let order = [user, user, rival, other, rival, other].enumerated().map { index, owner in
+            PickRight(year: year, round: 1, original: index, owner: owner)
+        }
+        let future = PickRight(year: year + 1, round: 7, original: rival, owner: rival)
+        let season = game.year, week = game.week
+        func swap(_ sending: [PickRight], _ receiving: PickRight) -> TradeProposal {
+            TradeProposal(id: 0, buyer: user, seller: rival, offered: TradeAssets(picks: sending.map(\.id)),
+                          wanted: TradeAssets(picks: [receiving.id]), year: season, week: week)
+        }
+        game.pickRights = order + [future]
+        var board = try XCTUnwrap(game.draft)
+        board.order = order
+        for i in board.board.indices { board.board[i].pinned = true }
+        game.draft = board
+        game.market?.phase = .draft
+        let first = swap([order[0]], order[2])
+        XCTAssertEqual(game.draftWaitAfterTrade(first, for: user), "Next turn #2 · 1 pick before you")
+        try game.submitTrade(first)
+        XCTAssertEqual(game.draft?.pinsTakenAfterTrade(for: user).compactMap(\.draftSlot), [1])
+        var chosePlayer = game
+        let target = try XCTUnwrap(chosePlayer.draft?.board.first { $0.teamID == nil })
+        try chosePlayer.chooseProspect(target.id)
+        XCTAssertNil(chosePlayer.draft?.tradedPinNotice(for: user))
+
+        let second = swap([order[1], order[2]], order[4])
+        XCTAssertEqual(game.draftWaitAfterTrade(second, for: user), "Next turn #5 · 3 picks before you")
+        try game.submitTrade(second)
+        XCTAssertEqual(game.draft?.pinsTakenAfterTrade(for: user).compactMap(\.draftSlot), [2, 3, 4])
+        let exit = swap([order[4]], future)
+        XCTAssertEqual(game.draftWaitAfterTrade(exit, for: user), "No picks remaining in this draft")
+        try game.submitTrade(exit)
+        XCTAssertEqual(game.market?.phase, .camp)
+        XCTAssertEqual(game.draft?.pinsTakenAfterTrade(for: user).compactMap(\.draftSlot), [5, 6])
+        XCTAssertEqual(game.draft?.selected.filter(\.pinned).count, 6)
     }
 
     func testCoachSetsSchemeAndDepthOrderSurvivesHire() throws {

@@ -160,6 +160,23 @@ public extension Career {
         return projected
     }
 
+    func draftWaitAfterTrade(_ trade: TradeProposal, for club: Int) -> String? {
+        guard market?.phase == .draft, let draft, let current = draft.onClock, current.owner == club,
+              trade.buyer == club || trade.seller == club else { return nil }
+        let sending = club == trade.buyer ? trade.offered.picks : trade.wanted.picks
+        let taking = club == trade.buyer ? trade.wanted.picks : trade.offered.picks
+        let partner = club == trade.buyer ? trade.seller : trade.buyer
+        guard sending.contains(current.id) else { return nil }
+        for index in draft.order.indices.dropFirst(draft.cursor + 1) {
+            let pick = draft.order[index]
+            if (pick.owner == club && !sending.contains(pick.id)) || (pick.owner == partner && taking.contains(pick.id)) {
+                let wait = index - draft.cursor
+                return "Next turn #\(index + 1) · \(wait) \(wait == 1 ? "pick" : "picks") before you"
+            }
+        }
+        return "No picks remaining in this draft"
+    }
+
     func tradeImpact(_ trade: TradeProposal, for club: Int) -> [String] {
         guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
               club == trade.buyer || club == trade.seller else { return [] }
@@ -186,6 +203,7 @@ public extension Career {
             }
             if changed { reserve = ["\(draft.year) unsigned rookie salaries · \(money(before)) → \(money(before + delta))"] }
         }
+        if let wait = draftWaitAfterTrade(trade, for: club) { reserve.insert(wait, at: 0) }
         guard !departing.isEmpty || !arriving.isEmpty else { return reserve }
         let projected = tradeRoster(club, sending: sent, receiving: received, from: other)
         let room = m.cap - m.committed(clubs[club])
@@ -270,6 +288,9 @@ public extension Career {
         } else if !assessment.acceptable { throw TradeError.refused }
         guard assessment.feasible else { throw TradeError.refused }
         var next = self
+        if let club = userClub, let board = draft, draftWaitAfterTrade(trade, for: club) != nil {
+            next.draft?.lastTradedSlot = board.cursor + 1
+        }
         next.transferAssets(trade)
         if next.market?.phase == .draft { try next.advanceDraft() }
         self = next

@@ -181,6 +181,7 @@ public struct DraftOffice: Codable, Equatable {
     public var order: [PickRight] = []
     public var cursor = 0
     public var selected: [Prospect] = []
+    var lastTradedSlot: Int?
     public var boardNote: [Int: String] = [:]
     // A draft already in progress in a historical save finishes on its original scale.
     var usesSlotPricing: Bool? = true
@@ -197,6 +198,16 @@ public struct DraftOffice: Codable, Equatable {
     }
 
     public var onClock: PickRight? { order.indices.contains(cursor) ? order[cursor] : nil }
+
+    public func pinsTakenAfterTrade(for club: Int) -> [Prospect] {
+        guard let first = lastTradedSlot else { return [] }
+        return selected.filter { $0.pinned && $0.teamID != club && ($0.draftSlot ?? 0) >= first }
+    }
+
+    public func tradedPinNotice(for club: Int) -> String? {
+        let count = pinsTakenAfterTrade(for: club).count
+        return count > 0 ? "\(count) pinned \(count == 1 ? "player" : "players") taken after trade" : nil
+    }
 
     public func tradePartners(for club: Int, among clubs: [GameClub]) -> [DraftTradePartner] {
         clubs.filter { $0.id != club }.map {
@@ -450,6 +461,7 @@ public extension Career {
             }
         }
         try recordPick(id)
+        draft?.lastTradedSlot = nil
         try advanceDraft()
     }
 

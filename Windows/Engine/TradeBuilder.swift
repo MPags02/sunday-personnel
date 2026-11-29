@@ -99,9 +99,11 @@ struct DesktopTradeBuilder {
                 let impact = game.tradeImpact(proposal, for: proposal.buyer)
                 page.rows.insert(Entry(key: "response", cells: ["Front office response",game.clubs[proposal.seller].name,review.acceptable ? "Agreed" : "Declined"],
                                        detail: ([review.reason] + summaries + impact).joined(separator: "\n\n"), clubID: proposal.seller), at: 0)
-                page.subtitle = review.reason + "\n" + page.subtitle
+                let wait = game.draftWaitAfterTrade(proposal, for: proposal.buyer)
+                page.subtitle = (review.acceptable ? wait ?? review.reason : review.reason) + "\n" + page.subtitle
                 if review.acceptable {
-                    page.actions.insert(Choice("completeProposal", "Complete trade", confirm: summaries.joined(separator: "\n") + "\n\nComplete this trade?"), at: 0)
+                    let terms = [wait].compactMap { $0 } + summaries
+                    page.actions.insert(Choice("completeProposal", "Complete trade", confirm: terms.joined(separator: "\n") + "\n\nComplete this trade?"), at: 0)
                 } else if game.counteroffer(to: proposal) != nil {
                     page.actions.insert(Choice("tradeCounter", "Review counteroffer"), at: 0)
                 }
