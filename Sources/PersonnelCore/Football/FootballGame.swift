@@ -36,6 +36,18 @@ public struct FootballGame {
         record.chartsSackProtection = true
     }
 
+    /// Start a tied fourth-quarter series with the home offense in possession.
+    init(home: GameClub, away: GameClub, seed: UInt64, fourthQuarterSeconds: Int, homeDriveAt yard: Int,
+         homeTimeouts: Int) throws {
+        try self.init(home: home, away: away, seed: seed)
+        quarter = 4
+        seconds = fourthQuarterSeconds
+        side = 0
+        timeouts[0] = homeTimeouts
+        pendingKickoff = false
+        resetSeries(at: yard)
+    }
+
     public mutating func finish() -> GameRecord {
         while !record.final { _ = advance() }
         return record

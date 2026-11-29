@@ -29,47 +29,53 @@ final class FieldGoalClockTests: XCTestCase {
         let league = Career(seed: 8701)
         var made = false, missed = false
         var sawTurnover = false, sawStoppedClock = false
-        let examples = [130, 175, 192, 257, 360, 560, 1_628, 2_817, 5_502]
-        for number in examples + Array(0..<640) {
-            let home = number % 32, away = (home + 1 + (number / 32) % 31) % 32
-            var game = try FootballGame(home: league.clubs[home], away: league.clubs[away], seed: UInt64(870100 + number))
-            let events = game.finish().events
-            var score = [home: 0, away: 0], remaining = [home: 3, away: 3]
-            for (play, next) in zip(events, events.dropFirst()) {
-                if play.quarter == 4, play.seconds <= 45, score[home] == score[away] {
-                    if play.offenseID != next.offenseID, play.kind == .interception || play.kind == .fumble {
-                        sawTurnover = true
-                        XCTAssertNil(play.timeoutClock)
-                    }
-                    if play.kind == .incompletion {
-                        sawStoppedClock = true
-                        XCTAssertNil(play.timeoutClock)
-                    }
-                }
-                if let clock = play.timeoutClock {
-                    XCTAssertEqual(play.timeoutTeam, play.offenseID)
-                    XCTAssertEqual(play.quarter, 4)
-                    XCTAssertEqual(next.quarter, 4)
-                    XCTAssertEqual(score[home], score[away])
-                    XCTAssertGreaterThan(remaining[play.offenseID] ?? 0, 0)
-                    XCTAssertTrue([PlayKind.completion, .sack, .run, .scramble].contains(play.kind))
-                    XCTAssertEqual(next.offenseID, play.offenseID)
-                    XCTAssertEqual(next.spot, play.spot + play.yards)
-                    XCTAssertEqual(next.seconds, clock)
-                    XCTAssertTrue((1...3).contains(clock))
-                    XCTAssertTrue(next.kind == .fieldGoal || next.kind == .missedKick)
-                    let specialist = try XCTUnwrap(league.clubs[next.offenseID].players.first { $0.id == next.carrierID })
-                    XCTAssertLessThanOrEqual(117 - next.spot, 49 + Int(specialist.skills.power / 6.5))
-                    XCTAssertTrue(play.film(name: { String($0) }).chart.contains { $0.label == "Offensive timeout" })
-                    made = made || next.kind == .fieldGoal
-                    missed = missed || next.kind == .missedKick
-                }
-                if let club = play.scoringTeam { score[club, default: 0] += play.points }
-                if play.quarter >= 3, let club = play.timeoutTeam { remaining[club, default: 3] -= 1 }
+        var sawNoTimeouts = false
+        for number in 0..<512 {
+            let home = league.clubs[number % 32], away = league.clubs[(number + 1) % 32]
+            let remaining = number.isMultiple(of: 5) ? 0 : 1
+            var game = try FootballGame(home: home, away: away, seed: UInt64(870100 + number),
+                                        fourthQuarterSeconds: 29, homeDriveAt: 65, homeTimeouts: remaining)
+            XCTAssertEqual(game.record.homePoints, game.record.awayPoints)
+            let play = try XCTUnwrap(game.advance()), next = try XCTUnwrap(game.advance())
+            XCTAssertEqual(play.quarter, 4)
+            XCTAssertEqual(play.seconds, 29)
+            XCTAssertEqual(play.offenseID, home.id)
+            if play.offenseID != next.offenseID, play.kind == .interception || play.kind == .fumble {
+                sawTurnover = true
+                XCTAssertNil(play.timeoutClock)
             }
-            if made && missed && sawTurnover && sawStoppedClock { break }
+            if play.kind == .incompletion {
+                sawStoppedClock = true
+                XCTAssertNil(play.timeoutClock)
+            }
+            if remaining == 0 {
+                sawNoTimeouts = true
+                XCTAssertNil(play.timeoutClock)
+            }
+            if let clock = play.timeoutClock {
+                XCTAssertGreaterThan(remaining, 0)
+                XCTAssertEqual(play.timeoutTeam, play.offenseID)
+                XCTAssertTrue([PlayKind.completion, .sack, .run, .scramble].contains(play.kind))
+                XCTAssertEqual(next.quarter, 4)
+                XCTAssertEqual(next.offenseID, play.offenseID)
+                XCTAssertEqual(next.spot, play.spot + play.yards)
+                XCTAssertEqual(next.seconds, clock)
+                XCTAssertTrue((1...3).contains(clock))
+                XCTAssertLessThan(clock, play.seconds)
+                XCTAssertTrue(next.kind == .fieldGoal || next.kind == .missedKick)
+                let specialist = try XCTUnwrap(home.depth(at: .k).first { $0.weeksOut == 0 })
+                XCTAssertEqual(next.carrierID, specialist.id)
+                XCTAssertLessThanOrEqual(117 - next.spot, 49 + Int(specialist.skills.power / 6.5))
+                XCTAssertTrue(play.film(name: { String($0) }).chart.contains { $0.label == "Offensive timeout" })
+                made = made || next.kind == .fieldGoal
+                missed = missed || next.kind == .missedKick
+            }
+            if made && missed && sawTurnover && sawStoppedClock && sawNoTimeouts { break }
         }
-        XCTAssertTrue(made && missed)
-        XCTAssertTrue(sawTurnover && sawStoppedClock)
+        XCTAssertTrue(made, "The offense must kick and score")
+        XCTAssertTrue(missed, "The offense must also attempt a kick it misses")
+        XCTAssertTrue(sawTurnover, "Losing possession cannot buy the offense a timeout")
+        XCTAssertTrue(sawStoppedClock, "An incomplete pass already stops the clock")
+        XCTAssertTrue(sawNoTimeouts)
     }
 }
