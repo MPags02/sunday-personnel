@@ -214,6 +214,7 @@ namespace SundayPersonnel {
                 else if (page.screen == "Standings") widths = new[] {3.1, 1.0, 1.0, 1.1};
                 else if (page.screen == "Bidding results") widths = new[] {2.1, 0.52, 2.65, 0.55, 1.05};
                 else if (page.screen == "Pending offers") widths = new[] {2.4, 0.85, 0.55, 1.0, 1.1};
+                else if (page.screen == "Expiring contracts") widths = new[] {2.65, 0.55, 1.35, 1.45};
                 else if (page.screen.StartsWith("Schedule/")) widths = new[] {2.0, 2.0, 1.0};
                 for (int i = 0; i < page.columns.Length; i++) {
                     double weight = widths != null ? widths[i] : page.columns.Length == 2 ? (i == 0 ? 1 : 2.6) :

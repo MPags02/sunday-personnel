@@ -46,6 +46,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     switch room {
     case "Calendar" where m.phase == .season: p = calendarPage(g)
     case "Roster": p = playerPage(g, t, m, market: false)
+    case "Expiring contracts" where m.phase == .retention: p = retentionPage(g, t, m)
     case "Free agents":
         p = playerPage(g, t, m, market: true)
         if m.lastBiddingRound != nil { p.actions.append(Choice("navigate", "Last bidding round", option: "Bidding results")) }
@@ -182,8 +183,10 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.subtitle = g.history.last.map { "\(g.clubs[$0.champion].name) won the championship." } ?? "The playoffs are complete."
         p.actions = [Choice("retention", "Open retention")]
     case .retention:
-        p.subtitle = "Open the roster to extend players or apply your franchise tag before contracts expire."
-        p.actions = [Choice("freeAgency", "Open free agency", confirm: "Let players with unresolved expiring deals enter free agency?")]
+        let review = m.retentionReview(for: t)
+        p.subtitle = review.deadline
+        p.actions = [Choice("navigate", "Review expiring contracts", option: "Expiring contracts"),
+                     Choice("freeAgency", "Open free agency", confirm: "\(review.deadline) Open the market?")]
     case .freeAgency:
         p.subtitle = "Bidding round \(m.round) · \(m.offers.filter { $0.clubID == t.id }.count) outstanding offer(s)."
         let advance = m.round <= 1 ? "Settle opening bids across the league and start the draft?" : "Resolve outstanding bids and move to the seven-round draft?"
@@ -267,6 +270,31 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
     return page
 }
 
+private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueMarket) -> Page {
+    let review = market.retentionReview(for: team)
+    var page = Page(screen: "Expiring contracts", title: "Expiring contracts",
+                    subtitle: "\(review.deadline)   ·   Franchise tag: \(review.tagStatus)",
+                    columns: ["Player", "Pos", "Last season", "Estimate / yr"])
+    page.actions = [Choice("navigate", "Back to office", option: "Office")]
+    for player in review.players {
+        let value = career.evaluation(of: player, for: team.id, extensionMarket: market)
+        let workload = market.lastSeason[player.id].map { "\($0.snaps) snaps" } ?? "No recorded snaps"
+        var details = [value.job, value.evidence]
+        if let counter = career.agentCounter(for: player.id, extending: true) {
+            details.insert("Agent counteroffer · \(offerText(counter.terms))", at: 0)
+        }
+        if !market.tagged.contains(team.id) {
+            details.append("One-year franchise tag · \(money(market.tagPrice(player, clubs: career.clubs))) guaranteed")
+        }
+        let face = PlayerCardFace(player, career: career.id, affiliation: team.name, edition: "\(career.personnelYear) retention",
+                                  grade: String(Evaluation.grade(player, observer: team.id)), gradeLabel: "Staff grade",
+                                  context: money(value.estimate), contextLabel: "Club estimate / yr")
+        page.rows.append(Entry(key: String(player.id), cells: [player.name, player.position.rawValue, workload, money(value.estimate)],
+                               detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")], card: face))
+    }
+    return page
+}
+
 private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
     let players = market ? m.freeAgents.sorted { Evaluation.grade($0, observer: t.id) > Evaluation.grade($1, observer: t.id) } :
         Position.allCases.flatMap { t.depth(at: $0) }
@@ -274,6 +302,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                  subtitle: market ? "Compare the player's evidence and projected role before making an offer." : "Players appear in depth order within each position. Select a player to review film and contract terms.",
                  columns: ["Player", market ? "Pos" : "Depth", "Grade", "Age", market ? "Estimate / yr" : "Contract"])
     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
+    if !market && m.phase == .retention { p.actions.append(Choice("navigate", "Review expiring contracts", option: "Expiring contracts")) }
     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
     let moves = g.rosterMoves(for: Set(players.map(\.id)))
     for a in players {

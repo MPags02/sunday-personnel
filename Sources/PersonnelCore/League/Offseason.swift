@@ -1,5 +1,18 @@
 import Foundation
 
+public struct RetentionReview {
+    public let players: [Athlete]
+    public let tagStatus: String
+
+    public var deadline: String {
+        switch players.count {
+        case 0: return "No expiring contracts remain."
+        case 1: return "1 unsigned player will enter free agency."
+        default: return "\(players.count) unsigned players will enter free agency."
+        }
+    }
+}
+
 public enum CampError: String, LocalizedError {
     case roster = "Set a 53-player active roster before opening week. Camp staff can fill vacancies and recommend cuts."
     case cap = "Reduce salary commitments before opening week."
@@ -136,7 +149,7 @@ public extension Career {
     mutating func openFreeAgency() throws {
         guard var m = market, m.phase == .retention else { throw DealError.wrongPhase }
         for id in clubs.indices {
-            let expiring = clubs[id].players.filter { m.rights[$0.id] == id }
+            let expiring = m.expiringPlayers(on: clubs[id])
                 .sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
             for p in expiring {
                 let value = evaluation(of: p, for: id, extensionMarket: m)

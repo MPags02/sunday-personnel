@@ -118,7 +118,9 @@ struct ClubTabs: View {
                         case .review:
                             Button("Open retention period") { store.edit { try $0.openRetention() } }
                         case .retention:
-                            NavigationLink("Review expiring contracts") { PayrollRoom(club: club) }
+                            let review = market.retentionReview(for: team)
+                            Text(review.deadline)
+                            NavigationLink("Review expiring contracts") { ExpiringContractsRoom(club: club) }
                             Button("Open free agency") { store.edit { try $0.openFreeAgency() } }
                         case .freeAgency:
                             NavigationLink("Browse free agents") { FreeAgentsRoom(club: club) }

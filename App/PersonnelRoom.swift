@@ -65,6 +65,45 @@ struct PersonnelRoom: View {
     }
 }
 
+struct ExpiringContractsRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let club: Int
+    var body: some View {
+        List {
+            if let career = store.career, let market = career.market, market.phase == .retention {
+                let review = market.retentionReview(for: career.clubs[club])
+                Section {
+                    Text(review.deadline)
+                    LabeledContent("Franchise tag", value: review.tagStatus)
+                }
+                if !review.players.isEmpty {
+                    Section("By last season’s snaps") {
+                        ForEach(review.players) { player in
+                            let value = career.evaluation(of: player, for: club, extensionMarket: market)
+                            NavigationLink {
+                                PlayerContract(club: club, playerID: player.id)
+                            } label: {
+                                HStack {
+                                    PlayerHeadshot(athlete: player, career: career, affiliation: career.clubs[club].name)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("\(player.position.rawValue)  \(player.name)").font(.headline)
+                                        let workload = market.lastSeason[player.id].map { "\($0.snaps) snaps" } ?? "No recorded snaps"
+                                        Text("\(workload) · Club estimate \(money(value.estimate))/yr")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                        if career.agentCounter(for: player.id, extending: true) != nil {
+                                            Text("Agent counteroffer").font(.caption)
+                                        }
+                                    }
+                                }
+                            }.accessibilityIdentifier("expiring-player-\(player.id)")
+                        }
+                    }
+                }
+            } else { Text("Retention has ended.") }
+        }.navigationTitle("Expiring contracts")
+    }
+}
+
 struct PayrollRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
@@ -110,9 +149,10 @@ struct PlayerContract: View {
                let p = career.clubs[club].players.first(where: { $0.id == playerID }),
                let deal = m.contracts[p.id] {
                 Section {
+                    let expiring = m.rights[p.id] == club
                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
                         edition: "\(career.personnelYear) active roster", grade: String(Evaluation.grade(p, observer: career.userClub ?? club)),
-                        gradeLabel: "Staff grade", context: "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
+                        gradeLabel: "Staff grade", context: expiring ? "Expiring" : "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
                     LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
                     ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
                         LabeledContent("Year \(i + 1)", value: money(salary))

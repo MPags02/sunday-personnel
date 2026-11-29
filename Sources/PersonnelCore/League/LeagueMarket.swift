@@ -120,6 +120,24 @@ public struct LeagueMarket: Codable, Equatable {
         }
     }
 
+    func expiringPlayers(on team: GameClub) -> [Athlete] {
+        team.players.filter { rights[$0.id] == team.id }
+    }
+
+    public func retentionReview(for team: GameClub) -> RetentionReview {
+        let players = expiringPlayers(on: team).sorted {
+            let first = lastSeason[$0.id]?.snaps ?? 0, second = lastSeason[$1.id]?.snaps ?? 0
+            if first != second { return first > second }
+            if $0.name != $1.name { return $0.name < $1.name }
+            return $0.id < $1.id
+        }
+        var tag = tagged.contains(team.id) ? "Used" : "Available"
+        if let id = taggedPlayers?[team.id], let player = team.players.first(where: { $0.id == id }) {
+            tag = "Used on \(player.name)"
+        }
+        return RetentionReview(players: players, tagStatus: tag)
+    }
+
     public func canExtend(_ playerID: Int) -> Bool {
         guard [.season,.retention].contains(phase), let current = contracts[playerID],
               current.years <= 1, extensions[playerID] == nil else { return false }

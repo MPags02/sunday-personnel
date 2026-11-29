@@ -181,6 +181,15 @@ final class CareerFlowTests: XCTestCase {
         tap(retain, app: app)
         awaitIdle(app)
         if jobs.exists { tap(jobs, app: app); awaitIdle(app) }
+        tap(app.buttons["Review expiring contracts"], app: app)
+        XCTAssertTrue(app.navigationBars["Expiring contracts"].waitForExistence(timeout: 10))
+        capture("Expiring contracts", in: app)
+        let expiring = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expiring-player-'")).firstMatch
+        tap(expiring, app: app)
+        XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Negotiate extension"].exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["Open free agency"], app: app)
         tap(app.buttons["Resolve bidding round 1"], app: app)
         awaitIdle(app)

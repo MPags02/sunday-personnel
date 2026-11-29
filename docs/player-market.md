@@ -145,3 +145,9 @@ That same Flint Hills roster exposed a camp problem. It had two contracted punte
 Rival clubs consider healthy players who could fill a starting vacancy or clearly improve the starting group. Their staff weighs returning injured starters, the inherited salary and who would lose his spot. They set their own depth charts. A GM who wins a claim can set the new player's role from the roster.
 
 In a paired 2038 season, Golden Gate held the 18th waiver priority and all 53 roster spots. Claiming Silas Brooks transferred his four $750,000 salaries. Silas Quinn's $1.545 million guarantee stayed on Golden Gate's books when released. With scheme-specific starting jobs throughout the roster offices, Brooks played 376 snaps when claimed and zero when the GM passed. Quinn played one and 305 respectively. In separate unassisted replays the league awarded four of 35 waivers in 2038 and three of 28 in 2056. Each club stayed under the fixed cap through the playoffs.
+
+### Before opening free agency
+
+The retention office should answer who can still leave, what it could cost to keep them and when that choice expires. Atlantic Reach entered spring with 11 expiring contracts among 50 players. The Windows office offered only the advance action. On iPhone, its contract review opened the full payroll.
+
+Open the club’s unresolved contracts from the office. List them by last season’s playing time, including reserves with little or no recorded work. Show the club’s annual extension estimate and whether its one franchise tag remains available. A counteroffer leaves the player on this list. An accepted extension or tag removes him. Show how many players will reach free agency before the GM advances. The full payroll and existing deal terms stay available. [NFL free-agent status](https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents) · [NFL franchise tags](https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)

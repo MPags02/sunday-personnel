@@ -57,7 +57,13 @@ final class CareerDecisionTests: XCTestCase {
         let player = try XCTUnwrap(game.clubs[id].players.filter { game.market?.rights[$0.id] == id }
             .sorted { $0.grade < $1.grade }.first)
         let tag = game.market!.tagPrice(player, clubs: game.clubs)
+        let beforeReview = game.market!.retentionReview(for: game.clubs[id])
+        XCTAssertEqual(beforeReview.tagStatus, "Available")
+        XCTAssertTrue(beforeReview.players.contains { $0.id == player.id })
         try game.useTag(on: player.id)
+        let afterReview = game.market!.retentionReview(for: game.clubs[id])
+        XCTAssertEqual(afterReview.tagStatus, "Used on \(player.name)")
+        XCTAssertEqual(afterReview.players.map(\.id), beforeReview.players.map(\.id).filter { $0 != player.id })
         let before = game.market!.committed(game.clubs[id])
         let salary = max(2_000, game.evaluation(of: player, for: id).estimate * 2)
         let extensionDeal = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
@@ -72,6 +78,7 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertNil(game.market?.extensions[player.id])
         XCTAssertEqual(game.market!.committed(game.clubs[id]), before - tag + salary)
         XCTAssertTrue(game.market!.tagged.contains(id))
+        XCTAssertEqual(game.market!.retentionReview(for: game.clubs[id]).tagStatus, "Used")
         XCTAssertFalse(game.market!.canExtend(player.id))
         XCTAssertThrowsError(try game.offerExtension(player.id, deal: extensionDeal))
         let underContract = try XCTUnwrap(game.clubs[id].players.first { p in

@@ -244,12 +244,23 @@ def test(engine, saves):
             page = send("job", key=page["rows"][0]["key"])
         assert page["phase"] == "Retention"
         retention = send("view", screen="Roster")["rows"]
+        review_link = next(a for a in page["actions"] if a["title"] == "Review expiring contracts")
+        review = send("view", screen=review_link["option"])
+        expiring = {r["key"]: r for r in retention if r["cells"][-1] == "Expiring"}
+        assert expiring and {r["key"] for r in review["rows"]} == expiring.keys()
+        assert f"{len(expiring)} unsigned players" in review["subtitle"]
+        workloads = [int(r["cells"][2].split()[0]) if r["cells"][2] != "No recorded snaps" else 0 for r in review["rows"]]
+        assert workloads == sorted(workloads, reverse=True)
+        for row in review["rows"]:
+            assert row["actions"][0]["option"] == "Roster" and row["actions"][0]["code"] == "focus"
+            assert row["card"]["portrait"] == expiring[row["key"]]["card"]["portrait"]
         assert any("tag" in [a["code"] for a in r["actions"]] for r in retention)
         assert any("Development · 2026" in r["detail"] and "reviewed his work" in r["detail"] for r in retention)
         assert any("net avg" in r["detail"] for r in retention if r["cells"][1].startswith("P"))
         free_agency = send("freeAgency")
         assert free_agency["phase"] == "Free agency" and "2027" in free_agency["context"]
         agents = send("view", screen="Free agents")["rows"]
+        assert expiring.keys() <= {r["key"] for r in agents}
         assert all(r["card"]["edition"] == "2027 free agency" for r in agents)
         targets = [r for r in reversed(agents) if r["cells"][1] == "WR"][:2]
         second, first = [r["key"] for r in targets]
