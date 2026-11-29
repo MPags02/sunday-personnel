@@ -64,12 +64,16 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
             focus = stat
             page.title = "\(team.name) · \(stat.title)"
             plays = game.events.filter { stat.contribution($0, for: club) != nil }
-        } else if ["player", "sacks"].contains(String(path[2])), let player = Int(path[3]), game.participants(for: club).contains(player) {
+        } else if ["player", "sacks", "allowed"].contains(String(path[2])), let player = Int(path[3]), game.participants(for: club).contains(player) {
             page.title = people[player]?.player.name ?? career.priorSeasons(player).last?.name ?? "Player \(player)"
             if path[2] == "sacks" {
                 page.title += " · Sacks taken"
                 focus = .sacks
                 plays = game.events.filter { $0.isSackTaken(by: player) }
+            } else if path[2] == "allowed" {
+                page.title += " · Sacks allowed"
+                focus = .sacks
+                plays = game.events.filter { $0.sackAllowedBy == player }
             } else { plays = game.events.filter { $0.includes(player: player) } }
         } else { plays = [] }
         page.columns = ["Quarter", "Possession", "Result", "Yards"]
@@ -111,8 +115,13 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
         if line.sacksTaken > 0 {
             actions.append(Choice("navigate", "Watch sacks taken", option: "\(base)/sacks/\(id)"))
         }
-        page.rows.append(Entry(key: String(id), cells: [name, "\(line.snaps) snaps", person?.position.rawValue ?? archive?.position?.rawValue ?? ""],
-                               detail: line.boxSummary, actions: actions, card: card))
+        if (line.sacksAllowed ?? 0) > 0 {
+            actions.insert(Choice("navigate", "Watch sacks allowed", option: "\(base)/allowed/\(id)"), at: 0)
+        }
+        let position = person?.position ?? archive?.position
+        let headline = line.headline(at: position)
+        page.rows.append(Entry(key: String(id), cells: [name, headline, position?.rawValue ?? ""],
+                               detail: headline, actions: actions, card: card, additionalStats: line.supportingFacts(at: position)))
     }
     if let passer = leadingPasser {
         var shortcut = Choice("focus", "QB line · \(passer.name)", option: base)

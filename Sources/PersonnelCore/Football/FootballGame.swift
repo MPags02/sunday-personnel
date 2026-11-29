@@ -16,7 +16,7 @@ public struct FootballGame {
     private var overtimePossessions: Set<Int> = []
     private var pendingKickoff = true
     private var overtimeDefensiveScore = false
-    private var pendingTry: (points: Int, description: String)?
+    private var pendingTry: (points: Int, description: String, kickerID: Int?)?
     private var wear: [Int: Double] = [:]
     private var workloadFloor: [Int: Double] = [:]
     private var recentRushes: [[Int?]] = [[], []]
@@ -33,6 +33,7 @@ public struct FootballGame {
         self.playoff = playoff
         record = GameRecord(homeID: home.id, awayID: away.id)
         record.chartsPassBreakups = true
+        record.chartsSackProtection = true
     }
 
     public mutating func finish() -> GameRecord {
@@ -507,7 +508,7 @@ public struct FootballGame {
         score(6, for: scoringSide, event: &event)
         let description = goForTwo ? (success ? " Touchdown and two-point conversion." : " Touchdown. Two-point try failed.") :
             (success ? " Touchdown and extra point." : " Touchdown. The extra point missed.")
-        pendingTry = (success ? (goForTwo ? 2 : 1) : 0, description)
+        pendingTry = (success ? (goForTwo ? 2 : 1) : 0, description, goForTwo ? nil : rosters[scoringSide].specialist(.k).id)
         if quarter >= 5 {
             overtimePossessions.insert(side)
             overtimeDefensiveScore = scoringSide != side
@@ -527,6 +528,7 @@ public struct FootballGame {
         if (lastPlay || overtimeDecision) && (afterSix > 0 || afterSix < -2) {
             event.detail += " Touchdown. The game ended without a try."
         } else {
+            event.extraPointKickerID = attempt.kickerID
             event.points += attempt.points
             event.detail += attempt.description
         }

@@ -325,6 +325,7 @@ public struct CareerDisk {
               career.year > 0, career.year < Int.max - 4 else { throw CocoaError(.fileReadCorruptFile) }
         career.prepareManagement()
         career.restoreActiveLinebackerTape()
+        career.restoreLatestFixture()
         return (career, history, envelope.savedAt)
     }
 

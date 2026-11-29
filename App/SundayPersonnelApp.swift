@@ -129,7 +129,7 @@ struct JobBoard: View {
                             ClubCrest(club: id).frame(width: 38, height: 38).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(team.name).font(.system(.headline, design: .serif))
-                                Text(owner.mandate).font(.subheadline)
+                                Text(owner.condition).font(.subheadline)
                                 Text("\(career.lastSeasonWins(for: id)) wins last year · \(owner.patience)-year review")
                                     .font(.footnote).foregroundStyle(.secondary)
                                 if let market = career.market {
@@ -157,11 +157,11 @@ private struct InterviewBrief: View {
         List {
             Section(ClubIdentity.all[club].colorNames) { ClubKits(club: ClubIdentity.all[club]) }
             Section("Owner") {
-                Text(owner.mandate).font(.headline)
+                Text(career.ownershipReport(for: club).target).font(.headline)
                 LabeledContent("Review horizon", value: "\(owner.patience) season(s)")
                 LabeledContent("Last season", value: "\(career.lastSeasonWins(for: club)) wins")
                 Text(owner.reason)
-                if let last = owner.lastReview { Text(last) }
+                if let last = career.ownershipReport(for: club).priorReview { Text(last) }
             }
             Section("Coaching staff") {
                 LabeledContent("Head coach", value: owner.coach)

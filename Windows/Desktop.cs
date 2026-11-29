@@ -41,12 +41,14 @@ namespace SundayPersonnel {
         public PlayerReports reports { get; set; }
         public int? clubID { get; set; }
         public string[] snapChart { get; set; }
+        public string[] additionalStats { get; set; }
         public ImageSource ClubMark { get { return ClubMarks.Get(clubID); } }
     }
     public class PlayerReports {
         public string[] development { get; set; }
         public string[] draft { get; set; }
         public string[] valuation { get; set; }
+        public string[] seasonStats { get; set; }
     }
     public class Page {
         public string careerID { get; set; }
@@ -240,7 +242,9 @@ namespace SundayPersonnel {
                 if (jobOffers) widths = new[] {2.3, .88, 2.28, .65, .92};
                 else if (page.screen == "Draft trade") widths = new[] {2.1, 1.0};
                 else if (importReview) widths = new[] {1.0, 3.0};
-                else if (page.screen.Contains("/Book")) widths = new[] {3.2, 1.0, 1.0};
+                else if (page.columns.Length == 3 && page.columns[2] == "Game line") widths = new[] {1.5, .55, 2.45};
+                else if (page.screen.Contains("/Book") && page.columns.Length == 3) widths = new[] {3.2, 1.0, 1.0};
+                else if (page.screen.StartsWith("Box/") && page.columns.Length == 3) widths = new[] {1.7, 2.2, .7};
                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 4 && page.columns[3] != "Yards") widths = new[] { 0.83, 1.6, 2.05, 1.52 };
                 else if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
                 else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
@@ -323,7 +327,7 @@ namespace SundayPersonnel {
             var clockHeader = records.Columns[0].Header as string;
             if (clockHeader != "Time" && clockHeader != "Quarter") return;
             records.Columns[0].MinWidth = 84;
-            if (clockHeader != "Time" || !page.screen.StartsWith("Box/")) return;
+            if (clockHeader != "Time" || !(page.screen.StartsWith("Box/") || page.screen.Contains("/Book/"))) return;
             // A single passer's sack reel already names him in its heading.
             bool onePasser = page.screen.Contains("/sacks/");
             records.Columns[1].Visibility = onePasser ? Visibility.Collapsed : Visibility.Visible;
@@ -363,8 +367,10 @@ namespace SundayPersonnel {
             report.Children.Clear();
             var chart = Control<Expander>("SnapChart");
             chart.IsExpanded = false;
-            chart.Visibility = row != null && row.snapChart != null && row.snapChart.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            Control<TextBlock>("SnapChartFacts").Text = row != null && row.snapChart != null ? String.Join("\n", row.snapChart) : "";
+            var facts = row == null ? null : row.additionalStats ?? row.snapChart;
+            chart.Header = row != null && row.additionalStats != null ? "More statistics" : "Snap chart";
+            chart.Visibility = facts != null && facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Control<TextBlock>("SnapChartFacts").Text = facts == null ? "" : String.Join("\n", facts);
             ShowCard(row == null ? null : row.card);
             Control<TextBlock>("DetailTitle").Visibility = row != null && row.card != null ? Visibility.Collapsed : Visibility.Visible;
             if (IsScouting) { ShowProspect(row); return; }
@@ -380,6 +386,10 @@ namespace SundayPersonnel {
         void ShowPlayerFiles(Entry row, StackPanel report) {
             var sections = new Dictionary<string, string[]>();
             sections.Add("Player profile", null);
+            if (row.reports != null && row.reports.seasonStats != null) {
+                sections.Add("Season statistics", row.reports.seasonStats);
+                Control<TextBlock>("Detail").Text = row.reports.seasonStats[0] + "\n\n" + row.detail;
+            }
             if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
             if (row.reports != null && row.reports.draft != null) sections.Add("Original scouting file", row.reports.draft);

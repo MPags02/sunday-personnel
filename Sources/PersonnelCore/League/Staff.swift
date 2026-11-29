@@ -157,7 +157,8 @@ public extension Career {
             let round = schedule.filter { $0.includes(id) && $0.week > 18 }.map(\.week).max() ?? 0
             let review = offices[id].evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
             offices[id].lastReview = review.assessment
-            front.pressure[id] = review.met ? max(0, front.pressure[id] - 1) : front.pressure[id] + 1
+            offices[id].reviewedTargetWins = offices[id].targetWins
+            front.pressure[id] = offices[id].pressureAfterReview(front.pressure[id], met: review.met)
             if front.pressure[id] >= offices[id].patience && !(id == user && front.secureJob) {
                 vacancies.append(id)
                 front.pressure[id] = 0
@@ -214,7 +215,7 @@ extension Career {
               let finish = history.last,
               let previous = finish.standings.first(where: { dismissalEvent(club: $0.id, record: $0.label, season: finish.year) == event }) else { return nil }
         let owner = offices[previous.id]
-        let mandate = owner.targetWins < 8 ? "Win \(owner.targetWins) games" : owner.mandate
+        let mandate = JobOpening.condition(for: owner.reviewedTargetWins ?? owner.targetWins)
         return "Dismissed by \(clubs[previous.id].name) after \(previous.label) · \(mandate) · \(owner.patience)-season review"
     }
 }

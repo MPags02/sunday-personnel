@@ -833,6 +833,15 @@ struct ProspectCard: View {
                     NavigationLink("Individual ratings") {
                         ProspectRatings(prospect: p, observer: club)
                     }.accessibilityIdentifier("individual-ratings")
+                    let brief = p.scoutingBrief(for: p.evaluationRole(in: career.clubs[club].plan), observer: club)
+                    Text(brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
+                    DisclosureGroup("Scout’s evidence") {
+                        if let strength = brief.strength { Text("Strength · " + strength) }
+                        if let concern = brief.concern { Text("Concern · " + concern) }
+                        if let question = brief.question { Text("Open question · " + question) }
+                        Text(brief.source).font(.caption).foregroundStyle(.secondary)
+                        LabeledContent("Confidence", value: grade.confidence)
+                    }.font(.subheadline)
                     if p.athlete.position == .qb && career.market?.phase != .camp {
                         NavigationLink("Project in our offense") {
                             QuarterbackFitRoom(career: career, club: club, prospect: p)
@@ -842,7 +851,6 @@ struct ProspectCard: View {
                         Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
                             .buttonStyle(.borderless)
                     }
-                    LabeledContent("Confidence", value: grade.confidence)
                     DisclosureGroup("College production · \(String(p.collegeSnaps)) snaps") {
                         if let production = p.collegeProduction { Text(production) }
                         Text(p.collegeNote)

@@ -58,6 +58,13 @@ public extension PlayEvent {
             if let fact = player("Target", targetID) { film.credits.append(fact) }
             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
+            switch sackResponsibility {
+            case .blocker(let id): film.credits.append(FilmFact(label: "Sack allowed", value: name(id)))
+            case .extendedPlay: film.credits.append(FilmFact(label: "Sack charge", value: "Extended play after first read"))
+            case .unassigned: film.chart.append(FilmFact(label: "Sack charge", value: "No assigned blocker"))
+            case .uncharted: film.chart.append(FilmFact(label: "Sack charge", value: "Uncharted"))
+            case nil: break
+            }
             let intervention = kind == .interception ? defenderID : pass.breakupByID
             if let fact = player(kind == .interception ? "Interception" : "Breakup", intervention) { film.credits.append(fact) }
             if let fact = player("In coverage", targetDefender) {
@@ -82,7 +89,7 @@ public extension PlayEvent {
                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
             }
             film.chart += [player("Quarterback", targetID == nil ? nil : passerID), player("First read", firstReadID),
-                           player("Blocker", blockerID)].compactMap { $0 }
+                           player("Blocker", sackAllowedBy == nil ? blockerID : nil)].compactMap { $0 }
             if let read = pass.secondRead {
                 let status = read.open.map { $0 ? "Open" : "Covered" } ?? "Rush arrived first"
                 let route = FilmFact(label: "Second read", value: "\(name(read.receiverID)) · \(status)")

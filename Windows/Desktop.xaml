@@ -20,6 +20,7 @@
       </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="Label"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
+    <Style TargetType="Expander"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Style>
     <Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Field}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
       <Setter Property="CaretBrush" Value="{DynamicResource Ink}"/><Setter Property="SelectionBrush" Value="{DynamicResource Selected}"/>
       <Setter Property="Padding" Value="7,5"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/></Style>

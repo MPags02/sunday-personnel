@@ -54,7 +54,7 @@ struct ClubTabs: View {
 
     private var office: some View {
         let team = career.clubs[club]
-        let standings = Standings.table(career.schedule)
+        let owner = career.ownershipReport(for: club)
         let fixture = career.matchup(for: club)
         return List {
             Section {
@@ -65,7 +65,8 @@ struct ClubTabs: View {
                         ClubCrest(club: club).frame(width: 43,height: 43)
                         Text(team.name).font(.system(.largeTitle, design: .serif).bold())
                     }
-                    Text("\(standings[club].label)  ·  \(career.offices[club].mandate)").font(.subheadline)
+                    Text(owner.target).font(.subheadline)
+                    if let progress = owner.progress { Text(progress).font(.caption) }
                 }.foregroundStyle(.white).padding(.vertical, 12)
             }.listRowBackground(Ink.green)
             if let events = career.calendarEvents, let first = events.first {
@@ -160,7 +161,7 @@ struct ClubTabs: View {
                 }
                 Section("Season review") {
                     LabeledContent("Champion", value: career.clubs[finish.champion].name)
-                    LabeledContent("Your record", value: standings[club].label)
+                    LabeledContent("Your record", value: Standings.table(career.schedule)[club].label)
                 }
             }
             let injured = team.players.filter { $0.weeksOut > 0 }
@@ -178,7 +179,8 @@ struct ClubTabs: View {
                 NavigationLink("Manage staff") { StaffRoom(club: club) }
             }
             Section("Career") {
-                if let review = career.offices[club].lastReview { Text("Owner’s last review · " + review) }
+                Text(owner.pressure)
+                if let review = owner.priorReview { Text(review) }
                 NavigationLink("Career options") { CareerOptions() }
                 Button("Retire as GM") { confirmRetirement = true }
             }
@@ -328,6 +330,18 @@ struct AthleteCard: View {
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
                         gradeLabel: file.retired ? "Last filed grade" : "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
+                    if let season = career.latestStatSeason(for: athlete.id) {
+                        let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
+                        NavigationLink {
+                            seasonStatistics(season.line, splits: splits)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(String(season.year) + " regular season" + (splits.isEmpty ? "" : " · \(splits.count)-club total"))
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Text(season.line.headline(at: athlete.position)).font(.subheadline.weight(.semibold))
+                            }
+                        }.accessibilityIdentifier("player-season-headline")
+                    }
                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
                     if receivesRoutes {
                         LabeledContent("Route preference", value: athlete.style.routePreference)
@@ -378,7 +392,6 @@ struct AthleteCard: View {
                     if let prospect {
                         NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                     }
-                    if let line { NavigationLink("Season statistics") { seasonStatistics(line) } }
                     if !seasons.isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
                         NavigationLink("Career history") { careerHistory }
                     }
@@ -422,53 +435,30 @@ struct AthleteCard: View {
         }
     }
 
-    private func seasonStatistics(_ line: PlayerLine) -> some View {
+    private func seasonStatistics(_ line: PlayerLine, splits: [String]) -> some View {
         List {
-            LabeledContent("Snaps", value: String(line.snaps))
-            if let special = line.specialSnaps, special > 0 { LabeledContent("Special teams snaps", value: String(special)) }
-            if let punts = line.punting { Text(punts.summary) }
-            if let stops = line.puntStops, stops > 0 { LabeledContent("Punt coverage stops under 10 yards", value: String(stops)) }
-            if let count = line.returns, count > 0 { LabeledContent("Returns", value: "\(count) · \(line.returnYards ?? 0) yards") }
-            if line.attempts > 0 {
-                LabeledContent("Passing", value: "\(line.completions)/\(line.attempts) · \(line.passYards) yd")
-                LabeledContent("TD / INT", value: "\(line.passTD) / \(line.interceptions)")
-                LabeledContent("Sacks taken", value: String(line.sacksTaken))
+            Text(line.headline(at: athlete.position)).font(.headline)
+            if !splits.isEmpty {
+                Section("By club") { ForEach(splits, id: \.self) { Text($0) } }
             }
-            if line.rushes > 0 { LabeledContent("Rushing", value: "\(line.rushes) for \(line.rushYards) yd") }
-            if line.targets > 0 { LabeledContent("Receiving", value: "\(line.catches)/\(line.targets) · \(line.receivingYards) yd") }
-            if let depth = line.receivingDepthSummary { LabeledContent("Catches/targets", value: depth) }
-            if line.pressures > 0 { LabeledContent("Pressures / sacks", value: "\(line.pressures) / \(line.defensiveSacks)") }
-            if line.fieldGoalAttempts > 0 { LabeledContent("Field goals", value: "\(line.fieldGoals)/\(line.fieldGoalAttempts)") }
-            if let film = line.film {
-                ForEach(film.assignments?.summary ?? [], id: \.self) { Text($0).font(.subheadline) }
-                if film.firstReads > 0 { LabeledContent("Open on first read", value: "\(film.wonWindow) / \(film.firstReads)") }
-                if film.catchableTargets > 0 { LabeledContent("Catchable targets / drops", value: "\(film.catchableTargets) / \(film.drops)") }
-                if film.deepLooks > 0 { LabeledContent("Downfield looks / throws", value: "\(film.deepLooks) / \(film.deepAttempts)") }
-                if film.passBlocks > 0 { LabeledContent("Pressures allowed / blocks", value: "\(film.pressuresAllowed) / \(film.passBlocks)") }
-                if let blocking = film.blockingReference { Text("Protection · " + blocking.summary) }
-                if let rushing = film.rushingReference { Text("Rush · " + rushing.summary) }
-                if let reads = film.coverageReads { LabeledContent("Open windows allowed", value: "\(film.openWindowsAllowed ?? 0) / \(reads) reads") }
-                if let rushes = film.rushOpportunities { LabeledContent("Charted pass rushes", value: String(rushes)) }
-            }
+            ForEach(Array(line.supportingFacts(at: athlete.position).enumerated()), id: \.offset) { _, fact in Text(fact) }
         }.navigationTitle("Season statistics")
     }
 
     private var careerHistory: some View {
         List {
-            if let seasons = store.career?.priorSeasons(athlete.id), !seasons.isEmpty {
+            if let career = store.career, !career.priorSeasons(athlete.id).isEmpty {
                 Section("Career history") {
-                    ForEach(seasons.reversed()) { season in
+                    ForEach(career.priorSeasons(athlete.id).reversed()) { season in
+                        let lines = career.seasonStatLines(season, at: athlete.position)
                         VStack(alignment: .leading) {
-                            LabeledContent(String(season.year), value: "\(season.line.snaps) snaps · \(season.line.passTD + season.line.rushTD + season.line.receivingTD) TD")
+                            Text(lines[0]).font(.headline)
+                            Text(lines[1])
+                            ForEach(Array(lines.dropFirst(2)), id: \.self) { Text($0).font(.caption) }
                             if let grade = season.grade { Text("Season-end staff grade \(grade)").font(.caption) }
                             if season.development != nil {
                                 DisclosureGroup("Development review") {
                                     ForEach(season.developmentNotes(at: athlete.position, observer: store.career?.userClub), id: \.self) { Text($0).font(.caption) }
-                                }
-                            }
-                            if let splits = season.splits, splits.count > 1 {
-                                ForEach(splits.keys.sorted(), id: \.self) { id in
-                                    Text("\(store.career?.clubs[id].name ?? "Club") · \(splits[id]?.snaps ?? 0) snaps").font(.caption)
                                 }
                             }
                         }
@@ -539,20 +529,24 @@ struct GameRoom: View {
     @State private var sacksOnly = false
     var body: some View {
         let name = career.filmNameLookup()
-        let hasSacks = (playerID.flatMap { game.players[$0]?.sacksTaken } ?? 0) > 0
+        let sacksTaken = (playerID.flatMap { game.players[$0]?.sacksTaken } ?? 0) > 0
+        let sacksAllowed = (playerID.flatMap { game.players[$0]?.sacksAllowed } ?? 0) > 0
+        let hasSacks = sacksTaken || sacksAllowed
         List {
             if let playerID, let line = game.players[playerID] {
-                let facts = line.boxFacts
-                Section("Game line") {
-                    Text(facts[0]).accessibilityIdentifier("individual-game-line")
-                    if facts.count > 1 {
-                        DisclosureGroup("More statistics") {
-                            ForEach(Array(facts.dropFirst().enumerated()), id: \.offset) { _, fact in Text(fact) }
+                let position = career.currentPersonnel()[playerID]?.player.position ?? career.priorSeasons(playerID).last?.position
+                let headline = line.headline(at: position)
+                let facts = line.supportingFacts(at: position)
+                Section("Game line · \(game.periodLabel)") {
+                    Text(headline).accessibilityIdentifier("individual-game-line")
+                    if !facts.isEmpty {
+                        DisclosureGroup("Full box score") {
+                            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
                         }
                     }
                 }
             } else {
-                Section("Final") {
+                Section("Final · \(game.periodLabel)") {
                     ClubScoreLine(club: career.clubs[game.awayID], points: game.awayPoints, away: true)
                     ClubScoreLine(club: career.clubs[game.homeID], points: game.homePoints, away: false)
                 }.font(.headline)
@@ -569,12 +563,12 @@ struct GameRoom: View {
                 } else if hasSacks {
                     Picker("Player film", selection: $sacksOnly) {
                         Text("All snaps").tag(false)
-                        Text("Sacks taken").tag(true)
+                        Text(sacksAllowed ? "Sacks allowed" : "Sacks taken").tag(true)
                     }.pickerStyle(.segmented)
                 }
                 ForEach(game.events.filter { play in
                     if let playerID {
-                        if sacksOnly && hasSacks { return play.isSackTaken(by: playerID) }
+                        if sacksOnly && hasSacks { return sacksAllowed ? play.sackAllowedBy == playerID : play.isSackTaken(by: playerID) }
                         return play.includes(player: playerID)
                     }
                     return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20

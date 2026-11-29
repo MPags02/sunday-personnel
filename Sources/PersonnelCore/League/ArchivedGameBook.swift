@@ -17,8 +17,10 @@ public struct GameBook: Codable, Equatable {
 
     public let totals: [Total]
     public let away, home: [Player]
+    public let sackPlays: [PlayEvent]?
 
     init(game: GameRecord, clubs: [GameClub]) {
+        sackPlays = game.events.filter { $0.kind == .sack }
         totals = BoxStat.allCases.compactMap { stat in
             if stat == .passesDefended && game.chartsPassBreakups != true { return nil }
             let visiting = game.events.compactMap { stat.contribution($0, for: game.awayID) }

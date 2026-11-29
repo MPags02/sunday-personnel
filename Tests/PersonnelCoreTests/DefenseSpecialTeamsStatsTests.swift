@@ -1,0 +1,82 @@
+import XCTest
+@testable import PersonnelCore
+
+final class DefenseSpecialTeamsStatsTests: XCTestCase {
+    func testGameTotalsTraceToNamedDefendersKickersAndReturners() throws {
+        let career = Career(seed: 523965)
+        var season: [Int: PlayerLine] = [:]
+        var observedContact = false, observedPAT = false, observedPuntReturn = false
+        for seed in [11, 31, 379] {
+            var engine = try FootballGame(home: career.clubs[0], away: career.clubs[1], seed: UInt64(seed))
+            let game = engine.finish()
+            for (id, line) in game.players {
+                let contacts = game.events.compactMap(\.runRead?.firstContact).filter { $0.defenderID == id }
+                XCTAssertEqual(line.runContacts?.contacts ?? 0, contacts.count)
+                XCTAssertEqual(line.runContacts?.stops ?? 0, contacts.filter { !$0.escaped }.count)
+                observedContact = observedContact || !contacts.isEmpty
+                let picks = game.events.filter { $0.kind == .interception && $0.defenderID == id }
+                let defended = game.events.filter { $0.kind == .incompletion && $0.pass?.breakupByID == id }
+                if let pd = line.passesDefended { XCTAssertEqual(pd, picks.count + defended.count) }
+                XCTAssertEqual(LeaderStat.defensiveInterceptions.count(line), picks.count)
+                let tries = game.events.filter { $0.extraPointKickerID == id }
+                let returnedPicks = picks.filter { $0.returnerID == id }
+                XCTAssertEqual(line.returnBreakdown?.interceptions.attempts ?? 0, returnedPicks.count)
+                XCTAssertEqual(line.returnBreakdown?.interceptions.yards ?? 0, returnedPicks.reduce(0) { $0 + ($1.returnYards ?? 0) })
+                observedPAT = observedPAT || !tries.isEmpty
+                XCTAssertEqual(line.kickScoring?.extraPointAttempts ?? 0, tries.count)
+                XCTAssertEqual(line.kickScoring?.extraPoints ?? 0, tries.filter { $0.points == 7 }.count)
+                let fieldGoals = game.events.filter { $0.carrierID == id && $0.kind == .fieldGoal }
+                XCTAssertEqual(line.kickScoring?.longestFieldGoal, fieldGoals.map { 117 - $0.spot }.max())
+                for (kind, returns) in [(PlayKind.kickoff, line.returnBreakdown?.kickoffs), (.punt, line.returnBreakdown?.punts)] {
+                    let plays = game.events.filter { $0.returnerID == id && $0.kind == kind }
+                    XCTAssertEqual(returns?.attempts ?? 0, plays.count)
+                    XCTAssertEqual(returns?.yards ?? 0, plays.reduce(0) { $0 + ($1.returnYards ?? 0) })
+                    XCTAssertEqual(returns?.touchdowns ?? 0, plays.filter { $0.points >= 6 }.count)
+                    if kind == .punt && !plays.isEmpty { observedPuntReturn = true }
+                }
+                season[id, default: PlayerLine()].add(line)
+            }
+        }
+        XCTAssertTrue(observedContact && observedPAT && observedPuntReturn)
+        let kicker = try XCTUnwrap(season.values.first { $0.fieldGoalAttempts > 0 && ($0.kickScoring?.extraPointAttempts ?? 0) > 0 })
+        XCTAssertTrue(kicker.defenseOrSpecialTeamsHeadline(at: .k)?.contains("XP") == true)
+        let linebacker = try XCTUnwrap(season.values.first { ($0.runContacts?.contacts ?? 0) > 0 })
+        XCTAssertTrue(linebacker.defenseOrSpecialTeamsHeadline(at: .lb)?.contains("first-contact stops") == true)
+    }
+
+    func testLegacyTotalsAndPassingInterceptionsCannotSupplyMissingCoverageOrReturnTypes() {
+        var legacy = PlayerLine()
+        legacy.interceptions = 4
+        legacy.takeaways = 2
+        legacy.snaps = 50
+        legacy.returns = 1
+        legacy.returnYards = 22
+        XCTAssertNil(legacy.passesDefended)
+        XCTAssertEqual(legacy.defenseOrSpecialTeamsHeadline(at: .cb), "2 takeaways")
+        XCTAssertEqual(legacy.specialTeamsReturnSummary, "All returns · 1 for 22 yd")
+        XCTAssertEqual(LeaderStat.defensiveInterceptions.count(legacy), 0)
+        XCTAssertEqual(LeaderStat.kickReturnYards.count(legacy), 0)
+        var mixedReturns = legacy
+        mixedReturns.returns = 4
+        mixedReturns.returnYards = 94
+        mixedReturns.returnTD = 2
+        var categories = ReturnBreakdown()
+        categories.kickoffs = ReturnLine(attempts: 1, yards: 18, touchdowns: 0)
+        categories.interceptions = ReturnLine(attempts: 1, yards: 33, touchdowns: 1)
+        mixedReturns.returnBreakdown = categories
+        XCTAssertEqual(mixedReturns.specialTeamsReturnSummary, "Kick returns · 1 for 18 yd · 2 earlier returns unclassified · 43 yd · 1 TD")
+        var modern = PlayerLine()
+        modern.coverageCharted = true
+        modern.snaps = 6
+        XCTAssertEqual(modern.defenseOrSpecialTeamsHeadline(at: .s), "0 INT · 0 PD")
+        legacy.add(modern)
+        XCTAssertNil(legacy.passesDefended)
+        modern.interceptionsMade = 1
+        modern.passBreakups = 2
+        XCTAssertEqual(modern.defenseOrSpecialTeamsHeadline(at: .cb), "1 INT · 3 PD")
+        legacy.add(modern)
+        XCTAssertNil(legacy.passesDefended)
+        XCTAssertEqual(legacy.defenseOrSpecialTeamsHeadline(at: .cb), "1 charted INT · 2 charted breakups")
+        XCTAssertNil(PlayerLine().defenseOrSpecialTeamsHeadline(at: .k))
+    }
+}

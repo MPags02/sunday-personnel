@@ -37,19 +37,32 @@ private func archivedBookPage(_ game: Career, entry: FilmEntry, book: GameBook, 
     let base = "Archive/\(entry.id)"
     let away = game.clubs[entry.away].name, home = game.clubs[entry.home].name
     let score = "\(entry.year) · \(Career.weekName(entry.week)) · \(away) \(entry.awayPoints) at \(home) \(entry.homePoints)"
-    let side = room.split(separator: "/").last
+    let path = room.split(separator: "/")
+    let side = path.count > 3 ? path[3] : nil
     if side == "Away" || side == "Home" {
         let visiting = side == "Away"
         let team = visiting ? away : home
         let players = visiting ? book.away : book.home
+        if path.count == 6, path[4] == "allowed", let id = Int(path[5]),
+           let player = players.first(where: { $0.id == id }), let tape = book.sackPlays {
+            var page = Page(screen: room, title: player.name + " · Sacks allowed", subtitle: score,
+                            columns: ["Time", "Quarterback", "Result", "Pressure"])
+            page.actions = [Choice("navigate", "Back to player lines", option: base + (visiting ? "/Book/Away" : "/Book/Home"))]
+            let name = game.filmNameLookup()
+            page.rows = tape.filter { $0.sackAllowedBy == id }.map { gameFilmRow($0, in: game, name: name, focus: .sacks) }
+            return page
+        }
         var page = Page(screen: room, title: team + " player lines", subtitle: score,
-                        columns: ["Player", "Pos", "Snaps"])
+                        columns: ["Player", "Pos", "Game line"])
         page.actions = [Choice("navigate", "Team totals", option: base + "/Book"),
                         Choice("navigate", "Other club", option: base + (visiting ? "/Book/Home" : "/Book/Away"))]
         page.rows = players.map { p in
             let card = PlayerCardFace(archived: p, career: game.id, club: team, entry: entry, away: visiting)
-            return Entry(key: String(p.id), cells: [p.name, p.position?.rawValue ?? "—", String(p.line.snaps)],
-                         detail: p.line.boxFacts.joined(separator: "\n"), card: card)
+            let headline = p.line.headline(at: p.position)
+            let hasSack = book.sackPlays?.contains { $0.sackAllowedBy == p.id } == true
+            let actions = hasSack ? [Choice("navigate", "Watch sacks allowed", option: room + "/allowed/\(p.id)")] : []
+            return Entry(key: String(p.id), cells: [p.name, p.position?.rawValue ?? "—", headline],
+                         detail: headline, actions: actions, card: card, additionalStats: p.line.supportingFacts(at: p.position))
         }
         return page
     }

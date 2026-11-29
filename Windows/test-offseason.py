@@ -353,8 +353,9 @@ def test(engine, saves):
                     assert row["cells"][1] == names[p["pickup"]["playerID"]]
                     assert row["cells"][3] == names[edge_id]
             blocker = next(r for r in box["rows"] if r["cells"][2] in ("OT", "OG"))
-            snaps = send("view", screen=blocker["actions"][0]["option"])
-            assert len(snaps["rows"]) == int(blocker["cells"][1].split()[0])
+            player_film = next(a["option"] for a in blocker["actions"] if a["title"] == "Watch player snaps")
+            snaps = send("view", screen=player_film)
+            assert len(snaps["rows"]) == played["players"][blocker["key"]]["snaps"]
             assert snaps["actions"][0]["option"] == route
             route = box["actions"][0]["option"]
         archived = send("view", screen="Archive")["rows"][0]
@@ -368,7 +369,18 @@ def test(engine, saves):
         away_lines = send("view", screen=away_book_route)["rows"]
         for row in away_lines:
             pid = row["key"]
-            assert int(row["cells"][2]) == played["players"][pid]["snaps"]
+            assert int(row["card"]["grade"]) == played["players"][pid]["snaps"]
+            assert row["detail"].splitlines()[0] == row["cells"][2]
+            if row["cells"][1] in ("OT", "OG", "C"):
+                sample = played["players"][pid].get("film", {}).get("sackProtection")
+                if sample and sample["sets"]:
+                    allowed = sample["sacksAllowed"]
+                    assert row["cells"][2].startswith(f"{allowed} sack")
+                    link = next((a for a in row["actions"] if a["title"] == "Watch sacks allowed"), None)
+                    assert bool(link) == bool(allowed)
+                    if link:
+                        clips = send("view", screen=link["option"])
+                        assert len(clips["rows"]) == allowed
             assert row["cells"][0] == names[int(pid)]
         assert any("Staff film" in row["cells"][2] for row in stored_film)
         fixture = send("view", screen="Schedule/1")["rows"][0]

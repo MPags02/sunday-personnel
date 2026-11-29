@@ -70,6 +70,16 @@ public extension Career {
             m.reserves = ReserveLists()
         }
         reviewOffices()
+        if let finish = history.last {
+            // First-year and older careers predate the opening-day owner outlook. Use the
+            // league's saved random state without changing any football or roster decisions.
+            var firstReview = random
+            for row in finish.standings {
+                let adjustment = offices[row.id].nextTargetAdjustment ?? firstReview.integer(-1...2)
+                offices[row.id].lastWins = row.wins
+                offices[row.id].targetWins = max(5, min(13, row.wins + adjustment))
+            }
+        }
         for id in clubs.indices {
             let charges = m.dead[id] ?? []
             m.dead[id] = Array(charges.dropFirst())
@@ -301,8 +311,9 @@ public extension Career {
             pickRights?.append(PickRight(year: future, round: r, original: id, owner: id))
         } }
         for row in finish.standings {
-            offices[row.id].lastWins = row.wins
-            offices[row.id].targetWins = max(5, min(13, row.wins + random.integer(-1...2)))
+            // The owner's outlook informs the following review. The published target
+            // already guided this spring's job market, signings and draft.
+            offices[row.id].nextTargetAdjustment = random.integer(-1...2)
         }
         market?.phase = .season
         campProtected = nil

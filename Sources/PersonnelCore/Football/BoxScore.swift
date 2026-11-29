@@ -40,8 +40,8 @@ public extension PlayerLine {
         if attempts > 0 || sacksTaken > 0 {
             parts.append("\(completions)/\(attempts) passing · \(passYards) yd · \(passTD) TD · \(interceptions) INT · \(sacksTaken) \(sacksTaken == 1 ? "sack" : "sacks") taken")
         }
-        if rushes > 0 { parts.append("\(rushes) \(rushes == 1 ? "carry" : "carries") · \(rushYards) yd") }
-        if targets > 0 { parts.append("\(catches)/\(targets) receiving · \(receivingYards) yd") }
+        if rushes > 0 { parts.append("\(rushes) \(rushes == 1 ? "carry" : "carries") · \(rushYards) yd · \(rushTD) rush TD") }
+        if targets > 0 { parts.append("\(catches)/\(targets) receiving · \(receivingYards) yd · \(receivingTD) rec TD") }
         if let depth = receivingDepthSummary { parts.append("Catches/targets · \(depth)") }
         if pressures > 0 || defensiveSacks > 0 { parts.append("\(pressures) pressures · \(defensiveSacks) sacks") }
         if let count = passBreakups { parts.append("\(count) pass \(count == 1 ? "breakup" : "breakups")") }

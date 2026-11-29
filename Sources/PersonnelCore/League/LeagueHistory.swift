@@ -23,6 +23,33 @@ public struct SalaryComparable: Equatable, Codable {
 }
 
 public extension Career {
+    private func splitStatLines(_ splits: [Int: PlayerLine], at position: Position?) -> [String] {
+        guard splits.count > 1 else { return [] }
+        let clubsBySnaps = splits.sorted { a, b in
+            a.value.snaps == b.value.snaps ? a.key < b.key : a.value.snaps > b.value.snaps
+        }
+        return clubsBySnaps.map { club, line in
+            let name = clubs.indices.contains(club) ? clubs[club].name : "Club unrecorded"
+            return name + " · " + line.headlineWithSnaps(at: position)
+        }
+    }
+
+    func statClubSplits(for id: Int, year playedYear: Int, at position: Position) -> [String] {
+        if playedYear == year, statistics[id] != nil, let teamStatistics {
+            return splitStatLines(teamStatistics.compactMapValues { $0[id] }, at: position)
+        }
+        let season = priorSeasons(id).last { $0.year == playedYear }
+        return splitStatLines(season?.splits ?? [:], at: position)
+    }
+
+    func seasonStatLines(_ season: PlayerSeason, at position: Position?) -> [String] {
+        let position = season.position ?? position
+        let splits = splitStatLines(season.splits ?? [:], at: position)
+        let club = clubs.indices.contains(season.club) ? clubs[season.club].name : "Club unrecorded"
+        let label = splits.isEmpty ? club : "\(splits.count)-club total"
+        return ["\(season.year) · " + label, season.line.headlineWithSnaps(at: position)] + splits
+    }
+
     func priorSeasons(_ playerID: Int) -> [PlayerSeason] { playerHistory?[playerID] ?? [] }
 
     func currentPersonnel() -> [Int: (player: Athlete, club: Int)] {

@@ -260,7 +260,7 @@ final class CareerFlowTests: XCTestCase {
         awaitIdle(app)
         if jobs.exists { tap(jobs, app: app); awaitIdle(app) }
         app.tabBars.buttons["Team"].tap()
-        let passer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-'")).firstMatch
+        let passer = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'depth-[0-9]+' AND label BEGINSWITH 'QB1'")).firstMatch
         tap(passer, app: app)
         let development = app.buttons["Development · 2026"]
         assertVisibleWithoutScrolling(development, in: app)
@@ -563,6 +563,12 @@ final class CareerFlowTests: XCTestCase {
         passer.tap()
         assertVisibleWithoutScrolling(app.staticTexts["individual-game-line"], in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["game-position-filter"], app: app)
+        tap(app.buttons["OT"], app: app)
+        let tackle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'box-player-' AND label CONTAINS 'allowed'")).firstMatch
+        assertVisibleWithoutScrolling(tackle, in: app)
+        XCTAssertTrue(tackle.label.contains("charted pass block"))
+        capture("Tackle game lines", in: app)
         app.buttons["Charting"].tap()
         tap(app.buttons["box-stat-Extra blocker pickups"], app: app)
         XCTAssertTrue(app.staticTexts["Extra blocker pickups"].waitForExistence(timeout: 15))

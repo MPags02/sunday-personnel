@@ -16,11 +16,11 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             let team = g.clubs[candidate], job = g.offices[candidate]
             var interview = rivalPage(g, team, m, observer: candidate)
             interview.screen = room
-            interview.subtitle = "\(job.mandate) · \(job.patience)-season evaluation horizon"
+            interview.subtitle = "\(g.ownershipReport(for: candidate).target) · \(job.patience)-season evaluation horizon"
             interview.actions = [Choice("job", "Accept \(team.name) job", option: String(candidate)), Choice("navigate", "Back to job offers", option: "Office")]
             var brief = [job.reason, interviewFinances(g, team: team, market: m)]
             brief += g.interviewQuestions(for: candidate)
-            if let review = job.lastReview { brief.append(review) }
+            if let review = g.ownershipReport(for: candidate).priorReview { brief.append(review) }
             interview.rows.insert(Entry(key: "offer", cells: ["Owner's offer", "Interview", ""], detail: brief.joined(separator: "\n\n")), at: 0)
             interview.context = "\(g.personnelYear)   /   GM vacancies"
             interview.careerID = g.id.uuidString
@@ -32,7 +32,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p.rows = g.openings.map { id in
             let job = g.offices[id], team = g.clubs[id]
             let room = g.market.map { money($0.cap - $0.committed(team)) } ?? "—"
-            return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.mandate, "\(job.patience) yr", room],
+            return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.condition, "\(job.patience) yr", room],
                          detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
         }
@@ -139,7 +139,11 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         p.actions.append(Choice("navigate", "Manage pending offers", option: "Pending offers"))
     }
     if p.screen == "Standings" { p.actions.append(Choice("navigate", "GM career", option: "GM career")) }
-    p.context = "\(t.name)   /   \(g.personnelYear)   /   \(g.calendarPeriod)   /   \(money(m.cap - m.committed(t))) cap room"
+    if (p.screen == "Film" || p.screen.hasPrefix("Box/")), let game = g.latestGame {
+        p.context = "\(t.name)   /   \(game.periodLabel)"
+    } else {
+        p.context = "\(t.name)   /   \(g.personnelYear)   /   \(g.calendarPeriod)   /   \(money(m.cap - m.committed(t))) cap room"
+    }
     p.navigation = m.phase == .camp ? rooms + ["Cutdown"] : rooms
     p.careerID = g.id.uuidString
     p.year = g.year
@@ -282,7 +286,8 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.actions.append(Choice("navigate", "Last bidding round", option: "Bidding results"))
     }
     let office = g.offices[t.id]
-    var notes = [("Ownership", office.mandate, office.lastReview ?? office.reason),
+    let owner = g.ownershipReport(for: t.id)
+    var notes = [("Ownership", owner.target, owner.detail.joined(separator: "\n")),
                  ("Coaching staff", t.plan.offense.rawValue + " / " + t.plan.defense.rawValue, "Head coach  ·  \(g.staffMember(.head, club: t.id)?.name ?? office.coach)"),
                  ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))")]
     if m.phase == .season, let game = g.matchup(for: t.id) {
@@ -377,9 +382,15 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
 }
 
 struct PlayerReports: Encodable {
-    var development, draft, valuation: [String]?
+    var development, draft, valuation, seasonStats: [String]?
 
     init(_ g: Career, player: Athlete, observer: Int?) {
+        if let season = g.latestStatSeason(for: player.id) {
+            let headline = season.line.headline(at: player.position)
+            let splits = g.statClubSplits(for: player.id, year: season.year, at: player.position)
+            let period = "\(season.year) regular season" + (splits.isEmpty ? "" : " · \(splits.count)-club total")
+            seasonStats = [period + " · " + headline] + splits + season.line.supportingFacts(at: player.position)
+        }
         let pick = g.collegeFile(for: player.id)
         if let pick {
             var notes = [g.collegeEntry(for: pick)]
@@ -414,15 +425,7 @@ func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [Str
         }
     }
     for season in (g.playerHistory?[a.id] ?? []).reversed() {
-        let line = season.line
-        var stats = ["\(line.snaps) snaps"]
-        if let punting = line.punting { stats.append(punting.summary) }
-        if line.attempts > 0 { stats.append("\(line.passYards) passing yd · \(line.passTD) TD") }
-        if line.rushes > 0 { stats.append("\(line.rushYards) rushing yd") }
-        if line.targets > 0 { stats.append("\(line.receivingYards) receiving yd") }
-        if line.pressures > 0 { stats.append("\(line.pressures) \(line.pressures == 1 ? "pressure" : "pressures")") }
-        let team = g.clubs.indices.contains(season.club) ? g.clubs[season.club].name : "Club unrecorded"
-        history.append((["\(season.year) · \(team)", stats.joined(separator: " · ")] + season.developmentNotes(at: a.position, observer: observer)).joined(separator: "\n"))
+        history.append((g.seasonStatLines(season, at: a.position) + season.developmentNotes(at: a.position, observer: observer)).joined(separator: "\n"))
     }
     return history
 }
@@ -606,6 +609,7 @@ struct ScoutCard: Encodable {
     let pinned: Bool
     let boardRole: String?
     let roles: [RoleRead]
+    let brief: ProspectScoutingBrief
     let ratings: [ScoutedRating]
     struct Visit: Encodable {
         let method: ScoutMethod
@@ -740,7 +744,9 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                              confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",
                              production: prospect.collegeProduction,
                              rank: prospect.publicRank, age: a.age, snaps: prospect.collegeSnaps, low: estimate.low, high: estimate.high,
-                             pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles, ratings: prospect.individualRatings(observer: t.id), visits: visits)
+                             pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles,
+                             brief: prospect.scoutingBrief(for: prospect.evaluationRole(in: t.plan), observer: t.id),
+                             ratings: prospect.individualRatings(observer: t.id), visits: visits)
         let boardGrade = prospect.scoutingEstimate(observer: t.id, role: prospect.evaluationRole(in: t.plan))
         p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "—", a.name, a.position.rawValue,
                                                        "\(boardGrade.low)–\(boardGrade.high)", prospect.projectedRound],

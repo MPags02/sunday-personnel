@@ -1,0 +1,134 @@
+import Foundation
+import XCTest
+@testable import PersonnelCore
+
+final class SackProtectionTests: XCTestCase {
+    private func snap(_ lane: RushLane = .edge, timing: SackTiming? = .beforeFirstRelease,
+                      result: PassResult = .sacked, helped: Bool = false) -> PlayEvent {
+        var play = PlayEvent(id: 1, quarter: 2, seconds: 89, offenseID: 1, down: 3, toGo: 8, spot: 50,
+                             kind: result == .sacked ? .sack : .incompletion, yards: result == .sacked ? -5 : 0)
+        play.offensiveUnit = Array(10...20)
+        play.defensiveUnit = Array(100...110)
+        play.passerID = 10
+        play.coverage = .quarters
+        play.extraBlocker = helped
+        play.blockerID = lane == .edge ? 12 : 13
+        play.rusherID = lane == .edge ? 100 : 101
+        play.defenderID = play.rusherID
+        var pass = PassEvidence(lookedDeep: true, target: nil, routeTime: 2.6, pressureTime: 2.0, actionTime: 2.0,
+                                separated: false, pressured: true, result: result, yards: play.yards)
+        pass.sackTiming = result == .sacked ? timing : nil
+        pass.rushLane = lane
+        pass.otherRush = lane == .edge ? RushAssignment(blockerID: 13, rusherID: 101) : RushAssignment(blockerID: 12, rusherID: 100)
+        if helped { pass.pickup = ProtectionPickup(playerID: 11, madeContact: true, boughtRelease: false, expectedContact: 76) }
+        play.pass = pass
+        return play
+    }
+
+    func testOnlyTheLosingAssignmentGetsTheSackIncludingOnHelpedPasses() {
+        var game = GameRecord(homeID: 1, awayID: 2)
+        game.chartsSackProtection = true
+        let edge = snap(helped: true), inside = snap(.interior, helped: true), extended = snap(timing: .extendedPlay)
+        let escape = snap(.interior, result: .thrownAway)
+        for play in [edge, inside, extended, escape] { game.append(play) }
+        XCTAssertEqual(edge.sackAllowedBy, 12)
+        XCTAssertEqual(inside.sackAllowedBy, 13)
+        XCTAssertEqual(extended.sackResponsibility, .extendedPlay)
+        XCTAssertNil(extended.sackAllowedBy)
+        XCTAssertNil(escape.sackResponsibility)
+        XCTAssertEqual(game.players[12]?.sacksAllowed, 1)
+        XCTAssertEqual(game.players[13]?.sacksAllowed, 1)
+        XCTAssertNil(game.players[11]?.sacksAllowed)
+        XCTAssertEqual(game.players[13]?.film?.pressuresAllowed, 2)
+        XCTAssertEqual(game.players[10]?.sacksTaken, 3)
+        XCTAssertEqual(game.players[12]?.protectionHeadline, "1 sack allowed · 4 charted pass blocks")
+        XCTAssertEqual(edge.film(name: { String($0) }).credits.filter { $0.label == "Sack allowed" }.map(\.value), ["12"])
+    }
+
+    func testAFreeOrUnknownRushCannotBeChargedToAnotherNearbyBlocker() {
+        var unassigned = snap()
+        unassigned.blockerID = nil
+        XCTAssertEqual(unassigned.sackResponsibility, .unassigned)
+        var inconsistent = snap()
+        inconsistent.rusherID = 105
+        XCTAssertEqual(inconsistent.sackResponsibility, .unassigned)
+        var outsideUnit = snap()
+        outsideUnit.blockerID = 25
+        XCTAssertEqual(outsideUnit.sackResponsibility, .unassigned)
+        var foul = snap()
+        foul.kind = .offensivePenalty
+        XCTAssertNil(foul.sackResponsibility)
+        for play in [unassigned, inconsistent, outsideUnit, foul] { XCTAssertNil(play.sackAllowedBy) }
+        var missing = snap()
+        missing.pass = nil
+        XCTAssertEqual(missing.sackResponsibility, .uncharted)
+    }
+
+    func testLegacyAndClubSplitsMergeWithoutTurningUnknownSetsIntoZeroSacks() throws {
+        var old = GameRecord(homeID: 1, awayID: 2)
+        old.append(snap(timing: nil))
+        let data = try PropertyListEncoder().encode(old)
+        let historical = try PropertyListDecoder().decode(GameRecord.self, from: data)
+        XCTAssertNil(historical.events[0].sackAllowedBy)
+        XCTAssertEqual(historical.events[0].sackResponsibility, .uncharted)
+        var career = try XCTUnwrap(historical.players[12])
+        XCTAssertNil(career.sacksAllowed)
+        XCTAssertEqual(career.protectionHeadline, "Sacks allowed uncharted · 1 pass block")
+        var firstClub = GameRecord(homeID: 1, awayID: 2)
+        firstClub.chartsSackProtection = true
+        firstClub.append(snap())
+        var nextClub = GameRecord(homeID: 1, awayID: 2)
+        nextClub.chartsSackProtection = true
+        nextClub.append(snap(.interior))
+        let here = try XCTUnwrap(firstClub.players[12]), there = try XCTUnwrap(nextClub.players[12])
+        XCTAssertEqual(here.sacksAllowed, 1)
+        XCTAssertEqual(there.sacksAllowed, 0)
+        career.add(here)
+        career.add(there)
+        XCTAssertEqual(career.protectionHeadline, "1 sack allowed · 2 charted pass blocks · 1 uncharted")
+        let restored = try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(career))
+        XCTAssertEqual(restored, career)
+    }
+
+    func testLiveFilmReconcilesWithOfficialQBSacksAndStoredBoxScores() throws {
+        let league = Career(seed: 3187)
+        var edges = 0, interior = 0, extended = 0
+        for n in 0..<24 {
+            var simulation = try FootballGame(home: league.clubs[n], away: league.clubs[n + 1], seed: UInt64(n + 400))
+            let game = simulation.finish()
+            let archived = try XCTUnwrap(ArchivedGameBook(GameBook(game: game, clubs: league.clubs))?.read())
+            for club in [game.homeID, game.awayID] {
+                let sacks = game.events.filter { $0.offenseID == club && $0.kind == .sack }
+                let players = club == game.homeID ? archived.home : archived.away
+                let defense = club == game.homeID ? archived.away : archived.home
+                XCTAssertEqual(players.reduce(0) { $0 + $1.line.sacksTaken }, sacks.count)
+                XCTAssertEqual(defense.reduce(0) { $0 + $1.line.defensiveSacks }, sacks.count)
+                var onLine = 0, afterRead = 0
+                for play in sacks {
+                    switch play.sackResponsibility {
+                    case .blocker(let blocker):
+                        XCTAssertTrue(play.offensiveUnit[2...6].contains(blocker))
+                        XCTAssertEqual(play.rusherID, play.defenderID)
+                        XCTAssertNil(play.pass?.secondRead)
+                        onLine += 1
+                        if play.pass?.rushLane == .edge { edges += 1 } else { interior += 1 }
+                    case .extendedPlay:
+                        XCTAssertNotNil(play.pass?.secondRead)
+                        afterRead += 1
+                    default: XCTFail("Current simulated rushes have two documented assignments")
+                    }
+                }
+                extended += afterRead
+                XCTAssertEqual(onLine + afterRead, sacks.count)
+                XCTAssertEqual(players.compactMap { $0.line.sacksAllowed }.reduce(0, +), onLine)
+                for row in players where row.line.sacksAllowed != nil {
+                    XCTAssertEqual(row.line.sacksAllowed, sacks.filter { $0.sackAllowedBy == row.id }.count)
+                    XCTAssertEqual(row.line.film?.sackProtection?.sets, row.line.film?.passBlocks)
+                }
+            }
+        }
+        XCTAssertGreaterThan(edges, 0)
+        XCTAssertGreaterThan(interior, 0)
+        XCTAssertGreaterThan(extended, 0)
+    }
+}

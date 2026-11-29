@@ -29,6 +29,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var offensiveUnit: [Int] = []
     public var defensiveUnit: [Int] = []
     public var pass: PassEvidence?
+    public var extraPointKickerID: Int?
     public var runRead: RunRead?
     public var points = 0
     public var scoringTeam: Int?
@@ -53,12 +54,16 @@ public struct FilmCounts: Codable, Equatable {
     public var blockingReference, rushingReference: PressureReference?
     public var assignments: ProAssignments?
     public var receivingDepth: ReceivingDepth?
+    public var sackProtection: SackProtection?
     func expectedOpenWindows(legacyRate: Double) -> Double {
         let sample = assignments?.coverageReference
         let older = max(0, (coverageReads ?? 0) - (sample?.reads ?? 0))
         return (sample?.expected ?? 0) + Double(older) * legacyRate
     }
     mutating func merge(_ other: FilmCounts) {
+        if let sample = other.sackProtection {
+            if sackProtection == nil { sackProtection = sample } else { sackProtection?.add(sample) }
+        }
         if let sample = other.receivingDepth {
             if receivingDepth == nil { receivingDepth = sample } else { receivingDepth?.add(sample) }
         }
@@ -283,6 +288,10 @@ public struct PlayerLine: Codable, Equatable {
     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
     public var defensiveSacks = 0, takeaways = 0, pressures = 0
     public var passBreakups, interceptionsMade: Int?
+    public var coverageCharted: Bool?
+    public var runContacts: RunContactLine?
+    public var kickScoring: KickScoringLine?
+    public var returnBreakdown: ReturnBreakdown?
     public var fieldGoals = 0, fieldGoalAttempts = 0
     public var film: FilmCounts?
     public var returns: Int?
@@ -301,7 +310,9 @@ public struct PlayerLine: Codable, Equatable {
 
 public struct GameRecord: Codable, Equatable {
     public let homeID, awayID: Int
+    public var playedFixture: PlayedFixture?
     public var chartsPassBreakups: Bool?
+    public var chartsSackProtection: Bool?
     public var homePoints = 0, awayPoints = 0
     public var events: [PlayEvent] = []
     public var players: [Int: PlayerLine] = [:]
@@ -316,7 +327,7 @@ public struct GameRecord: Codable, Equatable {
     }
 
     private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
-                                     edgeHelp: Bool?, coverage: Coverage?, pressured: Bool) {
+                                     edgeHelp: Bool?, coverage: Coverage?, pressured: Bool, sackAllowed: Bool?) {
         let reference: PressureReference?
         if let edgeHelp, let coverage {
             reference = PressureReference(deep: deep, helped: edgeHelp, manPressure: coverage == .press, pressured: pressured, lane: lane)
@@ -327,6 +338,11 @@ public struct GameRecord: Codable, Equatable {
             }
             var counts = players[blocker]?.film ?? FilmCounts()
             counts.passBlocks += 1
+            if let sackAllowed {
+                var sample = counts.sackProtection ?? SackProtection()
+                sample.record(sack: sackAllowed)
+                counts.sackProtection = sample
+            }
             if let reference { counts.blockingReference = reference.combined(with: counts.blockingReference) }
             if pressured { counts.pressuresAllowed += 1 }
             players[blocker, default: PlayerLine()].film = counts
@@ -352,6 +368,23 @@ public struct GameRecord: Codable, Equatable {
                 players[id, default: PlayerLine()].specialSnaps = prior + 1
             }
         }
+        if chartsPassBreakups == true, event.pass != nil || event.runRead != nil {
+            for id in event.defensiveUnit where players[id]?.coverageCharted == nil {
+                players[id, default: PlayerLine()].coverageCharted = true
+            }
+        }
+        if let contact = event.runRead?.firstContact, event.kind == .run || event.kind == .fumble {
+            var work = players[contact.defenderID]?.runContacts ?? RunContactLine()
+            work.contacts += 1
+            if !contact.escaped { work.stops += 1 }
+            players[contact.defenderID, default: PlayerLine()].runContacts = work
+        }
+        if let id = event.extraPointKickerID {
+            var kicks = players[id]?.kickScoring ?? KickScoringLine()
+            kicks.extraPointAttempts += 1
+            if event.points == 7 { kicks.extraPoints += 1 }
+            players[id, default: PlayerLine()].kickScoring = kicks
+        }
         if let gunner = event.puntStopID {
             players[gunner, default: PlayerLine()].puntStops = (players[gunner]?.puntStops ?? 0) + 1
         }
@@ -360,6 +393,15 @@ public struct GameRecord: Codable, Equatable {
         }
         if let returner = event.returnerID {
             var line = players[returner] ?? PlayerLine()
+            var split = line.returnBreakdown ?? ReturnBreakdown()
+            let result = ReturnLine(attempts: 1, yards: event.returnYards ?? 0, touchdowns: event.points >= 6 ? 1 : 0)
+            switch event.kind {
+            case .kickoff: split.kickoffs.add(result)
+            case .punt: split.punts.add(result)
+            case .interception: split.interceptions.add(result)
+            default: break
+            }
+            line.returnBreakdown = split
             line.returns = (line.returns ?? 0) + 1
             line.returnYards = (line.returnYards ?? 0) + (event.returnYards ?? 0)
             if event.points >= 6 { line.returnTD = (line.returnTD ?? 0) + 1 }
@@ -426,11 +468,15 @@ public struct GameRecord: Codable, Equatable {
                     assignment.pickups = work
                 }
             }
+            let responsibility = event.sackResponsibility
+            let charted = chartsSackProtection == true && responsibility != .uncharted && responsibility != .unassigned
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
-                       deep: pass.lookedDeep, edgeHelp: event.extraBlocker, coverage: event.coverage, pressured: pass.pressured)
+                       deep: pass.lookedDeep, edgeHelp: event.extraBlocker, coverage: event.coverage, pressured: pass.pressured,
+                       sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, edgeHelp: event.extraBlocker, coverage: event.coverage, pressured: false)
+                           deep: pass.lookedDeep, edgeHelp: event.extraBlocker, coverage: event.coverage, pressured: false,
+                           sackAllowed: charted ? false : nil)
             }
             if let id = event.firstReadID {
                 var counts = players[id]?.film ?? FilmCounts()
@@ -508,7 +554,13 @@ public struct GameRecord: Codable, Equatable {
                 if event.points >= 6 && event.scoringTeam == event.offenseID { players[carrier, default: PlayerLine()].rushTD += 1 }
             case .fieldGoal, .missedKick:
                 players[carrier, default: PlayerLine()].fieldGoalAttempts += 1
-                if event.kind == .fieldGoal { players[carrier, default: PlayerLine()].fieldGoals += 1 }
+                if event.kind == .fieldGoal {
+                    players[carrier, default: PlayerLine()].fieldGoals += 1
+                    var kicks = players[carrier]?.kickScoring ?? KickScoringLine()
+                    kicks.chartedFieldGoals += 1
+                    kicks.longestFieldGoal = max(kicks.longestFieldGoal ?? 0, 117 - event.spot)
+                    players[carrier, default: PlayerLine()].kickScoring = kicks
+                }
             case .punt:
                 guard let position = event.puntFieldPosition else { break }
                 var punts = players[carrier]?.punting ?? PuntingLine()

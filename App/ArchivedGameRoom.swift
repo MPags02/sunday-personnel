@@ -109,11 +109,29 @@ private struct ArchivedBoxRoom: View {
                             if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away) {
                                 FootballPlayerCard(face: face)
                             }
-                            ForEach(Array(player.line.boxFacts.enumerated()), id: \.offset) { _, fact in Text(fact) }
+                            let headline = player.line.headline(at: player.position)
+                            Text(headline).font(.headline)
+                            if let recorded = book.sackPlays {
+                                let allowed = recorded.filter { $0.sackAllowedBy == player.id }
+                                if !allowed.isEmpty {
+                                    NavigationLink("Watch sacks allowed · \(allowed.count)") {
+                                        let name = game.filmNameLookup()
+                                        List(allowed) { play in
+                                            FilmRow(play: play, club: game.clubs[play.offenseID].name, film: play.film(name: name, focus: .sacks))
+                                        }.navigationTitle("Sacks allowed")
+                                    }
+                                }
+                            }
+                            let facts = player.line.supportingFacts(at: player.position)
+                            if !facts.isEmpty {
+                                DisclosureGroup("Full box score") {
+                                    ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
+                                }
+                            }
                         }.navigationTitle(player.name).navigationBarTitleDisplayMode(.inline)
                     } label: {
                         GameLineLabel(career: game.id, id: player.id, team: team, away: away, name: player.name,
-                                      position: player.position, summary: player.line.boxFacts[0])
+                                      position: player.position, summary: player.line.headline(at: player.position))
                     }.accessibilityIdentifier("saved-game-player-\(player.id)")
                 }
             } else {

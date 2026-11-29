@@ -41,7 +41,7 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertFalse(game.openings.contains(first))
         let decision = try XCTUnwrap(game.vacancyOwnerDecision)
         XCTAssertTrue(decision.contains(game.clubs[first].name))
-        XCTAssertTrue(decision.contains(game.offices[first].mandate))
+        XCTAssertTrue(decision.contains("Reach the conference final"))
         XCTAssertTrue(decision.contains("1-season review"))
         var otherDeparture = game
         otherDeparture.staffOffice?.jobs.append("Departed voluntarily.")

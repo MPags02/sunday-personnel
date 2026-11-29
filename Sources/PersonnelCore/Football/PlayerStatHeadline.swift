@@ -1,0 +1,44 @@
+public extension PlayerLine {
+    func headline(at position: Position?) -> String {
+        if let position, let headline = positionalHeadline(at: position) { return headline }
+        if let returns = specialTeamsReturnSummary { return returns }
+        return recordedStatFacts(ledBy: nil, hideReturns: false).first ?? snapSummary(at: position)
+    }
+
+    internal func positionalHeadline(at position: Position) -> String? {
+        switch position {
+        case .ot, .og, .c:
+            if let protectionHeadline { return protectionHeadline }
+            let field = positionSnaps(at: position)
+            return field > 0 ? "No charted pass blocks · \(field) offensive snaps" : nil
+        case .qb, .rb, .wr, .te: return skillPositionHeadline(at: position)
+        default: return defenseOrSpecialTeamsHeadline(at: position)
+        }
+    }
+
+    func snapSummary(at position: Position?) -> String {
+        guard let specialSnaps, specialSnaps > 0, let position else { return "\(snaps) snaps" }
+        let field = max(0, snaps - specialSnaps)
+        switch position {
+        case .p, .k: return "\(specialSnaps) special teams snaps"
+        case .qb, .rb, .wr, .te, .ot, .og, .c: return "\(field) offense · \(specialSnaps) special teams snaps"
+        default: return "\(field) defense · \(specialSnaps) special teams snaps"
+        }
+    }
+
+    func headlineWithSnaps(at position: Position?) -> String {
+        let line = headline(at: position), workload = snapSummary(at: position)
+        return line == workload ? line : line + " · " + workload
+    }
+}
+
+public extension Career {
+    func latestStatSeason(for id: Int) -> (year: Int, line: PlayerLine)? {
+        if let current = statistics[id] { return (year, current) }
+        if let last = priorSeasons(id).last { return (last.year, last.line) }
+        if let recent = market?.lastSeason[id] {
+            return (market?.phase.preparesNextSeason == true ? year : year - 1, recent)
+        }
+        return nil
+    }
+}

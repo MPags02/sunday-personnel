@@ -39,6 +39,14 @@ namespace SundayPersonnel {
         public string evidence { get; set; }
         public string Range { get { return low.HasValue ? low + "–" + high : "Unscouted"; } }
     }
+    public class ProspectBrief {
+        public string role { get; set; }
+        public string takeaway { get; set; }
+        public string strength { get; set; }
+        public string concern { get; set; }
+        public string question { get; set; }
+        public string source { get; set; }
+    }
     public class ScoutCard {
         public string name { get; set; }
         public string position { get; set; }
@@ -51,6 +59,7 @@ namespace SundayPersonnel {
         public int? rank { get; set; }
         public bool pinned { get; set; }
         public string boardRole { get; set; }
+        public ProspectBrief brief { get; set; }
         public int age { get; set; }
         public int snaps { get; set; }
         public int low { get; set; }
@@ -247,11 +256,21 @@ namespace SundayPersonnel {
             var assignments = new StackPanel();
             Assignments(assignments,row);
             actions.Children.Add(MakeButton("Scout…","scout-player",false,() => assignments.BringIntoView()));
-            if (s.visits.Length > 0) {
-                Section(body,"Latest finding");
-                Visit(body,s.visits.Last());
+            if (s.brief != null) {
+                Section(body, s.brief.role);
+                body.Children.Add(Copy(s.brief.takeaway,15,"Ink",true));
+                var evidence = new StackPanel();
+                if (s.brief.strength != null) evidence.Children.Add(Copy("Strength · " + s.brief.strength,14,"Ink",false));
+                if (s.brief.concern != null) evidence.Children.Add(Copy("Concern · " + s.brief.concern,14,"Ink",false));
+                if (s.brief.question != null) evidence.Children.Add(Copy("Open question · " + s.brief.question,14,"Ink",false));
+                evidence.Children.Add(Copy(s.brief.source,12,"Muted",false));
+                evidence.Children.Add(Copy("Staff confidence · " + s.confidence,13,"Muted",false));
+                if (s.visits.Length > 0) {
+                    Section(evidence, "Filed visits");
+                    foreach (var visit in s.visits.Reverse()) Visit(evidence,visit);
+                }
+                body.Children.Add(new Expander { Header = "Scout’s evidence", Content = evidence });
             }
-            body.Children.Add(Copy("Staff confidence  ·  " + s.confidence,13,"Muted",false));
             Section(body,"Role projections");
             var roleNames = s.roles.Select(r => r.name).ToList();
             var select = new ComboBox { ItemsSource = new[] {"Follow club scheme · " + s.Scheme.name}.Concat(roleNames),
@@ -284,10 +303,6 @@ namespace SundayPersonnel {
             if (!string.IsNullOrEmpty(s.production)) body.Children.Add(Copy(s.production,14,"Ink",true));
             body.Children.Add(Copy(s.snaps + " snaps. " + s.collegeNote,13,"Muted",false));
             body.Children.Add(assignments);
-            if (s.visits.Length > 1) {
-                Section(body,"Earlier findings");
-                foreach (var visit in s.visits.Reverse().Skip(1)) Visit(body,visit);
-            }
             Section(body,"Your depth chart");
             body.Children.Add(Copy(s.depthNote,13,"Muted",false));
         }

@@ -75,6 +75,7 @@ public struct PassEvidence: Codable, Equatable {
     public var pickup: ProtectionPickup?
     /// Lane to arrive first, even if the ball was out before either rush.
     public var rushLane: RushLane?
+    public var sackTiming: SackTiming?
     public var otherRush: RushAssignment?
     public var secondRead: SecondRead?
     public var deepSafetyID: Int?
@@ -293,6 +294,7 @@ public enum Passing {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
             play.targetAirYards = targetAirYards
+            if result == .sacked { play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay }
             if matchup.interiorRush != nil { play.rushLane = interiorFirst ? .interior : .edge }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
             play.secondRead = next?.read

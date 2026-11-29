@@ -98,12 +98,12 @@ public extension Career {
         if preseasonStatistics == nil { preseasonStatistics = [:] }
         var injuries: [Int: Int] = [:]
         for western in 0..<16 {
-            let eastern = 16 + (western + year + (gameNumber - 1) * 7) % 16
-            let westernHome = (western + gameNumber + year).isMultiple(of: 2)
-            let home = campTeam(westernHome ? western : eastern)
-            let away = campTeam(westernHome ? eastern : western)
+            let pair = Self.preseasonClubs(western: western, season: year + 1, game: gameNumber)
+            let home = campTeam(pair.home)
+            let away = campTeam(pair.away)
             var match = try FootballGame(home: home, away: away, seed: random.next())
-            let game = match.finish()
+            var game = match.finish()
+            game.playedFixture = .preseason(year: year + 1, number: gameNumber)
             for (id, line) in game.players { preseasonStatistics?[id, default: PlayerLine()].add(line) }
             for event in game.events {
                 guard let id = event.injuredID else { continue }

@@ -293,7 +293,7 @@ try {
     ResizeDesktop $boardBounds.Width $boardBounds.Height
     Click scout-player
     Click film
-    $null = WaitControl 'Latest finding' -ByName
+    $null = WaitControl "Scout’s evidence" -ByName
     if ((WaitControl Status).Current.Name -notmatch 'Report filed') { throw 'Film assignment did not report the new range.' }
     Click individual-ratings
     $null = WaitControl 'Individual skill projections' -ByName

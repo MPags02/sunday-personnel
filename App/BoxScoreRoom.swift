@@ -20,9 +20,11 @@ struct BoxScoreRoom: View {
     var body: some View {
         let club = away ? game.awayID : game.homeID
         List {
-            Picker("Club", selection: $away) {
-                Text(career.clubs[game.awayID].name).tag(true)
-                Text(career.clubs[game.homeID].name).tag(false)
+            Section(game.periodLabel) {
+                Picker("Club", selection: $away) {
+                    Text(career.clubs[game.awayID].name).tag(true)
+                    Text(career.clubs[game.homeID].name).tag(false)
+                }
             }
             Picker("Box score", selection: $section) {
                 ForEach(Report.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -35,7 +37,7 @@ struct BoxScoreRoom: View {
                     ForEach(Position.allCases.filter { pos in rows.contains { $0.position == pos } }) {
                         Text($0.rawValue).tag(Optional($0))
                     }
-                }
+                }.accessibilityIdentifier("game-position-filter")
                 ForEach(rows.filter { position == nil || $0.position == position }, id: \.id) { row in
                     NavigationLink {
                         GameRoom(game: game, career: career, playerID: row.id)
@@ -97,9 +99,10 @@ struct BoxScoreRoom: View {
             guard let line = game.players[id] else { continue }
             let person = people[id]?.player
             let last = person == nil ? career.priorSeasons(id).last : nil
-            let row = PlayerRow(id: id, position: person?.position ?? last?.position,
+            let position = person?.position ?? last?.position
+            let row = PlayerRow(id: id, position: position,
                                 name: person?.name ?? last?.name ?? "Player \(id)",
-                                summary: line.boxFacts[0], dropbacks: line.attempts + line.sacksTaken)
+                                summary: line.headline(at: position), dropbacks: line.attempts + line.sacksTaken)
             if row.position == .qb && row.dropbacks > 0 { passers.append(row) }
             else { others.append(row) }
         }

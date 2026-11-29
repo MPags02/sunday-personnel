@@ -13,6 +13,8 @@ public struct JobOpening: Identifiable, Codable, Equatable {
     public var lastWins, targetWins, patience: Int
     public var reason, coach: String
     public var lastReview: String?
+    var reviewedTargetWins: Int?
+    var nextTargetAdjustment: Int?
     public var mandate: String {
         switch targetWins {
         case 12...: return "Contend for the title"
@@ -27,13 +29,13 @@ public struct JobOpening: Identifiable, Codable, Equatable {
         switch targetWins {
         case 12...:
             if lastPlayoffWeek >= 21 { return (true, "Reached the conference final or better.") }
-            return (false, "Ownership expected a title challenge. The club fell short of the conference final.")
+            return (false, "Missed the conference final.")
         case 10...:
             return lastPlayoffWeek >= 19 ? (true, "Earned a playoff berth.") : (false, "Missed the playoffs.")
         case 8...:
             return wins > losses ? (true, "Finished with a winning record.") : (false, "Finished without a winning record.")
         default:
-            return (wins >= targetWins, "Won \(wins) games against an ownership target of \(targetWins).")
+            return (wins >= targetWins, "Won \(wins) \(wins == 1 ? "game" : "games") against an ownership target of \(targetWins).")
         }
     }
 }
@@ -143,7 +145,9 @@ public struct Career: Codable, Equatable, Identifiable {
         userClub = id
         latestGame = nil
         openings = []
-        staffOffice?.jobs.append("\(year) · Hired by \(clubs[id].name).")
+        let appointment = "\(personnelYear) · Hired by \(clubs[id].name)."
+        staffOffice?.pressure[id] = 0
+        staffOffice?.jobs.append(appointment)
     }
 
     public func matchup(for id: Int) -> Fixture? {
@@ -191,7 +195,8 @@ public struct Career: Codable, Equatable, Identifiable {
             let away = weeklyPlan(for: fixture.away, against: fixture.home)
             var match = try FootballGame(home: home.team, away: away.team,
                                          seed: random.next(), playoff: week > 18)
-            let game = match.finish()
+            var game = match.finish()
+            game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
             observeMedicalAbsences(in: game)
             for play in game.events {
                 if let id = play.injuredID {
@@ -281,6 +286,7 @@ public struct Career: Codable, Equatable, Identifiable {
 
 extension PlayerLine {
     mutating func add(_ game: Self) {
+        addDefensiveSpecialTeamsStats(game)
         snaps += game.snaps
         attempts += game.attempts
         completions += game.completions

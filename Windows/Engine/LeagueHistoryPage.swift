@@ -47,17 +47,10 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
             let season = seasons.first { $0.year == year }
             let retired = career.retirees?.last { $0.id == id }
             let seasonClub = season.flatMap { career.clubs.indices.contains($0.club) ? career.clubs[$0.club].name : nil }
-            let splits = season?.splits?.keys.sorted().compactMap { team -> String? in
-                guard career.clubs.indices.contains(team), let line = season?.splits?[team] else { return nil }
-                return "\(career.clubs[team].name) · \(line.snaps) snaps"
-            } ?? []
             var detail = ["\(year) \(award) · \(name)"]
             if let season {
-                let snaps = "\(season.line.snaps) snaps"
-                let stats = season.line.boxSummary
-                detail.append([seasonClub, snaps, stats == snaps ? nil : stats].compactMap { $0 }.joined(separator: " · "))
+                detail += career.seasonStatLines(season, at: people[id]?.player.position ?? retired?.athlete.position)
             }
-            detail += splits
             let card = (people[id]?.player ?? retired?.athlete).map { player -> PlayerCardFace in
                 let team = people[id]?.club ?? retired?.clubID ?? -1
                 let affiliation = career.clubs.indices.contains(team) ? career.clubs[team].name : (retired == nil ? "Free agent" : "League archive")
@@ -68,8 +61,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
                                       context: String(year), contextLabel: "Award season")
             }
             var notes = seasons.reversed().map { row in
-                let team = career.clubs.indices.contains(row.club) ? career.clubs[row.club].name : "Club unrecorded"
-                return "\(row.year) · \(team)\n\(row.line.boxSummary)"
+                career.seasonStatLines(row, at: people[id]?.player.position ?? retired?.athlete.position).joined(separator: "\n")
             }
             if let pick = career.collegeFile(for: id) {
                 if let slot = pick.draftSlot, let team = pick.teamID, career.clubs.indices.contains(team) {
