@@ -177,12 +177,12 @@ public struct FootballGame {
         var elapsed = random.integer(4...9)
         let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
-            let lateHalf = (quarter == 2 || quarter == 4) && seconds <= 110
+            let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
             let outOfBounds = event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
-                if let stopAt = Self.finalKickTimeout(quarter: quarter, margin: margin, timeouts: timeouts[side],
+                if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
                                                       atWhistle: seconds - elapsed, distance: 117 - spot, range: kickRange) {
                     elapsed = seconds - stopAt
                     timeouts[side] -= 1
@@ -222,8 +222,9 @@ public struct FootballGame {
     }
 
     // On a running clock the staff can use the final play clock to set up its winning kick.
-    static func finalKickTimeout(quarter: Int, margin: Int, timeouts: Int, atWhistle: Int, distance: Int, range: Int) -> Int? {
-        guard quarter == 4, margin == 0, timeouts > 0, (1...40).contains(atWhistle), distance <= range else { return nil }
+    static func finalKickTimeout(quarter: Int, playoff: Bool, margin: Int, timeouts: Int, atWhistle: Int, distance: Int, range: Int) -> Int? {
+        let savesKick = (quarter == 4 && margin == 0) || (quarter == 5 && !playoff && (-3...0).contains(margin))
+        guard savesKick, timeouts > 0, (1...40).contains(atWhistle), distance <= range else { return nil }
         return min(3, atWhistle)
     }
 

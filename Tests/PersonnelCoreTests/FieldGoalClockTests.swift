@@ -5,8 +5,8 @@ import XCTest
 final class FieldGoalClockTests: XCTestCase {
     func testOffenseCanUseOnlyTimeLeftAtTheWhistleInItsKickersRange() {
         func stop(clock: Int = 35, distance: Int = 57, range: Int = 57, timeouts: Int = 1,
-                  quarter: Int = 4, margin: Int = 0) -> Int? {
-            FootballGame.finalKickTimeout(quarter: quarter, margin: margin, timeouts: timeouts,
+                  quarter: Int = 4, margin: Int = 0, playoff: Bool = false) -> Int? {
+            FootballGame.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts,
                                            atWhistle: clock, distance: distance, range: range)
         }
         XCTAssertEqual(stop(), 3)
@@ -20,9 +20,56 @@ final class FieldGoalClockTests: XCTestCase {
         XCTAssertEqual(stop(distance: 58, range: 59), 3)
         XCTAssertNil(stop(timeouts: 0))
         XCTAssertNil(stop(quarter: 2))
-        XCTAssertNil(stop(quarter: 5))
+        XCTAssertEqual(stop(quarter: 5), 3)
+        XCTAssertEqual(stop(quarter: 5, margin: -3), 3)
+        XCTAssertNil(stop(quarter: 5, margin: -4))
+        XCTAssertNil(stop(quarter: 5, margin: 3))
+        XCTAssertNil(stop(quarter: 5, playoff: true))
+        XCTAssertNil(stop(timeouts: 0, quarter: 5))
+        XCTAssertNil(stop(distance: 58, quarter: 5))
+        XCTAssertNil(stop(clock: 0, quarter: 5))
         XCTAssertNil(stop(margin: 3))
         XCTAssertNil(stop(margin: -3))
+    }
+
+    func testRegularOvertimeTimeoutLeadsToTheSameClubsActualKick() throws {
+        var savedKick = false, usedTimeoutNeedingTouchdown = false
+        for leagueSeed in 64511...64513 {
+            let clubs = Career(seed: UInt64(leagueSeed)).clubs
+            let earlyCases = [299, 98, 110, 264, 443, 227]
+            for number in earlyCases + Array(0..<512) {
+                let home = (7 + number * 5) % 32, away = (home + 1 + (number / 16) % 30) % 32
+                var game = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(leagueSeed * 1000 + number))
+                let plays = game.finish().events.filter { $0.quarter == 5 }
+                var points = [home: 0, away: 0], timeouts = [home: 2, away: 2]
+                for (play, next) in zip(plays, plays.dropFirst()) {
+                    let other = play.offenseID == home ? away : home
+                    let margin = points[play.offenseID, default: 0] - points[other, default: 0]
+                    if let clock = play.timeoutClock {
+                        XCTAssertEqual(play.timeoutTeam, play.offenseID)
+                        XCTAssertTrue((-3...0).contains(margin))
+                        XCTAssertTrue([PlayKind.completion, .sack, .run, .scramble].contains(play.kind))
+                        XCTAssertTrue((1...3).contains(clock))
+                        XCTAssertEqual(next.seconds, clock)
+                        XCTAssertEqual(next.offenseID, play.offenseID)
+                        XCTAssertEqual(next.spot, play.spot + play.yards)
+                        XCTAssertTrue(next.kind == .fieldGoal || next.kind == .missedKick)
+                        let kicker = try XCTUnwrap(clubs[next.offenseID].players.first { $0.id == next.carrierID })
+                        XCTAssertLessThanOrEqual(117 - next.spot, 49 + Int(kicker.skills.power / 6.5))
+                        savedKick = true
+                    }
+                    if let team = play.timeoutTeam {
+                        XCTAssertGreaterThan(timeouts[team, default: 0], 0)
+                        timeouts[team, default: 0] -= 1
+                        if margin < -3 && team == play.offenseID { usedTimeoutNeedingTouchdown = true }
+                    }
+                    if let team = play.scoringTeam { points[team, default: 0] += play.points }
+                }
+                if savedKick && usedTimeoutNeedingTouchdown { return }
+            }
+        }
+        XCTAssertTrue(savedKick)
+        XCTAssertTrue(usedTimeoutNeedingTouchdown)
     }
 
     func testEndGameSetupPreservesPossessionAndKicksFromTheRecordedSpot() throws {
