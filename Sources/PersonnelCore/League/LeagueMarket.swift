@@ -21,6 +21,8 @@ public struct SigningReport: Equatable, Codable {
     public let year, week, club, bidders: Int
     public let terms: Deal
     public let reason: String
+    /// Distinct clubs with a funded, roster-eligible bid during this round. Older reports record only the final bids.
+    public var roundBidders: Int?
     public var previousTarget: Int?
     public var releasedPlayerID: Int?
 }
@@ -452,6 +454,8 @@ public extension Career {
         var userOffers = m.offers
         var outcomes: [Int: BidOutcome] = [:]
         var interestedClubs: [Int: Int] = [:]
+        var earlierResponses: [Int: BidOutcome] = [:]
+        var biddersByPlayer: [Int: Set<Int>] = [:]
         var signed = Set<Int>(), userFilled = Set<Position>()
         repeat {
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
@@ -482,13 +486,18 @@ public extension Career {
                     }
                 }
                 let choice = settleBids(offers, for: player, user: user, filled: userFilled,
-                                        followups: followups, inquiries: plan.inquiries[pid] ?? [], ledger: &m)
+                                        followups: followups, inquiries: plan.inquiries[pid] ?? [],
+                                        earlierBidders: biddersByPlayer[pid] ?? [], ledger: &m)
+                biddersByPlayer[pid, default: []].formUnion(choice.contenders)
                 if let outcome = choice.userOutcome { outcomes[pid] = outcome }
                 if let club = choice.interestedClub { interestedClubs[pid] = club }
                 if let buyer = choice.winner {
                     signed.insert(pid)
                     if buyer == user { userFilled.insert(player.position) }
-                    else if [.countered, .declined, .waiting].contains(outcomes[pid]) { outcomes[pid] = .elsewhere }
+                    else if let prior = outcomes[pid], [.countered, .declined, .waiting].contains(prior) {
+                        earlierResponses[pid] = prior
+                        outcomes[pid] = .elsewhere
+                    }
                 }
                 for bid in interested {
                     let i = bid.search
@@ -502,7 +511,7 @@ public extension Career {
         m.freeAgents.removeAll { signed.contains($0.id) }
         if freeAgency {
             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
-                                                            agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs)
+                                                            agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs, earlierResponses: earlierResponses)
             m.round += 1
         }
         m.offers = []
@@ -532,7 +541,7 @@ public extension Career {
 
     private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
                                      followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
-                                     ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
+                                     earlierBidders: Set<Int>, ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
         let freeAgency = m.phase == .freeAgency
         var acceptable: [(offer: MarketOffer, appeal: OfferAppeal)] = []
         var viable: [MarketOffer] = []
@@ -566,11 +575,14 @@ public extension Career {
                 return (nil, [winner.clubID], winner.clubID == user ? .waiting : userOutcome, winner.clubID == user ? interested : nil)
             }
             if userOutcome == .declined { userOutcome = winner.clubID == user ? .signed : .elsewhere }
+            let finalBidders = Set(viable.map(\.clubID))
             var reason: String
             if let alternative = acceptable.dropFirst().first {
                 reason = best.appeal.signingReason(over: alternative.appeal, deal: winner.deal, other: alternative.offer.deal)
             } else if viable.count > 1 {
                 reason = "This was the only offer that met his terms for the job."
+            } else if !earlierBidders.isEmpty {
+                reason = "He accepted the later offer."
             } else {
                 reason = "This was the only cap-backed offer that reached his agent."
             }
@@ -584,15 +596,15 @@ public extension Career {
             }
             if m.signings == nil { m.signings = [:] }
             m.signings?[p.id] = SigningReport(year: year, week: week, club: winner.clubID,
-                bidders: viable.count, terms: winner.deal, reason: reason, previousTarget: followups[winner.clubID]?.id,
+                bidders: finalBidders.count, terms: winner.deal, reason: reason,
+                roundBidders: freeAgency ? earlierBidders.union(finalBidders).count : nil, previousTarget: followups[winner.clubID]?.id,
                 releasedPlayerID: winner.releasing)
             clubs[winner.clubID].players.append(p)
             m.contracts[p.id] = winner.deal
             m.counters?[p.id] = nil
             if (freeAgency || winner.releasing != nil) && winner.clubID != user {
                 let depth = clubs[winner.clubID].depth(at: p.position)
-                let grade = Evaluation.grade(p, observer: winner.clubID)
-                if let place = depth.firstIndex(where: { $0.id != p.id && Evaluation.grade($0, observer: winner.clubID) < grade }) {
+                if let place = clubs[winner.clubID].preferredSigningRank(for: p, aheadOf: depth.dropLast()) {
                     clubs[winner.clubID].move(p.id, to: place)
                 }
             }

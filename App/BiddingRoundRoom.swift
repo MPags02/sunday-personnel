@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct BiddingRoundRoom: View {
+    @EnvironmentObject private var store: FrontOffice
     let round: SpringBiddingRound
     let career: Career
     let club: Int
@@ -34,6 +35,19 @@ struct BiddingRoundRoom: View {
         return NavigationLink {
             List {
                 FootballPlayerCard(face: entry.card(in: career, year: round.year, observer: club, showBid: ours))
+                if ours, let live = store.career, live.id == career.id, live.userClub == club,
+                   let latest = live.market?.lastBiddingRound, latest.year == round.year, latest.number == round.number,
+                   let depth = live.signingDepth(for: entry.id) {
+                    Section("Depth chart") {
+                        Text(depth.current)
+                        if let placement = depth.placement {
+                            Button(placement.action) {
+                                store.edit { try $0.placeSigning(entry.id, placementKey: placement.key) }
+                            }
+                            .disabled(store.busy)
+                        }
+                    }
+                }
                 Section("Bidding report") {
                     ForEach(entry.report(clubs: career.clubs, showBid: ours), id: \.self) { Text($0) }
                     if ours, entry.bid?.outcome == .countered, career.agentCounter(for: entry.id, extending: false) != nil {

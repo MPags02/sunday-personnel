@@ -336,8 +336,11 @@ public enum Evaluation {
                 adjustment = (0.68 - quality) * 8 + (separation - 0.52) * 8 - hands * 8
                 let targets = tape.catchableTargets == 1 ? "catchable target" : "catchable targets"
                 let drops = tape.drops == 1 ? "drop" : "drops"
-                note += " \(tape.catchableTargets) \(targets), \(tape.drops) \(drops). Open on \(tape.wonWindow) of \(tape.firstReads) first reads."
-                if let second { note += " " + second.receiving + "." }
+                note += " \(tape.catchableTargets) \(targets), \(tape.drops) \(drops)."
+                if tape.firstReads > 0 {
+                    note += " Open on \(tape.wonWindow) of \(tape.firstReads) first \(tape.firstReads == 1 ? "read" : "reads")."
+                }
+                if let second, second.reads > 0 { note += " " + second.receiving + "." }
             }
             performance = max(-9, min(9, (catchRate - 0.62) * 13 + (yardsPerTarget - 7) * 0.95 + adjustment))
             evidence = note
@@ -368,12 +371,12 @@ public enum Evaluation {
             sample = min(1, exposure / 110)
             performance = min(7, max(-7, (primary + (second?.windowsDeniedAboveExpected ?? 0) * 22 + (outlets?.windowsDeniedAboveExpected ?? 0) * 20) / exposure))
             var notes: [String] = []
-            if reads > 0 { notes.append("Allowed \(openings) open windows on \(reads) primary reads. Gave up \(chart.catchesAllowed ?? 0) catches on \(chart.timesTargeted ?? 0) targets.") }
-            if let sample = chart.assignments?.coverageReference {
+            if let first = chart.firstReadContractEvidence { notes.append(first) }
+            if let sample = chart.assignments?.coverageReference, sample.reads > 1 {
                 notes.append(String(format: "%.1f expected open windows on %d comparable first reads.", sample.expected, sample.reads))
             }
-            if let second { notes.append(second.defending) }
-            if let outlets { notes.append(outlets.summary) }
+            if let second, second.reads > 0 { notes.append(second.defending + ".") }
+            if let outlets, outlets.targets > 0 { notes.append(outlets.summary) }
             evidence = notes.joined(separator: " ")
         } else if let chart = film.film, chart.passBlocks > 0 {
             let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
@@ -460,5 +463,19 @@ public enum Evaluation {
         let opportunity = Double(value.estimate) * situation
         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
                            nextContract: opportunity * upside * preferences.ambition, receiving: receiving)
+    }
+}
+
+private extension FilmCounts {
+    var firstReadContractEvidence: String? {
+        guard let reads = coverageReads, reads > 0 else { return nil }
+        let openings = openWindowsAllowed ?? 0, catches = catchesAllowed ?? 0
+        let window: String
+        if reads == 1 {
+            window = "1 charted first read · " + (openings > 0 ? "receiver got open" : "window stayed closed")
+        } else { window = "\(openings)/\(reads) first-read windows allowed" }
+        guard let targets = timesTargeted, targets > 0 else { return window + " · no target recorded." }
+        if targets == 1 { return window + (catches == 0 ? " · no catch on the only target." : " · catch on the only target.") }
+        return window + " · \(catches) \(catches == 1 ? "catch" : "catches") on \(targets) targets."
     }
 }

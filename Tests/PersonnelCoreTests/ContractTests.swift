@@ -2,6 +2,71 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractTests: XCTestCase {
+    func testSparseCoverageUsesOnlyChartedReadsAndActualTargets() throws {
+        var game = Career(seed: 91_783)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        var safety = game.clubs[club].depth(at: .s)[0]
+        safety.weeksOut = 3
+        let corner = game.clubs[club].depth(at: .cb)[0]
+        var legacy = PlayerLine()
+        legacy.snaps = 230
+        game.market?.lastSeason[safety.id] = legacy
+        game.statistics[corner.id] = legacy
+        var current = PlayerLine(), film = FilmCounts(), reference = CoverageReference()
+        current.snaps = 20
+        film.coverageReads = 1
+        reference.reads = 1
+        reference.expectedHundredths = 4
+        film.assignments = ProAssignments()
+        film.assignments?.coverageReference = reference
+        func evidence(_ chart: FilmCounts) -> String {
+            current.film = chart
+            game.statistics[safety.id] = current
+            return game.evaluation(of: safety, for: club).evidence
+        }
+        let onlyRead = evidence(film)
+        XCTAssertTrue(onlyRead.contains("1 charted first read · window stayed closed · no target recorded."))
+        XCTAssertFalse(onlyRead.contains("0.0 expected"))
+        XCTAssertFalse(game.evaluation(of: corner, for: club).evidence.contains("first read"))
+        film.timesTargeted = 1
+        film.openWindowsAllowed = 1
+        XCTAssertTrue(evidence(film).contains("receiver got open · no catch on the only target."))
+        film.catchesAllowed = 1
+        XCTAssertTrue(evidence(film).contains("catch on the only target."))
+        film.coverageReads = 10
+        film.timesTargeted = 4
+        reference.reads = 10
+        reference.expectedHundredths = 250
+        film.assignments?.coverageReference = reference
+        let full = evidence(film)
+        XCTAssertTrue(full.contains("1/10 first-read windows allowed · 1 catch on 4 targets."))
+        XCTAssertTrue(full.contains("2.5 expected open windows on 10 comparable first reads."))
+    }
+
+    func testSecondReadOnlyReceiverAndDefenderHaveNoEmptyDenominators() throws {
+        var game = Career(seed: 91_783)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let receiver = game.clubs[club].depth(at: .wr)[0]
+        var line = PlayerLine(), film = FilmCounts(), second = SecondRouteWork()
+        line.snaps = 5
+        line.targets = 1
+        second.reads = 1
+        second.openings = 1
+        XCTAssertEqual(second.defending, "Second-read coverage · closed 0/1 · no targets")
+        XCTAssertEqual(second.receiving, "Second read · open on 1/1 · no targets")
+        second.targets = 1
+        film.assignments = ProAssignments()
+        film.assignments?.secondRoutes = second
+        line.film = film
+        game.statistics[receiver.id] = line
+        let evidence = game.evaluation(of: receiver, for: club).evidence
+        XCTAssertTrue(evidence.contains("Second read · open on 1/1 · 0/1 caught"))
+        XCTAssertFalse(evidence.contains("of 0 first reads"))
+        XCTAssertFalse(SecondRouteWork().defending.contains("0/0"))
+    }
+
     func testARealVacancyCarriesStarterValueAlongsideStrongerTeammates() {
         let league = Career(seed: 105)
         let skills = Skills(power: 81, speed: 81, technique: 81, awareness: 81, hands: 81, stamina: 81)

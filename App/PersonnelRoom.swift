@@ -178,7 +178,7 @@ struct PlayerContract: View {
                 if let report = m.signings?[p.id] {
                     Section("Last free agency") {
                         Text(report.reason)
-                        LabeledContent("Clubs with offers", value: String(report.bidders))
+                        Text(report.bidderSummary).foregroundStyle(.secondary)
                     }
                 }
                 if career.tradeWindowOpen && deal.years > 0 {
@@ -574,6 +574,9 @@ struct DraftRoom: View {
                 Text(assignments).font(.body).fixedSize(horizontal: false, vertical: true)
             }
             if !board.order.isEmpty {
+                if let notice = board.tradedPinNotice(for: club) {
+                    NavigationLink(notice) { DraftTrackerRoom(club: club, tradePinsOnly: true) }
+                }
                 NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
             }
             if phase != .draft { listPicker }
@@ -598,6 +601,9 @@ struct DraftRoom: View {
         if !searching {
             Section {
                 Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+                if let notice = career.draft?.tradedPinNotice(for: club) {
+                    NavigationLink(notice) { DraftTrackerRoom(club: club, tradePinsOnly: true) }
+                }
                 NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
                 DisclosureGroup("Filters", isExpanded: $filtersOpen) {
                     positionFilter

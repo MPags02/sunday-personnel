@@ -211,16 +211,16 @@ try {
     Click 'room-Free agents'
     Click offer
     $ownerBounds = $owner.Current.BoundingRectangle
-    foreach ($name in 'Annual salary ($ millions)','Years','Total guaranteed ($ millions)','Release if signed','Submit bid','Review cap charges','Cancel') {
-        $bounds = (WaitControl $name -ByName -IncludeDisabled).Current.BoundingRectangle
-        if ($bounds.Height -lt 12 -or $bounds.Top -lt $ownerBounds.Top -or $bounds.Bottom -gt $ownerBounds.Bottom) {
-            throw "Contract control '$name' needs scrolling in the minimum window."
-        }
-    }
     $impact = WaitControl 'offer-cap-impact'
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
     while ($impact.Current.Name -notmatch '[0-9]{4} cap charge' -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 75 }
     if ($impact.Current.Name -notmatch '[0-9]{4} cap charge' -or $impact.Current.IsOffscreen) { throw 'Missing the live cap charge before submission.' }
+    foreach ($name in 'Annual salary ($ millions)','Years','Total guaranteed ($ millions)','Release if signed','Submit bid','Review cap charges','Cancel') {
+        $bounds = (WaitControl $name -ByName -IncludeDisabled).Current.BoundingRectangle
+        if ($bounds.Height -lt 12 -or $bounds.Top -lt $ownerBounds.Top -or $bounds.Bottom -gt $ownerBounds.Bottom) {
+            throw "Contract control '$name' needs scrolling in the minimum window. Control $bounds, owner $ownerBounds."
+        }
+    }
     $years = (WaitControl 'offer-years').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
     $years.SetValue('8')
     $null = WaitControl 'Choose a contract length of 1–7 years.' -ByName

@@ -12,6 +12,7 @@ public struct SpringBid: Codable, Equatable {
     public let outcome: BidOutcome
     public let counter: Deal?
     public let interestedClub: Int?
+    public var earlierResponse: BidOutcome?
 }
 
 public struct SpringMarketEntry: Codable, Equatable, Identifiable {
@@ -35,7 +36,10 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
     public func report(clubs: [GameClub], showBid: Bool) -> [String] {
         var lines: [String] = []
         if showBid, let bid {
-            if bid.outcome == .waiting, let club = bid.interestedClub, clubs.indices.contains(club) {
+            if let prior = bid.earlierResponse {
+                let response = prior == .waiting ? "He waited to hear other bids" : "Your earlier offer fell short"
+                lines.append("\(response) · \(bid.terms.marketSummary)")
+            } else if bid.outcome == .waiting, let club = bid.interestedClub, clubs.indices.contains(club) {
                 lines.append("Starting-role inquiry · \(clubs[club].name)")
                 lines.append("Your offer · \(bid.terms.marketSummary)")
             } else {
@@ -44,11 +48,23 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
             if let counter = bid.counter { lines.append("Agent's counter · \(counter.marketSummary)") }
         }
         if let signing {
-            let count = signing.bidders
-            lines.append("\(clubs[signing.club].name) signed him for \(signing.terms.marketSummary).")
-            lines.append("\(count) cap-backed \(count == 1 ? "bid" : "bids"). \(signing.reason)")
+            if !showBid || bid?.outcome != .signed || bid?.terms != signing.terms {
+                lines.append("\(clubs[signing.club].name) signed him for \(signing.terms.marketSummary).")
+            }
+            lines.append(signing.bidderSummary + ". " + signing.reason)
         }
         return lines
+    }
+}
+
+public extension SigningReport {
+    var reportedBidderCount: Int { roundBidders ?? bidders }
+
+    var bidderSummary: String {
+        let clubs = reportedBidderCount == 1 ? "club" : "clubs"
+        guard let roundBidders else { return "\(bidders) \(clubs) at signing" }
+        if roundBidders != bidders { return "\(roundBidders) clubs bid this round · \(bidders) at signing" }
+        return "\(roundBidders) \(clubs) bid this round"
     }
 }
 
@@ -65,29 +81,81 @@ public struct SpringBiddingRound: Codable, Equatable {
     public let year, number, managedClub: Int
     public let entries: [SpringMarketEntry]
     public var signingCount: Int { entries.filter { $0.signing != nil }.count }
-    public var contestedCount: Int { entries.filter { ($0.signing?.bidders ?? 0) > 1 }.count }
+    public var contestedCount: Int { entries.filter { ($0.signing?.reportedBidderCount ?? 0) > 1 }.count }
     public var title: String { "\(year) free agency · Round \(number)" }
-    public var summary: String { "\(signingCount) signed · \(contestedCount) had competing offers" }
+    public var summary: String { "\(signingCount) signed · \(contestedCount) drew multiple bids" }
 
     static func capture(_ market: LeagueMarket, year: Int, user: Int, agents: [Int: Athlete],
-                        signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:]) -> Self {
+                        signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:],
+                        earlierResponses: [Int: BidOutcome] = [:]) -> Self {
         let own: [SpringMarketEntry] = market.offers.compactMap { offer in
             let id = offer.playerID
             guard offer.clubID == user, let player = agents[id], let outcome = outcomes[id] else { return nil }
             let counter = outcome == .countered ? market.counters?[id]?.terms : nil
             return SpringMarketEntry(player: player, signing: signed.contains(id) ? market.signings?[id] : nil,
                 bid: SpringBid(terms: offer.deal, outcome: outcome, counter: counter,
-                               interestedClub: outcome == .waiting ? interestedClubs[id] : nil))
+                               interestedClub: outcome == .waiting ? interestedClubs[id] : nil,
+                               earlierResponse: earlierResponses[id]))
         }
         let others = signed.subtracting(own.map(\.id)).compactMap { id -> SpringMarketEntry? in
             guard let player = agents[id], let signing = market.signings?[id] else { return nil }
             return SpringMarketEntry(player: player, signing: signing, bid: nil)
         }.sorted {
             let a = $0.signing!, b = $1.signing!
-            if a.bidders != b.bidders { return a.bidders > b.bidders }
+            if a.reportedBidderCount != b.reportedBidderCount { return a.reportedBidderCount > b.reportedBidderCount }
             if a.terms.originalAnnual != b.terms.originalAnnual { return a.terms.originalAnnual > b.terms.originalAnnual }
             return $0.id < $1.id
         }
         return Self(year: year, number: market.round, managedClub: user, entries: own + others)
+    }
+}
+
+public struct SigningDepth {
+    public let current: String
+    public let placement: Placement?
+
+    public struct Placement {
+        public let action: String
+        public let key: String
+        fileprivate let rank: Int
+    }
+}
+
+extension GameClub {
+    /// Keep incumbents ahead on tied staff grades and preserve their relative order.
+    func preferredSigningRank(for player: Athlete, aheadOf depth: ArraySlice<Athlete>) -> Int? {
+        let grade = Evaluation.grade(player, observer: id)
+        return depth.firstIndex { Evaluation.grade($0, observer: id) < grade }
+    }
+}
+
+public extension Career {
+    func signingDepth(for playerID: Int) -> SigningDepth? {
+        guard let club = userClub, staffOffice?.retired != true, let ledger = market,
+              [.freeAgency, .draft, .camp].contains(ledger.phase), let round = ledger.lastBiddingRound,
+              round.managedClub == club,
+              let entry = round.entries.first(where: { $0.id == playerID }),
+              entry.bid?.outcome == .signed, entry.signing?.club == club else { return nil }
+        let team = clubs[club]
+        let depth = team.depth(at: entry.player.position)
+        guard let current = depth.firstIndex(where: { $0.id == playerID }) else { return nil }
+        let player = depth[current]
+        let position = player.position.rawValue
+        let health = player.weeksOut > 0 ? " · Out \(player.weeksOut) wk" : ""
+        let slot = "Current depth · \(position)\(current + 1)" + health
+        guard player.weeksOut == 0, let target = team.preferredSigningRank(for: player, aheadOf: depth[..<current]) else {
+            return SigningDepth(current: slot, placement: nil)
+        }
+        let incumbent = depth[target]
+        let title = "Move to \(position)\(target + 1) ahead of \(incumbent.name)"
+        let priorOrder = depth[target...current].map { String($0.id) }.joined(separator: ",")
+        let key = "\(id)/\(club)/\(round.year)/\(round.number)/\(target)/\(priorOrder)"
+        return SigningDepth(current: slot, placement: .init(action: title, key: key, rank: target))
+    }
+
+    mutating func placeSigning(_ playerID: Int, placementKey: String) throws {
+        guard let club = userClub, let placement = signingDepth(for: playerID)?.placement,
+              placement.key == placementKey else { throw DealError.notEligible }
+        clubs[club].move(playerID, to: placement.rank)
     }
 }

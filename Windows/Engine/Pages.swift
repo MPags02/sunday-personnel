@@ -74,7 +74,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                   actions: [Choice("tradeCurrentPick", "Build offer", option: String(pick.id))], clubID: partner.id)
         }
         p.actions = [Choice("navigate", "Back to draft board", option: "Scouting")]
-    case "Draft tracker", "All draft picks": p = draftTracker(g, t, room: room)
+    case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
     case "Staff": p = staffPage(g, t, m)
     case "Trade calls": p = tradePage(g, t)
     case "Waiver wire report": p = weeklyWaiverPage(g, t)
@@ -283,6 +283,7 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     case .camp:
         p.subtitle = "\(t.players.count) active players · \(g.campGamesPlayed ?? 0) of 3 preseason games played."
         p.actions.append(Choice("navigate", "Undrafted rookies", option: "Undrafted rookies"))
+        if let notice = g.draft?.tradedPinNotice(for: t.id) { p.actions.append(Choice("navigate", notice, option: "Trade-back selections")) }
         if (g.campGamesPlayed ?? 0) < 3 { p.actions.append(Choice("preseason", "Play preseason game")) }
         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
         p.actions += [Choice("navigate", "Review proposed 53", option: "Cutdown"), Choice("next", "Start next season")]
@@ -470,7 +471,10 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
         }
         if let d, !market && d.years > 0 { detail.append("Current contract  ·  " + offerText(d)) }
-        detail += (line.film?.assignments?.summary ?? []).filter { !v.evidence.contains($0) }
+        if var assignments = line.film?.assignments {
+            if assignments.coverageReference?.reads == 1 { assignments.coverageReference = nil }
+            detail += assignments.summary.filter { !v.evidence.contains($0) }
+        }
         if let d = m.extensions[a.id], !market { detail.append("Agreed extension  ·  " + offerText(d)) }
         let bid = m.offers.first { $0.playerID == a.id && $0.clubID == t.id }
         if let bid {
@@ -478,8 +482,12 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if let id = bid.releasing { detail.append(t.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable.") }
         }
         if a.position == .qb {
-            var reads = ["First-read preference · \(a.style.firstReadPreference)", "First read covered · \(a.style.coveredReadPreference)",
-                         "\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks"]
+            var reads = ["First-read preference · \(a.style.firstReadPreference)", "First read covered · \(a.style.coveredReadPreference)"]
+            if line.attempts > 0 {
+                reads.append("\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks")
+            } else if line.sacksTaken > 0 {
+                reads.append("No pass attempts · \(line.sacksTaken) \(line.sacksTaken == 1 ? "sack" : "sacks") taken")
+            }
             if let evidence = line.downfieldThrowEvidence { reads.append(evidence) }
             detail.append(reads.joined(separator: "\n"))
         } else if [.wr,.te,.rb].contains(a.position) {
@@ -487,7 +495,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         } else if let f = line.film {
             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
             if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks) sacks") }
-            if let reads = f.coverageReads, reads > 0 { detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) takeaways") }
+            if let reads = f.coverageReads, reads > 1 { detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) takeaways") }
         }
         var actions: [Choice] = []
         if market {
@@ -631,13 +639,16 @@ struct ScoutCard: Encodable {
 
 private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Page {
     let all = room == "All draft picks"
-    var page = Page(screen: room, title: "Draft tracker", subtitle: "", columns: ["Player", "Pick", "Drafted by", "Our board"])
+    let afterTrade = room == "Trade-back selections"
+    var page = Page(screen: room, title: afterTrade ? "Pinned players taken" : "Draft tracker", subtitle: "", columns: ["Player", "Pick", "Drafted by", "Our board"])
     page.actions = [Choice("navigate", all ? "Our board" : "All selections", option: all ? "Draft tracker" : "All draft picks"),
                     Choice("navigate", "Back to draft board", option: "Scouting")]
     guard let board = game.draft else { return page }
+    if afterTrade { page.actions[0] = Choice("navigate", "Full draft tracker", option: "Draft tracker") }
     let picks = board.remainingPicks(for: club.id)
     page.subtitle = picks.isEmpty ? "Our picks are complete." : "Our remaining picks  ·  " + picks.map { "#\($0.slot)" }.joined(separator: ", ")
-    for prospect in board.selected.reversed() {
+    let selections = afterTrade ? board.pinsTakenAfterTrade(for: club.id) : board.selected
+    for prospect in selections.reversed() {
         let interest = prospect.draftInterest(for: club.id)
         guard all || interest != nil, let slot = prospect.draftSlot, let owner = prospect.teamID,
               game.clubs.indices.contains(owner) else { continue }
@@ -697,6 +708,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     var p = Page(screen: "Scouting", title: m.phase == .draft ? "Draft board" : "Scouting board",
                  subtitle: "\(office?.visitsLabel ?? "0 scouting visits") available.", columns: ["Rank", "Prospect", "Pos", "Board role grade", "Projection"])
     guard let board = office else { return p }
+    if let notice = board.tradedPinNotice(for: t.id) { p.actions.append(Choice("navigate", notice, option: "Trade-back selections")) }
     if !board.order.isEmpty { p.actions.append(Choice("navigate", "Draft tracker", option: "Draft tracker")) }
     let picks = board.remainingPicks(for: t.id)
     let current = picks.first.flatMap { m.phase == .draft && $0.slot == board.cursor + 1 ? $0 : nil }

@@ -3,7 +3,7 @@ import Foundation
 func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddingRound) -> Page {
     let ours = round.managedClub == club.id
     var page = Page(screen: "Bidding results", title: round.title, subtitle: round.summary,
-                    columns: ["Player", "Pos", "Result", "Bids", "Annual pay"])
+                    columns: ["Player", "Pos", "Result", "Bidders", "Annual pay"])
     page.actions = [Choice("navigate", "Back to free agents", option: "Free agents")]
     page.rows = round.entries.compactMap { entry in
         guard entry.signing != nil || ours else { return nil }
@@ -13,6 +13,10 @@ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddi
         let terms = entry.signing?.terms ?? entry.bid?.terms
         let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "—"
         var actions = entry.signing.map { [Choice("navigate", "Open signing club", option: "Club/\($0.club)")] } ?? []
+        let depth = ours ? career.signingDepth(for: entry.id) : nil
+        if let placement = depth?.placement {
+            actions.insert(Choice("placeSigning", placement.action, option: placement.key), at: 0)
+        }
         if ours && entry.bid?.outcome == .countered && career.agentCounter(for: entry.id, extending: false) != nil {
             actions.append(Choice("focus", "Review agent's counter", option: "Free agents"))
         }
@@ -20,8 +24,8 @@ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddi
             actions.append(Choice("focus", "Review free agent", option: "Free agents"))
         }
         return Entry(key: String(entry.id), cells: [entry.player.name, entry.player.position.rawValue, result,
-            entry.signing.map { String($0.bidders) } ?? "—", salary],
-            detail: entry.report(clubs: career.clubs, showBid: ours).joined(separator: "\n\n"), actions: actions,
+            entry.signing.map { String($0.reportedBidderCount) } ?? "—", salary],
+            detail: ([depth?.current].compactMap { $0 } + entry.report(clubs: career.clubs, showBid: ours)).joined(separator: "\n\n"), actions: actions,
             card: entry.card(in: career, year: round.year, observer: club.id, showBid: ours))
     }
     if page.rows.isEmpty { page.subtitle = "No players signed in this round." }

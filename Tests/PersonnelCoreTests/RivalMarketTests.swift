@@ -2,6 +2,48 @@ import XCTest
 @testable import PersonnelCore
 
 final class RivalMarketTests: XCTestCase {
+    func testSigningPlacementRechecksInjuryIncumbentsAndClubControl() throws {
+        var game = Career(seed: 803)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        var receivers = Array(game.clubs[club].depth(at: .wr).prefix(4))
+        for rank in receivers.indices {
+            let grade = Double([73, 65, 95, 87][rank])
+            receivers[rank].skills = Skills(power: grade, speed: grade, technique: grade, awareness: grade, hands: grade, stamina: grade)
+            receivers[rank].weeksOut = 0
+        }
+        game.clubs[club].players = receivers
+        let terms = try Deal(annual: 8_000, years: 1, guaranteed: 8_000, shape: .even)
+        let entries = receivers.suffix(2).map {
+            SpringMarketEntry(player: $0, signing: SigningReport(year: game.year + 1, week: 1, club: club,
+                bidders: 2, terms: terms, reason: ""), bid: SpringBid(terms: terms, outcome: .signed, counter: nil, interestedClub: nil))
+        }
+        game.market?.phase = .freeAgency
+        game.market?.lastBiddingRound = SpringBiddingRound(year: game.year + 1, number: 1, managedClub: club, entries: entries)
+        let first = receivers[2].id, second = receivers[3].id
+        let placement = try XCTUnwrap(game.signingDepth(for: first)?.placement)
+        let other = try XCTUnwrap(game.signingDepth(for: second)?.placement)
+        XCTAssertTrue(placement.action.contains("WR1"))
+        XCTAssertTrue(placement.action.contains(receivers[0].name))
+        XCTAssertEqual(game.clubs[club].depth(at: .wr), receivers)
+        game.clubs[club].players[2].weeksOut = 2
+        XCTAssertNil(game.signingDepth(for: first)?.placement)
+        XCTAssertThrowsError(try game.placeSigning(first, placementKey: placement.key))
+        game.clubs[club].players[2].weeksOut = 0
+        try game.placeSigning(first, placementKey: placement.key)
+        XCTAssertEqual(game.clubs[club].depth(at: .wr).map(\.id), [first, receivers[0].id, receivers[1].id, second])
+        XCTAssertNil(game.signingDepth(for: first)?.placement)
+        XCTAssertThrowsError(try game.placeSigning(second, placementKey: other.key))
+        let revised = try XCTUnwrap(game.signingDepth(for: second)?.placement)
+        XCTAssertTrue(revised.action.contains("WR2"))
+        game.userClub = (club + 1) % game.clubs.count
+        XCTAssertNil(game.signingDepth(for: second))
+        XCTAssertThrowsError(try game.placeSigning(second, placementKey: revised.key))
+        game.userClub = club
+        game.clubs[club].players.removeAll { $0.id == second }
+        XCTAssertNil(game.signingDepth(for: second))
+    }
+
     private func market(for position: Position, buyers: Int) throws -> (Career, [Int], [Athlete]) {
         var game = Career(seed: 6026)
         let gm = game.openings[0]
@@ -47,6 +89,35 @@ final class RivalMarketTests: XCTestCase {
         XCTAssertEqual(round.contestedCount, 1)
         XCTAssertEqual(round.entries.map(\.id), [pool[0].id, alternative.id])
         XCTAssertEqual(round.entries.last?.signing?.previousTarget, pool[0].id)
+    }
+
+    func testEarlierFundedOfferCountsOnceWhenAClubReturnsForItsNextTarget() throws {
+        let (start, _, pool) = try market(for: .qb, buyers: 2)
+        var baseline = start
+        try baseline.resolveMarketRound()
+        let signing = try XCTUnwrap(baseline.market?.lastBiddingRound?.entries.first { $0.signing?.previousTarget == pool[0].id })
+        let user = try XCTUnwrap(start.userClub)
+        let low = try Deal(annual: 750, years: 3, guaranteed: 0, shape: .even)
+
+        for funded in [true, false] {
+            var game = start
+            game.market?.dead[user] = []
+            game.clubs[user].players.removeAll { $0.position == .qb }
+            try game.makeOffer(to: signing.id, deal: low)
+            if !funded { game.market?.dead[user] = Array(repeating: LeagueMarket.standardCap, count: 4) }
+            try game.resolveMarketRound()
+            let round = try XCTUnwrap(game.market?.lastBiddingRound)
+            let entry = try XCTUnwrap(round.entries.first { $0.id == signing.id })
+            let won = try XCTUnwrap(entry.signing)
+            XCTAssertEqual(won.club, signing.signing?.club)
+            XCTAssertEqual(won.bidders, 1)
+            XCTAssertEqual(won.roundBidders, funded ? 2 : 1)
+            XCTAssertEqual(entry.bid?.outcome, funded ? .elsewhere : .cap)
+            XCTAssertEqual(entry.report(clubs: game.clubs, showBid: true).first?.contains("Your earlier offer fell short"), funded)
+            XCTAssertEqual(won.bidderSummary, funded ? "2 clubs bid this round · 1 at signing" : "1 club bid this round")
+            XCTAssertFalse(funded && won.reason.contains("only cap-backed offer"))
+            XCTAssertEqual(round.contestedCount, funded ? 2 : 1)
+        }
     }
 
     func testBothTackleJobsCanBeFilledInTheSameRound() throws {

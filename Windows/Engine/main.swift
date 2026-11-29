@@ -311,6 +311,7 @@ func respond(_ r: Request) throws -> Page {
     case "resolve":
         try game.resolveMarketRound()
         if destination == "Pending offers" { destination = game.market?.phase == .freeAgency ? "Bidding results" : "Free agents" }
+    case "placeSigning": try game.placeSigning(id, placementKey: r.option ?? "")
     case "draft": try game.beginDraft(); destination = "Scouting"
     case "pick":
         try game.chooseProspect(id, rationale: r.rationale, openQuestion: r.openQuestion)

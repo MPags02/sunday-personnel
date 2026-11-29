@@ -503,6 +503,10 @@ namespace SundayPersonnel {
             var dialog = new Window { Title = caption, Width = Math.Min(410, SystemParameters.WorkArea.Width),
                 MaxHeight = Math.Min(owner.ActualHeight, SystemParameters.WorkArea.Height) };
             DecorateDialog(dialog, owner);
+            // The roster options and cap forecast arrive after the window is centered.
+            // Give them space up front so loading them doesn't push the actions offscreen.
+            dialog.SizeToContent = SizeToContent.Manual;
+            dialog.Height = Math.Min(dialog.MaxHeight, choice.code == "offer" ? 520 : 335);
             var content = new Grid();
             content.SetResourceReference(Grid.BackgroundProperty, "Canvas");
             content.RowDefinitions.Add(new RowDefinition());

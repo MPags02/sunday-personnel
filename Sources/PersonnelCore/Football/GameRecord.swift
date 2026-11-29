@@ -186,8 +186,13 @@ public struct SecondRouteWork: Codable, Equatable {
         expectedOpenHundredths += other.expectedOpenHundredths
     }
 
-    public var receiving: String { "Second read · open on \(openings)/\(reads) · \(catches)/\(targets) caught" }
-    public var defending: String { "Second-read coverage · closed \(reads - openings)/\(reads) · \(catches)/\(targets) caught" }
+    private var catchResult: String { targets > 0 ? "\(catches)/\(targets) caught" : "no targets" }
+    public var receiving: String {
+        reads > 0 ? "Second read · open on \(openings)/\(reads) · \(catchResult)" : "No second-read routes charted"
+    }
+    public var defending: String {
+        reads > 0 ? "Second-read coverage · closed \(reads - openings)/\(reads) · \(catchResult)" : "No second-read coverage charted"
+    }
 }
 
 public struct PocketTimingSample: Codable, Equatable {
