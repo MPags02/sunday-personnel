@@ -552,6 +552,7 @@ struct GameRoom: View {
                 }.font(.headline)
             }
             if playerID == nil {
+                ScoringSummaryLink(career: career, game: game)
                 NavigationLink("Box score") { BoxScoreRoom(game: game, career: career) }
             }
             Section {

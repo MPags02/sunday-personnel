@@ -13,9 +13,15 @@ public extension GameRecord {
 }
 
 public extension PlayEvent {
-    var filmClubID: Int { onside?.recoveringClub ?? offenseID }
+    var filmClubID: Int { (points > 0 ? scoringTeam : nil) ?? onside?.recoveringClub ?? offenseID }
+    var showsOffensiveDown: Bool { kind != .kickoff && filmClubID == offenseID }
     var filmResult: String { onside != nil ? "Onside recovery" : kind.rawValue }
-    var filmYards: String { onside.map { "\($0.distance) kick" } ?? String(yards) }
+    var filmYards: String {
+        if let onside { return "\(onside.distance) kick" }
+        if kind == .fieldGoal || kind == .missedKick { return "\(117 - spot) kick" }
+        if points >= 6, [.punt, .kickoff, .interception, .fumble].contains(kind), let returnYards { return "\(returnYards) return" }
+        return String(yards)
+    }
 
     var schemeSummary: String? {
         guard let attack, let coverage else { return nil }

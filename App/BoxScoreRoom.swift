@@ -20,6 +20,7 @@ struct BoxScoreRoom: View {
     var body: some View {
         let club = away ? game.awayID : game.homeID
         List {
+            ScoringSummaryLink(career: career, game: game)
             Section(game.periodLabel) {
                 Picker("Club", selection: $away) {
                     Text(career.clubs[game.awayID].name).tag(true)
@@ -151,7 +152,7 @@ struct FilmRow: View {
     }
 
     private var summary: some View {
-        let situation = play.kind == .kickoff ? play.filmClock : "\(play.filmClock) · \(play.down) & \(play.toGo)"
+        let situation = !play.showsOffensiveDown ? play.filmClock : "\(play.filmClock) · \(play.down) & \(play.toGo)"
         return VStack(alignment: .leading, spacing: 3) {
             Text("\(situation) · \(club)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
             Text(film.result).font(.headline).foregroundStyle(.primary)

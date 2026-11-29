@@ -12,6 +12,25 @@ func agentView(_ player: Athlete, value: Valuation, includePractice: Bool = fals
     return lines.joined(separator: "\n")
 }
 
+struct OfferCheck: Encodable {
+    let summary: String
+    let canSubmit: Bool
+
+    init(_ outlook: ContractOutlook) {
+        var lines: [String] = []
+        if let first = outlook.seasons.first {
+            let remaining = first.room >= 0 ? "\(contractDollars(first.room)) signing room left" : "\(contractDollars(-first.room)) short"
+            lines.append("\(first.year) cap charge \(contractDollars(first.salary)) · \(remaining)")
+            if first.room >= 0, let later = outlook.seasons.dropFirst().first(where: { $0.room < 0 }) {
+                lines.append("\(later.year) signing budget · \(contractDollars(-later.room)) short")
+            }
+        }
+        if outlook.needsRosterSpot { lines.append("Choose a player to release if signed.") }
+        summary = lines.joined(separator: "\n")
+        canSubmit = outlook.fitsCap && !outlook.needsRosterSpot
+    }
+}
+
 func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal, releasing: Int? = nil) throws -> Page {
     guard let id = game.userClub, let ledger = game.market else { throw DealError.notEligible }
     let pool = extending ? game.clubs[id].players : ledger.freeAgents
@@ -19,6 +38,7 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal,
     let outlook = try game.contractOutlook(for: player, club: id, deal: deal, extending: extending, releasing: releasing)
     var page = Page(screen: "Contract preview", title: player.name, subtitle: "",
                     columns: ["Season", "Cap charge", "Room after deal", "Owed if cut afterward"])
+    page.offerCheck = OfferCheck(outlook)
     let over = outlook.seasons.filter { $0.room < 0 }.map { String($0.year) }
     page.rows = outlook.seasons.map { season in
         let year = String(season.year)

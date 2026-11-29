@@ -200,6 +200,9 @@ public extension Career {
     private func campEvidence(for player: Athlete) -> String {
         var notes = [player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Healthy"]
         guard let line = preseasonStatistics?[player.id], line.snaps > 0 else { return (notes + ["No preseason snaps"]).joined(separator: " · ") }
+        if [.ot, .og, .c].contains(player.position), let headline = line.protectionHeadline {
+            return ([headline] + notes + line.supportingFacts(at: player.position)).joined(separator: " · ")
+        }
         notes += ["\(line.snaps) snaps", "\(line.specialSnaps ?? 0) on special teams"]
         notes += line.film?.assignments?.summary ?? []
         if let sample = line.film?.blockingReference { notes.append("Protection · " + sample.summary) }

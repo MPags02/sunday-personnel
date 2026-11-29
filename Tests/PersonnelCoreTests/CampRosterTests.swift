@@ -258,6 +258,41 @@ final class CampRosterTests: XCTestCase {
         XCTAssertEqual(game.market!.cap - game.market!.committed(game.clubs[user]), projection.capRoom)
     }
 
+    func testCutdownShowsChargedCleanAndUnchartedProtectionForLinemen() throws {
+        var game = Career(seed: 76_314)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.market?.phase = .camp
+        let tackle = game.clubs[club].depth(at: .ot)[0], guardPlayer = game.clubs[club].depth(at: .og)[0]
+        let center = game.clubs[club].depth(at: .c)[0]
+        var line = PlayerLine(), film = FilmCounts(), protection = SackProtection()
+        line.snaps = 9
+        film.passBlocks = 2
+        film.pressuresAllowed = 1
+        film.blockingReference = PressureReference(deep: false, helped: false, manPressure: false, pressured: true)
+        line.film = film
+        game.preseasonStatistics = [center.id: line]
+        protection.record(sack: false)
+        film.sackProtection = protection
+        line.film = film
+        game.preseasonStatistics?[guardPlayer.id] = line
+        protection.record(sack: true)
+        film.sackProtection = protection
+        line.film = film
+        game.preseasonStatistics?[tackle.id] = line
+
+        let players = try game.campProjection(for: club).players
+        let charged = try XCTUnwrap(players.first { $0.athlete.id == tackle.id }?.evidence)
+        XCTAssertTrue(charged.hasPrefix("1 sack allowed · 2 charted pass blocks"))
+        XCTAssertEqual(charged.components(separatedBy: "1 pressure allowed").count, 2)
+        XCTAssertTrue(charged.contains("1 recorded vs 0.1 expected"))
+        let partial = try XCTUnwrap(players.first { $0.athlete.id == guardPlayer.id }?.evidence)
+        XCTAssertTrue(partial.hasPrefix("0 sacks allowed · 1 charted pass block · 1 uncharted"))
+        let legacy = try XCTUnwrap(players.first { $0.athlete.id == center.id }?.evidence)
+        XCTAssertTrue(legacy.hasPrefix("Sacks allowed uncharted · 2 pass blocks"))
+        XCTAssertFalse(legacy.contains("0 sacks allowed"))
+    }
+
     func testComparableReservesCanWinASpotOnPuntCoverage() throws {
         let game = Career(seed: 33)
         var club = game.clubs[0]

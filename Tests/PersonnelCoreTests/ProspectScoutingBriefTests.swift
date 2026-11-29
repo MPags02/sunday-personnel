@@ -2,6 +2,52 @@ import XCTest
 @testable import PersonnelCore
 
 final class ProspectScoutingBriefTests: XCTestCase {
+    func testWorkoutTakeawaysShowTheFiledDrillRegardlessOfBoardRole() throws {
+        var career = Career(seed: 76314)
+        let club = try XCTUnwrap(career.openings.first)
+        try career.acceptJob(club)
+        for position: Position in [.qb, .og, .k, .p] {
+            let prospect = try XCTUnwrap(career.draft?.board.first { $0.athlete.position == position })
+            var trial = career
+            try trial.scout(prospect.id, method: .workout)
+            let workedOut = try XCTUnwrap(trial.draft?.board.first { $0.id == prospect.id })
+            let visit = try XCTUnwrap(workedOut.visits.last)
+            if position == .k { XCTAssertTrue(visit.finding.contains("field goals")) }
+            if position == .p { XCTAssertTrue(visit.finding.contains("punts")) }
+            for role in PlayerRole.options(at: position) {
+                let brief = workedOut.scoutingBrief(for: role, observer: club)
+                XCTAssertEqual(brief.takeaway, "Workout · " + visit.finding)
+                XCTAssertTrue(brief.source.contains(visit.source))
+                XCTAssertNil(brief.strength)
+                XCTAssertNil(brief.concern)
+            }
+        }
+    }
+
+    func testInterviewTakeawaySurvivesRoleChangesUntilRoleFilmIsStudied() throws {
+        var game = Career(seed: 41936)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        var seen = Set<String>()
+        for prospect in try XCTUnwrap(game.draft).board {
+            guard [.ot, .wr, .lb].contains(prospect.athlete.position) else { continue }
+            var visitGame = game
+            try visitGame.scout(prospect.id, method: .interview)
+            let interviewed = try XCTUnwrap(visitGame.draft?.board.first { $0.id == prospect.id })
+            let meeting = try XCTUnwrap(interviewed.visits.first)
+            let finding = try XCTUnwrap(ScoutInterviewResponse(rawValue: meeting.finding))
+            for role in PlayerRole.options(at: prospect.athlete.position) {
+                let brief = interviewed.scoutingBrief(for: role, observer: club)
+                XCTAssertEqual(brief.takeaway, finding.takeaway)
+                XCTAssertTrue(brief.source.contains(meeting.source))
+                XCTAssertTrue(brief.source.contains(meeting.dateLabel))
+            }
+            seen.insert(finding.takeaway)
+            if seen.count == 2 { break }
+        }
+        XCTAssertEqual(seen.count, 2)
+    }
+
     func testRoleBriefUsesOnlyFiledRoleEvidenceAcrossPositions() throws {
         var career = Career(seed: 11)
         let club = try XCTUnwrap(career.openings.first)

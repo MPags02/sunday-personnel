@@ -50,6 +50,7 @@ struct ArchivedGameRoom: View {
                 ClubScoreLine(club: game.clubs[entry.away], points: entry.awayPoints, away: true)
                 ClubScoreLine(club: game.clubs[entry.home], points: entry.homePoints, away: false)
             } header: { Text("\(String(entry.year)) · \(Career.weekName(entry.week))") }
+            ScoringSummaryLink(career: game, archive: entry)
             if let saved = entry.gameBook {
                 NavigationLink("Box score") {
                     if let book = saved.read() {
@@ -88,6 +89,7 @@ private struct ArchivedBoxRoom: View {
         let team = game.clubs[away ? entry.away : entry.home].name
         let players = away ? book.away : book.home
         List {
+            ScoringSummaryLink(career: game, archive: entry)
             Picker("Club", selection: $away) {
                 Text(game.clubs[entry.away].name).tag(true)
                 Text(game.clubs[entry.home].name).tag(false)

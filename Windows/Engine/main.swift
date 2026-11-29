@@ -81,6 +81,7 @@ struct Page: Encodable {
     var identity: ClubIdentity?
     var visiting: ClubIdentity?
     var comparisonCards: [PlayerCardFace]?
+    var offerCheck: OfferCheck?
 }
 
 struct DesktopError: LocalizedError {

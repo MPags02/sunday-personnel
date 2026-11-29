@@ -119,6 +119,15 @@ public extension Prospect {
         let assignment = role.assignment.trimmingCharacters(in: CharacterSet(charactersIn: "."))
         let roleQuestion = "Can he " + assignment.prefix(1).lowercased() + String(assignment.dropFirst()) + "?"
         var brief = ProspectScoutingBrief(role: role.name, takeaway: "No film study yet.", question: roleQuestion, source: "\(school) · \(inventory)")
+        let generalVisit = visits.last { $0.method != .film }
+        if studied == nil, let visit = generalVisit {
+            if visit.method == .workout {
+                brief.takeaway = "Workout · " + visit.finding
+            } else {
+                brief.takeaway = ScoutInterviewResponse(rawValue: visit.finding)?.takeaway ?? "Interview filed. Check his game film."
+            }
+            brief.source = "\(visit.method.rawValue) · \(visit.source) · \(visit.dateLabel)"
+        }
         guard !relevant.isEmpty else { return brief }
 
         let ratings = individualRatings(observer: observer, using: relevant)
@@ -162,8 +171,6 @@ public extension Prospect {
                     brief.takeaway = primary.map { "Can he \(role.projectedJob(for: $0.0))?" } ?? "What will his next game show?"
                 }
             }
-        } else {
-            brief.takeaway = "Check the fit on game film."
         }
         brief.strength = best?.text
         brief.concern = risk?.text
@@ -179,7 +186,10 @@ public extension Prospect {
             brief.question = unresolved
         }
         // Workout and interview may have contributed to the ranges even when film is available.
-        brief.source = relevant.map { "\($0.method.rawValue) · \($0.source) · \($0.dateLabel)" }.joined(separator: "\n")
+        let sources = visits.filter { visit in
+            relevant.contains(visit) || (studied == nil && visit == generalVisit)
+        }
+        brief.source = sources.map { "\($0.method.rawValue) · \($0.source) · \($0.dateLabel)" }.joined(separator: "\n")
         return brief
     }
 }

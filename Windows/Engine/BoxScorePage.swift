@@ -33,7 +33,7 @@ func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
                  focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
     let film = play.film(name: name, focus: focus, staffReview: staffReview)
     let club = career.clubs[play.filmClubID].name
-    let situation = play.kind == .kickoff ? "" : " · \(play.down) & \(play.toGo)"
+    let situation = !play.showsOffensiveDown ? "" : " · \(play.down) & \(play.toGo)"
     let result = staffReview == nil ? film.result : "Staff film · " + film.result
     let detail = ["\(play.filmClock)\(situation) · \(club)"] + film.credits.map(\.line)
     var cells = [play.filmClock, club, result, play.filmYards]
@@ -76,7 +76,7 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
                 plays = game.events.filter { $0.sackAllowedBy == player }
             } else { plays = game.events.filter { $0.includes(player: player) } }
         } else { plays = [] }
-        page.columns = ["Quarter", "Possession", "Result", "Yards"]
+        page.columns = ["Quarter", "Club", "Result", "Yards"]
         if let columns = MatchupColumns(focus) { page.columns = ["Time", columns.first, "Result", columns.second] }
         let name = career.filmNameLookup()
         page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) }
@@ -123,6 +123,7 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
         page.rows.append(Entry(key: String(id), cells: [name, headline, position?.rawValue ?? ""],
                                detail: headline, actions: actions, card: card, additionalStats: line.supportingFacts(at: position)))
     }
+    if game.scoringSummary != nil { page.actions.insert(Choice("navigate", "Scoring plays", option: "Scoring plays"), at: 0) }
     if let passer = leadingPasser {
         var shortcut = Choice("focus", "QB line · \(passer.name)", option: base)
         shortcut.focusKey = String(passer.id)

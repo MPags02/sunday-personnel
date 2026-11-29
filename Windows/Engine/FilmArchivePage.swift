@@ -5,14 +5,20 @@ func filmArchivePage(_ game: Career, room: String) -> Page {
     let path = room.split(separator: "/")
     if let value = path.dropFirst().first, let id = Int(value),
        let entry = archive.last(where: { $0.id == id }) {
+        if path.count == 3, path[2] == "Scoring", let summary = entry.recordedScoringSummary {
+            return scoringSummaryPage(game, summary: summary, home: entry.home, away: entry.away,
+                                      homeScore: entry.homePoints, awayScore: entry.awayPoints, film: entry.plays,
+                                      back: "Archive/\(id)", room: room)
+        }
         if path.count >= 3, path[2] == "Book", let book = entry.gameBook?.read() {
             return archivedBookPage(game, entry: entry, book: book, room: room)
         }
         var page = Page(screen: room, title: "\(game.clubs[entry.away].name) at \(game.clubs[entry.home].name)",
                         subtitle: "\(entry.year) · \(Career.weekName(entry.week)) · Final \(entry.awayPoints)–\(entry.homePoints)",
-                        columns: ["Time", "Possession", "Play", "Yards"])
+                        columns: ["Time", "Club", "Play", "Yards"])
         page.actions = [Choice("navigate", "Back to film archive", option: "Archive")]
         if entry.gameBook != nil { page.actions.append(Choice("navigate", "Box score", option: "Archive/\(id)/Book")) }
+        if entry.recordedScoringSummary != nil { page.actions.insert(Choice("navigate", "Scoring plays", option: "Archive/\(id)/Scoring"), at: 0) }
         page.identity = ClubIdentity.all[entry.home]
         page.visiting = ClubIdentity.all[entry.away]
         let name = game.filmNameLookup()
@@ -70,6 +76,7 @@ private func archivedBookPage(_ game: Career, entry: FilmEntry, book: GameBook, 
     page.actions = [Choice("navigate", away + " players", option: base + "/Book/Away"),
                     Choice("navigate", home + " players", option: base + "/Book/Home"),
                     Choice("navigate", "Key plays", option: base)]
+    if entry.recordedScoringSummary != nil { page.actions.insert(Choice("navigate", "Scoring plays", option: base + "/Scoring"), at: 0) }
     page.rows = book.totals.map { total in
         Entry(key: total.label, cells: [total.label, String(total.away), String(total.home)],
               detail: "\(away) · \(total.away)\n\(home) · \(total.home)")

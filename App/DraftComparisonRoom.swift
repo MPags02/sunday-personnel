@@ -112,6 +112,8 @@ struct DraftComparisonRoom: View {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
                                 Text(p.athlete.name).font(.headline)
+                                Text(p.scoutingBrief(for: p.evaluationRole(in: career.clubs[club].plan), observer: club).takeaway)
+                                    .font(.subheadline).fixedSize(horizontal: false, vertical: true)
                                 Text("\(p.school) · \(p.projectedRound)").font(.subheadline).foregroundStyle(.secondary)
                                 if let role = p.boardRole { Text("Our board role · \(role)").font(.caption) }
                             }

@@ -249,16 +249,22 @@ namespace SundayPersonnel {
                 if (reference.key == row.key) {
                     body.Children.Add(Copy("Choose another prospect on the board to compare with " + s.name + ".", 14, "Accent", true));
                 } else {
-                    ShowComparison(body, reference, row);
+                    Control<Border>("PlayerCard").Visibility = Visibility.Collapsed;
+                    ShowComparison(body, actions, reference, row);
                     return;
                 }
             }
             var assignments = new StackPanel();
             Assignments(assignments,row);
-            actions.Children.Add(MakeButton("Scout…","scout-player",false,() => assignments.BringIntoView()));
+            var scout = MakeButton("Scout…","scout-player",false,() => assignments.BringIntoView());
+            int draftActionCount = row.actions.Count(a => a.code == "pin" || a.code == "pick");
+            actions.Children.Insert(draftActionCount,scout);
             if (s.brief != null) {
-                Section(body, s.brief.role);
-                body.Children.Add(Copy(s.brief.takeaway,15,"Ink",true));
+                var quick = new StackPanel { Margin = new Thickness(0,0,0,4) };
+                quick.SetBinding(FrameworkElement.WidthProperty,new Binding("ActualWidth") { Source = actions });
+                quick.Children.Add(Copy(s.brief.role,13,"Muted",true));
+                quick.Children.Add(Copy(s.brief.takeaway,15,"Ink",true));
+                actions.Children.Insert(0,quick);
                 var evidence = new StackPanel();
                 if (s.brief.strength != null) evidence.Children.Add(Copy("Strength · " + s.brief.strength,14,"Ink",false));
                 if (s.brief.concern != null) evidence.Children.Add(Copy("Concern · " + s.brief.concern,14,"Ink",false));
@@ -285,7 +291,8 @@ namespace SundayPersonnel {
                 if (select.SelectedIndex > 0) fields["option"] = roleNames[select.SelectedIndex - 1];
                 Execute("boardRole", page.screen, row.key, fields);
             };
-            foreach (var fit in s.roles.OrderByDescending(r => r.teamRole)) {
+            var boardFit = s.BoardFit;
+            foreach (var fit in s.roles.OrderByDescending(r => r == boardFit)) {
                 var line = new DockPanel { Margin = new Thickness(0,4,0,0) };
                 var range = Copy(fit.Range,17,"Ink",true); DockPanel.SetDock(range,Dock.Right); line.Children.Add(range);
                 line.Children.Add(Copy(fit.name + (fit.teamRole ? "  ·  Club scheme" : ""),15,fit.teamRole ? "Accent" : "Ink",true));
@@ -350,19 +357,33 @@ namespace SundayPersonnel {
             var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.filedOn,12,"Muted",false);
             credit.Margin = new Thickness(0,2,0,4); body.Children.Add(credit);
         }
-        static void ShowComparison(StackPanel body, Entry first, Entry second) {
+        static void ShowComparison(StackPanel body, WrapPanel actions, Entry first, Entry second) {
             var prior = first.scouting;
             var current = second.scouting;
-            Section(body,"Prospect comparison");
+            var overview = new StackPanel { Margin = new Thickness(0,0,0,5) };
+            overview.SetBinding(StackPanel.WidthProperty,new Binding("ActualWidth") { Source = actions });
+            overview.Children.Add(Copy("Prospect comparison",13,"Muted",true));
+            var overviewGrid = new Grid();
+            overviewGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            overviewGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            int column = 0;
+            foreach (var player in new[] { prior, current }) {
+                var profile = new StackPanel { Margin = new Thickness(column == 0 ? 0 : 5,3,column == 0 ? 5 : 0,0) };
+                profile.Children.Add(Copy(player.name,14,"Ink",true));
+                if (player.brief != null) profile.Children.Add(Copy(player.brief.takeaway,14,"Ink",false));
+                Grid.SetColumn(profile,column++);
+                overviewGrid.Children.Add(profile);
+            }
+            overview.Children.Add(overviewGrid);
+            actions.Children.Insert(0,overview);
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(.8, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             var rows = new List<string[]>();
             Action<string,string,string> add = (label, a, b) => rows.Add(new[] {label, a, b});
-            add("", prior.name, current.name);
             add("School", prior.position + " · " + prior.school, current.position + " · " + current.school);
-            add("Staff grade", prior.low + "–" + prior.high, current.low + "–" + current.high);
+            add("Overall estimate", prior.low + "–" + prior.high, current.low + "–" + current.high);
             add("Confidence", prior.confidence, current.confidence);
             add("Club scheme", prior.Scheme.name, current.Scheme.name);
             add("Scheme grade", prior.Scheme.Range, current.Scheme.Range);

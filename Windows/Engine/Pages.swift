@@ -107,10 +107,15 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                                     grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
                                 careerNotes: g.medicalHistory(for: waiver.id), reports: PlayerReports(g, player: waiver.athlete, observer: t.id)))
         }
+    case "Scoring plays":
+        guard let f = g.latestGame, let summary = f.scoringSummary else { return desktopPage(g, "Film") }
+        p = scoringSummaryPage(g, summary: summary, home: f.homeID, away: f.awayID, homeScore: f.homePoints,
+                               awayScore: f.awayPoints, film: f.events, back: "Film", room: room)
     case "Film":
-        p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Possession", "Result", "Yards"])
+        p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Club", "Result", "Yards"])
         if g.filmArchive?.isEmpty == false { p.actions.append(Choice("navigate", "Film archive", option: "Archive")) }
         if let f = g.latestGame {
+            if f.scoringSummary != nil { p.actions.insert(Choice("navigate", "Scoring plays", option: "Scoring plays"), at: 0) }
             p.actions.append(Choice("navigate", "Box score", option: "Box/\(f.homeID == id ? f.homeID : f.awayID)"))
             p.identity = ClubIdentity.all[f.homeID]
             p.visiting = ClubIdentity.all[f.awayID]

@@ -808,6 +808,7 @@ struct ProspectCard: View {
                 let assignments = openFile ? p.scoutingAssignments : []
                 let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
                 let roles = PlayerRole.options(at: p.athlete.position)
+                let boardRole = p.evaluationRole(in: career.clubs[club].plan)
                 Section {
                     FootballPlayerCard(face: PlayerCardFace(prospect: p, career: career, observer: club, draftYear: board.year))
                     if openFile {
@@ -833,7 +834,7 @@ struct ProspectCard: View {
                     NavigationLink("Individual ratings") {
                         ProspectRatings(prospect: p, observer: club)
                     }.accessibilityIdentifier("individual-ratings")
-                    let brief = p.scoutingBrief(for: p.evaluationRole(in: career.clubs[club].plan), observer: club)
+                    let brief = p.scoutingBrief(for: boardRole, observer: club)
                     Text(brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
                     DisclosureGroup("Scout’s evidence") {
                         if let strength = brief.strength { Text("Strength · " + strength) }
@@ -857,7 +858,7 @@ struct ProspectCard: View {
                     }
                 }
                 Section("Projected football roles") {
-                    ForEach(roles.sorted { $0.name == scheme.name && $1.name != scheme.name }, id: \.name) { role in
+                    ForEach(roles.sorted { $0.name == boardRole.name && $1.name != boardRole.name }, id: \.name) { role in
                         let projection = p.scoutingEstimate(observer: club, role: role)
                         let tape = p.assignment(for: role)
                         let filed = p.visits.first { $0.method == .film && $0.roleName == role.name }

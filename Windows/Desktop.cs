@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Markup;
@@ -50,7 +51,12 @@ namespace SundayPersonnel {
         public string[] valuation { get; set; }
         public string[] seasonStats { get; set; }
     }
+    public class OfferCheck {
+        public string summary { get; set; }
+        public bool canSubmit { get; set; }
+    }
     public class Page {
+        public OfferCheck offerCheck { get; set; }
         public string careerID { get; set; }
         public int? year { get; set; }
         public string error { get; set; }
@@ -246,6 +252,7 @@ namespace SundayPersonnel {
                 else if (page.screen.Contains("/Book") && page.columns.Length == 3) widths = new[] {3.2, 1.0, 1.0};
                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 3) widths = new[] {1.7, 2.2, .7};
                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 4 && page.columns[3] != "Yards") widths = new[] { 0.83, 1.6, 2.05, 1.52 };
+                else if (page.screen == "Scoring plays" || page.screen.EndsWith("/Scoring")) widths = new[] {0.85, 1.65, 2.7, 0.9};
                 else if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
                 else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
                 else if (page.screen == "Draft tracker" || page.screen == "All draft picks") widths = new[] {2.35, 0.55, 2.0, 0.85};
@@ -522,6 +529,7 @@ namespace SundayPersonnel {
             };
             var annual = input("Annual salary ($ millions)", (choice.annual.Value / 1000m).ToString("0.###"));
             var term = input("Years", (choice.years ?? 2).ToString());
+            AutomationProperties.SetAutomationId(term, "offer-years");
             var guarantee = input("Total guaranteed ($ millions)", ((choice.guaranteed ?? choice.annual.Value) / 1000m).ToString("0.###"));
             var shape = new ComboBox { ItemsSource = new[] {"Even", "Front-loaded", "Back-loaded"}, SelectedIndex = 0 };
             if (choice.structure != null) shape.SelectedItem = choice.structure;
@@ -562,52 +570,105 @@ namespace SundayPersonnel {
                 fallback.SetResourceReference(CheckBox.ForegroundProperty, "Ink");
                 panel.Children.Add(fallback);
             }
-            var buttons = new WrapPanel { Margin = new Thickness(16, 6, 16, 12) };
-            var submit = new Button { Content = "Submit terms", IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
+            var bidding = choice.code == "offer";
+            var footer = new StackPanel { Margin = new Thickness(16, 4, 16, 10) };
+            var impact = Copy("Checking cap charges…", 14, "Ink", true);
+            AutomationProperties.SetAutomationId(impact, "offer-cap-impact");
+            AutomationProperties.SetLiveSetting(impact, AutomationLiveSetting.Polite);
+            footer.Children.Add(impact);
+            footer.Children.Add(Copy(bidding ? "The player can sign or wait in the next round." : "The agent responds to this extension now.", 13, "Muted", false));
+            var buttons = new WrapPanel { Margin = new Thickness(0, 5, 0, 0) };
+            string submitLabel = bidding ? (choice.years.HasValue ? "Update bid" : "Submit bid") : "Offer extension";
+            var submit = new Button { Content = submitLabel, IsEnabled = false, IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
             submit.SetResourceReference(Button.BackgroundProperty, "Primary");
             submit.SetResourceReference(Button.ForegroundProperty, "OnPrimary");
             var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(7, 0, 0, 0), Padding = submit.Padding };
-            var preview = new Button { Content = "Review cap charges", Margin = cancel.Margin, Padding = submit.Padding };
+            var preview = new Button { Content = "Review cap charges", IsEnabled = false, Margin = cancel.Margin, Padding = submit.Padding };
             buttons.Children.Add(submit); buttons.Children.Add(preview); buttons.Children.Add(cancel);
-            Grid.SetRow(buttons, 1);
+            footer.Children.Add(buttons);
+            Grid.SetRow(footer, 1);
             content.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-            content.Children.Add(buttons);
+            content.Children.Add(footer);
             dialog.Content = content;
+
+            Action<string> showImpact = message => {
+                if (impact.Text == message) return;
+                impact.Text = message;
+                var peer = FrameworkElementAutomationPeer.FromElement(impact);
+                if (peer != null) peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            };
             Func<Dictionary<string, object>> readTerms = delegate {
                 int salary, years, guaranteed;
-                if (!TryReadMillions(annual.Text, out salary) || !int.TryParse(term.Text, out years) ||
-                    !TryReadMillions(guarantee.Text, out guaranteed) || salary < 750 || years < 1 || years > 7 ||
-                    guaranteed < 0 || guaranteed > (long)years * salary) {
-                    Prompt(dialog, "Revise terms", "Enter at least $0.75M per year, 1–7 years and a guarantee within the contract total. Use up to three decimal places for dollar amounts in millions.", false);
+                if (!TryReadMillions(annual.Text, out salary) || salary < 750) {
+                    showImpact("Enter an annual salary of at least $0.75M, with up to three decimal places.");
+                    return null;
+                }
+                if (!int.TryParse(term.Text, out years) || years < 1 || years > 7) {
+                    showImpact("Choose a contract length of 1–7 years.");
+                    return null;
+                }
+                if (!TryReadMillions(guarantee.Text, out guaranteed) || guaranteed > (long)years * salary) {
+                    showImpact("Enter a guarantee between zero and the total contract value, with up to three decimal places.");
                     return null;
                 }
                 var terms = new Dictionary<string, object> { {"annual", salary}, {"years", years}, {"guaranteed", guaranteed}, {"option", shape.SelectedItem} };
-                if (choice.code == "offer") {
+                if (bidding) {
                     terms["fallback"] = fallback.IsChecked == true;
                     var outgoing = release.SelectedIndex < 0 ? null : rosterOptions[release.SelectedIndex];
                     if (outgoing != null && outgoing.key.Length > 0) terms["releasing"] = int.Parse(outgoing.key);
                 }
                 return terms;
             };
-            preview.Click += async delegate {
+
+            Page forecast = null;
+            int revision = 0;
+            var delay = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+            Action changed = delegate {
+                revision++;
+                delay.Stop();
+                forecast = null;
+                submit.IsEnabled = preview.IsEnabled = false;
+                if (!dialog.IsVisible || (bidding && release.SelectedIndex < 0) || readTerms() == null) return;
+                impact.Text = "Checking cap charges…";
+                delay.Start();
+            };
+            delay.Tick += async delegate {
+                delay.Stop();
+                int requested = revision;
                 var terms = readTerms();
                 if (terms == null) return;
                 terms["action"] = "previewTerms";
                 terms["screen"] = page.screen;
                 terms["key"] = playerKey;
-                content.IsEnabled = false;
                 try {
-                    var forecast = await ReadPage(terms);
-                    if (!dialog.IsVisible) return;
-                    if (forecast.error != null) Prompt(dialog, "Cap charges", forecast.error, false);
-                    else ShowForecast(dialog, forecast, "Cap charges",
-                        forecast.context + "\n\nDraft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.", "Back to terms");
+                    var answer = await ReadPage(terms);
+                    if (!dialog.IsVisible || revision != requested) return;
+                    if (answer.error != null || answer.offerCheck == null) {
+                        showImpact(answer.error ?? "Cap charges are unavailable.");
+                        return;
+                    }
+                    forecast = answer;
+                    showImpact(answer.offerCheck.summary);
+                    submit.IsEnabled = answer.offerCheck.canSubmit;
+                    preview.IsEnabled = true;
                 } catch (Exception error) {
-                    if (dialog.IsVisible) Prompt(dialog, "Cap charges", error.Message, false);
-                } finally { content.IsEnabled = true; }
+                    if (dialog.IsVisible && revision == requested) showImpact(error.Message);
+                }
+            };
+            annual.TextChanged += delegate { changed(); };
+            term.TextChanged += delegate { changed(); };
+            guarantee.TextChanged += delegate { changed(); };
+            shape.SelectionChanged += delegate { changed(); };
+            release.SelectionChanged += delegate { changed(); };
+            dialog.Loaded += delegate { changed(); };
+            dialog.Closed += delegate { delay.Stop(); revision++; };
+            preview.Click += delegate {
+                if (forecast != null) ShowForecast(dialog, forecast, "Cap charges",
+                    forecast.context + "\n\nDraft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.", "Back to terms");
             };
             Dictionary<string, object> result = null;
             submit.Click += delegate {
+                if (forecast == null || !forecast.offerCheck.canSubmit) return;
                 result = readTerms();
                 if (result != null) dialog.DialogResult = true;
             };

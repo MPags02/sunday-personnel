@@ -37,7 +37,7 @@ function ResizeDesktop([double]$width, [double]$height) {
     }
     throw "Could not resize the game window to $width by $height. Last state: $lastState"
 }
-function WaitControl([string]$value, [switch]$ByName) {
+function WaitControl([string]$value, [switch]$ByName, [switch]$IncludeDisabled) {
     $property = if ($ByName) { [System.Windows.Automation.AutomationElement]::NameProperty } else { [System.Windows.Automation.AutomationElement]::AutomationIdProperty }
     $match = [System.Windows.Automation.PropertyCondition]::new($property, $value)
     $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -45,7 +45,7 @@ function WaitControl([string]$value, [switch]$ByName) {
     while ($timer.Elapsed.TotalSeconds -lt 150) {
         foreach ($win in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $pidMatch)) {
             $item = $win.FindFirst($scope, $match)
-            if ($item -and $item.Current.IsEnabled -and !$item.Current.IsOffscreen) { return $item }
+            if ($item -and ($IncludeDisabled -or $item.Current.IsEnabled) -and !$item.Current.IsOffscreen) { return $item }
         }
         if ($desktop.HasExited) { throw "Desktop exited before '$value'." }
         Start-Sleep -Milliseconds 160
@@ -211,12 +211,20 @@ try {
     Click 'room-Free agents'
     Click offer
     $ownerBounds = $owner.Current.BoundingRectangle
-    foreach ($name in 'Annual salary ($ millions)','Total guaranteed ($ millions)','Release if signed','Submit terms','Review cap charges','Cancel') {
-        $bounds = (WaitControl $name -ByName).Current.BoundingRectangle
+    foreach ($name in 'Annual salary ($ millions)','Years','Total guaranteed ($ millions)','Release if signed','Submit bid','Review cap charges','Cancel') {
+        $bounds = (WaitControl $name -ByName -IncludeDisabled).Current.BoundingRectangle
         if ($bounds.Height -lt 12 -or $bounds.Top -lt $ownerBounds.Top -or $bounds.Bottom -gt $ownerBounds.Bottom) {
             throw "Contract control '$name' needs scrolling in the minimum window."
         }
     }
+    $impact = WaitControl 'offer-cap-impact'
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    while ($impact.Current.Name -notmatch '[0-9]{4} cap charge' -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 75 }
+    if ($impact.Current.Name -notmatch '[0-9]{4} cap charge' -or $impact.Current.IsOffscreen) { throw 'Missing the live cap charge before submission.' }
+    $years = (WaitControl 'offer-years').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+    $years.SetValue('8')
+    $null = WaitControl 'Choose a contract length of 1–7 years.' -ByName
+    if ((WaitControl 'Submit bid' -ByName -IncludeDisabled).Current.IsEnabled) { throw 'An invalid term retained the previous offer approval.' }
     (WaitControl 'Cancel' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     ResizeDesktop $beforeOffer.Width $beforeOffer.Height
     Click room-Scouting

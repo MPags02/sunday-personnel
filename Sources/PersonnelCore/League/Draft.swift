@@ -4,6 +4,18 @@ public enum ScoutMethod: String, Codable, CaseIterable {
     case film = "Game film", workout = "Position workout", interview = "Interview"
 }
 
+enum ScoutInterviewResponse: String {
+    case recognized = "Explained the disguise and identified where his responsibility changed."
+    case prompted = "Recalled the assignment, then needed a prompt when the look changed."
+
+    var takeaway: String {
+        switch self {
+        case .recognized: return "Explained how his assignment changed."
+        case .prompted: return "Needed a hint to explain the new assignment."
+        }
+    }
+}
+
 public struct ScoutVisit: Identifiable, Codable, Equatable {
     public var id: String { method.rawValue + "/" + (roleName ?? "") }
     public let method: ScoutMethod
@@ -124,13 +136,14 @@ public struct Prospect: Identifiable, Codable, Equatable {
             default: return s.technique >= 70 ? "Repeated his hand placement against strong opponents." : "Technique varied when the initial plan broke down."
             }
         case .workout:
-            if athlete.position == .qb {
-                return s.power >= 72 ? "Reached the far boundary without stepping into the throw." : "Needed a firm base to reach the far boundary."
+            switch athlete.position {
+            case .qb: return s.power >= 72 ? "Reached the far sideline without stepping into the throw." : "Needed a firm base to reach the far sideline."
+            case .k: return s.power >= 72 ? "Had the range for long field goals." : "Longer field goals tested his range."
+            case .p: return s.power >= 72 ? "Drove punts deep." : "Distance was a concern on his punts."
+            default: return s.speed >= s.power ? "Change of direction stood out more than his strength work." : "Power held up across repeated drills."
             }
-            return s.speed >= s.power ? "Change of direction stood out more than his strength work." : "Power held up across repeated drills."
         case .interview:
-            return s.awareness >= 71 ? "Explained the disguise and identified where his responsibility changed." :
-                "Recalled the assignment, then needed a prompt when the look changed."
+            return (s.awareness >= 71 ? ScoutInterviewResponse.recognized : .prompted).rawValue
         }
     }
 }
@@ -361,7 +374,9 @@ public extension Career {
             signal = focus.execution(on: p) + Double(observed - p.grade)
             finding = focus.filmFinding(observed: signal)
         } else {
-            signal = method == .interview ? p.skills.awareness : max(p.skills.power, p.skills.speed)
+            if method == .interview { signal = p.skills.awareness }
+            else if p.position == .k || p.position == .p { signal = p.skills.power }
+            else { signal = max(p.skills.power, p.skills.speed) }
             finding = prospect.observation(from: method)
         }
         let reference = filmReading == nil ? p.grade : Evaluation.grade(p, observer: club)

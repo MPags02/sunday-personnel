@@ -55,7 +55,14 @@ public extension PlayEvent {
             if pass.target == .downfield {
                 film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
             } else if pass.target == .outlet { film.result += " · checkdown" }
-            if let fact = player("Target", targetID) { film.credits.append(fact) }
+            let receivingTD = points >= 6 && kind == .completion
+            let pickSix = points >= 6 && kind == .interception
+            if receivingTD {
+                film.credits += [player("Scorer", targetID), player("Passer", passerID)].compactMap { $0 }
+            } else if pickSix {
+                film.credits += [player("Interception", returnerID ?? defenderID)].compactMap { $0 }
+                film.chart += [player("Intended target", targetID)].compactMap { $0 }
+            } else if let fact = player("Target", targetID) { film.credits.append(fact) }
             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
             switch sackResponsibility {
@@ -66,7 +73,7 @@ public extension PlayEvent {
             case nil: break
             }
             let intervention = kind == .interception ? defenderID : pass.breakupByID
-            if let fact = player(kind == .interception ? "Interception" : "Breakup", intervention) { film.credits.append(fact) }
+            if !pickSix, let fact = player(kind == .interception ? "Interception" : "Breakup", intervention) { film.credits.append(fact) }
             if let fact = player("In coverage", targetDefender) {
                 if intervention == targetDefender { film.chart.append(fact) } else { film.credits.append(fact) }
             }
@@ -88,7 +95,7 @@ public extension PlayEvent {
                 let fact = FilmFact(label: "Pickup", value: "\(name(pickup.playerID))\(opponent) · \(result)")
                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
             }
-            film.chart += [player("Quarterback", targetID == nil ? nil : passerID), player("First read", firstReadID),
+            film.chart += [player("Quarterback", targetID == nil || receivingTD ? nil : passerID), player("First read", firstReadID),
                            player("Blocker", sackAllowedBy == nil ? blockerID : nil)].compactMap { $0 }
             if let read = pass.secondRead {
                 let status = read.open.map { $0 ? "Open" : "Covered" } ?? "Rush arrived first"
@@ -134,7 +141,7 @@ public extension PlayEvent {
                 if let position = puntFieldPosition {
                     let field = points >= 6 ? FilmFact(label: "Net punt", value: "\(position.netYards) yd") :
                         FilmFact(label: "Receiving start", value: "\(yardLine(position.receivingSpot)) · \(position.netYards) yd net")
-                    film.credits.insert(field, at: 0)
+                    if points >= 6 { film.chart.append(field) } else { film.credits.insert(field, at: 0) }
                     if let catchers = puntFairCatch {
                         film.credits.append(FilmFact(label: "Fair catch", value: name(catchers.receiverID)))
                         film.credits.append(FilmFact(label: "Closing gunner", value: name(catchers.gunnerID)))

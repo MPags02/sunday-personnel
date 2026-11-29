@@ -35,7 +35,8 @@ final class PlayFilmTests: XCTestCase {
         XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Receiving start: Opponent 47 · 5 yd net", "Returner: 44"])
         returned.returnYards = 92
         returned.points = 7
-        XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Net punt: -42 yd", "Returner: 44"])
+        XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Returner: 44"])
+        XCTAssertTrue(returned.film(name: name).chart.contains { $0.line == "Net punt: -42 yd" })
         XCTAssertTrue(returned.film(name: name).result.contains("touchdown"))
 
         for kind in [PlayKind.fumble, .kickoff] {

@@ -144,6 +144,8 @@ def test(engine, saves):
         no_exit = send("previewTerms", screen="Free agents", key=receiver["key"],
                        annual=750, guaranteed=750, years=1, option="Even")
         assert "Choose a player to release" in no_exit["subtitle"] and "Choose a player" not in preview["subtitle"]
+        assert not no_exit["offerCheck"]["canSubmit"] and "Choose a player to release" in no_exit["offerCheck"]["summary"]
+        assert preview["offerCheck"]["canSubmit"] and "Choose a player" not in preview["offerCheck"]["summary"]
         assert "Projected QB · " + backup_name in preview["context"]
         assert "four-man rush" in preview["context"] and "Agent priority" in preview["context"]
         reserve = options["rows"][1]
@@ -188,6 +190,7 @@ def test(engine, saves):
         extension = send("previewTerms", screen="Roster", key=eligible["key"], annual=2000, years=2, guaranteed=3000, option="Front-loaded")
         assert [r["key"] for r in extension["rows"]] == [str(first_year), str(first_year + 1)]
         assert extension["rows"][0]["cells"][1::2] == ["$2,400,000", "$600,000"]
+        assert extension["offerCheck"]["summary"].startswith(f"{first_year} cap charge $2,400,000")
         qb = qbs[1]["key"]
         page = send("raise", screen="Roster", key=qb)
         assert next(r for r in page["rows"] if r["key"] == qb)["cells"][1] == "QB1"
@@ -357,11 +360,31 @@ def test(engine, saves):
             snaps = send("view", screen=player_film)
             assert len(snaps["rows"]) == played["players"][blocker["key"]]["snaps"]
             assert snaps["actions"][0]["option"] == route
-            route = box["actions"][0]["option"]
+            route = next(a["option"] for a in box["actions"] if a["title"].startswith("View "))
+            assert box["actions"][0]["title"] == "Scoring plays"
+        scoring = send("view", screen=film["actions"][0]["option"])
+        events = [p for p in played["events"] if p["points"]]
+        assert [r["key"] for r in scoring["rows"]] == [str(p["id"]) for p in reversed(events)]
+        away_score, home_score = 0, 0
+        for snap, row in zip(events, reversed(scoring["rows"])):
+            if snap["scoringTeam"] == played["homeID"]:
+                home_score += snap["points"]
+            else:
+                away_score += snap["points"]
+            assert row["cells"][-1] == f"{away_score}–{home_score}"
+            assert row["cells"][1] == saved_game["clubs"][snap["scoringTeam"]]["name"]
+            watch = next(a for a in row["actions"] if a["title"] == "Watch this snap")
+            assert watch["option"] == "Film" and watch["focusKey"] == row["key"]
         archived = send("view", screen="Archive")["rows"][0]
         film_route = archived["actions"][0]["option"]
         archived_page = send("view", screen=film_route)
         stored_film = archived_page["rows"]
+        archived_scores = send("view", screen=archived_page["actions"][0]["option"])
+        assert [r["cells"] for r in archived_scores["rows"]] == [r["cells"] for r in scoring["rows"]]
+        clips = {r["key"] for r in stored_film}
+        for row in archived_scores["rows"]:
+            assert bool(row["actions"]) == (row["key"] in clips)
+
         book_route = next(a["option"] for a in archived_page["actions"] if a["title"] == "Box score")
         book = send("view", screen=book_route)
         assert next(r for r in book["rows"] if r["key"] == "Points")["cells"][1:] == [str(played["awayPoints"]), str(played["homePoints"])]
@@ -476,6 +499,8 @@ def test(engine, saves):
         assert [r["cells"][3] for r in forecast["rows"]] == ["$900,000", "$0"]
         expensive = send("previewTerms", screen="Free agents", key=first, annual=250_000, years=1, guaranteed=0, option="Even")
         assert "2027" in expensive["subtitle"] and expensive["rows"][0]["cells"][2].startswith("Short $")
+        assert forecast["offerCheck"]["canSubmit"] and "2027 cap charge $1,000,000" in forecast["offerCheck"]["summary"]
+        assert not expensive["offerCheck"]["canSubmit"] and "short" in expensive["offerCheck"]["summary"]
         assert source.read_bytes() == before_preview
         send("offer", screen="Free agents", key=second, annual=1250, years=2, guaranteed=900, option="Back-loaded", fallback=True)
         page = send("offer", screen="Free agents", key=first, annual=4500, years=1, guaranteed=4500, option="Even")
@@ -578,7 +603,7 @@ def test(engine, saves):
             college, pro = signed[row["key"]], row["card"]
             assert college["name"] == pro["name"] and college["affiliation"] != pro["affiliation"]
             assert identity(college["portrait"]) == identity(pro["portrait"])
-            assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Staff range"
+            assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Overall estimate"
             assert any(college["affiliation"] in note for note in row["reports"]["draft"])
             assert any("draft-night projection" in note for note in row["reports"]["draft"])
             if row["key"] == next(iter(signed)):
