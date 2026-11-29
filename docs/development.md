@@ -62,6 +62,14 @@ One tuning question remains for human playtests. Can a GM read the player card, 
 - **Market and player choice.** Keep the receiver and his evidence fixed. Remove a rival bidder, then remove the best replacement instead. Compare the offers that actually materialize. Give the same offers to a young receiver seeking another payday and an older one prioritizing guarantees. The selection and explanation should fit the player's circumstances.
 - **Contract accounting.** Walk through the same three-year contract with each loading choice, then release or trade the player after year one. Reconcile guarantees and both teams' cap previews. Walk a tagged player through extension and deadline outcomes.
 
+## One offseason at Cypress City
+
+The Kings owned six picks in 2027. Their first was 48th overall. The second tackle on their depth chart carried a staff grade of 63. Three returning safeties graded 61–62. In free agency, safety Micah Marshall had allowed 34 open windows against 37.4 expected on 60 comparable first reads. Harold Dixon’s 451 snaps included 412 on special teams. The Kings signed Marshall for two years at $8.75M per season.
+
+With the 48th pick, the Kings selected tackle Mateo Cobb. His 114 isolated college pass sets narrowed the staff’s initial 78–99 projection to 70–86 as a pass protector. At 80 they chose safety Micah Gao. His zone study covered 30 snaps and put his play recognition at 52–72. Malachi Cross graded 40–62 on that skill, despite winning more of his college zone assignments.
+
+The GM moved Cobb to OT2 and Gao to S2. In the rookie season, Cobb allowed 10 pressures on 212 charted blocks against 22.4 expected. Gao logged 44 charted coverage assignments. In the following spring, the staff reported gains in pressure recognition for Cobb and play recognition for Gao. Both reports retained the original draft grades. This career was played through the Windows engine using the reports and decisions exposed to the GM.
+
 ## Playtest builds and device checks
 
 The Windows build packages the desktop app, engine and redistributable libraries on one runner. A second runner downloads the same ZIP, verifies its digest, plays through the offseason and reopens the saved career. An ordinary update should resume at the exact decision. If the primary file is damaged, report the club and period recovered from the backup. If its version is newer than the reader supports, preserve both files and ask the player to update. [Windows playtest](https://github.com/MPags02/sunday-personnel/actions/workflows/windows.yml)

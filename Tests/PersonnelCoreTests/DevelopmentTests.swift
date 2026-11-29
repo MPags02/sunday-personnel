@@ -265,6 +265,12 @@ final class DevelopmentTests: XCTestCase {
         XCTAssertGreaterThan(starter.0.skills.hands, gunner.0.skills.hands)
         XCTAssertGreaterThan(starter.0.skills.awareness, gunner.0.skills.awareness)
         XCTAssertGreaterThan(starter.0.skills.technique, train(normal, recovering: true).0.skills.technique)
+        let safety = try XCTUnwrap(game.clubs[club].depth(at: .s).first)
+        var mixed = PlayerLine()
+        mixed.snaps = 451
+        mixed.specialSnaps = 412
+        let offer = Evaluation.value(safety, to: game.clubs[club], line: mixed, cap: LeagueMarket.standardCap)
+        XCTAssertTrue(offer.evidence.contains("39 snaps at S · 412 on special teams"))
         let archived = PlayerSeason(year: game.year, club: club, line: special, development: gunner.1)
         XCTAssertTrue(archived.developmentNotes(at: .wr, observer: club).contains { $0.contains("220 of 220") })
     }

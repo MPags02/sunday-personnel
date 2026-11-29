@@ -409,10 +409,15 @@ public enum Evaluation {
         } else {
             performance = 0
             sample = 0
-            if film.snaps > 0 && film.positionSnaps(at: player.position) == 0 {
-                evidence = "All \(film.snaps) recent snaps came on special teams."
+            let positionSnaps = film.positionSnaps(at: player.position)
+            if let teams = film.specialSnaps, teams > 0 {
+                if positionSnaps == 0 || [.k, .p].contains(player.position) {
+                    evidence = "\(teams) special teams snaps."
+                } else {
+                    evidence = "\(positionSnaps) snaps at \(player.position.rawValue) · \(teams) on special teams."
+                }
             } else {
-                evidence = film.snaps > 0 ? "Staff evaluated \(film.snaps) competitive snaps." : "Limited professional evidence."
+                evidence = film.snaps > 0 ? "\(film.snaps) recorded snaps." : "Limited professional evidence."
             }
         }
         guard [.te,.rb].contains(player.position), let work = film.film?.assignments?.pickups, work.sets > 0 else {
