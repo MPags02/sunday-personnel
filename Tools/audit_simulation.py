@@ -119,6 +119,14 @@ def season_profiles(career, seasons, completed):
                 group = cohorts["RB, 100+ carries"]
                 for field in ("rushes", "rushYards", "rushTD"):
                     group[field].append(line.get(field, 0))
+            protection = (line.get("film") or {}).get("sackProtection") or {}
+            sets = protection.get("sets", 0)
+            if pos in ("OT", "OG", "C") and sets >= 100:
+                group = cohorts[pos + ", 100+ charted pass blocks"]
+                sacks = protection["sacksAllowed"]
+                group["charted_pass_blocks"].append(sets)
+                group["sacks_allowed"].append(sacks)
+                group["sacks_per_100_charted_blocks"].append(round(100 * sacks / sets, 2))
         attempts = totals["attempts"]
         if attempts:
             rates[year] = {
@@ -188,6 +196,14 @@ def audit(career):
             seen.add(key)
             where = list(key)
             box = plistlib.loads(game["counts"])
+            sets = box.get("chartedPassBlocks", {})
+            sacks = box.get("sacksAllowed", {})
+            for player in sets.keys() | sacks.keys():
+                count = sets.get(player, 0)
+                allowed = sacks.get(player, 0)
+                check("game sacks allowed within charted blocks", 0 <= allowed <= count, True, where + [player])
+                by_player[str(player)]["chartedPassBlocks"] += count
+                by_player[str(player)]["sacksAllowed"] += allowed
             for stat in STATS:
                 counts = box.get(stat, {})
                 for player, value in counts.items():
@@ -218,6 +234,9 @@ def audit(career):
             line = lines.get(player, {})
             for stat, field in STATS.items():
                 check("weekly / season " + stat, by_player[player][stat], line.get(field, 0), [year, player])
+            sample = (line.get("film") or {}).get("sackProtection") or {}
+            for weekly, seasonal in (("chartedPassBlocks", "sets"), ("sacksAllowed", "sacksAllowed")):
+                check("weekly / season " + weekly, by_player[player][weekly], sample.get(seasonal, 0), [year, player])
 
     for history in career.get("playerHistory", {}).values():
         for row in history:
