@@ -130,9 +130,9 @@ try {
     Click room-Roster
     $veteran = (WaitControl FamilyName).Current.Name
     if ((WaitControl HeroPortrait).Current.Name -ne "$veteran portrait") { throw 'Roster card portrait did not match the selected player.' }
-    Click career-history
-    $null = WaitControl 'Player profile' -ByName
-    Click career-history
+    ChooseBoardOption player-files 'Career history'
+    $null = WaitControl 'Season records appear after the first completed season.' -ByName
+    ChooseBoardOption player-files 'Player profile'
     $owner = WindowRoot
     $beforeOffer = $owner.Current.BoundingRectangle
     ResizeDesktop 760 545

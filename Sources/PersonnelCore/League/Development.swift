@@ -34,32 +34,52 @@ public struct DevelopmentReview: Equatable, Codable {
     let practiceSquad, recovering: Bool
     let gain, loss: PersonnelSkill?
     let clubReps: Int
+    var waitsLonger: Bool?
 
-    public func notes(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
+    public func observations(at position: Position, observer: Int?) -> [String] {
+        guard observer == club else { return [] }
+        let names = Dictionary(uniqueKeysWithValues: PersonnelSkill.report(at: position))
+        var findings: [String] = []
+        if let gain, let name = names[gain] { findings.append("Improved · \(name)") }
+        if let loss, let name = names[loss] { findings.append("Declined · \(name)") }
+        if let waitsLonger {
+            findings.append(waitsLonger ? "Pocket timing · Gives the second route more time" : "Pocket timing · Gets the ball out sooner when the first read is covered")
+        }
+        if findings.isEmpty { findings.append("No clear change observed") }
+        return findings
+    }
+
+    public func findings(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
+        let findings = observations(at: position, observer: observer)
+        if !findings.isEmpty { return findings }
+        let reps = DevelopmentWork.assignment(position, season.line)
+        return reps.count > 0 ? ["\(reps.count) \(reps.description) on season film."] : ["\(season.line.snaps) regular-season snaps."]
+    }
+
+    public func evidence(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
         let line = season.line
-        let evidence = DevelopmentWork.assignment(position, line)
+        let reps = DevelopmentWork.assignment(position, line)
         var notes: [String] = []
-        if evidence.count > 0 { notes.append("\(evidence.count) \(evidence.description) on season film.") }
-        notes += line.film?.assignments?.summary ?? []
+        if observer == club {
+            notes.append("\(coach) · \(role.lowercased())")
+            if let sample = (season.splits?[club] ?? (season.club == club && season.splits == nil ? line : nil))?.film?.assignments?.progressions?.timing {
+                notes.append("Club film · " + sample.summary)
+            }
+            if recovering { notes.append("Rehab · Limited practice at season’s end") }
+            else if clubReps == 0 && ![.k, .p].contains(position) { notes.append("Evaluation · Practice and meetings") }
+            if reps.count > 0 { notes.append("\(reps.count) \(reps.description) on season film.") }
+        }
         if let teams = line.specialSnaps, teams > 0 {
             notes.append("\(teams) of \(line.snaps) snaps came on special teams.")
-        } else if line.snaps == 0 {
-            notes.append(practiceSquad ? "Finished on the practice squad without a regular-season snap." : "No regular-season snaps recorded.")
+        } else if line.snaps == 0 && practiceSquad {
+            notes.append("Practice squad · No regular-season snaps")
         }
-        guard observer == club else {
-            if notes.isEmpty { notes.append("\(line.snaps) regular-season snaps.") }
-            return notes
-        }
-        let names = Dictionary(uniqueKeysWithValues: PersonnelSkill.report(at: position))
-        notes.append("\(coach) reviewed his work in the \(role.lowercased()) role.")
-        if let gain, let name = names[gain] { notes.append("Improved in \(name.lowercased()).") }
-        if let loss, let name = names[loss] { notes.append("Lost ground in \(name.lowercased()).") }
-        if gain == nil && loss == nil { notes.append("The staff hasn't seen a clear change in a specific skill.") }
-        if recovering { notes.append("Still recovering at season’s end. The staff had less practice work to evaluate.") }
-        else if clubReps == 0 && [.k,.p].contains(position) == false {
-            notes.append("The club’s evaluation rests on practice and meetings.")
-        }
+        notes += line.film?.assignments?.summary ?? []
         return notes
+    }
+
+    public func notes(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
+        findings(for: season, at: position, observer: observer) + evidence(for: season, at: position, observer: observer)
     }
 }
 
@@ -139,6 +159,16 @@ enum DevelopmentWork {
         if pos == .qb, let plan {
             let philosophy = [Attack.spread,.protected].contains(plan.offense) ? 0.74 : 0.31
             player.style.vertical += (philosophy - player.style.vertical) * min(1, Double(ownReps) / 600) * teaching * 0.075
+            if ownReps > 0, let film = local.film?.assignments?.progressions?.timing, film.reads >= 8 {
+                // League calibration: clean windows minus reads cut short averages 0.20 per progression.
+                let balance = (Double(film.cleanWindows - film.interrupted) - 0.20 * Double(film.reads)) / Double(film.reads + 32)
+                let original = player.originalPocketPatience ?? player.style.patience
+                player.originalPocketPatience = original
+                let target = min(1, max(0, original + min(0.18, max(-0.18, 0.45 * balance))))
+                let exposure = min(1, Double(film.reads) / 70)
+                let learning = (player.age < 27 ? 0.46 : 0.28) * exposure * teaching * practiceAccess * (1 - shareAway)
+                player.style.patience += (target - player.style.patience) * min(1, learning)
+            }
         }
         return ownReps
     }
@@ -146,7 +176,7 @@ enum DevelopmentWork {
     static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
                          plan: StaffPlan, coach: StaffMember?, onPracticeSquad: Bool, recovering: Bool,
                          shareAway: Double = 0, random: inout RandomSource) -> DevelopmentReview {
-        let before = player.skills, pos = player.position
+        let before = player.skills, pos = player.position, priorTiming = player.style.patience
         let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, shareAway: shareAway,
                             recovering: recovering, random: &random)
         let role = PlayerRole.preferred(at: pos, in: plan)
@@ -155,6 +185,7 @@ enum DevelopmentWork {
         let gain = tracked.filter { $0.1 >= threshold }.max { $0.1 < $1.1 }?.0
         let loss = tracked.filter { $0.1 <= -threshold }.min { $0.1 < $1.1 }?.0
         return DevelopmentReview(club: club, coach: coach?.name ?? "The development staff", role: role.name,
-                                 practiceSquad: onPracticeSquad, recovering: recovering, gain: gain, loss: loss, clubReps: ownReps)
+                                 practiceSquad: onPracticeSquad, recovering: recovering, gain: gain, loss: loss, clubReps: ownReps,
+                                 waitsLonger: abs(player.style.patience - priorTiming) >= 0.015 ? player.style.patience > priorTiming : nil)
     }
 }

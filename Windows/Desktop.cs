@@ -37,9 +37,14 @@ namespace SundayPersonnel {
         public ScoutCard scouting { get; set; }
         public CardFace card { get; set; }
         public string[] careerNotes { get; set; }
+        public PlayerReports reports { get; set; }
         public int? clubID { get; set; }
         public string[] snapChart { get; set; }
         public ImageSource ClubMark { get { return ClubMarks.Get(clubID); } }
+    }
+    public class PlayerReports {
+        public string[] development { get; set; }
+        public string[] draft { get; set; }
     }
     public class Page {
         public string careerID { get; set; }
@@ -187,7 +192,7 @@ namespace SundayPersonnel {
             drawing = true;
             ShowClub(page.identity);
             if (changed) {
-                cardBack = false;
+                selectedFile = "Player profile";
                 reportKey = null;
                 Control<ScrollViewer>("ReportScroll").ScrollToTop();
             }
@@ -294,7 +299,10 @@ namespace SundayPersonnel {
         void ShowSelection() {
             var row = records.SelectedItem as Entry;
             string nextKey = row == null ? null : row.key;
-            if (reportKey != nextKey) Control<ScrollViewer>("ReportScroll").ScrollToTop();
+            if (reportKey != nextKey) {
+                selectedFile = "Player profile";
+                Control<ScrollViewer>("ReportScroll").ScrollToTop();
+            }
             reportKey = nextKey;
             var report = Control<StackPanel>("ScoutReport");
             report.Children.Clear();
@@ -311,19 +319,42 @@ namespace SundayPersonnel {
             Control<TextBlock>("Detail").Text = row != null ? row.detail :
                 firstCareer ? "Start a new career to meet the clubs looking for a general manager." : filter.Text.Length > 0 ? "Clear the filter to see all records." : "";
             SetActions(Control<WrapPanel>("ItemActions"), row == null ? new Choice[0] : row.actions, row == null ? null : row.key);
-            if (row != null && row.careerNotes != null) {
-                Control<WrapPanel>("ItemActions").Children.Add(MakeButton(cardBack ? "Player profile" : "Career history",
-                    "career-history",cardBack,() => { cardBack = !cardBack; ShowSelection(); Control<ScrollViewer>("ReportScroll").ScrollToTop(); }));
-                if (cardBack) {
-                    Control<TextBlock>("Detail").Text = "";
-                    Section(report,"Career history");
-                    if (row.careerNotes.Length == 0) report.Children.Add(Copy("Season records appear after the first completed season.",14,"Muted",false));
-                    foreach (var note in row.careerNotes) {
-                        var block = Copy(note,14,"Ink",false); block.Margin = new Thickness(0,4,0,6); report.Children.Add(block);
-                    }
-                }
-            }
+            if (row != null && row.careerNotes != null) ShowPlayerFiles(row, report);
         }
+
+        void ShowPlayerFiles(Entry row, StackPanel report) {
+            var sections = new Dictionary<string, string[]>();
+            sections.Add("Player profile", null);
+            if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
+            if (row.reports != null && row.reports.draft != null) sections.Add("Original scouting file", row.reports.draft);
+            sections.Add("Career history", row.careerNotes);
+            if (!sections.ContainsKey(selectedFile)) selectedFile = "Player profile";
+            var picker = new ComboBox { ItemsSource = sections.Keys.ToArray(), SelectedItem = selectedFile,
+                Margin = new Thickness(2, 3, 2, 3), VerticalContentAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(picker, "Player file");
+            AutomationProperties.SetAutomationId(picker, "player-files");
+            Control<WrapPanel>("ItemActions").Children.Add(picker);
+            Action show = () => {
+                var notes = sections[selectedFile];
+                Control<TextBlock>("Detail").Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
+                report.Children.Clear();
+                if (notes == null) return;
+                if (notes.Length == 0) report.Children.Add(Copy("Season records appear after the first completed season.", 14, "Muted", false));
+                foreach (var note in notes) {
+                    var block = Copy(note, 14, "Ink", false);
+                    block.Margin = new Thickness(0, 4, 0, 4);
+                    report.Children.Add(block);
+                }
+            };
+            picker.SelectionChanged += delegate {
+                if (picker.SelectedItem == null) return;
+                selectedFile = (string)picker.SelectedItem;
+                show();
+                Control<ScrollViewer>("ReportScroll").ScrollToTop();
+            };
+            show();
+        }
+
         Button MakeButton(string text, string id, bool primary, Action action) {
             var button = new Button { Content = text };
             AutomationProperties.SetAutomationId(button, id);

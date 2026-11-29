@@ -47,6 +47,12 @@ public struct Skills: Codable, Equatable {
 
 public struct Tendencies: Codable, Equatable {
     public var vertical, risk, patience: Double
+    public var coveredReadPreference: String {
+        if patience >= 0.65 { return "Waits for the second route" }
+        if patience <= 0.35 { return "Looks for an early outlet" }
+        return "Mixes second reads and early outlets"
+    }
+
     public init(vertical: Double, risk: Double, patience: Double) {
         self.vertical = vertical
         self.risk = risk
@@ -61,6 +67,7 @@ public struct Athlete: Identifiable, Codable, Equatable {
     public var age: Int
     public var skills: Skills
     public var style: Tendencies
+    var originalPocketPatience: Double?
     public var weeksOut: Int
     public var grade: Int { Int(skills.grade(at: position).rounded()) }
 

@@ -159,6 +159,56 @@ final class DevelopmentTests: XCTestCase {
         XCTAssertEqual(estimate(net: 1800, expectation: 1700), estimate(net: 2500, expectation: 2400))
     }
 
+    func testPocketTimingLearnsFromLocalReadsWhilePreservingTheQuarterbacksStyle() throws {
+        let game = Career(seed: 611), club = game.clubs[0]
+        var qb = try XCTUnwrap(club.depth(at: .qb).first)
+        qb.style.patience = 0.5
+        qb.age = 23
+        func chart(_ clean: Int, _ interrupted: Int, count: Int = 90) -> PlayerLine {
+            var line = PlayerLine(), film = FilmCounts(), work = ProAssignments()
+            let timing = PocketTimingSample(reads: count, cleanWindows: clean, interrupted: interrupted)
+            work.progressions = ProgressionWork(decisions: count, secondThrows: clean, pressures: interrupted, timing: timing)
+            film.assignments = work
+            line.film = film
+            line.snaps = 710
+            line.attempts = 440
+            return line
+        }
+        let available = chart(62, 6), squeezed = chart(6, 45)
+        func review(_ start: Athlete, _ local: PlayerLine, recovering: Bool = false) -> (Athlete, DevelopmentReview) {
+            var p = start, random = RandomSource(seed: 83)
+            let review = DevelopmentWork.progress(&p, season: available, local: local, club: club.id, plan: club.plan, coach: nil,
+                                                  onPracticeSquad: false, recovering: recovering, random: &random)
+            return (p, review)
+        }
+        let (patient, positive) = review(qb, available), (quick, negative) = review(qb, squeezed)
+        XCTAssertGreaterThan(patient.style.patience, qb.style.patience)
+        XCTAssertLessThan(quick.style.patience, qb.style.patience)
+        XCTAssertEqual(positive.waitsLonger, true)
+        XCTAssertEqual(negative.waitsLonger, false)
+        XCTAssertLessThan(review(qb, available, recovering: true).0.style.patience, patient.style.patience)
+        XCTAssertEqual(patient.skills, quick.skills)
+        XCTAssertEqual(review(qb, chart(6, 0, count: 7)).0.style.patience, qb.style.patience)
+        XCTAssertEqual(review(qb, PlayerLine()).0.style.patience, qb.style.patience)
+
+        var legacy = available
+        legacy.film?.assignments?.progressions?.timing = nil
+        XCTAssertEqual(review(qb, legacy).0.style.patience, qb.style.patience)
+        legacy.film?.assignments?.add(try XCTUnwrap(chart(4, 0, count: 4).film?.assignments))
+        XCTAssertEqual(legacy.film?.assignments?.progressions?.timing?.reads, 4)
+        XCTAssertEqual(review(qb, legacy).0.style.patience, qb.style.patience)
+
+        var veteran = qb
+        for _ in 0..<25 { veteran = review(veteran, available).0 }
+        XCTAssertLessThanOrEqual(veteran.style.patience, 0.68)
+        XCTAssertLessThan(review(veteran, squeezed).0.style.patience, veteran.style.patience)
+        XCTAssertEqual(try JSONDecoder().decode(Athlete.self, from: JSONEncoder().encode(veteran)), veteran)
+        let history = PlayerSeason(year: 2026, club: 1, line: available, splits: [club.id: squeezed], development: negative)
+        XCTAssertTrue(history.developmentNotes(at: .qb, observer: club.id).contains { $0.contains("45 cut short") })
+        XCTAssertFalse(history.developmentNotes(at: .qb, observer: 1).contains { $0.contains("Pocket timing") })
+        XCTAssertFalse(history.developmentNotes(at: .qb, observer: 1).contains { $0.contains("45 cut short") })
+    }
+
     func testDifferentAssignmentsTeachDifferentThingsWithoutChangingDraftFile() throws {
         var game = Career(seed: 8102)
         let club = game.openings[0]

@@ -126,7 +126,7 @@ namespace SundayPersonnel {
         }
     }
     internal sealed partial class Desktop {
-        bool cardBack;
+        string selectedFile = "Player profile";
         void ShowCard(CardFace card) {
             var host = Control<Border>("PlayerCard");
             host.Visibility = card == null ? Visibility.Collapsed : Visibility.Visible;

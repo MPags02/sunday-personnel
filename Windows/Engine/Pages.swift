@@ -206,12 +206,13 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             let detail = (["\(rank) · \(role.name)", role.assignment, deal.map(offerText) ?? "Unsigned"] +
                           g.openingDepthFile(for: p, club: club.id)).joined(separator: "\n\n")
             let seasons = g.priorSeasons(p.id).reversed().map { season in
-                (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: observer)).joined(separator: "\n")
+                (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
             }
             let actions = g.tradeWindowOpen && club.id != observer && (deal?.years ?? 0) > 0
                 ? [Choice("tradeTarget", "Build offer for player", option: String(club.id))] : []
             page.rows.append(Entry(key: String(p.id), cells: [p.name,rank,availability], detail: detail, actions: actions, card: face,
-                                   careerNotes: g.medicalHistory(for: p.id) + (moves[p.id] ?? []) + seasons))
+                                   careerNotes: g.medicalHistory(for: p.id) + (moves[p.id] ?? []) + seasons,
+                                   reports: PlayerReports(g, player: p, observer: g.userClub)))
         }
     }
     return page
@@ -341,6 +342,27 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
     return page
 }
 
+struct PlayerReports: Encodable {
+    var development, draft: [String]?
+
+    init(_ g: Career, player: Athlete, observer: Int?) {
+        let pick = g.draftArchive?[player.id] ?? g.draft?.selected.first { $0.id == player.id }
+        if let pick, let slot = pick.draftSlot, let team = pick.teamID {
+            var notes = ["Pick #\(slot) · \(g.clubs[team].name) · \(pick.school)"]
+            notes += pick.originalScoutingNotes
+            if let usage = g.rookieWorkload(for: pick) { notes.append(usage) }
+            draft = notes
+        }
+        if let season = g.priorSeasons(player.id).last(where: { $0.development != nil }), let review = season.development {
+            var notes = ["\(season.year) season review"]
+            notes += review.findings(for: season, at: player.position, observer: observer)
+            if let call = pick?.selectionProjection { notes.append(call.summary) }
+            notes += review.evidence(for: season, at: player.position, observer: observer)
+            development = notes
+        }
+    }
+}
+
 private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
     let players = market ? m.freeAgents.sorted { Evaluation.grade($0, observer: t.id) > Evaluation.grade($1, observer: t.id) } :
         Position.allCases.flatMap { t.depth(at: $0) }
@@ -367,9 +389,6 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         if !market { detail += g.openingDepthFile(for: a, club: t.id) }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
-        if let season = g.priorSeasons(a.id).last(where: { $0.development != nil }) {
-            detail.append("Development · \(season.year)\n" + season.developmentNotes(at: a.position, observer: t.id).joined(separator: " "))
-        }
         if let snaps = line.specialSnaps, snaps > 0 {
             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
         }
@@ -382,7 +401,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if let id = bid.releasing { detail.append(t.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable.") }
         }
         if a.position == .qb {
-            detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) deep attempts")
+            detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\nFirst read covered · \(a.style.coveredReadPreference)\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) deep attempts")
         } else if [.wr,.te,.rb].contains(a.position) {
             detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
         } else if let f = line.film {
@@ -425,8 +444,6 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         if let pick = g.draftArchive?[a.id] ?? g.draft?.selected.first(where: { $0.id == a.id }),
            let slot = pick.draftSlot, let club = pick.teamID {
             history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(pick.school).")
-            history.append(contentsOf: pick.originalScoutingNotes)
-            if let usage = g.rookieWorkload(for: pick) { history.append(usage) }
         }
         for season in (g.playerHistory?[a.id] ?? []).reversed() {
             let line = season.line
@@ -440,7 +457,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             history.append((["\(season.year) · \(team)", stats.joined(separator: " · ")] + season.developmentNotes(at: a.position, observer: t.id)).joined(separator: "\n"))
         }
         p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade, String(a.age), market ? money(v.estimate) : contract],
-                            detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history))
+                            detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history,
+                            reports: PlayerReports(g, player: a, observer: t.id)))
     }
     return p
 }

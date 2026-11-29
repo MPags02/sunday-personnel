@@ -70,6 +70,11 @@ final class PlayFilmTests: XCTestCase {
                 XCTAssertEqual(BoxStat.progressions.contribution(play, for: play.offenseID), 1)
                 var qbWork = passers[qb, default: ProgressionWork()]
                 qbWork.decisions += 1
+                var timing = qbWork.timing ?? PocketTimingSample()
+                timing.reads += 1
+                if read.open == nil { timing.interrupted += 1 }
+                if read.open == true && !pass.pressured { timing.cleanWindows += 1 }
+                qbWork.timing = timing
                 if pass.pressured { qbWork.pressures += 1 }
                 if read.targeted {
                     qbWork.secondThrows += 1

@@ -326,20 +326,49 @@ struct AthleteCard: View {
                     }
                 }
             }
+            if let career = store.career {
+                let prospect = career.draftArchive?[athlete.id] ?? career.draft?.selected.first(where: { $0.id == athlete.id })
+                let seasons = career.priorSeasons(athlete.id)
+                Section {
+                    if let recent = seasons.last(where: { $0.development != nil }), let review = recent.development {
+                        NavigationLink("Development · \(String(recent.year))") {
+                            List {
+                                Section("Season review · \(String(recent.year))") {
+                                    ForEach(review.findings(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                                }
+                                if let call = prospect?.selectionProjection {
+                                    Section("Draft night · \(String(call.year))") {
+                                        LabeledContent(call.role, value: "\(call.low)–\(call.high)")
+                                    }
+                                }
+                                Section("Evidence") {
+                                    ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                                }
+                            }.navigationTitle("Development")
+                        }
+                    }
+                    if let prospect {
+                        NavigationLink("Original scouting file") { scoutingFile(prospect, career: career) }
+                    }
+                    if let line { NavigationLink("Season statistics") { seasonStatistics(line) } }
+                    if !seasons.isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
+                        NavigationLink("Career history") { careerHistory }
+                    }
+                }
+            }
+            if let career = store.career, let game = career.latestGame,
+               game.players[athlete.id] != nil {
+                NavigationLink("Watch this player's film") { GameRoom(game: game, career: career, playerID: athlete.id) }
+            }
             if let career = store.career, let team = career.playerAffiliation(athlete.id).club {
                 let depth = career.openingDepthFile(for: athlete, club: team)
-                if !depth.isEmpty { Section("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
-            }
-            if let career = store.career,
-               let recent = career.priorSeasons(athlete.id).last(where: { $0.development != nil }) {
-                Section("Development · \(String(recent.year)) season") {
-                    ForEach(recent.developmentNotes(at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
-                }
+                if !depth.isEmpty { DisclosureGroup("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
             }
             Section("Staff observations") {
                 if athlete.position == .qb {
                     Text(athlete.style.vertical > 0.6 ? "Looks downfield early in the progression." :
                           athlete.style.vertical < 0.35 ? "Looks for a quick completion first." : "Works through short and deep options.")
+                    LabeledContent("First read covered", value: athlete.style.coveredReadPreference)
                     Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
                 } else {
                     switch athlete.position {
@@ -361,69 +390,72 @@ struct AthleteCard: View {
                     }
                 }
             }
-            if let line {
-                Section("Regular season") {
-                    LabeledContent("Snaps", value: String(line.snaps))
-                    if let special = line.specialSnaps, special > 0 { LabeledContent("Special teams snaps", value: String(special)) }
-                    if let punts = line.punting { Text(punts.summary) }
-                    if let stops = line.puntStops, stops > 0 { LabeledContent("Punt coverage stops under 10 yards", value: String(stops)) }
-                    if let count = line.returns, count > 0 { LabeledContent("Returns", value: "\(count) · \(line.returnYards ?? 0) yards") }
-                    if line.attempts > 0 {
-                        LabeledContent("Passing", value: "\(line.completions)/\(line.attempts) · \(line.passYards) yd")
-                        LabeledContent("TD / INT", value: "\(line.passTD) / \(line.interceptions)")
-                        LabeledContent("Sacks taken", value: String(line.sacksTaken))
-                    }
-                    if line.rushes > 0 { LabeledContent("Rushing", value: "\(line.rushes) for \(line.rushYards) yd") }
-                    if line.targets > 0 { LabeledContent("Receiving", value: "\(line.catches)/\(line.targets) · \(line.receivingYards) yd") }
-                    if line.pressures > 0 { LabeledContent("Pressures / sacks", value: "\(line.pressures) / \(line.defensiveSacks)") }
-                    if line.fieldGoalAttempts > 0 { LabeledContent("Field goals", value: "\(line.fieldGoals)/\(line.fieldGoalAttempts)") }
-                    if let film = line.film {
-                        ForEach(film.assignments?.summary ?? [], id: \.self) { Text($0).font(.subheadline) }
-                        if film.firstReads > 0 { LabeledContent("Open on first read", value: "\(film.wonWindow) / \(film.firstReads)") }
-                        if film.catchableTargets > 0 { LabeledContent("Catchable targets / drops", value: "\(film.catchableTargets) / \(film.drops)") }
-                        if film.deepLooks > 0 { LabeledContent("Deep looks / attempts", value: "\(film.deepLooks) / \(film.deepAttempts)") }
-                        if film.passBlocks > 0 { LabeledContent("Pressures allowed / blocks", value: "\(film.pressuresAllowed) / \(film.passBlocks)") }
-                        if let blocking = film.blockingReference { Text("Protection · " + blocking.summary) }
-                        if let rushing = film.rushingReference { Text("Rush · " + rushing.summary) }
-                        if let reads = film.coverageReads { LabeledContent("Open windows allowed", value: "\(film.openWindowsAllowed ?? 0) / \(reads) reads") }
-                        if let rushes = film.rushOpportunities { LabeledContent("Charted pass rushes", value: String(rushes)) }
-                    }
+        }.navigationTitle("Player file")
+    }
+
+    private func seasonStatistics(_ line: PlayerLine) -> some View {
+        List {
+            LabeledContent("Snaps", value: String(line.snaps))
+            if let special = line.specialSnaps, special > 0 { LabeledContent("Special teams snaps", value: String(special)) }
+            if let punts = line.punting { Text(punts.summary) }
+            if let stops = line.puntStops, stops > 0 { LabeledContent("Punt coverage stops under 10 yards", value: String(stops)) }
+            if let count = line.returns, count > 0 { LabeledContent("Returns", value: "\(count) · \(line.returnYards ?? 0) yards") }
+            if line.attempts > 0 {
+                LabeledContent("Passing", value: "\(line.completions)/\(line.attempts) · \(line.passYards) yd")
+                LabeledContent("TD / INT", value: "\(line.passTD) / \(line.interceptions)")
+                LabeledContent("Sacks taken", value: String(line.sacksTaken))
+            }
+            if line.rushes > 0 { LabeledContent("Rushing", value: "\(line.rushes) for \(line.rushYards) yd") }
+            if line.targets > 0 { LabeledContent("Receiving", value: "\(line.catches)/\(line.targets) · \(line.receivingYards) yd") }
+            if line.pressures > 0 { LabeledContent("Pressures / sacks", value: "\(line.pressures) / \(line.defensiveSacks)") }
+            if line.fieldGoalAttempts > 0 { LabeledContent("Field goals", value: "\(line.fieldGoals)/\(line.fieldGoalAttempts)") }
+            if let film = line.film {
+                ForEach(film.assignments?.summary ?? [], id: \.self) { Text($0).font(.subheadline) }
+                if film.firstReads > 0 { LabeledContent("Open on first read", value: "\(film.wonWindow) / \(film.firstReads)") }
+                if film.catchableTargets > 0 { LabeledContent("Catchable targets / drops", value: "\(film.catchableTargets) / \(film.drops)") }
+                if film.deepLooks > 0 { LabeledContent("Deep looks / attempts", value: "\(film.deepLooks) / \(film.deepAttempts)") }
+                if film.passBlocks > 0 { LabeledContent("Pressures allowed / blocks", value: "\(film.pressuresAllowed) / \(film.passBlocks)") }
+                if let blocking = film.blockingReference { Text("Protection · " + blocking.summary) }
+                if let rushing = film.rushingReference { Text("Rush · " + rushing.summary) }
+                if let reads = film.coverageReads { LabeledContent("Open windows allowed", value: "\(film.openWindowsAllowed ?? 0) / \(reads) reads") }
+                if let rushes = film.rushOpportunities { LabeledContent("Charted pass rushes", value: String(rushes)) }
+            }
+        }.navigationTitle("Season statistics")
+    }
+
+    private func scoutingFile(_ prospect: Prospect, career: Career) -> some View {
+        List {
+            Text("\(prospect.school) · Pick \(prospect.draftSlot ?? 0)")
+            if let call = prospect.selectionProjection {
+                Text(call.summary).font(.headline)
+                if let outlook = call.passingOutlook { Text(outlook) }
+            }
+            if let usage = career.rookieWorkload(for: prospect) { Text(usage).font(.subheadline) }
+            Text(prospect.collegeNote)
+            ForEach(prospect.collegeAssignments ?? [], id: \.roleName) { tape in
+                Text("\(tape.roleName) · \(tape.inventory)").font(.caption)
+            }
+            if let rationale = prospect.selectionRationale { Text("Draft-day note · " + rationale) }
+            if let question = prospect.openQuestion { Text("Question from draft night · " + question) }
+            ForEach(prospect.visits) { visit in
+                VStack(alignment: .leading) {
+                    Text(visit.roleName ?? visit.method.rawValue).font(.headline)
+                    Text(visit.report)
+                    Text("\(visit.source) · \(visit.dateLabel)").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            if let career = store.career, let game = career.latestGame,
-               game.players[athlete.id] != nil {
-                NavigationLink("Watch this player's film") { GameRoom(game: game, career: career, playerID: athlete.id) }
-            }
-            if let career = store.career, let prospect = career.draftArchive?[athlete.id] ?? career.draft?.selected.first(where: { $0.id == athlete.id }) {
-                Section("Original scouting file") {
-                    Text("\(prospect.school) · Pick \(prospect.draftSlot ?? 0)")
-                    if let call = prospect.selectionProjection {
-                        Text(call.summary).font(.headline)
-                        if let outlook = call.passingOutlook { Text(outlook) }
-                    }
-                    if let usage = career.rookieWorkload(for: prospect) { Text(usage).font(.subheadline) }
-                    Text(prospect.collegeNote)
-                    ForEach(prospect.collegeAssignments ?? [], id: \.roleName) { tape in
-                        Text("\(tape.roleName) · \(tape.inventory)").font(.caption)
-                    }
-                    if let rationale = prospect.selectionRationale { Text("Draft-day note · " + rationale) }
-                    if let question = prospect.openQuestion { Text("Question from draft night · " + question) }
-                    ForEach(prospect.visits) { visit in
-                        VStack(alignment: .leading) {
-                            Text(visit.roleName ?? visit.method.rawValue).font(.headline)
-                            Text(visit.report)
-                            Text("\(visit.source) · \(visit.dateLabel)").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
+        }.navigationTitle("Original scouting file")
+    }
+
+    private var careerHistory: some View {
+        List {
             if let seasons = store.career?.priorSeasons(athlete.id), !seasons.isEmpty {
                 Section("Career history") {
                     ForEach(seasons.reversed()) { season in
                         VStack(alignment: .leading) {
                             LabeledContent(String(season.year), value: "\(season.line.snaps) snaps · \(season.line.passTD + season.line.rushTD + season.line.receivingTD) TD")
                             if let grade = season.grade { Text("Season-end staff grade \(grade)").font(.caption) }
-                            if season.development != nil, season.year != seasons.last(where: { $0.development != nil })?.year {
+                            if season.development != nil {
                                 DisclosureGroup("Development review") {
                                     ForEach(season.developmentNotes(at: athlete.position, observer: store.career?.userClub), id: \.self) { Text($0).font(.caption) }
                                 }
@@ -447,7 +479,7 @@ struct AthleteCard: View {
                     }
                 }
             }
-        }.navigationTitle("Player file")
+        }.navigationTitle("Career history")
     }
 }
 

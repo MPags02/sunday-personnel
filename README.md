@@ -33,6 +33,8 @@ The Windows app opens in dark mode and remembers the choice in the top bar. On a
 
 On a quarterback card, **Project in our offense** puts his scouted skills behind your healthy line with your receivers against division opponents. Compare him with QB1 or another prospect. The scouting file shows which skills still rely on broad estimates. A drafted quarterback keeps the club's original passing outlook on his career card.
 
+On Windows, open a roster card and use the **Player profile** menu for **Development**, **Original scouting file** or **Career history**. On iPhone, the same reports open directly from the player card. The season review puts observed changes first, alongside the dated draft-night role and grade range when available. A quarterback’s club film shows how often the second route opened in a clean pocket or the rush cut the read short.
+
 On a running back's card, study **Zone runner** or **Power runner** film. Compare how often each back pressed a developing block and how he reacted when the defense penetrated early. After a game, open a run's snap chart to see the blocking and the runner's decision.
 
 After a game, open **Film → Box score → Extra blocker pickups** to see which backs and tight ends helped the tackle. A play names the helper and edge rusher and tells you when the chip bought time for the quarterback's intended read. The same player's season file and contract evaluation carry his protection work forward.

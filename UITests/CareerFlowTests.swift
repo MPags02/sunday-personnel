@@ -195,6 +195,15 @@ final class CareerFlowTests: XCTestCase {
         tap(retain, app: app)
         awaitIdle(app)
         if jobs.exists { tap(jobs, app: app); awaitIdle(app) }
+        app.tabBars.buttons["Team"].tap()
+        let passer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-'")).firstMatch
+        tap(passer, app: app)
+        let development = app.buttons["Development · 2026"]
+        assertVisibleWithoutScrolling(development, in: app)
+        development.tap()
+        XCTAssertTrue(app.navigationBars["Development"].waitForExistence(timeout: 10))
+        capture("Player development", in: app)
+        app.tabBars.buttons["Office"].tap()
         tap(app.buttons["Review expiring contracts"], app: app)
         XCTAssertTrue(app.navigationBars["Expiring contracts"].waitForExistence(timeout: 10))
         capture("Expiring contracts", in: app)

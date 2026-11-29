@@ -315,7 +315,8 @@ def test(engine, saves):
             offer = next(a for a in dossier["actions"] if a["code"] == "extend")
             assert row["cells"][3] == "${:.2f}M".format(offer["annual"] / 1000)
         assert any("tag" in [a["code"] for a in r["actions"]] for r in retention)
-        assert any("Development · 2026" in r["detail"] and "reviewed his work" in r["detail"] for r in retention)
+        assert all(r["reports"]["development"][0] == "2026 season review" for r in retention if r["reports"].get("development"))
+        assert any(any(note.startswith(("Improved ·", "Declined ·")) for note in r["reports"].get("development", [])) for r in retention)
         assert any("net avg" in r["detail"] for r in retention if r["cells"][1].startswith("P"))
         free_agency = send("freeAgency")
         assert free_agency["phase"] == "Free agency" and "2027" in free_agency["context"]
@@ -383,17 +384,17 @@ def test(engine, saves):
             assert college["name"] == pro["name"] and college["affiliation"] != pro["affiliation"]
             assert identity(college["portrait"]) == identity(pro["portrait"])
             assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Staff range"
-            assert any(college["affiliation"] in note for note in row["careerNotes"])
-            assert any("draft-night projection" in note for note in row["careerNotes"])
+            assert any(college["affiliation"] in note for note in row["reports"]["draft"])
+            assert any("draft-night projection" in note for note in row["reports"]["draft"])
             if row["key"] == next(iter(signed)):
-                assert any(filed_grade in note for note in row["careerNotes"])
+                assert any(filed_grade in note for note in row["reports"]["draft"])
             if row["key"] == next(iter(signed)) and college["position"] == "QB" and draft_outlook["rows"]:
-                saved_outlook = next(note for note in row["careerNotes"] if "Draft-night passing outlook" in note)
+                saved_outlook = next(note for note in row["reports"]["draft"] if "Draft-night passing outlook" in note)
                 assert draft_outlook["rows"][1]["cells"][1] in saved_outlook
                 throws, pressures = draft_outlook["rows"][-1]["cells"][1].split(" / ")
                 assert f"{throws} second-read throws · {pressures} late pressures" in saved_outlook
-            assert "Draft-day note · Adds competition." in row["careerNotes"]
-            assert "Question from draft night · Does the college assignment translate in camp?" in row["careerNotes"]
+            assert "Draft-day note · Adds competition." in row["reports"]["draft"]
+            assert "Question from draft night · Does the college assignment translate in camp?" in row["reports"]["draft"]
         print(f"All {owned} draftees kept their faces from their college cards to the pro roster.", flush=True)
         send("preseason")
         projection = send("view", screen="Cutdown")

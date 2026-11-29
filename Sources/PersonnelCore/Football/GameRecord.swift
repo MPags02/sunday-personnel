@@ -164,12 +164,28 @@ public struct SecondRouteWork: Codable, Equatable {
     public var defending: String { "Second-read coverage · closed \(reads - openings)/\(reads) · \(catches)/\(targets) caught" }
 }
 
+public struct PocketTimingSample: Codable, Equatable {
+    public var reads = 0, cleanWindows = 0, interrupted = 0
+
+    mutating func add(_ other: Self) {
+        reads += other.reads
+        cleanWindows += other.cleanWindows
+        interrupted += other.interrupted
+    }
+
+    public var summary: String { "\(reads) second reads · \(cleanWindows) open in a clean pocket · \(interrupted) cut short" }
+}
+
 public struct ProgressionWork: Codable, Equatable {
     public var decisions = 0, secondThrows = 0, pressures = 0
+    public var timing: PocketTimingSample?
     mutating func add(_ other: Self) {
         decisions += other.decisions
         secondThrows += other.secondThrows
         pressures += other.pressures
+        if let sample = other.timing {
+            if timing == nil { timing = sample } else { timing?.add(sample) }
+        }
     }
     public var summary: String { "\(decisions) progressions · \(secondThrows) second-read throws · \(pressures) late pressures" }
 }
@@ -347,7 +363,10 @@ public struct GameRecord: Codable, Equatable {
             if let read = pass.secondRead {
                 if let qb = event.passerID {
                     chart(qb) { work in
-                        let snap = ProgressionWork(decisions: 1, secondThrows: read.targeted ? 1 : 0, pressures: pass.pressured ? 1 : 0)
+                        let timing = PocketTimingSample(reads: 1, cleanWindows: read.open == true && !pass.pressured ? 1 : 0,
+                                                      interrupted: read.open == nil ? 1 : 0)
+                        let snap = ProgressionWork(decisions: 1, secondThrows: read.targeted ? 1 : 0,
+                                                   pressures: pass.pressured ? 1 : 0, timing: timing)
                         var total = work.progressions ?? ProgressionWork()
                         total.add(snap)
                         work.progressions = total
