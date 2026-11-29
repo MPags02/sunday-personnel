@@ -170,13 +170,15 @@ def test(engine, saves):
         assert [item["label"] for item in timing] == ["Pressed a developing block", "Hit an open crease", "Got downhill vs. penetration"]
         assert all("/" in item["value"] or item["value"] == "No reps" for item in timing)
         roster_film = send("view", screen="Roster")["rows"]
-        for pos in ("OT", "EDGE"):
-            assert any(row["cells"][1].startswith(pos) and "comparable snaps" in row["detail"] for row in roster_film)
+        for pos in ("OT", "OG", "C", "EDGE", "DT"):
+            assert any(row["cells"][1].rstrip("0123456789") == pos and "comparable snaps" in row["detail"] for row in roster_film)
         film = send("view", screen="Film")
         assert len(film["rows"]) > 30
         assert any(any(s.startswith("Runner's read: ") for s in r.get("snapChart", [])) for r in film["rows"])
         with (saves / (career + ".career")).open("rb") as file:
-            played = plistlib.load(file)["career"]["latestGame"]
+            saved_game = plistlib.load(file)["career"]
+            played = saved_game["latestGame"]
+        names = {p["id"]: p["name"] for team in saved_game["clubs"] for p in team["players"]}
         route = next(a["option"] for a in film["actions"] if a["title"] == "Box score")
         for club in [user, played["awayID"] if played["homeID"] == user else played["homeID"]]:
             box = send("view", screen=route)
@@ -193,6 +195,16 @@ def test(engine, saves):
                 assert all(("Pressure: " + p["cells"][3]) in p["detail"] for p in clips["rows"])
                 assert all("Pressure: " in p["detail"] and "In coverage:" not in p["detail"] for p in clips["rows"])
                 assert all(any(s.startswith("QB decision: ") for s in p["snapChart"]) for p in clips["rows"])
+            chips = [p for p in played["events"] if p["offenseID"] == club and "pickup" in p.get("pass", {})]
+            if chips:
+                clips = send("view", screen=totals["stat-Extra blocker pickups"]["actions"][0]["option"])
+                assert clips["columns"] == ["Time", "Extra blocker", "Result", "Pickup opponent"]
+                assert len(clips["rows"]) == len(chips)
+                for row, play in zip(clips["rows"], chips):
+                    p = play["pass"]
+                    edge_id = p["otherRush"]["rusherID"] if p["rushLane"] == "Interior" else play["rusherID"]
+                    assert row["cells"][1] == names[p["pickup"]["playerID"]]
+                    assert row["cells"][3] == names[edge_id]
             blocker = next(r for r in box["rows"] if r["cells"][2] in ("OT", "OG"))
             snaps = send("view", screen=blocker["actions"][0]["option"])
             assert len(snaps["rows"]) == int(blocker["cells"][1].split()[0])

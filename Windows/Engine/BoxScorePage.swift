@@ -19,8 +19,8 @@ private struct MatchupColumns {
             (first, second) = ("Quarterback", "Pressure")
             players = { ($0.passerID, $0.rusherID) }
         case .pickups:
-            (first, second) = ("Extra blocker", "Rusher")
-            players = { ($0.pass?.pickup?.playerID, $0.rusherID) }
+            (first, second) = ("Extra blocker", "Pickup opponent")
+            players = { ($0.pass?.pickup?.playerID, $0.pickupOpponentID) }
         default: return nil
         }
     }

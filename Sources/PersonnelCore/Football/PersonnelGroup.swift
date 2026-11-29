@@ -84,6 +84,21 @@ struct AvailableRoster {
     }
 }
 
+extension Skills {
+    var edgeProtection: Double { technique * 0.65 + power * 0.35 }
+
+    func interiorProtection(alongside partner: Skills) -> Double {
+        power * 0.38 + technique * 0.36 + awareness * 0.16 + partner.awareness * 0.10
+    }
+}
+
+public struct ProtectionDuel {
+    public let lane: RushLane
+    public let blocker, rusher: Athlete
+    let protection, rush: Double
+    var advantage: Double { rush - protection }
+}
+
 struct Formation {
     let offense, defense: [Athlete]
     let passer, back, target, edge, corner, tackle: Athlete
@@ -91,6 +106,23 @@ struct Formation {
 
     static func passProtection(tackleTechnique: Double, tacklePower: Double, interior: Double) -> Double {
         tackleTechnique * 0.47 + tacklePower * 0.25 + interior * 0.28
+    }
+
+    var edgeMatchup: ProtectionDuel {
+        ProtectionDuel(lane: .edge, blocker: tackle, rusher: edge,
+                       protection: tackle.skills.edgeProtection,
+                       rush: edge.skills.technique * 0.53 + edge.skills.speed * 0.47)
+    }
+
+    func interiorMatchup(overCenter: Bool) -> ProtectionDuel {
+        let left = tackle.id == offense[2].id
+        let guardPlayer = offense[left ? 3 : 5], center = offense[4]
+        let blocker = overCenter ? center : guardPlayer
+        let partner = overCenter ? guardPlayer : center
+        let rusher = defense[left ? 2 : 1]
+        let protection = blocker.skills.interiorProtection(alongside: partner.skills)
+        let rush = rusher.skills.power * 0.48 + rusher.skills.technique * 0.42 + rusher.skills.speed * 0.10
+        return ProtectionDuel(lane: .interior, blocker: blocker, rusher: rusher, protection: protection, rush: rush)
     }
 
     func coverageDuties(shell: Coverage, safetyDown: Bool, draw: inout RandomSource) -> CoverageDuties {

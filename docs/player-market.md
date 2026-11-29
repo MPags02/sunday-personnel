@@ -153,3 +153,20 @@ The retention office should answer who can still leave, what it could cost to ke
 Open the club’s unresolved contracts from the office. List them by last season’s playing time, including reserves with little or no recorded work. Show the club’s annual extension estimate and whether its one franchise tag remains available. A counteroffer leaves the player on this list. An accepted extension or tag removes him. Show how many players will reach free agency before the GM advances. The full payroll and existing deal terms stay available. [NFL free-agent status](https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents) · [NFL franchise tags](https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)
 
 Price the depth chart the player would join when the extension begins. Red Mesa’s extension estimate for running back Miles Romero was $4.90M with his unsigned competition removed. His Windows player card still showed $3.30M against the old depth chart. The review, card and opening offer now use the same projected teammates. In an Atlantic Reach career, defensive tackle Beau Burgess countered with two years at $13.10M per year and $18.86M guaranteed. The counter survived a relaunch. He stayed after the GM accepted, while the nine teammates without agreements reached the market.
+
+### Inside and outside pressure
+
+Red Mesa’s 2027 extension report for defensive tackle Kareem Esparza showed 29 first pressures on 276 charted rushes, four sacks and 22.1 expected pressures. His club estimated $11.20M annually. Henry Lee faced 264 assignments with 19.2 expected, recorded 20 pressures and one sack, and drew a $10.05M estimate. Age, staff grades, role and comparable deals also contribute to those prices.
+
+The reference comes from 76,590 dropbacks over 1,024 games. Each dropback contributes an edge assignment and an interior assignment. A defender earns a pressure by reaching the quarterback first and beating his intended release. The comparison uses alignment, route depth, pressure-man versus zone calls, and whether a back or tight end stayed in on the edge. An inside blocker’s assignment stays solo when the tackle gets a chip. Historical snaps keep the benchmark they earned when played.
+
+| Call | Edge, short read | Inside, short read | Edge, deep read | Inside, deep read |
+| --- | ---: | ---: | ---: | ---: |
+| Zone | 8% | 4% | 28% | 16% |
+| Pressure man | 13% | 7% | 34% | 18% |
+| Zone with edge chip | 5% | 5% | 18% | 18% |
+| Pressure man with edge chip | 8% | 8% | 27% | 19% |
+
+A second set of 1,024 games supplied 75,529 dropbacks. All 16 rates fell within 2.9 percentage points of their benchmarks. These rates describe this simulation’s first pressures.
+
+The QB scouting room scripts home and away games against each division opponent with staff estimates of the line. Both passers replay the same calls. Two cohorts covered 687 prospects and 24,732 independently seeded games. On the 258 pairs that agreed in two independent halves about the better producer, the yardage projection picked that quarterback 212 times. The role grade picked him 182 times. Average predicted and observed first-pressure rates differed by less than half a pressure per 100 dropbacks for each lane in each cohort. Individual forecasts can miss by more.

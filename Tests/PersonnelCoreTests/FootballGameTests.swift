@@ -9,6 +9,73 @@ final class FootballGameTests: XCTestCase {
         return (home, away)
     }
 
+    func testTheChipAndFirstPressureCanHaveDifferentOpponents() throws {
+        var (home, away) = clubs()
+        home.plan.extraProtection = 0.90
+        let inactive = try XCTUnwrap(away.players.firstIndex { $0.position == .dt })
+        away.players[inactive].weeksOut = 3
+        var insideWins = 0, splitPickups = 0, savedInsideFirst = 0
+        for seed in 1...12 {
+            var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
+            let game = match.finish()
+            var pressures: [Int: Int] = [:], sets: [Int: Int] = [:], helped: [Int: Int] = [:]
+            for play in game.events {
+                guard let pass = play.pass else { continue }
+                let other = try XCTUnwrap(pass.otherRush)
+                let blocker = try XCTUnwrap(play.blockerID), rusher = try XCTUnwrap(play.rusherID)
+                let insideFirst = pass.rushLane == .interior
+                let edge = insideFirst ? other : RushAssignment(blockerID: blocker, rusherID: rusher)
+                let inside = insideFirst ? RushAssignment(blockerID: blocker, rusherID: rusher) : other
+                XCTAssertTrue([play.offensiveUnit[2],play.offensiveUnit[6]].contains(edge.blockerID))
+                XCTAssertTrue([play.defensiveUnit[0],play.defensiveUnit[3]].contains(edge.rusherID))
+                XCTAssertTrue(play.offensiveUnit[3...5].contains(inside.blockerID))
+                XCTAssertTrue(play.defensiveUnit[1...2].contains(inside.rusherID))
+                XCTAssertNotEqual(inside.rusherID, away.players[inactive].id)
+                sets[edge.blockerID, default: 0] += 1
+                sets[inside.blockerID, default: 0] += 1
+                if pass.pressured { pressures[rusher, default: 0] += 1 }
+                if insideFirst && pass.pressured { insideWins += 1 }
+                if let chip = pass.pickup {
+                    helped[edge.blockerID, default: 0] += 1
+                    XCTAssertEqual(play.pickupOpponentID, edge.rusherID)
+                    if insideFirst && pass.pressured && chip.madeContact {
+                        splitPickups += 1
+                        let film = play.film(name: String.init, focus: .pickups)
+                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: String(inside.rusherID))))
+                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pickup", value: "\(chip.playerID) vs. \(edge.rusherID) · contact")))
+                    }
+                    if chip.boughtRelease && insideFirst { savedInsideFirst += 1 }
+                }
+            }
+            for (id, line) in game.players {
+                XCTAssertEqual(line.pressures, pressures[id, default: 0])
+                XCTAssertEqual(line.film?.passBlocks ?? 0, sets[id, default: 0])
+                XCTAssertEqual(line.film?.assignments?.aidedSets ?? 0, helped[id, default: 0])
+            }
+        }
+        XCTAssertGreaterThan(insideWins, 0)
+        XCTAssertGreaterThan(splitPickups, 0)
+        XCTAssertGreaterThan(savedInsideFirst, 0)
+    }
+
+    func testArchivedEdgePickupRetainsItsOriginalCreditWithoutInteriorAssignments() throws {
+        let (home, away) = clubs()
+        var game = try FootballGame(home: home, away: away, seed: 504)
+        let play = try XCTUnwrap(game.finish().events.first { $0.pass?.pickup != nil && $0.pass?.rushLane == .edge })
+        var archive = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(play)) as? [String: Any])
+        var evidence = try XCTUnwrap(archive["pass"] as? [String: Any])
+        evidence.removeValue(forKey: "rushLane")
+        evidence.removeValue(forKey: "otherRush")
+        archive["pass"] = evidence
+        let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: archive))
+        XCTAssertNil(restored.pass?.rushLane)
+        XCTAssertEqual(restored.pickupOpponentID, play.rusherID)
+        var record = GameRecord(homeID: home.id, awayID: away.id)
+        record.append(restored)
+        XCTAssertEqual(record.players.values.reduce(0) { $0 + ($1.film?.passBlocks ?? 0) }, 1)
+        XCTAssertEqual(record.players.values.reduce(0) { $0 + ($1.film?.rushOpportunities ?? 0) }, 1)
+    }
+
     func testOrdinaryRunTimingIsCountedOnceForEveryBlockingLook() throws {
         let team = clubs().0
         var back = try XCTUnwrap(team.depth(at: .rb).first)
@@ -105,13 +172,13 @@ final class FootballGameTests: XCTestCase {
             XCTAssertEqual(work.reduce(0) { $0 + $1.blocks }, runs.count * 5)
             XCTAssertEqual(work.reduce(0) { $0 + $1.runsFaced }, runs.count * 11)
             XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, runs.filter { $0.offenseID == home.id }.count * 17)
-            XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, passes.filter { $0.extraBlocker == false }.count)
+            XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, passes.count + passes.filter { $0.extraBlocker == false }.count)
             XCTAssertEqual(work.reduce(0) { $0 + $1.aidedSets }, passes.filter { $0.extraBlocker == true }.count)
             XCTAssertEqual(work.reduce(0) { $0 + $1.manReads }, passes.filter { $0.coverage == .press }.count)
             XCTAssertEqual(work.reduce(0) { $0 + $1.zoneReads }, passes.filter { $0.coverage != .press }.count)
             let blocking = game.players.values.compactMap { $0.film?.blockingReference }
             let rushing = game.players.values.compactMap { $0.film?.rushingReference }
-            XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, passes.count)
+            XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, 2 * passes.count)
             XCTAssertEqual(rushing.reduce(0) { $0 + $1.pressures }, passes.filter { $0.pass?.pressured == true }.count)
             XCTAssertEqual(blocking.reduce(0) { $0 + $1.expected }, rushing.reduce(0) { $0 + $1.expected }, accuracy: 0.001)
             let id = try XCTUnwrap(runs.first?.defensiveUnit.first)

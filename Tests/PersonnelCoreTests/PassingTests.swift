@@ -16,6 +16,36 @@ final class PassingTests: XCTestCase {
         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
     }
 
+    func testAnInsideRushCompetesWithTheQuarterbacksReleaseAndTheEdgeChip() {
+        var weak = matchup()
+        weak.interiorRush = (44, 92)
+        weak.holdsOutlet = false
+        var strong = weak
+        strong.interiorRush = (91, 92)
+        var quick = weak
+        quick.quarterback.style.vertical = 0.08
+        var help = weak
+        help.holdsOutlet = true
+        var insideWins = 0, strongWins = 0, quickWins = 0, insideThroughChip = 0
+        for seed in UInt64(0)..<2048 {
+            let base = Passing.resolve(weak, seed: seed), better = Passing.resolve(strong, seed: seed)
+            let early = Passing.resolve(quick, seed: seed), chip = Passing.resolve(help, seed: seed)
+            XCTAssertGreaterThanOrEqual(better.pressureTime, base.pressureTime)
+            XCTAssertEqual(early.pressureTime, base.pressureTime)
+            if base.pressured && base.rushLane == .interior {
+                insideWins += 1
+                XCTAssertEqual(chip.pressureTime, base.pressureTime)
+                XCTAssertTrue(chip.pressured)
+                if chip.pickup?.madeContact == true { insideThroughChip += 1 }
+            }
+            if better.pressured && better.rushLane == .interior { strongWins += 1 }
+            if early.pressured && early.rushLane == .interior { quickWins += 1 }
+        }
+        XCTAssertGreaterThan(insideWins, strongWins)
+        XCTAssertGreaterThan(insideWins, quickWins)
+        XCTAssertGreaterThan(insideThroughChip, 0)
+    }
+
     func testPickupCanSaveTheReadAndCostsTheOutletEvenWhenItMisses() {
         var weak = matchup()
         weak.holdsOutlet = true

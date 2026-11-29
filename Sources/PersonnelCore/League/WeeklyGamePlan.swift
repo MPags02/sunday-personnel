@@ -3,6 +3,7 @@ import Foundation
 public struct WeeklyGamePlan {
     public let team: GameClub
     public let protectionNote, coverageNote: String
+    public let protectionMatchup: ProtectionDuel?
 }
 
 public extension Career {
@@ -17,26 +18,44 @@ public extension Career {
             club.depth(at: position).first { $0.weeksOut == 0 }
         }
 
+        // Use the same mirrored front and healthy lineup that the opening series will use.
+        var matchups: [ProtectionDuel] = []
+        if let offense = try? AvailableRoster(team), let defense = try? AvailableRoster(opponent) {
+            for left in [true, false] {
+                let group = Formation(attackers: offense, defenders: defense, nickel: false, heavy: false,
+                                      targetDraw: 0, leftEdge: left, offensiveWear: [:], defensiveWear: [:])
+                matchups += [group.edgeMatchup, group.interiorMatchup(overCenter: false), group.interiorMatchup(overCenter: true)]
+            }
+        }
+        func pressureRisk(_ duel: ProtectionDuel) -> Double {
+            guard let film = statistics[duel.blocker.id]?.film, film.passBlocks >= 25 else { return duel.advantage }
+            let expected = film.blockingReference.expectedPressures(total: film.passBlocks, legacyRate: 0.20)
+            let excess = (Double(film.pressuresAllowed) - expected) / Double(film.passBlocks + 35)
+            return duel.advantage + min(8, max(-8, excess * 65))
+        }
+        let matchup = matchups.max { pressureRisk($0) < pressureRisk($1) }
         var protection = "The staff plans to use its usual protection calls."
         var coverage = "The defense expects to use its normal pressure and coverage mix."
-        if let quarterback = starter(team, .qb), let tackle = starter(team, .ot), let rusher = starter(opponent, .edge) {
-            let chart = statistics[tackle.id]?.film
-            let recentPressure = (chart?.passBlocks ?? 0) >= 25 &&
-                Double(chart?.pressuresAllowed ?? 0) / Double(max(1, chart?.passBlocks ?? 0)) > 0.26
-            let reach = rusher.skills.technique - tackle.skills.technique
-            if recentPressure || reach > 5 {
-                if team.plan.offense == .quick {
+        if let quarterback = starter(team, .qb), let matchup {
+            let blocker = matchup.blocker, rusher = matchup.rusher
+            let risk = pressureRisk(matchup)
+            if risk > 5 {
+                if matchup.lane == .interior {
+                    let earlier = team.plan.offense == .quick || quarterback.style.vertical > 0.55 ? 0.13 : 0.08
+                    team.plan.verticalReadAdjustment = -earlier * adjustment
+                    protection = "\(rusher.name) threatens \(blocker.name) inside. The coach wants an earlier first read, giving up some downfield shots."
+                } else if team.plan.offense == .quick {
                     team.plan.verticalReadAdjustment = -0.10 * adjustment
                     team.plan.extraProtection = max(0.04, (team.plan.extraProtection ?? 0.2) - 0.09 * adjustment)
-                    protection = "To help \(tackle.name) against \(rusher.name), the coach wants earlier throws and an available outlet."
+                    protection = "To help \(blocker.name) against \(rusher.name), the coach wants earlier throws and an available outlet."
                 } else {
                     let extra = (quarterback.style.vertical > 0.55 ? 0.24 : 0.16) * adjustment
                     team.plan.extraProtection = min(0.94, (team.plan.extraProtection ?? 0.2) + extra)
-                    protection = "The coach will keep a back or tight end in more often to help \(tackle.name) against \(rusher.name). That costs \(quarterback.name) an outlet."
+                    protection = "The coach will keep a back or tight end in more often to help \(blocker.name) against \(rusher.name). That costs \(quarterback.name) an outlet."
                 }
-            } else if reach < -6 && quarterback.style.vertical > 0.55 {
+            } else if risk < -6 && quarterback.style.vertical > 0.55 {
                 team.plan.verticalReadAdjustment = 0.09 * adjustment
-                protection = "The staff trusts \(tackle.name) to hold this edge and gives \(quarterback.name) more downfield reads."
+                protection = "The staff trusts its protection and gives \(quarterback.name) more downfield reads."
             }
         }
         if let passer = starter(opponent, .qb) {
@@ -55,6 +74,6 @@ public extension Career {
         if let back = starter(opponent, .rb), let line = statistics[back.id], line.rushes >= 18, line.rushYards >= line.rushes * 5 {
             coverage += " \(back.name) has \(line.rushYards) yards on \(line.rushes) carries. If he keeps finding room, the staff can send a safety forward and leave less help over the top."
         }
-        return WeeklyGamePlan(team: team, protectionNote: protection, coverageNote: coverage)
+        return WeeklyGamePlan(team: team, protectionNote: protection, coverageNote: coverage, protectionMatchup: matchup)
     }
 }

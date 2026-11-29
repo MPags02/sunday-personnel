@@ -4,14 +4,15 @@ public struct PassingProjection: Equatable {
     public let name, scouting: String
     public let netYards, deepRate, sackRate, pickRate: Double
     public let lowYards, highYards: Double
+    public let insidePressureRate, edgePressureRate: Double
 
     public var readings: [String] {
         func number(_ value: Double) -> String { String(format: "%.1f", value) }
         return [number(netYards), lowYards == highYards ? "—" : "\(number(lowYards))–\(number(highYards))",
-                number(deepRate), number(sackRate), number(pickRate)]
+                number(deepRate), number(sackRate), number(pickRate), "\(number(insidePressureRate)) / \(number(edgePressureRate))"]
     }
     public static let measures = ["Net yards / passing play", "Skill scenarios · net yards",
-                                  "Downfield throws / 100 dropbacks", "Sacks / 100 dropbacks", "Interceptions / 100 dropbacks"]
+                                  "Downfield throws / 100 dropbacks", "Sacks / 100 dropbacks", "Interceptions / 100 dropbacks", "First pressure / 100 · inside / edge"]
 
     public func comparison(with other: Self) -> String {
         if min(highYards, other.highYards) >= max(lowYards, other.lowYards) {
@@ -28,7 +29,7 @@ private struct PracticeCall {
 }
 
 private struct PassingRead {
-    let yards, deep, sacks, picks: Double
+    let yards, deep, sacks, picks, insidePressure, edgePressure: Double
     let longReads, longPressures, shortReads, shortPressures: Int
     var protection: String {
         guard longReads > 0, shortReads > 0 else { return "" }
@@ -52,7 +53,8 @@ public struct PassingEnvironment {
     private func rates(_ passer: Athlete) -> PassingRead {
         var yards = 0, deep = 0, sacks = 0, picks = 0, scrambles = 0
         var longReads = 0, longPressures = 0, shortPressures = 0
-        let trials = 8
+        var insidePressures = 0
+        let trials = 16
         for call in calls {
             var look = call.matchup
             if look.safetyInRunSupport {
@@ -63,6 +65,7 @@ public struct PassingEnvironment {
             var draws = RandomSource(seed: call.seed)
             for _ in 0..<trials {
                 let snap = Passing.resolve(look, seed: draws.next())
+                if snap.pressured && snap.rushLane == .interior { insidePressures += 1 }
                 if snap.lookedDeep {
                     longReads += 1
                     if snap.pressured { longPressures += 1 }
@@ -77,6 +80,8 @@ public struct PassingEnvironment {
         let total = calls.count * trials
         return PassingRead(yards: Double(yards) / Double(max(1, total - scrambles)), deep: 100 * Double(deep) / Double(total),
                            sacks: 100 * Double(sacks) / Double(total), picks: 100 * Double(picks) / Double(total),
+                           insidePressure: 100 * Double(insidePressures) / Double(total),
+                           edgePressure: 100 * Double(longPressures + shortPressures - insidePressures) / Double(total),
                            longReads: longReads, longPressures: longPressures, shortReads: total - longReads, shortPressures: shortPressures)
     }
 
@@ -103,7 +108,8 @@ public struct PassingEnvironment {
             "Using a broad estimate for " + missing.joined(separator: ", ") + "."
         return PassingProjection(name: file.athlete.name, scouting: [read.note, evidence, middle.protection].joined(separator: " "), netYards: middle.yards,
                                  deepRate: middle.deep, sackRate: middle.sacks, pickRate: middle.picks,
-                                 lowYards: min(low, high, middle.yards), highYards: max(low, high, middle.yards))
+                                 lowYards: min(low, high, middle.yards), highYards: max(low, high, middle.yards),
+                                 insidePressureRate: middle.insidePressure, edgePressureRate: middle.edgePressure)
     }
 
     public func startingProjection() -> PassingProjection? {
@@ -111,7 +117,8 @@ public struct PassingEnvironment {
         let result = rates(starter)
         return PassingProjection(name: starter.name, scouting: "Current QB1 · staff practice estimate. " + result.protection, netYards: result.yards,
                                  deepRate: result.deep, sackRate: result.sacks, pickRate: result.picks,
-                                 lowYards: result.yards, highYards: result.yards)
+                                 lowYards: result.yards, highYards: result.yards,
+                                 insidePressureRate: result.insidePressure, edgePressureRate: result.edgePressure)
     }
 }
 
@@ -144,7 +151,8 @@ public extension Career {
         result.notes.append("\(team.name) · \(team.plan.offense.rawValue).")
         func names(_ players: [Athlete]) -> String { players.isEmpty ? "vacant" : players.map(\.name).joined(separator: " and ") }
         result.notes.append("Starting tackles · \(names(tackles)). Outside receivers · \(names(receivers)).")
-        let targets = tackles + receivers
+        let interior = Array(available(.og).prefix(2)) + Array(available(.c).prefix(1))
+        let targets = tackles + interior + receivers
         let current = teamStatistics?[club] ?? [:]
         let currentFilm = targets.contains { (current[$0.id]?.film?.passBlocks ?? 0) + (current[$0.id]?.film?.firstReads ?? 0) > 0 }
         let filmYear = currentFilm ? year : targets.compactMap { playerHistory?[$0.id]?.last?.year }.max()
@@ -154,15 +162,17 @@ public extension Career {
             if let splits = last.splits { return splits[club]?.film }
             return last.club == club ? last.line.film : nil
         }
-        let blocks = tackles.compactMap(film), routes = receivers.compactMap(film)
-        let sets = blocks.reduce(0) { $0 + $1.passBlocks }, reads = routes.reduce(0) { $0 + $1.firstReads }
-        if sets + reads == 0 { result.notes.append("No club film on these starters' pass sets or first reads yet.") }
-        else {
-            var lines: [String] = []
-            if sets > 0 { lines.append("pressure allowed on \(blocks.reduce(0) { $0 + $1.pressuresAllowed }) of \(sets) charted tackle sets") }
-            if reads > 0 { lines.append("receivers open on \(routes.reduce(0) { $0 + $1.wonWindow }) of \(reads) first reads") }
-            result.notes.append("\(filmYear ?? year) club film · " + lines.joined(separator: " · ") + ".")
+        let routes = receivers.compactMap(film)
+        let reads = routes.reduce(0) { $0 + $1.firstReads }
+        var lines: [String] = []
+        for (line, label) in [(tackles, "tackle"), (interior, "interior")] {
+            let blocks = line.compactMap(film)
+            let sets = blocks.reduce(0) { $0 + $1.passBlocks }
+            if sets > 0 { lines.append("pressure allowed on \(blocks.reduce(0) { $0 + $1.pressuresAllowed }) of \(sets) charted \(label) sets") }
         }
+        if reads > 0 { lines.append("receivers open on \(routes.reduce(0) { $0 + $1.wonWindow }) of \(reads) first reads") }
+        result.notes.append(lines.isEmpty ? "No club film on these starters' pass sets or first reads yet." :
+                                "\(filmYear ?? year) club film · " + lines.joined(separator: " · ") + ".")
         let slots: [(Position, Int)] = [(.ot,2),(.og,2),(.c,1),(.wr,2),(.rb,1),(.te,1)]
         let gaps = slots.compactMap { position, count -> String? in
             let missing = count - available(position).count
@@ -200,14 +210,18 @@ public extension Career {
             let offense = practice.weeklyPlan(for: club, against: rival.id).team
             let defense = practice.weeklyPlan(for: rival.id, against: club).team
             let seed = UInt64(year) &* 1_000_003 &+ UInt64(club * 32 + rival.id)
-            var calls: [Int: PracticeCall] = [:]
-            guard var game = try? FootballGame(home: offense, away: defense, seed: seed) else { continue }
-            game.observePass = { id, play, matchup, draw in
-                if id == club { calls[play] = PracticeCall(matchup: matchup, seed: draw) }
+            let before = result.callCount
+            for atHome in [true, false] {
+                let draw = atHome ? seed : seed ^ 0xd426be171e3f90b5
+                var calls: [Int: PracticeCall] = [:]
+                guard var game = try? FootballGame(home: atHome ? offense : defense, away: atHome ? defense : offense, seed: draw) else { continue }
+                game.observePass = { id, play, matchup, draw in
+                    if id == club { calls[play] = PracticeCall(matchup: matchup, seed: draw) }
+                }
+                let record = game.finish()
+                result.calls += record.events.filter { $0.offenseID == club && $0.pass != nil }.compactMap { calls[$0.id] }
             }
-            let record = game.finish()
-            let counted = record.events.filter { $0.offenseID == club && $0.pass != nil }.compactMap { calls[$0.id] }
-            if !counted.isEmpty { result.opponents.append(rival.name); result.calls += counted }
+            if result.callCount > before { result.opponents.append(rival.name) }
         }
         if result.calls.isEmpty { result.notes.append("No division practice calls available with today's rosters.") }
         else {

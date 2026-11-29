@@ -54,23 +54,29 @@ public struct ReceivingOutlook: Equatable {
                 // Missing starters are priced at replacement level. Both edges get half the reads.
                 let edges = tackles.filter { $0.weeksOut <= start }.prefix(2)
                 let inside = guards.filter { $0.weeksOut <= start }.prefix(2)
-                let replacement = 50.0
-                let guardPower = inside.reduce(Double(2 - inside.count) * replacement) { $0 + $1.skills.power }
-                let center = centers.first { $0.weeksOut <= start }?.skills.awareness ?? replacement
-                let interior = (guardPower + center) / 3
+                let replacement = Skills(power: 50, speed: 50, technique: 50, awareness: 50, hands: 50, stamina: 50)
+                let center = centers.first { $0.weeksOut <= start }?.skills ?? replacement
                 let vertical = Passing.downfieldShare(qb, attack: club.plan.offense, adjustment: club.plan.verticalReadAdjustment ?? 0)
                 let passes = share * club.plan.offense.passRate
+                let learning = 9 * (1 - (club.plan.offensiveFamiliarity ?? 1))
+                let span = Passing.rushArrival(protection: 70, rush: 70, draw: 1) - Passing.rushArrival(protection: 70, rush: 70, draw: 0)
                 for index in 0..<2 {
-                    let tackle = index < edges.count ? edges[index] : nil
-                    let protection = Formation.passProtection(tackleTechnique: tackle?.skills.technique ?? replacement,
-                                                              tacklePower: tackle?.skills.power ?? replacement, interior: interior)
-                        - 9 * (1 - (club.plan.offensiveFamiliarity ?? 1))
-                    let earliest = Passing.rushArrival(protection: protection, rush: 70, draw: 0)
-                    let latest = Passing.rushArrival(protection: protection, rush: 70, draw: 1)
+                    let tackle = index < edges.count ? edges[index].skills : replacement
+                    let guardSkills = index < inside.count ? inside[index].skills : replacement
+                    let edge = Passing.rushArrival(protection: tackle.edgeProtection - learning, rush: 70, draw: 0)
+                    let guardTime = Passing.rushArrival(protection: guardSkills.interiorProtection(alongside: center) - learning, rush: 70, draw: 0)
+                    let centerTime = Passing.rushArrival(protection: center.interiorProtection(alongside: guardSkills) - learning, rush: 70, draw: 0)
                     func reachable(deep: Bool) -> Double {
-                        let window = Passing.routeWindow(receiver, deep: deep, timing: 0.5)
-                        let release = Passing.releaseTime(qb, window: window)
-                        let onTime = max(0, min(1, (latest - release) / (latest - earliest)))
+                        let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, deep: deep, timing: 0.5))
+                        var onTime = 0.0
+                        // Average four equally likely fronts and integrate over the continuous shared pocket clock.
+                        for leverage in [0.125, 0.375, 0.625, 0.875] {
+                            func survives(_ interior: Double) -> Double {
+                                let clocks = RushClocks(edge: edge, inside: interior, leverage: leverage)
+                                return min(1, max(0, 1 + (min(clocks.edge, clocks.inside) - release) / span))
+                            }
+                            onTime += (0.75 * survives(guardTime) + 0.25 * survives(centerTime)) / 4
+                        }
                         return onTime * chance(Passing.placement(qb, deep: deep, outlet: false) + 0.14)
                     }
                     early += passes * (1 - vertical) * reachable(deep: false) / 2

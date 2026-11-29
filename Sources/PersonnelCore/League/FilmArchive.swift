@@ -15,7 +15,7 @@ private enum Matchup: Hashable {
     init?(_ play: PlayEvent) {
         if let pass = play.pass, pass.pressured, let blocker = play.blockerID, let rusher = play.rusherID {
             self = .pressure(blocker, rusher)
-        } else if let pickup = play.pass?.pickup, pickup.boughtRelease, let edge = play.rusherID {
+        } else if let pickup = play.pass?.pickup, pickup.boughtRelease, let edge = play.pickupOpponentID {
             self = .pickup(pickup.playerID, edge)
         } else if let pass = play.pass, !pass.separated, let receiver = play.firstReadID, let defender = play.coverID {
             self = .coverage(receiver, defender)

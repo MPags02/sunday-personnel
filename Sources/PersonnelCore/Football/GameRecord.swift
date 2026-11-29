@@ -69,18 +69,20 @@ public struct PressureReference: Codable, Equatable {
     public private(set) var sets = 0, pressures = 0
     private var expectedHundredths = 0
 
-    init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool) {
-        // Rounded frequencies from 75,673 enforced dropbacks. See docs/player-market.md.
-        let rate: Int
-        switch (deep, helped) {
-        case (true, false): rate = manPressure ? 49 : 41
-        case (true, true): rate = manPressure ? 41 : 28
-        case (false, false): rate = manPressure ? 18 : 10
-        case (false, true): rate = manPressure ? 11 : 5
+    // Per 100 assignments. Within each route depth: zone, pressure man, then both calls with an edge chip.
+    private static let edgeRates = [8, 13, 5, 8, 28, 34, 18, 27]
+    private static let interiorRates = [4, 7, 5, 8, 16, 18, 18, 19]
+    private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
+
+    init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil) {
+        let index = (deep ? 4 : 0) + (helped ? 2 : 0) + (manPressure ? 1 : 0)
+        switch lane {
+        case .edge: expectedHundredths = Self.edgeRates[index]
+        case .interior: expectedHundredths = Self.interiorRates[index]
+        case nil: expectedHundredths = Self.historicalRates[index]
         }
         sets = 1
         pressures = pressured ? 1 : 0
-        expectedHundredths = rate
     }
     func combined(with other: Self?) -> Self {
         guard let other else { return self }
@@ -91,9 +93,13 @@ public struct PressureReference: Codable, Equatable {
         return sum
     }
     public var expected: Double { Double(expectedHundredths) / 100 }
+    func benchmark(total: Int) -> String {
+        let value = String(format: "%.1f expected", expected)
+        return total == sets ? value : "\(value) on \(sets) comparable snaps"
+    }
     public var summary: String {
         let benchmark = String(format: "%.1f", expected)
-        return "\(pressures) pressures on \(sets) comparable snaps · \(benchmark) expected for the route depth, protection help and coverage."
+        return "\(pressures) pressures on \(sets) comparable snaps · \(benchmark) expected on comparable calls."
     }
 }
 
@@ -241,6 +247,31 @@ public struct GameRecord: Codable, Equatable {
         players[id, default: PlayerLine()].film = film
     }
 
+    private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
+                                     edgeHelp: Bool?, coverage: Coverage?, pressured: Bool) {
+        let reference: PressureReference?
+        if let edgeHelp, let coverage {
+            reference = PressureReference(deep: deep, helped: edgeHelp, manPressure: coverage == .press, pressured: pressured, lane: lane)
+        } else { reference = nil }
+        if let blocker {
+            if let edgeHelp {
+                chart(blocker) { if edgeHelp && lane != .interior { $0.aidedSets += 1 } else { $0.soloSets += 1 } }
+            }
+            var counts = players[blocker]?.film ?? FilmCounts()
+            counts.passBlocks += 1
+            if let reference { counts.blockingReference = reference.combined(with: counts.blockingReference) }
+            if pressured { counts.pressuresAllowed += 1 }
+            players[blocker, default: PlayerLine()].film = counts
+        }
+        if let rusher {
+            var counts = players[rusher]?.film ?? FilmCounts()
+            counts.rushOpportunities = (counts.rushOpportunities ?? 0) + 1
+            if let reference { counts.rushingReference = reference.combined(with: counts.rushingReference) }
+            players[rusher, default: PlayerLine()].film = counts
+            if pressured { players[rusher, default: PlayerLine()].pressures += 1 }
+        }
+    }
+
     mutating func append(_ event: PlayEvent) {
         events.append(event)
         if let scorer = event.scoringTeam {
@@ -299,24 +330,16 @@ public struct GameRecord: Codable, Equatable {
                     assignment.pickups = work
                 }
             }
-            let reference: PressureReference?
-            if let help = event.extraBlocker, let shell = event.coverage {
-                reference = PressureReference(deep: pass.lookedDeep, helped: help, manPressure: shell == .press, pressured: pass.pressured)
-            } else { reference = nil }
+            recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
+                       deep: pass.lookedDeep, edgeHelp: event.extraBlocker, coverage: event.coverage, pressured: pass.pressured)
+            if let other = pass.otherRush, let first = pass.rushLane {
+                recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
+                           deep: pass.lookedDeep, edgeHelp: event.extraBlocker, coverage: event.coverage, pressured: false)
+            }
             if let id = event.firstReadID {
                 var counts = players[id]?.film ?? FilmCounts()
                 counts.firstReads += 1
                 if pass.separated && pass.routeTime <= pass.actionTime { counts.wonWindow += 1 }
-                players[id, default: PlayerLine()].film = counts
-            }
-            if let id = event.blockerID {
-                if let help = event.extraBlocker {
-                    chart(id) { if help { $0.aidedSets += 1 } else { $0.soloSets += 1 } }
-                }
-                var counts = players[id]?.film ?? FilmCounts()
-                counts.passBlocks += 1
-                if let reference { counts.blockingReference = reference.combined(with: counts.blockingReference) }
-                if pass.pressured { counts.pressuresAllowed += 1 }
                 players[id, default: PlayerLine()].film = counts
             }
             if let id = event.passerID {
@@ -331,13 +354,6 @@ public struct GameRecord: Codable, Equatable {
                 if pass.catchable == true { counts.catchableTargets += 1 }
                 if pass.drop == true { counts.drops += 1 }
                 players[id, default: PlayerLine()].film = counts
-            }
-            if let id = event.rusherID {
-                var counts = players[id]?.film ?? FilmCounts()
-                counts.rushOpportunities = (counts.rushOpportunities ?? 0) + 1
-                if let reference { counts.rushingReference = reference.combined(with: counts.rushingReference) }
-                players[id, default: PlayerLine()].film = counts
-                if pass.pressured { players[id, default: PlayerLine()].pressures += 1 }
             }
             if let id = event.coverID {
                 if let shell = event.coverage {

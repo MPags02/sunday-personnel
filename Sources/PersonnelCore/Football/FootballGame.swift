@@ -208,10 +208,14 @@ public struct FootballGame {
         let outlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
         let duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
         let coverage = duties.grade(duties.short, in: shell) - 9 * defensiveLearning
+        var front = RandomSource(seed: random.state ^ 0x66e5d046e23493cd)
+        let inside = group.interiorMatchup(overCenter: front.unit() < 0.25)
+        let outside = group.edgeMatchup
         var matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: outlet,
-                                  protection: group.protection - 9 * learning, rush: group.rush, coverage: coverage,
+                                  protection: outside.protection - 9 * learning, rush: outside.rush, coverage: coverage,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
-        matchup.edgeWidth = group.edge.style.vertical * 0.78 + group.defense[1].style.vertical * 0.22
+        matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
+        matchup.edgeWidth = group.edge.style.vertical
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         matchup.duties = duties
         matchup.coverageLearning = defensiveLearning * 9
@@ -224,19 +228,23 @@ public struct FootballGame {
         event.extraBlocker = help
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
-        let pass = Passing.resolve(matchup, seed: draw)
+        var pass = Passing.resolve(matchup, seed: draw)
+        pass.otherRush = pass.rushLane == .interior
+            ? RushAssignment(blockerID: group.tackle.id, rusherID: group.edge.id)
+            : RushAssignment(blockerID: inside.blocker.id, rusherID: inside.rusher.id)
         event.pass = pass
         event.yards = pass.yards
         event.passerID = group.passer.id
         event.firstReadID = group.target.id
-        event.blockerID = group.tackle.id
-        event.rusherID = group.edge.id
+        let firstRusher = pass.rushLane == .interior ? inside.rusher : group.edge
+        event.blockerID = pass.rushLane == .interior ? inside.blocker.id : group.tackle.id
+        event.rusherID = firstRusher.id
         let primary = pass.lookedDeep ? duties.deep : duties.short
         let coveringTarget = pass.target == .outlet ? duties.outlet : primary
         event.coverID = primary.id
         let receiver = pass.target == .outlet ? outlet : group.target
         if pass.target != nil { event.targetID = receiver.id }
-        if pass.pressured { event.defenderID = group.edge.id }
+        if pass.pressured { event.defenderID = firstRusher.id }
         let description: String
         switch pass.result {
         case .caught:
@@ -253,7 +261,7 @@ public struct FootballGame {
             description = "\(coveringTarget.name) intercepted \(group.passer.name)"
         case .sacked:
             event.kind = .sack
-            description = "\(group.edge.name) sacked \(group.passer.name)"
+            description = "\(firstRusher.name) sacked \(group.passer.name)"
         case .scrambled:
             event.kind = .scramble
             event.carrierID = group.passer.id

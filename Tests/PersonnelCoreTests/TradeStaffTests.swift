@@ -150,6 +150,50 @@ final class TradeStaffTests: XCTestCase {
         XCTAssertGreaterThan(b.estimate, a.estimate)
     }
 
+    func testCoachUsesAnEarlierReadAgainstInteriorPressureAndValuesInteriorWork() throws {
+        var career = Career(seed: 503)
+        let neutral = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 70, stamina: 70)
+        for team in 0...1 {
+            for index in career.clubs[team].players.indices {
+                career.clubs[team].players[index].skills = neutral
+            }
+        }
+        let team = 0, rival = 1
+        let star = try XCTUnwrap(career.clubs[rival].players.firstIndex { $0.position == .dt })
+        let starID = career.clubs[rival].players[star].id
+        career.clubs[rival].players[star].skills.technique = 97
+        career.clubs[rival].players[star].skills.power = 96
+        career.clubs[team].plan.offense = .protected
+        career.clubs[team].plan.extraProtection = 0.60
+        let plan = career.weeklyPlan(for: team, against: rival)
+        XCTAssertEqual(plan.protectionMatchup?.lane, .interior)
+        XCTAssertEqual(plan.protectionMatchup?.rusher.id, starID)
+        XCTAssertLessThan(plan.team.plan.verticalReadAdjustment ?? 0, 0)
+        XCTAssertEqual(plan.team.plan.extraProtection, 0.60)
+        career.clubs[rival].players[star].weeksOut = 2
+        XCTAssertNotEqual(career.weeklyPlan(for: team, against: rival).protectionMatchup?.rusher.id, starID)
+
+        let player = career.clubs[rival].players[star]
+        var rushing: PressureReference?, blocking: PressureReference?
+        for index in 0..<120 {
+            let hit = index < 23
+            rushing = PressureReference(deep: false, helped: false, manPressure: false, pressured: hit, lane: .interior).combined(with: rushing)
+            blocking = PressureReference(deep: true, helped: false, manPressure: false, pressured: hit, lane: .interior).combined(with: blocking)
+        }
+        var line = PlayerLine(), film = FilmCounts()
+        line.snaps = 800
+        line.pressures = 23
+        line.defensiveSacks = 7
+        film.rushOpportunities = 120
+        film.rushingReference = rushing
+        line.film = film
+        let quick = Evaluation.value(player, to: career.clubs[team], line: line, cap: 255_000)
+        line.film?.rushingReference = blocking
+        let deep = Evaluation.value(player, to: career.clubs[team], line: line, cap: 255_000)
+        XCTAssertGreaterThan(quick.estimate, deep.estimate)
+        XCTAssertTrue(quick.evidence.contains("23 pressures on 120 charted rushes · 4.8 expected · 7 sacks"))
+    }
+
     func testSamePressureTotalCarriesDifferentValueDependingOnTheJob() throws {
         let club = Career(seed: 1773).clubs[0]
         func season(deep: Bool, blocking: Bool) -> PlayerLine {
@@ -181,7 +225,9 @@ final class TradeStaffTests: XCTestCase {
             let lower = Evaluation.value(player, to: club, line: easy, cap: 255_000)
             XCTAssertGreaterThan(higher.estimate, lower.estimate)
             XCTAssertGreaterThan(CampDepth.positionFilm(difficult), CampDepth.positionFilm(easy))
-            XCTAssertTrue(higher.evidence.contains("24 pressures on 120 comparable snaps"))
+            XCTAssertTrue(higher.evidence.contains("24 pressures"))
+            XCTAssertTrue(higher.evidence.contains("120 charted"))
+            XCTAssertTrue(higher.evidence.contains("expected"))
         }
         var old = PlayerLine(), chart = FilmCounts()
         chart.passBlocks = 50

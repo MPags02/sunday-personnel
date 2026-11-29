@@ -9,18 +9,15 @@ struct MatchupBrief: View {
             let defense = game.clubs[opponent]
             let plan = game.weeklyPlan(for: club, against: opponent)
             let opposing = game.weeklyPlan(for: opponent, against: club)
-            if let qb = available(offense, .qb), let tackle = available(offense, .ot), let edge = available(defense, .edge) {
+            if let duel = plan.protectionMatchup {
                 Section("Protection") {
-                    Text("\(tackle.name) against \(edge.name)").font(.headline)
-                    let gap = tackle.skills.technique - edge.skills.technique
-                    Text(gap < -5 ? "Our staff expects the edge to win early. Long-developing routes leave the quarterback exposed." :
-                            gap > 5 ? "Our staff expects the tackle to buy time. The receiver still has to separate before the rush arrives." :
-                            "The staff sees an even matchup. Protection help could decide which routes develop.")
-                    Text(qb.style.vertical > 0.55 ? "\(qb.name) tends to wait for a downfield window." : "\(qb.name) usually looks for an earlier release.")
-                    if let film = game.statistics[tackle.id]?.film {
+                    LabeledContent("Rush lane", value: duel.lane.rawValue)
+                    LabeledContent("Blocker", value: duel.blocker.name)
+                    LabeledContent("Rusher", value: duel.rusher.name)
+                    if let film = game.statistics[duel.blocker.id]?.film, film.passBlocks > 0 {
                         LabeledContent("Pressures allowed", value: "\(film.pressuresAllowed) in \(film.passBlocks) blocks")
                     }
-                    NavigationLink("Review \(tackle.name)’s file") { AthleteCard(athlete: tackle, line: game.statistics[tackle.id]) }
+                    NavigationLink("Review \(duel.blocker.name)’s file") { AthleteCard(athlete: duel.blocker, line: game.statistics[duel.blocker.id]) }
                 }
             }
             if let wideout = available(offense, .wr), let corner = available(defense, .cb) {

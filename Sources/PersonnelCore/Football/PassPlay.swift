@@ -20,6 +20,15 @@ public enum BreakupContact: String, Codable {
     case receiver = "At the catch point"
 }
 
+public enum RushLane: String, Codable {
+    case edge = "Edge"
+    case interior = "Interior"
+}
+
+public struct RushAssignment: Codable, Equatable {
+    public let blockerID, rusherID: Int
+}
+
 public struct ProtectionPickup: Codable, Equatable {
     public let playerID: Int
     public let madeContact, boughtRelease: Bool
@@ -47,6 +56,9 @@ public struct PassEvidence: Codable, Equatable {
     public var drop: Bool?
     public var matchupNote: String?
     public var pickup: ProtectionPickup?
+    /// Lane to arrive first, even if the ball was out before either rush.
+    public var rushLane: RushLane?
+    public var otherRush: RushAssignment?
     public var deepSafetyID: Int?
     public var outletCoverage: OutletCoverage?
     public var breakupByID: Int?
@@ -96,6 +108,7 @@ public struct PassMatchup {
     public var edgeWidth = 0.5
     public var verticalReadAdjustment = 0.0
     public var safetyInRunSupport = false
+    var interiorRush: (protection: Double, rush: Double)?
     var duties: CoverageDuties?
     var coverageLearning = 0.0
 
@@ -111,6 +124,16 @@ public struct PassMatchup {
         self.shell = shell
         self.yardsToGoal = yardsToGoal
         self.holdsOutlet = holdsOutlet
+    }
+}
+
+struct RushClocks {
+    let edge, inside: Double
+    init(edge: Double, inside: Double, leverage: Double) {
+        // One alignment gets the shorter path. A common pocket draw keeps both lanes on the same play.
+        let lead = (leverage - 0.62) * 3.5
+        self.edge = edge + max(0, lead)
+        self.inside = inside + max(0, -lead)
     }
 }
 
@@ -177,9 +200,19 @@ public enum Passing {
         let matchupEdge = matchup.outlet.passProtectionHelp - matchup.rush - (blitz ? 4 : 0)
         let contacted = maxProtect && pickup.unit() < chance(0.76 + matchupEdge * 0.009)
         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
-        let rushArrival = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
+        let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
             - (blitz ? 0.33 : 0) - (matchup.edgeWidth - 0.5) * 0.40
-        let pressure = max(0.65, rushArrival + helpTime)
+        var edge = edgeTime
+        var inside = Double.infinity
+        if let lane = matchup.interiorRush {
+            var leverage = RandomSource(seed: seed ^ 0x812405a45b17892b)
+            let insideTime = rushArrival(protection: lane.protection, rush: lane.rush, draw: protectionDraw) - (blitz ? 0.33 : 0)
+            let clocks = RushClocks(edge: edgeTime, inside: insideTime, leverage: leverage.unit())
+            edge = clocks.edge
+            inside = clocks.inside
+        }
+        let interiorFirst = inside < edge + helpTime
+        let pressure = max(0.65, min(inside, edge + helpTime))
         let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
             + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
@@ -196,6 +229,7 @@ public enum Passing {
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+            if matchup.interiorRush != nil { play.rushLane = interiorFirst ? .interior : .edge }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
             play.outletCoverage = outletChart
             if assigned != nil {
@@ -204,7 +238,7 @@ public enum Passing {
             if maxProtect {
                 let neutral = chance(0.76 + (70 - matchup.rush - (blitz ? 4 : 0)) * 0.009)
                 play.pickup = ProtectionPickup(playerID: matchup.outlet.id, madeContact: contacted,
-                                               boughtRelease: contacted && !pressured && max(0.65, rushArrival) <= plannedRelease,
+                                               boughtRelease: contacted && !pressured && max(0.65, min(inside, edge)) <= plannedRelease,
                                                expectedContact: Int((neutral * 100).rounded()))
             }
             let defender: String
@@ -219,7 +253,7 @@ public enum Passing {
                 play.matchupNote = "The \(defender) drove on the early break and lost leverage on the vertical route."
             } else if cornerGamble > 0.27 && !deep && !open {
                 play.matchupNote = "The \(defender) drove downhill and closed the early window."
-            } else if result == .scrambled && matchup.edgeWidth > 0.72 {
+            } else if result == .scrambled && !interiorFirst && matchup.edgeWidth > 0.72 {
                 play.matchupNote = "The wide rush left an escape lane inside."
             }
             return play
@@ -236,7 +270,7 @@ public enum Passing {
                     target = nil
                     return outcome(.thrownAway, 0)
                 }
-            } else if escape < chance(0.12 + (qb.skills.speed - 60) * 0.012 + (matchup.edgeWidth - 0.5) * 0.22) {
+            } else if escape < chance(0.12 + (qb.skills.speed - 60) * 0.012 + (interiorFirst ? 0 : matchup.edgeWidth - 0.5) * 0.22) {
                 target = nil
                 return outcome(.scrambled, 1 + Int(gain * 10))
             } else if force < qb.style.risk * 0.45 && pressure >= window {

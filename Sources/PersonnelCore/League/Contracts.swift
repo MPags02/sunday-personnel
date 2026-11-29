@@ -366,14 +366,15 @@ public enum Evaluation {
             let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
             sample = min(1, Double(chart.passBlocks) / 120)
             performance = min(6, max(-6, (expected - Double(chart.pressuresAllowed)) * 24 / Double(chart.passBlocks)))
-            evidence = "\(chart.pressuresAllowed) pressures in \(chart.passBlocks) charted protection matchups."
-                + (chart.blockingReference.map { " League comparison · " + $0.summary } ?? "")
+            evidence = "\(chart.pressuresAllowed) pressures allowed on \(chart.passBlocks) charted blocks"
+                + (chart.blockingReference.map { " · " + $0.benchmark(total: chart.passBlocks) } ?? "") + "."
         } else if let chart = film.film, let rushes = chart.rushOpportunities, rushes > 0 {
             let expected = chart.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
             sample = min(1, Double(rushes) / 100)
             performance = min(6, max(-5, (Double(film.pressures) - expected) * 23 / Double(rushes)))
-            evidence = "\(film.pressures) pressures on \(rushes) charted rushes, including \(film.defensiveSacks) sacks."
-                + (chart.rushingReference.map { " League comparison · " + $0.summary } ?? "")
+            evidence = "\(film.pressures) pressures on \(rushes) charted rushes"
+                + (chart.rushingReference.map { " · " + $0.benchmark(total: rushes) } ?? "")
+                + " · \(film.defensiveSacks) \(film.defensiveSacks == 1 ? "sack" : "sacks")."
         } else if player.position == .k && film.fieldGoalAttempts > 0 {
             sample = min(1, Double(film.fieldGoalAttempts) / 25)
             performance = min(5, max(-6, (Double(film.fieldGoals) / Double(film.fieldGoalAttempts) - 0.77) * 18))

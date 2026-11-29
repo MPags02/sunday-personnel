@@ -227,6 +227,15 @@ final class ContractTests: XCTestCase {
         XCTAssertGreaterThan(insideEarly.support, insideDeep.support)
 
         let full = ReceivingOutlook(outside, club: downfield)
+        var exposed = downfield
+        for i in exposed.players.indices where [.og, .c].contains(exposed.players[i].position) {
+            exposed.players[i].skills.power = 40
+            exposed.players[i].skills.technique = 40
+            exposed.players[i].skills.awareness = 40
+        }
+        let interior = ReceivingOutlook(outside, club: exposed)
+        XCTAssertLessThan(interior.deep / full.deep, interior.early / full.early)
+        XCTAssertLessThan(interior.deep, full.deep)
         for i in downfield.players.indices where [.ot, .og, .c].contains(downfield.players[i].position) {
             downfield.players[i].skills = Skills(power: 50, speed: 50, technique: 50, awareness: 50, hands: 50, stamina: 50)
         }

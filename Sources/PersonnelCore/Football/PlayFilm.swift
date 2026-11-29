@@ -22,6 +22,11 @@ public extension Career {
 }
 
 public extension PlayEvent {
+    var pickupOpponentID: Int? {
+        guard let pass, pass.pickup != nil else { return nil }
+        return pass.rushLane == .interior ? pass.otherRush?.rusherID : rusherID
+    }
+
     var targetDefender: Int? {
         guard let pass, pass.target != nil, let targetID else { return nil }
         if pass.target == .outlet { return pass.outletCoverage?.defenderID }
@@ -61,13 +66,15 @@ public extension PlayEvent {
             }
             if let pickup = pass.pickup {
                 let result = pickup.boughtRelease ? "bought time" : (pickup.madeContact ? "contact" : "missed")
-                let fact = FilmFact(label: "Pickup", value: "\(name(pickup.playerID)) · \(result)")
+                let opponent = pickupOpponentID.map { " vs. \(name($0))" } ?? ""
+                let fact = FilmFact(label: "Pickup", value: "\(name(pickup.playerID))\(opponent) · \(result)")
                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
             }
             film.chart += [player("Quarterback", targetID == nil ? nil : passerID), player("First read", firstReadID),
                            player("Blocker", blockerID)].compactMap { $0 }
             film.chart.append(FilmFact(label: "QB decision", value: String(format: "%.2f s", pass.actionTime)))
             film.chart.append(FilmFact(label: "Route ready", value: String(format: "%.2f s", pass.routeTime)))
+            if pass.pressured, let lane = pass.rushLane { film.chart.append(FilmFact(label: "Rush lane", value: lane.rawValue)) }
             if pass.pressured { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.pressureTime))) }
         } else if let kick = onside {
             film.result = "Onside kick · \(kick.distance) yards"

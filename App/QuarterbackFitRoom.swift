@@ -17,9 +17,6 @@ struct QuarterbackFitRoom: View {
     var body: some View {
         List {
             if let room = environment {
-                Section("Our offense") {
-                    ForEach(room.notes, id: \.self) { Text($0) }
-                }
                 if let first {
                     Section("Quarterbacks") {
                         HStack {
@@ -51,11 +48,16 @@ struct QuarterbackFitRoom: View {
                         }
                         if let second { Text(first.comparison(with: second)) }
                     }
-                    Section("Scout's assumptions") {
+                    DisclosureGroup("Practice personnel and calls") {
+                        ForEach(room.notes, id: \.self) { Text($0) }
+                    }
+                    DisclosureGroup("Scout's assumptions") {
                         Text("\(first.name) · \(first.scouting)")
                         if let second { Text("\(second.name) · \(second.scouting)") }
                         Text(PassingEnvironment.method).font(.footnote)
                     }
+                } else {
+                    Section("Our offense") { ForEach(room.notes, id: \.self) { Text($0) } }
                 }
             } else { ProgressView("Preparing division practice calls…") }
         }
