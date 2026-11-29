@@ -366,8 +366,8 @@ final class FootballGameTests: XCTestCase {
                 }
             }
             if plays.contains(where: { $0.quarter >= 5 }) { gamesInOvertime += 1 }
-            XCTAssertEqual(result.homePoints, plays.filter { $0.scoringTeam == home.id }.reduce(0) { $0 + $1.points })
-            XCTAssertEqual(result.awayPoints, plays.filter { $0.scoringTeam == away.id }.reduce(0) { $0 + $1.points })
+            XCTAssertEqual(result.homePoints, plays.reduce(0) { $0 + $1.points(for: home.id) })
+            XCTAssertEqual(result.awayPoints, plays.reduce(0) { $0 + $1.points(for: away.id) })
             let passingYards = plays.filter { $0.kind == .completion }.reduce(0) { $0 + $1.yards }
             XCTAssertEqual(passingYards, result.players.values.reduce(0) { $0 + $1.passYards })
             XCTAssertEqual(passingYards, result.players.values.reduce(0) { $0 + $1.receivingYards })

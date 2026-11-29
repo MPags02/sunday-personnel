@@ -119,6 +119,7 @@ extension PlayerLine {
             total.stops += work.stops
             runContacts = total
         }
+        if let count = game.defensiveTryReturns { defensiveTryReturns = (defensiveTryReturns ?? 0) + count }
         if let kicks = game.kickScoring {
             var total = kickScoring ?? KickScoringLine()
             total.extraPointAttempts += kicks.extraPointAttempts

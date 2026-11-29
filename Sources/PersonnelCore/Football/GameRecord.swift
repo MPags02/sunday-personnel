@@ -33,6 +33,9 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var pass: PassEvidence?
     public var extraPointKickerID: Int?
     public var extraPointPersonnel: ExtraPointPersonnel?
+    public var scrimmageTry: ScrimmageTry?
+    public var tryBlockerID: Int?
+    public var defensiveTryReturn: DefensiveTryReturn?
     public var runRead: RunRead?
     public var readOption: ReadOption?
     public var shortYardage: ShortYardageFront?
@@ -315,6 +318,7 @@ public struct PlayerLine: Codable, Equatable {
     public var coverageCharted: Bool?
     public var runContacts: RunContactLine?
     public var kickScoring: KickScoringLine?
+    public var defensiveTryReturns: Int?
     public var returnBreakdown: ReturnBreakdown?
     public var fieldGoals = 0, fieldGoalAttempts = 0
     public var film: FilmCounts?
@@ -383,9 +387,8 @@ public struct GameRecord: Codable, Equatable {
 
     mutating func append(_ event: PlayEvent) {
         events.append(event)
-        if let scorer = event.scoringTeam {
-            if scorer == homeID { homePoints += event.points } else { awayPoints += event.points }
-        }
+        homePoints += event.points(for: homeID)
+        awayPoints += event.points(for: awayID)
         for id in event.offensiveUnit + event.defensiveUnit {
             players[id, default: PlayerLine()].snaps += 1
             if [.kickoff,.punt,.fieldGoal,.missedKick].contains(event.kind) {
@@ -403,6 +406,13 @@ public struct GameRecord: Codable, Equatable {
             work.contacts += 1
             if !contact.escaped { work.stops += 1 }
             players[contact.defenderID, default: PlayerLine()].runContacts = work
+        }
+        if let unit = event.scrimmageTry {
+            for id in unit.offense + unit.defense { players[id, default: PlayerLine()].snaps += 1 }
+        }
+        if let id = event.defensiveTryReturn?.returnerID {
+            let count = players[id]?.defensiveTryReturns ?? 0
+            players[id, default: PlayerLine()].defensiveTryReturns = count + 1
         }
         if let id = event.extraPointKickerID {
             if let unit = event.extraPointPersonnel {

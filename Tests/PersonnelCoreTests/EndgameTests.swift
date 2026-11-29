@@ -80,7 +80,8 @@ final class EndgameTests: XCTestCase {
                                 XCTAssertFalse(play.detail.contains("without a try"))
                             }
                         }
-                        score[team, default: 0] += play.points
+                        score[team, default: 0] += play.points(for: team)
+                        score[other, default: 0] += play.points(for: other)
                     }
                 }
                 XCTAssertEqual(score[home.id], result.homePoints)

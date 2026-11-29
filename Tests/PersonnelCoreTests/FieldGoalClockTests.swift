@@ -63,7 +63,8 @@ final class FieldGoalClockTests: XCTestCase {
                         timeouts[team, default: 0] -= 1
                         if margin < -3 && team == play.offenseID { usedTimeoutNeedingTouchdown = true }
                     }
-                    if let team = play.scoringTeam { points[team, default: 0] += play.points }
+                    points[home, default: 0] += play.points(for: home)
+                    points[away, default: 0] += play.points(for: away)
                 }
                 if savedKick && usedTimeoutNeedingTouchdown { return }
             }

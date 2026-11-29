@@ -49,11 +49,15 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
             let game = match.finish()
             var snaps = [Int: Int](), kickingSnaps = [Int: Int](), points = [Int: Int]()
             for event in game.events {
-                if let scorer = event.scoringTeam { points[scorer, default: 0] += event.points }
+                points[home.id, default: 0] += event.points(for: home.id)
+                points[away.id, default: 0] += event.points(for: away.id)
                 let special = [PlayKind.punt, .kickoff, .fieldGoal, .missedKick].contains(event.kind)
                 for id in event.offensiveUnit + event.defensiveUnit {
                     snaps[id, default: 0] += 1
                     if special { kickingSnaps[id, default: 0] += 1 }
+                }
+                if let unit = event.scrimmageTry {
+                    for id in unit.offense + unit.defense { snaps[id, default: 0] += 1 }
                 }
                 guard let kicker = event.extraPointKickerID else {
                     XCTAssertNil(event.extraPointPersonnel)

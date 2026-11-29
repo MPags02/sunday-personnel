@@ -31,6 +31,9 @@ extension PlayerLine {
             facts.append(lead == .qb ? rushing : "\(rushing) · \(rushTD) rush TD")
         }
         if targets > 0 && !skill { facts.append("\(catches)/\(targets) rec/tgt · \(receivingYards) rec yd · \(receivingTD) rec TD") }
+        if let count = defensiveTryReturns, count > 0 {
+            facts.append("\(count) defensive two-point \(count == 1 ? "return" : "returns")")
+        }
         facts += rushUsageFacts
         if skill && rushes > 0 && targets > 0 && rushTD + receivingTD > 0 {
             facts.append("\(rushTD) rush TD · \(receivingTD) rec TD")

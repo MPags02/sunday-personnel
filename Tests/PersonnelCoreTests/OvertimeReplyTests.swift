@@ -28,8 +28,8 @@ final class OvertimeReplyTests: XCTestCase {
                     } else if play.down == 4 && margin < 0 && play.kind != .offensivePenalty && play.kind != .defensivePenalty {
                         offenseStayedOn = true
                     }
-                    if play.scoringTeam == home { homePoints += play.points }
-                    else if play.scoringTeam == away { awayPoints += play.points }
+                    homePoints += play.points(for: home)
+                    awayPoints += play.points(for: away)
                 }
             }
         }

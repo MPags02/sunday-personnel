@@ -280,6 +280,11 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
             if play.get("extraPointKickerID") not in try_unit["kicking"]:
                 raise ValueError(f"Extra-point kicker missing from his unit at play {play['id']}")
             count_units(try_unit["kicking"], try_unit["rushing"], True)
+        two_point = play.get("scrimmageTry")
+        if two_point is not None:
+            if two_point["finisherID"] not in two_point["offense"]:
+                raise ValueError(f"Two-point target or runner missing at play {play['id']}")
+            count_units(two_point["offense"], two_point["defense"], False)
 
         if kind in ("completion", "incompletion", "interception"):
             credit("passerID", "attempts")
@@ -361,6 +366,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
             credit("carrierID", "rushYards", play["yards"])
         if play.get("scoringTeam") is not None:
             scores[play["scoringTeam"]] += play["points"]
+        if conversion_return := play.get("defensiveTryReturn"):
+            scores[conversion_return["clubID"]] += 2
 
     fixture = game["playedFixture"]["scheduled"]
     for side in ("home", "away"):

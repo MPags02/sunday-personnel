@@ -92,7 +92,8 @@ final class PuntChartTests: XCTestCase {
                         }
                     }
                 }
-                if let team = e.scoringTeam { score[team,default:0] += e.points }
+                score[home.id, default: 0] += e.points(for: home.id)
+                score[away.id, default: 0] += e.points(for: away.id)
             }
             XCTAssertEqual(game.players.compactMapValues(\.puntsDowned), downedBy)
             for (id, expected) in punts {

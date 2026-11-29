@@ -82,10 +82,11 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
         let name = career.filmNameLookup()
         if let playerSnaps {
             page.rows = playerSnaps.map { snap in
-                guard let kick = snap.extraPoint else { return gameFilmRow(snap.play, in: career, name: name) }
-                let club = career.clubs[kick.kickingClub].name
-                return Entry(key: snap.id, cells: [snap.play.filmClock, club, "\(kick.result) · \(kick.role)", ""],
-                             detail: "\(snap.play.filmClock) · \(club)\n\(kick.result) · \(kick.role)")
+                guard let attempt = snap.conversion else { return gameFilmRow(snap.play, in: career, name: name) }
+                let club = career.clubs[attempt.participantClub].name
+                let opponent = attempt.participantClub == attempt.tryingClub ? "" : "\nTry by " + career.clubs[attempt.tryingClub].name
+                return Entry(key: snap.id, cells: [snap.clock, club, "\(attempt.result) · \(attempt.role)", ""],
+                             detail: "\(snap.clock) · \(club)\n\(attempt.result) · \(attempt.role)" + opponent)
             }
         } else { page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) } }
         page.actions = [Choice("navigate", "Back to box score", option: base)]

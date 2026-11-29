@@ -51,8 +51,8 @@ struct ScoringSummaryLink: View {
 
     private func scoringRow(_ row: ScoringPlay, summary: GameScoringSummary, name: (Int) -> String, expanded: Bool) -> some View {
         let deciding = summary.decidingScore(for: row, home: home)
-        let headline = row.decidingScorer(deciding, name: name) ?? row.description(name: name)
-        let club = row.clubID
+        let headline = row.headline(decision: deciding, name: name)
+        let club = deciding == .defensiveTry ? row.defensiveTryReturn?.clubID ?? row.clubID : row.clubID
         return VStack(alignment: .leading, spacing: 3) {
             HStack {
                 Text("\(row.clock) · \(career.clubs[club].name)").font(.caption).foregroundStyle(.secondary)
@@ -66,7 +66,7 @@ struct ScoringSummaryLink: View {
                     Text(row.description(name: name) + " · " + career.clubs[row.clubID].name).font(.caption)
                 }
                 Text("\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home").font(.subheadline).monospacedDigit()
-                if let conversion = row.conversionDetail(name: name) { Text(conversion).font(.caption).foregroundStyle(.secondary) }
+                if let conversion = row.conversionDetail(name: name, clubName: { career.clubs[$0].name }) { Text(conversion).font(.caption).foregroundStyle(.secondary) }
                 if let drive = row.drive { Text(drive.label).font(.caption).foregroundStyle(.secondary) }
             } else if let deciding, row.decidingScorer(deciding, name: name) == nil {
                 Text(deciding.rawValue).font(.caption).foregroundStyle(.secondary)

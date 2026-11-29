@@ -678,20 +678,14 @@ public struct FootballGame {
         } else {
             let scoringSide = scorer == record.homeID ? 0 : 1
             let roster = rosters[scoringSide]
+            let defense = rosters[1 - scoringSide]
+            // Chart the additional snap without shifting the regular play sequence when the try result is unchanged.
+            var tryDraw = RandomSource(seed: attempt.draw.bitPattern ^ UInt64(event.id) ^ 0xe6c41d8ab275)
             if attempt.twoPoints {
-                let quarterback = roster.specialist(.qb)
-                let made = attempt.draw < chance(0.46 + (quarterback.skills.technique - 65) * 0.004)
-                event.points += made ? 2 : 0
-                event.detail += made ? " Touchdown and two-point conversion." : " Touchdown. Two-point try failed."
+                Conversion.twoPoints(&event, scoring: roster, defending: defense, margin: afterSix,
+                                     wear: wear, result: attempt.draw, draw: &tryDraw)
             } else {
-                let kicker = roster.specialist(.k)
-                let made = attempt.draw < chance(0.94 + (kicker.skills.technique - 65) * 0.002)
-                event.extraPointKickerID = kicker.id
-                event.extraPointPersonnel = ExtraPointPersonnel(
-                    kicking: roster.specialTeams(.kickProtection, specialist: kicker).map(\.id),
-                    rushing: rosters[1 - scoringSide].specialTeams(.kickRush).map(\.id))
-                event.points += made ? 1 : 0
-                event.detail += made ? " Touchdown and extra point." : " Touchdown. The extra point missed."
+                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt.draw, draw: &tryDraw)
             }
         }
     }

@@ -48,7 +48,9 @@ final class PersonnelGroupingTests: XCTestCase {
             var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
             var scores: [Int: Int] = [:]
             for play in match.finish().events {
-                defer { if let team = play.scoringTeam { scores[team, default: 0] += play.points } }
+                defer {
+                    for club in [clubs[0].id, clubs[1].id] { scores[club, default: 0] += play.points(for: club) }
+                }
                 guard play.quarter == 1, play.down == 1, play.spot < 80, play.toGo >= 3,
                       abs(scores[clubs[0].id, default: 0] - scores[clubs[1].id, default: 0]) <= 8,
                       play.offensiveUnit.count == 11, play.defensiveUnit.count == 11 else { continue }

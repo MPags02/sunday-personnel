@@ -421,8 +421,15 @@ def test(engine, saves):
                 home_score += snap["points"]
             else:
                 away_score += snap["points"]
+            return_score = snap.get("defensiveTryReturn")
+            if return_score:
+                if return_score["clubID"] == played["homeID"]:
+                    home_score += 2
+                else:
+                    away_score += 2
             assert row["cells"][-1] == f"{away_score}–{home_score}"
-            assert row["cells"][1] == saved_game["clubs"][snap["scoringTeam"]]["name"]
+            headline_club = return_score["clubID"] if return_score and "Winning defensive two-point return" in row["detail"] else snap["scoringTeam"]
+            assert row["cells"][1] == saved_game["clubs"][headline_club]["name"]
             watch = next(a for a in row["actions"] if a["title"] == "Watch this snap")
             assert watch["option"] == "Film" and watch["focusKey"] == row["key"]
         archived = send("view", screen="Archive")["rows"][0]

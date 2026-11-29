@@ -25,7 +25,7 @@ final class ScoringSummaryTests: XCTestCase {
         XCTAssertEqual(row.change(home: 2), "TD ties game · Extra point takes lead")
         XCTAssertEqual(summary.decidingScore(for: row, home: 2), .extraPoint)
         XCTAssertEqual(row.scoreChange(home: 2), "0–6 → 6–6 → 7–6")
-        XCTAssertEqual(row.conversionDetail { "#\($0)" }, "Extra point good · #20")
+        XCTAssertEqual(row.conversionDetail(name: { "#\($0)" }), "Extra point good · #20")
         XCTAssertEqual(row.drive?.offensiveSnaps, 1)
         XCTAssertEqual(row.drive?.netYards, 16)
         var fieldGoal = play(7, .fieldGoal, 3, club: 2)
@@ -119,8 +119,8 @@ final class ScoringSummaryTests: XCTestCase {
             let game = simulation.finish()
             let summary = try XCTUnwrap(game.scoringSummary)
             XCTAssertEqual(summary.plays.map(\.id), game.events.filter { $0.points > 0 }.map(\.id))
-            XCTAssertEqual(summary.plays.filter { $0.clubID == home.id }.map(\.points).reduce(0,+), game.homePoints)
-            XCTAssertEqual(summary.plays.filter { $0.clubID == away.id }.map(\.points).reduce(0,+), game.awayPoints)
+            XCTAssertEqual(summary.plays.reduce(0) { $0 + $1.points(for: home.id) }, game.homePoints)
+            XCTAssertEqual(summary.plays.reduce(0) { $0 + $1.points(for: away.id) }, game.awayPoints)
             for score in summary.plays {
                 let snap = game.events[score.id]
                 XCTAssertEqual(score.clubID, snap.filmClubID)

@@ -55,6 +55,13 @@ private extension GameRecord {
     func scrimmageWork(for club: Int) -> [Position: [Int: Int]]? {
         var counts: [Position: [Int: Int]] = [:]
         for play in events {
+            if let extra = play.scrimmageTry {
+                let attack = play.scoringTeam == club
+                let positions = attack ? extra.personnel.offenseSlots : extra.personnel.defenseSlots
+                for (position, id) in zip(positions, attack ? extra.offense : extra.defense) {
+                    counts[position, default: [:]][id, default: 0] += 1
+                }
+            }
             guard let slots = play.assignments(onOffense: play.offenseID == club) else { continue }
             for (position, id) in slots { counts[position, default: [:]][id, default: 0] += 1 }
         }

@@ -6,7 +6,9 @@ public extension GameRecord {
         var ids = Set<Int>()
         for play in events {
             ids.formUnion(play.offenseID == club ? play.offensiveUnit : play.defensiveUnit)
-            guard let scoringClub = play.scoringTeam, let kicker = play.extraPointKickerID else { continue }
+            guard let scoringClub = play.scoringTeam else { continue }
+            if let unit = play.scrimmageTry { ids.formUnion(scoringClub == club ? unit.offense : unit.defense) }
+            guard let kicker = play.extraPointKickerID else { continue }
             if scoringClub == club {
                 ids.insert(kicker)
                 if let unit = play.extraPointPersonnel { ids.formUnion(unit.kicking) }
@@ -103,7 +105,10 @@ public enum BoxStat: String, CaseIterable {
 
     /// A contributing play can be worth zero or negative yards. Keep it in the film list.
     public func contribution(_ play: PlayEvent, for club: Int) -> Int? {
-        if self == .points { return play.scoringTeam == club && play.points > 0 ? play.points : nil }
+        if self == .points {
+            let scored = play.points(for: club)
+            return scored > 0 ? scored : nil
+        }
         if self == .passesDefended {
             let defended = play.pass?.breakupByID != nil || (play.kind == .interception && play.defenderID != nil)
             return play.offenseID != club && defended ? 1 : nil

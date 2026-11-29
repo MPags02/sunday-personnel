@@ -603,10 +603,10 @@ struct GameRoom: View {
                 }
                 if let playerID, !(sacksOnly && hasSacks) {
                     ForEach(game.snaps(for: playerID)) { snap in
-                        if let kick = snap.extraPoint {
+                        if let attempt = snap.conversion {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("\(kick.result) · \(kick.role)").font(.subheadline.weight(.semibold))
-                                Text("\(snap.play.filmClock) · \(career.clubs[kick.kickingClub].name)")
+                                Text("\(attempt.result) · \(attempt.role)").font(.subheadline.weight(.semibold))
+                                Text("\(snap.clock) · \(career.clubs[attempt.participantClub].name)")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         } else {

@@ -211,6 +211,12 @@ public extension PlayEvent {
         }
         if points >= 6 {
             film.result += " · touchdown"
+            if let scored = defensiveTryReturn {
+                film.result += " · defensive two-point return"
+                film.credits.append(FilmFact(label: "Defensive two-point return", value: name(scored.returnerID)))
+            }
+            if let blocked = player("Blocked extra point", tryBlockerID) { film.chart.append(blocked) }
+            if let interception = player("Try intercepted by", scrimmageTry?.interceptedBy) { film.chart.append(interception) }
             if points == 7 { film.chart.append(FilmFact(label: "Extra point", value: "Good")) }
             else if points == 8 { film.chart.append(FilmFact(label: "Two-point try", value: "Good")) }
             else if detail.contains("extra point missed") { film.chart.append(FilmFact(label: "Extra point", value: "Missed")) }

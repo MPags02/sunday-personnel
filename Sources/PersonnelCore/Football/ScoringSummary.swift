@@ -2,6 +2,7 @@ import Foundation
 
 public enum DecisiveScore: String {
     case extraPoint = "Winning extra point", twoPoint = "Winning two-point try"
+    case defensiveTry = "Winning defensive two-point return"
     case fieldGoal = "Go-ahead field goal", touchdown = "Go-ahead touchdown"
     case scoringReturn = "Go-ahead return", safety = "Go-ahead safety"
 }
@@ -19,6 +20,8 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
     public let conversion: String?
     public private(set) var scoringSeconds: Int?
     public private(set) var conversionKicker: Int?
+    public private(set) var conversionFinisher: Int?
+    public private(set) var defensiveTryReturn: DefensiveTryReturn?
     public fileprivate(set) var drive: ScoringDrive?
 
     init(_ play: PlayEvent, club: Int, awayScore: Int, homeScore: Int) {
@@ -28,6 +31,8 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
         conversion = play.conversionSummary
         scoringSeconds = play.scoringSeconds
         conversionKicker = play.extraPointKickerID
+        conversionFinisher = play.points == 8 ? play.scrimmageTry?.finisherID : nil
+        defensiveTryReturn = play.defensiveTryReturn
         if play.points == 2 {
             action = .safety; scorer = play.kind == .sack ? play.defenderID : nil; yards = nil
         } else {
@@ -59,26 +64,61 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
         }
     }
 
-    public func conversionDetail(name: (Int) -> String) -> String? {
-        conversion.map { value in conversionKicker.map { value + " · " + name($0) } ?? value }
+    public func conversionDetail(name: (Int) -> String, clubName: ((Int) -> String)? = nil) -> String? {
+        if let result = defensiveTryReturn {
+            let cause = result.source == .blockedKick ? "Blocked extra point" : "Intercepted two-point pass"
+            let team = clubName.map { " · " + $0(result.clubID) } ?? ""
+            return "\(cause) · \(name(result.returnerID)) returned for 2" + team
+        }
+        guard let conversion else { return nil }
+        return (conversionKicker ?? conversionFinisher).map { conversion + " · " + name($0) } ?? conversion
     }
+
     public var score: String { "\(awayScore)–\(homeScore)" }
 
+    public func points(for club: Int) -> Int {
+        (club == clubID ? points : 0) + (defensiveTryReturn?.clubID == club ? 2 : 0)
+    }
+
+    private func beforeScore(home: Int) -> (away: Int, home: Int) {
+        let homePoints = points(for: home)
+        return (awayScore - (points + (defensiveTryReturn == nil ? 0 : 2) - homePoints), homeScore - homePoints)
+    }
+
+    /// Margins seen by the touchdown/scoring club, in the order the points were awarded.
+    fileprivate func margins(home: Int) -> (before: Int, afterSix: Int, after: Int) {
+        let before = beforeScore(home: home)
+        let direction = clubID == home ? 1 : -1
+        let start = (before.home - before.away) * direction
+        return (start, start + 6, (homeScore - awayScore) * direction)
+    }
+
     public func scoreChange(home: Int) -> String {
-        let before = clubID == home ? "\(awayScore)–\(homeScore - points)" : "\(awayScore - points)–\(homeScore)"
-        let margin = (homeScore - awayScore) * (clubID == home ? 1 : -1)
-        if points > 6, margin >= 0, margin - points + 6 <= 0 {
-            let tryPoints = points - 6
-            let tiedOrTrailing = clubID == home ? "\(awayScore)–\(homeScore - tryPoints)" : "\(awayScore - tryPoints)–\(homeScore)"
-            return "\(before) → \(tiedOrTrailing) → \(score)"
+        let before = beforeScore(home: home)
+        let start = "\(before.away)–\(before.home)"
+        let margin = margins(home: home)
+        if defensiveTryReturn != nil || (points > 6 && margin.after >= 0 && margin.afterSix <= 0) {
+            let td = clubID == home ? "\(before.away)–\(before.home + 6)" : "\(before.away + 6)–\(before.home)"
+            return "\(start) → \(td) → \(score)"
         }
-        return "\(before) → \(score)"
+        return "\(start) → \(score)"
     }
 
     public func decidingScorer(_ decision: DecisiveScore?, name: (Int) -> String) -> String? {
+        if decision == .defensiveTry, let result = defensiveTryReturn { return name(result.returnerID) + " · defensive two-point return" }
         if decision == .extraPoint, let conversionKicker { return name(conversionKicker) + " · winning extra point" }
+        if decision == .twoPoint, let conversionFinisher { return name(conversionFinisher) + " · winning two-point try" }
         if decision == .extraPoint || decision == .twoPoint { return decision?.rawValue }
         return nil
+    }
+
+    public func headline(decision: DecisiveScore?, name: (Int) -> String) -> String {
+        if let winner = decidingScorer(decision, name: name) { return winner }
+        if let returned = defensiveTryReturn {
+            let touchdown = scorer.map { name($0) + " TD" } ?? "Touchdown"
+            return touchdown + " · " + name(returned.returnerID) + " returns try for 2"
+        }
+        return description(name: name)
     }
 
     public func description(name: (Int) -> String) -> String {
@@ -88,9 +128,15 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
     }
 
     public func change(home: Int) -> String {
-        let forHome = clubID == home
-        let after = forHome ? homeScore - awayScore : awayScore - homeScore
-        let before = after - points
+        let margin = margins(home: home)
+        let after = margin.after, before = margin.before
+        if defensiveTryReturn != nil {
+            if margin.afterSix > 0 && after < 0 { return "TD takes lead · Defense retakes lead" }
+            if margin.afterSix == 0 { return "TD ties game · Defense takes lead" }
+            if after == 0 { return "Defensive return ties the game" }
+            if before <= 0 && after > 0 { return "TD takes lead · Defense gets two back" }
+            return "Touchdown · Defense returns try for two"
+        }
         if points > 6 {
             let afterTouchdown = before + 6
             let tryName = points == 7 ? "Extra point" : "Two-point try"
@@ -143,7 +189,9 @@ public struct GameScoringSummary: Codable, Equatable {
         for play in events where play.points > 0 {
             guard scored.insert(play.id).inserted else { return nil }
             guard let scorer = play.scoringTeam, scorer == home || scorer == away else { return nil }
-            if scorer == home { homeScore += play.points } else { awayScore += play.points }
+            if let result = play.defensiveTryReturn, result.clubID == scorer || (result.clubID != home && result.clubID != away) { return nil }
+            homeScore += play.points(for: home)
+            awayScore += play.points(for: away)
             entries.append(ScoringPlay(play, club: scorer, awayScore: awayScore, homeScore: homeScore))
         }
         // Older highlight reels only establish the running score if they account for every point.
@@ -155,7 +203,9 @@ public struct GameScoringSummary: Codable, Equatable {
         }
         if completeFilm, let winner = Self.decisiveIndex(entries, home: home),
            let snap = events.firstIndex(where: { $0.id == entries[winner].id }) {
-            entries[winner].drive = ScoringDrive(scoringIndex: snap, events: events)
+            let row = entries[winner]
+            let defenseWonOnTry = row.defensiveTryReturn != nil && row.margins(home: home).after < 0
+            if !defenseWonOnTry { entries[winner].drive = ScoringDrive(scoringIndex: snap, events: events) }
         }
         plays = entries
         let last = events.last?.quarter
@@ -182,8 +232,10 @@ public struct GameScoringSummary: Codable, Equatable {
         let homeWon = last.homeScore > last.awayScore
         return rows.indices.last { i in
             let row = rows[i]
-            let margin = (row.homeScore - row.awayScore) * (homeWon ? 1 : -1)
-            return row.quarter >= 4 && (row.clubID == home) == homeWon && margin > 0 && margin - row.points <= 0
+            guard row.quarter >= 4 else { return false }
+            let margin = row.margins(home: home)
+            if (row.clubID == home) == homeWon { return margin.before <= 0 && margin.after > 0 }
+            return row.defensiveTryReturn != nil && margin.afterSix >= 0 && margin.after < 0
         }
     }
 
@@ -193,8 +245,9 @@ public struct GameScoringSummary: Codable, Equatable {
 
     public func decidingScore(for row: ScoringPlay, home: Int) -> DecisiveScore? {
         guard decisivePlay(home: home)?.id == row.id else { return nil }
-        let margin = (row.homeScore - row.awayScore) * (row.clubID == home ? 1 : -1)
-        if row.points > 6 && margin - row.points + 6 <= 0 {
+        let margin = row.margins(home: home)
+        if row.defensiveTryReturn != nil && margin.after < 0 { return .defensiveTry }
+        if row.points > 6 && margin.afterSix <= 0 {
             return row.points == 7 ? .extraPoint : .twoPoint
         }
         switch row.action {
@@ -226,6 +279,8 @@ public extension FilmEntry {
 extension PlayEvent {
     var conversionSummary: String? {
         guard points >= 6 else { return nil }
+        if tryBlockerID != nil { return "Extra point blocked" }
+        if scrimmageTry?.interceptedBy != nil { return "Two-point pass intercepted" }
         if points == 7 { return "Extra point good" }
         if points == 8 { return "Two-point try good" }
         if detail.contains("extra point missed") { return "Extra point missed" }

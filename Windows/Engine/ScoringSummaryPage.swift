@@ -20,13 +20,15 @@ func scoringSummaryPage(_ career: Career, summary: GameScoringSummary, home: Int
         let club = career.clubs[row.clubID].name
         let deciding = summary.decidingScore(for: row, home: home)
         let scorer = row.description(name: name)
-        let headline = row.decidingScorer(deciding, name: name) ?? scorer
-        let detail = [deciding?.rawValue, "\(row.clock) · \(club)", scorer,
+        let headline = row.headline(decision: deciding, name: name)
+        let headlineClub = deciding == .defensiveTry ? row.defensiveTryReturn.map { career.clubs[$0.clubID].name } ?? club : club
+        let originalScore = deciding == .defensiveTry ? scorer + " · " + club : scorer
+        let detail = [deciding?.rawValue, "\(row.clock) · \(headlineClub)", originalScore,
                       "\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home",
-                      row.conversionDetail(name: name), row.drive?.label].compactMap { $0 }
+                      row.conversionDetail(name: name, clubName: { career.clubs[$0].name }), row.drive?.label].compactMap { $0 }
         var replay = Choice("focus", "Watch this snap", option: back)
         replay.focusKey = String(row.id)
-        return Entry(key: String(row.id), cells: [row.clock, club, headline, row.score],
+        return Entry(key: String(row.id), cells: [row.clock, headlineClub, headline, row.score],
                      detail: detail.joined(separator: "\n"), actions: clips.contains(row.id) ? [replay] : [])
     }
     if page.rows.isEmpty { page.subtitle += " · No scoring plays" }

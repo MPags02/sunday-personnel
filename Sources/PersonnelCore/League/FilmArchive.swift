@@ -95,8 +95,8 @@ public extension Career {
                 let impact = play.points * 5 + (turnover ? 24 : 0) + min(25, max(0, gain)) + (late ? 45 : 0) + recovery
                 moments.append((play, impact))
             }
-            if play.scoringTeam == game.homeID { homeScore += play.points }
-            if play.scoringTeam == game.awayID { awayScore += play.points }
+            homeScore += play.points(for: game.homeID)
+            awayScore += play.points(for: game.awayID)
         }
         let limit = fixture.week > 18 ? 5 : 2
         var selected = moments.sorted { ($0.importance, $0.play.id) > ($1.importance, $1.play.id) }.prefix(limit).map(\.play)
