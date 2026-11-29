@@ -404,7 +404,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
 }
 
 struct PlayerReports: Encodable {
-    var development, draft, valuation, seasonStats: [String]?
+    var development, draft, draftOverview, valuation, seasonStats: [String]?
 
     init(_ g: Career, player: Athlete, observer: Int?) {
         if let season = g.latestStatSeason(for: player.id) {
@@ -415,6 +415,7 @@ struct PlayerReports: Encodable {
         }
         let pick = g.collegeFile(for: player.id)
         if let pick {
+            draftOverview = g.draftReportHeadline(for: pick)
             var notes = [g.collegeEntry(for: pick)]
             notes += pick.originalScoutingNotes
             if let observer {
@@ -430,6 +431,7 @@ struct PlayerReports: Encodable {
             var notes = ["\(season.year) season review"]
             notes += review.findings(for: season, at: player.position, observer: observer)
             if let filed = pick?.selectionProjection?.summary ?? pick?.filedBoardRole { notes.append(filed) }
+            if let takeaway = pick?.selectionProjection?.takeaway { notes.append(takeaway) }
             if let sample = pick?.professionalRoleSample(in: season.line) { notes.append(sample) }
             notes += review.evidence(for: season, at: player.position, observer: observer)
             development = notes

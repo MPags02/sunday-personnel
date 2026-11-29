@@ -48,6 +48,7 @@ namespace SundayPersonnel {
     public class PlayerReports {
         public string[] development { get; set; }
         public string[] draft { get; set; }
+        public string[] draftOverview { get; set; }
         public string[] valuation { get; set; }
         public string[] seasonStats { get; set; }
     }
@@ -419,6 +420,18 @@ namespace SundayPersonnel {
                 Control<TextBlock>("Detail").Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
                 report.Children.Clear();
                 if (notes == null) return;
+                if (selectedFile == "Original scouting file" && row.reports.draftOverview != null) {
+                    var overview = row.reports.draftOverview;
+                    for (int i = 0; i < overview.Length; i++) {
+                        var line = Copy(overview[i], 14, "Ink", i == 1);
+                        AutomationProperties.SetAutomationId(line, "draft-overview-" + i);
+                        report.Children.Add(line);
+                    }
+                    var more = new StackPanel();
+                    foreach (var note in notes.Except(overview)) more.Children.Add(Copy(note, 14, "Ink", false));
+                    if (more.Children.Count > 0) report.Children.Add(new Expander { Header = "Scouting evidence", Content = more });
+                    return;
+                }
                 if (notes.Length == 0) report.Children.Add(Copy("Season records appear after the first completed season.", 14, "Muted", false));
                 for (int i = 0; i < notes.Length; i++) {
                     var block = Copy(notes[i], 14, "Ink", i == 0 && selectedFile == "Development");

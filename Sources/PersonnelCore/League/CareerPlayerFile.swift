@@ -20,6 +20,16 @@ public extension Prospect {
         let duties = line.film?.assignments
         let sample: String
         switch (athlete.position, role) {
+        case (.te, "Receiving tight end"):
+            guard let work = line.film?.outletTargets else {
+                return line.targets > 0 ? "Outlet targets uncharted · \(line.catches)/\(line.targets) caught on all routes" : "No receiving targets"
+            }
+            let uncharted = max(0, line.targets - work.chartedTargets)
+            let outlet = work.outlets > 0 ? "\(work.catches)/\(work.outlets) outlet passes caught" : "No outlet targets"
+            return outlet + (uncharted > 0 ? " in \(work.chartedTargets) charted targets · \(uncharted) other targets uncharted" : "")
+        case (.te, "In-line blocker"):
+            guard let work = duties?.pickups else { return nil }
+            return "\(work.contacts)/\(work.sets) pass-protection pickups made"
         case (.rb, "Zone runner"), (.rb, "Power runner"):
             guard let duties, duties.blocks == 0, duties.runsFaced == 0, duties.wideZone <= duties.carries else { return nil }
             let zone = role == "Zone runner"
@@ -45,5 +55,33 @@ public extension Prospect {
         default: return nil
         }
         return "\(role) · \(sample)"
+    }
+}
+
+public extension Career {
+    func rookieRoleCheck(for prospect: Prospect) -> String? {
+        guard let rookieYear = prospect.collegeClassYear ?? prospect.selectionProjection?.year else { return nil }
+        let completed = playerHistory?[prospect.id]?.first { $0.year == rookieYear }
+        guard completed != nil || (year == rookieYear && week > 1) else { return nil }
+        let line = completed?.line ?? statistics[prospect.id] ?? PlayerLine()
+        let date = completed != nil || week > 18 ? "\(rookieYear) regular season" : "Rookie season through Week \(week - 1)"
+        var fact = line.snaps == 0 ? "No regular-season snaps" : prospect.professionalRoleSample(in: line) ?? line.headline(at: prospect.athlete.position)
+        if let role = prospect.selectionProjection?.role ?? prospect.boardRole, fact.hasPrefix(role + " · ") {
+            fact = String(fact.dropFirst(role.count + 3))
+        }
+        return date + " · " + fact
+    }
+
+    func draftReportHeadline(for prospect: Prospect) -> [String] {
+        var lines: [String] = []
+        if let call = prospect.selectionProjection {
+            if let takeaway = call.takeaway {
+                lines = ["\(call.year) draft · \(call.role)", takeaway]
+            } else { lines = [call.summary] }
+        } else if let filed = prospect.filedBoardRole { lines.append(filed) }
+        else { lines.append(collegeEntry(for: prospect)) }
+        if let film = rookieRoleCheck(for: prospect) { lines.append(film) }
+        if let question = prospect.openQuestion { lines.append("Question from draft night · " + question) }
+        return lines
     }
 }

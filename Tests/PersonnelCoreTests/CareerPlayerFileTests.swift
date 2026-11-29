@@ -2,6 +2,38 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerPlayerFileTests: XCTestCase {
+    func testReceivingTightEndComparisonUsesOnlyFiledOutletEvidence() throws {
+        var game = Career(seed: 69218)
+        try game.acceptJob(game.openings[1])
+        var end = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .te })
+        let role = "Receiving tight end"
+        end.collegeClassYear = 2027
+        end.selectionProjection = DraftRoleProjection(year: 2027, low: 68, high: 84, role: role, takeaway: "Can he finish outlet catches?")
+        let stored = try PropertyListEncoder().encode(end)
+        end = try PropertyListDecoder().decode(Prospect.self, from: stored)
+        XCTAssertEqual(game.draftReportHeadline(for: end), ["2027 draft · Receiving tight end", "Can he finish outlet catches?"])
+        game.year = 2027
+        game.week = 4
+        XCTAssertEqual(game.rookieRoleCheck(for: end), "Rookie season through Week 3 · No regular-season snaps")
+        var line = PlayerLine()
+        line.snaps = 70
+        line.targets = 18
+        line.catches = 11
+        game.statistics[end.id] = line
+        XCTAssertEqual(game.rookieRoleCheck(for: end), "Rookie season through Week 3 · Outlet targets uncharted · 11/18 caught on all routes")
+        var second = PlayerLine()
+        second.snaps = 12
+        second.targets = 4
+        second.catches = 3
+        second.film = FilmCounts()
+        second.film?.outletTargets = ReceiverOutletSample(chartedTargets: 4, outlets: 2, catches: 1)
+        line.add(second)
+        game.statistics[end.id] = line
+        XCTAssertEqual(game.rookieRoleCheck(for: end), "Rookie season through Week 3 · 1/2 outlet passes caught in 4 charted targets · 18 other targets uncharted")
+        end.selectionProjection?.takeaway = nil
+        XCTAssertEqual(game.draftReportHeadline(for: end).first, end.selectionProjection?.summary)
+    }
+
     func testFiledRoleComparedWithChartedWorkForDraftedAndUndraftedPlayers() throws {
         var game = Career(seed: 523965)
         try game.acceptJob(22)

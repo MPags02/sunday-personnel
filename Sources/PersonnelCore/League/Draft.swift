@@ -449,6 +449,9 @@ public extension Career {
             let role = prospect.evaluationRole(in: clubs[club].plan)
             let grade = prospect.scoutingEstimate(observer: club, role: role)
             draft?.board[i].selectionProjection = DraftRoleProjection(year: office.year, low: grade.low, high: grade.high, role: role.name)
+            let read = prospect.scoutingBrief(for: role, observer: club)
+            draft?.board[i].selectionProjection?.takeaway = read.takeaway
+            draft?.board[i].selectionProjection?.takeawaySource = read.source
             if prospect.athlete.position == .qb {
                 let room = passingEnvironment(for: club)
                 if let read = room.projection(for: prospect) {

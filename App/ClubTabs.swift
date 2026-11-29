@@ -389,6 +389,7 @@ struct AthleteCard: View {
                                 if let call = prospect?.selectionProjection {
                                     Section("Draft night · \(String(call.year))") {
                                         LabeledContent(call.role, value: "\(call.low)–\(call.high)")
+                                        if let takeaway = call.takeaway { Text(takeaway) }
                                     }
                                 } else if let filed = prospect?.filedBoardRole {
                                     Section("College scouting") { Text(filed) }
@@ -497,9 +498,12 @@ struct CollegeScoutingFile: View {
     let career: Career
     var body: some View {
         List {
-            Text(career.collegeEntry(for: prospect))
+            let headline = career.draftReportHeadline(for: prospect)
+            ForEach(Array(headline.enumerated()), id: \.offset) { index, line in
+                Text(line).font(index == 1 ? .headline : .subheadline)
+                    .accessibilityIdentifier("draft-overview-\(index)")
+            }
             if let observer = career.userClub {
-                if let role = prospect.filedRoleRange(observer: observer) { LabeledContent("Our board role", value: role) }
                 let observed = prospect.individualRatings(observer: observer).filter { $0.low != nil && $0.high != nil }
                 if !observed.isEmpty {
                     DisclosureGroup("Individual ratings") {
@@ -512,23 +516,10 @@ struct CollegeScoutingFile: View {
                     }
                 }
             }
-            if let call = prospect.selectionProjection {
-                Text(call.summary).font(.headline)
-                if let outlook = call.passingOutlook { Text(outlook) }
-            }
-            if let usage = career.rookieWorkload(for: prospect) { Text(usage).font(.subheadline) }
-            Text(prospect.collegeNote)
-            ForEach(prospect.collegeAssignments ?? [], id: \.roleName) { tape in
-                Text("\(tape.roleName) · \(tape.inventory)").font(.caption)
-            }
-            if let rationale = prospect.selectionRationale { Text("Draft-day note · " + rationale) }
-            if let question = prospect.openQuestion { Text("Question from draft night · " + question) }
-            ForEach(prospect.visits) { visit in
-                VStack(alignment: .leading) {
-                    Text(visit.roleName ?? visit.method.rawValue).font(.headline)
-                    Text(visit.report)
-                    Text("\(visit.source) · \(visit.dateLabel)").font(.caption).foregroundStyle(.secondary)
-                }
+            DisclosureGroup("Scouting evidence") {
+                let notes = [career.collegeEntry(for: prospect)] + prospect.originalScoutingNotes
+                ForEach(Array(notes.filter { !headline.contains($0) }.enumerated()), id: \.offset) { _, note in Text(note) }
+                if let workload = career.rookieWorkload(for: prospect) { Text(workload) }
             }
         }.navigationTitle("Original scouting file")
     }

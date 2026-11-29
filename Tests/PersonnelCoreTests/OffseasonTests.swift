@@ -115,6 +115,7 @@ final class OffseasonTests: XCTestCase {
         var picked: [Int] = []
         var calls: [Int: ScoutingEstimate] = [:]
         var roles: [Int: String] = [:]
+        var takeaways: [Int: String] = [:]
         var undraftedTarget: Prospect?
         while game.market?.phase == .draft {
             let office = try XCTUnwrap(game.draft)
@@ -140,6 +141,7 @@ final class OffseasonTests: XCTestCase {
                 undraftedTarget = game.draft?.board.first { $0.id == target.id }
             }
             roles[candidate.id] = role.name
+            takeaways[candidate.id] = candidate.scoutingBrief(for: role, observer: club).takeaway
             calls[candidate.id] = candidate.scoutingEstimate(observer: club, role: role)
             try game.chooseProspect(candidate.id, rationale: "Fits a role we expect to use.", openQuestion: "Can he handle a faster opponent?")
             XCTAssertThrowsError(try game.setBoardRole(nil, for: candidate.id))
@@ -178,6 +180,7 @@ final class OffseasonTests: XCTestCase {
             XCTAssertEqual(file.selectionProjection?.high, calls[id]?.high)
             XCTAssertEqual(file.selectionProjection?.year, game.year)
             XCTAssertEqual(file.selectionProjection?.role, roles[id])
+            XCTAssertEqual(file.selectionProjection?.takeaway, takeaways[id])
             XCTAssertNil(game.rookieWorkload(for: file))
         }
         for team in game.clubs {

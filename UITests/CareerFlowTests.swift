@@ -294,6 +294,7 @@ final class CareerFlowTests: XCTestCase {
         let camp = app.buttons["Review proposed 53"]
         var selections = 0
         var filedRole = ""
+        var filedTakeaway = ""
         while selections < 24 {
             if camp.exists { break }
             if app.staticTexts["draft-complete"].exists {
@@ -355,6 +356,10 @@ final class CareerFlowTests: XCTestCase {
             let film = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'study-film-'")).firstMatch
             if film.exists && film.isEnabled { tap(film, app: app); awaitIdle(app) }
             XCTAssertTrue(pick.isHittable, "The pick stays available while reading the report.")
+            if selections == 0 {
+                filedTakeaway = app.staticTexts["scout-role-brief"].label
+                XCTAssertFalse(filedTakeaway.isEmpty)
+            }
             pick.tap()
             awaitIdle(app)
             let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: report)
@@ -367,6 +372,7 @@ final class CareerFlowTests: XCTestCase {
                 XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
                 XCTAssertFalse(app.buttons["draft-player"].exists)
                 XCTAssertTrue(app.staticTexts["draft-role-projection"].label.contains(filedRole))
+                XCTAssertEqual(app.staticTexts["scout-role-brief"].label, filedTakeaway)
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 tap(app.buttons["All selections"], app: app)
                 XCTAssertTrue(app.navigationBars["Draft tracker"].exists)

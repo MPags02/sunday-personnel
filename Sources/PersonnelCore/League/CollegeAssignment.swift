@@ -135,6 +135,8 @@ public struct CollegeAssignment: Codable, Equatable {
 public struct DraftRoleProjection: Codable, Equatable {
     public let year, low, high: Int
     public let role: String
+    public var takeaway: String?
+    public var takeawaySource: String?
     public var passingOutlook: String?
     public var summary: String { "\(year) draft-night projection · \(role) \(low)–\(high)" }
 }
@@ -162,6 +164,7 @@ public extension Prospect {
         var notes: [String] = []
         if let call = selectionProjection {
             notes.append(call.summary)
+            if let source = call.takeawaySource { notes.append("Draft-night source · " + source) }
             if let outlook = call.passingOutlook { notes.append(outlook) }
         } else if let filedBoardRole {
             notes.append(filedBoardRole)

@@ -55,6 +55,7 @@ public struct FilmCounts: Codable, Equatable {
     public var blockingReference, rushingReference: PressureReference?
     public var assignments: ProAssignments?
     public var receivingDepth: ReceivingDepth?
+    public var outletTargets: ReceiverOutletSample?
     public var sackProtection: SackProtection?
     public var quarterbackReads: QuarterbackReadSample?
     func expectedOpenWindows(legacyRate: Double) -> Double {
@@ -71,6 +72,9 @@ public struct FilmCounts: Codable, Equatable {
         }
         if let sample = other.receivingDepth {
             if receivingDepth == nil { receivingDepth = sample } else { receivingDepth?.add(sample) }
+        }
+        if let sample = other.outletTargets {
+            if outletTargets == nil { outletTargets = sample } else { outletTargets?.add(sample) }
         }
         firstReads += other.firstReads; wonWindow += other.wonWindow
         catchableTargets += other.catchableTargets; drops += other.drops
@@ -510,6 +514,15 @@ public struct GameRecord: Codable, Equatable {
             }
             if let id = event.targetID {
                 var counts = players[id]?.film ?? FilmCounts()
+                if let target = pass.target, [.completion, .incompletion, .interception].contains(event.kind) {
+                    var sample = counts.outletTargets ?? ReceiverOutletSample()
+                    sample.chartedTargets += 1
+                    if target == .outlet {
+                        sample.outlets += 1
+                        if event.kind == .completion { sample.catches += 1 }
+                    }
+                    counts.outletTargets = sample
+                }
                 if let air = pass.targetAirYards, [.completion, .incompletion, .interception].contains(event.kind) {
                     var sample = counts.receivingDepth ?? ReceivingDepth()
                     sample.record(airYards: air, caught: event.kind == .completion)

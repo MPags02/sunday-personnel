@@ -31,6 +31,11 @@ final class ReceiverUsageTests: XCTestCase {
                 targets[id, default: []].append((air, caught))
             }
             for (id, passes) in targets {
+                let outlet = try XCTUnwrap(game.players[id]?.film?.outletTargets)
+                let actual = game.events.filter { $0.targetID == id && $0.pass?.target == .outlet }
+                XCTAssertEqual(outlet.chartedTargets, passes.count)
+                XCTAssertEqual(outlet.outlets, actual.count)
+                XCTAssertEqual(outlet.catches, actual.filter { $0.kind == .completion }.count)
                 let line = try XCTUnwrap(game.players[id])
                 let depth = try XCTUnwrap(line.film?.receivingDepth)
                 XCTAssertEqual(depth.targets, line.targets)

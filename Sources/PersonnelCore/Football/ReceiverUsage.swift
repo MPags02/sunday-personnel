@@ -41,3 +41,13 @@ public extension PlayerLine {
         return "\(underneath) · \(deep)" + (uncharted > 0 ? " · \(uncharted) uncharted" : "")
     }
 }
+
+public struct ReceiverOutletSample: Codable, Equatable {
+    public internal(set) var chartedTargets = 0, outlets = 0, catches = 0
+
+    mutating func add(_ other: Self) {
+        chartedTargets += other.chartedTargets
+        outlets += other.outlets
+        catches += other.catches
+    }
+}

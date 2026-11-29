@@ -841,7 +841,7 @@ struct ProspectCard: View {
                         ProspectRatings(prospect: p, observer: club)
                     }.accessibilityIdentifier("individual-ratings")
                     let brief = p.scoutingBrief(for: boardRole, observer: club)
-                    Text(brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
+                    Text(p.selectionProjection?.takeaway ?? brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
                     DisclosureGroup("Scout’s evidence") {
                         if let strength = brief.strength { Text("Strength · " + strength) }
                         if let concern = brief.concern { Text("Concern · " + concern) }
