@@ -66,6 +66,29 @@ def season_games(career, year):
     return games
 
 
+def career_leader_seasons(career, seasons, totals):
+    """Keep the actual season lines behind career leaders, including partial current seasons."""
+    history = career.get("playerHistory", {})
+    current = {str(p["id"]): p for club in career.get("clubs", []) for p in club["players"]}
+    current.update((str(p["id"]), p) for p in (career.get("market") or {}).get("freeAgents", []))
+    results = {}
+    for stat in LEADERS:
+        leaders = []
+        ordered = sorted(totals, key=lambda player: (-totals[player][stat], player))
+        for player in ordered[:5]:
+            total = totals[player][stat]
+            if total <= 0:
+                break
+            identity = next((row for row in reversed(history.get(player, [])) if row.get("name")),
+                            current.get(player, {}))
+            rows = [{"year": year, "value": lines[player].get(STATS[stat], 0)}
+                    for year, lines in sorted(seasons.items()) if player in lines]
+            leaders.append({"id": player, "name": identity.get("name"), "position": identity.get("position"),
+                            "total": total, "seasons": rows})
+        results[stat] = leaders
+    return results
+
+
 def season_profiles(career, seasons, completed):
     """Keep production by opportunity and position, including low-output regulars."""
     positions = {(row["year"], str(player)): row["position"]
@@ -209,6 +232,7 @@ def audit(career):
         "regular_season_leader": {k: distribution(v) for k, v in season_highs.items()},
         "completed_season_passing_and_usage": rates, "individual_player_seasons_by_opportunity": cohorts,
         "career_highs_in_observed_seasons": {stat: max((line[stat] for line in career_totals.values()), default=0) for stat in LEADERS},
+        "season_lines_of_career_leaders": career_leader_seasons(career, seasons, career_totals),
         "credited_regular_season_sacks_by_position": {k: v for k, v in sack_positions.items() if v},
         "accounting_errors": dict(errors), "first_error_examples": examples,
     }
