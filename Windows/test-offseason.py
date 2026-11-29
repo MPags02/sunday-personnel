@@ -170,14 +170,34 @@ def test(engine, saves):
         assert [item["label"] for item in timing] == ["Pressed a developing block", "Hit an open crease", "Got downhill vs. penetration"]
         assert all("/" in item["value"] or item["value"] == "No reps" for item in timing)
         roster_film = send("view", screen="Roster")["rows"]
-        for pos in ("OT", "OG", "C", "EDGE", "DT"):
-            assert any(row["cells"][1].rstrip("0123456789") == pos and "comparable snaps" in row["detail"] for row in roster_film)
         film = send("view", screen="Film")
         assert len(film["rows"]) > 30
         assert any(any(s.startswith("Runner's read: ") for s in r.get("snapChart", [])) for r in film["rows"])
         with (saves / (career + ".career")).open("rb") as file:
             saved_game = plistlib.load(file)["career"]
             played = saved_game["latestGame"]
+        for position in ("OT", "OG", "C", "EDGE", "DT"):
+            blocking = position in ("OT", "OG", "C")
+            checked = 0
+            for row in roster_film:
+                if row["cells"][1].rstrip("0123456789") != position:
+                    continue
+                line = played["players"].get(row["key"], {})
+                chart = line.get("film", {})
+                sets = chart.get("passBlocks" if blocking else "rushOpportunities", 0)
+                if not sets:
+                    continue
+                pressures = chart["pressuresAllowed"] if blocking else line["pressures"]
+                subject = "pressure" if pressures == 1 else "pressures"
+                if blocking:
+                    subject += " allowed"
+                assignment = ("block" if sets == 1 else "blocks") if blocking else ("rush" if sets == 1 else "rushes")
+                sample = chart["blockingReference" if blocking else "rushingReference"]
+                expected = sample["expectedHundredths"] / 100
+                summary = f"{pressures} {subject} on {sets} charted {assignment} · {expected:.1f} expected"
+                assert summary in row["detail"], (position, row["key"], summary, row["detail"])
+                checked += 1
+            assert checked > 0, position
         names = {p["id"]: p["name"] for team in saved_game["clubs"] for p in team["players"]}
         route = next(a["option"] for a in film["actions"] if a["title"] == "Box score")
         for club in [user, played["awayID"] if played["homeID"] == user else played["homeID"]]:
