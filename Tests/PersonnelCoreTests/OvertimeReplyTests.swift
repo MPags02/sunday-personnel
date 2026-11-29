@@ -8,11 +8,13 @@ final class OvertimeReplyTests: XCTestCase {
         var sawPuntWhileTied = false
         for careerSeed in 64511...64512 {
             let clubs = Career(seed: UInt64(careerSeed)).clubs
-            for offset in 0..<512 {
+            // Start tied just before overtime so the actual opening possession and reply occur frequently.
+            for offset in 0..<128 {
                 let home = (7 + offset * 5) % 32
                 let away = (home + 1 + (offset / 16) % 30) % 32
                 var game = try FootballGame(home: clubs[home], away: clubs[away],
-                                            seed: UInt64(careerSeed * 1000 + offset))
+                                            seed: UInt64(careerSeed * 1000 + offset),
+                                            fourthQuarterSeconds: 1, homeDriveAt: 25, homeTimeouts: 0)
                 let record = game.finish()
                 var homePoints = 0, awayPoints = 0
                 for play in record.events where play.quarter >= 5 {
