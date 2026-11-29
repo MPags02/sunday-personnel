@@ -121,7 +121,10 @@ namespace SundayPersonnel {
             engine = Process.Start(start);
             careers.Click += delegate { Execute("shelf", null, null, null); };
             records.SelectionChanged += delegate { if (!drawing) ShowSelection(); };
-            records.SizeChanged += delegate { FitMatchupColumns(); };
+            records.SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
+                // Let the grid distribute its star widths before hiding the redundant result column.
+                if (e.WidthChanged) records.Dispatcher.InvokeAsync(FitMatchupColumns, System.Windows.Threading.DispatcherPriority.Loaded);
+            };
             Control<Grid>("PageBody").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
                 if (e.WidthChanged) FitPageActions();
             };

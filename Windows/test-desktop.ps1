@@ -258,6 +258,24 @@ try {
         throw 'The film heading pushed the play list outside the smallest supported window.'
     }
     ResizeDesktop $normalSize.Width $normalSize.Height
+    $headerMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::HeaderItem)
+    $filmGrid = WaitControl Entries
+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
+    while ($filmGrid.FindAll($scope,$headerMatch).Count -lt 4 -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 80 }
+    ResizeDesktop 760 545
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $headers = @($filmGrid.FindAll($scope,$headerMatch) | Where-Object { $_.Current.Name -and !$_.Current.IsOffscreen })
+        $widths = @($headers | ForEach-Object { $_.Current.BoundingRectangle.Width })
+        $widthUsed = ($widths | Measure-Object -Sum).Sum
+        $gridWidth = $filmGrid.Current.BoundingRectangle.Width
+        if ($headers.Count -eq 3 -and $widthUsed -gt $gridWidth * 0.85 -and $widthUsed -le $gridWidth + 1) { break }
+        Start-Sleep -Milliseconds 80
+    } until ($timer.Elapsed.TotalSeconds -gt 5)
+    if ($headers.Count -ne 3 -or $widthUsed -le $gridWidth * 0.85 -or $widthUsed -gt $gridWidth + 1) {
+        throw "The film columns lost the players' names after resizing. Column widths $widths, grid $gridWidth."
+    }
+    ResizeDesktop $normalSize.Width $normalSize.Height
     Click room-Office
     Click retention
     # If ownership changes the GM, take one of the newly opened jobs.
