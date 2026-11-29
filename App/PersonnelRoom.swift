@@ -275,6 +275,11 @@ struct DealEditor: View {
                         }
                         LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
                         LabeledContent("Agent priority", value: value.agentFocus(for: player))
+                        if let read = career.receiverValuationRead(for: player, club: club, value: value) {
+                            DisclosureGroup("Receiver valuation") {
+                                ForEach(read.lines, id: \.self) { Text($0) }
+                            }
+                        }
                     }
                     Section("Offer") {
                         Stepper("Years · \(years)", value: $years, in: 1...7)
@@ -458,7 +463,19 @@ struct DraftRoom: View {
     let club: Int
     @State private var position: Position? = nil
     @State private var boardRole: String?
-    @State private var pinnedOnly = false
+    private enum BoardList: String, CaseIterable {
+        case all = "All", pinned = "Pinned", scouted = "Scouted"
+
+        func includes(_ prospect: Prospect) -> Bool {
+            switch self {
+            case .all: true
+            case .pinned: prospect.pinned
+            case .scouted: !prospect.visits.isEmpty
+            }
+        }
+    }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var boardList = BoardList.all
     private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", confidence = "Staff confidence", boardFit = "Board role grade" }
     @State private var order = Order.publicBoard
     @State private var selectedProspect: Prospect?
@@ -501,6 +518,20 @@ struct DraftRoom: View {
         }.accessibilityIdentifier("board-position")
     }
 
+    @ViewBuilder private var listPicker: some View {
+        if typeSize.isAccessibilitySize {
+            DraftFilterMenu("Show prospects", value: boardList.rawValue) {
+                ForEach(BoardList.allCases, id: \.self) { list in
+                    Button(list.rawValue) { boardList = list }
+                }
+            }.accessibilityIdentifier("board-list")
+        } else {
+            Picker("Show prospects", selection: $boardList) {
+                ForEach(BoardList.allCases, id: \.self) { list in Text(list.rawValue).tag(list) }
+            }.pickerStyle(.segmented).accessibilityIdentifier("board-list")
+        }
+    }
+
     @ViewBuilder private var filters: some View {
         positionFilter
         if let position, order != .boardFit {
@@ -513,12 +544,6 @@ struct DraftRoom: View {
                 }.pickerStyle(.inline)
             }
         }
-        Toggle(isOn: $pinnedOnly) {
-            Text("Pinned only")
-                .font(.body)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.body)
         DraftFilterMenu("Board order", value: order.rawValue) {
             Picker("Board order", selection: $order) {
                 ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -551,14 +576,13 @@ struct DraftRoom: View {
             if !board.order.isEmpty {
                 NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
             }
-            if phase == .draft {
-                DisclosureGroup(isExpanded: $filtersOpen) {
-                    filters
-                } label: {
-                    LabeledContent("Board filters", value: [position?.rawValue, boardRole, pinnedOnly ? "Pinned" : nil, order.rawValue].compactMap { $0 }.joined(separator: " · "))
-                }
-            } else {
+            if phase != .draft { listPicker }
+            DisclosureGroup(isExpanded: $filtersOpen) {
+                if phase == .draft { listPicker }
                 filters
+            } label: {
+                let subset = phase == .draft && boardList != .all ? boardList.rawValue : nil
+                LabeledContent("Board filters", value: [position?.rawValue, boardRole, subset, order.rawValue].compactMap { $0 }.joined(separator: " · "))
             }
         }
     }
@@ -566,7 +590,7 @@ struct DraftRoom: View {
     @ViewBuilder private func campRookies(_ career: Career) -> some View {
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let rookies = career.undraftedRookies.filter { rookie in
-            (!pinnedOnly || rookie.prospect.pinned) && (position == nil || rookie.player.position == position)
+            boardList.includes(rookie.prospect) && (position == nil || rookie.player.position == position)
                 && (term.isEmpty || [rookie.player.name, rookie.player.position.rawValue, rookie.prospect.school,
                                      rookie.status, rookie.prospect.evaluationRole(in: career.clubs[club].plan).name]
                                       .contains { $0.localizedStandardContains(term) })
@@ -577,7 +601,7 @@ struct DraftRoom: View {
                 NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
                 DisclosureGroup("Filters", isExpanded: $filtersOpen) {
                     positionFilter
-                    Toggle("Pinned only", isOn: $pinnedOnly)
+                    listPicker
                 }
             }
         }
@@ -615,8 +639,8 @@ struct DraftRoom: View {
                 let showingResults = searching || !term.isEmpty
                 if !showingResults {
                     boardControls(board, phase: career.market?.phase)
-                } else if position != nil || pinnedOnly {
-                    Text([position?.rawValue, pinnedOnly ? "Pinned" : nil].compactMap { $0 }.joined(separator: " · "))
+                } else if position != nil || boardList != .all {
+                    Text([position?.rawValue, boardList == .all ? nil : boardList.rawValue].compactMap { $0 }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 let focus = position.flatMap { pos in PlayerRole.options(at: pos).first { $0.name == boardRole } }
@@ -631,7 +655,7 @@ struct DraftRoom: View {
                 }
                 let plan = career.clubs[club].plan
                 let available = board.board.filter { prospect in
-                    guard prospect.teamID == nil, !pinnedOnly || prospect.pinned,
+                    guard prospect.teamID == nil, boardList.includes(prospect),
                           position == nil || prospect.athlete.position == position else { return false }
                     if term.isEmpty { return true }
                     return [prospect.athlete.name, prospect.school, prospect.athlete.position.rawValue,
@@ -643,20 +667,30 @@ struct DraftRoom: View {
                         if order == .confidence && a.uncertainty != b.uncertainty { return a.uncertainty < b.uncertainty }
                         return a.midpoint == b.midpoint ? $0.id < $1.id : a.midpoint > b.midpoint
                     }
-                if showingResults && available.isEmpty {
-                    Text("No matching prospects").foregroundStyle(.secondary)
+                if available.isEmpty {
+                    if !showingResults && position == nil && boardList == .scouted {
+                        Text("No available prospects with filed reports").foregroundStyle(.secondary)
+                    } else if !showingResults && position == nil && boardList == .pinned {
+                        Text("No available pinned prospects").foregroundStyle(.secondary)
+                    } else {
+                        Text("No matching prospects").foregroundStyle(.secondary)
+                    }
                 }
                 ForEach(available) { p in
                     Button { searchFocused = false; selectedProspect = p } label: {
                         HStack {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
-                                Text(p.athlete.name).font(.headline).foregroundStyle(.primary)
+                                HStack(spacing: 4) {
+                                    Text(p.athlete.name).font(.headline).foregroundStyle(.primary)
+                                    if p.pinned { Image(systemName: "pin.fill").font(.caption).accessibilityLabel("Pinned") }
+                                }
                                 Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
-                                Text(p.projectedRound).font(.caption).foregroundStyle(.secondary)
+                                Text([p.publicRank.map { "#\($0)" }, p.projectedRound].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(.secondary)
                                 let boardRole = p.evaluationRole(in: plan)
                                 let matchesRole = !term.isEmpty && boardRole.name.localizedStandardContains(term)
-                                if matchesRole || focus != nil || order != .publicBoard || p.boardRole != nil {
+                                if matchesRole || focus != nil || order != .publicBoard || p.boardRole != nil || !p.visits.isEmpty {
                                     let role = matchesRole ? boardRole : projectionRole(p)
                                     let estimate = p.scoutingEstimate(observer: club, role: role)
                                     Text("\(role?.name ?? "Overall") \(estimate.low)–\(estimate.high) · \(estimate.confidence)")

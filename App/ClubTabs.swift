@@ -322,9 +322,11 @@ struct AthleteCard: View {
                     let file = career.playerAffiliation(athlete.id)
                     let contract = career.market?.contracts[athlete.id]
                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
+                    let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "—"
+                        : String(Evaluation.grade(athlete, observer: career.userClub ?? file.club ?? 0))
                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
-                        edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: String(Evaluation.grade(athlete, observer: career.userClub ?? file.club ?? 0)),
-                        gradeLabel: "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                        edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
+                        gradeLabel: file.retired ? "Last filed grade" : "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
                     if receivesRoutes {
@@ -363,8 +365,11 @@ struct AthleteCard: View {
                                     Section("Draft night · \(String(call.year))") {
                                         LabeledContent(call.role, value: "\(call.low)–\(call.high)")
                                     }
+                                } else if let filed = prospect?.filedBoardRole {
+                                    Section("College scouting") { Text(filed) }
                                 }
                                 Section("Evidence") {
+                                    if let sample = prospect?.professionalRoleSample(in: recent.line) { Text(sample) }
                                     ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
                                 }
                             }.navigationTitle("Development")
@@ -438,7 +443,7 @@ struct AthleteCard: View {
                 ForEach(film.assignments?.summary ?? [], id: \.self) { Text($0).font(.subheadline) }
                 if film.firstReads > 0 { LabeledContent("Open on first read", value: "\(film.wonWindow) / \(film.firstReads)") }
                 if film.catchableTargets > 0 { LabeledContent("Catchable targets / drops", value: "\(film.catchableTargets) / \(film.drops)") }
-                if film.deepLooks > 0 { LabeledContent("Deep looks / attempts", value: "\(film.deepLooks) / \(film.deepAttempts)") }
+                if film.deepLooks > 0 { LabeledContent("Downfield looks / throws", value: "\(film.deepLooks) / \(film.deepAttempts)") }
                 if film.passBlocks > 0 { LabeledContent("Pressures allowed / blocks", value: "\(film.pressuresAllowed) / \(film.passBlocks)") }
                 if let blocking = film.blockingReference { Text("Protection · " + blocking.summary) }
                 if let rushing = film.rushingReference { Text("Rush · " + rushing.summary) }

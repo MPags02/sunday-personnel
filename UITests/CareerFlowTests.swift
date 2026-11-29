@@ -59,6 +59,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
         tap(app.tabBars.buttons["Personnel"], app: app)
         tap(app.buttons["College scouting and draft"], app: app)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Board filters'")).firstMatch, app: app)
         tap(app.buttons["board-position"], app: app)
         tap(app.buttons["RB"], app: app)
         tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch, app: app)
@@ -115,19 +116,17 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 10))
         XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { $0.label.contains("St. Arden") })
         search.tap()
-        let pinned = app.switches["Pinned only"]
+        let pinned = app.segmentedControls["board-list"].buttons["Pinned"]
         XCTAssertTrue(pinned.waitForExistence(timeout: 10))
-        // The accessibility frame spans the list row. The native switch is at its trailing edge.
-        pinned.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: pinned)
-        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
+        pinned.tap()
+        XCTAssertTrue(pinned.isSelected)
         openSearch()
         field.typeText("xavier hale")
         XCTAssertTrue(app.staticTexts["No matching prospects"].waitForExistence(timeout: 10),
                       "Searching a pinned board must exclude unpinned prospects.")
         XCTAssertFalse(hale.exists)
         search.tap()
-        XCTAssertEqual(pinned.value as? String, "1")
+        XCTAssertTrue(pinned.isSelected)
     }
 
     func testFullRosterOfferRetainsItsNamedRelease() throws {
@@ -494,7 +493,7 @@ final class CareerFlowTests: XCTestCase {
         let filed = app.staticTexts["filed-film-\(role)"]
         XCTAssertTrue(filed.waitForExistence(timeout: 30))
         let finding = filed.label
-        XCTAssertTrue(finding.contains("graded as wins") || finding.contains("made."))
+        XCTAssertTrue(finding.contains("wins") || finding.contains("made") || finding.contains("first contacts"))
         capture("Filed role study", in: app)
         tap(app.buttons["Back to board"], app: app)
         tap(app.buttons[prospectID], app: app)
@@ -510,6 +509,12 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(filed.waitForExistence(timeout: 10))
         XCTAssertEqual(filed.label, finding)
         tap(app.buttons["Back to board"], app: app)
+        let lists = app.segmentedControls["board-list"]
+        tap(lists.buttons["Scouted"], app: app)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).count, 1)
+        assertVisibleWithoutScrolling(app.buttons[prospectID], in: app)
+        tap(lists.buttons["All"], app: app)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Board filters'")).firstMatch, app: app)
         tap(app.buttons["board-position"], app: app)
         tap(app.buttons["QB"], app: app)
         let quarterbacks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'"))
@@ -630,13 +635,14 @@ final class CareerFlowTests: XCTestCase {
             try app.performAccessibilityAudit(for: .sufficientElementDescription)
             tap(app.tabBars.buttons["Personnel"], app: app)
             tap(app.buttons["College scouting and draft"], app: app)
+            tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Board filters'")).firstMatch, app: app)
             let order = app.buttons["board-order"]
             tap(order, app: app)
             tap(app.buttons["Staff projection"], app: app)
             XCTAssertEqual(order.value as? String, "Staff projection")
             let assignments = app.staticTexts["3 scouting assignments left"]
             XCTAssertTrue(assignments.waitForExistence(timeout: 15))
-            XCTAssertTrue(app.switches["Pinned only"].exists)
+            XCTAssertTrue(app.descendants(matching: .any)["board-list"].exists)
             let sizes = (capHeight, assignments.frame.height, order.frame.height)
             if largeText { capture("Draft board at accessibility text size", in: app) }
             try app.performAccessibilityAudit(for: .sufficientElementDescription)

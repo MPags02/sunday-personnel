@@ -36,6 +36,25 @@ struct DesktopTradeBuilder {
         if owner == proposal.buyer { proposal.offered = assets } else { proposal.wanted = assets }
     }
 
+    private func picksToDisplay(owner: Int, game: Career) -> [PickRight] {
+        let owned = game.availablePicks(owner)
+        guard fromDraftBoard, owner == proposal.seller, let draft = game.draft, let clock = draft.onClock else {
+            return owned.sorted { ($0.year, $0.round, $0.original) < ($1.year, $1.round, $1.original) }
+        }
+        let slots = Dictionary(uniqueKeysWithValues: draft.order.enumerated().map { ($0.element.id, $0.offset) })
+        let sorted = owned.sorted {
+            ($0.year, $0.round, slots[$0.id] ?? $0.original) < ($1.year, $1.round, slots[$1.id] ?? $1.original)
+        }
+        let next = sorted.first { $0.year == clock.year }
+        let future = sorted.filter { $0.year > clock.year }.min {
+            ($0.year, abs($0.round - clock.round), $0.round, $0.original)
+                < ($1.year, abs($1.round - clock.round), $1.round, $1.original)
+        }
+        let first = [next, future].compactMap { $0 }
+        let promoted = Set(first.map(\.id))
+        return first + sorted.filter { !promoted.contains($0.id) }
+    }
+
     func page(in game: Career) -> Page {
         var page = desktopPage(game, "Trade calls")
         page.screen = "Trade/\(proposal.seller)"
@@ -55,12 +74,15 @@ struct DesktopTradeBuilder {
                 return Entry(key: "\(owner)/\(kind)/\(id)", cells: [label,club.name,selected ? side : "—"], detail: detail,
                              actions: [Choice(selected ? "removeTradeAsset" : "addTradeAsset", selected ? "Remove from proposal" : "Add to proposal")], clubID: owner)
             }
-            for pick in game.availablePicks(owner).sorted(by: { ($0.year,$0.round,$0.original) < ($1.year,$1.round,$1.original) }) {
+            var pickRows: [Entry] = []
+            for pick in picksToDisplay(owner: owner, game: game) {
                 let original = game.clubs[pick.original].name
                 let detail = ["Original club · " + original, game.knownDraftSlot(pick)?.terms].compactMap { $0 }.joined(separator: "\n")
-                page.rows.append(row("pick", pick.id, game.pickLabel(pick) + " · " + original,
+                pickRows.append(row("pick", pick.id, game.pickLabel(pick) + " · " + original,
                                      detail, selected: assets.picks.contains(pick.id)))
             }
+            if fromDraftBoard && owner == proposal.seller { page.rows.insert(contentsOf: pickRows, at: 0) }
+            else { page.rows += pickRows }
             for player in club.players {
                 guard let deal = game.market?.contracts[player.id], deal.years > 0 else { continue }
                 let grade = Evaluation.grade(player, observer: proposal.buyer)

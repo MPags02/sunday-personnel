@@ -64,9 +64,11 @@ namespace SundayPersonnel {
         public string Projection { get { return round.Replace("Rounds ", "Rds ").Replace("Round ", "Rd ").Replace("Priority free agent", "Priority FA").Replace("free agency","FA"); } }
     }
     internal sealed partial class Desktop {
-        ComboBox positions, order;
-        Button shortlist;
-        bool onlyPinned, showRatings;
+        ComboBox positions, order, compactList;
+        enum BoardList { All, Pinned, Scouted }
+        Button shortlist, scouted;
+        BoardList boardList;
+        bool showRatings;
         string compareKey, reportKey, lastBoard, search = "", boardSelection;
         bool IsScouting { get { return page != null && page.screen == "Scouting"; } }
         string SelectedKey() { var row = records.SelectedItem as Entry; return row == null ? null : row.key; }
@@ -75,11 +77,31 @@ namespace SundayPersonnel {
             positions = Control<ComboBox>("PositionFilter");
             order = Control<ComboBox>("BoardSort");
             shortlist = Control<Button>("Shortlist");
+            scouted = Control<Button>("Scouted");
+            compactList = Control<ComboBox>("CompactBoardList");
+            compactList.ItemsSource = new[] { "All files", "Pinned", "Scouted" };
+            compactList.SelectedIndex = (int)BoardList.All;
+            compactList.SelectionChanged += delegate {
+                if (!IsScouting || drawing || compactList.SelectedIndex < 0 || compactList.SelectedIndex == (int)boardList) return;
+                boardList = (BoardList)compactList.SelectedIndex;
+                FilterRows(SelectedKey());
+            };
+            Control<WrapPanel>("BoardFilters").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
+                if (!e.WidthChanged || e.NewSize.Width <= 0) return;
+                bool compact = e.NewSize.Width < 450;
+                shortlist.Visibility = scouted.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+                compactList.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+            };
             order.ItemsSource = new[] {"Public rank", "Board role grade", "Most scouted"};
             order.SelectedIndex = 0;
             positions.SelectionChanged += delegate { if (IsScouting && !drawing) FilterRows(SelectedKey()); };
             order.SelectionChanged += delegate { if (IsScouting && !drawing) FilterRows(SelectedKey()); };
-            shortlist.Click += delegate { onlyPinned = !onlyPinned; FilterRows(SelectedKey()); };
+            shortlist.Click += delegate { SwitchBoardList(BoardList.Pinned); };
+            scouted.Click += delegate { SwitchBoardList(BoardList.Scouted); };
+        }
+        void SwitchBoardList(BoardList selected) {
+            boardList = boardList == selected ? BoardList.All : selected;
+            FilterRows(SelectedKey());
         }
         void ConfigureBoard(bool changed) {
             var visibility = IsScouting ? Visibility.Visible : Visibility.Collapsed;
@@ -93,7 +115,7 @@ namespace SundayPersonnel {
             }
             var board = page.careerID + "/" + page.year;
             if (board != lastBoard) {
-                onlyPinned = false; showRatings = false; compareKey = null; boardSelection = null; search = ""; lastBoard = board;
+                boardList = BoardList.All; showRatings = false; compareKey = null; boardSelection = null; search = ""; lastBoard = board;
                 order.SelectedIndex = 0; positions.SelectedIndex = -1;
             }
             if (changed) filter.Text = search;
@@ -134,7 +156,8 @@ namespace SundayPersonnel {
         Entry[] BoardRows(string query) {
             search = filter.Text;
             string position = positions.SelectedItem as string;
-            IEnumerable<Entry> pool = page.rows.Where(r => (!onlyPinned || r.scouting.pinned) &&
+            IEnumerable<Entry> pool = page.rows.Where(r => (boardList != BoardList.Pinned || r.scouting.pinned) &&
+                (boardList != BoardList.Scouted || r.scouting.visits.Length > 0) &&
                 (positions.SelectedIndex <= 0 || r.scouting.position == position) &&
                 (query.Length == 0 || new[] {r.scouting.name,r.scouting.school,r.scouting.position,r.scouting.BoardFit.name}
                     .Any(s => s.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)));
@@ -143,8 +166,12 @@ namespace SundayPersonnel {
             if (order.SelectedIndex == 2) ranked = pool.OrderByDescending(r => r.scouting.visits.Length).ThenBy(r => r.scouting.rank ?? int.MaxValue);
             var rows = ranked.ToArray();
             int pins = page.rows.Count(r => r.scouting.pinned);
-            shortlist.Content = (onlyPinned ? "✓ Shortlist" : "Shortlist") + " (" + pins + ")";
-            shortlist.SetResourceReference(Button.BackgroundProperty, onlyPinned ? "Selected" : "ButtonBg");
+            int studied = page.rows.Count(r => r.scouting.visits.Length > 0);
+            compactList.SelectedIndex = (int)boardList;
+            shortlist.Content = (boardList == BoardList.Pinned ? "✓ Shortlist" : "Shortlist") + " (" + pins + ")";
+            scouted.Content = (boardList == BoardList.Scouted ? "✓ Scouted" : "Scouted") + " (" + studied + ")";
+            shortlist.SetResourceReference(Button.BackgroundProperty, boardList == BoardList.Pinned ? "Selected" : "ButtonBg");
+            scouted.SetResourceReference(Button.BackgroundProperty, boardList == BoardList.Scouted ? "Selected" : "ButtonBg");
             string count = rows.Length + " of " + page.rows.Length + " prospects";
             if (positions.SelectedIndex > 0) {
                 var available = page.rows.Where(r => r.scouting.position == position);
@@ -173,11 +200,14 @@ namespace SundayPersonnel {
             copy.Visibility = row == null ? Visibility.Visible : Visibility.Collapsed;
             copy.Text = ""; actions.Children.Clear();
             if (row == null) {
-                title.Text = onlyPinned && !page.rows.Any(r => r.scouting.pinned) ? "Your shortlist is empty" : "No matching prospects";
-                copy.Text = onlyPinned ? "Pin a prospect on the full board to follow him here." : "Try another name, school or position.";
-                if (onlyPinned || filter.Text.Length > 0 || positions.SelectedIndex > 0)
+                bool emptyShortlist = boardList == BoardList.Pinned && !page.rows.Any(r => r.scouting.pinned);
+                bool noReports = boardList == BoardList.Scouted && !page.rows.Any(r => r.scouting.visits.Length > 0);
+                title.Text = emptyShortlist ? "Your shortlist is empty" : noReports ? "No available prospects with filed reports" : "No matching prospects";
+                copy.Text = emptyShortlist ? "Pin a prospect on the full board to follow him here." :
+                    noReports ? "Study a prospect to file your first report." : "Try another name, school or position.";
+                if (boardList != BoardList.All || filter.Text.Length > 0 || positions.SelectedIndex > 0)
                     actions.Children.Add(MakeButton("Show full board","reset-board",false, () => {
-                        drawing = true; onlyPinned = false; filter.Clear(); positions.SelectedIndex = 0; drawing = false; FilterRows(null);
+                        drawing = true; boardList = BoardList.All; filter.Clear(); positions.SelectedIndex = 0; drawing = false; FilterRows(null);
                     }));
                 return;
             }

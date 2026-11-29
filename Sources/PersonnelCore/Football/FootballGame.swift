@@ -57,7 +57,8 @@ public struct FootballGame {
         let draw = random.unit()
         let kicker = attackers.specialist(.k)
         let kickDistance = 117 - spot
-        let withinRange = kickDistance <= 49 + Int(kicker.skills.power / 6.5)
+        let kickRange = 49 + Int(kicker.skills.power / 6.5)
+        let withinRange = kickDistance <= kickRange
         let mustScoreTD = late && margin < -3 && margin >= -8 && seconds <= 70
         let chaseFourth = (distance <= 2 && spot >= 40 && strength.aggression > draw)
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
@@ -165,7 +166,13 @@ public struct FootballGame {
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
-                if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2) {
+                if let stopAt = Self.finalKickTimeout(quarter: quarter, margin: margin, timeouts: timeouts[side],
+                                                      atWhistle: seconds - elapsed, distance: 117 - spot, range: kickRange) {
+                    elapsed = seconds - stopAt
+                    timeouts[side] -= 1
+                    event.timeoutTeam = rosters[side].club.id
+                    event.timeoutClock = stopAt
+                } else if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2) {
                     timeouts[clockManager] -= 1
                     event.timeoutTeam = rosters[clockManager].club.id
                 } else {
@@ -185,6 +192,12 @@ public struct FootballGame {
         }
         if seconds == 0 && !record.final { endPeriod() }
         return event
+    }
+
+    // On a running clock the staff can use the final play clock to set up its winning kick.
+    static func finalKickTimeout(quarter: Int, margin: Int, timeouts: Int, atWhistle: Int, distance: Int, range: Int) -> Int? {
+        guard quarter == 4, margin == 0, timeouts > 0, (1...40).contains(atWhistle), distance <= range else { return nil }
+        return min(3, atWhistle)
     }
 
     private func bringSafetyForward(against offense: Int, plan: StaffPlan, distance: Int) -> Bool {
@@ -217,7 +230,7 @@ public struct FootballGame {
         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
         matchup.edgeWidth = group.edge.style.vertical
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
-        let second = group.progressionRoute(for: attack, draw: &assignment)
+        let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown, draw: &assignment)
         matchup.secondRoute = second
         matchup.duties = duties
         matchup.coverageLearning = defensiveLearning * 9

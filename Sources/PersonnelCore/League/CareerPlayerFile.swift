@@ -1,0 +1,49 @@
+extension Career {
+    /// Stored retirements include players who never qualified for a leaderboard.
+    public var retirementDirectory: [RetiredPlayer] {
+        (retirees ?? []).sorted {
+            if $0.year != $1.year { return $0.year > $1.year }
+            if $0.athlete.name != $1.athlete.name { return $0.athlete.name < $1.athlete.name }
+            return $0.id < $1.id
+        }
+    }
+
+    public func retirementClub(_ player: RetiredPlayer) -> String {
+        clubs.indices.contains(player.clubID) ? clubs[player.clubID].name : "Club unrecorded"
+    }
+}
+
+public extension Prospect {
+    /// Cite the work actually charted for the role. Exposure alone is not an individual win.
+    func professionalRoleSample(in line: PlayerLine) -> String? {
+        guard let role = selectionProjection?.role ?? boardRole else { return nil }
+        let duties = line.film?.assignments
+        let sample: String
+        switch (athlete.position, role) {
+        case (.rb, "Zone runner"), (.rb, "Power runner"):
+            guard let duties, duties.blocks == 0, duties.runsFaced == 0, duties.wideZone <= duties.carries else { return nil }
+            let zone = role == "Zone runner"
+            let count = zone ? duties.wideZone : duties.carries - duties.wideZone
+            sample = duties.carries > 0 ? "\(count)/\(duties.carries) charted carries \(zone ? "in wide zone" : "outside wide zone")"
+                                       : "No designed carries charted"
+        case (.wr, "Field stretcher"), (.wr, "Possession receiver"):
+            guard let depth = line.film?.receivingDepth, depth.targets > 0 else { return nil }
+            let deep = role == "Field stretcher"
+            let count = deep ? depth.deepTargets : depth.targets - depth.deepTargets
+            sample = "\(count)/\(depth.targets) charted targets \(deep ? "at 20+ air yards" : "under 20 air yards")"
+        case (.cb, "Man coverage"), (.s, "Man coverage"), (.lb, "Man coverage"),
+             (.cb, "Zone coverage"), (.s, "Zone coverage"), (.lb, "Zone coverage"):
+            guard let duties else { return nil }
+            let man = role == "Man coverage"
+            let total = duties.manReads + duties.zoneReads
+            sample = total > 0 ? "\(man ? duties.manReads : duties.zoneReads)/\(total) charted first reads in \(man ? "man" : "zone")"
+                               : "No first-read coverage charted"
+        case (.ot, "Pass protector"), (.og, "Pass protector"), (.c, "Pass protector"):
+            guard let duties else { return nil }
+            let total = duties.soloSets + duties.aidedSets
+            sample = total > 0 ? "\(duties.soloSets)/\(total) charted pass sets without help" : "No pass sets charted"
+        default: return nil
+        }
+        return "\(role) · \(sample)"
+    }
+}

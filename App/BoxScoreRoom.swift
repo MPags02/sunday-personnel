@@ -69,13 +69,13 @@ struct BoxScoreRoom: View {
                                 FilmRow(play: play, club: career.clubs[play.filmClubID].name, film: play.film(name: name, focus: stat))
                             }
                         } header: {
-                            Text(stat.rawValue).font(.title2.bold()).foregroundStyle(.primary)
+                            Text(stat.title).font(.title2.bold()).foregroundStyle(.primary)
                                 .textCase(nil).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.isHeader)
                         }
                     }.navigationTitle(career.clubs[club].name).navigationBarTitleDisplayMode(.inline)
                 } label: {
-                    LabeledContent(stat.rawValue, value: String(total))
+                    LabeledContent(stat.title, value: String(total))
                 }
                 .accessibilityIdentifier("box-stat-\(stat.rawValue)")
                 .disabled(plays.isEmpty)

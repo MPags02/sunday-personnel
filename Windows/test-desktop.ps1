@@ -167,7 +167,7 @@ function PickCareerFile([string]$path) {
 function CloseDesktop {
     $win = WindowRoot
     $win.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
-    if (!$desktop.WaitForExit(10000)) { throw 'The window did not close.' }
+    if (!$desktop.WaitForExit(30000)) { throw 'The window did not close after finishing the current action.' }
 }
 try {
     $desktop = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
@@ -175,6 +175,9 @@ try {
     Click Theme
     $null = WaitControl 'Dark mode' -ByName
     Click new
+    CloseDesktop
+    $desktop = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
+    Click load
     $null = WaitControl 'Inspect the job' -ByName
     $jobSize = (WindowRoot).Current.BoundingRectangle
     ResizeDesktop 760 545
@@ -282,6 +285,12 @@ try {
     $null = WaitControl 'Unpin prospect' -ByName
     Click Shortlist
     if ((WaitControl BoardCount).Current.Name -notmatch '^1 of ') { throw 'Pinned filter did not narrow the list.' }
+    $boardBounds = (WindowRoot).Current.BoundingRectangle
+    ResizeDesktop 760 545
+    ChooseBoardOption CompactBoardList Scouted
+    $null = WaitControl 'No available prospects with filed reports' -ByName
+    ChooseBoardOption CompactBoardList Pinned
+    ResizeDesktop $boardBounds.Width $boardBounds.Height
     Click scout-player
     Click film
     $null = WaitControl 'Latest finding' -ByName
@@ -294,7 +303,15 @@ try {
     Click scout-player
     Click interview
     if ((WaitControl Status).Current.Name -notmatch 'Report filed') { throw 'Interview report was not filed.' }
-    Click Shortlist
+    Click Scouted
+    Click pin
+    $null = WaitControl 'Pin prospect' -ByName
+    if ((WaitControl BoardCount).Current.Name -notmatch '^1 of ' -or (WaitControl FamilyName).Current.Name -ne $second) {
+        throw 'The studied QB should stay on the scouted list after unpinning.'
+    }
+    Click pin
+    $null = WaitControl 'Unpin prospect' -ByName
+    Click Scouted
     SearchBoard 'no matching athlete 99999'
     Click reset-board
     $null = WaitControl compare

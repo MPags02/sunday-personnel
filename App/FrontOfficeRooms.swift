@@ -347,20 +347,42 @@ struct LeagueHistoryRoom: View {
                 if game.filmArchive?.isEmpty == false {
                     NavigationLink("Archived game film") { FilmIndex(game: game) }
                 }
-                if let club = game.userClub {
-                    let retired = (game.retirees ?? []).filter { $0.clubID == club }
-                    if !retired.isEmpty {
-                        NavigationLink("Club retirements") {
-                            List(retired.reversed()) { row in
-                                NavigationLink("\(String(row.year)) · \(row.athlete.position.rawValue) \(row.athlete.name)") {
-                                    AthleteCard(athlete: row.athlete, line: nil)
-                                }
-                            }.navigationTitle("Club retirements")
-                        }
-                    }
+                if game.retirees?.isEmpty == false {
+                    NavigationLink("Retired players") { RetirementDirectoryRoom(game: game) }
                 }
             }
         }.navigationTitle("League history")
+    }
+}
+
+private struct RetirementDirectoryRoom: View {
+    let game: Career
+    @State private var query = ""
+    @State private var ownClub = false
+
+    var body: some View {
+        let terms = query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        let players = game.retirementDirectory.filter { player in
+            let fields = [player.athlete.name, player.athlete.position.rawValue, game.retirementClub(player), String(player.year)]
+            return (!ownClub || player.clubID == game.userClub)
+                && terms.allSatisfy { term in fields.contains { $0.localizedStandardContains(term) } }
+        }
+        List {
+            if game.userClub != nil { Toggle("My club only", isOn: $ownClub) }
+            if players.isEmpty { ContentUnavailableView.search(text: query) }
+            ForEach(players) { player in
+                NavigationLink {
+                    AthleteCard(athlete: player.athlete, line: nil)
+                } label: {
+                    VStack(alignment: .leading) {
+                        Text(player.athlete.name).font(.headline)
+                        Text("\(player.athlete.position.rawValue) · \(game.retirementClub(player)) · \(String(player.year))")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Retired players").searchable(text: $query, prompt: "Player, position, last club or year")
     }
 }
 

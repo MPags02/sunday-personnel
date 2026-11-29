@@ -274,9 +274,7 @@ public extension Career {
             atStart.weeksOut = max(0, p.weeksOut - recovery)
         }
         let current = statistics[p.id]
-        let prior = market?.lastSeason[p.id]
-        var evidence = prior ?? PlayerLine()
-        if let current { evidence.add(current) }
+        let evidence = recentContractFilm(p.id)
         let scout = staffMember(.scouting, club: club)
         let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year

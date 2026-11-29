@@ -2,12 +2,14 @@ import Foundation
 
 func leagueHistoryPage(_ career: Career, room: String) -> Page {
     let path = room.split(separator: "/")
+    if path.count > 1, path[1] == "Retired" { return retiredPlayersPage(career, room: room, path: path) }
     let finals = (career.filmArchive ?? []).filter { $0.week == 22 }
     guard path.count >= 2, let year = Int(path[1]), let finish = career.history.first(where: { $0.year == year }) else {
         var page = Page(screen: "History", title: "League history",
                         subtitle: career.history.isEmpty ? "The first championship is still ahead." : "Choose a season to revisit the final, awards and standings.",
                         columns: ["Season", "Champion", "Runner-up"])
         page.actions = [Choice("navigate", "Back to standings", option: "Standings")]
+        if career.retirees?.isEmpty == false { page.actions.insert(Choice("navigate", "Retired players", option: "History/Retired"), at: 0) }
         page.rows = career.history.reversed().map { season in
             let champion = career.clubs[season.champion].name, runner = career.clubs[season.runnerUp].name
             let final = finals.last { $0.year == season.year }
@@ -87,6 +89,36 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
         page.rows.append(Entry(key: "club-\(club.id)", cells: [club.name, standing.label, "\(standing.pointsFor) PF · \(standing.pointsAgainst) PA"],
                                detail: "\(year) regular season · \(club.name)\n\n\(standing.label) · \(standing.pointsFor) points for · \(standing.pointsAgainst) points against",
                                actions: [Choice("navigate", "Current club report", option: "Club/\(club.id)")], clubID: club.id))
+    }
+    return page
+}
+
+private func retiredPlayersPage(_ career: Career, room: String, path: [Substring]) -> Page {
+    let base = "History/Retired"
+    if path.count == 3, let id = Int(path[2]), let record = career.retirees?.first(where: { $0.id == id }) {
+        let player = record.athlete, team = career.retirementClub(record)
+        let seasons = career.priorSeasons(id)
+        let filed = seasons.reversed().compactMap(\.grade).first
+        var page = Page(screen: room, title: player.name, subtitle: "Retired after \(record.year) · \(team)",
+                        columns: ["Player", "Pos", "Last club", "Retired"])
+        page.actions = [Choice("navigate", "Back to retired players", option: base)]
+        let face = PlayerCardFace(player, career: career.id, affiliation: team, edition: "Retired after \(record.year)",
+                                  grade: filed.map(String.init) ?? "—", gradeLabel: "Last filed grade",
+                                  context: String(seasons.count), contextLabel: "Recorded seasons")
+        page.rows = [Entry(key: String(id), cells: [player.name, player.position.rawValue, team, String(record.year)],
+                           detail: page.subtitle, card: face,
+                           careerNotes: careerFileNotes(career, player: player, observer: career.userClub, moves: career.playerMoves(id)),
+                           reports: PlayerReports(career, player: player, observer: career.userClub))]
+        return page
+    }
+    var page = Page(screen: base, title: "Retired players", subtitle: "Search by player, position, last club or retirement year.",
+                    columns: ["Player", "Pos", "Last club", "Retired"])
+    page.actions = [Choice("navigate", "League history", option: "History")]
+    page.rows = career.retirementDirectory.map { record in
+        let player = record.athlete, team = career.retirementClub(record)
+        return Entry(key: String(player.id), cells: [player.name, player.position.rawValue, team, String(record.year)],
+                     detail: "Retired after \(record.year) · \(team)",
+                     actions: [Choice("navigate", "Open player file", option: "\(base)/\(player.id)")])
     }
     return page
 }

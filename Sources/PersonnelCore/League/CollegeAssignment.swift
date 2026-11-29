@@ -120,15 +120,15 @@ public struct CollegeAssignment: Codable, Equatable {
             }
             return lines.joined(separator: "\n")
         }
-        let outcome = position == .k ? "made" : "graded as wins"
-        let count = "\(reps) \(unit), \(wins) \(outcome)."
-        if reps < 12 { return count + " Too few examples to establish how consistently he can do this job." }
+        let assignment = unit.prefix(1).uppercased() + unit.dropFirst()
+        let count = "\(assignment) · \(wins)/\(reps) " + (position == .k ? "made" : "wins")
+        if reps < 12 { return count + "\nSmall film sample" }
         let cues = PersonnelSkill.report(at: position).compactMap { skill, label -> String? in
             let share = role.contribution(of: skill)
             guard share > 0 else { return nil }
-            return "\(label) held up on \(share == 0.60 ? primaryWins : supportingWins)/\(reps)."
+            return "\(label) · \(share == 0.60 ? primaryWins : supportingWins)/\(reps)"
         }
-        return ([count] + cues).joined(separator: " ")
+        return ([count] + cues).joined(separator: "\n")
     }
 }
 
@@ -152,14 +152,19 @@ public extension Prospect {
         return "\(role.name) · \(grade.low)–\(grade.high)"
     }
 
+    var filedBoardRole: String? {
+        guard selectionProjection == nil, let boardRole else { return nil }
+        let grade = visits.last?.observingClub.flatMap { filedRoleRange(observer: $0) }
+        return "Our board role · " + (grade ?? boardRole)
+    }
+
     var originalScoutingNotes: [String] {
         var notes: [String] = []
         if let call = selectionProjection {
             notes.append(call.summary)
             if let outlook = call.passingOutlook { notes.append(outlook) }
-        } else if let boardRole {
-            let grade = visits.last?.observingClub.flatMap { filedRoleRange(observer: $0) }
-            notes.append("Our board role · " + (grade ?? boardRole))
+        } else if let filedBoardRole {
+            notes.append(filedBoardRole)
         }
         notes.append(collegeNote)
         notes += (collegeAssignments ?? []).map { "\($0.roleName) · \($0.inventory)" }

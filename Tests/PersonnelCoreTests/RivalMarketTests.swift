@@ -142,22 +142,59 @@ final class RivalMarketTests: XCTestCase {
     }
 
     func testEarlyReserveOfferCompetesWithFundedStartingInterest() throws {
-        var spring = Career(seed: 27)
+        var spring = Career(seed: 6026)
         let user = spring.openings[0]
+        let buyer = 26
         try spring.acceptJob(user)
-        while !spring.seasonEnded { try spring.advanceWeek() }
-        try spring.openRetention()
-        try spring.openFreeAgency()
-        let qb = try XCTUnwrap(spring.market?.freeAgents.first { $0.name == "Solomon McCall" })
-        XCTAssertLessThan(spring.evaluation(of: qb, for: user).expectedRole, 0.6)
-        let low = try Deal(annual: 16_000, years: 1, guaranteed: 16_000, shape: .even)
+        var market = try XCTUnwrap(spring.market)
+        market.phase = .freeAgency
+        market.round = 1
+        market.contracts = [:]
+        spring.draft = nil
+        for id in spring.clubs.indices where id != user && id != buyer {
+            market.dead[id] = Array(repeating: market.cap, count: 4)
+        }
+        // Five more urgent starting jobs delay this club's QB bid until the next round.
+        let positions: [Position] = [.wr, .wr, .ot, .ot, .edge, .cb, .qb]
+        spring.clubs[buyer].players.removeAll { positions.contains($0.position) }
+        var pool: [Athlete] = []
+        func skills(_ value: Double) -> Skills {
+            Skills(power: value, speed: value, technique: value, awareness: value, hands: value, stamina: value)
+        }
+        for position in positions {
+            var player = try XCTUnwrap(market.freeAgents.first { free in
+                free.position == position && !pool.contains { $0.id == free.id }
+            })
+            player.skills = skills(position == .qb ? 83 : 96)
+            player.age = 28
+            pool.append(player)
+        }
+        for i in spring.clubs[user].players.indices where spring.clubs[user].players[i].position == .qb {
+            spring.clubs[user].players[i].skills = skills(99)
+        }
+        market.freeAgents = pool
+        spring.market = market
+        let qb = try XCTUnwrap(pool.first { $0.position == .qb })
+        let value = spring.evaluation(of: qb, for: user)
+        XCTAssertLessThan(value.expectedRole, 0.6)
+        XCTAssertGreaterThanOrEqual(spring.evaluation(of: qb, for: buyer).expectedRole, 0.8)
+        let low = try XCTUnwrap(Evaluation.leastExpensiveTerms(upTo: value.estimate * 2, terms: { annual in
+            try! Deal(annual: annual, years: 1, guaranteed: annual, shape: .even)
+        }, accepted: { terms in
+            Evaluation.appeal(of: terms, to: qb, club: spring.clubs[user], value: value) >= market.acceptanceTarget(for: value)
+        }))
+        var forecast = spring
+        let priority = pool.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+        let plan = try forecast.rivalMarketPlan(in: market, priority: priority, user: user, limit: 90)
+        let rival = try XCTUnwrap(plan.inquiries[qb.id]?.first { $0.clubID == buyer })
+        XCTAssertGreaterThan(rival.deal.originalAnnual, low.originalAnnual)
         var live = spring
         try live.makeOffer(to: qb.id, deal: low)
         try live.resolveMarketRound()
         let entry = try XCTUnwrap(live.market?.lastBiddingRound?.entries.first { $0.id == qb.id })
         let inquiry = try XCTUnwrap(entry.bid?.interestedClub)
         XCTAssertEqual(entry.bid?.outcome, .waiting)
-        XCTAssertNotEqual(inquiry, user)
+        XCTAssertEqual(inquiry, buyer)
         XCTAssertTrue(entry.canRevisitInterest(in: live.market))
         XCTAssertEqual(entry.report(clubs: live.clubs, showBid: true).first, "Starting-role inquiry · \(live.clubs[inquiry].name)")
         XCTAssertEqual(entry.report(clubs: live.clubs, showBid: false), [])
@@ -169,7 +206,7 @@ final class RivalMarketTests: XCTestCase {
         XCTAssertFalse(entry.canRevisitInterest(in: live.market))
 
         var secure = spring
-        let strong = try Deal(annual: 32_000, years: 3, guaranteed: 87_000, shape: .even)
+        let strong = try Deal(annual: rival.deal.originalAnnual * 2, years: 3, guaranteed: rival.deal.originalAnnual * 5, shape: .even)
         try secure.makeOffer(to: qb.id, deal: strong)
         try secure.resolveMarketRound()
         XCTAssertEqual(secure.market?.contracts[qb.id], strong)

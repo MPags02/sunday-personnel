@@ -377,7 +377,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
 }
 
 struct PlayerReports: Encodable {
-    var development, draft: [String]?
+    var development, draft, valuation: [String]?
 
     init(_ g: Career, player: Athlete, observer: Int?) {
         let pick = g.collegeFile(for: player.id)
@@ -396,11 +396,35 @@ struct PlayerReports: Encodable {
         if let season = g.priorSeasons(player.id).last(where: { $0.development != nil }), let review = season.development {
             var notes = ["\(season.year) season review"]
             notes += review.findings(for: season, at: player.position, observer: observer)
-            if let call = pick?.selectionProjection { notes.append(call.summary) }
+            if let filed = pick?.selectionProjection?.summary ?? pick?.filedBoardRole { notes.append(filed) }
+            if let sample = pick?.professionalRoleSample(in: season.line) { notes.append(sample) }
             notes += review.evidence(for: season, at: player.position, observer: observer)
             development = notes
         }
     }
+}
+
+func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [String]) -> [String] {
+    var history = g.medicalHistory(for: a.id) + moves
+    if let file = g.collegeFile(for: a.id) {
+        if let slot = file.draftSlot, let club = file.teamID, g.clubs.indices.contains(club) {
+            history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(file.school).")
+        } else {
+            history.append(g.collegeEntry(for: file))
+        }
+    }
+    for season in (g.playerHistory?[a.id] ?? []).reversed() {
+        let line = season.line
+        var stats = ["\(line.snaps) snaps"]
+        if let punting = line.punting { stats.append(punting.summary) }
+        if line.attempts > 0 { stats.append("\(line.passYards) passing yd · \(line.passTD) TD") }
+        if line.rushes > 0 { stats.append("\(line.rushYards) rushing yd") }
+        if line.targets > 0 { stats.append("\(line.receivingYards) receiving yd") }
+        if line.pressures > 0 { stats.append("\(line.pressures) \(line.pressures == 1 ? "pressure" : "pressures")") }
+        let team = g.clubs.indices.contains(season.club) ? g.clubs[season.club].name : "Club unrecorded"
+        history.append((["\(season.year) · \(team)", stats.joined(separator: " · ")] + season.developmentNotes(at: a.position, observer: observer)).joined(separator: "\n"))
+    }
+    return history
 }
 
 private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
@@ -446,7 +470,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if let id = bid.releasing { detail.append(t.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable.") }
         }
         if a.position == .qb {
-            detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\nFirst read covered · \(a.style.coveredReadPreference)\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) deep attempts")
+            detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\nFirst read covered · \(a.style.coveredReadPreference)\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) throws to downfield routes")
         } else if [.wr,.te,.rb].contains(a.position) {
             detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
         } else if let f = line.film {
@@ -485,28 +509,14 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                                   edition: market ? "\(g.personnelYear) free agency" : "\(g.personnelYear) active roster",
                                   grade: grade, gradeLabel: "Staff grade", context: market ? money(v.estimate) : contract,
                                   contextLabel: market ? "Club estimate / yr" : "Contract")
-        var history = g.medicalHistory(for: a.id) + (moves[a.id] ?? [])
-        if let file = g.collegeFile(for: a.id) {
-            if let slot = file.draftSlot, let club = file.teamID, g.clubs.indices.contains(club) {
-                history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(file.school).")
-            } else {
-                history.append(g.collegeEntry(for: file))
-            }
-        }
-        for season in (g.playerHistory?[a.id] ?? []).reversed() {
-            let line = season.line
-            var stats = ["\(line.snaps) snaps"]
-            if let punting = line.punting { stats.append(punting.summary) }
-            if line.attempts > 0 { stats.append("\(line.passYards) passing yd · \(line.passTD) TD") }
-            if line.rushes > 0 { stats.append("\(line.rushYards) rushing yd") }
-            if line.targets > 0 { stats.append("\(line.receivingYards) receiving yd") }
-            if line.pressures > 0 { stats.append("\(line.pressures) pressures") }
-            let team = g.clubs.indices.contains(season.club) ? g.clubs[season.club].name : "Club unrecorded"
-            history.append((["\(season.year) · \(team)", stats.joined(separator: " · ")] + season.developmentNotes(at: a.position, observer: t.id)).joined(separator: "\n"))
+        let history = careerFileNotes(g, player: a, observer: t.id, moves: moves[a.id] ?? [])
+        var reports = PlayerReports(g, player: a, observer: t.id)
+        if let read = g.receiverValuationRead(for: a, club: t.id, value: v) {
+            reports.valuation = read.lines + ["Agent priority · " + v.agentFocus(for: a)]
         }
         p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade, String(a.age), market ? money(v.estimate) : contract],
                             detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history,
-                            reports: PlayerReports(g, player: a, observer: t.id)))
+                            reports: reports))
     }
     return p
 }
@@ -724,7 +734,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         }
         let visits = prospect.visits.map { visit in
             ScoutCard.Visit(method: visit.method, roleName: visit.roleName, source: visit.source,
-                            finding: visit.finding, filedOn: visit.dateLabel, timing: visit.runTiming?.reads, contactEvidence: visit.contactEvidence)
+                            finding: visit.displayFinding, filedOn: visit.dateLabel, timing: visit.runTiming?.reads, contactEvidence: visit.contactEvidence)
         }
         let card = ScoutCard(name: a.name, position: a.position.rawValue, school: prospect.school, round: prospect.projectedRound,
                              confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",

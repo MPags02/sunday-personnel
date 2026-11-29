@@ -263,7 +263,7 @@ func respond(_ r: Request) throws -> Page {
             try disk.save(game)
             current = game
             tradeBuilder = nil
-            if game.market?.phase == .draft { return desktopPage(game, "Scouting") }
+            if builder.phase == .draft { return desktopPage(game, game.market?.phase == .camp ? "Office" : "Scouting") }
             return desktopPage(game, "Club/\(seller)")
         default: throw DesktopError("Unknown trade action.")
         }

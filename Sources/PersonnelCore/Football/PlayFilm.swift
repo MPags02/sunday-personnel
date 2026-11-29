@@ -52,9 +52,9 @@ public extension PlayEvent {
             case .intercepted: film.result = "Interception"
             case .thrownAway: film.result = "Throwaway"
             }
-            if pass.target == .downfield || pass.target == .outlet {
-                film.result += pass.target == .downfield ? " · deep" : " · checkdown"
-            }
+            if pass.target == .downfield {
+                film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
+            } else if pass.target == .outlet { film.result += " · checkdown" }
             if let fact = player("Target", targetID) { film.credits.append(fact) }
             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
@@ -66,6 +66,10 @@ public extension PlayEvent {
             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
             if let air = pass.targetAirYards, targetID != nil {
                 film.chart.append(FilmFact(label: "Target depth", value: "\(air) air yd"))
+                if kind == .completion, yards > air { film.chart.append(FilmFact(label: "After catch", value: "\(yards - air) yd")) }
+            }
+            if pass.secondRead?.targeted == true || pass.target == .outlet {
+                film.chart.append(FilmFact(label: "First-read route", value: pass.lookedDeep ? "Downfield" : "Underneath"))
             }
             if let safety = player("Deep safety", pass.deepSafetyID) {
                 if focus == .deepSafety && pass.deepSafetyID != targetDefender { film.credits.append(safety) }
@@ -152,6 +156,9 @@ public extension PlayEvent {
         if let attack { film.chart.append(FilmFact(label: "Offense", value: attack.rawValue)) }
         if let coverage { film.chart.append(FilmFact(label: "Coverage", value: coverage.rawValue)) }
         if let staffReview { film.chart.append(FilmFact(label: "Staff review", value: staffReview)) }
+        if let clock = timeoutClock, timeoutTeam == offenseID {
+            film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · Field goal setup", clock / 60, clock % 60)))
+        }
         if let injury = player("Injured", injuredID) { film.credits.append(injury) }
         if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }
         return film

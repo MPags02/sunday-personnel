@@ -21,7 +21,12 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
     var observingClub: Int?
     public var runTiming: RunningBackTape?
     public var contactEvidence: [String]?
-    public var report: String { ([finding] + (runTiming?.lines ?? []) + (contactEvidence ?? [])).joined(separator: "\n") }
+    public var displayFinding: String {
+        // Earlier saves filed measured reps and individual skills as consecutive sentences.
+        guard method == .film, finding.contains(" graded as wins.") || finding.contains(" made.") else { return finding }
+        return finding.replacingOccurrences(of: ". ", with: ".\n")
+    }
+    public var report: String { ([displayFinding] + (runTiming?.lines ?? []) + (contactEvidence ?? [])).joined(separator: "\n") }
 }
 
 public struct ScoutingEstimate: Equatable {

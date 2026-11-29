@@ -54,8 +54,11 @@ final class CollegeClassTests: XCTestCase {
         }
         let thin = try study(reps: 4), thick = try study(reps: 200)
         XCTAssertEqual(thin.collegeSnaps, thick.collegeSnaps)
-        XCTAssertTrue(thin.visits[0].finding.contains("4 unassisted pass sets, 3 graded as wins"))
-        XCTAssertTrue(thin.visits[0].finding.contains("Too few"))
+        XCTAssertEqual(thin.visits[0].finding, "Unassisted pass sets · 3/4 wins\nSmall film sample")
+        XCTAssertTrue(thick.visits[0].finding.contains("Hand technique · 150/200"))
+        let legacy = ScoutVisit(method: .film, year: 2026, week: 1, source: "Scout",
+                                finding: "4 unassisted pass sets, 3 graded as wins. Too few examples.")
+        XCTAssertEqual(legacy.displayFinding, "4 unassisted pass sets, 3 graded as wins.\nToo few examples.")
         XCTAssertLessThan(thick.scoutingEstimate(observer: club, role: role).uncertainty,
                           thin.scoutingEstimate(observer: club, role: role).uncertainty)
         let hand = try XCTUnwrap(thin.individualRatings(observer: club).first { $0.label == "Hand technique" })

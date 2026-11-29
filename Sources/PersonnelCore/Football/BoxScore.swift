@@ -79,6 +79,8 @@ public enum BoxStat: String, CaseIterable {
     case penalties = "Accepted penalties"
     case onside = "Onside kicks recovered"
 
+    public var title: String { self == .deep ? "Throws to downfield routes" : rawValue }
+
     /// A contributing play can be worth zero or negative yards. Keep it in the film list.
     public func contribution(_ play: PlayEvent, for club: Int) -> Int? {
         if self == .points { return play.scoringTeam == club && play.points > 0 ? play.points : nil }

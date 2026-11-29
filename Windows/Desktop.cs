@@ -46,6 +46,7 @@ namespace SundayPersonnel {
     public class PlayerReports {
         public string[] development { get; set; }
         public string[] draft { get; set; }
+        public string[] valuation { get; set; }
     }
     public class Page {
         public string careerID { get; set; }
@@ -75,6 +76,7 @@ namespace SundayPersonnel {
         readonly Button careers;
         Page page;
         bool busy;
+        bool closeWhenSaved;
         bool choosingAction;
         bool drawing;
 
@@ -138,7 +140,11 @@ namespace SundayPersonnel {
             filter.TextChanged += delegate { if (!drawing) FilterRows(SelectedKey()); };
             window.ContentRendered += delegate { if (page == null && !busy) Execute("shelf", null, null, null); };
             window.Closing += delegate(object sender, CancelEventArgs e) {
-                if (busy) { e.Cancel = true; status.Text = "Finishing the current action and saving. You can close the window when it finishes."; }
+                if (busy) {
+                    e.Cancel = true;
+                    closeWhenSaved = true;
+                    status.Text = "Finishing the current action before closing…";
+                }
             };
         }
         T Control<T>(string name) where T : FrameworkElement { return (T)window.FindName(name); }
@@ -155,8 +161,11 @@ namespace SundayPersonnel {
                 if (key != null) request["key"] = key;
                 var result = await ReadPage(request);
                 if (result.error != null) {
+                    closeWhenSaved = false;
                     status.Text = result.error;
                     Prompt(window, "Front office", result.error, false);
+                } else if (closeWhenSaved && result.notice == null) {
+                    return;
                 } else if (action == "projectPasser") {
                     ShowForecast(window, result, "Passing outlook", result.context, "Back to board");
                     status.Text = "Draft board open.";
@@ -181,11 +190,13 @@ namespace SundayPersonnel {
                     }
                 }
             } catch (Exception ex) {
+                closeWhenSaved = false;
                 status.Text = ex.GetBaseException().Message;
                 Prompt(window, "Sunday Personnel", status.Text, false);
             } finally {
                 ((UIElement)window.Content).IsEnabled = true;
                 busy = false;
+                if (closeWhenSaved) window.Close();
             }
         }
         void Draw(bool changed, string key, bool openSelectedPlayer) {
@@ -220,7 +231,7 @@ namespace SundayPersonnel {
             ConfigureBoard(changed);
             if (openSelectedPlayer) filter.Clear();
             if (openSelectedPlayer && IsScouting) {
-                onlyPinned = false;
+                boardList = BoardList.All;
                 positions.SelectedIndex = 0;
             }
             if (!IsScouting && (changed || records.Columns.Count != page.columns.Length)) {
@@ -234,6 +245,7 @@ namespace SundayPersonnel {
                 else if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
                 else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
                 else if (page.screen == "Draft tracker" || page.screen == "All draft picks") widths = new[] {2.35, 0.55, 2.0, 0.85};
+                else if (page.screen.StartsWith("History/Retired")) widths = new[] {2.45, 0.65, 2.45, 0.95};
                 else if (page.screen.StartsWith("History/")) widths = new[] {2.15, 2.1, 1.6};
                 else if (page.screen.StartsWith("Box/")) widths = new[] {2.6, 1.2, 0.9};
                 else if (page.screen == "Archive") widths = new[] {1.3, 3.1, 0.9};
@@ -341,7 +353,9 @@ namespace SundayPersonnel {
             var row = records.SelectedItem as Entry;
             string nextKey = row == null ? null : row.key;
             if (reportKey != nextKey) {
-                selectedFile = "Player profile";
+                selectedFile = page.screen == "Free agents" && row != null && row.reports != null && row.reports.valuation != null
+                    && !(row.actions ?? new Choice[0]).Any(choice => choice.code == "withdraw" || choice.code == "counter")
+                    ? "Receiver valuation" : "Player profile";
                 Control<ScrollViewer>("ReportScroll").ScrollToTop();
             }
             reportKey = nextKey;
@@ -366,6 +380,7 @@ namespace SundayPersonnel {
         void ShowPlayerFiles(Entry row, StackPanel report) {
             var sections = new Dictionary<string, string[]>();
             sections.Add("Player profile", null);
+            if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
             if (row.reports != null && row.reports.draft != null) sections.Add("Original scouting file", row.reports.draft);
             sections.Add("Career history", row.careerNotes);
@@ -378,7 +393,8 @@ namespace SundayPersonnel {
             Action show = () => {
                 var notes = sections[selectedFile];
                 foreach (Button action in Control<WrapPanel>("ItemActions").Children.OfType<Button>()) {
-                    action.Visibility = notes == null || page.screen == "Undrafted rookies" ? Visibility.Visible : Visibility.Collapsed;
+                    action.Visibility = notes == null || selectedFile == "Receiver valuation" || page.screen == "Undrafted rookies"
+                        ? Visibility.Visible : Visibility.Collapsed;
                 }
                 FitPlayerCard();
                 Control<TextBlock>("Detail").Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;

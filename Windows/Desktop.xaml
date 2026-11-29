@@ -102,6 +102,8 @@
                 <ComboBox x:Name="PositionFilter" AutomationProperties.Name="Filter by position" MinWidth="88" Margin="0,2,5,2"/>
                 <ComboBox x:Name="BoardSort" AutomationProperties.Name="Sort prospects" MinWidth="111" Margin="0,2,5,2"/>
                 <Button x:Name="Shortlist" AutomationProperties.AutomationId="Shortlist" Padding="8,4"/>
+                <Button x:Name="Scouted" AutomationProperties.AutomationId="Scouted" Padding="8,4" Margin="4,0,0,0"/>
+                <ComboBox x:Name="CompactBoardList" AutomationProperties.Name="Prospect list" MinWidth="82" Margin="0,2" Visibility="Collapsed"/>
               </WrapPanel>
               <TextBlock x:Name="BoardCount" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,6,0,0" Visibility="Collapsed"/>
             </StackPanel>

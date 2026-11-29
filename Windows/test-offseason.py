@@ -27,40 +27,53 @@ def test_injury_return(send, saves):
     assert len(measured) == 1 and measured[0]["label"] == "Play recognition" and measured[0]["low"] < measured[0]["high"]
     visit = report["visits"][0]
     assert "first contacts" in visit["finding"] and any("Stopped at first contact" in x for x in visit["contactEvidence"])
-    for _ in range(3):
+    # Exercise a naturally injured starter with an available same-position replacement.
+    starter = fill = None
+    for _ in range(9):
         send("week")
-    roster = send("view", screen="Roster")["rows"]
-    starter = next(p for p in roster if p["cells"][1] == "EDGE1" and any(a["code"] == "ir" for a in p["actions"]))
-    key = starter["key"]
+        roster = send("view", screen="Roster")["rows"]
+        injured = [p for p in roster if p["cells"][1].endswith("1") and any(a["code"] == "ir" for a in p["actions"])]
+        if injured:
+            free = send("view", screen="Free agents")["rows"]
+            for player in injured:
+                position = player["cells"][1][:-1]
+                fill = next((p for p in free if p["cells"][1] == position and any(a["code"] == "practice" for a in p["actions"])), None)
+                if fill:
+                    starter = player
+                    break
+        if starter:
+            break
+    assert starter and fill, "No IR-eligible starter with a practice-squad replacement during the opening nine weeks"
+    key, slot = starter["key"], starter["cells"][1]
     send("ir", key=key)
-    fill = next(p for p in send("view", screen="Free agents")["rows"]
-                if p["cells"][1] == "EDGE" and any(a["code"] == "practice" for a in p["actions"]))
     send("practice", key=fill["key"])
     send("activate", key=fill["key"])
-    send("week")
-    office = send("week")
     route = "IR return/" + key
+    for _ in range(10):
+        office = send("week")
+        if any(a.get("option") == route for a in office["actions"]):
+            break
     assert office["actions"][0].get("option") == route
     healthy = next(r for r in send("view", screen="Reserves")["rows"] if r["key"] == key)
     assert healthy["actions"][0].get("option") == route
     save_path = saves / (save + ".career")
     before = save_path.read_bytes()
     review = send("view", screen=route)
-    assert "Previously EDGE1" in review["subtitle"] and "53/53" in review["subtitle"]
+    assert f"Previously {slot}" in review["subtitle"] and "53/53" in review["subtitle"]
     temp = next(r for r in review["rows"] if r["key"] == fill["key"])
-    assert temp["cells"][2] == "$250,000" and "returns at EDGE1" in temp["detail"]
+    assert temp["cells"][2] == "$250,000" and f"{starter['cells'][0]} returns at {slot}" in temp["detail"]
     send("view", screen="Reserves")
     send("load", key=save)
     assert save_path.read_bytes() == before
     other = send("view", screen=next(a["option"] for a in review["actions"] if a["title"] == "All positions"))
-    cut = next(r for r in other["rows"] if r["cells"][1].startswith("RB") and r["actions"])
+    cut = next(r for r in other["rows"] if r["cells"][1].rstrip("0123456789") != position and r["actions"])
     choice = cut["actions"][0]
     assert starter["cells"][0] in choice["confirm"] and cut["cells"][0] in choice["confirm"]
     after = send(choice["code"], screen=other["screen"], key=cut["key"], option=choice["option"])
     by_id = {p["key"]: p for p in after["rows"]}
-    assert len(by_id) == 53 and by_id[key]["cells"][1] == "EDGE1"
+    assert len(by_id) == 53 and by_id[key]["cells"][1] == slot
     assert fill["key"] in by_id and cut["key"] not in by_id
-    print("Cleared EDGE returned after a cross-position release. His replacement stayed on the roster.", flush=True)
+    print(f"{starter['cells'][0]} returned to {slot} after releasing {cut['cells'][0]}. {fill['cells'][0]} stayed on the roster.", flush=True)
 
 
 def test(engine, saves):
@@ -215,7 +228,10 @@ def test(engine, saves):
         assert timing["coverage"] == ["First look · Coverage processing", "Cross-check · Ball placement"]
         assert len(scouted["visits"]) == 1 and scouted["visits"][0]["finding"]
         vertical = next(role for role in card["roles"] if role["name"] == "Vertical passer")
-        assert scouted["visits"][0]["finding"].startswith(f"{vertical['reps']} downfield throws,")
+        summary = scouted["visits"][0]["finding"].splitlines()[0]
+        assignment, record = summary.split(" · ")
+        wins, sample = record.removesuffix(" wins").split("/")
+        assert assignment == "Downfield throws" and 0 <= int(wins) <= int(sample) == vertical["reps"]
         film = ratings(scouted)
         assert set(film) == {"Arm strength", "Ball placement"}
         page = send("interview", screen="Scouting", key=prospect["key"])
@@ -483,6 +499,11 @@ def test(engine, saves):
             opened = send(offer["code"], screen=partners["screen"], key=partner["key"], option=offer["option"])
             selected = [r for r in opened["rows"] if r["key"] == f"{user}/pick/{offer['option']}"]
             assert len(selected) == 1 and selected[0]["actions"][0]["code"] == "removeTradeAsset"
+            next_pick, future = opened["rows"][:2]
+            assert next_pick["key"].startswith(partner["key"] + "/pick/")
+            assert partner["cells"][1].split("#")[1] == next_pick["cells"][0].split("#")[1].split()[0]
+            assert future["key"].startswith(partner["key"] + "/pick/") and future["cells"][0].startswith(str(page["year"] + 2) + " R")
+            assert future["actions"][0]["code"] == "addTradeAsset"
             assert selling in opened["subtitle"]
             assert opened["actions"][0]["option"] == "Draft trade"
         assert send("view", screen="Scouting")["subtitle"] == page["subtitle"]
@@ -503,6 +524,31 @@ def test(engine, saves):
                 assert prospect["scouting"]["boardRole"] == alternate["name"]
                 if prospect["scouting"]["position"] == "QB":
                     draft_outlook = send("projectPasser", key=prospect["key"])
+            if "Final club pick" in page["subtitle"]:
+                # Branch this test career to sell the final pick, then continue the drafted-player path.
+                before_sale = save_path.read_bytes()
+                choices = send("view", screen="Draft trade")["rows"]
+                partner = choices[0]
+                pick = partner["actions"][0]
+                builder = send(pick["code"], screen="Draft trade", key=partner["key"], option=pick["option"])
+                future = next(r for r in builder["rows"] if r["key"].startswith(partner["key"] + "/pick/")
+                              and r["cells"][0].startswith(f"{page['year'] + 2} R7"))
+                ask = send("addTradeAsset", screen=builder["screen"], key=future["key"])
+                if not any(a["code"] == "completeProposal" for a in ask["actions"]):
+                    add = next(r for r in ask["rows"] if r["key"].startswith(f"{user}/pick/")
+                               and r["cells"][0].startswith(f"{page['year'] + 2} R6"))
+                    ask = send("addTradeAsset", screen=builder["screen"], key=add["key"])
+                assert any(a["code"] == "completeProposal" for a in ask["actions"])
+                camp_office = send("completeProposal", screen=builder["screen"])
+                assert (camp_office["phase"], camp_office["screen"]) == ("Training camp", "Office")
+                stop()
+                proc = launch()
+                send("load", key=career)
+                rights = {r["key"] for r in send("view", screen=builder["screen"])["rows"]}
+                assert f"{user}/pick/{future['key'].split('/')[-1]}" in rights and future["key"] not in rights
+                assert f"{user}/pick/{pick['option']}" not in rights
+                save_path.write_bytes(before_sale)
+                send("load", key=career)
             signed[prospect["key"]] = prospect["card"]
             page = send("pick", screen="Scouting", key=prospect["key"], rationale="Adds competition.",
                         openQuestion="Does the college assignment translate in camp?")
@@ -577,6 +623,14 @@ def test(engine, saves):
         assert next(a for a in gm["actions"] if a["code"] == "retire")["confirm"]
         retired = send("retire", screen=gm["screen"])
         assert retired["phase"] == "Retired" and any("Retired as GM" in r["cells"][0] for r in retired["rows"])
+        history = send("view", screen="History")
+        directory_route = next(a["option"] for a in history["actions"] if a["title"] == "Retired players")
+        directory = send("view", screen=directory_route)
+        ordinary = next(r for r in directory["rows"] if r["cells"][0] != mvp["cells"][1])
+        assert "card" not in ordinary and len(ordinary["cells"]) == 4
+        player_route = ordinary["actions"][0]["option"]
+        player_file = send("view", screen=player_route)["rows"][0]
+        assert player_file["card"]["name"] == ordinary["cells"][0] and "Last filed grade" == player_file["card"]["gradeLabel"]
         saved = save_path.read_bytes()
         shelf = send("shelf")
         assert shelf["rows"][0]["actions"][0]["title"] == "Open career archive"
@@ -584,7 +638,8 @@ def test(engine, saves):
         proc = launch()
         assert send("load", key=career)["rows"] == retired["rows"]
         assert send("view", screen="Roster")["screen"] == "GM career"
-        for route in ["History", "History/2026", "Leaders/career/pressures", film_route, away_book_route, f"Club/{user}"]:
+        assert send("view", screen=player_route)["rows"][0] == player_file
+        for route in ["History", directory_route, player_route, "History/2026", "Leaders/career/pressures", film_route, away_book_route, f"Club/{user}"]:
             archive_page = send("view", screen=route)
             assert archive_page["rows"] and archive_page["phase"] == "Retired"
             assert all(a["code"] == "navigate" for row in [archive_page] + archive_page["rows"] for a in row.get("actions", []))

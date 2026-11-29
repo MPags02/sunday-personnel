@@ -62,7 +62,7 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
         var focus: BoxStat?
         if path[2] == "stat", let stat = BoxStat(rawValue: String(path[3])) {
             focus = stat
-            page.title = "\(team.name) · \(stat.rawValue)"
+            page.title = "\(team.name) · \(stat.title)"
             plays = game.events.filter { stat.contribution($0, for: club) != nil }
         } else if ["player", "sacks"].contains(String(path[2])), let player = Int(path[3]), game.participants(for: club).contains(player) {
             page.title = people[player]?.player.name ?? career.priorSeasons(player).last?.name ?? "Player \(player)"
@@ -87,8 +87,8 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
         let count = values.count
         if (stat == .onside || stat == .progressions) && count == 0 { continue }
         let total = values.reduce(0, +)
-        let row = Entry(key: "stat-\(stat.rawValue)", cells: [stat.rawValue, String(total), ""],
-                        detail: "\(stat.rawValue) · \(total)\n\n\(team.name) · \(count) contributing \(count == 1 ? "play" : "plays")",
+        let row = Entry(key: "stat-\(stat.rawValue)", cells: [stat.title, String(total), ""],
+                        detail: "\(stat.title) · \(total)\n\n\(team.name) · \(count) contributing \(count == 1 ? "play" : "plays")",
                         actions: count == 0 ? [] : [Choice("navigate", "Watch contributing plays", option: "\(base)/stat/\(stat.rawValue)")])
         page.rows.append(row)
     }
