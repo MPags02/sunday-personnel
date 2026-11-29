@@ -128,7 +128,7 @@ final class BackReceivingTests: XCTestCase {
         XCTAssertEqual(ReceivingPlay.interceptionSpot(from: 50, airYards: 47), 97)
         XCTAssertEqual(ReceivingPlay.interceptionSpot(from: 99, airYards: 1), 100)
         let career = Career(seed: 81329)
-        var returns = 0, touchbacks = 0, scores = 0
+        var returns = 0, touchbacks = 0
         for seed in 1...128 {
             var game = try FootballGame(home: career.clubs[seed % 32], away: career.clubs[(seed + 1) % 32], seed: UInt64(seed))
             let events = game.finish().events
@@ -136,7 +136,6 @@ final class BackReceivingTests: XCTestCase {
                 let air = try XCTUnwrap(pick.pass?.targetAirYards)
                 let at = max(0, pick.spot + air)
                 if pick.points >= 6 {
-                    scores += 1
                     XCTAssertEqual(pick.returnYards ?? 0, at)
                 } else if next.quarter == pick.quarter && next.offenseID != pick.offenseID {
                     if at >= 100 {
@@ -151,6 +150,38 @@ final class BackReceivingTests: XCTestCase {
         }
         XCTAssertGreaterThan(returns, 0)
         XCTAssertGreaterThan(touchbacks, 0)
-        XCTAssertGreaterThan(scores, 0)
+    }
+
+    func testBackedUpPasserCanBeInterceptedForATouchdownAtTheMeasuredReturnDistance() throws {
+        let league = Career(seed: 81329)
+        var home = league.clubs[0]
+        let away = league.clubs[1]
+        home.plan.offense = .quick
+        let passer = try XCTUnwrap(home.depth(at: .qb).first)
+        let index = try XCTUnwrap(home.players.firstIndex { $0.id == passer.id })
+        home.players[index].skills.technique = 45
+        home.players[index].style.risk = 0.88
+
+        // Isolate a short defensive return opportunity on the first drive of a tied game.
+        for seed in UInt64(1)...256 {
+            var game = try FootballGame(home: home, away: away, seed: seed, fourthQuarterSeconds: 720,
+                                        homeDriveAt: 1, homeTimeouts: 3)
+            for _ in 0..<12 {
+                guard let pick = game.advance(), pick.offenseID == home.id else { break }
+                guard pick.kind == .interception else { continue }
+                guard pick.points >= 6 else { break }
+                let air = try XCTUnwrap(pick.pass?.targetAirYards)
+                let defender = try XCTUnwrap(pick.defenderID)
+                XCTAssertTrue(pick.defensiveUnit.contains(defender))
+                XCTAssertEqual(pick.returnerID, defender)
+                XCTAssertEqual(pick.returnYards, max(0, pick.spot + air))
+                XCTAssertEqual(pick.scoringTeam, away.id)
+                let kickoff = try XCTUnwrap(game.advance())
+                XCTAssertEqual(kickoff.kind, .kickoff)
+                XCTAssertEqual(kickoff.offenseID, home.id)
+                return
+            }
+        }
+        XCTFail("The backed-up offense never conceded a pick-six.")
     }
 }
