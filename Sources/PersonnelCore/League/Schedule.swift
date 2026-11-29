@@ -118,19 +118,23 @@ public enum Standings {
         return table
     }
 
+    static func comparableHeadToHead(_ tied: [TeamStanding]) -> [Int: Int]? {
+        let members = Set(tied.map(\.id))
+        let headToHead = tied.map { row -> (id: Int, games: Int, points: Int) in
+            let matches = (row.against ?? [:]).filter { members.contains($0.key) }
+            return (row.id, matches.values.reduce(0) { $0 + $1.games }, matches.values.reduce(0) { $0 + $1.points })
+        }
+        guard let games = headToHead.first?.games, games > 0, headToHead.allSatisfy({ $0.games == games }) else { return nil }
+        return Dictionary(uniqueKeysWithValues: headToHead.map { ($0.id, $0.points) })
+    }
+
     public static func ranked(_ group: [TeamStanding]) -> [TeamStanding] {
         let groups = Dictionary(grouping: group, by: \.percentage)
         return groups.keys.sorted(by: >).flatMap { percentage -> [TeamStanding] in
             let tied = groups[percentage]!
-            let members = Set(tied.map(\.id))
-            let headToHead = tied.map { row -> (id: Int, games: Int, points: Int) in
-                let matches = (row.against ?? [:]).filter { members.contains($0.key) }
-                return (row.id, matches.values.reduce(0) { $0 + $1.games }, matches.values.reduce(0) { $0 + $1.points })
-            }
-            let comparable = Set(headToHead.map(\.games)).count == 1 && (headToHead.first?.games ?? 0) > 0
-            let tiePoints = Dictionary(uniqueKeysWithValues: headToHead.map { ($0.id,$0.points) })
+            let tiePoints = comparableHeadToHead(tied)
             return tied.sorted {
-                if comparable, tiePoints[$0.id] != tiePoints[$1.id] { return tiePoints[$0.id]! > tiePoints[$1.id]! }
+                if let tiePoints, tiePoints[$0.id] != tiePoints[$1.id] { return tiePoints[$0.id]! > tiePoints[$1.id]! }
                 if $0.differential != $1.differential { return $0.differential > $1.differential }
                 if $0.pointsFor != $1.pointsFor { return $0.pointsFor > $1.pointsFor }
                 return $0.id < $1.id

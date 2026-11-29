@@ -124,9 +124,11 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             p.rows = f.events.map { gameFilmRow($0, in: g, name: name) }
         } else { p.subtitle = "Game film appears after your club plays its first game." }
     case let route where route == "Leaders" || route.hasPrefix("Leaders/"): p = leagueLeaderPage(g, room: route)
+    case let route where route == "Playoff picture" || route.hasPrefix("Playoff picture/"):
+        p = playoffPicturePage(g, room: route, user: id)
     case "Standings":
         p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
-        p.actions = [Choice("navigate", "Season schedule", option: "Schedule"), Choice("navigate", "League leaders", option: "Leaders"), Choice("navigate", "League history", option: "History")]
+        p.actions = [Choice("navigate", "Playoff picture", option: "Playoff picture"), Choice("navigate", "Season schedule", option: "Schedule"), Choice("navigate", "League leaders", option: "Leaders"), Choice("navigate", "League history", option: "History")]
         p.rows = Standings.ranked(Standings.table(g.schedule)).map { s in
             Entry(key: String(s.id), cells: [g.clubs[s.id].name, s.label, String(s.pointsFor), String(s.pointsAgainst)],
                   detail: "\(g.offices[s.id].mandate) · Head coach \(g.offices[s.id].coach)\n\n\(g.clubs[s.id].plan.offense.rawValue) / \(g.clubs[s.id].plan.defense.rawValue)",
@@ -260,6 +262,15 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.subtitle = g.matchup(for: t.id).map { "This week  ·  \(g.clubs[$0.away].name) at \(g.clubs[$0.home].name)" } ?? "Your club has no game this week."
         p.actions = [Choice("week", "Advance one week"), Choice("navigate", "Advance several weeks", option: "Calendar"),
                      Choice("seasonEnd", "Sim to offseason", confirm: "Simulate the remaining season and playoffs with the current depth chart? Each week saves as it finishes.")]
+        if g.week >= 15 {
+            let field = PlayoffPicture(schedule: g.schedule, conference: t.id / 16)
+            let status = field.status(for: t.id, entering: g.week) { g.clubs[$0].name }
+            if let game = g.matchup(for: t.id) {
+                let home = game.home == t.id
+                p.subtitle = "\(status) · \(home ? "Hosting" : "At") \(g.clubs[home ? game.away : game.home].name)"
+            } else { p.subtitle = status }
+            p.actions.append(Choice("navigate", "Playoff picture", option: "Playoff picture"))
+        }
         let returns = g.clearedFromIR(for: t.id)
         if let first = returns.first {
             let title = returns.count == 1 ? "\(first.name) cleared · Review return" : "\(returns.count) cleared from IR"

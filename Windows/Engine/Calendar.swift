@@ -24,6 +24,10 @@ func schedulePage(_ game: Career, room: String, user: Int) -> Page {
     if week < 22 { page.actions.append(Choice("navigate", "Next week", option: "Schedule/\(week + 1)")) }
     if week != current { page.actions.append(Choice("navigate", "Current week", option: "Schedule")) }
     let fixtures = game.schedule.filter { $0.week == week }.sorted { $0.includes(user) && !$1.includes(user) }
+    let fields = week >= 19 ? (0..<2).map { PlayoffPicture(schedule: game.schedule, conference: $0) } : []
+    func teamName(_ id: Int) -> String {
+        fields.isEmpty ? game.clubs[id].name : fields[id / 16].seededName(id) { game.clubs[$0].name }
+    }
     for fixture in fixtures {
         let away = game.clubs[fixture.away], home = game.clubs[fixture.home]
         let score: String
@@ -31,9 +35,11 @@ func schedulePage(_ game: Career, room: String, user: Int) -> Page {
         else { score = "Upcoming" }
         var actions = [Choice("navigate", away.name, option: "Club/\(away.id)"), Choice("navigate", home.name, option: "Club/\(home.id)")]
         if let film = game.archivedGame(for: fixture) { actions.insert(Choice("navigate", "Open game film", option: "Archive/\(film.id)"), at: 0) }
-        page.rows.append(Entry(key: String(fixture.id), cells: [away.name, home.name, score], detail: "\(away.name) at \(home.name)\n\n\(score)", actions: actions))
+        page.rows.append(Entry(key: String(fixture.id), cells: [teamName(away.id), teamName(home.id), score], detail: "\(teamName(away.id)) at \(teamName(home.id))\n\n\(score)", actions: actions))
     }
     if fixtures.isEmpty { page.subtitle += " · Matchups will be set after the previous round." }
-    else if !fixtures.contains(where: { $0.includes(user) }) { page.subtitle += week < 19 ? " · Your club has a bye." : " · Your club has no game this round." }
+    else if !fixtures.contains(where: { $0.includes(user) }) {
+        page.subtitle += week < 19 ? " · Your club has a bye." : " · " + fields[user / 16].status(for: user, entering: week) { game.clubs[$0].name }
+    }
     return page
 }

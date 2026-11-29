@@ -96,8 +96,14 @@ struct ClubTabs: View {
                     if let fixture {
                         let other = fixture.home == club ? fixture.away : fixture.home
                         LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
-                    } else {
-                        Text(career.week <= 18 ? "Your club has a bye this week." : "Follow the remaining playoff clubs.")
+                    } else if career.week <= 18 {
+                        Text("Your club has a bye this week.")
+                    }
+                    if career.week >= 15 {
+                        let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
+                        NavigationLink { PlayoffPictureRoom(career: career, conference: club / 16) } label: {
+                            Text(field.status(for: club, entering: career.week, name: { career.clubs[$0].name }))
+                        }
                     }
                     Button {
                         store.edit { try $0.advanceWeek() }
@@ -597,6 +603,7 @@ struct LeagueRoom: View {
             NavigationLink("League history") { LeagueHistoryRoom() }
             NavigationLink("League leaders") { LeagueLeaders(game: career) }
             NavigationLink("Season schedule") { SeasonScheduleRoom(career: career) }
+            NavigationLink("Playoff picture") { PlayoffPictureRoom(career: career, conference: conference) }
             ForEach(0..<4) { division in
                 let teams = table.filter { $0.id / 4 == conference * 4 + division }
                 Section(["North", "East", "South", "West"][division]) {
@@ -631,17 +638,20 @@ private struct SeasonScheduleRoom: View {
     @State private var myClub = false
 
     var body: some View {
+        let fields = selected >= 19 ? (0..<2).map { PlayoffPicture(schedule: career.schedule, conference: $0) } : []
         List {
             Picker("Week", selection: $selected) {
-                ForEach(Set(career.schedule.map(\.week)).sorted(), id: \.self) { w in Text("Week \(w)").tag(w) }
+                ForEach(Set(career.schedule.map(\.week)).sorted(), id: \.self) { w in Text(Career.weekName(w)).tag(w) }
             }
             Toggle("My club only", isOn: $myClub)
             let fixtures = career.schedule.filter { $0.week == selected && (!myClub || $0.includes(career.userClub ?? -1)) }
-            if fixtures.isEmpty { Text(selected <= 18 ? "Bye week" : "No fixture for your club this round.") }
+            if fixtures.isEmpty, let id = career.userClub {
+                Text(selected <= 18 ? "Bye week" : fields[id / 16].status(for: id, entering: selected, name: { career.clubs[$0].name }))
+            }
             ForEach(fixtures) { fixture in
                 VStack(alignment: .leading) {
-                    LabeledContent(career.clubs[fixture.away].name, value: fixture.awayScore.map(String.init) ?? "Away")
-                    LabeledContent(career.clubs[fixture.home].name, value: fixture.homeScore.map(String.init) ?? "Home")
+                    LabeledContent(scheduleName(fixture.away, fields), value: fixture.awayScore.map(String.init) ?? "Away")
+                    LabeledContent(scheduleName(fixture.home, fields), value: fixture.homeScore.map(String.init) ?? "Home")
                     if let film = career.archivedGame(for: fixture) {
                         NavigationLink("Open game film") { ArchivedGameRoom(game: career, entry: film) }
                     }
@@ -650,5 +660,9 @@ private struct SeasonScheduleRoom: View {
         }
         .navigationTitle("Season schedule")
         .onAppear { selected = min(22, career.week) }
+    }
+
+    private func scheduleName(_ club: Int, _ fields: [PlayoffPicture]) -> String {
+        fields.isEmpty ? career.clubs[club].name : fields[club / 16].seededName(club) { career.clubs[$0].name }
     }
 }

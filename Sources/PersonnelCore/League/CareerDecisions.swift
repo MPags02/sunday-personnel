@@ -34,7 +34,11 @@ public extension Career {
             try advanceWeek()
             var events: [CalendarEvent] = []
             if week == 9 { events.append(CalendarEvent(.deadline, "The trade deadline falls at the end of this week.")) }
-            if week == 19 { events.append(CalendarEvent(.playoffs, "The playoff field is set.")) }
+            if week == 19 {
+                let field = PlayoffPicture(schedule: schedule, conference: club / 16)
+                let status = field.status(for: club, entering: week) { clubs[$0].name }
+                events.append(CalendarEvent(.playoffs, "Playoff field set · \(status)"))
+            }
             if prefs.starterInjury {
                 for p in clubs[club].players where available.contains(p.id) && p.weeksOut > 0 {
                     events.append(CalendarEvent(.injury, "\(p.position.rawValue) \(p.name) is out for \(p.weeksOut) \(p.weeksOut == 1 ? "week" : "weeks").", player: p.id))
