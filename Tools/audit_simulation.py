@@ -214,7 +214,7 @@ def audit(career):
     }
 
 
-def audit_plays(game, by_period, by_score, throw_clock=None):
+def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
@@ -252,6 +252,22 @@ def audit_plays(game, by_period, by_score, throw_clock=None):
                 credit("passerID", "passTD")
                 credit("targetID", "receivingTD")
         passing_film = play.get("pass", {})
+        if passing_splits is not None and passing:
+            state = "leading" if margin > 0 else "trailing" if margin < 0 else "tied"
+            for group in ("all", f"Q{quarter}", f"Q{quarter} {state}"):
+                totals = passing_splits[group]
+                totals["dropbacks"] += 1
+                if kind == "scramble":
+                    totals["scrambles"] += 1
+                elif kind == "sack":
+                    totals["sacks"] += 1
+                else:
+                    totals["attempts"] += 1
+                    if kind == "completion":
+                        totals["completions"] += 1
+                        totals["yards"] += play["yards"]
+                    if kind == "interception":
+                        totals["interceptions"] += 1
         if throw_clock is not None and kind in ("completion", "incompletion", "interception") and "actionTime" in passing_film:
             seconds = passing_film["actionTime"]
             if not math.isfinite(seconds) or seconds < 0:
@@ -328,6 +344,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                 if play_by_play:
                     by_period, by_score = defaultdict(Counter), defaultdict(Counter)
                     throw_clock = defaultdict(list)
+                    passing_splits = defaultdict(Counter)
                     seen = set()
                     player_lines = 0
                     for week in range(1, 19):
@@ -335,7 +352,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                         game = read_career(save).get("latestGame") or {}
                         fixture = (game.get("playedFixture") or {}).get("scheduled", {})
                         if fixture.get("week") == week and fixture["fixture"] not in seen:
-                            player_lines += audit_plays(game, by_period, by_score, throw_clock)
+                            player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits)
                             seen.add(fixture["fixture"])
                     if len(seen) != 17:
                         raise ValueError(f"Found {len(seen)} featured regular-season games in the fresh league")
@@ -355,6 +372,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                         "under_2_5_seconds_pct": round(100 * sum(time < 2.5 for time in times) / len(times), 2)}
                 for group, times in sorted(throw_clock.items())
             }
+            result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
         return result
 
 
