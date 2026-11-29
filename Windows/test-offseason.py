@@ -254,6 +254,11 @@ def test(engine, saves):
         for row in review["rows"]:
             assert row["actions"][0]["option"] == "Roster" and row["actions"][0]["code"] == "focus"
             assert row["card"]["portrait"] == expiring[row["key"]]["card"]["portrait"]
+            dossier = expiring[row["key"]]
+            assert f"Club extension estimate  ·  {row['cells'][3]} per year" in dossier["detail"]
+            assert "Current contract  ·  0 yr" not in dossier["detail"]
+            offer = next(a for a in dossier["actions"] if a["code"] == "extend")
+            assert row["cells"][3] == "${:.2f}M".format(offer["annual"] / 1000)
         assert any("tag" in [a["code"] for a in r["actions"]] for r in retention)
         assert any("Development · 2026" in r["detail"] and "reviewed his work" in r["detail"] for r in retention)
         assert any("net avg" in r["detail"] for r in retention if r["cells"][1].startswith("P"))
