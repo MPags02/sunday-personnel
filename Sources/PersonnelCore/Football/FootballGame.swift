@@ -192,6 +192,17 @@ public struct FootballGame {
             record.final = true
         }
         if seconds == 0 && !record.final { endPeriod() }
+        if event.kind == .punt && event.points == 0 {
+            let ending: PuntChart.Ending?
+            if record.final { ending = .game }
+            else if event.quarter == 2 && quarter == 3 { ending = .half }
+            else if event.quarter == 4 && quarter == 5 { ending = .overtime }
+            else { ending = nil }
+            if let ending {
+                event.puntChart?.ending = ending
+                record.events[event.id].puntChart?.ending = ending
+            }
+        }
         return event
     }
 
@@ -454,6 +465,9 @@ public struct FootballGame {
         let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
         let landing = min(100, spot + distance)
         event.kind = .punt
+        event.puntChart = PuntChart(receivingClub: rosters[receiver].club.id,
+                                    kickingScore: side == 0 ? record.homePoints : record.awayPoints,
+                                    receivingScore: receiver == 0 ? record.homePoints : record.awayPoints)
         event.carrierID = punter.id
         event.yards = landing - spot
         event.offensiveUnit = coverage.map(\.id)
@@ -471,9 +485,25 @@ public struct FootballGame {
         let placement = directional ? (punter.skills.technique - 35) * 0.13 : 0
         let space = Double(random.integer(-12...15)) + (blocking - pursuit(gunner)) * 0.24 - placement
         let start = 100 - landing
+        if let loose = PuntChart.unfielded(at: start, space: space, pursuit: pursuit(gunner), blocking: blocking,
+                                           risk: runner.style.risk, directional: directional, seed: random.state) {
+            event.yards = 100 - loose.spot - spot
+            event.puntChart?.bounce = PuntChart.Bounce(landingSpot: start, downedBy: loose.covered ? gunner.id : nil)
+            let field = loose.spot == 50 ? "midfield" : (loose.spot < 50 ? "the receiving team’s \(loose.spot)" : "the kicking team’s \(100 - loose.spot)")
+            if loose.spot == 0 {
+                event.detail = "\(punter.name)’s punt rolled into the end zone for a touchback."
+            } else if loose.covered {
+                event.detail = "\(gunner.name) downed \(punter.name)’s punt at \(field)."
+            } else {
+                event.detail = "\(punter.name)’s punt rolled dead at \(field)."
+            }
+            changePossession(at: loose.spot == 0 ? 20 : loose.spot)
+            return
+        }
         if space + (runner.style.risk - 0.5) * 12 < -4 {
             event.puntFairCatch = PuntFairCatch(receiverID: runner.id, gunnerID: gunner.id)
-            event.detail = "\(runner.name) called for a fair catch at his own \(start) with \(gunner.name) closing."
+            let field = start == 50 ? "midfield" : (start < 50 ? "his own \(start)" : "the opponent’s \(100 - start)")
+            event.detail = "\(runner.name) called for a fair catch at \(field) with \(gunner.name) closing."
             changePossession(at: start)
             return
         }

@@ -60,6 +60,7 @@ extension PlayerLine {
         if !hideReturns, let returns = specialTeamsReturnSummary { facts.append(returns) }
         if let picks = returnBreakdown?.interceptions.summary("Interception returns") { facts.append(picks) }
         if returns == nil, let returnYards { facts.append("\(returnYards) return yards") }
+        if let downed = puntsDowned, downed > 0 { facts.append("\(downed) \(downed == 1 ? "punt" : "punts") downed in coverage") }
         if let stops = puntStops, stops > 0 { facts.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards") }
         if let count = onsideRecoveries, count > 0 { facts.append("\(count) onside \(count == 1 ? "recovery" : "recoveries")") }
         if let film { facts += film.supportingStatFacts }

@@ -32,7 +32,7 @@ struct ScoringSummaryLink: View {
                             NavigationLink {
                                 List {
                                     scoringRow(row, name: name)
-                                    FilmRow(play: clip, club: career.clubs[clip.filmClubID].name, film: clip.film(name: name))
+                                    FilmRow(play: clip, club: career.clubs[clip.filmClubID].name, film: clip.film(name: name, clubName: { career.clubs[$0].name }))
                                 }.navigationTitle("Scoring play")
                             } label: { scoringRow(row, name: name) }
                         } else { scoringRow(row, name: name) }

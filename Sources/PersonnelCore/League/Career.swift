@@ -315,6 +315,7 @@ extension PlayerLine {
             punting = combined
         }
         if let special = game.specialSnaps { specialSnaps = (specialSnaps ?? 0) + special }
+        if let downed = game.puntsDowned { puntsDowned = (puntsDowned ?? 0) + downed }
         if let stops = game.puntStops { puntStops = (puntStops ?? 0) + stops }
         if let recoveries = game.onsideRecoveries { onsideRecoveries = (onsideRecoveries ?? 0) + recoveries }
         if let count = game.returns {

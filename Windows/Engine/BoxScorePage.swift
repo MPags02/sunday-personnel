@@ -31,7 +31,7 @@ private struct MatchupColumns {
 
 func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
                  focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
-    let film = play.film(name: name, focus: focus, staffReview: staffReview)
+    let film = play.film(name: name, focus: focus, staffReview: staffReview, clubName: { career.clubs[$0].name })
     let club = career.clubs[play.filmClubID].name
     let situation = !play.showsOffensiveDown ? "" : " · \(play.down) & \(play.toGo)"
     let result = staffReview == nil ? film.result : "Staff film · " + film.result

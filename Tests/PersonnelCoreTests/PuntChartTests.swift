@@ -1,0 +1,105 @@
+import XCTest
+@testable import PersonnelCore
+
+final class PuntChartTests: XCTestCase {
+    func testNoReturnIsDistinctFromFairCatchTackleTouchbackAndUnnamedDeadBall() throws {
+        var punt = PlayEvent(id: 0, quarter: 2, seconds: 3, offenseID: 8, down: 4, toGo: 9, spot: 50, kind: .punt, yards: 48)
+        punt.carrierID = 851
+        punt.offensiveUnit = [851, 833]
+        punt.defensiveUnit = [312]
+        punt.puntChart = PuntChart(receivingClub: 3, kickingScore: 7, receivingScore: 10,
+                                    bounce: .init(landingSpot: 6, downedBy: 833), ending: .half)
+        let film = punt.film(name: String.init, clubName: { "Club \($0)" })
+        XCTAssertEqual(film.result, "Punt · downed · Halftime")
+        XCTAssertEqual(film.credits.map(\.line), ["Receiving spot: Club 3 · Own 2 · 48 yd net", "Downed by: 833"])
+        XCTAssertTrue(film.chart.contains { $0.line == "Score at kick: Club 8 7 · Club 3 10" })
+        XCTAssertTrue(film.chart.contains { $0.line == "First bounce: Own 6" })
+        var game = GameRecord(homeID: 8, awayID: 3)
+        game.append(punt)
+        XCTAssertEqual(game.players[833]?.puntsDowned, 1)
+        XCTAssertNil(game.players[833]?.puntStops)
+        XCTAssertNil(game.players[312]?.returns)
+        XCTAssertEqual(game.players[851]?.punting?.insideTwenty, 1)
+        XCTAssertEqual(game.players[851]?.punting?.net, 48)
+        var season = PlayerLine()
+        season.add(try XCTUnwrap(game.players[833]))
+        let shown = [season.headline(at: .cb)] + season.supportingFacts(at: .cb)
+        XCTAssertEqual(shown.filter { $0 == "1 punt downed in coverage" }.count, 1)
+        let restored = try PropertyListDecoder().decode(GameRecord.self, from: PropertyListEncoder().encode(game))
+        XCTAssertEqual(restored, game)
+
+        punt.puntChart?.bounce = .init(landingSpot: 6, downedBy: nil)
+        punt.puntChart?.ending = nil
+        XCTAssertEqual(punt.film(name: String.init).result, "Punt · rolled dead")
+        XCTAssertFalse(punt.film(name: String.init).credits.contains { $0.label == "Downed by" })
+        punt.yards = 50
+        XCTAssertEqual(punt.film(name: String.init).result, "Punt · touchback")
+        XCTAssertEqual(punt.puntFieldPosition?.receivingSpot, 20)
+        XCTAssertEqual(punt.puntFieldPosition?.netYards, 30)
+        punt.puntChart = nil
+        let legacy = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(punt))
+        XCTAssertEqual(legacy.film(name: String.init).credits.map(\.line), ["Receiving spot: Own 20 · 30 yd net"])
+        XCTAssertNil(legacy.puntChart)
+    }
+
+    func testLivePuntsReconcileScoringPossessionOfficialYardsAndIndividualCredits() throws {
+        let career = Career(seed: 38111)
+        var seen = Set<String>()
+        for seed in 1...192 {
+            let home = career.clubs[seed % 32], away = career.clubs[(seed + 11) % 32]
+            var sim = try FootballGame(home: home, away: away, seed: UInt64(seed))
+            let game = sim.finish()
+            var score = [home.id: 0, away.id: 0], downedBy: [Int:Int] = [:], punts: [Int:PuntingLine] = [:]
+            for (i, e) in game.events.enumerated() {
+                if e.kind == .punt {
+                    let chart = try XCTUnwrap(e.puntChart), position = try XCTUnwrap(e.puntFieldPosition)
+                    let receiver = e.offenseID == home.id ? away.id : home.id
+                    XCTAssertEqual(chart.receivingClub, receiver)
+                    XCTAssertEqual(chart.kickingScore, score[e.offenseID])
+                    XCTAssertEqual(chart.receivingScore, score[receiver])
+                    let punter = try XCTUnwrap(e.carrierID)
+                    punts[punter,default:PuntingLine()].punts += 1
+                    punts[punter,default:PuntingLine()].yards += e.yards
+                    punts[punter,default:PuntingLine()].net += position.netYards
+                    if position.receivingSpot < 20 { punts[punter,default:PuntingLine()].insideTwenty += 1 }
+                    if let bounce = chart.bounce {
+                        XCTAssertNil(e.returnerID)
+                        XCTAssertNil(e.returnYards)
+                        XCTAssertNil(e.puntFairCatch)
+                        XCTAssertNil(e.puntStopID)
+                        if e.spot + e.yards == 100 {
+                            XCTAssertNil(bounce.downedBy)
+                            XCTAssertEqual(position.receivingSpot, 20)
+                            seen.insert("rolled touchback")
+                        } else if let scorer = bounce.downedBy {
+                            XCTAssertTrue(e.offensiveUnit.contains(scorer))
+                            XCTAssertFalse(e.defensiveUnit.contains(scorer))
+                            downedBy[scorer,default:0] += 1
+                            seen.insert("coverage downed")
+                        } else { seen.insert("rolled dead") }
+                    }
+                    if e.points == 0 {
+                        let next = (i + 1 < game.events.count) ? game.events[i + 1] : nil
+                        if let next, next.kind != .kickoff {
+                            XCTAssertEqual(next.offenseID, receiver)
+                            XCTAssertEqual(next.spot, position.receivingSpot)
+                            XCTAssertEqual(next.down, 1)
+                            XCTAssertNil(chart.ending)
+                        } else if next == nil { XCTAssertEqual(chart.ending, .game) }
+                        else {
+                            XCTAssertEqual(chart.ending, e.quarter == 2 ? .half : .overtime)
+                            seen.insert("ending")
+                        }
+                    }
+                }
+                if let team = e.scoringTeam { score[team,default:0] += e.points }
+            }
+            XCTAssertEqual(game.players.compactMapValues(\.puntsDowned), downedBy)
+            for (id, expected) in punts {
+                let line = try XCTUnwrap(game.players[id]?.punting)
+                XCTAssertEqual([line.punts,line.yards,line.net,line.insideTwenty], [expected.punts,expected.yards,expected.net,expected.insideTwenty])
+            }
+        }
+        XCTAssertEqual(seen, ["rolled touchback", "coverage downed", "rolled dead", "ending"])
+    }
+}

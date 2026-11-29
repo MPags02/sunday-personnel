@@ -63,7 +63,7 @@ struct ArchivedGameRoom: View {
             Section("Key plays") {
                 ForEach(entry.plays) { play in
                     let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
-                    FilmRow(play: play, club: game.clubs[play.filmClubID].name, film: play.film(name: name, staffReview: note))
+                    FilmRow(play: play, club: game.clubs[play.filmClubID].name, film: play.film(name: name, staffReview: note, clubName: { game.clubs[$0].name }))
                 }
             }
         }.navigationTitle("Key plays")

@@ -36,7 +36,7 @@ public extension PlayEvent {
 
     var filmClock: String { String(format: "%@ %d:%02d", quarter > 4 ? "OT\(quarter - 4)" : "Q\(quarter)", seconds / 60, seconds % 60) }
 
-    func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil) -> PlayFilm {
+    func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil, clubName: ((Int) -> String)? = nil) -> PlayFilm {
         var film = PlayFilm(result: "")
         func player(_ label: String, _ id: Int?) -> FilmFact? { id.map { FilmFact(label: label, value: name($0)) } }
         func yardLine(_ spot: Int) -> String {
@@ -135,13 +135,28 @@ public extension PlayEvent {
                 let kick = kind == .punt ? "Punt" : "Kickoff"
                 if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
                 else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
+                else if let bounce = puntChart?.bounce { film.result = bounce.downedBy == nil ? "Punt · rolled dead" : "Punt · downed" }
                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
                 else { film.result = kick }
                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
                 if let position = puntFieldPosition {
+                    let chart = puntChart
+                    let receiver = chart.flatMap { clubName?($0.receivingClub) }
+                    let receivingSpot = [receiver, yardLine(position.receivingSpot)].compactMap { $0 }.joined(separator: " · ")
+                    let label = chart != nil && chart?.ending == nil ? "Receiving start" : "Receiving spot"
                     let field = points >= 6 ? FilmFact(label: "Net punt", value: "\(position.netYards) yd") :
-                        FilmFact(label: "Receiving start", value: "\(yardLine(position.receivingSpot)) · \(position.netYards) yd net")
+                        FilmFact(label: label, value: "\(receivingSpot) · \(position.netYards) yd net")
                     if points >= 6 { film.chart.append(field) } else { film.credits.insert(field, at: 0) }
+                    if let ending = chart?.ending { film.result += " · " + ending.rawValue }
+                    if let chart {
+                        let kicking = clubName?(offenseID) ?? "Kicking team"
+                        let receiving = receiver ?? "Receiving team"
+                        film.chart.append(FilmFact(label: "Score at kick", value: "\(kicking) \(chart.kickingScore) · \(receiving) \(chart.receivingScore)"))
+                    }
+                    if let bounce = chart?.bounce {
+                        film.chart.append(FilmFact(label: "First bounce", value: yardLine(bounce.landingSpot)))
+                        if let fact = player("Downed by", bounce.downedBy) { film.credits.append(fact) }
+                    }
                     if let catchers = puntFairCatch {
                         film.credits.append(FilmFact(label: "Fair catch", value: name(catchers.receiverID)))
                         film.credits.append(FilmFact(label: "Closing gunner", value: name(catchers.gunnerID)))

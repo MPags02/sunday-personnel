@@ -22,6 +22,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var returnerID, returnYards: Int?
     public var puntStopID: Int?
     public var puntFairCatch: PuntFairCatch?
+    public var puntChart: PuntChart?
     public var onside: OnsideKick?
     public var attack: Attack?
     public var coverage: Coverage?
@@ -309,6 +310,7 @@ public struct PlayerLine: Codable, Equatable {
     public var specialSnaps: Int?
     public var onsideRecoveries: Int?
     public var puntStops: Int?
+    public var puntsDowned: Int?
     public var punting: PuntingLine?
     func positionSnaps(at position: Position) -> Int {
         if position == .k || position == .p { return specialSnaps ?? snaps }
@@ -393,6 +395,9 @@ public struct GameRecord: Codable, Equatable {
             kicks.extraPointAttempts += 1
             if event.points == 7 { kicks.extraPoints += 1 }
             players[id, default: PlayerLine()].kickScoring = kicks
+        }
+        if let gunner = event.puntChart?.bounce?.downedBy, event.kind == .punt {
+            players[gunner, default: PlayerLine()].puntsDowned = (players[gunner]?.puntsDowned ?? 0) + 1
         }
         if let gunner = event.puntStopID {
             players[gunner, default: PlayerLine()].puntStops = (players[gunner]?.puntStops ?? 0) + 1

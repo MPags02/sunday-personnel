@@ -298,6 +298,19 @@ def test(engine, saves):
                 checked += 1
             assert checked > 0, position
         names = {p["id"]: p["name"] for team in saved_game["clubs"] for p in team["players"]}
+        film_rows = {row["key"]: row for row in film["rows"]}
+        for punt in (snap for snap in played["events"] if snap["kind"] == "punt"):
+            chart = punt["puntChart"]
+            row = film_rows[str(punt["id"])]
+            kicking = saved_game["clubs"][punt["offenseID"]]["name"]
+            receiving = saved_game["clubs"][chart["receivingClub"]]["name"]
+            assert f"Score at kick: {kicking} {chart['kickingScore']} · {receiving} {chart['receivingScore']}" in row["snapChart"]
+            if not punt["points"]:
+                label = "Receiving spot" if chart.get("ending") else "Receiving start"
+                assert f"{label}: {receiving} ·" in row["detail"]
+            gunner = chart.get("bounce", {}).get("downedBy")
+            if gunner is not None:
+                assert f"Downed by: {names[gunner]}" in row["detail"] and "Returner:" not in row["detail"]
         route = next(a["option"] for a in film["actions"] if a["title"] == "Box score")
         for club in [user, played["awayID"] if played["homeID"] == user else played["homeID"]]:
             box = send("view", screen=route)

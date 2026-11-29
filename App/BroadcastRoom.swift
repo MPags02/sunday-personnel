@@ -43,7 +43,7 @@ struct BroadcastRoom: View {
                 if !visible.isEmpty {
                     Section("Play by play") {
                         ForEach(visible.suffix(15).reversed()) { event in
-                            FilmRow(play: event, club: career.clubs[event.filmClubID].name, film: event.film(name: name))
+                            FilmRow(play: event, club: career.clubs[event.filmClubID].name, film: event.film(name: name, clubName: { career.clubs[$0].name }))
                         }
                     }
                 }

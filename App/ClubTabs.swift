@@ -574,7 +574,7 @@ struct GameRoom: View {
                     return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20
                 }) { play in
                     FilmRow(play: play, club: career.clubs[play.filmClubID].name,
-                            film: play.film(name: name, focus: sacksOnly && hasSacks ? .sacks : nil))
+                            film: play.film(name: name, focus: sacksOnly && hasSacks ? .sacks : nil, clubName: { career.clubs[$0].name }))
                 }
             }
         }.navigationTitle(playerID.map(name) ?? "Game film")

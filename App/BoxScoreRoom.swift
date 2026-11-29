@@ -69,7 +69,7 @@ struct BoxScoreRoom: View {
                     List {
                         Section {
                             ForEach(plays) { play in
-                                FilmRow(play: play, club: career.clubs[play.filmClubID].name, film: play.film(name: name, focus: stat))
+                                FilmRow(play: play, club: career.clubs[play.filmClubID].name, film: play.film(name: name, focus: stat, clubName: { career.clubs[$0].name }))
                             }
                         } header: {
                             Text(stat.title).font(.title2.bold()).foregroundStyle(.primary)
