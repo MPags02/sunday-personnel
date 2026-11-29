@@ -478,7 +478,10 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if let id = bid.releasing { detail.append(t.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable.") }
         }
         if a.position == .qb {
-            detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\nFirst read covered · \(a.style.coveredReadPreference)\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) throws to downfield routes")
+            var reads = ["First-read preference · \(a.style.firstReadPreference)", "First read covered · \(a.style.coveredReadPreference)",
+                         "\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks"]
+            if let evidence = line.downfieldThrowEvidence { reads.append(evidence) }
+            detail.append(reads.joined(separator: "\n"))
         } else if [.wr,.te,.rb].contains(a.position) {
             detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
         } else if let f = line.film {

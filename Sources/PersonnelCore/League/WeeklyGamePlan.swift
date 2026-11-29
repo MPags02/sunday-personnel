@@ -64,11 +64,18 @@ public extension Career {
             let vertical = attempts >= 30 ? Double(film?.deepAttempts ?? 0) / Double(attempts) > 0.24 : passer.style.vertical > 0.64
             if vertical && team.plan.defense == .press {
                 team.plan.blitzRate = min(0.85, (team.plan.blitzRate ?? 0.48) + 0.12 * defensiveAdjustment)
-                coverage = "The coordinator wants a fifth rusher against \(passer.name)’s longer reads. Corners will face more isolated assignments."
+                coverage = "More five-man rushes against \(passer.name). Corners get less help outside."
             } else if vertical {
                 team.plan.nickelRate = min(0.92, team.plan.baseNickelRate + 0.16 * defensiveAdjustment)
                 team.plan.blitzRate = max(0.06, (team.plan.blitzRate ?? 0.25) - 0.09 * defensiveAdjustment)
-                coverage = "The coordinator wants another defensive back on the field against \(passer.name)’s vertical game."
+                coverage = "More snaps with five defensive backs against \(passer.name). Fewer pressure calls."
+            } else {
+                coverage = "Base pressure and coverage calls against \(passer.name)."
+            }
+            if attempts >= 30, let evidence = statistics[passer.id]?.downfieldThrowEvidence {
+                coverage += "\n" + evidence
+            } else {
+                coverage += "\nScouting · " + passer.style.firstReadPreference
             }
         }
         if let back = starter(opponent, .rb), let line = statistics[back.id], line.rushes >= 18, line.rushYards >= line.rushes * 5 {

@@ -2,6 +2,39 @@ import XCTest
 @testable import PersonnelCore
 
 final class ReceiverValuationTests: XCTestCase {
+    func testContractFilmDatesFollowTheGamesAcrossClubsAndOffseasons() throws {
+        var game = Career(seed: 27_510, year: 2027)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let player = game.clubs[club].depth(at: .rb)[0], otherClub = (club + 1) % game.clubs.count
+        var earlier = PlayerLine(), firstClub = PlayerLine(), secondClub = PlayerLine()
+        earlier.snaps = 586
+        earlier.rushes = 265
+        earlier.rushYards = 1256
+        firstClub.snaps = 39
+        firstClub.rushes = 19
+        firstClub.rushYards = 73
+        secondClub.snaps = 31
+        secondClub.rushes = 13
+        secondClub.rushYards = 59
+        game.statistics[player.id] = PlayerLine()
+        XCTAssertNil(game.contractFilmPeriod(player.id))
+        game.market?.lastSeason[player.id] = earlier
+        XCTAssertEqual(game.contractFilmPeriod(player.id), "2026 regular season · All clubs")
+        game.teamStatistics = [club: [player.id: firstClub], otherClub: [player.id: secondClub]]
+        game.statistics[player.id] = firstClub
+        game.statistics[player.id]?.add(secondClub)
+        for buyer in [club, otherClub] {
+            let evidence = game.evaluation(of: player, for: buyer).evidence
+            XCTAssertTrue(evidence.hasPrefix("2026–2027 regular seasons · All clubs · 1388 yards on 297 carries."))
+        }
+        game.market?.lastSeason[player.id] = nil
+        XCTAssertTrue(game.evaluation(of: player, for: club).evidence.hasPrefix("2027 regular season · All clubs · 132 yards on 32 carries."))
+        game.market?.phase = .camp
+        game.market?.lastSeason[player.id] = game.statistics.removeValue(forKey: player.id)
+        XCTAssertEqual(game.contractFilmPeriod(player.id), "2027 regular season · All clubs")
+    }
+
     func testRecentFilmIncludesBothReadsAndShowsTheBuyingClub() throws {
         var game = Career(seed: 64)
         try game.acceptJob(game.openings[0])
@@ -34,7 +67,7 @@ final class ReceiverValuationTests: XCTestCase {
         for buyer in [club, (club + 1) % game.clubs.count] {
             let value = game.evaluation(of: receiver, for: buyer)
             let report = try XCTUnwrap(game.receiverValuationRead(for: receiver, club: buyer, value: value))
-            XCTAssertEqual(report.production, "Recent production · 5 catches · 53 yd")
+            XCTAssertEqual(report.production, "2025–2026 regular seasons · All clubs · 5 catches · 53 yd")
             XCTAssertEqual(report.opportunities, "Catchable · 6/8 targets · Limited sample")
             XCTAssertEqual(report.execution, "Open · 7/11 charted reads · 1 drop")
             XCTAssertTrue(report.job.contains(game.clubs[buyer].name))
@@ -72,6 +105,6 @@ final class ReceiverValuationTests: XCTestCase {
         newer.film?.catchableTargets = 35
         game.statistics[receiver.id] = newer
         XCTAssertEqual(try read(game).opportunities, "Catchable · 35/45 targets · 20 uncharted")
-        XCTAssertEqual(try read(game).production, "Recent production · 46 catches · 0 yd")
+        XCTAssertEqual(try read(game).production, "2025–2026 regular seasons · All clubs · 46 catches · 0 yd")
     }
 }

@@ -89,6 +89,7 @@ private extension FilmCounts {
         if catchableTargets > 0 { facts.append("\(catchableTargets) catchable \(catchableTargets == 1 ? "target" : "targets") · \(drops) \(drops == 1 ? "drop" : "drops")") }
         if deepLooks > 0 || deepAttempts > 0 { facts.append("Downfield looks / throws · \(deepLooks)/\(deepAttempts)") }
         if pressuredDropbacks > 0 { facts.append("\(pressuredDropbacks) pressured \(pressuredDropbacks == 1 ? "dropback" : "dropbacks")") }
+        if let summary = quarterbackReads?.pressureSummary { facts.append(summary) }
         if passBlocks > 0 {
             var line = "\(pressuresAllowed) \(pressuresAllowed == 1 ? "pressure" : "pressures") allowed on \(passBlocks) charted pass \(passBlocks == 1 ? "block" : "blocks")"
             if let reference = blockingReference { line += " · " + reference.comparison(over: passBlocks) }

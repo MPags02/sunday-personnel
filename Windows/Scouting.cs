@@ -367,9 +367,21 @@ namespace SundayPersonnel {
             overviewGrid.ColumnDefinitions.Add(new ColumnDefinition());
             overviewGrid.ColumnDefinitions.Add(new ColumnDefinition());
             int column = 0;
-            foreach (var player in new[] { prior, current }) {
+            foreach (var entry in new[] { first, second }) {
+                var player = entry.scouting;
                 var profile = new StackPanel { Margin = new Thickness(column == 0 ? 0 : 5,3,column == 0 ? 5 : 0,0) };
-                profile.Children.Add(Copy(player.name,14,"Ink",true));
+                string side = column == 0 ? "comparison-reference" : "comparison-selected";
+                var identity = new DockPanel();
+                var portrait = new Image { Source = entry.card.Picture, Width = 27, Height = 30, Margin = new Thickness(0,0,4,0) };
+                AutomationProperties.SetAutomationId(portrait, side + "-portrait");
+                AutomationProperties.SetName(portrait, player.name + " portrait");
+                DockPanel.SetDock(portrait,Dock.Left);
+                identity.Children.Add(portrait);
+                var name = Copy(player.name,14,"Ink",true);
+                name.VerticalAlignment = VerticalAlignment.Center;
+                AutomationProperties.SetAutomationId(name, side + "-name");
+                identity.Children.Add(name);
+                profile.Children.Add(identity);
                 if (player.brief != null) profile.Children.Add(Copy(player.brief.takeaway,14,"Ink",false));
                 Grid.SetColumn(profile,column++);
                 overviewGrid.Children.Add(profile);
@@ -416,13 +428,7 @@ namespace SundayPersonnel {
                     cell.SetResourceReference(Border.BorderBrushProperty,"Line");
                     if (i==0 || i==5) cell.SetResourceReference(Border.BackgroundProperty,"HeaderBg");
                     var label = Copy(rows[i][j],j==0 ? 12 : i==0 ? 16 : 14, j==0 ? "Muted" : i==0 ? "Accent" : "Ink", i==0 || i==5);
-                    if (i == 0 && j > 0) {
-                        var identity = new StackPanel();
-                        identity.Children.Add(new Image { Source = (j == 1 ? first : second).card.Picture,
-                            Width = 36, Height = 40, HorizontalAlignment = HorizontalAlignment.Left });
-                        identity.Children.Add(label);
-                        cell.Child = identity;
-                    } else cell.Child = label;
+                    cell.Child = label;
                     Grid.SetColumn(cell,j); Grid.SetRow(cell,i); grid.Children.Add(cell);
                 }
             }

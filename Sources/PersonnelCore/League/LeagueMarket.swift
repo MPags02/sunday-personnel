@@ -288,7 +288,8 @@ public extension Career {
         let durability = history.count >= 2 ? 1.0 - min(0.12, Double(max(0, missed - 6)) * 0.007) : 1
         let asking = max(750, Int(Double(value.estimate) * durability / 50) * 50)
         let health = history.isEmpty ? "" : " The medical file lists \(history.count) injury \(history.count == 1 ? "absence" : "absences") in three seasons."
-        var notes = value.evidence + health
+        let period = contractFilmPeriod(p.id).map { $0 + " · " } ?? ""
+        var notes = period + value.evidence + health
         let previousWork = market?.lastTrainingSeason?.note(for: p.id)
         let currentWork = market?.trainingThisSeason?.note(for: p.id)
         if previousWork != nil || currentWork != nil {

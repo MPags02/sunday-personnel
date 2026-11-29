@@ -316,6 +316,15 @@ def test(engine, saves):
             assert jump["code"] == "focus" and jump["option"] == route and jump["focusKey"] == starter["key"]
             for passer in passers:
                 line = played["players"][passer["key"]]
+                calls = [p["pass"] for p in played["events"] if "pass" in p and str(p.get("passerID")) == passer["key"]]
+                if calls:
+                    groups = []
+                    for deep, label in ((True, "Downfield"), (False, "Short")):
+                        reads = [p for p in calls if p["lookedDeep"] == deep]
+                        if reads:
+                            groups.append(f"{label} {sum(p['pressured'] for p in reads)}/{len(reads)}")
+                    split = "Charted pressures by first read · " + " · ".join(groups)
+                    assert split in passer["additionalStats"] and split not in passer["detail"]
                 if line["attempts"] or line["sacksTaken"]:
                     word = "sack" if line["sacksTaken"] == 1 else "sacks"
                     assert f'{line["passTD"]} TD · {line["interceptions"]} INT · {line["sacksTaken"]} {word} taken' in passer["detail"]

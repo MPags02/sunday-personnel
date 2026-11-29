@@ -12,14 +12,21 @@ final class ProspectScoutingBriefTests: XCTestCase {
             try trial.scout(prospect.id, method: .workout)
             let workedOut = try XCTUnwrap(trial.draft?.board.first { $0.id == prospect.id })
             let visit = try XCTUnwrap(workedOut.visits.last)
+            let ratings = workedOut.individualRatings(observer: club)
             if position == .k { XCTAssertTrue(visit.finding.contains("field goals")) }
             if position == .p { XCTAssertTrue(visit.finding.contains("punts")) }
             for role in PlayerRole.options(at: position) {
                 let brief = workedOut.scoutingBrief(for: role, observer: club)
                 XCTAssertEqual(brief.takeaway, "Workout · " + visit.finding)
                 XCTAssertTrue(brief.source.contains(visit.source))
-                XCTAssertNil(brief.strength)
-                XCTAssertNil(brief.concern)
+                let measuredRanges = ratings.compactMap { rating -> String? in
+                    guard let skill = PersonnelSkill(rawValue: rating.id), skill.workoutWeight > 0, role.contribution(of: skill) > 0,
+                          let low = rating.low, let high = rating.high else { return nil }
+                    return "\(rating.label.lowercased()) \(low)–\(high)"
+                }
+                for projection in [brief.strength, brief.concern].compactMap({ $0 }) {
+                    XCTAssertTrue(measuredRanges.contains(where: { projection.hasSuffix($0) }), projection)
+                }
             }
         }
     }

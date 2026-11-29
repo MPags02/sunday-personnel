@@ -5,7 +5,7 @@ func scoringSummaryPage(_ career: Career, summary: GameScoringSummary, home: Int
     let visitor = career.clubs[away].name, host = career.clubs[home].name
     var page = Page(screen: room, title: "Scoring plays",
                     subtitle: "\(summary.finalLabel) · \(visitor) \(awayScore) at \(host) \(homeScore)",
-                    columns: ["Time", "Scoring club", "Scorer / play", "Away–Home"])
+                    columns: ["Time", "Club", "Scorer / play", "Score"])
     page.actions = [Choice("navigate", "Back to game film", option: back)]
     page.identity = ClubIdentity.all[home]
     page.visiting = ClubIdentity.all[away]

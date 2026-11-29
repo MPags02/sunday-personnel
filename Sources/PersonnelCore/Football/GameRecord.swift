@@ -55,12 +55,16 @@ public struct FilmCounts: Codable, Equatable {
     public var assignments: ProAssignments?
     public var receivingDepth: ReceivingDepth?
     public var sackProtection: SackProtection?
+    public var quarterbackReads: QuarterbackReadSample?
     func expectedOpenWindows(legacyRate: Double) -> Double {
         let sample = assignments?.coverageReference
         let older = max(0, (coverageReads ?? 0) - (sample?.reads ?? 0))
         return (sample?.expected ?? 0) + Double(older) * legacyRate
     }
     mutating func merge(_ other: FilmCounts) {
+        if let sample = other.quarterbackReads {
+            if quarterbackReads == nil { quarterbackReads = sample } else { quarterbackReads?.add(sample) }
+        }
         if let sample = other.sackProtection {
             if sackProtection == nil { sackProtection = sample } else { sackProtection?.add(sample) }
         }
@@ -486,6 +490,9 @@ public struct GameRecord: Codable, Equatable {
             }
             if let id = event.passerID {
                 var counts = players[id]?.film ?? FilmCounts()
+                var reads = counts.quarterbackReads ?? QuarterbackReadSample()
+                reads.record(pass, kind: event.kind)
+                counts.quarterbackReads = reads
                 if pass.lookedDeep { counts.deepLooks += 1 }
                 if pass.target == .downfield { counts.deepAttempts += 1 }
                 if pass.pressured { counts.pressuredDropbacks += 1 }

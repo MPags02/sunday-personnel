@@ -245,6 +245,7 @@ namespace SundayPersonnel {
             if (!IsScouting && (changed || records.Columns.Count != page.columns.Length)) {
                 records.Columns.Clear();
                 double[] widths = null;
+                bool scoring = page.screen == "Scoring plays" || page.screen.EndsWith("/Scoring");
                 if (jobOffers) widths = new[] {2.3, .88, 2.28, .65, .92};
                 else if (page.screen == "Draft trade") widths = new[] {2.1, 1.0};
                 else if (importReview) widths = new[] {1.0, 3.0};
@@ -252,7 +253,7 @@ namespace SundayPersonnel {
                 else if (page.screen.Contains("/Book") && page.columns.Length == 3) widths = new[] {3.2, 1.0, 1.0};
                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 3) widths = new[] {1.7, 2.2, .7};
                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 4 && page.columns[3] != "Yards") widths = new[] { 0.83, 1.6, 2.05, 1.52 };
-                else if (page.screen == "Scoring plays" || page.screen.EndsWith("/Scoring")) widths = new[] {0.85, 1.65, 2.7, 0.9};
+                else if (scoring) widths = new[] {0.85, 1.65, 2.7, 0.9};
                 else if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
                 else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
                 else if (page.screen == "Draft tracker" || page.screen == "All draft picks") widths = new[] {2.35, 0.55, 2.0, 0.85};
@@ -281,8 +282,9 @@ namespace SundayPersonnel {
                         BoardColumn(page.columns[i],"cells[" + i + "]",weight,null,false,true);
                         continue;
                     }
+                    var columnWidth = scoring && (i == 0 || i == 3) ? DataGridLength.Auto : new DataGridLength(weight, DataGridLengthUnitType.Star);
                     records.Columns.Add(new DataGridTextColumn { Header = page.columns[i],
-                        Binding = new Binding("cells[" + i + "]"), Width = new DataGridLength(weight, DataGridLengthUnitType.Star) });
+                        Binding = new Binding("cells[" + i + "]"), Width = columnWidth });
                 }
             }
             FitRecordColumns();

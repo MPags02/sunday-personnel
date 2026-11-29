@@ -412,8 +412,7 @@ struct AthleteCard: View {
     private var staffObservations: some View {
         Section("Staff observations") {
             if athlete.position == .qb {
-                Text(athlete.style.vertical > 0.6 ? "Looks downfield early in the progression." :
-                      athlete.style.vertical < 0.35 ? "Looks for a quick completion first." : "Works through short and deep options.")
+                LabeledContent("First-read preference", value: athlete.style.firstReadPreference)
                 LabeledContent("First read covered", value: athlete.style.coveredReadPreference)
                 Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
             } else {

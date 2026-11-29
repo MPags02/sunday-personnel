@@ -265,11 +265,13 @@ try {
         if (!$selection.Current.IsSelected) {
             $selection.Select()
             $null = WaitControl 'Prospect comparison' -ByName
-            $second = (WaitControl FamilyName).Current.Name
+            $second = (WaitControl 'comparison-selected-name').Current.Name
             if ($second -ne $first) { break }
         }
     }
-    if ($second -eq $first -or (WaitControl HeroPortrait).Current.Name -ne "$second portrait") { throw 'Comparison did not switch player cards.' }
+    if ($second -eq $first -or (WaitControl 'comparison-reference-name').Current.Name -ne $first -or
+        (WaitControl 'comparison-reference-portrait').Current.Name -ne "$first portrait" -or
+        (WaitControl 'comparison-selected-portrait').Current.Name -ne "$second portrait") { throw 'Comparison did not show the two selected player cards.' }
     Click project-passer
     $caption = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Passing outlook')
     $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
@@ -287,7 +289,7 @@ try {
         if (!$item -or $item.Current.IsOffscreen) { throw "Quarterback comparison should show $label before scrolling." }
     }
     $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    if ((WaitControl FamilyName).Current.Name -ne $second) { throw 'Passing comparison lost the board selection.' }
+    if ((WaitControl 'comparison-selected-name').Current.Name -ne $second) { throw 'Passing comparison lost the board selection.' }
     Click compare
     Click pin
     $null = WaitControl 'Unpin prospect' -ByName

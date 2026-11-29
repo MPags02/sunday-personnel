@@ -12,6 +12,20 @@ extension Career {
         return film
     }
 
+    func contractFilmPeriod(_ player: Int) -> String? {
+        // A dressed player can have an empty box score. Older lines can have production without snaps.
+        func hasFilm(_ line: PlayerLine?) -> Bool {
+            guard let line else { return false }
+            return line.snaps > 0 || line != PlayerLine()
+        }
+        let previous = hasFilm(market?.lastSeason[player]), current = hasFilm(statistics[player])
+        guard previous || current else { return nil }
+        let first = previous ? personnelYear - 1 : year
+        let years = current && first != year ? "\(first)–\(year) regular seasons" : "\(first) regular season"
+        // The market evaluates the player's league-wide totals, including work before a trade.
+        return years + " · All clubs"
+    }
+
     public func receiverValuationRead(for player: Athlete, club: Int, value: Valuation) -> ReceiverValuationRead? {
         guard let outlook = value.receiving else { return nil }
         let film = recentContractFilm(player.id)
@@ -19,7 +33,8 @@ extension Career {
         let second = tape?.assignments?.secondRoutes
         let reads = (tape?.firstReads ?? 0) + (second?.reads ?? 0)
         let openings = (tape?.wonWindow ?? 0) + (second?.openings ?? 0)
-        let production = "Recent production · \(film.catches) \(film.catches == 1 ? "catch" : "catches") · \(film.receivingYards) yd"
+        let production = contractFilmPeriod(player.id).map { "\($0) · \(film.catches) \(film.catches == 1 ? "catch" : "catches") · \(film.receivingYards) yd" }
+            ?? "No recent regular-season film"
         // Older saves can carry box scores from before receivers had tracking.
         let samples = [market?.lastSeason[player.id], statistics[player.id]].compactMap { $0 }
         let tracked = samples.filter { sample in
