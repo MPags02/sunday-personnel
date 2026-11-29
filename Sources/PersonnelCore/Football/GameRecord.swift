@@ -24,6 +24,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var offensiveUnit: [Int] = []
     public var defensiveUnit: [Int] = []
     public var pass: PassEvidence?
+    public var runRead: RunRead?
     public var points = 0
     public var scoringTeam: Int?
     public var firstDown = false

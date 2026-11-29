@@ -531,7 +531,7 @@ struct ProspectCard: View {
                             if let tape { Text(tape.inventory).font(.subheadline) }
                             Text(role.name == scheme.name ? "Club scheme · \(projection.confidence)" : projection.confidence).font(.caption)
                             if let filed {
-                                Text(filed.finding).font(.subheadline)
+                                Text(filed.report).font(.subheadline)
                                     .accessibilityIdentifier("filed-film-\(role.name)")
                                 Text("\(filed.source) · \(filed.dateLabel)").font(.caption).foregroundStyle(.secondary)
                             } else if let visit = assignments.first(where: { $0.roleName == role.name }) {

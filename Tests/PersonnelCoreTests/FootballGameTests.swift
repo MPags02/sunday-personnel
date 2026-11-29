@@ -18,6 +18,13 @@ final class FootballGameTests: XCTestCase {
             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
             let game = match.finish()
             let runs = game.events.filter { $0.kind == .run || ($0.kind == .fumble && $0.passerID == nil) }
+            XCTAssertEqual(runs.count, game.events.filter { $0.runRead != nil }.count)
+            for run in runs {
+                let read = try XCTUnwrap(run.runRead)
+                let facts = run.film(name: { String($0) }).chart
+                XCTAssertTrue(facts.contains(FilmFact(label: "Blocking", value: read.lane.label)))
+                XCTAssertTrue(facts.contains(FilmFact(label: "Runner's read", value: read.decision)))
+            }
             let passes = game.events.filter { $0.pass != nil }
             let held = passes.filter { $0.extraBlocker == true }
             let helpers = Set(held.compactMap { $0.pass?.pickup?.playerID })

@@ -61,11 +61,13 @@ public struct ScoutAssignment: Identifiable {
     public let method: ScoutMethod
     public let roleName: String?
     public let firstLook, crossCheck: [String]
+    var chartsRushTiming = false
     public var id: String { roleName ?? method.rawValue }
     public var coverage: [String] {
         var lines: [String] = []
         if !firstLook.isEmpty { lines.append("First look · " + firstLook.joined(separator: ", ")) }
         if !crossCheck.isEmpty { lines.append("Cross-check · " + crossCheck.joined(separator: ", ")) }
+        if chartsRushTiming { lines.append("Chart when he presses a block or gets downhill.") }
         return lines
     }
 }
@@ -90,7 +92,8 @@ public extension Prospect {
             let measures = skills.filter { method.evidenceWeight(for: $0.0, role: role) > 0 }
             return ScoutAssignment(method: method, roleName: role?.name,
                                    firstLook: measures.filter { !covered.contains($0.0) }.map { $0.1 },
-                                   crossCheck: measures.filter { covered.contains($0.0) }.map { $0.1 })
+                                   crossCheck: measures.filter { covered.contains($0.0) }.map { $0.1 },
+                                   chartsRushTiming: athlete.position == .rb && role.flatMap { assignment(for: $0) } != nil)
         }
     }
 

@@ -286,28 +286,30 @@ public struct FootballGame {
         let initialLane = random.unit() + (group.runBlock - group.pursuit) * 0.008
             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
         let lane = initialLane - support
-        let patience = back.style.patience
+        var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
+        let read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
+        event.runRead = read
         let reads = min(0.8, max(-0.8, (back.skills.awareness - linebacker.skills.awareness) * 0.025))
         let tired = max(0, wear[back.id, default: 0] - 0.55)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
         let yards: Double
         if lane < 0.20 {
-            yards = 0.75 - random.unit() * (zone ? 2.8 : 2.0) - patience * 0.35 + reads * 0.4
+            yards = 0.75 - random.unit() * (zone ? 2.8 : 2.0) + read.timingYards + reads * 0.4
             event.detail = initialLane >= 0.20 ? "\(safety.name) filled the crease before \(back.name) could clear the line." :
-                "\(back.name) met penetration before the cutback."
+                "\(back.name) met penetration behind the line."
         } else if lane > 0.82 && random.unit() < escape {
             let stride = random.unit()
             let breakaway = min(0.18, max(0.04, 0.10 + (back.skills.speed - safety.skills.speed) * 0.0025))
             if stride > 1 - breakaway {
-                yards = 35 + (stride - 1 + breakaway) / breakaway * (35 + back.skills.speed * 0.25)
+                yards = 35 + (stride - 1 + breakaway) / breakaway * (35 + back.skills.speed * 0.25) + read.timingYards
                 event.detail = "\(back.name) outran \(safety.name) down the sideline."
             } else {
-                yards = 8 + stride / (1 - breakaway) * (9 + back.skills.speed * 0.16)
+                yards = 8 + stride / (1 - breakaway) * (9 + back.skills.speed * 0.16) + read.timingYards
                 event.detail = "\(back.name) beat \(safety.name)'s pursuit into open field."
             }
         } else {
-            yards = 1.55 + random.unit() * 5.3 + (zone ? patience * 1.9 : (back.skills.power - 55) * 0.055) + reads
-            event.detail = zone ? "\(back.name) pressed the edge and cut upfield." : "\(back.name) ran behind the interior line."
+            yards = 1.55 + random.unit() * 5.3 + (zone ? 0.85 : (back.skills.power - 55) * 0.055) + reads + read.timingYards
+            event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
         }
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
@@ -377,6 +379,7 @@ public struct FootballGame {
             event.detail = "Pass interference on \(name). Ball at the foul and an automatic first down."
         } else { return false }
         event.pass = nil
+        event.runRead = nil
         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
         event.blockerID = nil; event.rusherID = nil; event.firstReadID = nil; event.coverID = nil
         spot += event.yards

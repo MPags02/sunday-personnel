@@ -162,11 +162,18 @@ def test(engine, saves):
         assert "all four passing skills" in updated["context"] and "Current QB1" in updated["context"]
         send("pin", screen="Scouting", key=prospect["key"])
         send("week")
+        back = next(r for r in board if r["scouting"]["position"] == "RB")
+        assignment = next(a for a in back["actions"] if a["code"] == "film" and a["option"] == "Zone runner")
+        assert any("presses a block" in s for s in assignment["coverage"])
+        studied = send("film", screen="Scouting", key=back["key"], option=assignment["option"])
+        timing = next(r for r in studied["rows"] if r["key"] == back["key"])["scouting"]["visits"][-1]["timing"]
+        assert len(timing) == 3 and any("Block developing" in line for line in timing)
         roster_film = send("view", screen="Roster")["rows"]
         for pos in ("OT", "EDGE"):
             assert any(row["cells"][1].startswith(pos) and "comparable snaps" in row["detail"] for row in roster_film)
         film = send("view", screen="Film")
         assert len(film["rows"]) > 30
+        assert any(any(s.startswith("Runner's read: ") for s in r.get("snapChart", [])) for r in film["rows"])
         with (saves / (career + ".career")).open("rb") as file:
             played = plistlib.load(file)["career"]["latestGame"]
         route = next(a["option"] for a in film["actions"] if a["title"] == "Box score")

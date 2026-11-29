@@ -1,5 +1,53 @@
 import Foundation
 
+public struct RunningBackTape: Codable, Equatable {
+    public struct Carries: Codable, Equatable {
+        public private(set) var total = 0, pressed = 0
+        mutating func add(_ read: RunRead) {
+            total += 1
+            if read.pressed { pressed += 1 }
+        }
+    }
+    public private(set) var penetration = Carries(), developing = Carries(), open = Carries()
+
+    init(prospect: Prospect, assignment: CollegeAssignment, zone: Bool) {
+        // Fixed school-season blocking and a separate stream for the original college carries.
+        let school = CollegeProgram.all.firstIndex { $0.name == prospect.school } ?? 0
+        var line = RandomSource(seed: UInt64(school + 1) &* 7_919 &+ UInt64(prospect.id / 1000))
+        let blocking = (line.unit() - line.unit()) * 0.22
+        var film = RandomSource(seed: UInt64(prospect.id) &* 31_337 &+ UInt64(assignment.reps) &* 103 &+ (zone ? 1 : 2))
+        for _ in 0..<assignment.reps {
+            let read = RunRead(space: film.unit() + blocking, zone: zone, back: prospect.athlete, draw: film.unit())
+            switch read.lane {
+            case .penetration: penetration.add(read)
+            case .developing: developing.add(read)
+            case .open: open.add(read)
+            }
+        }
+    }
+
+    public var lines: [String] {
+        func line(_ lane: RunRead.Lane, _ carries: Carries, countPresses: Bool) -> String {
+            guard carries.total > 0 else { return lane.label + " · No reps" }
+            let count = countPresses ? carries.pressed : carries.total - carries.pressed
+            let action = countPresses ? "pressed the block" : "got downhill immediately"
+            return "\(lane.label) · \(count)/\(carries.total) \(action)"
+        }
+        return [line(.developing, developing, countPresses: true), line(.open, open, countPresses: false),
+                line(.penetration, penetration, countPresses: false)]
+    }
+
+    /// Difference in timing value from splitting the two decisions evenly on these same carries.
+    var timingGrade: Double {
+        func advantage(_ lane: RunRead.Lane, _ carries: Carries) -> Double {
+            let extraPresses = Double(carries.pressed) - Double(carries.total) / 2
+            return extraPresses * (lane.timingYards(pressed: true) - lane.timingYards(pressed: false))
+        }
+        let net = advantage(.developing, developing) + advantage(.open, open) + advantage(.penetration, penetration)
+        return 8 * net / Double(12 + developing.total + open.total + penetration.total)
+    }
+}
+
 /// One college season, shared by every club. The two technique cues can succeed
 /// independently of the assignment result (e.g. a strong throw off target).
 public struct CollegeAssignment: Codable, Equatable {
@@ -54,6 +102,18 @@ public struct CollegeAssignment: Codable, Equatable {
     }
 
     func finding(role: PlayerRole, position: Position) -> String {
+        if position == .rb {
+            var lines = ["\(role.name) · \(wins)/\(reps) carries graded as wins"]
+            if reps < 12 { lines.append("Small film sample") }
+            else {
+                lines += PersonnelSkill.report(at: position).compactMap { skill, label in
+                    let share = role.contribution(of: skill)
+                    guard share > 0 else { return nil }
+                    return "\(label) held up · \(share == 0.60 ? primaryWins : supportingWins)/\(reps)"
+                }
+            }
+            return lines.joined(separator: "\n")
+        }
         let outcome = position == .k ? "made" : "graded as wins"
         let count = "\(reps) \(unit), \(wins) \(outcome)."
         if reps < 12 { return count + " Too few examples to establish how consistently he can do this job." }
@@ -89,7 +149,7 @@ public extension Prospect {
         notes += (collegeAssignments ?? []).map { "\($0.roleName) · \($0.inventory)" }
         if let note = selectionRationale { notes.append("Draft-day note · " + note) }
         if let question = openQuestion { notes.append("Question from draft night · " + question) }
-        notes += visits.map { "\($0.roleName ?? $0.method.rawValue) · \($0.source) · \($0.dateLabel)\n\($0.finding)" }
+        notes += visits.map { "\($0.roleName ?? $0.method.rawValue) · \($0.source) · \($0.dateLabel)\n\($0.report)" }
         return notes
     }
 }
@@ -119,7 +179,11 @@ extension Prospect {
     func initialRoleReading(_ role: PlayerRole, observer: Int, professionalReps: Int = 0,
                             measurements: [ScoutedRating] = []) -> CollegeAssignment.Reading {
         let base = Double(Evaluation.grade(athlete, observer: observer, evidence: professionalReps))
-        var grade = base + role.tendencyFit(athlete)
+        let fit: Double
+        if athlete.position == .rb {
+            fit = visits.first { $0.method == .film && $0.roleName == role.name }?.runTiming?.timingGrade ?? 0
+        } else { fit = role.tendencyFit(athlete) }
+        var grade = base + fit
         var measured = 0.0
         for rating in measurements {
             guard let low = rating.low, let high = rating.high, let skill = PersonnelSkill(rawValue: rating.id) else { continue }

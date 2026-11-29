@@ -405,7 +405,7 @@ struct AthleteCard: View {
                     ForEach(prospect.visits) { visit in
                         VStack(alignment: .leading) {
                             Text(visit.roleName ?? visit.method.rawValue).font(.headline)
-                            Text(visit.finding)
+                            Text(visit.report)
                             Text("\(visit.source) · \(visit.dateLabel)").font(.caption).foregroundStyle(.secondary)
                         }
                     }

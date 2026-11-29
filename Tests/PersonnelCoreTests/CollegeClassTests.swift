@@ -2,6 +2,37 @@ import XCTest
 @testable import PersonnelCore
 
 final class CollegeClassTests: XCTestCase {
+    func testRunTimingIsLearnedFromTheSameCollegeCarriesAndSurvivesTheSave() throws {
+        var game = Career(seed: 31)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let index = try XCTUnwrap(game.draft?.board.firstIndex { $0.athlete.position == .rb })
+        let prospect = try XCTUnwrap(game.draft?.board[index])
+        let role = PlayerRole.options(at: .rb)[0]
+        let assignment = try XCTUnwrap(prospect.assignment(for: role))
+        var quick = prospect, patient = prospect
+        quick.athlete.style.patience = 0
+        patient.athlete.style.patience = 1
+        XCTAssertEqual(quick.scoutingEstimate(observer: club, role: role), patient.scoutingEstimate(observer: club, role: role))
+        func study(_ player: Prospect) throws -> Prospect {
+            var copy = game
+            copy.draft?.board[index] = player
+            try copy.scout(player.id, method: .workout)
+            XCTAssertNil(copy.draft?.board[index].visits.last?.runTiming)
+            try copy.scout(player.id, method: .film, roleName: role.name)
+            return try XCTUnwrap(copy.draft?.board[index])
+        }
+        let first = try study(quick), second = try study(patient)
+        let a = try XCTUnwrap(first.visits.last?.runTiming), b = try XCTUnwrap(second.visits.last?.runTiming)
+        XCTAssertEqual(a.developing.total + a.penetration.total + a.open.total, assignment.reps)
+        XCTAssertEqual([a.developing.total, a.penetration.total, a.open.total], [b.developing.total, b.penetration.total, b.open.total])
+        XCTAssertLessThan(a.developing.pressed + a.open.pressed + a.penetration.pressed, b.developing.pressed + b.open.pressed + b.penetration.pressed)
+        XCTAssertEqual(try study(quick).visits.last?.runTiming, a)
+        let restored = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(first))
+        XCTAssertEqual(restored.originalScoutingNotes, first.originalScoutingNotes)
+        XCTAssertTrue(restored.originalScoutingNotes.contains { $0.contains(a.lines[0]) })
+    }
+
     func testAFullSeasonOfProtectionHelpDoesNotCountAsIsolatedFilm() throws {
         var career = Career(seed: 191)
         let club = career.openings[0]

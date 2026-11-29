@@ -82,6 +82,10 @@ public extension PlayEvent {
                 let title = kind == .run ? "Run" : (kind == .kneel ? "Kneel" : "Fumble")
                 film.result = "\(title) · \(yards < 0 ? "loss of " : "")\(distance)"
                 film.credits = [player("Runner", carrierID), player("Recovered by", kind == .fumble ? defenderID : nil)].compactMap { $0 }
+                if let read = runRead {
+                    film.chart.append(FilmFact(label: "Blocking", value: read.lane.label))
+                    film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
+                }
                 if let fact = player("Run support", runSupportID) {
                     if focus == .runSupport { film.credits.append(fact) } else { film.chart.append(fact) }
                 }

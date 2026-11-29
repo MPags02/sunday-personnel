@@ -19,6 +19,8 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
     }
     var filmReading: CollegeAssignment.Reading?
     var observingClub: Int?
+    public var runTiming: RunningBackTape?
+    public var report: String { ([finding] + (runTiming?.lines ?? [])).joined(separator: "\n") }
 }
 
 public struct ScoutingEstimate: Equatable {
@@ -271,12 +273,17 @@ public extension Career {
         let signal: Double
         let finding: String
         var filmReading: CollegeAssignment.Reading?
+        var runTiming: RunningBackTape?
         if let focus, let file = prospect.assignment(for: focus) {
             guard file.reps > 0 else { throw DraftError.noFilm }
             let read = file.reading(role: focus, staff: weight, observer: club, playerID: id)
             filmReading = read
             signal = read.center
             finding = file.finding(role: focus, position: p.position)
+            if p.position == .rb {
+                runTiming = RunningBackTape(prospect: prospect, assignment: file,
+                                            zone: focus.name == PlayerRole.options(at: .rb)[0].name)
+            }
         } else if let focus {
             let observed = Evaluation.grade(p, observer: club, evidence: weight, scoutQuality: scout?.evaluation ?? 65)
             signal = focus.execution(on: p) + Double(observed - p.grade)
@@ -290,7 +297,7 @@ public extension Career {
         let visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
                                finding: finding, weight: weight, gradeAdjustment: adjustment, roleName: focus?.name,
                                filedOn: "\(personnelYear) · \(calendarPeriod)",
-                               filmReading: filmReading, observingClub: club)
+                               filmReading: filmReading, observingClub: club, runTiming: runTiming)
         board.board[i].visits.append(visit)
         board.remainingVisits -= 1
         draft = board

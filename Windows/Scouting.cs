@@ -23,6 +23,7 @@ namespace SundayPersonnel {
         public string roleName { get; set; }
         public string source { get; set; }
         public string finding { get; set; }
+        public string[] timing { get; set; }
         public string filedOn { get; set; }
     }
     public class ScoutedRating {
@@ -288,6 +289,7 @@ namespace SundayPersonnel {
         }
         static void Visit(StackPanel body, ScoutVisit visit) {
             body.Children.Add(Copy(visit.finding,14,"Ink",false));
+            foreach (var read in visit.timing ?? new string[0]) body.Children.Add(Copy(read,13,"Ink",false));
             var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.filedOn,12,"Muted",false);
             credit.Margin = new Thickness(0,2,0,4); body.Children.Add(credit);
         }
@@ -310,6 +312,14 @@ namespace SundayPersonnel {
                 columns[2].Add(current.BoardFit.name + " · " + current.BoardFit.Range);
             }
             if (prior.position == current.position) {
+                foreach (var role in prior.roles) {
+                    var a = prior.visits.FirstOrDefault(v => v.roleName == role.name && v.timing != null);
+                    var b = current.visits.FirstOrDefault(v => v.roleName == role.name && v.timing != null);
+                    if (a == null && b == null) continue;
+                    columns[0].Add(role.name + " · Run timing");
+                    columns[1].Add(a == null ? "No chart on file" : string.Join(Environment.NewLine, a.timing));
+                    columns[2].Add(b == null ? "No chart on file" : string.Join(Environment.NewLine, b.timing));
+                }
                 foreach (var role in prior.roles.Where(r => !r.teamRole)) {
                     var other = current.roles.First(r => r.name == role.name);
                     columns[0].InsertRange(7, new[] {role.name, "College film"});

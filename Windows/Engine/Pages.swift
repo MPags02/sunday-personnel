@@ -445,7 +445,13 @@ struct ScoutCard: Encodable {
     let boardRole: String?
     let roles: [RoleRead]
     let ratings: [ScoutedRating]
-    let visits: [ScoutVisit]
+    struct Visit: Encodable {
+        let method: ScoutMethod
+        let roleName: String?
+        let source, finding, filedOn: String
+        let timing: [String]?
+    }
+    let visits: [Visit]
 }
 
 private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Page {
@@ -527,10 +533,9 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                 actions.append(choice)
             }
         }
-        let visits = prospect.visits.map { recorded in
-            var visit = recorded
-            visit.filedOn = recorded.dateLabel
-            return visit
+        let visits = prospect.visits.map { visit in
+            ScoutCard.Visit(method: visit.method, roleName: visit.roleName, source: visit.source,
+                            finding: visit.finding, filedOn: visit.dateLabel, timing: visit.runTiming?.lines)
         }
         let card = ScoutCard(name: a.name, position: a.position.rawValue, school: prospect.school, round: prospect.projectedRound,
                              confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",

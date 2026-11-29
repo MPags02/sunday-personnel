@@ -29,6 +29,8 @@ The Windows app opens in dark mode and remembers the choice in the top bar. On a
 
 On a quarterback card, **Project in our offense** puts his scouted skills behind your healthy line with your receivers against division opponents. Compare him with QB1 or another prospect. The scouting file shows which skills still rely on broad estimates. A drafted quarterback keeps the club's original passing outlook on his career card.
 
+On a running back's card, study **Zone runner** or **Power runner** film. Compare how often each back pressed a developing block and how he reacted when the defense penetrated early. After a game, open a run's snap chart to see the blocking and the runner's decision.
+
 After a game, open **Film → Box score → Extra blocker pickups** to see which backs and tight ends helped the tackle. A play names the helper and edge rusher and tells you when the chip bought time for the quarterback's intended read. The same player's season file and contract evaluation carry his protection work forward.
 
 On the defensive side of the box score, **Deep safety assignments** shows which safety picked up a downfield route. **Checkdowns defended** follows the linebacker or safety responsible for the outlet. A defender’s contract report compares the windows he allowed with what an average defender could concede against those receivers on those calls.
