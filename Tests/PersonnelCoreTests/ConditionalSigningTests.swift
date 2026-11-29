@@ -20,7 +20,8 @@ final class ConditionalSigningTests: XCTestCase {
         let before = game
         XCTAssertThrowsError(try game.makeOffer(to: player.id, deal: terms)) { XCTAssertEqual($0 as? DealError, .overCap) }
         XCTAssertEqual(game, before)
-        game.pickRights?[0].owner = (club + 1) % game.clubs.count
+        let tradingPartner = (club + 1) % game.clubs.count
+        game.pickRights?[0].owner = tradingPartner
         XCTAssertTrue(try outlook().fitsCap)
         try game.makeOffer(to: player.id, deal: terms)
         XCTAssertEqual(game.market?.offers.first?.deal, terms)
