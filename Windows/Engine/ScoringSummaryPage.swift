@@ -11,12 +11,22 @@ func scoringSummaryPage(_ career: Career, summary: GameScoringSummary, home: Int
     page.visiting = ClubIdentity.all[away]
     let name = career.filmNameLookup()
     let clips = Set(film.map(\.id))
+    if let decisive = summary.decisivePlay(home: home), decisive.id != summary.plays.last?.id {
+        var jump = Choice("focus", "Deciding score", option: room)
+        jump.focusKey = String(decisive.id)
+        page.actions.append(jump)
+    }
     page.rows = summary.plays.reversed().map { row in
         let club = career.clubs[row.clubID].name
-        let detail = ["\(row.clock) · \(club)", row.description(name: name), "\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home", row.conversion].compactMap { $0 }
+        let deciding = summary.decidingScore(for: row, home: home)
+        let scorer = row.description(name: name)
+        let headline = row.decidingScorer(deciding, name: name) ?? scorer
+        let detail = [deciding?.rawValue, "\(row.clock) · \(club)", scorer,
+                      "\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home",
+                      row.conversionDetail(name: name), row.drive?.label].compactMap { $0 }
         var replay = Choice("focus", "Watch this snap", option: back)
         replay.focusKey = String(row.id)
-        return Entry(key: String(row.id), cells: [row.clock, club, row.description(name: name), row.score],
+        return Entry(key: String(row.id), cells: [row.clock, club, headline, row.score],
                      detail: detail.joined(separator: "\n"), actions: clips.contains(row.id) ? [replay] : [])
     }
     if page.rows.isEmpty { page.subtitle += " · No scoring plays" }

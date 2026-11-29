@@ -38,6 +38,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var shortYardage: ShortYardageFront?
     public var sneak: QuarterbackSneak?
     public var chartedHandoff: Bool?
+    public var scoringSeconds: Int?
     public var points = 0
     public var scoringTeam: Int?
     public var firstDown = false

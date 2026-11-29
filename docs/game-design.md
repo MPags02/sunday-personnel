@@ -306,6 +306,8 @@ In 512 paired Week 2 trade periods per position, leaving a rival with one fewer 
 
 Incoming offers and packages you build show the current and following season’s cap room, the contract and guarantees moving with each player, and the healthy starters and next reserve at every position affected. In the Mill Creek offer, North Sound can weigh Navarro’s remaining contract against the actual tackle depth left behind.
 
+Scoring plays show the game clock when the points went up. Film keeps the clock at the snap. A late go-ahead kick or two-point try names the deciding score and shows the intermediate scoreboard. A go-ahead offensive drive requires a complete possession on film. Defensive and kick returns stand on their own. Historical scoring plays with only the snap clock carry a “snap” label. [Super Bowl LVII official gamebook](https://media.eagles.1rmg.com/wp-content/uploads/2022/05/12222456/Gamebook_vs._KC_SUPERBOWL_2-12-23.pdf)
+
 All 32 professional clubs have original crests and distinct home and away uniforms. The club report displays both uniforms, the standings identify each team by crest and the film scoreboard dresses the visitors in their road colors. A professional player card uses the current club’s crest and uniform. The athlete’s face follows his career identity through a trade. The draft class keeps its college colors. [Club art and original prompts](club-art.md)
 
 ### Priorities from the Windows playtest

@@ -9,6 +9,37 @@ final class ScoringSummaryTests: XCTestCase {
         return play
     }
 
+    func testScoringClockAndDecidingTryStaySeparateFromSnapAndTouchdown() throws {
+        let earlier = play(1, .completion, 6, club: 2, quarter: 4)
+        var winner = play(3, .completion, 7, club: 1, quarter: 4)
+        winner.targetID = 12
+        winner.scoringSeconds = 33
+        winner.extraPointKickerID = 20
+        var game = GameRecord(homeID: 2, awayID: 1)
+        game.append(earlier)
+        game.append(winner)
+        let summary = try XCTUnwrap(game.scoringSummary)
+        let row = try XCTUnwrap(summary.decisivePlay(home: 2))
+        XCTAssertEqual(row.clock, "Q4 0:33")
+        XCTAssertEqual(winner.filmClock, "Q4 0:39")
+        XCTAssertEqual(row.change(home: 2), "TD ties game · Extra point takes lead")
+        XCTAssertEqual(summary.decidingScore(for: row, home: 2), .extraPoint)
+        XCTAssertEqual(row.scoreChange(home: 2), "0–6 → 6–6 → 7–6")
+        XCTAssertEqual(row.conversionDetail { "#\($0)" }, "Extra point good · #20")
+        XCTAssertEqual(row.drive?.offensiveSnaps, 1)
+        XCTAssertEqual(row.drive?.netYards, 16)
+        var fieldGoal = play(7, .fieldGoal, 3, club: 2)
+        fieldGoal.seconds = 3
+        var kickoff = play(8, .kickoff, 0, club: 1)
+        kickoff.seconds = 0
+        let old = try XCTUnwrap(GameScoringSummary(events: [fieldGoal, kickoff], home: 2, away: 1,
+                                                  finalHome: 3, finalAway: 0, completeFilm: true))
+        XCTAssertEqual(old.plays[0].clock, "Q1 0:00")
+        let incomplete = try XCTUnwrap(GameScoringSummary(events: [fieldGoal], home: 2, away: 1,
+                                                        finalHome: 3, finalAway: 0, completeFilm: false))
+        XCTAssertEqual(incomplete.plays[0].clock, "Q1 0:03 snap")
+    }
+
     func testResultScorerAndRunningScoreAcrossPossessionChangesAndOvertime() throws {
         var fieldGoal = play(1, .fieldGoal, 3, club: 1)
         fieldGoal.carrierID = 11
@@ -31,7 +62,7 @@ final class ScoringSummaryTests: XCTestCase {
         XCTAssertEqual(summary.plays.map(\.score), ["3–0", "3–7", "9–7", "9–9", "9–12"])
         XCTAssertEqual(summary.plays.map { $0.change(home: 2) }, ["Opens the scoring", "Takes the lead", "Takes the lead", "Ties the game", "Takes the lead"])
         XCTAssertEqual(summary.plays.last?.scoreChange(home: 2), "9–9 → 9–12")
-        XCTAssertEqual(summary.plays.last?.clock, "OT1 0:39")
+        XCTAssertEqual(summary.plays.last?.clock, "OT1 0:39 snap")
         XCTAssertEqual(summary.finalLabel, "Final / OT")
         XCTAssertEqual(summary.plays.map(\.scorer), [11, 25, 12, nil, 20])
         XCTAssertEqual(summary.plays.map(\.passer), [nil, nil, 10, nil, nil])

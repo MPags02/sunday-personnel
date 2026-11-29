@@ -20,34 +20,57 @@ struct ScoringSummaryLink: View {
         if let summary {
             NavigationLink("Scoring plays") {
                 let name = career.filmNameLookup()
-                List {
-                    Section(summary.finalLabel) {
-                        ClubScoreLine(club: career.clubs[away], points: awayScore, away: true)
-                        ClubScoreLine(club: career.clubs[home], points: homeScore, away: false)
-                    }
-                    if summary.plays.isEmpty { Text("No scoring plays") }
-                    ForEach(summary.plays.reversed()) { row in
-                        let clip = clips.first { $0.id == row.id }
-                        if let clip {
+                ScrollViewReader { reader in
+                    List {
+                        Section(summary.finalLabel) {
+                            ClubScoreLine(club: career.clubs[away], points: awayScore, away: true)
+                            ClubScoreLine(club: career.clubs[home], points: homeScore, away: false)
+                        }
+                        if let decisive = summary.decisivePlay(home: home), decisive.id != summary.plays.last?.id {
+                            Button("Deciding score") { reader.scrollTo(decisive.id, anchor: .top) }
+                        }
+                        if summary.plays.isEmpty { Text("No scoring plays") }
+                        ForEach(summary.plays.reversed()) { row in
+                            let clip = clips.first { $0.id == row.id }
                             NavigationLink {
                                 List {
-                                    scoringRow(row, name: name)
-                                    FilmRow(play: clip, club: career.clubs[clip.filmClubID].name, film: clip.film(name: name, clubName: { career.clubs[$0].name }))
+                                    scoringRow(row, summary: summary, name: name, expanded: true)
+                                    if let clip {
+                                        FilmRow(play: clip, club: career.clubs[clip.filmClubID].name,
+                                                film: clip.film(name: name, clubName: { career.clubs[$0].name }))
+                                    }
                                 }.navigationTitle("Scoring play")
-                            } label: { scoringRow(row, name: name) }
-                        } else { scoringRow(row, name: name) }
+                            } label: { scoringRow(row, summary: summary, name: name, expanded: false) }
+                            .id(row.id)
+                        }
                     }
                 }.navigationTitle("Scoring plays").navigationBarTitleDisplayMode(.inline)
             }
         }
     }
 
-    private func scoringRow(_ row: ScoringPlay, name: (Int) -> String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("\(row.clock) · \(career.clubs[row.clubID].name)").font(.caption).foregroundStyle(.secondary)
-            Text(row.description(name: name)).font(.headline)
-            Text("\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home").font(.subheadline).monospacedDigit()
-            if let conversion = row.conversion { Text(conversion).font(.caption).foregroundStyle(.secondary) }
+    private func scoringRow(_ row: ScoringPlay, summary: GameScoringSummary, name: (Int) -> String, expanded: Bool) -> some View {
+        let deciding = summary.decidingScore(for: row, home: home)
+        let headline = row.decidingScorer(deciding, name: name) ?? row.description(name: name)
+        let club = row.clubID
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text("\(row.clock) · \(career.clubs[club].name)").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Text(row.score).font(.subheadline.bold()).monospacedDigit()
+            }
+            Text(headline).font(.headline)
+            if expanded {
+                if let deciding { Text(deciding.rawValue).font(.caption).bold() }
+                if headline != row.description(name: name) {
+                    Text(row.description(name: name) + " · " + career.clubs[row.clubID].name).font(.caption)
+                }
+                Text("\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home").font(.subheadline).monospacedDigit()
+                if let conversion = row.conversionDetail(name: name) { Text(conversion).font(.caption).foregroundStyle(.secondary) }
+                if let drive = row.drive { Text(drive.label).font(.caption).foregroundStyle(.secondary) }
+            } else if let deciding, row.decidingScorer(deciding, name: name) == nil {
+                Text(deciding.rawValue).font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

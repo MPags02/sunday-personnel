@@ -219,6 +219,7 @@ public struct FootballGame {
             }
         }
         finishTouchdown(&event, expires: elapsed >= seconds)
+        if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
         record.append(event)
         seconds = max(0, seconds - elapsed)
         if quarter >= 5 && record.homePoints != record.awayPoints
@@ -731,6 +732,7 @@ public struct FootballGame {
             seconds = max(0, seconds - random.integer(5...12))
         }
         finishTouchdown(&event, expires: seconds == 0)
+        if event.points > 0 { event.scoringSeconds = seconds }
         checkKickInjury(specialist: kicker, kickingSide: kickingSide, event: &event)
         record.append(event)
         if quarter >= 5 && overtimePossessions.count == 2 && record.homePoints != record.awayPoints { record.final = true }
