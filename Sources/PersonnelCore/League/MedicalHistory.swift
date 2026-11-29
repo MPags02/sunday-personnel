@@ -128,7 +128,9 @@ extension Career {
     }
 
     public func medicalHistory(for player: Int) -> [String] {
-        (injuriesByPlayer?[player] ?? []).reversed().map { report in
+        guard let reports = injuriesByPlayer?[player] else { return [] }
+        lazy var retirement = retirees?.first { $0.id == player }
+        return reports.reversed().map { report in
             let club = clubs.indices.contains(report.club) ? clubs[report.club].name : "Former club"
             let date = report.preseason ? "Preseason \(report.week)" : Self.weekName(report.week)
             let estimate = "\(report.expectedWeeks) \(report.expectedWeeks == 1 ? "week" : "weeks")"
@@ -136,6 +138,8 @@ extension Career {
             guard let follow = report.followUp else { return (lines + ["Clearance date unrecorded."]).joined(separator: "\n") }
             if let clearance = follow.clearance {
                 lines.append("Cleared · \(clearance) · \(follow.elapsed) \(follow.elapsed == 1 ? "week" : "weeks") out")
+            } else if let retirement {
+                lines.append("Retired after \(retirement.year) · clearance unrecorded.")
             } else if follow.reviewed && follow.adjustment > 0 {
                 lines.append("Staff review · clearance pushed back one week.")
             } else {

@@ -123,6 +123,28 @@ final class MedicalHistoryTests: XCTestCase {
         XCTAssertTrue(label.contains("Recorded games missed · 20 · \(career.clubs[former].name) 18 · \(career.clubs[current].name) 2"))
     }
 
+    func testRetirementClosesAnOpenMedicalFileWithoutInventingClearance() throws {
+        var career = Career(seed: 94)
+        let team = career.clubs[0], player = team.players[0]
+        var record = MedicalFollowUp(position: player.position, otherStarters: nil, adjustment: 1)
+        record.reviewed = true
+        record.games = 17
+        func injury(_ year: Int, _ follow: MedicalFollowUp?) -> InjuryRecord {
+            .init(year: year, week: 2, club: team.id, expectedWeeks: 52, preseason: true, followUp: follow)
+        }
+        var cleared = record
+        cleared.clearance = "After 2027 Week 8"
+        career.injuriesByPlayer = [player.id: [injury(2026, nil), injury(2027, cleared), injury(2028, record)]]
+        XCTAssertTrue(try XCTUnwrap(career.medicalHistory(for: player.id).first).contains("clearance pushed back"))
+        career.retirees = [RetiredPlayer(athlete: player, clubID: team.id, year: 2028)]
+        let file = career.medicalHistory(for: player.id)
+        XCTAssertEqual(file.count, 3)
+        XCTAssertTrue(file[0].contains("Retired after 2028 · clearance unrecorded"))
+        XCTAssertTrue(file[0].contains("17 competitive games missed"))
+        XCTAssertTrue(file[1].contains("Cleared · After 2027 Week 8"))
+        XCTAssertTrue(file[2].contains("Clearance date unrecorded"))
+    }
+
     func testSpringClearanceAndUnobservedOlderRecords() throws {
         var career = Career(seed: 90)
         let club = career.openings[0]
