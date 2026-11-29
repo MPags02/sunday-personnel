@@ -185,6 +185,7 @@ public struct DraftOffice: Codable, Equatable {
     public var boardNote: [Int: String] = [:]
     // A draft already in progress in a historical save finishes on its original scale.
     var usesSlotPricing: Bool? = true
+    var ranksByDraftCapital: Bool?
 
     func quote(at index: Int) -> DraftPickQuote {
         let round = order[index].round, slot = index + 1
@@ -225,13 +226,22 @@ public struct DraftOffice: Codable, Equatable {
     }
 
     mutating func rankPublicBoard() {
-        let scores = board.map { p in
-            Double(Evaluation.grade(p.athlete, observer: 32)) + log(Double(p.athlete.position.starterSalary) / 5_000) * 3
+        let grades = board.map { Evaluation.grade($0.athlete, observer: 32) }
+        let positions = Dictionary(grouping: board.indices, by: { board[$0].athlete.position })
+        let alternatives = positions.mapValues { indices in
+            indices.sorted { grades[$0] == grades[$1] ? board[$0].id < board[$1].id : grades[$0] > grades[$1] }
+        }
+        let scores = board.indices.map { index in
+            let position = board[index].athlete.position
+            let later = alternatives[position]?.lazy.filter { $0 != index }.dropFirst(position.rosterSize - 1).first
+            return DraftCapital.talent(grades[index], at: position)
+                + DraftCapital.scarcity(grade: grades[index], alternative: later.map { grades[$0] })
         }
         let ranking = board.indices.sorted { a, b in
             scores[a] == scores[b] ? board[a].id < board[b].id : scores[a] > scores[b]
         }
         for (rank, index) in ranking.enumerated() { board[index].publicRank = rank + 1 }
+        ranksByDraftCapital = true
     }
 
     public var remainingSupply: [Position: DraftSupply] {
@@ -300,6 +310,12 @@ enum RookieScale {
 }
 
 public extension Career {
+    internal mutating func restorePublicDraftBoard() {
+        guard draft?.ranksByDraftCapital != true, draft?.cursor == 0, draft?.selected.isEmpty == true,
+              market?.phase != .draft, market?.phase != .camp else { return }
+        draft?.rankPublicBoard()
+    }
+
     func collegeFile(for id: Int) -> Prospect? {
         if let archived = draftArchive?[id] { return archived }
         if market?.phase == .camp { return draft?.board.first { $0.id == id } }
@@ -494,11 +510,25 @@ public extension Career {
             if owner == userClub { return }
             let club = clubs[owner]
             let evaluator = staffMember(.scouting, club: owner)
-            let depth = Dictionary(grouping: club.players, by: \.position)
+            let quality = evaluator?.evaluation ?? 65
+            let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves).players, by: \.position)
+            let veteran = affordableDraftAlternatives(for: club, quality: quality)
+            let nextSlot = board.order.indices.dropFirst(board.cursor + 1).first { board.order[$0].owner == owner }
+            let later = board.board.filter { $0.teamID == nil && ($0.publicRank ?? 0) >= (nextSlot.map { $0 + 1 } ?? 225) }
+            var laterGrades: [Position: [(id: Int, grade: Int)]] = [:]
+            for peer in later {
+                let grade = Evaluation.grade(peer.athlete, observer: owner, scoutQuality: quality)
+                laterGrades[peer.athlete.position, default: []].append((id: peer.id, grade: grade))
+            }
+            for position in Position.allCases {
+                laterGrades[position]?.sort { a, b in a.grade == b.grade ? a.id < b.id : a.grade > b.grade }
+            }
             let floor = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
                 let seats = position.startingJobs(in: club.plan)
                 let grades = (depth[position] ?? []).map {
-                    Evaluation.grade($0, observer: owner, scoutQuality: evaluator?.evaluation ?? 65)
+                    let control = (market?.contracts[$0.id]?.years ?? 0) + (market?.extensions[$0.id]?.years ?? 0)
+                    let grade = Evaluation.grade($0, observer: owner, scoutQuality: quality)
+                    return DraftCapital.incumbent(grade: grade, age: $0.age, control: control, at: position)
                 }.sorted(by: >)
                 return (position, grades.count < seats ? 43 : grades[seats - 1])
             })
@@ -518,9 +548,11 @@ public extension Career {
                 } else {
                     estimated = role.estimate(p.athlete, baseline: Evaluation.grade(p.athlete, observer: owner))
                 }
-                let need = max(-2, min(8, (72 - (floor[pos] ?? 60)) / 2))
-                let positionalValue = log(Double(pos.starterSalary) / 5_000) * 3
-                let score = Double(estimated + need) + positionalValue + random.unit() * 4
+                let later = laterGrades[pos]?.first { $0.id != p.id }?.grade
+                let roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
+                                                        incumbent: floor[pos] ?? 43, veteran: veteran[pos], later: later)
+                let score = DraftCapital.talent(estimated, at: pos) + roleValue
+                    + DraftCapital.scarcity(grade: estimated, alternative: later) + random.unit() * 4
                 if score > (best?.score ?? -.infinity) { best = (p.id, score) }
             }
             guard let best else { throw DraftError.unavailable }
