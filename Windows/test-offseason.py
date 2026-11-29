@@ -34,8 +34,15 @@ def test_injury_return(send, saves):
             roster = send("view", screen="Roster")["rows"]
             injured = [p for p in roster if p["cells"][1].endswith("1") and any(a["code"] == "ir" for a in p["actions"])]
             if injured:
+                with (saves / (save + ".career")).open("rb") as file:
+                    state = plistlib.load(file)["career"]
+                active = state["clubs"][state["userClub"]]["players"]
+                horizon = min(10, 18 - state["week"])
+                returning = {str(p["id"]) for p in active if 0 < p["weeksOut"] <= horizon}
                 free = send("view", screen="Free agents")["rows"]
                 for player in injured:
+                    if player["key"] not in returning:
+                        continue
                     position = player["cells"][1][:-1]
                     fill = next((p for p in free if p["cells"][1] == position and any(a["code"] == "practice" for a in p["actions"])), None)
                     if fill:
