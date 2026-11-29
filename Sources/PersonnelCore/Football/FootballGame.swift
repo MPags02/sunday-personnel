@@ -61,7 +61,9 @@ public struct FootballGame {
         let kickRange = 49 + Int(kicker.skills.power / 6.5)
         let withinRange = kickDistance <= kickRange
         let mustScoreTD = late && margin < -3 && margin >= -8 && seconds <= 70
-        let chaseFourth = (distance <= 2 && spot >= 40 && strength.aggression > draw)
+        // A punt or an insufficient field goal on the overtime reply ends the game.
+        let replyNeedsOffense = quarter >= 5 && trailing && (!withinRange || margin < -3)
+        let chaseFourth = replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
             && (quarter == 2 || (margin <= 0 && margin >= -3))
