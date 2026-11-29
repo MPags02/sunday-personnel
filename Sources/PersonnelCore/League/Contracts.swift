@@ -134,14 +134,20 @@ public struct Valuation: Equatable {
 }
 
 struct OfferAppeal {
-    let pay, security, role, nextContract: Double
+    let pay, security, role, futureOpportunity: Double
     var receiving: ReceivingOutlook?
+    // An earlier return to free agency can earn a discount up to the pay on offer.
+    var nextContract: Double { min(pay, futureOpportunity) }
     var total: Double { pay + security + role + nextContract }
 
     func signingReason(over alternative: OfferAppeal, deal: Deal, other: Deal) -> String {
-        if let here = receiving, let there = alternative.receiving, !here.unsettled, here.support > there.support,
-           (role + nextContract) * (1 - there.support / here.support) > total - alternative.total {
-            return "The receiving opportunity with \(here.quarterbacks) tipped the decision. His focus was \(here.work.lowercased())."
+        if let here = receiving, let there = alternative.receiving, !here.unsettled, here.support > there.support {
+            let supportRatio = there.support / here.support
+            let nextContractThere = min(pay, futureOpportunity * supportRatio)
+            let supportAdvantage = role * (1 - supportRatio) + nextContract - nextContractThere
+            if supportAdvantage > total - alternative.total {
+                return "The receiving opportunity with \(here.quarterbacks) tipped the decision. His focus was \(here.work.lowercased())."
+            }
         }
         let advantages = [pay - alternative.pay, security - alternative.security,
                           role - alternative.role, nextContract - alternative.nextContract]
@@ -155,7 +161,8 @@ struct OfferAppeal {
         if largest == advantages[2] {
             return "His projected playing time and supporting cast gave this job the edge."
         }
-        if largest == advantages[3] {
+        // If both future credits reached their salary limit, the difference comes from pay.
+        if largest == advantages[3] && !(nextContract == pay && alternative.nextContract == alternative.pay) {
             return deal.years < other.years
                 ? "The shorter deal gave him a better chance to play his way into his next contract."
                 : "He valued the chance to produce here before his next negotiation."
@@ -468,7 +475,7 @@ public enum Evaluation {
         let upside = deal.years <= 2 && player.age <= 29 ? (3 - Double(deal.years)) * 0.17 : 0
         let opportunity = Double(value.estimate) * situation
         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
-                           nextContract: opportunity * upside * preferences.ambition, receiving: receiving)
+                           futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
     }
 }
 
