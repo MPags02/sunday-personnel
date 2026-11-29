@@ -225,6 +225,7 @@ namespace SundayPersonnel {
                 records.Columns.Clear();
                 double[] widths = null;
                 if (jobOffers) widths = new[] {2.3, .88, 2.28, .65, .92};
+                else if (page.screen == "Draft trade") widths = new[] {2.1, 1.0};
                 else if (importReview) widths = new[] {1.0, 3.0};
                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 4 && page.columns[3] != "Yards") widths = new[] { 0.83, 1.6, 2.05, 1.52 };
                 else if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
