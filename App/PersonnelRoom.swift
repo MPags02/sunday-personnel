@@ -584,6 +584,33 @@ struct DraftRoom: View {
     }
 }
 
+private struct ProspectRatings: View {
+    let prospect: Prospect
+    let observer: Int
+
+    var body: some View {
+        let ratings = prospect.individualRatings(observer: observer)
+        List {
+            Section("\(prospect.athlete.name) · \(prospect.athlete.position.rawValue)") {
+                ForEach(ratings) { rating in
+                    let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
+                    LabeledContent(rating.label, value: estimate)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("skill-projection-\(rating.id)")
+                }
+            }
+            DisclosureGroup("Sources and next visits") {
+                ForEach(ratings) { rating in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(rating.label).font(.headline)
+                        Text(rating.evidence).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }.navigationTitle("Individual ratings").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct ProspectCard: View {
     @EnvironmentObject var store: FrontOffice
     let club, prospectID: Int
@@ -607,13 +634,9 @@ struct ProspectCard: View {
                             TextField("What do you want to learn in camp?", text: $question, axis: .vertical)
                         }
                     }
-                    Text(p.collegeNote)
-                    LabeledContent("College snaps", value: String(p.collegeSnaps))
-                    if let production = p.collegeProduction { Text(production).font(.subheadline) }
-                    LabeledContent("Confidence", value: grade.confidence)
-                    if p.teamID == nil {
-                        Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
-                    }
+                    NavigationLink("Individual ratings") {
+                        ProspectRatings(prospect: p, observer: club)
+                    }.accessibilityIdentifier("individual-ratings")
                     if p.athlete.position == .qb {
                         NavigationLink("Project in our offense") {
                             QuarterbackFitRoom(career: career, club: club, prospect: p)
@@ -624,17 +647,13 @@ struct ProspectCard: View {
                             DraftComparisonRoom(career: career, club: club, prospect: p)
                         }.accessibilityIdentifier("compare-prospects")
                     }
-                    DisclosureGroup("Individual ratings") {
-                        ForEach(p.individualRatings(observer: club)) { rating in
-                            VStack(alignment: .leading, spacing: 3) {
-                                if let low = rating.low, let high = rating.high {
-                                    LabeledContent(rating.label, value: "\(low)–\(high)")
-                                } else {
-                                    LabeledContent(rating.label, value: "Unscouted")
-                                }
-                                Text(rating.evidence).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
+                    if p.teamID == nil {
+                        Button(p.pinned ? "Remove pin" : "Pin to board") { store.edit { $0.pinProspect(p.id) } }
+                    }
+                    LabeledContent("Confidence", value: grade.confidence)
+                    DisclosureGroup("College production · \(String(p.collegeSnaps)) snaps") {
+                        if let production = p.collegeProduction { Text(production) }
+                        Text(p.collegeNote)
                     }
                 }
                 Section("Projected football roles") {

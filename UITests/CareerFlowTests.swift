@@ -337,6 +337,16 @@ final class CareerFlowTests: XCTestCase {
         tap(prospect, app: app)
         XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
         capture("Scouting report", in: app)
+        let ratings = app.buttons["individual-ratings"]
+        assertVisibleWithoutScrolling(ratings, in: app)
+        ratings.tap()
+        let estimates = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'skill-projection-'"))
+        XCTAssertTrue(estimates.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(estimates.count, 4)
+        for row in estimates.allElementsBoundByIndex { assertVisibleWithoutScrolling(row, in: app) }
+        capture("Individual skill projections", in: app)
+        tap(app.buttons["Sources and next visits"], app: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["compare-prospects"], app: app)
         XCTAssertTrue(app.buttons["draft-comparator"].waitForExistence(timeout: 10))
         let comparisonTape = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' on film'")).firstMatch
