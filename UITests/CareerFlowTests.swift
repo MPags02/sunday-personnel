@@ -396,6 +396,11 @@ final class CareerFlowTests: XCTestCase {
         assertVisibleWithoutScrolling(leaders, in: app)
         let finalFilm = app.buttons["Championship film"]
         assertVisibleWithoutScrolling(finalFilm, in: app)
+        let mvp = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-award-Most valuable player-'")).firstMatch
+        tap(mvp, app: app)
+        XCTAssertTrue(app.staticTexts["award-season-stats"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Career player card"].exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         finalFilm.tap()
         XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
         let box = app.buttons["Box score"]

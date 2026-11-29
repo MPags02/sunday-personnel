@@ -305,7 +305,7 @@ struct LeagueHistoryRoom: View {
                     NavigationLink("Award winners") {
                         List(honors.reversed()) { award in
                             Section(String(award.year)) {
-                                SeasonAwardRows(award: award)
+                                SeasonAwardRows(game: game, award: award)
                             }
                         }
                         .navigationTitle("Award winners")
@@ -418,7 +418,7 @@ private struct SeasonHistoryLink: View {
                     NavigationLink("Championship film") { ArchivedGameRoom(game: game, entry: final) }
                 }
                 if let award = game.honors?.first(where: { $0.year == season.year }) {
-                    Section("Awards") { SeasonAwardRows(award: award) }
+                    Section("Awards") { SeasonAwardRows(game: game, award: award) }
                 }
                 ForEach(0..<8) { division in
                     let conference = division < 4 ? "Continental" : "Federation"
@@ -440,10 +440,53 @@ private struct SeasonHistoryLink: View {
 }
 
 private struct SeasonAwardRows: View {
+    let game: Career
     let award: LeagueHonors
     var body: some View {
-        LabeledContent("MVP", value: award.mvpName)
-        LabeledContent("Defender of the year", value: award.defenderName)
-        LabeledContent("Rookie of the year", value: award.rookieName)
+        ForEach(award.recipients, id: \.award) { win in
+            let label = win.award == "Most valuable player" ? "MVP" : win.award
+            if win.player >= 0 {
+                NavigationLink {
+                    AwardSeasonFile(game: game, year: award.year, title: win.award, playerID: win.player, name: win.name)
+                } label: {
+                    LabeledContent(label, value: win.name)
+                }.accessibilityIdentifier("season-award-\(win.award)-\(award.year)")
+            } else {
+                LabeledContent(label, value: win.name)
+            }
+        }
+    }
+}
+
+private struct AwardSeasonFile: View {
+    let game: Career
+    let year: Int
+    let title: String
+    let playerID: Int
+    let name: String
+
+    var body: some View {
+        let player = game.currentPersonnel()[playerID]?.player ?? game.retirees?.first { $0.id == playerID }?.athlete
+        List {
+            Section(title) {
+                if let season = game.priorSeasons(playerID).first(where: { $0.year == year }) {
+                    let lines = game.seasonStatLines(season, at: player?.position)
+                    Text(lines[0]).font(.headline)
+                    Text(lines[1]).accessibilityIdentifier("award-season-stats")
+                    ForEach(Array(lines.dropFirst(2)), id: \.self) { Text($0).font(.subheadline) }
+                    let facts = season.line.supportingFacts(at: season.position ?? player?.position)
+                    if !facts.isEmpty {
+                        DisclosureGroup("More statistics") {
+                            ForEach(facts, id: \.self) { Text($0) }
+                        }
+                    }
+                } else {
+                    Text("\(String(year)) · Season statistics unavailable").foregroundStyle(.secondary)
+                }
+            }
+            if let player {
+                NavigationLink("Career player card") { AthleteCard(athlete: player, line: nil) }
+            }
+        }.navigationTitle(name)
     }
 }

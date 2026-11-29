@@ -39,10 +39,8 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
                        detail: score ?? "\(champion.name) beat \(runner.name).",
                        actions: final == nil ? [] : [Choice("navigate", "Championship film", option: base + "/Final")], clubID: champion.id)]
     if let honors = career.honors?.first(where: { $0.year == year }) {
-        let awards = [("Most valuable player", honors.mvp, honors.mvpName), ("Defender of the year", honors.defender, honors.defenderName),
-                      ("Rookie of the year", honors.rookie, honors.rookieName)]
         let people = career.currentPersonnel()
-        for (award, id, name) in awards where id >= 0 {
+        for (award, id, name) in honors.recipients where id >= 0 {
             let seasons = career.priorSeasons(id)
             let season = seasons.first { $0.year == year }
             let retired = career.retirees?.last { $0.id == id }
@@ -60,7 +58,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
                                       grade: filed.map(String.init) ?? "—", gradeLabel: "Last filed grade",
                                       context: String(year), contextLabel: "Award season")
             }
-            var notes = seasons.reversed().map { row in
+            var notes = career.awardHistory(for: id) + seasons.reversed().map { row in
                 career.seasonStatLines(row, at: people[id]?.player.position ?? retired?.athlete.position).joined(separator: "\n")
             }
             if let pick = career.collegeFile(for: id) {

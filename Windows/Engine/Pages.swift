@@ -245,7 +245,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             let actions = g.tradeWindowOpen && club.id != observer && (deal?.years ?? 0) > 0
                 ? [Choice("tradeTarget", "Build offer for player", option: String(club.id))] : []
             page.rows.append(Entry(key: String(p.id), cells: [p.name,rank,availability], detail: detail, actions: actions, card: face,
-                                   careerNotes: g.medicalHistory(for: p.id) + (moves[p.id] ?? []) + seasons,
+                                   careerNotes: g.awardHistory(for: p.id) + g.medicalHistory(for: p.id) + (moves[p.id] ?? []) + seasons,
                                    reports: PlayerReports(g, player: p, observer: g.userClub)))
         }
     }
@@ -422,7 +422,7 @@ struct PlayerReports: Encodable {
 }
 
 func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [String]) -> [String] {
-    var history = g.medicalHistory(for: a.id) + moves
+    var history = g.awardHistory(for: a.id) + g.medicalHistory(for: a.id) + moves
     if let file = g.collegeFile(for: a.id) {
         if let slot = file.draftSlot, let club = file.teamID, g.clubs.indices.contains(club) {
             history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(file.school).")

@@ -15,6 +15,11 @@ public struct LeagueHonors: Equatable, Codable, Identifiable {
     public var id: Int { year }
     public let year, mvp, defender, rookie: Int
     public let mvpName, defenderName, rookieName: String
+
+    public var recipients: [(award: String, player: Int, name: String)] {
+        [("Most valuable player", mvp, mvpName), ("Defender of the year", defender, defenderName),
+         ("Rookie of the year", rookie, rookieName)]
+    }
 }
 
 public struct SalaryComparable: Equatable, Codable {
@@ -23,6 +28,15 @@ public struct SalaryComparable: Equatable, Codable {
 }
 
 public extension Career {
+    func awardHistory(for player: Int) -> [String] {
+        guard player >= 0 else { return [] }
+        return (honors ?? []).reversed().flatMap { season in
+            season.recipients.compactMap { win in
+                win.player == player ? "\(season.year) · \(win.award)" : nil
+            }
+        }
+    }
+
     private func splitStatLines(_ splits: [Int: PlayerLine], at position: Position?) -> [String] {
         guard splits.count > 1 else { return [] }
         let clubsBySnaps = splits.sorted { a, b in

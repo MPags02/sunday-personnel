@@ -392,7 +392,7 @@ struct AthleteCard: View {
                     if let prospect {
                         NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                     }
-                    if !seasons.isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
+                    if !seasons.isEmpty || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
                         NavigationLink("Career history") { careerHistory }
                     }
                 }
@@ -446,6 +446,9 @@ struct AthleteCard: View {
 
     private var careerHistory: some View {
         List {
+            if let awards = store.career?.awardHistory(for: athlete.id), !awards.isEmpty {
+                Section("League honors") { ForEach(awards, id: \.self) { Text($0) } }
+            }
             if let career = store.career, !career.priorSeasons(athlete.id).isEmpty {
                 Section("Career history") {
                     ForEach(career.priorSeasons(athlete.id).reversed()) { season in

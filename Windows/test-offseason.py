@@ -478,7 +478,7 @@ def test(engine, saves):
         season = send("view", screen=history["rows"][0]["actions"][0]["option"])
         assert len([r for r in season["rows"] if r["key"].startswith("club-")]) == 32
         mvp = next(r for r in season["rows"] if r["key"] == "Most valuable player")
-        assert mvp["cells"][1] == mvp["card"]["name"] and mvp["careerNotes"]
+        assert mvp["cells"][1] == mvp["card"]["name"] and "2026 · Most valuable player" in mvp["careerNotes"]
         final = next(r for r in season["rows"] if r["key"] == "final")
         championship = send("view", screen=final["actions"][0]["option"])
         assert championship["rows"] and championship["actions"][0]["option"] == season["screen"]

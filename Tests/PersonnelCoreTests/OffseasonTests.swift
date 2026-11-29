@@ -2,6 +2,17 @@ import XCTest
 @testable import PersonnelCore
 
 final class OffseasonTests: XCTestCase {
+    func testAwardHistoryKeepsBothHonorsAndNeverMatchesByName() {
+        var game = Career(seed: 123)
+        game.honors = [
+            LeagueHonors(year: 2026, mvp: 5, defender: 11, rookie: 5, mvpName: "Alex Grant", defenderName: "Henry Burke", rookieName: "Alex Grant"),
+            LeagueHonors(year: 2027, mvp: 20, defender: 5, rookie: -1, mvpName: "Alex Grant", defenderName: "Alex Grant", rookieName: "Unawarded")
+        ]
+        XCTAssertEqual(game.awardHistory(for: 5), ["2027 · Defender of the year", "2026 · Most valuable player", "2026 · Rookie of the year"])
+        XCTAssertEqual(game.awardHistory(for: 20), ["2027 · Most valuable player"])
+        XCTAssertTrue(game.awardHistory(for: -1).isEmpty)
+    }
+
     func testUndraftedRookieCanWinAwardOverPriorClassPlayerMakingHisDebut() {
         var game = Career(seed: 123)
         game.year = 2027
