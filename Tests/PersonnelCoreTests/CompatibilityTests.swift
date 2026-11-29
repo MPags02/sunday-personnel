@@ -49,10 +49,13 @@ final class CompatibilityTests: XCTestCase {
         }
         let fixture = URL(fileURLWithPath: path)
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.copyItem(at: fixture, to: copy)
         defer { try? FileManager.default.removeItem(at: copy) }
         let disk = CareerDisk(directory: copy)
-        let id = try XCTUnwrap(disk.ids().first)
+        let historic = CareerDisk(directory: fixture)
+        let id = try XCTUnwrap(historic.ids().first)
+        let transfer = try historic.export(id)
+        _ = try disk.install(disk.previewImport(transfer.data))
+        XCTAssertEqual(try disk.export(id).data, transfer.data)
         var game = try disk.load(id)
         XCTAssertEqual(game.market?.phase, .retention)
         XCTAssertEqual(game.market?.cap, 265_200)

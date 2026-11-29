@@ -23,6 +23,10 @@ struct SundayPersonnelApp: App {
         run { [disk] in try disk.resume(id) }
     }
 
+    func importCareer(_ incoming: CareerDisk.Import) {
+        run { [disk] in (try disk.install(incoming, replacing: incoming.existingTitle != nil), nil) }
+    }
+
     func newCareer() {
         run { [disk] in
             let reproducible = ProcessInfo.processInfo.environment["SUNDAY_CAREER_SEED"].flatMap(UInt64.init)
@@ -94,26 +98,7 @@ struct CareerHome: View {
                     JobBoard(career: career)
                 }
             } else {
-                NavigationStack {
-                    List {
-                        Section {
-                            Text("Sunday Personnel").font(.system(.largeTitle, design: .serif).weight(.bold))
-                            Button { store.newCareer() } label: {
-                                Label("Start a career", systemImage: "plus.circle.fill")
-                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                    .contentShape(Rectangle())
-                            }
-                            NavigationLink("Game guide") { GameGuide() }
-                        }
-                        if !store.saves.isEmpty {
-                            Section("Saved careers") {
-                                ForEach(store.saves, id: \.self) { id in
-                                    SavedCareerRow(id: id)
-                                }
-                            }
-                        }
-                    }.navigationTitle("Careers")
-                }
+                CareerShelf()
             }
         }
         .disabled(store.busy)
@@ -125,60 +110,29 @@ struct CareerHome: View {
     }
 }
 
-private struct SavedCareerRow: View {
-    @EnvironmentObject var store: FrontOffice
-    let id: UUID
-    @State private var label = "Open career"
-    var body: some View {
-        Button(label) { store.open(id) }
-            .task(id: id) {
-                let disk = store.disk
-                if let title = await Task.detached(operation: { try? disk.label(for: id) }).value { label = title }
-            }
-    }
-}
-
 struct JobBoard: View {
     @EnvironmentObject var store: FrontOffice
     let career: Career
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Text("Choose an owner you want to work for. You hire the staff, build the roster and set the depth chart. Your coaches call the games.")
-                        .font(.subheadline)
-                }
                 ForEach(career.openings, id: \.self) { id in
                     let team = career.clubs[id]
-                    let office = career.offices[id]
-                    Section {
-                        HStack {
-                            ClubCrest(club: id).frame(width: 34,height: 34)
-                            Text(team.name).font(.system(.title2, design: .serif).bold())
-                        }
-                        LabeledContent("Owner's mandate", value: office.mandate)
-                        NavigationLink("Inspect the job") { InterviewBrief(career: career, club: id) }
-                        Button {
-                            store.edit { try $0.acceptJob(id) }
-                        } label: {
-                            Text("Accept \(team.name) job")
-                                .fontWeight(.semibold)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.borderless)
-                        LabeledContent("Last season", value: "\(career.lastSeasonWins(for: id)) wins")
-                        LabeledContent("Evaluation horizon", value: "\(office.patience) season(s)")
-                        if let m = career.market {
-                            LabeledContent("Cap room", value: money(m.cap - m.committed(team)))
-                        }
-                        LabeledContent("Next draft", value: "\(career.availablePicks(id).filter { $0.year == career.year + 1 }.count) picks")
-                        LabeledContent("Head coach", value: office.coach)
-                        LabeledContent("Offense", value: team.plan.offense.rawValue)
-                        LabeledContent("Defense", value: team.plan.defense.rawValue)
-                        Text(office.reason).font(.subheadline).foregroundStyle(.secondary)
-                        NavigationLink("Review roster") { DepthChart(career: career, club: id, editable: false) }
+                    let owner = career.offices[id]
+                    NavigationLink {
+                        InterviewBrief(career: career, club: id)
+                    } label: {
+                        HStack(spacing: 12) {
+                            ClubCrest(club: id).frame(width: 38, height: 38).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(team.name).font(.system(.headline, design: .serif))
+                                Text(owner.mandate).font(.subheadline)
+                                Text("\(career.lastSeasonWins(for: id)) wins last year · \(owner.patience)-year review")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }.padding(.vertical, 4)
                     }
+                    .accessibilityIdentifier("job-offer-\(id)")
                 }
             }
             .navigationTitle("Job offers")
@@ -188,6 +142,7 @@ struct JobBoard: View {
 }
 
 private struct InterviewBrief: View {
+    @EnvironmentObject var store: FrontOffice
     let career: Career
     let club: Int
     var body: some View {
@@ -198,7 +153,15 @@ private struct InterviewBrief: View {
             Section("Owner") {
                 Text(owner.mandate).font(.headline)
                 LabeledContent("Review horizon", value: "\(owner.patience) season(s)")
+                LabeledContent("Last season", value: "\(career.lastSeasonWins(for: club)) wins")
+                Text(owner.reason)
                 if let last = owner.lastReview { Text(last) }
+            }
+            Section("Coaching staff") {
+                LabeledContent("Head coach", value: owner.coach)
+                LabeledContent("Offense", value: team.plan.offense.rawValue)
+                LabeledContent("Defense", value: team.plan.defense.rawValue)
+                NavigationLink("Review roster") { DepthChart(career: career, club: club, editable: false) }
             }
             if let market = career.market {
                 let starters = Position.allCases.flatMap { team.depth(at: $0).prefix($0.startingJobs(in: team.plan)) }
@@ -214,17 +177,29 @@ private struct InterviewBrief: View {
                     LabeledContent("Starters age 24 or younger", value: String(youngest))
                 }
                 Section("Inherited obligations") {
+                    LabeledContent("Cap room", value: money(market.cap - market.committed(team)))
                     let large = team.players.sorted { (market.contracts[$0.id]?.current ?? 0) > (market.contracts[$1.id]?.current ?? 0) }
                     ForEach(large.prefix(3)) { p in
                         if let deal = market.contracts[p.id] { LabeledContent(p.name, value: "\(money(deal.current)) · \(deal.years) yr") }
                     }
                 }
             }
-            Section("Next draft") {
-                ForEach(career.availablePicks(club).filter { $0.year == career.year + 1 }) { pick in
+            let picks = career.availablePicks(club).filter { $0.year == career.year + 1 }
+            Section("Next draft · \(picks.count) picks") {
+                ForEach(picks) { pick in
                     LabeledContent("Round \(pick.round)", value: pick.original == club ? "Own pick" : "From \(career.clubs[pick.original].name)")
                 }
             }
-        }.navigationTitle("Job interview")
+        }
+        .navigationTitle(team.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button { store.edit { try $0.acceptJob(club) } } label: {
+                Text("Accept \(team.name) job").fontWeight(.semibold)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .padding(.horizontal).padding(.vertical, 6).background(.bar)
+        }
     }
 }

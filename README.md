@@ -27,7 +27,7 @@ From **Film → Box score → QB progressions**, compare plays where your quarte
 
 On Windows, **Standings → GM career** shows your appointments. Retiring there preserves your seasons, club reports and film in a read-only career archive.
 
-Decisions save automatically. Open **Careers → Resume career** to continue. To back up or move saves, close the game and copy the folder at %LOCALAPPDATA%\Sunday Personnel\Careers. Replacing the program folder preserves your careers.
+Decisions save automatically. In **Careers**, select a save to resume. To move a GM between Windows and iPhone, choose **Export career** on Windows or tap the export icon beside the save on iPhone. Copy the resulting .career file to the other device, then choose **Careers → Import career**. Review the club and checkpoint before replacing a local copy. Each device advances its own copy until you transfer it again.
 
 The Windows app opens in dark mode and remembers the choice in the top bar. On a prospect's report, **Role on our board** follows the club scheme by default. Choose a different job to evaluate a specialist. Sort the board by role grade or pin a player to your shortlist. If you draft him, his rookie file keeps the grade you used. Select **Compare…** on one prospect and choose a second to see both reports.
 

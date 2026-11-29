@@ -23,10 +23,10 @@ outgoing player stays on the team until the deal wins. If two bids depend
 on him, order them in Pending offers.
 
 The game saves every completed move and keeps the previous save as a backup.
-Open Careers and select Resume career to continue. To back up or move your
-careers, close the game and copy this folder from File Explorer:
-
-%LOCALAPPDATA%\Sunday Personnel\Careers
+Open Careers and select Resume career to continue. Select a save and choose
+Export career to back it up or move it to another PC or iPhone. Copy the
+.career file to the other device, then choose Careers > Import career.
+If that GM already has a save there, compare the checkpoints before replacing it.
 
 Replacing the program folder keeps the careers in your Windows profile.
 If the latest save is damaged, the game opens the previous save and shows

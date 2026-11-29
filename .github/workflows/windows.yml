@@ -42,6 +42,15 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      - name: Export a scouted Windows career
+        shell: pwsh
+        run: python -X utf8 Windows/test-transfer.py export build/windows/SundayPersonnel/engine/PersonnelEngine.exe "$env:RUNNER_TEMP/exchange"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-transfer-fixture
+          path: ${{ runner.temp }}/exchange
+          retention-days: 3
+
   play:
     needs: build
     runs-on: windows-2025
@@ -67,3 +76,84 @@ jobs:
       - name: Play through year two using the desktop controls
         shell: pwsh
         run: ./Windows/test-desktop.ps1 -Executable "$env:RUNNER_TEMP/playtest/SundayPersonnel.exe"
+
+  iphone-transfer:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-transfer-fixture
+          path: ${{ runner.temp }}/exchange
+      - name: Import the Windows file, play a week and export in Files
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo xcode-select --switch "$DEVELOPER_DIR"
+          xcodebuild -runFirstLaunch
+          runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-2
+          if ! xcrun simctl list runtimes -j | jq -e --arg runtime "$runtime" 'any(.runtimes[]; .identifier == $runtime and .isAvailable)' >/dev/null; then
+            xcodebuild -downloadPlatform iOS -buildVersion 26.2
+          fi
+          device=$(xcrun simctl create "Career transfer" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+          xcrun simctl bootstatus "$device" -b
+          args=(-project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/Build")
+          xcodebuild build-for-testing "${args[@]}"
+          xcrun simctl install "$device" "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app"
+          app_data=$(xcrun simctl get_app_container "$device" com.mpags02.SundayPersonnel data)
+          mkdir -p "$app_data/Documents"
+          cp "$RUNNER_TEMP/exchange/Windows GM.career" "$app_data/Documents/"
+          xcodebuild test-without-building "${args[@]}" -only-testing:SundayPersonnelUITests/TransferFlowTests -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Transfer.xcresult"
+          app_data=$(xcrun simctl get_app_container "$device" com.mpags02.SundayPersonnel data)
+          python3 - "$app_data/Documents" "$RUNNER_TEMP/exchange/iPhone GM.career" <<'PY'
+          from pathlib import Path
+          import shutil, sys
+          source, = Path(sys.argv[1]).glob("*Week 2*.career")
+          shutil.copyfile(source, sys.argv[2])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-transfer-fixture
+          path: ${{ runner.temp }}/exchange/iPhone GM.career
+          retention-days: 3
+      - name: Collect native Files diagnostics
+        if: failure()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Transfer.xcresult" --output-path "$RUNNER_TEMP/FilesDiagnostics"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: files-diagnostics
+          path: ${{ runner.temp }}/FilesDiagnostics
+          retention-days: 3
+
+  resume-transfer:
+    needs: [build, iphone-transfer]
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          name: SundayPersonnel-Windows-x64.zip
+          path: ${{ runner.temp }}/download
+          skip-decompress: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-transfer-fixture
+          path: ${{ runner.temp }}/exchange
+      - uses: actions/download-artifact@v8
+        with:
+          name: iphone-transfer-fixture
+          path: ${{ runner.temp }}/exchange
+      - name: Resume the iPhone save on Windows and check the original prospect
+        shell: pwsh
+        env:
+          PACKAGE_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'download/SundayPersonnel-Windows-x64.zip'
+          if ((Get-FileHash -LiteralPath $zip).Hash -ne $env:PACKAGE_SHA256) { throw 'Package digest mismatch.' }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP/playtest"
+          python -X utf8 Windows/test-transfer.py verify "$env:RUNNER_TEMP/playtest/engine/PersonnelEngine.exe" "$env:RUNNER_TEMP/exchange"

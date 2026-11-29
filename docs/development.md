@@ -72,6 +72,8 @@ The GM moved Cobb to OT2 and Gao to S2. In the rookie season, Cobb allowed 10 pr
 
 ## Playtest builds and device checks
 
+On the job board, check that all three clubs can be compared before the first swipe on a standard-size phone. During an interview, the accept button should remain accessible while the GM reads further down. At larger text sizes, allow the list to grow. [Apple list guidance](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)
+
 The Windows build packages the desktop app, engine and redistributable libraries on one runner. A second runner downloads the same ZIP, verifies its digest, plays through the offseason and reopens the saved career. An ordinary update should resume at the exact decision. If the primary file is damaged, report the club and period recovered from the backup. If its version is newer than the reader supports, preserve both files and ask the player to update. [Windows playtest](https://github.com/MPags02/sunday-personnel/actions/workflows/windows.yml)
 
 Use Swift for the football and league rules, with a SwiftUI iPhone interface. Keep game rules independent of the interface so a Mac can run large season simulations. Reproducible seeds, versioned saves and a common event log let the team reproduce a reported sequence of plays. The public repository holds source, original design material and fictional test data.

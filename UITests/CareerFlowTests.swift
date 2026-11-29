@@ -46,11 +46,16 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertLessThanOrEqual(element.frame.maxY, app.tabBars.firstMatch.frame.minY, file: file, line: line)
     }
 
+    private func firstJob(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
+    }
+
     func testRunningBackStudyShowsItsReadsBesideAnUnstudiedBack() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "31"
         app.launch()
         app.buttons["Start a career"].tap()
+        tap(firstJob(in: app), app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
         tap(app.tabBars.buttons["Personnel"], app: app)
         tap(app.buttons["College scouting and draft"], app: app)
@@ -73,6 +78,7 @@ final class CareerFlowTests: XCTestCase {
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
         app.buttons["Start a career"].tap()
+        tap(firstJob(in: app), app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
         tap(app.tabBars.buttons["Personnel"], app: app)
         tap(app.buttons["Free agents"], app: app)
@@ -116,6 +122,7 @@ final class CareerFlowTests: XCTestCase {
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "918"
         app.launch()
         app.buttons["Start a career"].tap()
+        tap(firstJob(in: app), app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
         tap(app.buttons["Advance week 1"], app: app)
         awaitIdle(app)
@@ -162,6 +169,7 @@ final class CareerFlowTests: XCTestCase {
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "731"
         app.launch()
         app.buttons["Start a career"].tap()
+        tap(firstJob(in: app), app: app)
         let jobs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
         tap(jobs, app: app)
         let calendarAction = app.buttons.matching(NSPredicate(
@@ -304,12 +312,19 @@ final class CareerFlowTests: XCTestCase {
         app.buttons["Start a career"].tap()
         let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch
         XCTAssertTrue(app.navigationBars["Job offers"].waitForExistence(timeout: 30))
-        tap(app.buttons.matching(identifier: "Inspect the job").firstMatch, app: app)
+        let offers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'"))
+        XCTAssertEqual(offers.count, 3)
+        for offer in offers.allElementsBoundByIndex {
+            XCTAssertTrue(offer.isHittable)
+            XCTAssertLessThan(offer.frame.maxY, app.frame.maxY - 20)
+        }
+        capture("Compare three GM jobs", in: app)
+        offers.firstMatch.tap()
         let kits = app.descendants(matching: .any).matching(identifier: "club-uniforms").firstMatch
         XCTAssertTrue(kits.waitForExistence(timeout: 15))
         XCTAssertTrue(kits.label.contains("Home and away uniforms"))
         capture("Club identity at interview", in: app)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(accept.isHittable)
         tap(accept, app: app)
         let advance = app.buttons["Advance week 1"]
         XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 30))
@@ -457,6 +472,7 @@ final class CareerFlowTests: XCTestCase {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
         func inspectScoutingBoard(largeText: Bool) throws -> (cap: CGFloat, assignments: CGFloat, order: CGFloat) {
             tap(app.buttons["Start a career"], app: app)
+            tap(firstJob(in: app), app: app)
             tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
             let teamTab = app.tabBars.buttons["Team"]
             XCTAssertTrue(teamTab.waitForExistence(timeout: 30))

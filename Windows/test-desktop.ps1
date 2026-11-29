@@ -106,6 +106,15 @@ function Confirm([switch]$DraftNotes, [switch]$RecoveryNotice) {
     } until ([DateTime]::UtcNow -gt $deadline)
     throw 'Could not confirm the action.'
 }
+function PickCareerFile([string]$path) {
+    $field = WaitControl '1148'
+    if ($field.Current.ControlType -ne [System.Windows.Automation.ControlType]::Edit) {
+        $editType = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+        $field = $field.FindFirst($scope, $editType)
+    }
+    $field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($path)
+    Click '1'
+}
 function CloseDesktop {
     $win = WindowRoot
     $win.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
@@ -398,11 +407,23 @@ try {
     $record = $records[0].FullName
     if ([IO.Path]::GetDirectoryName($record) -ne [IO.Path]::GetFullPath($isolated)) { throw 'Unexpected playtest save path.' }
     $savedHash = (Get-FileHash -LiteralPath $record).Hash
+    $portable = Join-Path ([IO.Path]::GetTempPath()) ('sunday-transfer-' + [Guid]::NewGuid() + '.career')
     $desktop = Start-Process -FilePath $resumeExe -PassThru -WindowStyle Hidden
     $null = WaitControl 'Dark mode' -ByName
     Click Theme
     $null = WaitControl 'Light mode' -ByName
-    Click load
+    Click export
+    PickCareerFile $portable
+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
+    while (!(Test-Path -LiteralPath $portable) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 120 }
+    if ((Get-FileHash -LiteralPath $portable).Hash -ne $savedHash) { throw 'The file picker exported a different checkpoint.' }
+    Click import
+    PickCareerFile $portable
+    $null = WaitControl 'Replace local career?' -ByName
+    Click shelf
+    Click import
+    PickCareerFile $portable
+    Click installImport
     $null = WaitControl week
     if ((WaitControl Context).Current.Name -ne $context) { throw 'Different career state after relaunch.' }
     CloseDesktop
@@ -432,6 +453,7 @@ try {
 } finally {
     if ($desktop -and !$desktop.HasExited) { $desktop.Kill(); $desktop.WaitForExit() }
     $env:SUNDAY_PERSONNEL_SAVES = $oldSaves
+    if ($portable -and [IO.File]::Exists($portable)) { [IO.File]::Delete($portable) }
     if ([IO.Path]::GetDirectoryName($isolated) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
         [IO.Path]::GetFileName($isolated) -like 'sunday-desktop-*' -and (Test-Path -LiteralPath $isolated)) {
         $releaseDeadline = [DateTime]::UtcNow.AddSeconds(4)

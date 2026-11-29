@@ -68,34 +68,94 @@ public struct CareerDisk {
         try resume(id).career
     }
 
-    public func resume(_ id: UUID) throws -> (career: Career, notice: String?) {
-        let target = url(id, "career")
-        let result: (career: Career, history: HistoryCache?)
-        let validatedPrimary: Data?
-        do {
-            let bytes = try Data(contentsOf: target)
-            result = try decode(bytes, expectedID: id)
-            validatedPrimary = bytes
+    private struct Snapshot {
+        let career: Career
+        let history: HistoryCache?
+        let data: Data
+        let fromBackup: Bool
+    }
+
+    private func snapshot(_ id: UUID) throws -> Snapshot {
+        func read(_ suffix: String) throws -> Snapshot {
+            let data = try Data(contentsOf: url(id, suffix))
+            let result = try decode(data, expectedID: id)
+            return Snapshot(career: result.career, history: result.history, data: data, fromBackup: suffix == "backup")
         }
+        do { return try read("career") }
         catch let error as FormatError { throw error }
-        catch {
-            result = try decode(Data(contentsOf: url(id, "backup")), expectedID: id)
-            validatedPrimary = nil
-        }
-        session.lock.withLock {
+        catch { return try read("backup") }
+    }
+
+    public func resume(_ id: UUID) throws -> (career: Career, notice: String?) {
+        try session.lock.withLock {
+            let saved = try snapshot(id)
             session.id = id
-            session.validBytes = validatedPrimary
-            session.history = result.history
+            session.validBytes = saved.fromBackup ? nil : saved.data
+            session.history = saved.history
+            let notice = saved.fromBackup ? "Resumed the previous save. \(title(saved.career))." : nil
+            return (saved.career, notice)
         }
-        let notice = validatedPrimary == nil ? "Resumed the previous save. \(title(result.career))." : nil
-        return (result.career, notice)
+    }
+
+    public func export(_ id: UUID) throws -> (data: Data, title: String, fromBackup: Bool) {
+        try session.lock.withLock {
+            let saved = try snapshot(id)
+            return (saved.data, title(saved.career), saved.fromBackup)
+        }
+    }
+
+    public struct Import {
+        public let title: String
+        public let existingTitle: String?
+        fileprivate let career: Career
+        fileprivate let data: Data
+        fileprivate let previous: Data?
+    }
+
+    private func localCopy(_ id: UUID) throws -> Snapshot? {
+        guard ["career", "backup"].contains(where: { FileManager.default.fileExists(atPath: url(id, $0).path) }) else { return nil }
+        return try snapshot(id)
+    }
+
+    public func previewImport(_ data: Data) throws -> Import {
+        let incoming: Career
+        do { incoming = try decode(data, expectedID: nil).career }
+        catch let error as FormatError { throw error }
+        catch { throw TransferError.invalidFile }
+        return try session.lock.withLock {
+            let existing = try localCopy(incoming.id)
+            return Import(title: title(incoming), existingTitle: existing.map { title($0.career) },
+                          career: incoming, data: data, previous: existing?.data)
+        }
+    }
+
+    public func install(_ incoming: Import, replacing: Bool = false) throws -> Career {
+        try session.lock.withLock {
+            let local = try localCopy(incoming.career.id)
+            guard local?.data == incoming.previous else { throw TransferError.changed }
+            if let local, local.data == incoming.data, !local.fromBackup { return incoming.career }
+            guard local == nil || replacing else { throw TransferError.confirmReplacement }
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try write(incoming.data, career: incoming.career, history: nil)
+            return incoming.career
+        }
+    }
+
+    private enum TransferError: LocalizedError {
+        case invalidFile, changed, confirmReplacement
+        var errorDescription: String? {
+            switch self {
+            case .invalidFile: return "Choose a readable Sunday Personnel career file."
+            case .changed: return "The local career changed. Open the file again to compare the two saves."
+            case .confirmReplacement: return "Confirm which copy of this career to keep."
+            }
+        }
     }
 
     public func save(_ career: Career) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
-        let current = url(career.id, "career")
         try session.lock.withLock {
             var history: HistoryCache?
             let envelope: Envelope
@@ -117,29 +177,35 @@ public struct CareerDisk {
                 envelope = Envelope(version: 1, career: career)
             }
             let data = try encoder.encode(envelope)
-            let prior: Data?
-            do { prior = try Data(contentsOf: current) }
-            catch let error as CocoaError where error.code == .fileReadNoSuchFile { prior = nil }
-            if let prior {
-                // Only an exact match can skip decoding a file before it becomes the recovery copy.
-                var valid = session.id == career.id && session.validBytes == prior
-                if !valid {
-                    do { _ = try decode(prior, expectedID: career.id); valid = true }
-                    catch let error as FormatError { throw error }
-                    catch { /* Keep the existing backup when the primary is damaged. */ }
-                }
-                if valid {
-                    try prior.write(to: url(career.id, "backup"), options: .atomic)
-                }
+            try write(data, career: career, history: history)
+        }
+    }
+
+    // Called under the session lock by both autosave and a confirmed import.
+    private func write(_ data: Data, career: Career, history: HistoryCache?) throws {
+        let current = url(career.id, "career")
+        let prior: Data?
+        do { prior = try Data(contentsOf: current) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { prior = nil }
+        if let prior {
+            // Only an exact match can skip decoding a file before it becomes the recovery copy.
+            var valid = session.id == career.id && session.validBytes == prior
+            if !valid {
+                do { _ = try decode(prior, expectedID: career.id); valid = true }
+                catch let error as FormatError { throw error }
+                catch { /* Keep the existing backup when the primary is damaged. */ }
             }
-            try data.write(to: current, options: .atomic)
-            session.id = career.id
-            session.validBytes = data
-            session.history = history
-            if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
-                let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date, usesPersonnelYear: true)
-                if let cached = try? encoder.encode(summary) { try? cached.write(to: url(career.id, "summary"), options: .atomic) }
+            if valid {
+                try prior.write(to: url(career.id, "backup"), options: .atomic)
             }
+        }
+        try data.write(to: current, options: .atomic)
+        session.id = career.id
+        session.validBytes = data
+        session.history = history
+        if let values = try? current.resourceValues(forKeys: [.contentModificationDateKey]), let date = values.contentModificationDate {
+            let summary = SaveSummary(id: career.id, label: title(career), size: data.count, modified: date, usesPersonnelYear: true)
+            if let cached = try? PropertyListEncoder().encode(summary) { try? cached.write(to: url(career.id, "summary"), options: .atomic) }
         }
     }
 
@@ -182,7 +248,7 @@ public struct CareerDisk {
         var failure: Error?
     }
 
-    private func decode(_ data: Data, expectedID: UUID) throws -> (career: Career, history: HistoryCache?) {
+    private func decode(_ data: Data, expectedID: UUID?) throws -> (career: Career, history: HistoryCache?) {
         let envelope: Envelope
         if data.starts(with: Data("bplist00".utf8)) {
             envelope = try PropertyListDecoder().decode(Envelope.self, from: data)
@@ -221,7 +287,12 @@ public struct CareerDisk {
             history = HistoryCache(records: restored.records, pages: dynasty.pages)
         default: throw CocoaError(.fileReadCorruptFile)
         }
-        guard career.id == expectedID else { throw CocoaError(.fileReadCorruptFile) }
+        let indices = career.clubs.indices
+        guard expectedID == nil || career.id == expectedID, career.clubs.count == Career.names.count,
+              career.offices.count == indices.count, indices.allSatisfy({ career.clubs[$0].id == $0 && career.offices[$0].id == $0 }),
+              career.userClub.map(indices.contains) != false, career.openings.allSatisfy(indices.contains),
+              career.schedule.allSatisfy({ indices.contains($0.home) && indices.contains($0.away) }),
+              career.year > 0, career.year < Int.max - 4 else { throw CocoaError(.fileReadCorruptFile) }
         career.prepareManagement()
         return (career, history)
     }

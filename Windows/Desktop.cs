@@ -166,6 +166,8 @@ namespace SundayPersonnel {
                     Draw(changed, key, action == "view" && key != null);
                     status.Text = page.screen == "Careers" ? "Careers are stored on this PC." :
                         (action == "view" || action == "load" ? "Career saved on this PC." : "Saved on this PC.");
+                    if (action == "export") status.Text = "Career exported to " + Path.GetFileName((string)fields["option"]) + ".";
+                    if (page.screen == "Import career") status.Text = "Review the career before importing.";
                     if (page.screen.StartsWith("Trade/")) status.Text = "Trade proposal open.";
                     if (IsScouting && (action == "film" || action == "workout" || action == "interview")) {
                         status.Text = VisitResult(previous, key, action, fields);
@@ -173,7 +175,7 @@ namespace SundayPersonnel {
                     }
                     if (result.notice != null) {
                         status.Text = result.notice;
-                        Prompt(window, "Career recovered", result.notice, false);
+                        Prompt(window, action == "export" ? "Career export" : "Career recovered", result.notice, false);
                     }
                 }
             } catch (Exception ex) {
@@ -385,6 +387,20 @@ namespace SundayPersonnel {
                         if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
                         if (selected.code == "focus") { Execute("view", selected.option, key, null); return; }
                         var fields = new Dictionary<string, object>();
+                        if (selected.code == "import" || selected.code == "export") {
+                            Microsoft.Win32.FileDialog picker;
+                            if (selected.code == "import") picker = new Microsoft.Win32.OpenFileDialog();
+                            else {
+                                var row = records.SelectedItem as Entry;
+                                if (row == null) return;
+                                picker = new Microsoft.Win32.SaveFileDialog { FileName = row.cells[0].Replace(" · ", " - ") };
+                            }
+                            picker.Title = selected.title;
+                            picker.Filter = "Sunday Personnel career (*.career)|*.career";
+                            picker.DefaultExt = ".career";
+                            if (picker.ShowDialog(window) != true) return;
+                            fields["option"] = picker.FileName;
+                        }
                         if (selected.confirm != null && !Prompt(window, selected.title, selected.confirm, true,
                                                                 selected.code == "pick" ? fields : null)) return;
                         if (selected.annual.HasValue) {

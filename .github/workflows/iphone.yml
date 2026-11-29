@@ -41,7 +41,7 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion 26.2
           fi
           model=iPhone-17-Pro
-          tests=(-only-testing:SundayPersonnelUITests)
+          tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
           if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then

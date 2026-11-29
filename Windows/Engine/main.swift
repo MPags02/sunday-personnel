@@ -92,6 +92,7 @@ let base = ProcessInfo.processInfo.environment["SUNDAY_PERSONNEL_SAVES"] ??
     .appendingPathComponent("Sunday Personnel").appendingPathComponent("Careers").path
 let disk = CareerDisk(directory: URL(fileURLWithPath: base, isDirectory: true))
 var current: Career?
+var pendingImport: CareerDisk.Import?
 var tradeBuilder: DesktopTradeBuilder?
 
 // Keep ownership with the writer even if Windows terminates the desktop during a fast-forward.
@@ -110,19 +111,56 @@ let lease: HANDLE? = {
 
 func shelf() throws -> Page {
     var p = Page(screen: "Careers", title: "Sunday Personnel", subtitle: "Choose a career or take a new front-office job.", columns: ["Saved career"])
-    p.actions = [Choice("new", "New career")]
+    p.actions = [Choice("new", "New career"), Choice("import", "Import career")]
     p.rows = try disk.ids().map { id in
         let label = (try? disk.label(for: id)) ?? "Unreadable career"
         let open = label.hasSuffix(" · Retired") ? "Open career archive" : "Resume career"
-        return Entry(key: id.uuidString, cells: [label], detail: "Career files are saved in \(base).",
-                     actions: [Choice("load", open)])
+        return Entry(key: id.uuidString, cells: [label], detail: "",
+                     actions: [Choice("load", open), Choice("export", "Export career")])
     }
     return p
 }
 
 func respond(_ r: Request) throws -> Page {
     guard lease != nil else { throw DesktopError("The career folder is busy or unavailable. Reopen the game after the other session finishes saving.") }
-    if r.action == "shelf" { return try shelf() }
+    if r.action != "installImport" { pendingImport = nil }
+    if r.action == "shelf" { current = nil; tradeBuilder = nil; return try shelf() }
+    if r.action == "export" {
+        guard let id = UUID(uuidString: r.key ?? ""), let path = r.option else { throw DesktopError("Choose a career and a destination.") }
+        let target = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath()
+        let library = disk.directory.standardizedFileURL.resolvingSymlinksInPath().pathComponents.map { $0.lowercased() }
+        guard target.pathExtension.lowercased() == "career",
+              !target.pathComponents.map({ $0.lowercased() }).starts(with: library) else {
+            throw DesktopError("Choose a .career file outside the game's save folder.")
+        }
+        let saved = try disk.export(id)
+        try saved.data.write(to: target, options: .atomic)
+        var page = try shelf()
+        if saved.fromBackup { page.notice = "Exported the previous save. \(saved.title)." }
+        return page
+    }
+    if r.action == "import" {
+        guard let path = r.option else { throw DesktopError("Choose a career file.") }
+        let incoming = try disk.previewImport(Data(contentsOf: URL(fileURLWithPath: path)))
+        pendingImport = incoming
+        var page = Page(screen: "Import career", title: incoming.existingTitle == nil ? "Import career" : "Replace local career?",
+                        subtitle: incoming.existingTitle == nil ? "Open this save on this PC." : "The incoming file and local save belong to the same GM.",
+                        columns: ["Copy", "Club and checkpoint"])
+        page.rows = [Entry(key: "incoming", cells: ["Incoming", incoming.title], detail: "")]
+        if let existing = incoming.existingTitle {
+            page.rows.append(Entry(key: "local", cells: ["On this PC", existing], detail: ""))
+        }
+        page.actions = [Choice("installImport", incoming.existingTitle == nil ? "Import and open" : "Replace and open"), Choice("shelf", "Cancel")]
+        return page
+    }
+    if r.action == "installImport" {
+        guard let incoming = pendingImport else { throw DesktopError("Choose the career file again.") }
+        let game = try disk.install(incoming, replacing: incoming.existingTitle != nil)
+        pendingImport = nil
+        current = game
+        tradeBuilder = nil
+        return desktopPage(game, "Office")
+    }
     if r.action == "new" {
         let game = Career(seed: r.seed ?? UInt64.random(in: 0...UInt64.max))
         try disk.save(game)

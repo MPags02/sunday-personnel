@@ -198,7 +198,7 @@ You can spend a pick on a tackle, look for an affordable receiver who wins early
 
 ## 10. Decisions and remaining questions
 
-Keep the decision and the evidence needed to make it within the first view when space allows. Line up comparison values under player names. Put matchup clocks and scouting assumptions one tap away. Lists of players and plays can scroll. At larger text sizes, stack values so the full names and numbers remain readable. [Apple layout guidance](https://developer.apple.com/design/human-interface-guidelines/layout)
+Keep the decision and the evidence needed to make it within the first view when space allows. Line up comparison values under player names. Put matchup clocks and scouting assumptions one tap away. Show all three opening jobs together at standard phone text size. Each row gives the club, mandate, last year's wins and review horizon. Selecting a club opens the full interview and its accept action. Lists of players and plays can scroll. At larger text sizes, stack values so the full names and numbers remain readable. [Apple layout guidance](https://developer.apple.com/design/human-interface-guidelines/layout)
 
 Film should read like a scorebook. Show the result, target and the players who affected the snap. Use **In coverage** for responsibility on the actual target. A safety may rotate toward the catch after another defender carried the receiver. A checkdown can have a different defender from the deep first read. The engine resolves these matchups directly. A sack has no target. [NFL and AWS on coverage responsibility](https://aws.amazon.com/blogs/media/nfl-next-gen-stats-and-aws-decode-defense-coverage-patterns/)
 
