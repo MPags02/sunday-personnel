@@ -67,10 +67,19 @@ public extension Career {
         return terms.isEmpty ? nil : terms
     }
 
-    internal mutating func withdrawUnpricedTradeCalls() {
-        if let calls = tradeInbox {
-            tradeInbox = calls.filter { $0.pricedExtensions == extensionsInTrade($0) }
-        }
+    private func currentCallTerms(_ call: TradeProposal) -> Bool {
+        guard let user = userClub, call.seller == user, call.pricedExtensions == extensionsInTrade(call) else { return false }
+        // Rival-initiated calls for reinforcements require the requested player to be healthy.
+        return call.reason == nil || !clubs[user].players.contains { call.wanted.players.contains($0.id) && $0.weeksOut > 0 }
+    }
+
+    var availableTradeCalls: [TradeProposal] {
+        guard tradeWindowOpen else { return [] }
+        return (tradeInbox ?? []).filter { currentCallTerms($0) && (try? assess($0))?.feasible == true }
+    }
+
+    internal mutating func refreshTradeCalls() {
+        if tradeInbox?.isEmpty == false { tradeInbox = availableTradeCalls }
     }
 
     /// Populate the inherited pick ledger with completed, cap-legal transactions.
@@ -115,6 +124,15 @@ public extension Career {
     func pickLabel(_ pick: PickRight) -> String {
         let round = "\(pick.year) R\(pick.round)"
         return knownDraftSlot(pick).map { round + " · #\($0.slot)" } ?? round
+    }
+
+    func tradeOfferPickLabel(_ pick: PickRight) -> String {
+        let round = "\(pick.year) round \(pick.round)"
+        let label = knownDraftSlot(pick).map { "\(round) · #\($0.slot)" } ?? round
+        let needsOrigin = pick.original != pick.owner || availablePicks(pick.owner).contains {
+            $0.id != pick.id && $0.year == pick.year && $0.round == pick.round
+        }
+        return needsOrigin ? "\(label) (\(clubs[pick.original].name))" : label
     }
 
     func expectedPickValue(_ pick: PickRight) -> Double {
@@ -284,7 +302,7 @@ public extension Career {
     mutating func submitTrade(_ trade: TradeProposal) throws {
         let assessment = try assess(trade)
         if trade.seller == userClub {
-            guard tradeInbox?.contains(trade) == true, trade.pricedExtensions == extensionsInTrade(trade) else { throw TradeError.refused }
+            guard tradeInbox?.contains(trade) == true, currentCallTerms(trade) else { throw TradeError.refused }
         } else if !assessment.acceptable { throw TradeError.refused }
         guard assessment.feasible else { throw TradeError.refused }
         var next = self
@@ -327,6 +345,7 @@ public extension Career {
         market?.appendNews("\(clubs[trade.buyer].name) traded \(give) to \(clubs[trade.seller].name) for \(get)." + context,
                            clubs: [trade.buyer,trade.seller], players: (sent + acquired).map(\.id))
         tradeInbox?.removeAll { $0.id == trade.id }
+        refreshTradeCalls()
     }
 
     func counteroffer(to trade: TradeProposal) -> TradeProposal? {
@@ -345,7 +364,7 @@ public extension Career {
         guard tradeWindowOpen else { throw TradeError.deadline }
         guard let user = userClub, let p = clubs[user].players.first(where: { $0.id == id }),
               (market?.contracts[id]?.years ?? 0) > 0 else { throw TradeError.ownership }
-        var replies = (tradeInbox ?? []).filter { !$0.wanted.players.contains(id) }
+        let otherCalls = availableTradeCalls.filter { !$0.wanted.players.contains(id) }
         var options: [(Double,TradeProposal)] = []
         for buyer in clubs.indices where buyer != user {
             let wanted = TradeAssets(players: [id])
@@ -369,8 +388,7 @@ public extension Career {
             options.append((returned, proposal))
         }
         let best = options.sorted { $0.0 > $1.0 }.prefix(3)
-        replies.append(contentsOf: best.map { $0.1 })
-        tradeInbox = replies
+        tradeInbox = best.map { $0.1 } + otherCalls
         market?.appendNews(best.isEmpty ? "No club offered a viable return for \(p.name)." :
                             "\(best.count) club(s) called about \(p.name). Offers are in the trade desk.")
     }

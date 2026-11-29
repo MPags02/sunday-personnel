@@ -46,6 +46,63 @@ final class TradeContractTests: XCTestCase {
         XCTAssertTrue(try game.assess(tag).feasible)
     }
 
+    func testAcceptingACallKeepsOnlyOffersWithAssetsAndRoom() throws {
+        var game = Career(seed: 11)
+        let user = game.openings[2]
+        try game.acceptJob(user)
+        let rivals = Array(game.clubs.indices.filter { $0 != user }.prefix(3))
+        let reserve = try XCTUnwrap(game.clubs[user].depth(at: .qb).last)
+        let tackle = try XCTUnwrap(game.clubs[user].depth(at: .ot).last)
+        let pick = try XCTUnwrap(game.availablePicks(rivals[0]).first)
+        func offer(_ id: UInt64, buyer: Int, wanted: Athlete, sendPick: Bool = false) throws -> TradeProposal {
+            let back = try XCTUnwrap(game.clubs[buyer].depth(at: wanted.position).last)
+            return TradeProposal(id: id, buyer: buyer, seller: user,
+                offered: TradeAssets(players: [back.id], picks: sendPick ? [pick.id] : []),
+                wanted: TradeAssets(players: [wanted.id]), year: game.year, week: game.week)
+        }
+        let winner = try offer(1, buyer: rivals[0], wanted: reserve, sendPick: true)
+        let samePlayer = try offer(2, buyer: rivals[1], wanted: reserve)
+        let samePick = try offer(3, buyer: rivals[0], wanted: tackle, sendPick: true)
+        let separate = try offer(4, buyer: rivals[2], wanted: tackle)
+        let calls = [winner, samePlayer, samePick, separate]
+        let deal = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        for call in calls {
+            for id in call.wanted.players + call.offered.players { game.market?.contracts[id] = deal }
+        }
+        game.tradeInbox = calls
+        XCTAssertEqual(game.availableTradeCalls, calls)
+        try game.submitTrade(winner)
+        XCTAssertEqual(game.tradeInbox, [separate])
+        XCTAssertThrowsError(try game.submitTrade(samePlayer))
+        XCTAssertThrowsError(try game.submitTrade(samePick))
+
+        game.tradeInbox = calls
+        game.prepareManagement()
+        XCTAssertEqual(game.tradeInbox, [separate])
+        game.market?.dead[rivals[2]] = [LeagueMarket.standardCap]
+        XCTAssertTrue(game.availableTradeCalls.isEmpty)
+        XCTAssertThrowsError(try game.submitTrade(separate))
+        game.market?.dead[rivals[2]] = []
+        XCTAssertEqual(game.availableTradeCalls, [separate])
+        game.week = 10
+        XCTAssertTrue(game.availableTradeCalls.isEmpty)
+        XCTAssertThrowsError(try game.submitTrade(separate))
+    }
+
+    func testTradeOfferIdentifiesAcquiredAndDuplicateRoundPicks() {
+        var game = Career(seed: 11)
+        let own = PickRight(year: game.year + 2, round: 2, original: 3, owner: 3)
+        let acquired = PickRight(year: own.year, round: own.round, original: 4, owner: 3)
+        let label = "\(own.year) round 2"
+        game.pickRights = [own]
+        XCTAssertEqual(game.tradeOfferPickLabel(own), label)
+        game.pickRights?.append(acquired)
+        XCTAssertEqual(game.tradeOfferPickLabel(own), "\(label) (\(game.clubs[3].name))")
+        XCTAssertEqual(game.tradeOfferPickLabel(acquired), "\(label) (\(game.clubs[4].name))")
+        game.pickRights = [acquired]
+        XCTAssertEqual(game.tradeOfferPickLabel(acquired), "\(label) (\(game.clubs[4].name))")
+    }
+
     func testChangingAPlayersDealWithdrawsAnEarlierCall() throws {
         var game = Career(seed: 27)
         let user = game.openings[0], other = (user + 1) % game.clubs.count

@@ -233,14 +233,7 @@ public struct Career: Codable, Equatable, Identifiable {
             archiveStatistics()
         }
         week += 1
-        if !tradeWindowOpen { tradeInbox = [] }
-        else if tradeInbox?.isEmpty == false {
-            tradeInbox = tradeInbox?.filter { offer in
-                guard offer.reason != nil else { return true }
-                let players = clubs[userClub].players.filter { offer.wanted.players.contains($0.id) }
-                return players.allSatisfy { $0.weeksOut == 0 } && (try? assess(offer))?.feasible == true
-            }
-        }
+        refreshTradeCalls()
         market?.newsWeek = week
     }
 

@@ -517,6 +517,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                 let price = money(m.tagPrice(a, clubs: g.clubs))
                 actions.append(Choice("tag", "Tag for \(price)", confirm: "Use your franchise tag on \(a.name) for \(price) fully guaranteed?"))
             }
+            if g.tradeWindowOpen && (m.contracts[a.id]?.years ?? 0) > 0 { actions.append(Choice("shopPlayer", "Shop player to the league")) }
             if [.season,.retention,.freeAgency,.camp].contains(m.phase) { actions.append(Choice("release", "Release player", confirm: "Release \(a.name)? Remaining guarantees count against the cap.")) }
         }
         if let c = g.agentCounter(for: a.id, extending: !market) {
@@ -583,10 +584,10 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     }
     func assets(_ assets: TradeAssets, club: Int) -> String {
         let names = g.clubs[club].players.filter { assets.players.contains($0.id) }.map(\.name)
-        let picks = g.availablePicks(club).filter { assets.picks.contains($0.id) }.map(selection)
+        let picks = g.availablePicks(club).filter { assets.picks.contains($0.id) }.map(g.tradeOfferPickLabel)
         return (names + picks).joined(separator: ", ")
     }
-    for call in g.tradeInbox ?? [] where call.seller == t.id && g.tradeWindowOpen {
+    for call in g.availableTradeCalls {
         let offered = assets(call.offered, club: call.buyer), wanted = assets(call.wanted, club: t.id)
         let terms = [call.reason, "Receive  ·  \(offered)", "Send  ·  \(wanted)"].compactMap { $0 }
         let detail = (terms + g.tradeImpact(call, for: t.id)).joined(separator: "\n\n")

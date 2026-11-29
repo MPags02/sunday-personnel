@@ -165,7 +165,8 @@ struct TradeDesk: View {
             if let game = store.career {
                 if !game.tradeWindowOpen { Text("The trade window is closed.") }
                 else {
-                    if draftPartner == nil, let inbox = game.tradeInbox, !inbox.isEmpty {
+                    let inbox = game.availableTradeCalls
+                    if draftPartner == nil && !inbox.isEmpty {
                         Section("Incoming calls") {
                             ForEach(inbox) { trade in
                                 VStack(alignment: .leading) {
@@ -230,7 +231,7 @@ struct TradeDesk: View {
 
     private func assetNames(_ assets: TradeAssets, owner: Int, in game: Career) -> String {
         let names = game.clubs[owner].players.filter { assets.players.contains($0.id) }.map(\.name)
-        let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map { game.pickLabel($0) }
+        let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map(game.tradeOfferPickLabel)
         return (names + picks).isEmpty ? "Select assets" : (names + picks).joined(separator: ", ")
     }
 }

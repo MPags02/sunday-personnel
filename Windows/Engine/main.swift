@@ -332,6 +332,9 @@ func respond(_ r: Request) throws -> Page {
         guard let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }),
               let index = game.clubs[club].depth(at: player.position).firstIndex(where: { $0.id == id }) else { throw DealError.notEligible }
         game.clubs[club].move(id, to: index + (r.action == "raise" ? -1 : 1))
+    case "shopPlayer":
+        try game.shop(id)
+        destination = "Trade calls"
     case "release": try game.release(id)
     case "tag": try game.useTag(on: id)
     case "extend": try game.negotiateExtension(id, deal: r.deal())
@@ -376,6 +379,10 @@ func respond(_ r: Request) throws -> Page {
         current = game
     }
     var page = desktopPage(game, destination)
+    if r.action == "shopPlayer", let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }) {
+        let count = game.availableTradeCalls.filter { $0.wanted.players.contains(id) }.count
+        page.subtitle = count == 0 ? "No offers for \(player.name)." : "\(count) \(count == 1 ? "offer" : "offers") for \(player.name)."
+    }
     page.notice = notice
     return page
 }

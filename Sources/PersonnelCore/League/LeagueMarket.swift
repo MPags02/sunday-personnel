@@ -229,7 +229,6 @@ public extension Career {
             if seasonEnded { market?.phase = .review }
         }
         if market?.comparables == nil { updateComparables() }
-        withdrawUnpricedTradeCalls()
         if market?.newsYear == nil {
             let offseason = market?.phase != .season && market?.phase != .review
             market?.newsYear = offseason ? year + 1 : year
@@ -248,6 +247,7 @@ public extension Career {
                 }
             }
         }
+        refreshTradeCalls()
     }
 
     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
