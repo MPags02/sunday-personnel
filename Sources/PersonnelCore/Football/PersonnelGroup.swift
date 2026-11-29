@@ -51,13 +51,22 @@ struct AvailableRoster {
         }!
     }
 
-    func unit(_ slots: [Position], wear: [Int: Double], wideouts: [Athlete]? = nil) -> [Athlete] {
-        var used = Set<Int>(), result: [Athlete] = [], vacancies: [Int] = []
+    func unit(_ slots: [Position], wear: [Int: Double], wideouts: [Athlete]? = nil,
+              assigned: [Int: Athlete]? = nil, reservesFirst: Bool = false) -> [Athlete] {
+        var used = Set(assigned?.values.map(\.id) ?? []), result: [Athlete] = [], vacancies: [Int] = []
         var receiverIndex = 0
         // Preserve every natural-position assignment before borrowing cover for other jobs.
-        for position in slots {
+        for (slot, position) in slots.enumerated() {
+            if let fixed = assigned?[slot] {
+                result.append(fixed)
+                continue
+            }
             let player: Athlete?
-            if position == .wr, let wideouts, receiverIndex < wideouts.count {
+            if reservesFirst {
+                let depth = byPosition[position] ?? []
+                player = depth.dropFirst(position.startingJobs(in: club.plan)).first { !used.contains($0.id) }
+                    ?? depth.first { !used.contains($0.id) }
+            } else if position == .wr, let wideouts, receiverIndex < wideouts.count {
                 player = wideouts[receiverIndex]
                 receiverIndex += 1
             } else {
@@ -104,28 +113,6 @@ struct AvailableRoster {
         let eligible = cover.isEmpty ? healthy : cover
         func fit(_ player: Athlete) -> Double { player.skills.speed + 0.4 * player.skills.hands }
         return eligible.max { fit($0) < fit($1) }!
-    }
-
-    func kickingUnit(with specialist: Athlete) -> [Athlete] {
-        // Reserve receivers and defensive backs earn game-day work as gunners and blockers.
-        var unit = [specialist]
-        let order: [Position] = [.c,.lb,.cb,.wr,.s,.te,.rb,.edge,.og,.dt,.ot]
-        for position in order {
-            let group = byPosition[position] ?? []
-            let jobs = position.startingJobs(in: club.plan)
-            let reserves = Array(group.dropFirst(jobs)) + Array(group.prefix(jobs))
-            for player in reserves.prefix(position == .lb || position == .cb ? 2 : 1)
-            where unit.count < 11 && !unit.contains(where: { $0.id == player.id }) {
-                unit.append(player)
-            }
-        }
-        if unit.count < 11 {
-            let remaining = healthy.filter { player in !unit.contains { $0.id == player.id } }
-            let fieldPlayers = remaining.filter { !$0.position.protectOnEmergencyDuty }
-            let specialists = remaining.filter { $0.position.protectOnEmergencyDuty }
-            unit.append(contentsOf: (fieldPlayers + specialists).prefix(11 - unit.count))
-        }
-        return unit
     }
 
     mutating func withdraw(_ player: Athlete) -> Bool {

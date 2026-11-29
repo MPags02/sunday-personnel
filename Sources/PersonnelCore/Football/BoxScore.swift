@@ -4,7 +4,16 @@ public extension GameRecord {
     func participants(for club: Int) -> [Int] {
         guard club == homeID || club == awayID else { return [] }
         var ids = Set<Int>()
-        for play in events { ids.formUnion(play.offenseID == club ? play.offensiveUnit : play.defensiveUnit) }
+        for play in events {
+            ids.formUnion(play.offenseID == club ? play.offensiveUnit : play.defensiveUnit)
+            guard let scoringClub = play.scoringTeam, let kicker = play.extraPointKickerID else { continue }
+            if scoringClub == club {
+                ids.insert(kicker)
+                if let unit = play.extraPointPersonnel { ids.formUnion(unit.kicking) }
+            } else if let unit = play.extraPointPersonnel {
+                ids.formUnion(unit.rushing)
+            }
+        }
         return ids.filter { players[$0] != nil }.sorted { a, b in
             let first = players[a]?.snaps ?? 0, second = players[b]?.snaps ?? 0
             return first == second ? a < b : first > second

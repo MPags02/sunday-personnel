@@ -32,6 +32,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var defensiveUnit: [Int] = []
     public var pass: PassEvidence?
     public var extraPointKickerID: Int?
+    public var extraPointPersonnel: ExtraPointPersonnel?
     public var runRead: RunRead?
     public var readOption: ReadOption?
     public var shortYardage: ShortYardageFront?
@@ -403,6 +404,13 @@ public struct GameRecord: Codable, Equatable {
             players[contact.defenderID, default: PlayerLine()].runContacts = work
         }
         if let id = event.extraPointKickerID {
+            if let unit = event.extraPointPersonnel {
+                for participant in unit.kicking + unit.rushing {
+                    players[participant, default: PlayerLine()].snaps += 1
+                    let prior = players[participant]?.specialSnaps ?? 0
+                    players[participant, default: PlayerLine()].specialSnaps = prior + 1
+                }
+            }
             var kicks = players[id]?.kickScoring ?? KickScoringLine()
             kicks.extraPointAttempts += 1
             if event.points == 7 { kicks.extraPoints += 1 }

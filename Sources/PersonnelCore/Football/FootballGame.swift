@@ -16,7 +16,7 @@ public struct FootballGame {
     private var overtimePossessions: Set<Int> = []
     private var pendingKickoff = true
     private var overtimeDefensiveScore = false
-    private var pendingTry: (points: Int, description: String, kickerID: Int?)?
+    private var pendingTry: (twoPoints: Bool, draw: Double)?
     private var wear: [Int: Double] = [:]
     private var workloadFloor: [Int: Double] = [:]
     private var recentRushes: [[Int?]] = [[], []]
@@ -82,8 +82,8 @@ public struct FootballGame {
         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
         if !kneel && (endOfHalfKick || (down == 4 && withinRange && !chaseFourth)) {
-            event.offensiveUnit = attackers.kickingUnit(with: kicker).map(\.id)
-            event.defensiveUnit = defenders.kickingUnit(with: defenders.specialist(.dt)).map(\.id)
+            event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
+            event.defensiveUnit = defenders.specialTeams(.kickRush).map(\.id)
             let accuracy = chance(1.04 - max(0, Double(kickDistance - 28)) * 0.013
                 + (kicker.skills.technique - 65) * 0.006)
             event.carrierID = kicker.id
@@ -585,8 +585,8 @@ public struct FootballGame {
     private mutating func resolvePunt(_ event: inout PlayEvent) {
         let punter = rosters[side].specialist(.p), receiver = 1 - side
         let runner = rosters[receiver].returner
-        let coverage = rosters[side].kickingUnit(with: punter)
-        let returning = rosters[receiver].kickingUnit(with: runner)
+        let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
+        let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
         let directional = rosters[side].club.plan.directionalPunts == true
         let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
         let landing = min(100, spot + distance)
@@ -604,7 +604,7 @@ public struct FootballGame {
             return
         }
         func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
-        let gunners = coverage.filter { $0.id != punter.id }.sorted { pursuit($0) > pursuit($1) }.prefix(2)
+        let gunners = coverage[SpecialTeamsUnit.puntGunnerSlots].sorted { pursuit($0) > pursuit($1) }
         let gunner = Array(gunners)[random.integer(0...(gunners.count - 1))]
         let blockers = returning.filter { $0.id != runner.id }
         let blocking = blockers.reduce(0.0) { $0 + $1.skills.technique } / Double(blockers.count)
@@ -654,17 +654,8 @@ public struct FootballGame {
         let lead = scoringSide == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         let afterSix = lead + 6
         let goForTwo = quarter >= 4 && [-8,-5,-2,1,5].contains(afterSix)
-        let success: Bool
-        if goForTwo {
-            let qb = rosters[scoringSide].specialist(.qb)
-            success = random.unit() < chance(0.46 + (qb.skills.technique - 65) * 0.004)
-        } else {
-            success = random.unit() < chance(0.94 + (rosters[scoringSide].specialist(.k).skills.technique - 65) * 0.002)
-        }
+        pendingTry = (goForTwo, random.unit())
         score(6, for: scoringSide, event: &event)
-        let description = goForTwo ? (success ? " Touchdown and two-point conversion." : " Touchdown. Two-point try failed.") :
-            (success ? " Touchdown and extra point." : " Touchdown. The extra point missed.")
-        pendingTry = (success ? (goForTwo ? 2 : 1) : 0, description, goForTwo ? nil : rosters[scoringSide].specialist(.k).id)
         if quarter >= 5 {
             overtimePossessions.insert(side)
             overtimeDefensiveScore = scoringSide != side
@@ -684,9 +675,23 @@ public struct FootballGame {
         if (lastPlay || overtimeDecision) && (afterSix > 0 || afterSix < -2) {
             event.detail += " Touchdown. The game ended without a try."
         } else {
-            event.extraPointKickerID = attempt.kickerID
-            event.points += attempt.points
-            event.detail += attempt.description
+            let scoringSide = scorer == record.homeID ? 0 : 1
+            let roster = rosters[scoringSide]
+            if attempt.twoPoints {
+                let quarterback = roster.specialist(.qb)
+                let made = attempt.draw < chance(0.46 + (quarterback.skills.technique - 65) * 0.004)
+                event.points += made ? 2 : 0
+                event.detail += made ? " Touchdown and two-point conversion." : " Touchdown. Two-point try failed."
+            } else {
+                let kicker = roster.specialist(.k)
+                let made = attempt.draw < chance(0.94 + (kicker.skills.technique - 65) * 0.002)
+                event.extraPointKickerID = kicker.id
+                event.extraPointPersonnel = ExtraPointPersonnel(
+                    kicking: roster.specialTeams(.kickProtection, specialist: kicker).map(\.id),
+                    rushing: rosters[1 - scoringSide].specialTeams(.kickRush).map(\.id))
+                event.points += made ? 1 : 0
+                event.detail += made ? " Touchdown and extra point." : " Touchdown. The extra point missed."
+            }
         }
     }
 
@@ -699,8 +704,8 @@ public struct FootballGame {
         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
                               kind: .kickoff, yards: 0)
-        let returning = rosters[side].kickingUnit(with: specialist)
-        let coverage = rosters[1 - side].kickingUnit(with: kicker)
+        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist)
+        let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker)
         event.offensiveUnit = returning.map(\.id)
         event.defensiveUnit = coverage.map(\.id)
         if OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds, deficit: lead, timeouts: timeouts[1 - side],

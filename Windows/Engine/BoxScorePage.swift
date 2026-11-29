@@ -58,7 +58,8 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
     page.identity = ClubIdentity.all[game.homeID]
     page.visiting = ClubIdentity.all[game.awayID]
     if path.count == 4 {
-        let plays: [PlayEvent]
+        var plays: [PlayEvent] = []
+        var playerSnaps: [PlayerGameSnap]?
         var focus: BoxStat?
         if path[2] == "stat", let stat = BoxStat(rawValue: String(path[3])) {
             focus = stat
@@ -74,12 +75,19 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
                 page.title += " · Sacks allowed"
                 focus = .sacks
                 plays = game.events.filter { $0.sackAllowedBy == player }
-            } else { plays = game.events.filter { $0.includes(player: player) } }
-        } else { plays = [] }
+            } else { playerSnaps = game.snaps(for: player) }
+        }
         page.columns = ["Quarter", "Club", "Result", "Yards"]
         if let columns = MatchupColumns(focus) { page.columns = ["Time", columns.first, "Result", columns.second] }
         let name = career.filmNameLookup()
-        page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) }
+        if let playerSnaps {
+            page.rows = playerSnaps.map { snap in
+                guard let kick = snap.extraPoint else { return gameFilmRow(snap.play, in: career, name: name) }
+                let club = career.clubs[kick.kickingClub].name
+                return Entry(key: snap.id, cells: [snap.play.filmClock, club, "\(kick.result) · \(kick.role)", ""],
+                             detail: "\(snap.play.filmClock) · \(club)\n\(kick.result) · \(kick.role)")
+            }
+        } else { page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) } }
         page.actions = [Choice("navigate", "Back to box score", option: base)]
         return page
     }

@@ -83,7 +83,7 @@ final class PersonnelGroupingTests: XCTestCase {
             XCTAssertTrue(room.contains(heavy ? "\(starter.name), \(second.name)." : "Next up · \(second.name)"))
             let available = try AvailableRoster(sample.clubs[club])
             let kicker = available.specialist(.k)
-            XCTAssertEqual(available.kickingUnit(with: kicker).first { $0.position == .te }?.id, heavy ? third.id : second.id)
+            XCTAssertEqual(available.specialTeams(.kickoffCoverage, specialist: kicker).first { $0.position == .te }?.id, heavy ? third.id : second.id)
             sample.recordInjury(injury, home: club, away: buyer, preseason: false)
             XCTAssertEqual(sample.injuriesByPlayer?[second.id]?.last?.followUp?.otherStarters, heavy ? [starter.id] : nil)
             XCTAssertEqual(sample.clubs[club].players, career.clubs[club].players)
@@ -153,7 +153,7 @@ final class PersonnelGroupingTests: XCTestCase {
             XCTAssertTrue(roster.withdraw(missing))
             let replacement = roster.specialist(missing.position)
             XCTAssertEqual(replacement.id, missing.id == kicker.id ? punter.id : kicker.id)
-            let kicking = roster.kickingUnit(with: replacement)
+            let kicking = roster.specialTeams(missing.position == .k ? .kickoffCoverage : .puntCoverage, specialist: replacement)
             XCTAssertEqual(kicking.first?.id, replacement.id)
             XCTAssertEqual(Set(kicking.map(\.id)).count, 11)
             XCTAssertFalse(kicking.contains { $0.position == .qb || $0.id == missing.id })
@@ -165,7 +165,7 @@ final class PersonnelGroupingTests: XCTestCase {
         let short = try AvailableRoster(team)
         XCTAssertNotEqual(short.returner.position, .qb)
         XCTAssertNotEqual(short.specialist(.k).position, .qb)
-        XCTAssertEqual(Set(short.kickingUnit(with: short.returner).map(\.id)).count, 11)
+        XCTAssertEqual(Set(short.specialTeams(.kickoffReturn, specialist: short.returner).map(\.id)).count, 11)
         XCTAssertFalse(short.handsTeam.contains { $0.position == .qb })
 
         // At the 11-player floor, an unrelated specialist may be the only player left.
@@ -176,7 +176,7 @@ final class PersonnelGroupingTests: XCTestCase {
         let available = Set(team.players.map(\.id))
         let eleven = Array(repeating: Position.cb, count: 11)
         XCTAssertEqual(Set(exhausted.unit(eleven, wear: [:]).map(\.id)), available)
-        XCTAssertEqual(Set(exhausted.kickingUnit(with: punter).map(\.id)), available)
+        XCTAssertEqual(Set(exhausted.specialTeams(.puntCoverage, specialist: punter).map(\.id)), available)
         XCTAssertEqual(Set(exhausted.handsTeam.map(\.id)), available)
         XCTAssertEqual(team.players, exhausted.club.players)
     }

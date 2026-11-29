@@ -601,15 +601,27 @@ struct GameRoom: View {
                         Text(sacksAllowed ? "Sacks allowed" : "Sacks taken").tag(true)
                     }.pickerStyle(.segmented)
                 }
-                ForEach(game.events.filter { play in
-                    if let playerID {
-                        if sacksOnly && hasSacks { return sacksAllowed ? play.sackAllowedBy == playerID : play.isSackTaken(by: playerID) }
-                        return play.includes(player: playerID)
+                if let playerID, !(sacksOnly && hasSacks) {
+                    ForEach(game.snaps(for: playerID)) { snap in
+                        if let kick = snap.extraPoint {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("\(kick.result) · \(kick.role)").font(.subheadline.weight(.semibold))
+                                Text("\(snap.play.filmClock) · \(career.clubs[kick.kickingClub].name)")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        } else {
+                            FilmRow(play: snap.play, club: career.clubs[snap.play.filmClubID].name,
+                                    film: snap.play.film(name: name, clubName: { career.clubs[$0].name }))
+                        }
                     }
-                    return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20
-                }) { play in
-                    FilmRow(play: play, club: career.clubs[play.filmClubID].name,
-                            film: play.film(name: name, focus: sacksOnly && hasSacks ? .sacks : nil, clubName: { career.clubs[$0].name }))
+                } else {
+                    ForEach(game.events.filter { play in
+                        if let playerID { return sacksAllowed ? play.sackAllowedBy == playerID : play.isSackTaken(by: playerID) }
+                        return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20
+                    }) { play in
+                        FilmRow(play: play, club: career.clubs[play.filmClubID].name,
+                                film: play.film(name: name, focus: playerID == nil ? nil : .sacks, clubName: { career.clubs[$0].name }))
+                    }
                 }
             }
         }.navigationTitle(playerID.map(name) ?? "Game film")

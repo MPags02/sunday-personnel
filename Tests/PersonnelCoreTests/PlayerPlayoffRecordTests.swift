@@ -47,6 +47,48 @@ final class PlayerPlayoffRecordTests: XCTestCase {
         XCTAssertTrue(reopened.priorSeasons(runner.id).isEmpty)
     }
 
+    func testKickedTryAloneAppearsInTheCorrectPlayoffBookAfterAPickSix() throws {
+        var career = Career(seed: 64511)
+        career.userClub = 2 // This rival wild-card game is filed outside the GM's highlights.
+        career.week = 19
+        let home = try AvailableRoster(career.clubs[0]), away = try AvailableRoster(career.clubs[1])
+        let kicker = away.specialist(.k)
+        let kicking = away.specialTeams(.kickProtection, specialist: kicker).map(\.id)
+        let rushing = home.specialTeams(.kickRush).map(\.id)
+        let qb = home.specialist(.qb).id
+        let defender = try XCTUnwrap(away.byPosition[.cb]?.first?.id)
+        var pick = PlayEvent(id: 0, quarter: 4, seconds: 37, offenseID: 0, down: 3, toGo: 5,
+                             spot: 40, kind: .interception, yards: 0)
+        pick.offensiveUnit = [qb]
+        pick.defensiveUnit = [defender]
+        pick.passerID = qb
+        pick.returnerID = defender
+        pick.defenderID = defender
+        pick.scoringTeam = 1
+        pick.points = 7
+        pick.extraPointKickerID = kicker.id
+        pick.extraPointPersonnel = ExtraPointPersonnel(kicking: kicking, rushing: rushing)
+        var game = GameRecord(homeID: 0, awayID: 1)
+        game.append(pick)
+        XCTAssertEqual(Set(game.participants(for: 0)), Set(rushing + [qb]))
+        XCTAssertEqual(Set(game.participants(for: 1)), Set(kicking + [defender]))
+        let fixture = Fixture(id: 272, week: 19, home: 0, away: 1, homeScore: 0, awayScore: 7)
+        career.schedule.append(fixture)
+        career.fileGame(game, fixture: fixture)
+        let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(career))
+        for (club, participant) in [(1, kicking[1]), (0, rushing[0])] {
+            let record = reopened.playoffRecord(for: participant)
+            XCTAssertEqual(record.games.map(\.club), [club])
+            XCTAssertEqual(record.total.specialSnaps, 1)
+            XCTAssertEqual(record.total.snaps, 1)
+        }
+        pick.extraPointPersonnel = nil
+        var older = GameRecord(homeID: 0, awayID: 1)
+        older.append(pick)
+        XCTAssertEqual(Set(older.participants(for: 0)), [qb])
+        XCTAssertEqual(Set(older.participants(for: 1)), [defender, kicker.id])
+    }
+
     func testRushBreakdownIdentifiesWhichTypeScored() {
         var usage = RushUsage(), keep = RushProduction(), scramble = RushProduction()
         keep.carries = 1
