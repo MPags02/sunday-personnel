@@ -100,6 +100,7 @@ public struct FootballGame {
             let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear, defensiveWear: wear)
+            event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)

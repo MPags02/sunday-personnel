@@ -19,7 +19,9 @@ struct MedicalFollowUp: Codable, Equatable {
     var elapsed = 0
     var clearance: String?
     var games = 0
+    // Legacy follow-ups counted the listed position group's workload without recording its assignments.
     var cover: [Int: Work] = [:]
+    var chartedCover: [Int: Work]?
 }
 
 extension InjuryRecord {
@@ -48,6 +50,17 @@ extension InjuryRecord {
     }
 }
 
+private extension GameRecord {
+    func scrimmageWork(for club: Int) -> [Position: [Int: Int]]? {
+        var counts: [Position: [Int: Int]] = [:]
+        for play in events {
+            guard let slots = play.assignments(onOffense: play.offenseID == club) else { continue }
+            for (position, id) in slots { counts[position, default: [:]][id, default: 0] += 1 }
+        }
+        return counts.isEmpty ? nil : counts
+    }
+}
+
 extension Career {
     mutating func recordInjury(_ event: PlayEvent, home: Int, away: Int, preseason: Bool) {
         guard let player = event.injuredID, let weeks = event.recoveryWeeks, weeks > 0 else { return }
@@ -72,22 +85,32 @@ extension Career {
         for id in [game.homeID, game.awayID] {
             let team = clubs[id]
             let unavailable = team.players.filter { $0.weeksOut > 0 } + (market?.reserves?.injured[id] ?? []).filter { $0.weeksOut > 0 }
+            lazy var assignments = game.scrimmageWork(for: id)
             for athlete in unavailable {
                 guard let index = injuriesByPlayer?[athlete.id]?.indices.last,
                       let report = injuriesByPlayer?[athlete.id]?[index], report.club == id,
                       var follow = report.followUp, follow.clearance == nil else { continue }
                 follow.games += 1
                 if let incumbents = follow.otherStarters {
-                    for peer in team.depth(at: follow.position) where !incumbents.contains(peer.id) {
-                        guard let line = game.players[peer.id] else { continue }
-                        let snaps: Int
-                        switch follow.position {
-                        case .k: snaps = line.fieldGoalAttempts
-                        case .p: snaps = line.punting?.punts ?? 0
-                        default: snaps = line.snaps - (line.specialSnaps ?? 0)
+                    let kicking = follow.position == .k || follow.position == .p
+                    if kicking || assignments != nil {
+                        var work = follow.chartedCover ?? [:]
+                        let job = kicking ? [:] : assignments?[follow.position] ?? [:]
+                        for peer in team.players where !incumbents.contains(peer.id) {
+                            let snaps: Int
+                            switch follow.position {
+                            case .k: snaps = game.players[peer.id]?.fieldGoalAttempts ?? 0
+                            case .p: snaps = game.players[peer.id]?.punting?.punts ?? 0
+                            default: snaps = job[peer.id] ?? 0
+                            }
+                            if snaps > 0 { work[peer.id, default: .init(name: peer.name, snaps: 0)].snaps += snaps }
                         }
-                        if snaps > 0 {
-                            follow.cover[peer.id, default: .init(name: peer.name, snaps: 0)].snaps += snaps
+                        follow.chartedCover = work
+                    } else {
+                        for peer in team.depth(at: follow.position) where !incumbents.contains(peer.id) {
+                            guard let line = game.players[peer.id] else { continue }
+                            let snaps = line.snaps - (line.specialSnaps ?? 0)
+                            if snaps > 0 { follow.cover[peer.id, default: .init(name: peer.name, snaps: 0)].snaps += snaps }
                         }
                     }
                 }
@@ -112,9 +135,16 @@ extension Career {
             }
             lines.append("\(follow.games) competitive \(follow.games == 1 ? "game" : "games") missed with \(club).")
             let unit = follow.position == .k ? "field-goal attempts" : follow.position == .p ? "punts" : "scrimmage snaps"
-            let peers = follow.cover.sorted { a, b in a.value.snaps == b.value.snaps ? a.key < b.key : a.value.snaps > b.value.snaps }
-            if !peers.isEmpty {
-                lines.append("\(follow.position.rawValue) cover during absence · " + peers.map { "\($0.value.name) \($0.value.snaps)" }.joined(separator: ", ") + " (\(unit))")
+            func credits(_ values: [Int: MedicalFollowUp.Work]) -> String {
+                values.sorted { a, b in a.value.snaps == b.value.snaps ? a.key < b.key : a.value.snaps > b.value.snaps }
+                    .map { "\($0.value.name) \($0.value.snaps)" }.joined(separator: ", ")
+            }
+            if let work = follow.chartedCover, !work.isEmpty {
+                lines.append("\(follow.position.rawValue) cover during absence · " + credits(work) + " (\(unit))")
+            }
+            if !follow.cover.isEmpty {
+                let priorUnit = follow.position == .k || follow.position == .p ? unit : "snaps"
+                lines.append("Earlier \(follow.position.rawValue) room workload · " + credits(follow.cover) + " (\(priorUnit))")
             }
             return lines.joined(separator: "\n")
         }

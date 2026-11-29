@@ -42,7 +42,7 @@ final class MedicalHistoryTests: XCTestCase {
         let line = try XCTUnwrap(career.latestGame?.players[backup.id])
         XCTAssertGreaterThan(line.attempts, 0)
         XCTAssertEqual(file.games, 1)
-        XCTAssertEqual(file.cover[backup.id]?.snaps, line.snaps - (line.specialSnaps ?? 0))
+        XCTAssertEqual(file.chartedCover?[backup.id]?.snaps, line.snaps - (line.specialSnaps ?? 0))
         XCTAssertNil(file.clearance)
         try career.advanceWeek()
         let saved = try PropertyListEncoder().encode(career)
@@ -81,6 +81,60 @@ final class MedicalHistoryTests: XCTestCase {
         XCTAssertEqual(career.injuriesByPlayer?[id]?.last?.followUp?.clearance, "Spring \(career.year + 1) · before retention")
         XCTAssertEqual(career.injuriesByPlayer?[id]?.last?.followUp?.elapsed, 4)
         XCTAssertTrue(career.medicalHistory(for: id)[1].contains("Clearance date unrecorded"))
+    }
+
+    func testFilmAndMedicalCountTheJobOnEachPlayAlongsideAnOlderUnchartedReport() throws {
+        var career = Career(seed: 11)
+        let club = career.openings[2], opponent = (club + 1) % 32
+        try career.acceptJob(club)
+        let centers = career.clubs[club].depth(at: .c), guards = career.clubs[club].depth(at: .og)
+        let absent = centers[0], relief = centers[1], swingGuard = guards[2]
+        let index = try XCTUnwrap(career.clubs[club].players.firstIndex { $0.id == absent.id })
+        career.clubs[club].players[index].weeksOut = 4
+        var follow = MedicalFollowUp(position: .c, otherStarters: [], adjustment: 0)
+        follow.cover[relief.id] = .init(name: relief.name, snaps: 20)
+        career.injuriesByPlayer = [absent.id: [.init(year: career.year, week: 2, club: club, expectedWeeks: 4,
+                                                     preseason: false, followUp: follow)]]
+        var offense = try AvailableRoster(career.clubs[club])
+        let defense = try AvailableRoster(career.clubs[opponent])
+        func play(_ id: Int, nickel: Bool, heavy: Bool, wear: [Int: Double]) -> PlayEvent {
+            let group = Formation(attackers: offense, defenders: defense, nickel: nickel, heavy: heavy,
+                                  targetDraw: 0.2, leftEdge: true, offensiveWear: wear, defensiveWear: [:])
+            var event = PlayEvent(id: id, quarter: 1, seconds: 500, offenseID: club, down: 1, toGo: 10, spot: 25, kind: .run, yards: 1)
+            event.offensiveUnit = group.offense.map(\.id)
+            event.defensiveUnit = group.defense.map(\.id)
+            event.personnel = group.personnel
+            return event
+        }
+        let normal = play(1, nickel: true, heavy: false, wear: [guards[0].id: 1])
+        XCTAssertTrue([3, 5].contains { normal.offensiveUnit[$0] == swingGuard.id })
+        XCTAssertEqual(normal.offensiveUnit[4], relief.id)
+        XCTAssertEqual(normal.personnel?.offenseSlots[10], .wr)
+        XCTAssertEqual(normal.personnel?.defenseSlots[6], .cb)
+        XCTAssertTrue(offense.withdraw(relief))
+        let emergency = play(2, nickel: false, heavy: true, wear: [:])
+        XCTAssertEqual(emergency.offensiveUnit[4], swingGuard.id)
+        XCTAssertEqual(emergency.personnel?.offenseSlots[10], .te)
+        XCTAssertEqual(emergency.personnel?.defenseSlots[6], .lb)
+        let names = career.filmNameLookup()
+        XCTAssertFalse(normal.film(name: names).chart.contains { $0.label == "Emergency cover" })
+        XCTAssertEqual(emergency.film(name: names).chart.first { $0.label == "Emergency cover" }?.value, "\(swingGuard.name) at C")
+
+        var book = GameRecord(homeID: club, awayID: opponent)
+        book.append(normal)
+        book.append(emergency)
+        career.observeMedicalAbsences(in: book)
+        let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(career))
+        let work = try XCTUnwrap(reopened.injuriesByPlayer?[absent.id]?.last?.followUp)
+        XCTAssertEqual(work.chartedCover?.mapValues(\.snaps), [swingGuard.id: 1, relief.id: 1])
+        XCTAssertEqual(work.cover[relief.id]?.snaps, 20)
+        let report = reopened.medicalHistory(for: absent.id)[0]
+        XCTAssertTrue(report.contains("\(swingGuard.name) 1"))
+        XCTAssertTrue(report.contains("Earlier C room workload · \(relief.name) 20 (snaps)"))
+        var legacy = emergency
+        legacy.personnel = nil
+        XCTAssertNil(legacy.assignments(onOffense: true))
+        XCTAssertFalse(legacy.film(name: names).chart.contains { $0.label == "Emergency cover" })
     }
 
     func testCoverOmitsEstablishedStartersSpecialTeamsWorkAndWeeksWithoutAGame() throws {

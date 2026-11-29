@@ -184,6 +184,14 @@ public extension PlayEvent {
         else if points == 2 && kind != .fieldGoal { film.result += " · safety" }
         if let attack { film.chart.append(FilmFact(label: "Offense", value: attack.rawValue)) }
         if let coverage { film.chart.append(FilmFact(label: "Coverage", value: coverage.rawValue)) }
+        if let emergency = personnel?.emergencyPlayers {
+            var changes: [String] = []
+            for onOffense in [true, false] {
+                guard let slots = assignments(onOffense: onOffense) else { continue }
+                for (position, id) in slots where emergency.contains(id) { changes.append("\(name(id)) at \(position.rawValue)") }
+            }
+            if !changes.isEmpty { film.chart.append(FilmFact(label: "Emergency cover", value: changes.joined(separator: ", "))) }
+        }
         if let staffReview { film.chart.append(FilmFact(label: "Staff review", value: staffReview)) }
         if let clock = timeoutClock, timeoutTeam == offenseID {
             film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · Field goal setup", clock / 60, clock % 60)))

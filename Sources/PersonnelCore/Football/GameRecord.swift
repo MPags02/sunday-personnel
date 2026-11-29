@@ -26,6 +26,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var onside: OnsideKick?
     public var attack: Attack?
     public var coverage: Coverage?
+    var personnel: ScrimmagePersonnel?
     public var extraBlocker: Bool?
     public var offensiveUnit: [Int] = []
     public var defensiveUnit: [Int] = []

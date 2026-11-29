@@ -163,7 +163,40 @@ public struct ProtectionDuel {
     var advantage: Double { rush - protection }
 }
 
+/// The two variable scrimmage slots are the second tight end/third receiver and the nickel corner/third linebacker.
+struct ScrimmagePersonnel: Codable, Equatable {
+    let twoTightEnds, nickel: Bool
+    var emergencyPlayers: [Int]?
+
+    private static let offenseBase: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te]
+    private static let twoEndOffense = offenseBase + [.te]
+    private static let threeWideOffense = offenseBase + [.wr]
+    private static let baseDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.lb,.cb,.cb,.s,.s]
+    private static let nickelDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.cb,.cb,.cb,.s,.s]
+
+    var offenseSlots: [Position] { twoTightEnds ? Self.twoEndOffense : Self.threeWideOffense }
+    var defenseSlots: [Position] { nickel ? Self.nickelDefense : Self.baseDefense }
+
+    mutating func recordEmergencyPlayers(offense: [Athlete], defense: [Athlete]) {
+        var ids: [Int] = []
+        for (slot, athlete) in zip(offenseSlots, offense) where athlete.position != slot { ids.append(athlete.id) }
+        for (slot, athlete) in zip(defenseSlots, defense) where athlete.position != slot { ids.append(athlete.id) }
+        if !ids.isEmpty { emergencyPlayers = ids }
+    }
+}
+
+extension PlayEvent {
+    func assignments(onOffense: Bool) -> Zip2Sequence<[Position], [Int]>? {
+        guard let personnel else { return nil }
+        let players = onOffense ? offensiveUnit : defensiveUnit
+        let slots = onOffense ? personnel.offenseSlots : personnel.defenseSlots
+        guard slots.count == players.count else { return nil }
+        return zip(slots, players)
+    }
+}
+
 struct Formation {
+    let personnel: ScrimmagePersonnel
     let offense, defense: [Athlete]
     let passer, back, target, edge, corner, tackle: Athlete
     let protection, rush, runBlock, pursuit: Double
@@ -224,9 +257,11 @@ struct Formation {
 
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
-        let extra: Position = heavy ? .te : .wr
-        let offense = attackers.unit([.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te,extra], wear: offensiveWear)
-        let defense = defenders.unit([.edge,.dt,.dt,.edge,.lb,.lb,nickel ? .cb : .lb,.cb,.cb,.s,.s], wear: defensiveWear)
+        var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
+        let offense = attackers.unit(personnel.offenseSlots, wear: offensiveWear)
+        let defense = defenders.unit(personnel.defenseSlots, wear: defensiveWear)
+        personnel.recordEmergencyPlayers(offense: offense, defense: defense)
+        self.personnel = personnel
         self.offense = offense
         self.defense = defense
         passer = offense[0]
