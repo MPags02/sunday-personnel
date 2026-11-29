@@ -13,6 +13,10 @@ on:
         description: Capture the career on an iPhone 17 Pro Max for the store listing
         type: boolean
         default: false
+      accessibility_only:
+        description: Exercise the quarterback comparison and draft board at two text sizes
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -23,6 +27,7 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
       LARGE_SCREENSHOTS: ${{ inputs.large_screenshots || false }}
+      ACCESSIBILITY_ONLY: ${{ inputs.accessibility_only || false }}
     steps:
       - uses: actions/checkout@v4
       - name: Exercise a career on the simulator
@@ -37,7 +42,9 @@ jobs:
           fi
           model=iPhone-17-Pro
           tests=(-only-testing:SundayPersonnelUITests)
-          if [[ "$LARGE_SCREENSHOTS" == true ]]; then
+          if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
+            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
+          elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
             model=iPhone-17-Pro-Max
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testHireSetDepthChartScoutAndReadGameFilm
                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
@@ -52,5 +59,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
+          name: ${{ inputs.accessibility_only && 'iPhone-text-size' || inputs.large_screenshots && 'iPhone-playtest-large' || 'iPhone-playtest' }}
           path: ${{ runner.temp }}/Screenshots

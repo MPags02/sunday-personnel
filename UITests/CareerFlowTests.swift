@@ -385,7 +385,8 @@ final class CareerFlowTests: XCTestCase {
         let title = app.staticTexts["Sunday Personnel"]
         XCTAssertTrue(title.waitForExistence(timeout: 20))
         let regularHeight = title.frame.height
-        func inspectScoutingBoard(largeText: Bool) throws -> (assignments: CGFloat, order: CGFloat) {
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
+        func inspectScoutingBoard(largeText: Bool) throws -> (cap: CGFloat, assignments: CGFloat, order: CGFloat) {
             tap(app.buttons["Start a career"], app: app)
             tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
             let teamTab = app.tabBars.buttons["Team"]
@@ -393,10 +394,14 @@ final class CareerFlowTests: XCTestCase {
             teamTab.tap()
             tap(app.buttons["Compare players"], app: app)
             XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 20))
-            // The system audit changes type sizes. Let it use the unpinned launch.
-            let checks: XCUIAccessibilityAuditType = largeText ? .sufficientElementDescription : [.sufficientElementDescription, .dynamicType]
             if largeText { capture("Depth comparison at accessibility text size", in: app) }
-            try app.performAccessibilityAudit(for: checks)
+            let cap = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'comparison-cap-'")).firstMatch
+            for _ in 0..<8 where !cap.isHittable { app.swipeUp() }
+            XCTAssertTrue(cap.isHittable)
+            XCTAssertEqual(cap.label, "Age / cap charge")
+            XCTAssertTrue((cap.value as? String)?.contains(" / ") == true)
+            let capHeight = cap.frame.height
+            try app.performAccessibilityAudit(for: .sufficientElementDescription)
             tap(app.tabBars.buttons["Personnel"], app: app)
             tap(app.buttons["College scouting and draft"], app: app)
             let order = app.buttons["board-order"]
@@ -406,9 +411,9 @@ final class CareerFlowTests: XCTestCase {
             let assignments = app.staticTexts["3 scouting assignments left"]
             XCTAssertTrue(assignments.waitForExistence(timeout: 15))
             XCTAssertTrue(app.switches["Pinned only"].exists)
-            let sizes = (assignments.frame.height, order.frame.height)
+            let sizes = (capHeight, assignments.frame.height, order.frame.height)
             if largeText { capture("Draft board at accessibility text size", in: app) }
-            try app.performAccessibilityAudit(for: checks)
+            try app.performAccessibilityAudit(for: .sufficientElementDescription)
             return sizes
         }
         let normal = try inspectScoutingBoard(largeText: false)
@@ -418,6 +423,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 20))
         XCTAssertGreaterThan(title.frame.height, regularHeight * 1.2)
         let large = try inspectScoutingBoard(largeText: true)
+        XCTAssertGreaterThan(large.cap, normal.cap * 1.2)
         XCTAssertGreaterThan(large.assignments, normal.assignments * 1.2)
         XCTAssertGreaterThan(large.order, normal.order * 1.2)
     }

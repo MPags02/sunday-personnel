@@ -50,6 +50,7 @@ struct DepthComparison: View {
     let career: Career
     let club: Int
     let position: Position
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var firstID = -1
     @State private var secondID = -1
     @State private var roleIndex = 0
@@ -76,9 +77,10 @@ struct DepthComparison: View {
                             .font(.title2.bold())
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
-                        LabeledContent("Job", value: "\(position.rawValue) \((group.firstIndex(of: p) ?? 0) + 1)")
-                        LabeledContent(role.name, value: String(role.estimate(p, baseline: Int(value.projectedGrade.rounded()))))
-                        LabeledContent("Age / cap charge", value: "\(p.age) / \(money(career.market?.contracts[id]?.current ?? 0))")
+                        comparisonRow("Job", value: "\(position.rawValue) \((group.firstIndex(of: p) ?? 0) + 1)")
+                        comparisonRow(role.name, value: String(role.estimate(p, baseline: Int(value.projectedGrade.rounded()))))
+                        comparisonRow("Age / cap charge", value: "\(p.age) / \(money(career.market?.contracts[id]?.current ?? 0))")
+                            .accessibilityIdentifier("comparison-cap-\(id)")
                         Text(value.fit)
                         Text(value.evidence).foregroundStyle(.secondary)
                     }
@@ -89,6 +91,21 @@ struct DepthComparison: View {
                 firstID = group.first?.id ?? -1
                 secondID = group.dropFirst().first?.id ?? firstID
             }
+    }
+
+    private func comparisonRow(_ title: String, value: String) -> some View {
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+        return layout {
+            Text(title)
+            if !stacked { Spacer() }
+            Text(value).foregroundStyle(.secondary)
+        }
+        .font(.body)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
     }
 }
 
