@@ -52,11 +52,11 @@ struct CareerShelf: View {
         NavigationStack {
             List {
                 Section {
-                    Button { store.newCareer() } label: {
-                        Label("Start a career", systemImage: "plus.circle.fill")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 20) { careerActions }.fixedSize(horizontal: true, vertical: false)
+                        VStack(alignment: .leading, spacing: 4) { careerActions }
                     }
+                    .buttonStyle(.borderless)
                     NavigationLink("Game guide") { GameGuide() }
                 }
                 if !store.saves.isEmpty {
@@ -68,11 +68,6 @@ struct CareerShelf: View {
                 }
             }
             .navigationTitle("Careers")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Import career") { importing = true }
-                }
-            }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.personnelCareer]) { result in
             switch result {
@@ -110,6 +105,15 @@ struct CareerShelf: View {
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { exported = nil } } }
             }
             .presentationDetents([.medium, .large])
+        }
+    }
+
+    @ViewBuilder private var careerActions: some View {
+        Button { store.newCareer() } label: {
+            Label("Start a career", systemImage: "plus.circle.fill").frame(minHeight: 44).contentShape(Rectangle())
+        }
+        Button { importing = true } label: {
+            Label("Import career", systemImage: "square.and.arrow.down").frame(minHeight: 44).contentShape(Rectangle())
         }
     }
 
