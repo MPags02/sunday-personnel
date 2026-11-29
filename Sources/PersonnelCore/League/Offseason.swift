@@ -283,6 +283,10 @@ public extension Career {
         if market?.offers.isEmpty == false { try resolveMarketRound() }
         guard clubs[user].players.count == 53 else { throw CampError.roster }
         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
+        // The medical calendar reaches opening day even when the GM skips exhibitions.
+        for week in min(3, max(0, campGamesPlayed ?? 0))..<3 {
+            recoverMedicalWeek(ending: "After \(year + 1) Preseason \(week + 1)")
+        }
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         try fillRivalPracticeSquads()
         if let board = draft {

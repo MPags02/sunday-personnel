@@ -24,6 +24,38 @@ final class MedicalHistoryTests: XCTestCase {
         }
     }
 
+    func testOpeningDayRecoversOnlyTheUnplayedCampWeeksOnAndOffRoster() throws {
+        var base = Career(seed: 71)
+        let user = base.openings[0]
+        try base.acceptJob(user)
+        base.market?.phase = .camp
+        base.history = [SeasonFinish(year: base.year, champion: 1, runnerUp: 2,
+                                     standings: Standings.table(base.schedule))]
+        let starter = base.clubs[user].players[0]
+        base.clubs[user].players[0].weeksOut = 4
+        var reserve = try XCTUnwrap(base.market?.freeAgents.removeFirst())
+        reserve.weeksOut = 2
+        base.market?.reserves = ReserveLists()
+        base.market?.reserves?.injured[user] = [reserve]
+        let follow = MedicalFollowUp(position: reserve.position, otherStarters: [], adjustment: 0)
+        base.injuriesByPlayer = [reserve.id: [.init(year: base.year + 1, week: 1, club: user, expectedWeeks: 2,
+                                                   preseason: true, followUp: follow)]]
+        try base.completeCampRoster(for: user)
+        for played in 0...3 {
+            var career = base
+            career.campGamesPlayed = played
+            try career.startNextSeason()
+            let active = try XCTUnwrap(career.clubs[user].players.first { $0.id == starter.id })
+            XCTAssertEqual(active.weeksOut, 4 - (3 - played))
+            let injured = try XCTUnwrap(career.market?.reserves?.injured[user]?.first)
+            XCTAssertEqual(injured.weeksOut, max(0, 2 - (3 - played)))
+            let check = try XCTUnwrap(career.injuriesByPlayer?[reserve.id]?.last?.followUp)
+            let expectedDate = played <= 1 ? "After \(career.year) Preseason \(played + 2)" : nil
+            XCTAssertEqual(check.clearance, expectedDate)
+            XCTAssertEqual(check.games, 0)
+        }
+    }
+
     func testReserveCoverUsesActualSnapsAndTheGMCanKeepTheNewStarter() throws {
         var career = Career(seed: 448)
         let club = career.openings[2]
