@@ -1,5 +1,13 @@
 # From game design to an iPhone release
 
+## Testing the football simulation
+
+The Windows build plays a seeded league season and reconciles its 272 regular-season games on every engine change. To repeat the check, run `python Tools/audit_simulation.py --engine path/to/PersonnelEngine.exe --seed 64511`. Pass additional seeds to compare the same clubs across two engine builds. On either platform, `python Tools/audit_simulation.py exported.career` also examines an existing career, including paged dynasty files. Both commands print JSON. Contradictory records give a failing exit code.
+
+Check football at three scales. Within games, compare scoring by quarter, volume per team and individual peaks. For each season, compare the median and upper tail of player production, role shares and the league leaders. Across a dynasty, inspect career totals and how often a league record changes hands. Use the counts of available fixtures and seasons alongside every distribution. Featured scoring sequences and league-wide regular-season records have different coverage.
+
+The first 30-season audit matched the weekly and annual player totals across 8,160 games for all 13 checked statistics. It also found a median individual season sack leader of 26 and a 313-sack career. Eight fresh leagues on build 8f08974 credited every sack to an edge rusher or defensive tackle. The 2025 NFL season record was 23 and Bruce Smith recorded 200 in a career. Trace each sack to the rush assignment, the protection and the time to throw. Test the player distribution again after changing those matchups. [NFL season record](https://www.nfl.com/news/browns-de-myles-garrett-reaches-23-sacks-sets-new-nfl-single-season-record) · [Bruce Smith’s career](https://www.profootballhof.com/players/bruce-smith) · [Vikings on pressure assignments](https://www.vikings.com/news/defense-performance-improvement-next-gen-stats-offseason-2025)
+
 ## Design agreement and implementation
 
 Use the [whole-game design](game-design.md) as the working agreement. Walk through two jobs with the same ownership target and different rosters, then follow a career through a dismissal and a new opening. For each major choice, establish what the GM knows, what the coaches control, what the GM gives up and when they can tell whether it worked.

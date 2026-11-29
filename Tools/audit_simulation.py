@@ -1,0 +1,215 @@
+"""Audit regular-season game, season and career statistics in exported Sunday Personnel careers."""
+
+import argparse
+import json
+import os
+import plistlib
+import subprocess
+from collections import Counter, defaultdict
+from pathlib import Path
+from statistics import median
+from tempfile import TemporaryDirectory
+
+
+# Weekly game-log keys and their season box-score fields. Compare signed yards as well as counts.
+STATS = {
+    "passAttempts": "attempts", "completions": "completions", "passing": "passYards",
+    "carries": "rushes", "rushing": "rushYards", "targets": "targets", "catches": "catches",
+    "receiving": "receivingYards", "sacks": "defensiveSacks", "pressures": "pressures",
+    "takeaways": "takeaways", "fieldGoals": "fieldGoals", "fgAttempts": "fieldGoalAttempts",
+}
+LEADERS = ("passing", "rushing", "receiving", "catches", "sacks")
+
+
+def read_career(path):
+    with path.open("rb") as file:
+        try:
+            envelope = plistlib.load(file)
+        except plistlib.InvalidFileException:
+            file.seek(0)
+            envelope = json.load(file)
+    if "dynasty" in envelope:
+        dynasty = envelope["dynasty"]
+        career = plistlib.loads(dynasty["live"])
+        history = {}
+        for page in dynasty["pages"]:
+            history.update(plistlib.loads(page))
+        career["playerHistory"] = history
+        return career
+    return envelope["career"]
+
+
+def distribution(values):
+    values = sorted(values)
+    if not values:
+        return None
+    return {"n": len(values), "min": values[0], "median": median(values),
+            "p90": values[(9 * len(values) - 1) // 10], "max": values[-1]}
+
+
+def gather_seasons(career):
+    seasons = defaultdict(dict)
+    for player, history in career.get("playerHistory", {}).items():
+        for row in history:
+            seasons[row["year"]][str(player)] = row["line"]
+    # A reviewed season can already be filed while it is still the current year.
+    for player, line in career.get("statistics", {}).items():
+        seasons[career["year"]].setdefault(str(player), line)
+    return seasons
+
+
+def season_games(career, year):
+    archive = career.get("leagueGameSeasons", {}).get(str(year))
+    games = plistlib.loads(archive["data"]) if archive else []
+    games.extend(row for row in career.get("leagueGameStats", []) if row["year"] == year)
+    return games
+
+
+def audit(career):
+    errors = Counter()
+    examples = {}
+
+    def check(category, actual, expected, location):
+        if actual != expected:
+            errors[category] += 1
+            examples.setdefault(category, {"at": location, "game_records": actual, "official_line": expected})
+
+    seasons = gather_seasons(career)
+    completed = {row["year"] for row in career["history"]}
+    current = career["year"]
+    team_games = defaultdict(list)
+    single_game_highs = defaultdict(list)
+    season_highs = defaultdict(list)
+    career_totals = defaultdict(Counter)
+    sack_positions = Counter()
+    coverage = Counter()
+    regular_fixtures = {row["id"]: row for row in career["schedule"] if 1 <= row["week"] <= 18}
+    for year, lines in sorted(seasons.items()):
+        for player, line in lines.items():
+            for stat in LEADERS:
+                career_totals[player][stat] += line.get(STATS[stat], 0)
+        if year in completed:
+            for stat in LEADERS:
+                season_highs[stat].append(max((line.get(STATS[stat], 0) for line in lines.values()), default=0))
+        games = season_games(career, year)
+        by_player = defaultdict(Counter)
+        seen = set()
+        for game in games:
+            key = (year, game["fixture"])
+            if key in seen or not 1 <= game["week"] <= 18:
+                errors["duplicate or non-regular fixture"] += 1
+                continue
+            seen.add(key)
+            where = list(key)
+            box = plistlib.loads(game["counts"])
+            for stat in STATS:
+                counts = box.get(stat, {})
+                for player, value in counts.items():
+                    by_player[str(player)][stat] += value
+                if stat in LEADERS:
+                    single_game_highs[stat].append(max(counts.values(), default=0))
+            sides = [set(map(str, game[side + "Players"])) for side in ["home", "away"]]
+            check("player on both teams", len(sides[0] & sides[1]), 0, where)
+            for side, players in zip(["home", "away"], sides):
+                def total(stat):
+                    return sum(value for player, value in box.get(stat, {}).items() if str(player) in players)
+                points = game[side + "Points"]
+                team_games["points"].append(points)
+                team_games["pass_attempts"].append(total("passAttempts"))
+                team_games["carries"].append(total("carries"))
+                team_games["defensive_sacks"].append(total("sacks"))
+                check("pass yards / receiving yards", total("passing"), total("receiving"), where + [side])
+                check("completions / receptions", total("completions"), total("catches"), where + [side])
+                if year == current and game["fixture"] in regular_fixtures:
+                    check("saved score / schedule", points, regular_fixtures[game["fixture"]].get(side + "Score"), where + [side])
+            coverage["league_games"] += 1
+        expected = 272 if year in completed else sum(row.get("homeScore") is not None for row in regular_fixtures.values())
+        if len(seen) != expected or not expected:
+            coverage["seasons_without_complete_weekly_records"] += 1
+            continue
+        coverage["seasons_with_all_weekly_records"] += 1
+        for player in lines.keys() | by_player.keys():
+            line = lines.get(player, {})
+            for stat, field in STATS.items():
+                check("weekly / season " + stat, by_player[player][stat], line.get(field, 0), [year, player])
+
+    for history in career.get("playerHistory", {}).values():
+        for row in history:
+            if row["year"] in completed:
+                sack_positions[row.get("position", "Unknown")] += row["line"].get("defensiveSacks", 0)
+
+    quarters = defaultdict(list)
+    for game in career.get("filmArchive", []):
+        if not 1 <= game["week"] <= 18 or "scoringSummary" not in game:
+            continue
+        scoreboard = Counter()
+        for play in game["scoringSummary"]["plays"]:
+            scoreboard[play["clubID"], play["quarter"]] += play["points"]
+        for side in ["home", "away"]:
+            team = game[side]
+            for period in range(1, 5):
+                quarters[period].append(scoreboard[team, period])
+            total = sum(points for (club, period), points in scoreboard.items() if club == team)
+            check("scoring plays / final score", total, game[side + "Points"], [game["year"], game["fixture"], side])
+        coverage["featured_games_with_scoring_sequence"] += 1
+
+    return {
+        "completed_seasons": len(completed), "coverage": dict(coverage),
+        "team_game": {k: distribution(v) for k, v in team_games.items()},
+        "points_per_team_by_quarter_featured_games": {k: distribution(v) for k, v in quarters.items()},
+        "single_game_individual_leader": {k: distribution(v) for k, v in single_game_highs.items()},
+        "regular_season_leader": {k: distribution(v) for k, v in season_highs.items()},
+        "career_highs_in_observed_seasons": {stat: max((line[stat] for line in career_totals.values()), default=0) for stat in LEADERS},
+        "credited_regular_season_sacks_by_position": {k: v for k, v in sack_positions.items() if v},
+        "accounting_errors": dict(errors), "first_error_examples": examples,
+    }
+
+
+def audit_fresh_season(executable, seed):
+    with TemporaryDirectory(prefix="sunday-personnel-audit-") as directory:
+        with subprocess.Popen([str(executable.resolve())], env={**os.environ, "SUNDAY_PERSONNEL_SAVES": directory},
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") as process:
+            def play(action, **fields):
+                process.stdin.write(json.dumps({"action": action, **fields}) + "\n")
+                process.stdin.flush()
+                response = json.loads(process.stdout.readline())
+                if response.get("error"):
+                    raise ValueError(response["error"])
+                return response
+            try:
+                jobs = play("new", seed=seed)
+                play("job", key=jobs["rows"][0]["key"])
+                play("seasonEnd")
+            finally:
+                process.stdin.close()
+        if process.returncode:
+            raise RuntimeError(f"Game engine exited with status {process.returncode}")
+        result = audit(read_career(Path(directory) / (jobs["careerID"] + ".career")))
+        if result["coverage"].get("league_games") != 272 or result["completed_seasons"] != 1:
+            raise ValueError("The fresh league did not record one complete regular season.")
+        return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("saves", nargs="*", type=Path, help="Exported .career files to read")
+    parser.add_argument("--engine", type=Path, help="Play a fresh season with this Windows PersonnelEngine.exe")
+    parser.add_argument("--seed", type=int, action="append", help="Fresh career seed. Repeat for a paired cohort.")
+    args = parser.parse_args()
+    if not (args.saves or args.engine) or (args.seed and not args.engine):
+        parser.error("Supply career files, or use --engine with optional --seed values.")
+    failed = False
+    for path in args.saves:
+        result = audit(read_career(path))
+        print(json.dumps({"save": path.name, **result}, ensure_ascii=False), flush=True)
+        failed |= bool(result["accounting_errors"])
+    if args.engine:
+        for seed in args.seed or [64511]:
+            result = audit_fresh_season(args.engine, seed)
+            print(json.dumps({"seed": seed, **result}, ensure_ascii=False), flush=True)
+            failed |= bool(result["accounting_errors"])
+    raise SystemExit(int(failed))
+
+
+if __name__ == "__main__":
+    main()
