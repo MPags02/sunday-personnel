@@ -106,7 +106,9 @@ Draft order follows the previous season and playoff finish, with recorded tiebre
 
 When a club is on the clock, show its current slot, the next pick it actually owns and the four-year rookie terms attached to the current slot. Two prospects at the same pick cost the same. Round changes should never make a later pick more expensive. Use a declining scale for this game's fixed cap, with the largest differences near the top. An already-open draft in an older save keeps its terms for the rest of that class. [NFL Football Operations on rookie contract length](https://operations.nfl.com/calendar-events/nfl-free-agency/contract-language/)
 
-After the other clubs pick, the GM can open the draft tracker to find a pinned or studied player, see which club took him and at which pick, or review every selection. Include the GM's own draft class and remaining picks. A scouted player's original file is still available after a rival selects him. Reading the tracker takes no scouting time.
+Before the GM trades the pick on the clock, show the earliest pick the club will own after the entire exchange and how many selections opponents will make first. Trading #50 for #69 means waiting through 19 selections if the club owns nothing in between. When the GM returns to the clock, flag any pinned players taken during that wait. One tap opens their names, new clubs, draft slots and original reports.
+
+The draft tracker also shows studied players, the GM's own draft class, remaining picks and every selection. Reading the tracker takes no scouting time.
 
 On draft night, negotiate with the actual overall slots. A straight exchange that gives the other club an earlier choice has value even if the two teams had the same regular-season record. For packages made entirely of known picks, compare the combined slot values. Continue to price future picks as estimates. Clubs use several different charts in real negotiations. This league keeps its existing middle-of-round values and interpolates by overall slot once the order is known. [Minnesota's draft trade examples](https://www.vikings.com/news/2023-nfl-draft-trade-scenarios-comparing-picks)
 
