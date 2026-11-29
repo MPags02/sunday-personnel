@@ -213,7 +213,64 @@ def audit(career):
     }
 
 
-def audit_fresh_season(executable, seed):
+def audit_plays(game, by_period, by_score):
+    """Rebuild player lines and the score from the plays in one complete game."""
+    scores = Counter()
+    players = defaultdict(lambda: defaultdict(Counter))
+    for play in game["events"]:
+        quarter, team, kind = play["quarter"], play["offenseID"], play["kind"]
+        opponent = game["awayID"] if team == game["homeID"] else game["homeID"]
+        margin = scores[team] - scores[opponent]
+        passing = kind in ("completion", "incompletion", "interception", "sack", "scramble")
+        if passing or (kind in ("run", "fumble") and play.get("carrierID") is not None):
+            call = "pass" if passing else "run"
+            by_period[quarter][call] += 1
+            if quarter in (3, 4):
+                state = "trailing" if margin < 0 else "leading" if margin > 0 else "tied"
+                size = "multi" if abs(margin) > 8 else "one" if margin else "tie"
+                clock = play["seconds"]
+                window = "0-2" if clock <= 120 else "2-5" if clock <= 300 else "5-10" if clock <= 600 else "10-15"
+                by_score[f"Q{quarter} {state}"][call] += 1
+                by_score[f"Q{quarter} {window} {state} {size}"][call] += 1
+
+        def credit(role, stat, amount=1):
+            if play.get(role) is not None:
+                players[str(play[role])][quarter][stat] += amount
+
+        if kind in ("completion", "incompletion", "interception"):
+            credit("passerID", "attempts")
+        if kind == "completion":
+            credit("passerID", "completions")
+            credit("passerID", "passYards", play["yards"])
+            credit("targetID", "catches")
+            credit("targetID", "receivingYards", play["yards"])
+        if kind == "sack":
+            credit("passerID", "sacksTaken")
+            credit("defenderID", "defensiveSacks")
+        if kind in ("run", "fumble", "scramble", "kneel"):
+            credit("carrierID", "rushes")
+            credit("carrierID", "rushYards", play["yards"])
+        if play.get("scoringTeam") is not None:
+            scores[play["scoringTeam"]] += play["points"]
+
+    fixture = game["playedFixture"]["scheduled"]
+    for side in ("home", "away"):
+        if scores[game[side + "ID"]] != game[side + "Points"]:
+            raise ValueError(f"Scoring plays disagree with the final score for {side} in {fixture}")
+    stats = ("attempts", "completions", "passYards", "sacksTaken", "rushes",
+             "rushYards", "catches", "receivingYards", "defensiveSacks")
+    for player in players.keys() | game["players"].keys():
+        quarters = players[player]
+        official = game["players"].get(player, {})
+        for stat in stats:
+            actual = sum(row[stat] for row in quarters.values())
+            expected = official.get(stat, 0)
+            if actual != expected:
+                raise ValueError(f"{fixture}, player {player}, {stat}: plays add to {actual}, game box shows {expected}")
+    return len(game["players"])
+
+
+def audit_fresh_season(executable, seed, play_by_play=False):
     with TemporaryDirectory(prefix="sunday-personnel-audit-") as directory:
         with subprocess.Popen([str(executable.resolve())], env={**os.environ, "SUNDAY_PERSONNEL_SAVES": directory},
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") as process:
@@ -227,14 +284,31 @@ def audit_fresh_season(executable, seed):
             try:
                 jobs = play("new", seed=seed)
                 play("job", key=jobs["rows"][0]["key"])
+                save = Path(directory) / (jobs["careerID"] + ".career")
+                if play_by_play:
+                    by_period, by_score = defaultdict(Counter), defaultdict(Counter)
+                    seen = set()
+                    player_lines = 0
+                    for week in range(1, 19):
+                        play("week")
+                        game = read_career(save).get("latestGame") or {}
+                        fixture = (game.get("playedFixture") or {}).get("scheduled", {})
+                        if fixture.get("week") == week and fixture["fixture"] not in seen:
+                            player_lines += audit_plays(game, by_period, by_score)
+                            seen.add(fixture["fixture"])
+                    if len(seen) != 17:
+                        raise ValueError(f"Found {len(seen)} featured regular-season games in the fresh league")
                 play("seasonEnd")
             finally:
                 process.stdin.close()
         if process.returncode:
             raise RuntimeError(f"Game engine exited with status {process.returncode}")
-        result = audit(read_career(Path(directory) / (jobs["careerID"] + ".career")))
+        result = audit(read_career(save))
         if result["coverage"].get("league_games") != 272 or result["completed_seasons"] != 1:
             raise ValueError("The fresh league did not record one complete regular season.")
+        if play_by_play:
+            result["featured_play_by_play"] = {"games": len(seen), "player_box_scores": player_lines,
+                                               "calls_by_quarter": by_period, "calls_by_score_and_time": by_score}
         return result
 
 
@@ -243,8 +317,9 @@ def main():
     parser.add_argument("saves", nargs="*", type=Path, help="Exported .career files to read")
     parser.add_argument("--engine", type=Path, help="Play a fresh season with this Windows PersonnelEngine.exe")
     parser.add_argument("--seed", type=int, action="append", help="Fresh career seed. Repeat for a paired cohort.")
+    parser.add_argument("--play-by-play", action="store_true", help="Rebuild the 17 featured game boxes quarter by quarter")
     args = parser.parse_args()
-    if not (args.saves or args.engine) or (args.seed and not args.engine):
+    if not (args.saves or args.engine) or ((args.seed or args.play_by_play) and not args.engine):
         parser.error("Supply career files, or use --engine with optional --seed values.")
     failed = False
     for path in args.saves:
@@ -253,7 +328,7 @@ def main():
         failed |= bool(result["accounting_errors"])
     if args.engine:
         for seed in args.seed or [64511]:
-            result = audit_fresh_season(args.engine, seed)
+            result = audit_fresh_season(args.engine, seed, args.play_by_play)
             print(json.dumps({"seed": seed, **result}, ensure_ascii=False), flush=True)
             failed |= bool(result["accounting_errors"])
     raise SystemExit(int(failed))
