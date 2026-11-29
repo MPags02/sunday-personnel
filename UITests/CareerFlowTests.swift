@@ -394,6 +394,17 @@ final class CareerFlowTests: XCTestCase {
             teamTab.tap()
             tap(app.buttons["Compare players"], app: app)
             XCTAssertTrue(app.navigationBars["Compare QBs"].waitForExistence(timeout: 20))
+            let firstPlayer = app.buttons["First player"]
+            XCTAssertTrue(firstPlayer.waitForExistence(timeout: 15))
+            let starter = try XCTUnwrap(firstPlayer.value as? String)
+            let backup = try XCTUnwrap(app.buttons["Second player"].value as? String)
+            XCTAssertNotEqual(starter, backup)
+            tap(firstPlayer, app: app)
+            tap(app.buttons[backup], app: app)
+            XCTAssertEqual(firstPlayer.value as? String, backup)
+            tap(firstPlayer, app: app)
+            tap(app.buttons[starter], app: app)
+            XCTAssertEqual(firstPlayer.value as? String, starter)
             if largeText { capture("Depth comparison at accessibility text size", in: app) }
             let cap = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'comparison-cap-'")).firstMatch
             for _ in 0..<8 where !cap.isHittable { app.swipeUp() }

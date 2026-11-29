@@ -63,12 +63,8 @@ struct DepthComparison: View {
                 ForEach(roles.indices, id: \.self) { i in Text(roles[i].name).tag(i) }
             }
             Text(role.assignment).font(.subheadline)
-            Picker("First player", selection: $firstID) {
-                ForEach(group) { p in Text(p.name).tag(p.id) }
-            }
-            Picker("Second player", selection: $secondID) {
-                ForEach(group) { p in Text(p.name).tag(p.id) }
-            }
+            playerMenu("First player", selection: $firstID, group: group)
+            playerMenu("Second player", selection: $secondID, group: group)
             ForEach([firstID, secondID].filter { $0 >= 0 }.uniqued(), id: \.self) { id in
                 if let p = group.first(where: { $0.id == id }) {
                     let value = career.evaluation(of: p, for: club)
@@ -91,6 +87,14 @@ struct DepthComparison: View {
                 firstID = group.first?.id ?? -1
                 secondID = group.dropFirst().first?.id ?? firstID
             }
+    }
+
+    private func playerMenu(_ title: String, selection: Binding<Int>, group: [Athlete]) -> some View {
+        DraftFilterMenu(title, value: group.first { $0.id == selection.wrappedValue }?.name ?? "Unfilled") {
+            Picker(title, selection: selection) {
+                ForEach(group) { player in Text(player.name).tag(player.id) }
+            }.pickerStyle(.inline)
+        }
     }
 
     private func comparisonRow(_ title: String, value: String) -> some View {
