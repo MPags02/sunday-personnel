@@ -33,17 +33,17 @@ final class TransferFlowTests: XCTestCase {
     }
 
     private func chooseFile(_ namePart: String, in app: XCUIApplication) {
-        let items = app.descendants(matching: .any)
-        let file = app.cells.matching(NSPredicate(format: "label CONTAINS[c] %@", namePart)).firstMatch
-        if !file.waitForExistence(timeout: 5) {
+        let file = app.cells.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] 'career'", namePart)).firstMatch
+        if !file.waitForExistence(timeout: 12) {
             let browse = app.buttons["Browse"]
-            if browse.exists { browse.tap() }
-            let phone = items.matching(NSPredicate(format: "label == 'On My iPhone'")).firstMatch
-            if phone.waitForExistence(timeout: 3) { phone.tap() }
-            let folder = items.matching(NSPredicate(format: "label BEGINSWITH 'Sunday Personnel'")).firstMatch
-            if folder.waitForExistence(timeout: 3) { folder.tap() }
+            if browse.isHittable { browse.tap() }
+            let phone = app.cells["DOC.sidebar.item.On My iPhone"]
+            if phone.waitForExistence(timeout: 5), phone.isHittable { phone.tap() }
+            // Match the folder row. Files also puts its name on a menu in the navigation bar.
+            let folder = app.cells.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday Personnel,'")).firstMatch
+            if folder.waitForExistence(timeout: 20), folder.isHittable, !file.exists { folder.tap() }
         }
-        XCTAssertTrue(file.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(file.waitForExistence(timeout: 30), app.debugDescription)
         file.tap()
     }
 }
