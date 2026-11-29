@@ -210,15 +210,25 @@ try {
     ResizeDesktop 760 545
     Click 'room-Free agents'
     Click offer
-    $ownerBounds = $owner.Current.BoundingRectangle
     $impact = WaitControl 'offer-cap-impact'
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
     while ($impact.Current.Name -notmatch '[0-9]{4} cap charge' -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 75 }
     if ($impact.Current.Name -notmatch '[0-9]{4} cap charge' -or $impact.Current.IsOffscreen) { throw 'Missing the live cap charge before submission.' }
+    # Windows keeps an owned modal on screen even when its owner is partly offscreen.
+    $dialog = $impact
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    while ($dialog -and $dialog.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) {
+        $dialog = $walker.GetParent($dialog)
+    }
+    if (!$dialog -or $dialog.Current.Name -notlike 'Make offer*') { throw 'Cap forecast did not belong to the active offer window.' }
+    $dialogBounds = $dialog.Current.BoundingRectangle
     foreach ($name in 'Annual salary ($ millions)','Years','Total guaranteed ($ millions)','Release if signed','Submit bid','Review cap charges','Cancel') {
-        $bounds = (WaitControl $name -ByName -IncludeDisabled).Current.BoundingRectangle
-        if ($bounds.Height -lt 12 -or $bounds.Top -lt $ownerBounds.Top -or $bounds.Bottom -gt $ownerBounds.Bottom) {
-            throw "Contract control '$name' needs scrolling in the minimum window. Control $bounds, owner $ownerBounds."
+        $match = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$name)
+        $field = $dialog.FindFirst($scope,$match)
+        if (!$field -or $field.Current.IsOffscreen) { throw "Missing visible contract control '$name'." }
+        $bounds = $field.Current.BoundingRectangle
+        if ($bounds.Height -lt 12 -or !$dialogBounds.Contains($bounds)) {
+            throw "Contract control '$name' needs scrolling in the minimum window. Control $bounds, offer $dialogBounds."
         }
     }
     $years = (WaitControl 'offer-years').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
