@@ -11,7 +11,31 @@ $scope = [System.Windows.Automation.TreeScope]::Descendants
 $root = [System.Windows.Automation.AutomationElement]::RootElement
 function WindowRoot {
     $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
-    $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $pidMatch)
+    $title = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Sunday Personnel')
+    $root.FindFirst([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.AndCondition]::new($pidMatch, $title))
+}
+function ResizeDesktop([double]$width, [double]$height) {
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $lastState = 'No main window'
+    while ($timer.Elapsed.TotalSeconds -lt 10) {
+        $owner = WindowRoot
+        if ($owner -and $owner.Current.IsEnabled) {
+            $windowPattern = $owner.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
+            $state = $windowPattern.Current.WindowVisualState
+            $lastState = [string]$windowPattern.Current.WindowInteractionState
+            if ($state -ne [System.Windows.Automation.WindowVisualState]::Normal) {
+                $windowPattern.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Normal)
+            } else {
+                $transform = $owner.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
+                if ($transform.Current.CanResize) {
+                    try { $transform.Resize($width, $height); return }
+                    catch [System.Management.Automation.MethodInvocationException] { $lastState = $_.Exception.Message }
+                }
+            }
+        }
+        Start-Sleep -Milliseconds 100
+    }
+    throw "Could not resize the game window to $width by $height. Last state: $lastState"
 }
 function WaitControl([string]$value, [switch]$ByName) {
     $property = if ($ByName) { [System.Windows.Automation.AutomationElement]::NameProperty } else { [System.Windows.Automation.AutomationElement]::AutomationIdProperty }
@@ -111,8 +135,7 @@ try {
     Click career-history
     $owner = WindowRoot
     $beforeOffer = $owner.Current.BoundingRectangle
-    $offerResize = $owner.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
-    $offerResize.Resize(760,545)
+    ResizeDesktop 760 545
     Click 'room-Free agents'
     Click offer
     $ownerBounds = $owner.Current.BoundingRectangle
@@ -123,7 +146,7 @@ try {
         }
     }
     (WaitControl 'Cancel' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    $offerResize.Resize($beforeOffer.Width,$beforeOffer.Height)
+    ResizeDesktop $beforeOffer.Width $beforeOffer.Height
     Click room-Scouting
     ChooseBoardOption PositionFilter QB
     ChooseBoardOption BoardSort 'Board role grade'
@@ -229,13 +252,12 @@ try {
     $null = WaitControl 'Back to box score' -ByName
     $filmWindow = WindowRoot
     $normalSize = $filmWindow.Current.BoundingRectangle
-    $resize = $filmWindow.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
-    $resize.Resize(760,545)
+    ResizeDesktop 760 545
     $gridBounds = (WaitControl Entries).Current.BoundingRectangle
     if ($gridBounds.Height -lt 80 -or $gridBounds.Bottom -gt $filmWindow.Current.BoundingRectangle.Bottom) {
         throw 'The film heading pushed the play list outside the smallest supported window.'
     }
-    $resize.Resize($normalSize.Width,$normalSize.Height)
+    ResizeDesktop $normalSize.Width $normalSize.Height
     Click room-Office
     Click retention
     # If ownership changes the GM, take one of the newly opened jobs.
@@ -256,7 +278,7 @@ try {
     if (!$inRetention) { throw 'Retention did not open.' }
     (WaitControl 'Review expiring contracts' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $null = WaitControl 'Back to office' -ByName
-    $resize.Resize(760,545)
+    ResizeDesktop 760 545
     if ((WaitControl Subtitle).Current.Name -notlike 'No expiring contracts*') {
         $null = WaitControl CompactName
         $listBottom = (WaitControl Entries).Current.BoundingRectangle.Bottom
@@ -265,7 +287,7 @@ try {
             throw 'Review contract requires scrolling on entry at minimum window size.'
         }
     }
-    $resize.Resize($normalSize.Width,$normalSize.Height)
+    ResizeDesktop $normalSize.Width $normalSize.Height
     (WaitControl 'Back to office' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Click freeAgency
     Confirm
