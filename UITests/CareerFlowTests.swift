@@ -87,18 +87,16 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["board-position"], app: app)
         tap(app.buttons["DT"], app: app)
 
-        let field = app.searchFields.firstMatch
-        if !field.exists || !field.isHittable {
-            let search = app.navigationBars.buttons["Search"]
-            XCTAssertTrue(search.isHittable, app.navigationBars.debugDescription)
-            search.tap()
-        }
+        let search = app.navigationBars.buttons["search-draft-board"]
+        XCTAssertTrue(search.isHittable, app.navigationBars.debugDescription)
+        search.tap()
+        let field = app.textFields["prospect-query"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText("lance patterson")
         XCTAssertTrue(app.staticTexts["No matching prospects"].waitForExistence(timeout: 10),
                       "The active DT filter excludes this running back.")
-        field.buttons.firstMatch.tap()
+        app.buttons["clear-prospect-query"].tap()
         field.typeText("xavier hale")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'"))
         let hale = rows.matching(NSPredicate(format: "label CONTAINS 'Xavier Hale'")).firstMatch
@@ -113,10 +111,13 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(rows.count, 1)
         XCTAssertEqual(field.value as? String, "xavier hale")
         field.tap()
-        field.buttons.firstMatch.tap()
+        app.buttons["clear-prospect-query"].tap()
         field.typeText("st. arden")
         XCTAssertTrue(hale.waitForExistence(timeout: 10))
         XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { $0.label.contains("St. Arden") })
+        search.tap()
+        XCTAssertFalse(field.exists)
+        XCTAssertEqual(app.buttons["board-position"].value as? String, "DT")
     }
 
     func testFullRosterOfferRetainsItsNamedRelease() throws {
@@ -414,6 +415,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["College scouting and draft"], app: app)
         XCTAssertTrue(app.navigationBars["Draft board"].exists)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
+        XCTAssertTrue(app.navigationBars.buttons["search-draft-board"].isHittable)
         capture("Draft board", in: app)
         let prospect = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
         let prospectID = prospect.identifier

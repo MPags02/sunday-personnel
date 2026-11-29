@@ -464,9 +464,29 @@ struct DraftRoom: View {
     @State private var searchText = ""
     @State private var searching = false
 
-    private var searchPlacement: SearchFieldPlacement {
-        if #available(iOS 26.0, *) { return .automatic }
-        return .navigationBarDrawer(displayMode: .always)
+    @FocusState private var searchFocused: Bool
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+            TextField("Name, school, position or role", text: $searchText)
+                .accessibilityLabel("Search draft board").accessibilityIdentifier("prospect-query")
+                .focused($searchFocused)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .submitLabel(.search).onSubmit { searchFocused = false }
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                    searchFocused = true
+                } label: {
+                    Image(systemName: "xmark.circle.fill").frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel("Clear search").accessibilityIdentifier("clear-prospect-query")
+            }
+        }
+        .padding(.horizontal).frame(minHeight: 48)
+        .background(.bar)
+        .onAppear { searchFocused = true }
     }
 
     @ViewBuilder private var filters: some View {
@@ -575,7 +595,7 @@ struct DraftRoom: View {
                     Text("No matching prospects").foregroundStyle(.secondary)
                 }
                 ForEach(available) { p in
-                    Button { selectedProspect = p } label: {
+                    Button { searchFocused = false; selectedProspect = p } label: {
                         HStack {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
@@ -599,11 +619,20 @@ struct DraftRoom: View {
                 }
             }
         }.navigationTitle("Draft board").navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, isPresented: $searching, placement: searchPlacement,
-                        prompt: "Name, school, position or role")
-            .autocorrectionDisabled()
             .toolbar {
-                if #available(iOS 26.0, *) { DefaultToolbarItem(kind: .search, placement: .topBarTrailing) }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        searchText = ""
+                        searching.toggle()
+                    } label: {
+                        Image(systemName: searching ? "xmark" : "magnifyingglass")
+                    }
+                    .accessibilityLabel(searching ? "Close search" : "Search draft board")
+                    .accessibilityIdentifier("search-draft-board")
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if searching { searchField }
             }
             .onChange(of: position) { _, _ in boardRole = nil }
             .sheet(item: $tradingPick) { pick in

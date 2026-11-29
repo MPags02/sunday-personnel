@@ -46,7 +46,8 @@ jobs:
             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
             model=iPhone-17-Pro-Max
-            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testHireSetDepthChartScoutAndReadGameFilm
+            tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testFindLateRoundProspectWithoutScrolling
+                   -only-testing:SundayPersonnelUITests/CareerFlowTests/testHireSetDepthChartScoutAndReadGameFilm
                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
           fi
