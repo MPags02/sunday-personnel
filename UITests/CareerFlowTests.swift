@@ -48,6 +48,9 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Free agents"], app: app)
         let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).firstMatch
         tap(player, app: app)
+        let openingRoom = app.descendants(matching: .any).matching(identifier: "contract-room-2026").firstMatch
+        for _ in 0..<8 where !openingRoom.exists || !openingRoom.isHittable { app.swipeUp() }
+        XCTAssertTrue(openingRoom.exists, "Price the offer even before nominating a release.")
         tap(app.buttons["conditional-release"], app: app)
         let receiver = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'WR'")).firstMatch
         tap(receiver, app: app)

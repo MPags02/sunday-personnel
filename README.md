@@ -37,7 +37,7 @@ Film lists show the outcome, target and players who affected the snap. **In cove
 
 In free agency, use **Manage pending offers** to edit terms or move a player to first priority. A fallback offer at the same position withdraws if an earlier player signs with you. After the round, open **Last bidding round** from the office or free agency to see your results, the winning terms and why players took their deals.
 
-In the Windows contract dialog, **Review cap charges** shows each season's salary, room left after roster and draft reserves, and the guarantee owed if you release the player afterward. You can change the terms and review them again before placing a bid or offering an extension.
+Before placing a bid or offering an extension, check **Annual cap charges** on iPhone or **Review cap charges** on Windows. Each season shows the salary, spending room after the deal, and guarantee still owed if you cut the player afterward. The budget sets aside four years of salary for each owned draft pick.
 
 To build on Windows 11 x64, install Swift 6.4.3 and the Visual Studio C++ build tools with a Windows SDK. Run **Windows\build.ps1** in PowerShell. The resulting ZIP includes the game and its runtime. **Windows\test-offseason.py** checks the packaged engine and save recovery. **Windows\test-desktop.ps1** plays a career through the actual Windows controls with an isolated save folder.
 

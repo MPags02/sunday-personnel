@@ -179,21 +179,23 @@ public extension Career {
         var counts = Dictionary(grouping: ranks, by: \.position).mapValues(\.count)
         counts[position, default: 0] += 1
         let positionVacancies = Position.allCases.reduce(0) { $0 + max(0, $1.minimumRosterDepth - counts[$1, default: 0]) }
-        let offseason = ledger.phase != .season && ledger.phase != .review
-        let payrollYear = year + (offseason ? 1 : 0) + offset
-        let draftPending = offset > 0 || [.retention,.freeAgency,.draft].contains(ledger.phase)
+        let payrollYear = year + (ledger.phase.preparesNextSeason ? 1 : 0) + offset
+        let nextDraft = year + (ledger.phase == .camp ? 2 : 1)
+        let earliestClass = max(nextDraft, payrollYear - RookieScale.years + 1)
         var rookieCount = 0, pool = 0
-        if draftPending {
-            if let board = draft, board.year == payrollYear, !board.order.isEmpty {
+        if earliestClass <= payrollYear {
+            let classes = earliestClass...payrollYear
+            var pricedClass: Int?
+            if let board = draft, classes.contains(board.year), !board.order.isEmpty {
+                pricedClass = board.year
                 for i in board.order.indices.dropFirst(board.cursor) where board.order[i].owner == club.id {
                     rookieCount += 1
                     pool += board.quote(at: i).annual
                 }
-            } else {
-                for pick in pickRights ?? [] where pick.year == payrollYear && pick.owner == club.id {
-                    rookieCount += 1
-                    pool += RookieScale.annual(slot: (pick.round - 1) * 32 + 1)
-                }
+            }
+            for pick in pickRights ?? [] where pick.owner == club.id && classes.contains(pick.year) && pick.year != pricedClass {
+                rookieCount += 1
+                pool += RookieScale.annual(slot: (pick.round - 1) * 32 + 1)
             }
         }
         let openSeats = 53 - ranks.count - 1 - rookieCount
@@ -315,12 +317,7 @@ public extension Career {
               let old = m.contracts[p.id] else { throw DealError.notEligible }
         guard [.season,.retention].contains(m.phase) else { throw DealError.wrongPhase }
         let replacesTag = m.phase == .retention && m.taggedPlayers?[id] == p.id
-        guard m.canExtend(p.id) else { throw DealError.notEligible }
-        if replacesTag { m.contracts[p.id] = nil }
-        let newSeason = replacesTag ? 0 : old.years
-        for (i, salary) in deal.salaries.enumerated() {
-            guard salary <= signingRoom(m, club: clubs[id], signing: p.position, offset: i + newSeason) else { throw DealError.overCap }
-        }
+        guard try contractOutlook(for: p, club: id, deal: deal, extending: true).fitsCap else { throw DealError.overCap }
         let value = evaluation(of: p, for: id, extensionMarket: market)
         let appeal = Evaluation.appeal(of: deal, to: p, club: clubs[id], value: value)
         guard appeal >= Double(value.estimate) * 1.02 else { throw NegotiationError.moreSecurity }

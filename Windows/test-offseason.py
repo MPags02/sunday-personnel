@@ -59,6 +59,9 @@ def test(engine, saves):
         assert "Projected QB · " + backup_name in starter["detail"]
         preview = send("previewTerms", screen="Free agents", key=receiver["key"], releasing=int(starter["key"]),
                        annual=750, guaranteed=750, years=1, option="Even")
+        no_exit = send("previewTerms", screen="Free agents", key=receiver["key"],
+                       annual=750, guaranteed=750, years=1, option="Even")
+        assert "Choose a player to release" in no_exit["subtitle"] and "Choose a player" not in preview["subtitle"]
         assert "Projected QB · " + backup_name in preview["context"]
         assert "four-man rush" in preview["context"] and "Agent priority" in preview["context"]
         reserve = options["rows"][1]

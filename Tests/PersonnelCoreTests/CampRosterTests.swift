@@ -82,6 +82,40 @@ final class CampRosterTests: XCTestCase {
                        ledger.cap - ledger.committed(full) - livePool - 750)
     }
 
+    func testOverlappingUnsignedClassesCarryFourSeasonsOfPayAndRosterSpots() throws {
+        var game = Career(seed: 571)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        var club = game.clubs[user], ledger = try XCTUnwrap(game.market)
+        club.players = []
+        ledger.phase = .freeAgency
+        game.pickRights = []
+        let spring = game.year + 1
+        func rooms() -> [Int] {
+            (0..<6).map { game.signingRoom(ledger, club: club, signing: .wr, offset: $0) }
+        }
+        let empty = rooms()
+        let thisYear = PickRight(year: spring, round: 1, original: user, owner: user)
+        let nextYear = PickRight(year: spring + 1, round: 2, original: user, owner: user)
+        game.pickRights = [thisYear, nextYear]
+        let first = RookieScale.annual(slot: 1) - 750, second = RookieScale.annual(slot: 33) - 750
+        let cost = zip(empty, rooms()).map { $0 - $1 }
+        XCTAssertEqual(cost, [first, first + second, first + second, first + second, second, 0])
+
+        game.draft?.order = [thisYear]
+        ledger.phase = .draft
+        let beforePick = rooms()
+        let rookie = try XCTUnwrap(game.draft?.board.first?.athlete)
+        ledger.contracts[rookie.id] = try Deal(annual: first + 750, years: 4, guaranteed: first + 750, shape: .even)
+        club.players.append(rookie)
+        game.draft?.cursor = 1
+        XCTAssertEqual(rooms(), beforePick)
+        ledger.phase = .camp
+        XCTAssertEqual(rooms(), beforePick)
+        game.pickRights?[1].owner = (user + 1) % 32
+        XCTAssertEqual(zip(rooms(), beforePick).map { $0 - $1 }, [0, second, second, second, second, 0])
+    }
+
     func testRivalOpeningQuarterbackDependsOnSchemeAndTheGMRetainsTheirOwnOrder() throws {
         var base = Career(seed: 1027)
         let gm = base.openings[0]

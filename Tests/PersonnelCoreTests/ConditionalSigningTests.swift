@@ -2,6 +2,30 @@ import XCTest
 @testable import PersonnelCore
 
 final class ConditionalSigningTests: XCTestCase {
+    func testBackLoadedOfferCanMissTheBudgetOnlyInItsSecondSeason() throws {
+        var (game, club, pool, _) = try setupMarket()
+        game.market?.phase = .freeAgency
+        game.pickRights = [PickRight(year: game.year + 1, round: 1, original: club, owner: club)]
+        let player = pool[0]
+        let terms = try Deal(annual: 10_000, years: 2, guaranteed: 14_000, shape: .back)
+        func outlook() throws -> ContractOutlook {
+            try game.contractOutlook(for: player, club: club, deal: terms, extending: false)
+        }
+        let initial = try outlook()
+        game.market?.dead[club] = [0, initial.seasons[1].room + 1]
+        let quote = try outlook()
+        XCTAssertGreaterThan(quote.seasons[0].room, 0)
+        XCTAssertEqual(quote.seasons[1].roomLabel, "Short $1,000")
+        XCTAssertFalse(quote.fitsCap)
+        let before = game
+        XCTAssertThrowsError(try game.makeOffer(to: player.id, deal: terms)) { XCTAssertEqual($0 as? DealError, .overCap) }
+        XCTAssertEqual(game, before)
+        game.pickRights?[0].owner = (club + 1) % game.clubs.count
+        XCTAssertTrue(try outlook().fitsCap)
+        try game.makeOffer(to: player.id, deal: terms)
+        XCTAssertEqual(game.market?.offers.first?.deal, terms)
+    }
+
     private func setupMarket() throws -> (Career, Int, [Athlete], Athlete) {
         var game = Career(seed: 918)
         let user = game.openings[1]

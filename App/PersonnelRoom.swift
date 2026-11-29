@@ -226,7 +226,7 @@ struct DealEditor: View {
                     }
                     Text(value.fit)
                     Text(value.evidence).foregroundStyle(.secondary)
-                    LabeledContent("Available cap", value: money(market.cap - market.committed(career.clubs[club])))
+                    LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
                 }
                 Section("Offer") {
                     Stepper("Years · \(years)", value: $years, in: 1...7)
@@ -269,18 +269,19 @@ struct DealEditor: View {
                     }
                 }
                 if let deal {
-                    Section("Annual cap charges") {
-                        ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
-                            VStack(alignment: .leading) {
-                                LabeledContent("Year \(i + 1)", value: money(salary))
-                                if let releasing, let opening = try? career.signingOpening(in: market, club: career.clubs[club], for: player, releasing: releasing) {
-                                    let room = career.offerRoom(in: market, opening: opening, position: player.position, years: deal.years)
-                                    LabeledContent("Room after signing", value: money(room[i] - salary)).font(.caption)
+                    if let outlook = try? career.contractOutlook(for: player, club: club, deal: deal, extending: extending, releasing: releasing) {
+                        Section {
+                            ForEach(outlook.seasons) { season in
+                                VStack(alignment: .leading, spacing: 3) {
+                                    LabeledContent(String(season.year), value: contractDollars(season.salary))
+                                    LabeledContent("Room after deal", value: season.roomLabel)
+                                        .font(.subheadline)
+                                        .accessibilityIdentifier("contract-room-\(season.year)")
+                                    LabeledContent("Owed if cut afterward", value: contractDollars(season.guaranteeAfterSeason))
+                                        .font(.caption).foregroundStyle(.secondary)
                                 }
-                                let remaining = max(0, deal.guaranteed - deal.salaries.prefix(i + 1).reduce(0, +))
-                                Text("If released afterward · \(money(remaining)) owed").font(.caption).foregroundStyle(.secondary)
                             }
-                        }
+                        } header: { Text("Annual cap charges") } footer: { Text("Room includes reserves for unsigned picks and open roster spots.") }
                     }
                     if !extending && !market.freeAgents.contains(where: { $0.id == player.id }),
                        let signed = market.signings?[player.id] {

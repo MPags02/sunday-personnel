@@ -61,6 +61,12 @@ final class CareerDecisionTests: XCTestCase {
         let before = game.market!.committed(game.clubs[id])
         let salary = max(2_000, game.evaluation(of: player, for: id).estimate * 2)
         let extensionDeal = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
+        let outlook = try game.contractOutlook(for: player, club: id, deal: extensionDeal, extending: true)
+        XCTAssertEqual(outlook.seasons.first?.year, game.personnelYear)
+        var withoutTender = try XCTUnwrap(game.market)
+        withoutTender.contracts[player.id] = nil
+        XCTAssertEqual(outlook.seasons.first?.room, game.signingRoom(withoutTender, club: game.clubs[id], signing: player.position) - salary)
+        XCTAssertEqual(game.market?.contracts[player.id]?.current, tag)
         try game.offerExtension(player.id, deal: extensionDeal)
         XCTAssertEqual(game.market?.contracts[player.id], extensionDeal)
         XCTAssertNil(game.market?.extensions[player.id])

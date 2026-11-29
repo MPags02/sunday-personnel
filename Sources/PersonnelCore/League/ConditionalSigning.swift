@@ -7,6 +7,22 @@ struct SigningOpening {
     var released: Athlete?
 }
 
+struct ContractSeason: Identifiable {
+    let year, salary, room, guaranteeAfterSeason: Int
+    var id: Int { year }
+    var roomLabel: String { room < 0 ? "Short " + contractDollars(-room) : contractDollars(room) }
+}
+
+func contractDollars(_ thousands: Int) -> String {
+    "$" + (Decimal(thousands) * 1_000).formatted(.number.locale(Locale(identifier: "en_US")))
+}
+
+struct ContractOutlook {
+    let seasons: [ContractSeason]
+    let needsRosterSpot: Bool
+    var fitsCap: Bool { seasons.allSatisfy { $0.room >= 0 } }
+}
+
 struct ReleaseTerms: Codable, Equatable {
     let current: Deal
     let extensionDeal: Deal?
@@ -31,6 +47,33 @@ public struct ReleaseOption: Identifiable {
 }
 
 extension Career {
+    func contractOutlook(for player: Athlete, club id: Int, deal: Deal, extending: Bool, releasing: Int? = nil) throws -> ContractOutlook {
+        guard var ledger = market, clubs.indices.contains(id) else { throw DealError.notEligible }
+        let club = clubs[id]
+        let needsSpot = !extending && releasing == nil && club.players.count >= (ledger.phase == .season ? 53 : 90)
+        var offset = 0
+        let room: [Int]
+        if extending {
+            guard let current = ledger.contracts[player.id], ledger.canExtend(player.id) else { throw DealError.notEligible }
+            if ledger.phase == .retention && ledger.taggedPlayers?[id] == player.id {
+                ledger.contracts[player.id] = nil
+            } else { offset = current.years }
+            room = (0..<deal.years).map { signingRoom(ledger, club: club, signing: player.position, offset: offset + $0) }
+        } else {
+            guard ledger.freeAgents.contains(where: { $0.id == player.id }) else { throw DealError.notEligible }
+            // A full club can price the offer before it chooses the player who would leave.
+            let opening = needsSpot ? SigningOpening(club: club) : try signingOpening(in: ledger, club: club, for: player, releasing: releasing)
+            room = offerRoom(in: ledger, opening: opening, position: player.position, years: deal.years)
+        }
+        var guarantee = deal.guaranteed
+        let start = personnelYear + offset
+        let seasons = deal.salaries.enumerated().map { index, salary in
+            guarantee = max(0, guarantee - salary)
+            return ContractSeason(year: start + index, salary: salary, room: room[index] - salary, guaranteeAfterSeason: guarantee)
+        }
+        return ContractOutlook(seasons: seasons, needsRosterSpot: needsSpot)
+    }
+
     func signingOpening(in ledger: LeagueMarket, club: GameClub, for incoming: Athlete, releasing id: Int?) throws -> SigningOpening {
         let limit = ledger.phase == .season ? 53 : 90
         var remaining = club

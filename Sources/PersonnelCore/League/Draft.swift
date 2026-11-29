@@ -210,7 +210,7 @@ public enum DraftError: String, LocalizedError {
 
 public struct DraftPickQuote: Equatable {
     public let slot, round, annual: Int
-    public let years = 4
+    public var years: Int { RookieScale.years }
     public var guaranteed: Int { annual * max(1, years - round / 2) }
     public var terms: String {
         func salary(_ amount: Int) -> String {
@@ -221,6 +221,7 @@ public struct DraftPickQuote: Equatable {
 }
 
 enum RookieScale {
+    static let years = 4
     // Fixed-cap league amounts, in thousands. Interpolate by overall pick across round boundaries.
     private static let anchors = [(1, 6_200), (8, 4_400), (32, 2_000), (64, 1_050),
                                   (96, 850), (128, 800), (224, 750)]
