@@ -257,6 +257,17 @@ try {
     if ($gridBounds.Height -lt 80 -or $gridBounds.Bottom -gt $filmWindow.Current.BoundingRectangle.Bottom) {
         throw 'The film heading pushed the play list outside the smallest supported window.'
     }
+    (WaitControl 'Back to box score' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'All plays' -ByName
+    $matchup = $null
+    foreach ($stat in 'Pressured dropbacks','Extra blocker pickups','Deep safety assignments','Checkdowns defended','Passes defended') {
+        SearchBoard $stat
+        $detail = (WaitControl Detail).Current.Name
+        if ($detail.StartsWith($stat) -and $detail -match '[1-9][0-9]* contributing plays?') { $matchup = $stat; break }
+    }
+    if (!$matchup) { throw 'No charted matchup was available in either the passing or coverage totals.' }
+    (WaitControl 'Watch contributing plays' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'Time' -ByName
     ResizeDesktop $normalSize.Width $normalSize.Height
     $headerMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::HeaderItem)
     $filmGrid = WaitControl Entries
