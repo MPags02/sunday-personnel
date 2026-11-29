@@ -32,6 +32,9 @@ struct LeagueLeaders: View {
                         List {
                             LabeledContent(stat.label, value: row.total.formatted())
                                 .accessibilityIdentifier("league-leader-total")
+                            NavigationLink("Games") {
+                                LeaderGameLogRoom(game: game, player: row, season: season, stat: stat)
+                            }
                             if let athlete = row.athlete {
                                 NavigationLink("Player file") {
                                     AthleteCard(athlete: athlete, line: game.statistics[row.id])
@@ -58,5 +61,58 @@ struct LeagueLeaders: View {
         .navigationTitle("League leaders")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Find a leader")
+    }
+}
+
+private struct LeaderGameLogRoom: View {
+    let game: Career
+    let player: LeagueLeader
+    let season: Int?
+    let stat: LeaderStat
+
+    var body: some View {
+        let rows = game.leaderGames(for: player.id, season: season, stat: stat)
+        List {
+            Section {
+                if rows.isEmpty { Text("No individual games on file.").foregroundStyle(.secondary) }
+                ForEach(rows) { row in
+                    let label = VStack(alignment: .leading, spacing: 3) {
+                        Text("\(String(row.year)) · \(Career.weekName(row.week))").font(.caption).foregroundStyle(.secondary)
+                        Text(row.resultLabel(in: game))
+                        Text(row.valueLabel(for: stat)).bold()
+                    }
+                    if let entry = game.filmArchive?.first(where: { $0.id == row.id && $0.gameBook != nil }) {
+                        NavigationLink {
+                            if let book = entry.gameBook?.read(),
+                               let individual = (row.club == row.home ? book.home : book.away).first(where: { $0.id == player.id }) {
+                                ArchivedPlayerGameRoom(game: game, entry: entry, book: book, player: individual, away: row.club == row.away)
+                            } else {
+                                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
+                            }
+                        } label: { label }
+                    } else {
+                        NavigationLink {
+                            List {
+                                Section {
+                                    Text(game.clubs[row.club].name)
+                                    Text(row.resultLabel(in: game))
+                                } header: { Text("\(String(row.year)) · \(Career.weekName(row.week))") }
+                                Section {
+                                    ForEach(Array(row.gameFacts(for: stat).enumerated()), id: \.offset) { _, fact in
+                                        LabeledContent(fact.label, value: fact.value)
+                                    }
+                                }
+                            }.navigationTitle(player.name).navigationBarTitleDisplayMode(.inline)
+                        } label: { label }
+                    }
+                }
+            } header: {
+                Text("\(stat.label) · \(player.total.formatted()) total")
+            } footer: {
+                if !rows.isEmpty, let coverage = game.leaderGameCoverage(for: player, season: season, games: rows) { Text(coverage) }
+            }
+        }
+        .navigationTitle(player.name)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

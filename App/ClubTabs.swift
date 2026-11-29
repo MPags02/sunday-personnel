@@ -117,6 +117,11 @@ struct ClubTabs: View {
                     NavigationLink("Advance several weeks") {
                         AdvanceCalendar(week: career.week)
                     }
+                    if let last = career.previousClubGame(club) {
+                        NavigationLink { ArchivedGameRoom(game: career, entry: last) } label: {
+                            LabeledContent("Last game · \(Career.weekName(last.week))", value: last.result(for: club, in: career))
+                        }
+                    }
                 }
                 Section("Optional this week") {
                     if let fixture {

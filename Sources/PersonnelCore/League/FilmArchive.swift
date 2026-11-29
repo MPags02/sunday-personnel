@@ -9,6 +9,10 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
     public var reviewNote: String?
     public var scoringSummary: GameScoringSummary?
     public var gameBook: ArchivedGameBook?
+
+    public func result(for club: Int, in game: Career) -> String {
+        game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
+    }
 }
 
 private enum Matchup: Hashable {
@@ -46,6 +50,17 @@ private enum Matchup: Hashable {
 }
 
 public extension Career {
+    internal func gameResult(for club: Int, home: Int, away: Int, homePoints: Int, awayPoints: Int) -> String {
+        let hosting = club == home
+        let own = hosting ? homePoints : awayPoints, other = hosting ? awayPoints : homePoints
+        let result = own > other ? "W" : (own < other ? "L" : "T")
+        return "\(result) \(own)–\(other) \(hosting ? "vs." : "at") \(clubs[hosting ? away : home].name)"
+    }
+
+    func previousClubGame(_ club: Int) -> FilmEntry? {
+        filmArchive?.last { $0.year == year && $0.week < week && ($0.home == club || $0.away == club) }
+    }
+
     func archivedGame(for fixture: Fixture) -> FilmEntry? {
         filmArchive?.last { $0.year == year && $0.fixture == fixture.id }
     }

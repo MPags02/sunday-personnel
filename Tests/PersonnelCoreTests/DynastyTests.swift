@@ -111,6 +111,13 @@ final class DynastyTests: XCTestCase {
         let seconds = Date().timeIntervalSince(opened)
         XCTAssertEqual(restored, career)
         let games = try XCTUnwrap(restored.filmArchive)
+        XCTAssertNil(restored.leagueGameStats)
+        XCTAssertEqual(restored.leagueGameSeasons?.count, 30)
+        XCTAssertEqual(restored.leagueGameSeasons?.values.reduce(0) { $0 + $1.count }, 272 * 30)
+        let passer = try XCTUnwrap(restored.leagueLeaders(in: 2026, for: .passing).first)
+        let starts = restored.leaderGames(for: passer.id, season: 2026, stat: .passing)
+        XCTAssertEqual(starts.reduce(0) { $0 + $1.value }, passer.total)
+        XCTAssertNil(restored.leaderGameCoverage(for: passer, season: 2026, games: starts))
         XCTAssertTrue(games.allSatisfy { $0.gameBook != nil })
         for game in [try XCTUnwrap(games.first), try XCTUnwrap(games.last)] {
             let book = try XCTUnwrap(game.gameBook?.read())

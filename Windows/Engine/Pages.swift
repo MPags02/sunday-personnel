@@ -325,6 +325,11 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.rows.insert(Entry(key: "waiver-report", cells: ["Optional this week", "Waiver wire report"],
                             detail: "Available players, recent claims and clearances.",
                             actions: [Choice("navigate", "Open report", option: "Waiver wire report")]), at: briefingCount)
+        if let last = g.previousClubGame(t.id) {
+            p.rows.insert(Entry(key: "last-game", cells: ["Last game · \(Career.weekName(last.week))", last.result(for: t.id, in: g)],
+                                detail: last.result(for: t.id, in: g),
+                                actions: [Choice("navigate", "Open game", option: "Archive/\(last.id)")]), at: 0)
+        }
     }
     if let events = g.calendarEvents {
         p.rows = events.enumerated().map { index, event in

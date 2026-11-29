@@ -1,0 +1,184 @@
+import Foundation
+
+/// Regular-season leaderboard contributions. Full play-by-play stays in featured game books.
+struct LeagueGameStats: Codable, Equatable {
+    let year, week, fixture, away, home, awayPoints, homePoints: Int
+    private let awayPlayers, homePlayers: [Int]
+    private let counts: Data
+    var id: Int { year * 1000 + fixture }
+
+    init?(_ game: GameRecord, year: Int, fixture: Fixture, homeRoster: Set<Int>) {
+        self.year = year
+        self.week = fixture.week
+        self.fixture = fixture.id
+        away = game.awayID
+        home = game.homeID
+        awayPoints = game.awayPoints
+        homePoints = game.homePoints
+        let played = game.players.filter { $0.value.snaps > 0 }
+        awayPlayers = played.keys.filter { !homeRoster.contains($0) }.sorted()
+        homePlayers = played.keys.filter(homeRoster.contains).sorted()
+        var totals: [String: [Int: Int]] = [:]
+        for (id, line) in played {
+            for stat in LeaderStat.allCases {
+                let value = stat.count(line)
+                if value != 0 { totals[stat.rawValue, default: [:]][id] = value }
+            }
+            if let sets = line.film?.sackProtection?.sets, sets > 0 {
+                totals["chartedPassBlocks", default: [:]][id] = sets
+            }
+            for (key, value) in [("passAttempts", line.attempts), ("completions", line.completions),
+                                 ("carries", line.rushes), ("catches", line.catches), ("targets", line.targets),
+                                 ("fgAttempts", line.fieldGoalAttempts), ("punts", line.punting?.punts ?? 0)] where value > 0 {
+                totals[key, default: [:]][id] = value
+            }
+        }
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        guard let data = try? encoder.encode(totals) else { return nil }
+        counts = data
+    }
+
+    private func read() -> [String: [Int: Int]]? {
+        try? PropertyListDecoder().decode([String: [Int: Int]].self, from: counts)
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.week == rhs.week && lhs.home == rhs.home && lhs.away == rhs.away
+            && lhs.homePoints == rhs.homePoints && lhs.awayPoints == rhs.awayPoints
+            && lhs.homePlayers == rhs.homePlayers && lhs.awayPlayers == rhs.awayPlayers
+            && (lhs.counts == rhs.counts || lhs.read() == rhs.read())
+    }
+
+    func contribution(for player: Int, stat: LeaderStat) -> LeaderGameLine? {
+        let club: Int
+        if homePlayers.contains(player) { club = home }
+        else if awayPlayers.contains(player) { club = away }
+        else { return nil }
+        guard let totals = read() else { return nil }
+        let sets = totals["chartedPassBlocks"]?[player]
+        guard stat != .sacksAllowed || sets != nil else { return nil }
+        var game = LeaderGameLine(year: year, week: week, fixture: fixture, home: home, away: away, homePoints: homePoints,
+                                  awayPoints: awayPoints, club: club, value: totals[stat.rawValue]?[player] ?? 0, passBlocks: sets)
+        func count(_ key: String) -> Int { totals[key]?[player] ?? 0 }
+        if count("passAttempts") > 0 { game.facts.append(("Passing", "\(count("completions"))/\(count("passAttempts")) for \(count("passing")) yd")) }
+        if count("carries") > 0 { game.facts.append(("Rushing", "\(count("carries")) \(count("carries") == 1 ? "carry" : "carries") for \(count("rushing")) yd")) }
+        if count("targets") > 0 { game.facts.append(("Receiving", "\(count("catches"))/\(count("targets")) for \(count("receiving")) yd")) }
+        if count("fgAttempts") > 0 { game.facts.append(("Field goals", "\(count("fieldGoals"))/\(count("fgAttempts")) FG")) }
+        if count("punts") > 0 { game.facts.append(("Punting", "\(count("punts")) \(count("punts") == 1 ? "punt" : "punts") · \(count("puntsInside20")) inside the 20")) }
+        for other in LeaderStat.allCases where other != stat && ![.passing, .rushing, .receiving, .fieldGoals, .puntsInside20].contains(other) {
+            if let recorded = totals[other.rawValue]?[player] { game.facts.append((other.label, recorded.formatted())) }
+        }
+        return game
+    }
+}
+
+/// A completed season opens only when a GM inspects individual game lines from that year.
+struct ArchivedLeagueGames: Codable, Equatable {
+    let count: Int
+    private let data: Data
+
+    init?(_ games: [LeagueGameStats]) {
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        guard let data = try? encoder.encode(games) else { return nil }
+        self.data = data
+        count = games.count
+    }
+
+    func read() -> [LeagueGameStats]? { try? PropertyListDecoder().decode([LeagueGameStats].self, from: data) }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.count == rhs.count && (lhs.data == rhs.data || lhs.read() == rhs.read())
+    }
+}
+
+public struct LeaderGameLine: Identifiable {
+    public var id: Int { year * 1000 + fixture }
+    public let year, week, fixture, home, away, homePoints, awayPoints, club, value: Int
+    public let passBlocks: Int?
+    fileprivate var facts: [(label: String, value: String)] = []
+
+    public func gameFacts(for stat: LeaderStat) -> [(label: String, value: String)] {
+        let included: [LeaderStat: String] = [.passing: "Passing", .rushing: "Rushing", .receiving: "Receiving",
+                                             .fieldGoals: "Field goals", .puntsInside20: "Punting"]
+        if let label = included[stat], facts.contains(where: { $0.label == label }) { return facts }
+        return [(stat.label, valueLabel(for: stat))] + facts
+    }
+
+    public func resultLabel(in game: Career) -> String {
+        game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
+    }
+
+    public func valueLabel(for stat: LeaderStat) -> String {
+        if stat == .sacksAllowed, let sets = passBlocks {
+            return "\(value) \(value == 1 ? "sack" : "sacks") allowed · \(sets) charted pass \(sets == 1 ? "block" : "blocks")"
+        }
+        return value.formatted()
+    }
+}
+
+public extension Career {
+    internal mutating func archiveLeagueGames() {
+        guard let records = leagueGameStats else { return }
+        var remaining: [LeagueGameStats] = []
+        for (year, games) in Dictionary(grouping: records, by: \.year) {
+            if let archive = ArchivedLeagueGames(games) {
+                if leagueGameSeasons == nil { leagueGameSeasons = [:] }
+                leagueGameSeasons?[year] = archive
+            } else { remaining += games }
+        }
+        leagueGameStats = remaining.isEmpty ? nil : remaining
+    }
+
+    func leaderGameCoverage(for player: LeagueLeader, season: Int?, games: [LeaderGameLine]) -> String? {
+        guard !games.isEmpty else { return "No individual games on file." }
+        let years = season.map { Set([$0]) } ?? Set(player.contributions.map(\.year) + games.map(\.year))
+        let counts = Dictionary((leagueGameStats ?? []).filter { years.contains($0.year) }.map { ($0.year, 1) },
+                                uniquingKeysWith: +)
+        let partial = years.contains { season in
+            let expected = season == year ? schedule.filter { (1...18).contains($0.week) && $0.played }.count : 272
+            return (counts[season] ?? 0) + (leagueGameSeasons?[season]?.count ?? 0) < expected
+        }
+        return partial ? "\(games.count) \(games.count == 1 ? "game" : "games") on file · Earlier weeks cover featured games only." : nil
+    }
+
+    func leaderGames(for player: Int, season: Int?, stat: LeaderStat) -> [LeaderGameLine] {
+        let years: Set<Int>?
+        if let season { years = [season] }
+        else if let played = playerHistory?[player] { years = Set(played.map(\.year) + [year]) }
+        else if statistics[player] != nil { years = [year] }
+        else { years = nil }
+        var records = (leagueGameStats ?? []).filter { years?.contains($0.year) != false }
+        for (year, archive) in leagueGameSeasons ?? [:] where years?.contains(year) != false {
+            if let games = archive.read() { records += games }
+        }
+        let recorded = Set(records.map(\.id))
+        var rows = records.compactMap { $0.contribution(for: player, stat: stat) }
+        // Older careers can still report real individual lines from featured games.
+        for entry in filmArchive ?? [] where years?.contains(entry.year) != false
+            && (1...18).contains(entry.week) && !recorded.contains(entry.id) {
+            guard let book = entry.gameBook?.read() else { continue }
+            let visitor = book.away.first { $0.id == player }
+            guard let saved = visitor ?? book.home.first(where: { $0.id == player }), saved.line.snaps > 0 else { continue }
+            let line = saved.line
+            let sets = line.film?.sackProtection?.sets
+            let value = stat.count(line)
+            if value == 0 {
+                switch stat {
+                case .sacksAllowed where (sets ?? 0) == 0,
+                     .passesDefended where line.passesDefended == nil,
+                     .defensiveInterceptions where line.coverageCharted != true && line.interceptionsMade == nil,
+                     .puntsInside20 where line.punting == nil,
+                     .kickReturnYards where line.returnBreakdown == nil && (line.returns ?? 0) > 0,
+                     .puntReturnYards where line.returnBreakdown == nil && (line.returns ?? 0) > 0: continue
+                default: break
+                }
+            }
+            rows.append(LeaderGameLine(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
+                                        away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
+                                        club: visitor == nil ? entry.home : entry.away, value: value, passBlocks: sets))
+        }
+        return rows.sorted { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
+    }
+}

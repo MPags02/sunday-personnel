@@ -77,6 +77,8 @@ public struct Career: Codable, Equatable, Identifiable {
     public var openingDepthReports: [Int: [OpeningDepthDecision]]?
     public var teamStatistics: [Int: [Int: PlayerLine]]?
     public var filmArchive: [FilmEntry]?
+    var leagueGameStats: [LeagueGameStats]?
+    var leagueGameSeasons: [Int: ArchivedLeagueGames]?
     public var injuriesByPlayer: [Int: [InjuryRecord]]?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
@@ -211,6 +213,10 @@ public struct Career: Codable, Equatable, Identifiable {
             if week <= 18 {
                 staffOffice?.creditRegularSeasonGame(schedule[index])
                 let home = Set(clubs[fixture.home].players.map(\.id))
+                if let record = LeagueGameStats(game, year: year, fixture: fixture, homeRoster: home) {
+                    if leagueGameStats == nil { leagueGameStats = [] }
+                    leagueGameStats?.append(record)
+                }
                 if teamStatistics == nil { teamStatistics = [:] }
                 for (id, line) in game.players {
                     statistics[id, default: PlayerLine()].add(line)
@@ -231,6 +237,7 @@ public struct Career: Codable, Equatable, Identifiable {
                                         standings: Standings.table(schedule)))
             market?.phase = .review
             archiveStatistics()
+            archiveLeagueGames()
         }
         week += 1
         refreshTradeCalls()

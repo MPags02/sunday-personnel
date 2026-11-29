@@ -2,6 +2,74 @@ import XCTest
 @testable import PersonnelCore
 
 final class LeagueLeaderTests: XCTestCase {
+    func testLeagueGameLogReopensWithTrueZeroNegativeYardsAndClubAtTheTime() throws {
+        var league = Career(seed: 39457)
+        let player = league.clubs[1].players[0].id
+        var line = PlayerLine(), film = FilmCounts(), sample = SackProtection()
+        sample.record(sack: false)
+        film.sackProtection = sample
+        line.film = film
+        line.snaps = 1
+        line.rushYards = -2
+        var game = GameRecord(homeID: 1, awayID: 2)
+        game.players[player] = line
+        game.homePoints = 14
+        game.awayPoints = 10
+        let first = Fixture(id: 1, week: 1, home: 1, away: 2)
+        let second = Fixture(id: 32, week: 3, home: 1, away: 2)
+        let old = try XCTUnwrap(LeagueGameStats(game, year: league.year, fixture: first, homeRoster: [player]))
+        line.film = nil
+        line.rushYards = 9
+        game.players[player] = line
+        let next = try XCTUnwrap(LeagueGameStats(game, year: league.year, fixture: second, homeRoster: []))
+        league.leagueGameStats = [old, next]
+
+        let stored = try PropertyListEncoder().encode(league)
+        let reopened = try PropertyListDecoder().decode(Career.self, from: stored)
+        XCTAssertEqual(reopened.leagueGameStats, league.leagueGameStats)
+        let weeks = reopened.leaderGames(for: player, season: league.year, stat: .rushing)
+        XCTAssertEqual(weeks.map(\.week), [3, 1])
+        XCTAssertEqual(weeks.map(\.value), [9, -2])
+        XCTAssertEqual(weeks.map(\.club), [2, 1])
+        XCTAssertEqual(weeks[0].resultLabel(in: reopened), "L 10–14 at " + league.clubs[1].name)
+        let protection = reopened.leaderGames(for: player, season: nil, stat: .sacksAllowed)
+        XCTAssertEqual(protection.map(\.week), [1])
+        XCTAssertEqual(protection.first?.valueLabel(for: .sacksAllowed), "0 sacks allowed · 1 charted pass block")
+        XCTAssertTrue(reopened.leaderGames(for: -1, season: nil, stat: .passing).isEmpty)
+        XCTAssertTrue(reopened.leaderGames(for: player, season: 2025, stat: .rushing).isEmpty)
+        league.archiveLeagueGames()
+        XCTAssertNil(league.leagueGameStats)
+        XCTAssertEqual(league.leagueGameSeasons?[league.year]?.count, 2)
+        let historical = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(league))
+        XCTAssertEqual(historical.leaderGames(for: player, season: nil, stat: .rushing).map(\.value), [9, -2])
+    }
+
+    func testOldFeaturedGamesAndNewLeagueRecordsShareOneLog() throws {
+        var game = Career(seed: 21563)
+        let job = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(job)
+        try game.advanceWeek()
+        let bookEntry = try XCTUnwrap(game.previousClubGame(job))
+        let book = try XCTUnwrap(bookEntry.gameBook?.read())
+        let lineman = try XCTUnwrap((book.home + book.away).first(where: { ($0.line.film?.sackProtection?.sets ?? 0) > 0 }))
+        let archived = game.leaderGames(for: lineman.id, season: game.year, stat: .sacksAllowed)
+        XCTAssertEqual(archived.count, 1)
+        let participants = Set((book.home + book.away).map(\.id))
+        let leader = try XCTUnwrap(game.leagueLeaders(in: game.year, for: .passing).first { participants.contains($0.id) })
+        let recorded = game.leaderGames(for: leader.id, season: game.year, stat: .passing)
+        XCTAssertNil(game.leaderGameCoverage(for: leader, season: game.year, games: recorded))
+        game.leagueGameStats = nil
+        let old = game.leaderGames(for: lineman.id, season: nil, stat: .sacksAllowed)
+        XCTAssertEqual(old.map(\.value), archived.map(\.value))
+        XCTAssertEqual(old.map(\.passBlocks), archived.map(\.passBlocks))
+        let saved = game.leaderGames(for: leader.id, season: game.year, stat: .passing)
+        XCTAssertEqual(game.leaderGameCoverage(for: leader, season: game.year, games: saved), "1 game on file · Earlier weeks cover featured games only.")
+        try game.advanceWeek()
+        XCTAssertEqual(game.leaderGames(for: lineman.id, season: nil, stat: .sacksAllowed).map(\.week), [2, 1])
+        game.year += 1
+        XCTAssertNil(game.previousClubGame(job))
+    }
+
     func testTransferredPlayerAndTiedLeaderKeepTheirTotalsAfterRollover() {
         var game = Career(seed: 31)
         let first = game.clubs[0].depth(at: .qb)[0]

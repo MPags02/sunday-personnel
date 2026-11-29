@@ -107,30 +107,7 @@ private struct ArchivedBoxRoom: View {
                 }
                 ForEach(players.filter { position == nil || $0.position == position }) { player in
                     NavigationLink {
-                        List {
-                            if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away) {
-                                FootballPlayerCard(face: face)
-                            }
-                            let headline = player.line.headline(at: player.position)
-                            Text(headline).font(.headline)
-                            if let recorded = book.sackPlays {
-                                let allowed = recorded.filter { $0.sackAllowedBy == player.id }
-                                if !allowed.isEmpty {
-                                    NavigationLink("Watch sacks allowed · \(allowed.count)") {
-                                        let name = game.filmNameLookup()
-                                        List(allowed) { play in
-                                            FilmRow(play: play, club: game.clubs[play.offenseID].name, film: play.film(name: name, focus: .sacks))
-                                        }.navigationTitle("Sacks allowed")
-                                    }
-                                }
-                            }
-                            let facts = player.line.supportingFacts(at: player.position)
-                            if !facts.isEmpty {
-                                DisclosureGroup("Full box score") {
-                                    ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
-                                }
-                            }
-                        }.navigationTitle(player.name).navigationBarTitleDisplayMode(.inline)
+                        ArchivedPlayerGameRoom(game: game, entry: entry, book: book, player: player, away: away)
                     } label: {
                         GameLineLabel(career: game.id, id: player.id, team: team, away: away, name: player.name,
                                       position: player.position, summary: player.line.headline(at: player.position))
@@ -145,5 +122,41 @@ private struct ArchivedBoxRoom: View {
         .navigationTitle("\(String(entry.year)) · \(Career.weekName(entry.week))")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: away) { _, _ in position = nil }
+    }
+}
+
+struct ArchivedPlayerGameRoom: View {
+    let game: Career
+    let entry: FilmEntry
+    let book: GameBook
+    let player: GameBook.Player
+    let away: Bool
+
+    var body: some View {
+        let team = game.clubs[away ? entry.away : entry.home].name
+        List {
+            if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away) {
+                FootballPlayerCard(face: face)
+            }
+            let headline = player.line.headline(at: player.position)
+            Text(headline).font(.headline)
+            if let recorded = book.sackPlays {
+                let allowed = recorded.filter { $0.sackAllowedBy == player.id }
+                if !allowed.isEmpty {
+                    NavigationLink("Watch sacks allowed · \(allowed.count)") {
+                        let name = game.filmNameLookup()
+                        List(allowed) { play in
+                            FilmRow(play: play, club: game.clubs[play.offenseID].name, film: play.film(name: name, focus: .sacks))
+                        }.navigationTitle("Sacks allowed")
+                    }
+                }
+            }
+            let facts = player.line.supportingFacts(at: player.position)
+            if !facts.isEmpty {
+                DisclosureGroup("Full box score") {
+                    ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
+                }
+            }
+        }.navigationTitle(player.name).navigationBarTitleDisplayMode(.inline)
     }
 }
