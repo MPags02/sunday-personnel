@@ -124,6 +124,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             p.rows = f.events.map { gameFilmRow($0, in: g, name: name) }
         } else { p.subtitle = "Game film appears after your club plays its first game." }
     case let route where route == "Leaders" || route.hasPrefix("Leaders/"): p = leagueLeaderPage(g, room: route)
+    case let route where route.hasPrefix("Player games/"): p = playerGamesPage(g, room: route)
     case let route where route == "Playoff picture" || route.hasPrefix("Playoff picture/"):
         p = playoffPicturePage(g, room: route, user: id)
     case "Standings":
@@ -405,9 +406,11 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
 
 struct PlayerReports: Encodable {
     var development, draft, draftOverview, valuation, seasonStats: [String]?
+    var gameLog: String?
 
     init(_ g: Career, player: Athlete, observer: Int?) {
         if let season = g.latestStatSeason(for: player.id) {
+            gameLog = "Player games/\(player.id)/\(season.year)"
             let headline = season.line.headline(at: player.position)
             let splits = g.statClubSplits(for: player.id, year: season.year, at: player.position)
             let period = "\(season.year) regular season" + (splits.isEmpty ? "" : " · \(splits.count)-club total")

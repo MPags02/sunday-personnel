@@ -344,7 +344,7 @@ struct AthleteCard: View {
                     if let season = career.latestStatSeason(for: athlete.id) {
                         let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
                         NavigationLink {
-                            seasonStatistics(season.line, splits: splits)
+                            seasonStatistics(season.line, year: season.year, career: career, splits: splits)
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(String(season.year) + " regular season" + (splits.isEmpty ? "" : " · \(splits.count)-club total"))
@@ -446,14 +446,24 @@ struct AthleteCard: View {
         }
     }
 
-    private func seasonStatistics(_ line: PlayerLine, splits: [String]) -> some View {
+    private func seasonStatistics(_ line: PlayerLine, year: Int, career: Career, splits: [String]) -> some View {
         List {
             Text(line.headline(at: athlete.position)).font(.headline)
+            gameLogLink(year: year, career: career)
             if !splits.isEmpty {
                 Section("By club") { ForEach(splits, id: \.self) { Text($0) } }
             }
             ForEach(Array(line.supportingFacts(at: athlete.position).enumerated()), id: \.offset) { _, fact in Text(fact) }
         }.navigationTitle("Season statistics")
+    }
+
+    private func gameLogLink(year: Int, career: Career) -> some View {
+        NavigationLink("Game log") {
+            let rows = career.appearances(for: athlete, season: year)
+            PlayerGameLogRoom(game: career, playerID: athlete.id, name: athlete.name, rows: rows,
+                heading: "\(String(year)) regular season", stat: nil,
+                coverage: career.gameLogCoverage(years: [year], games: rows))
+        }.accessibilityIdentifier("player-game-log-\(year)")
     }
 
     private var careerHistory: some View {
@@ -468,6 +478,7 @@ struct AthleteCard: View {
                         VStack(alignment: .leading) {
                             Text(lines[0]).font(.headline)
                             Text(lines[1])
+                            gameLogLink(year: season.year, career: career)
                             ForEach(Array(lines.dropFirst(2)), id: \.self) { Text($0).font(.caption) }
                             if let grade = season.grade { Text("Season-end staff grade \(grade)").font(.caption) }
                             if season.development != nil {

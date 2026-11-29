@@ -46,6 +46,7 @@ namespace SundayPersonnel {
         public ImageSource ClubMark { get { return ClubMarks.Get(clubID); } }
     }
     public class PlayerReports {
+        public string gameLog { get; set; }
         public string[] development { get; set; }
         public string[] draft { get; set; }
         public string[] draftOverview { get; set; }
@@ -180,10 +181,16 @@ namespace SundayPersonnel {
                     status.Text = "Draft board open.";
                 } else {
                     bool changed = page == null || page.screen != result.screen;
+                    bool returningToFile = action == "view" && key != null && page != null &&
+                        page.screen.StartsWith("Player games/") && !result.screen.StartsWith("Player games/");
                     var previous = records.SelectedItem as Entry;
                     page = result;
                     var focus = action == "returnFromIR" ? request["option"] as string : key;
                     Draw(changed, focus, focus != null && (action == "view" || action == "returnFromIR"));
+                    if (returningToFile && records.SelectedItem is Entry && ((Entry)records.SelectedItem).reports != null) {
+                        selectedFile = "Season statistics";
+                        ShowSelection();
+                    }
                     status.Text = page.screen == "Careers" ? "Careers are stored on this PC." :
                         (action == "view" || action == "load" ? "Career saved on this PC." : "Saved on this PC.");
                     if (action == "export") status.Text = "Career exported to " + Path.GetFileName((string)fields["option"]) + ".";
@@ -250,6 +257,8 @@ namespace SundayPersonnel {
                 if (jobOffers) widths = new[] {2.3, .88, 2.28, .65, .92};
                 else if (page.screen == "Draft trade") widths = new[] {2.1, 1.0};
                 else if (importReview) widths = new[] {1.0, 3.0};
+                else if (page.screen.StartsWith("Player games/") && page.columns.Length == 3 && page.columns[0] == "Game")
+                    widths = new[] {1.25, 2.1, 2.4};
                 else if (page.columns.Length == 3 && page.columns[2] == "Game line") widths = new[] {1.5, .55, 2.45};
                 else if (page.screen.Contains("/Book") && page.columns.Length == 3) widths = new[] {3.2, 1.0, 1.0};
                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 3) widths = new[] {1.7, 2.2, .7};
@@ -431,6 +440,12 @@ namespace SundayPersonnel {
                     foreach (var note in notes.Except(overview)) more.Children.Add(Copy(note, 14, "Ink", false));
                     if (more.Children.Count > 0) report.Children.Add(new Expander { Header = "Scouting evidence", Content = more });
                     return;
+                }
+                if (selectedFile == "Season statistics" && row.reports.gameLog != null) {
+                    var log = MakeButton("Game log", "player-game-log", false,
+                        () => Execute("view", row.reports.gameLog + "/from/" + page.screen, null, null));
+                    log.HorizontalAlignment = HorizontalAlignment.Left;
+                    report.Children.Add(log);
                 }
                 if (notes.Length == 0) report.Children.Add(Copy("Season records appear after the first completed season.", 14, "Muted", false));
                 for (int i = 0; i < notes.Length; i++) {

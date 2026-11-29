@@ -2,6 +2,33 @@ import XCTest
 @testable import PersonnelCore
 
 final class LeagueLeaderTests: XCTestCase {
+    func testPlayerFileIncludesCleanProtectionAndSpecialTeamsAppearancesOutsideTheLeaders() throws {
+        var career = Career(seed: 39457)
+        let tackle = career.clubs[0].depth(at: .ot)[0]
+        let unused = career.clubs[0].depth(at: .ot)[1]
+        var line = PlayerLine(), film = FilmCounts(), protection = SackProtection()
+        protection.record(sack: false)
+        film.sackProtection = protection
+        line.snaps = 1
+        line.film = film
+        var game = GameRecord(homeID: 0, awayID: 1)
+        game.players[tackle.id] = line
+        let first = Fixture(id: 0, week: 1, home: 0, away: 1)
+        let clean = try XCTUnwrap(LeagueGameStats(game, year: career.year, fixture: first, homeRoster: [tackle.id]))
+        line.film = nil
+        line.specialSnaps = 1
+        game.players[tackle.id] = line
+        let second = Fixture(id: 16, week: 2, home: 0, away: 1)
+        let appearance = try XCTUnwrap(LeagueGameStats(game, year: career.year, fixture: second, homeRoster: []))
+        career.leagueGameStats = [clean, appearance]
+        let rows = career.appearances(for: tackle, season: career.year)
+        XCTAssertEqual(rows.map(\.club), [1, 0])
+        XCTAssertEqual(rows.map { $0.valueLabel(for: nil) }, ["Played", "0 sacks allowed · 1 charted pass block"])
+        XCTAssertEqual(rows[1].gameFacts(for: nil).first?.label, "Pass protection")
+        XCTAssertTrue(career.appearances(for: unused, season: career.year).isEmpty)
+        XCTAssertTrue(career.leagueLeaders(in: career.year, for: .sacksAllowed).isEmpty)
+    }
+
     func testLeagueGameLogReopensWithTrueZeroNegativeYardsAndClubAtTheTime() throws {
         var league = Career(seed: 39457)
         let player = league.clubs[1].players[0].id

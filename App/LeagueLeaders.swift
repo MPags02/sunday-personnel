@@ -33,7 +33,10 @@ struct LeagueLeaders: View {
                             LabeledContent(stat.label, value: row.total.formatted())
                                 .accessibilityIdentifier("league-leader-total")
                             NavigationLink("Games") {
-                                LeaderGameLogRoom(game: game, player: row, season: season, stat: stat)
+                                let games = game.leaderGames(for: row.id, season: season, stat: stat)
+                                PlayerGameLogRoom(game: game, playerID: row.id, name: row.name, rows: games,
+                                    heading: "\(stat.label) · \(row.total.formatted()) total", stat: stat,
+                                    coverage: game.leaderGameCoverage(for: row, season: season, games: games))
                             }
                             if let athlete = row.athlete {
                                 NavigationLink("Player file") {
@@ -64,14 +67,16 @@ struct LeagueLeaders: View {
     }
 }
 
-private struct LeaderGameLogRoom: View {
+struct PlayerGameLogRoom: View {
     let game: Career
-    let player: LeagueLeader
-    let season: Int?
-    let stat: LeaderStat
+    let playerID: Int
+    let name: String
+    let rows: [LeaderGameLine]
+    let heading: String
+    let stat: LeaderStat?
+    let coverage: String?
 
     var body: some View {
-        let rows = game.leaderGames(for: player.id, season: season, stat: stat)
         List {
             Section {
                 if rows.isEmpty { Text("No individual games on file.").foregroundStyle(.secondary) }
@@ -84,7 +89,7 @@ private struct LeaderGameLogRoom: View {
                     if let entry = game.filmArchive?.first(where: { $0.id == row.id && $0.gameBook != nil }) {
                         NavigationLink {
                             if let book = entry.gameBook?.read(),
-                               let individual = (row.club == row.home ? book.home : book.away).first(where: { $0.id == player.id }) {
+                               let individual = (row.club == row.home ? book.home : book.away).first(where: { $0.id == playerID }) {
                                 ArchivedPlayerGameRoom(game: game, entry: entry, book: book, player: individual, away: row.club == row.away)
                             } else {
                                 ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
@@ -102,17 +107,17 @@ private struct LeaderGameLogRoom: View {
                                         LabeledContent(fact.label, value: fact.value)
                                     }
                                 }
-                            }.navigationTitle(player.name).navigationBarTitleDisplayMode(.inline)
+                            }.navigationTitle(name).navigationBarTitleDisplayMode(.inline)
                         } label: { label }
                     }
                 }
             } header: {
-                Text("\(stat.label) · \(player.total.formatted()) total")
+                Text(heading)
             } footer: {
-                if !rows.isEmpty, let coverage = game.leaderGameCoverage(for: player, season: season, games: rows) { Text(coverage) }
+                if !rows.isEmpty, let coverage { Text(coverage) }
             }
         }
-        .navigationTitle(player.name)
+        .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -50,7 +50,7 @@ struct LeagueGameStats: Codable, Equatable {
             && (lhs.counts == rhs.counts || lhs.read() == rhs.read())
     }
 
-    func contribution(for player: Int, stat: LeaderStat) -> LeaderGameLine? {
+    func contribution(for player: Int, stat: LeaderStat?, position: Position?) -> LeaderGameLine? {
         let club: Int
         if homePlayers.contains(player) { club = home }
         else if awayPlayers.contains(player) { club = away }
@@ -59,15 +59,37 @@ struct LeagueGameStats: Codable, Equatable {
         let sets = totals["chartedPassBlocks"]?[player]
         guard stat != .sacksAllowed || sets != nil else { return nil }
         var game = LeaderGameLine(year: year, week: week, fixture: fixture, home: home, away: away, homePoints: homePoints,
-                                  awayPoints: awayPoints, club: club, value: totals[stat.rawValue]?[player] ?? 0, passBlocks: sets)
+                                  awayPoints: awayPoints, club: club, value: stat.flatMap { totals[$0.rawValue]?[player] } ?? 0, passBlocks: sets)
         func count(_ key: String) -> Int { totals[key]?[player] ?? 0 }
         if count("passAttempts") > 0 { game.facts.append(("Passing", "\(count("completions"))/\(count("passAttempts")) for \(count("passing")) yd")) }
         if count("carries") > 0 { game.facts.append(("Rushing", "\(count("carries")) \(count("carries") == 1 ? "carry" : "carries") for \(count("rushing")) yd")) }
         if count("targets") > 0 { game.facts.append(("Receiving", "\(count("catches"))/\(count("targets")) for \(count("receiving")) yd")) }
         if count("fgAttempts") > 0 { game.facts.append(("Field goals", "\(count("fieldGoals"))/\(count("fgAttempts")) FG")) }
         if count("punts") > 0 { game.facts.append(("Punting", "\(count("punts")) \(count("punts") == 1 ? "punt" : "punts") · \(count("puntsInside20")) inside the 20")) }
+        if stat == nil, let sets {
+            let sacks = count(LeaderStat.sacksAllowed.rawValue)
+            game.facts.append(("Pass protection", LeaderGameLine.protectionLine(sacks: sacks, sets: sets)))
+        }
         for other in LeaderStat.allCases where other != stat && ![.passing, .rushing, .receiving, .fieldGoals, .puntsInside20].contains(other) {
+            if other == .sacksAllowed && stat == nil && sets != nil { continue }
             if let recorded = totals[other.rawValue]?[player] { game.facts.append((other.label, recorded.formatted())) }
+        }
+        if let position {
+            let first: String
+            switch position {
+            case .ot, .og, .c: first = "Pass protection"
+            case .qb: first = "Passing"
+            case .rb: first = "Rushing"
+            case .wr, .te: first = "Receiving"
+            case .dt, .edge: first = LeaderStat.sacks.label
+            case .cb, .s, .lb: first = LeaderStat.passesDefended.label
+            case .k: first = "Field goals"
+            case .p: first = "Punting"
+            }
+            if let index = game.facts.firstIndex(where: { $0.label == first }) {
+                let preferred = game.facts.remove(at: index)
+                game.facts.insert(preferred, at: 0)
+            }
         }
         return game
     }
@@ -98,8 +120,10 @@ public struct LeaderGameLine: Identifiable {
     public let year, week, fixture, home, away, homePoints, awayPoints, club, value: Int
     public let passBlocks: Int?
     fileprivate var facts: [(label: String, value: String)] = []
+    fileprivate var boxHeadline: String?
 
-    public func gameFacts(for stat: LeaderStat) -> [(label: String, value: String)] {
+    public func gameFacts(for stat: LeaderStat?) -> [(label: String, value: String)] {
+        guard let stat else { return facts.isEmpty ? [("Appearance", boxHeadline ?? "Played")] : facts }
         let included: [LeaderStat: String] = [.passing: "Passing", .rushing: "Rushing", .receiving: "Receiving",
                                              .fieldGoals: "Field goals", .puntsInside20: "Punting"]
         if let label = included[stat], facts.contains(where: { $0.label == label }) { return facts }
@@ -110,11 +134,21 @@ public struct LeaderGameLine: Identifiable {
         game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
     }
 
-    public func valueLabel(for stat: LeaderStat) -> String {
+    public func valueLabel(for stat: LeaderStat?) -> String {
+        guard let stat else {
+            if let boxHeadline { return boxHeadline }
+            guard let first = facts.first else { return "Played" }
+            return LeaderStat.allCases.contains(where: { $0.label == first.label })
+                ? "\(first.label) · \(first.value)" : first.value
+        }
         if stat == .sacksAllowed, let sets = passBlocks {
-            return "\(value) \(value == 1 ? "sack" : "sacks") allowed · \(sets) charted pass \(sets == 1 ? "block" : "blocks")"
+            return Self.protectionLine(sacks: value, sets: sets)
         }
         return value.formatted()
+    }
+
+    fileprivate static func protectionLine(sacks: Int, sets: Int) -> String {
+        "\(sacks) \(sacks == 1 ? "sack" : "sacks") allowed · \(sets) charted pass \(sets == 1 ? "block" : "blocks")"
     }
 }
 
@@ -132,8 +166,12 @@ public extension Career {
     }
 
     func leaderGameCoverage(for player: LeagueLeader, season: Int?, games: [LeaderGameLine]) -> String? {
-        guard !games.isEmpty else { return "No individual games on file." }
         let years = season.map { Set([$0]) } ?? Set(player.contributions.map(\.year) + games.map(\.year))
+        return gameLogCoverage(years: years, games: games)
+    }
+
+    func gameLogCoverage(years: Set<Int>, games: [LeaderGameLine]) -> String? {
+        guard !games.isEmpty else { return "No individual games on file." }
         let counts = Dictionary((leagueGameStats ?? []).filter { years.contains($0.year) }.map { ($0.year, 1) },
                                 uniquingKeysWith: +)
         let partial = years.contains { season in
@@ -144,6 +182,14 @@ public extension Career {
     }
 
     func leaderGames(for player: Int, season: Int?, stat: LeaderStat) -> [LeaderGameLine] {
+        gameLog(for: player, season: season, stat: stat, position: nil)
+    }
+
+    func appearances(for player: Athlete, season: Int) -> [LeaderGameLine] {
+        gameLog(for: player.id, season: season, stat: nil, position: player.position)
+    }
+
+    private func gameLog(for player: Int, season: Int?, stat: LeaderStat?, position: Position?) -> [LeaderGameLine] {
         let years: Set<Int>?
         if let season { years = [season] }
         else if let played = playerHistory?[player] { years = Set(played.map(\.year) + [year]) }
@@ -154,17 +200,18 @@ public extension Career {
             if let games = archive.read() { records += games }
         }
         let recorded = Set(records.map(\.id))
-        var rows = records.compactMap { $0.contribution(for: player, stat: stat) }
-        // Older careers can still report real individual lines from featured games.
+        let compact = records.compactMap { $0.contribution(for: player, stat: stat, position: position) }
+        var rows = Dictionary(compact.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // The full game book has the position-specific box line, including special-teams-only appearances.
         for entry in filmArchive ?? [] where years?.contains(entry.year) != false
-            && (1...18).contains(entry.week) && !recorded.contains(entry.id) {
+            && (1...18).contains(entry.week) && (!recorded.contains(entry.id) || (position != nil && rows[entry.id] != nil)) {
             guard let book = entry.gameBook?.read() else { continue }
             let visitor = book.away.first { $0.id == player }
             guard let saved = visitor ?? book.home.first(where: { $0.id == player }), saved.line.snaps > 0 else { continue }
             let line = saved.line
             let sets = line.film?.sackProtection?.sets
-            let value = stat.count(line)
-            if value == 0 {
+            let value = stat?.count(line) ?? 0
+            if let stat, value == 0 {
                 switch stat {
                 case .sacksAllowed where (sets ?? 0) == 0,
                      .passesDefended where line.passesDefended == nil,
@@ -175,10 +222,12 @@ public extension Career {
                 default: break
                 }
             }
-            rows.append(LeaderGameLine(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
+            var appearance = LeaderGameLine(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
                                         away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
-                                        club: visitor == nil ? entry.home : entry.away, value: value, passBlocks: sets))
+                                        club: visitor == nil ? entry.home : entry.away, value: value, passBlocks: sets)
+            if let position { appearance.boxHeadline = line.headline(at: saved.position ?? position) }
+            rows[entry.id] = appearance
         }
-        return rows.sorted { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
+        return rows.values.sorted { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
     }
 }
