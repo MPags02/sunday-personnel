@@ -35,6 +35,28 @@ final class ContractTests: XCTestCase {
         XCTAssertTrue(playing.evidence.contains("1061 yards, 1 interception and 1 sack."))
     }
 
+    func testInjuredReserveCannotChangeTheLeagueTagPriceOrThePlayerSalaryFloor() throws {
+        var league = Career(seed: 114)
+        let club = league.openings[0]
+        try league.acceptJob(club)
+        let safeties = league.clubs[club].depth(at: .s), star = safeties[0], candidate = safeties[1]
+        let starDeal = try Deal(annual: 30_000, years: 2, guaranteed: 10_000, shape: .even)
+        let small = try Deal(annual: 1_000, years: 1, guaranteed: 0, shape: .even)
+        league.market?.contracts[star.id] = starDeal
+        league.market?.contracts[candidate.id] = small
+        let index = try XCTUnwrap(league.clubs[club].players.firstIndex { $0.id == star.id })
+        league.clubs[club].players[index].weeksOut = 3
+        let price = try XCTUnwrap(league.market?.tagPrice(candidate, clubs: league.clubs))
+        try league.placeOnIR(star.id)
+        XCTAssertEqual(league.market?.tagPrice(candidate, clubs: league.clubs), price)
+        XCTAssertEqual(league.market?.tagPrice(star, clubs: league.clubs), 36_000)
+        league.week = 23
+        league.market?.phase = .review
+        try league.openRetention()
+        XCTAssertEqual(league.market?.frozenTagPrices?[Position.s.rawValue], price)
+        XCTAssertEqual(league.market?.tagPrice(candidate, clubs: league.clubs), price)
+    }
+
     func testSparseCoverageUsesOnlyChartedReadsAndActualTargets() throws {
         var game = Career(seed: 91_783)
         let club = game.openings[0]

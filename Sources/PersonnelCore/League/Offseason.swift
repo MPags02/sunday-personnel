@@ -43,10 +43,7 @@ public extension Career {
         m.round = 0
         m.tagged = []
         m.taggedPlayers = [:]
-        m.frozenTagPrices = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
-            let salaries = clubs.flatMap { $0.depth(at: position) }.compactMap { m.contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
-            return (position.rawValue, salaries.reduce(0,+) / max(1, salaries.count))
-        })
+        m.frozenTagPrices = m.tagSalaryAverages(clubs: clubs)
         m.rights = [:]
         m.offers = []
         m.counters = nil

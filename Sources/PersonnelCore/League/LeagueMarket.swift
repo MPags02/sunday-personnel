@@ -146,10 +146,21 @@ public struct LeagueMarket: Codable, Equatable {
         return phase != .retention || renewedDuringRetention?.contains(playerID) != true
     }
 
+    func tagSalaryAverages(clubs: [GameClub]) -> [String: Int] {
+        var signed = clubs.flatMap(\.players)
+        if let reserves {
+            signed += reserves.injured.values.flatMap { $0 }
+            signed += reserves.practice.values.flatMap { $0 }
+        }
+        let groups = Dictionary(grouping: signed, by: { $0.position.rawValue })
+        return groups.mapValues { players in
+            let top = players.compactMap { contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
+            return top.reduce(0, +) / max(1, top.count)
+        }
+    }
+
     public func tagPrice(_ p: Athlete, clubs: [GameClub]) -> Int {
-        let peers = clubs.flatMap(\.players).filter { $0.position == p.position }
-            .compactMap { contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
-        let average = frozenTagPrices?[p.position.rawValue] ?? peers.reduce(0,+) / max(1, peers.count)
+        let average = frozenTagPrices?[p.position.rawValue] ?? tagSalaryAverages(clubs: clubs)[p.position.rawValue] ?? 0
         return max(750, average, (contracts[p.id]?.originalAnnual ?? 750) * 120 / 100)
     }
 
