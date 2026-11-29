@@ -106,8 +106,19 @@ final class DynastyTests: XCTestCase {
         let disk = CareerDisk(directory: folder)
         try disk.save(career)
         let saved = try Data(contentsOf: folder.appendingPathComponent(career.id.uuidString).appendingPathExtension("career"))
-        XCTAssertEqual(try disk.load(career.id), career)
-        print("30-season save: \(saved.count / 1_048_576) MiB")
+        let opened = Date()
+        let restored = try disk.load(career.id)
+        let seconds = Date().timeIntervalSince(opened)
+        XCTAssertEqual(restored, career)
+        let games = try XCTUnwrap(restored.filmArchive)
+        XCTAssertTrue(games.allSatisfy { $0.gameBook != nil })
+        for game in [try XCTUnwrap(games.first), try XCTUnwrap(games.last)] {
+            let book = try XCTUnwrap(game.gameBook?.read())
+            let points = try XCTUnwrap(book.totals.first { $0.label == BoxStat.points.rawValue })
+            XCTAssertEqual(points.away, game.awayPoints)
+            XCTAssertEqual(points.home, game.homePoints)
+        }
+        print("30-season save: \(saved.count / 1_048_576) MiB, \(games.count) archived games, opened in \(seconds) s")
         print("30-season dynasty: \(Set(career.history.map(\.champion)).count) different champions")
     }
 }

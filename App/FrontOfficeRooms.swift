@@ -263,15 +263,19 @@ private struct AssetPicker: View {
                     }
                 } else {
                     ForEach(game.clubs[owner].players.filter { (game.market?.contracts[$0.id]?.years ?? 0) > 0 }) { player in
+                        let agreement = game.market?.extensions[player.id]?.tradeExtensionLabel
                         Button {
                             if assets.players.contains(player.id) { assets.players.removeAll { $0 == player.id } }
                             else { assets.players.append(player.id) }
                         } label: {
-                            LabeledContent("\(player.position.rawValue)  \(player.name)",
-                                           value: assets.players.contains(player.id) ? "Selected" : "")
+                            VStack(alignment: .leading, spacing: 3) {
+                                LabeledContent("\(player.position.rawValue)  \(player.name)",
+                                               value: assets.players.contains(player.id) ? "Selected" : "")
+                                if let agreement { Text(agreement).font(.caption).foregroundStyle(.secondary) }
+                            }
                         }
                         .accessibilityIdentifier("trade-player-\(player.id)")
-                        .accessibilityLabel("\(player.position.rawValue) \(player.name)")
+                        .accessibilityLabel(["\(player.position.rawValue) \(player.name)", agreement].compactMap { $0 }.joined(separator: ", "))
                         .accessibilityAddTraits(assets.players.contains(player.id) ? .isSelected : [])
                     }
                 }
@@ -340,19 +344,8 @@ struct LeagueHistoryRoom: View {
                         }.navigationTitle("Coaching history")
                     }
                 }
-                if let archive = game.filmArchive, !archive.isEmpty {
-                    NavigationLink("Archived game film") {
-                        List(archive.reversed()) { entry in
-                            NavigationLink {
-                                ArchivedGameRoom(game: game, entry: entry)
-                            } label: {
-                                VStack(alignment: .leading) {
-                                    Text("\(String(entry.year)) · Week \(entry.week)").font(.caption)
-                                    Text("\(game.clubs[entry.away].name) \(entry.awayPoints) at \(game.clubs[entry.home].name) \(entry.homePoints)")
-                                }
-                            }
-                        }.navigationTitle("Film archive")
-                    }
+                if game.filmArchive?.isEmpty == false {
+                    NavigationLink("Archived game film") { FilmIndex(game: game) }
                 }
                 if let club = game.userClub {
                     let retired = (game.retirees ?? []).filter { $0.clubID == club }
@@ -398,6 +391,9 @@ private struct SeasonHistoryLink: View {
         NavigationLink {
             List {
                 NavigationLink("League leaders") { LeagueLeaders(game: game, startingYear: season.year) }
+                if let final = game.filmArchive?.last(where: { $0.year == season.year && $0.week == 22 }) {
+                    NavigationLink("Championship film") { ArchivedGameRoom(game: game, entry: final) }
+                }
                 if let award = game.honors?.first(where: { $0.year == season.year }) {
                     Section("Awards") { SeasonAwardRows(award: award) }
                 }

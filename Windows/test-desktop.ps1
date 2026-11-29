@@ -517,6 +517,11 @@ try {
     (WaitControl 'League leaders' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $null = WaitControl 'Season' -ByName
     if ((WaitControl Heading).Current.Name -ne 'Passing yards') { throw 'The historical season did not open its passing leaderboard.' }
+    Click room-Archive
+    SearchBoard '2026 Championship'
+    (WaitControl 'Open game film' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'Back to film archive' -ByName
+    if ((WaitControl Subtitle).Current.Name -notlike '2026*Championship*') { throw 'The year and playoff round did not find the championship film.' }
     CloseDesktop
     $archivedHash = (Get-FileHash -LiteralPath $record).Hash
     $desktop = Start-Process -FilePath $resumeExe -PassThru -WindowStyle Hidden

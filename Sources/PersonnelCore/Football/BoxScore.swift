@@ -42,6 +42,7 @@ public extension PlayerLine {
         }
         if rushes > 0 { parts.append("\(rushes) \(rushes == 1 ? "carry" : "carries") · \(rushYards) yd") }
         if targets > 0 { parts.append("\(catches)/\(targets) receiving · \(receivingYards) yd") }
+        if let depth = receivingDepthSummary { parts.append("Catches/targets · \(depth)") }
         if pressures > 0 || defensiveSacks > 0 { parts.append("\(pressures) pressures · \(defensiveSacks) sacks") }
         if let count = passBreakups { parts.append("\(count) pass \(count == 1 ? "breakup" : "breakups")") }
         if let count = interceptionsMade { parts.append("\(count) defensive INT") }

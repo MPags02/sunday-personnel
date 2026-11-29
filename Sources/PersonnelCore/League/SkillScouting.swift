@@ -62,12 +62,14 @@ public struct ScoutAssignment: Identifiable {
     public let roleName: String?
     public let firstLook, crossCheck: [String]
     var chartsRushTiming = false
+    var chartsRunFits = false
     public var id: String { roleName ?? method.rawValue }
     public var coverage: [String] {
         var lines: [String] = []
         if !firstLook.isEmpty { lines.append("First look · " + firstLook.joined(separator: ", ")) }
         if !crossCheck.isEmpty { lines.append("Cross-check · " + crossCheck.joined(separator: ", ")) }
         if chartsRushTiming { lines.append("Chart when he presses a block or gets downhill.") }
+        if chartsRunFits { lines.append("Chart contact depth and first-contact stops.") }
         return lines
     }
 }
@@ -76,14 +78,14 @@ public extension Prospect {
     /// Plan from the public tape inventory and previously filed sources alone.
     var scoutingAssignments: [ScoutAssignment] {
         guard teamID == nil else { return [] }
-        let roles = PlayerRole.options(at: athlete.position)
+        let roles = PlayerRole.options(at: athlete.position).filter { !$0.chartsRunFits || assignment(for: $0) != nil }
         let skills = PersonnelSkill.report(at: athlete.position)
         var choices: [(ScoutMethod, PlayerRole?)] = roles.filter { assignment(for: $0)?.reps != 0 }.map { (.film, $0) }
         choices += [(.workout, nil), (.interview, nil)]
         let covered = Set(skills.compactMap { skill, _ -> PersonnelSkill? in
             visits.contains { visit in
                 let role = roles.first { $0.name == visit.roleName }
-                if let role, visit.method == .film, assignment(for: role)?.reps == 0 { return false }
+                if let role, visit.method == .film, let file = assignment(for: role), (file.linebackerRuns?.contacts ?? file.reps) == 0 { return false }
                 return visit.method.evidenceWeight(for: skill, role: role) > 0
             } ? skill : nil
         })
@@ -93,7 +95,8 @@ public extension Prospect {
             return ScoutAssignment(method: method, roleName: role?.name,
                                    firstLook: measures.filter { !covered.contains($0.0) }.map { $0.1 },
                                    crossCheck: measures.filter { covered.contains($0.0) }.map { $0.1 },
-                                   chartsRushTiming: athlete.position == .rb && role.flatMap { assignment(for: $0) } != nil)
+                                   chartsRushTiming: athlete.position == .rb && role.flatMap { assignment(for: $0) } != nil,
+                                   chartsRunFits: role?.chartsRunFits == true)
         }
     }
 
@@ -118,13 +121,14 @@ extension Prospect {
                         source = roles[i].name + " film"
                         salt = i + 1
                         if let file = assignment(for: roles[i]) {
-                            guard relevance > 0, file.reps > 0 else { continue }
+                            let measured = file.linebackerRuns?.contacts ?? file.reps
+                            guard relevance > 0, measured > 0 else { continue }
                             let read = file.reading(role: roles[i], skill: rating, staff: visit.weight ?? 160,
                                                     observer: visit.observingClub ?? observer, playerID: id)
                             let weight = 10_000 * relevance / read.variance
                             weighted += read.center * weight
                             total += weight
-                            sources.append(source + " (\(file.reps) reps)")
+                            sources.append(source + " (\(measured) \(file.linebackerRuns == nil ? "reps" : "first contacts"))")
                             continue
                         }
                     } else {

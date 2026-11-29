@@ -227,6 +227,7 @@ public extension Career {
             if seasonEnded { market?.phase = .review }
         }
         if market?.comparables == nil { updateComparables() }
+        withdrawUnpricedTradeCalls()
         if market?.newsYear == nil {
             let offseason = market?.phase != .season && market?.phase != .review
             market?.newsYear = offseason ? year + 1 : year
@@ -347,6 +348,8 @@ public extension Career {
             m.renewedDuringRetention?.insert(p.id)
         } else { m.extensions[p.id] = deal }
         m.counters?[p.id] = nil
+        // An existing trade call priced the previous contract. The other club must make a new offer.
+        tradeInbox?.removeAll { $0.wanted.players.contains(p.id) || $0.offered.players.contains(p.id) }
         m.appendNews("\(p.name) agreed to a \(deal.years)-year extension with \(clubs[id].name).", clubs: [id], players: [p.id])
         market = m
     }

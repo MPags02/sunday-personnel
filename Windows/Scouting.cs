@@ -27,6 +27,7 @@ namespace SundayPersonnel {
         public string roleName { get; set; }
         public string source { get; set; }
         public string finding { get; set; }
+        public string[] contactEvidence { get; set; }
         public ScoutFact[] timing { get; set; }
         public string filedOn { get; set; }
     }
@@ -216,11 +217,11 @@ namespace SundayPersonnel {
             var assignments = new StackPanel();
             Assignments(assignments,row);
             actions.Children.Add(MakeButton("Scout…","scout-player",false,() => assignments.BringIntoView()));
-            body.Children.Add(Copy("Staff confidence  ·  " + s.confidence,13,"Muted",false));
             if (s.visits.Length > 0) {
                 Section(body,"Latest finding");
                 Visit(body,s.visits.Last());
             }
+            body.Children.Add(Copy("Staff confidence  ·  " + s.confidence,13,"Muted",false));
             Section(body,"Role projections");
             var roleNames = s.roles.Select(r => r.name).ToList();
             var select = new ComboBox { ItemsSource = new[] {"Follow club scheme · " + s.Scheme.name}.Concat(roleNames),
@@ -293,6 +294,11 @@ namespace SundayPersonnel {
         }
         static void Visit(StackPanel body, ScoutVisit visit) {
             body.Children.Add(Copy(visit.finding,14,"Ink",false));
+            if (visit.contactEvidence != null) {
+                var measurements = new StackPanel();
+                foreach (var line in visit.contactEvidence) measurements.Children.Add(Copy(line, 13, "Ink", false));
+                body.Children.Add(new Expander { Header = "Run-fit evidence", Content = measurements });
+            }
             if (visit.timing != null) {
                 foreach (var read in visit.timing) body.Children.Add(Copy(read.label + " · " + read.value,13,"Ink",false));
             }

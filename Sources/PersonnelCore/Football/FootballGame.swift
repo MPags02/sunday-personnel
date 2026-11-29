@@ -303,10 +303,11 @@ public struct FootballGame {
         var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
         var read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
         let timingGain = read.timingYards(zone: zone)
-        let reads = min(0.8, max(-0.8, (back.skills.awareness - linebacker.skills.awareness) * 0.025))
+        let fit = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: linebacker.skills)
+        let reads = fit.readAdvantage
         let tired = max(0, wear[back.id, default: 0] - 0.55)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
-        let powerAdvantage = back.skills.power - (linebacker.skills.power + linebacker.skills.technique) / 2
+        let powerAdvantage = fit.powerAdvantage
         let yards: Double
         if lane < 0.20 {
             let gain = 0.98 + powerAdvantage * 0.009 - random.unit() * (zone ? 2.8 : 2.0) + timingGain + reads * 0.4
@@ -327,9 +328,9 @@ public struct FootballGame {
         } else {
             let space = min(1, (lane - 0.20) / 0.80)
             let stride = random.unit()
-            let breakChance = chance(0.144 + space * 0.108 + powerAdvantage * (zone ? 0.0015 : 0.0035) - tired * 0.06)
+            let breakChance = fit.escapeChance(space: space, zone: zone, tired: tired)
             let escaped = timing.unit() < breakChance
-            let contactDepth = 0.80 + space * 2.25 + stride * 3.6 + reads * 0.45 + timingGain
+            let contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain)
             yards = contactDepth + (escaped ? 4 + 7 * stride * stride : 0)
             if Int(contactDepth.rounded()) < 100 - spot {
                 read.firstContact = RunRead.Contact(defenderID: linebacker.id, escaped: escaped)

@@ -268,7 +268,7 @@ struct DepthChart: View {
             Section {
                 Picker("Position", selection: $position) {
                     ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
-                }
+                }.accessibilityIdentifier("depth-position")
                 if players.count > 1 {
                     NavigationLink("Compare players") { DepthComparison(career: career, club: club, position: position) }
                 }
@@ -314,6 +314,7 @@ struct AthleteCard: View {
     let athlete: Athlete
     let line: PlayerLine?
     var depthClub: Int? = nil
+    private var receivesRoutes: Bool { [.wr, .te].contains(athlete.position) }
     var body: some View {
         List {
             Section {
@@ -326,6 +327,19 @@ struct AthleteCard: View {
                         gradeLabel: "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
+                    if receivesRoutes {
+                        LabeledContent("Route preference", value: athlete.style.routePreference)
+                            .accessibilityIdentifier("receiver-preference")
+                        if !file.retired, let team = file.club ?? career.userClub {
+                            let assignment = PlayerRole.preferred(at: athlete.position, in: career.clubs[team].plan)
+                            LabeledContent(file.club == nil ? "Projected assignment" : "Coach assignment", value: assignment.name)
+                                .accessibilityIdentifier("receiver-assignment")
+                        }
+                        if let depth = line?.receivingDepthSummary {
+                            LabeledContent("Catches/targets", value: depth)
+                                .accessibilityIdentifier("receiver-target-depth")
+                        }
+                    }
                 } else { Text(athlete.name).font(.headline) }
                 if let club = depthClub, let career = store.career, career.userClub == club,
                    let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
@@ -373,33 +387,34 @@ struct AthleteCard: View {
                 let depth = career.openingDepthFile(for: athlete, club: team)
                 if !depth.isEmpty { DisclosureGroup("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
             }
-            Section("Staff observations") {
-                if athlete.position == .qb {
-                    Text(athlete.style.vertical > 0.6 ? "Looks downfield early in the progression." :
-                          athlete.style.vertical < 0.35 ? "Looks for a quick completion first." : "Works through short and deep options.")
-                    LabeledContent("First read covered", value: athlete.style.coveredReadPreference)
-                    Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
-                } else {
-                    switch athlete.position {
-                    case .wr,.te:
-                        Text(athlete.style.vertical > 0.5 ? "Carries speed through the vertical stem. Longer routes suit this release." :
-                                "Breaks early and gives the passer an underneath window.")
-                    case .rb:
-                        Text(athlete.style.patience > 0.5 ? "Waits for the cutback. Early penetration can catch him before he accelerates." :
-                                "Attacks the first crease and gets downhill quickly.")
-                    case .cb,.lb,.s:
-                        Text(athlete.style.risk > 0.5 ? "Drives on early routes. A double move can get behind him without safety help." :
-                                "Keeps leverage on deeper routes and concedes more space underneath.")
-                    case .edge,.dt:
-                        Text(athlete.style.vertical > 0.5 ? "Takes an upfield path. Can shorten a long drop and open a lane inside." :
-                                "Keeps his rush tighter to the pocket and protects the inside lane.")
-                    default:
-                        Text(athlete.skills.speed > athlete.skills.power ? "Wins more often with movement than power." :
-                                "Leans on strength in individual matchups.")
-                    }
+            if !receivesRoutes { staffObservations }
+        }.navigationTitle("Player file")
+    }
+
+    private var staffObservations: some View {
+        Section("Staff observations") {
+            if athlete.position == .qb {
+                Text(athlete.style.vertical > 0.6 ? "Looks downfield early in the progression." :
+                      athlete.style.vertical < 0.35 ? "Looks for a quick completion first." : "Works through short and deep options.")
+                LabeledContent("First read covered", value: athlete.style.coveredReadPreference)
+                Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
+            } else {
+                switch athlete.position {
+                case .rb:
+                    Text(athlete.style.patience > 0.5 ? "Waits for the cutback. Early penetration can catch him before he accelerates." :
+                            "Attacks the first crease and gets downhill quickly.")
+                case .cb,.lb,.s:
+                    Text(athlete.style.risk > 0.5 ? "Drives on early routes. A double move can get behind him without safety help." :
+                            "Keeps leverage on deeper routes and concedes more space underneath.")
+                case .edge,.dt:
+                    Text(athlete.style.vertical > 0.5 ? "Takes an upfield path. Can shorten a long drop and open a lane inside." :
+                            "Keeps his rush tighter to the pocket and protects the inside lane.")
+                default:
+                    Text(athlete.skills.speed > athlete.skills.power ? "Wins more often with movement than power." :
+                            "Leans on strength in individual matchups.")
                 }
             }
-        }.navigationTitle("Player file")
+        }
     }
 
     private func seasonStatistics(_ line: PlayerLine) -> some View {
@@ -416,6 +431,7 @@ struct AthleteCard: View {
             }
             if line.rushes > 0 { LabeledContent("Rushing", value: "\(line.rushes) for \(line.rushYards) yd") }
             if line.targets > 0 { LabeledContent("Receiving", value: "\(line.catches)/\(line.targets) · \(line.receivingYards) yd") }
+            if let depth = line.receivingDepthSummary { LabeledContent("Catches/targets", value: depth) }
             if line.pressures > 0 { LabeledContent("Pressures / sacks", value: "\(line.pressures) / \(line.defensiveSacks)") }
             if line.fieldGoalAttempts > 0 { LabeledContent("Field goals", value: "\(line.fieldGoals)/\(line.fieldGoalAttempts)") }
             if let film = line.film {

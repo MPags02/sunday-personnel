@@ -92,10 +92,24 @@ public struct PlayerCardFace: Encodable {
 
     public init(_ athlete: Athlete, career: UUID, affiliation: String, edition: String,
                 grade: String, gradeLabel: String, context: String, contextLabel: String, away: Bool = false) {
-        name = athlete.name; position = athlete.position.rawValue; age = athlete.age
+        self.init(id: athlete.id, name: athlete.name, position: athlete.position, age: athlete.age, career: career,
+                  affiliation: affiliation, edition: edition, grade: grade, gradeLabel: gradeLabel,
+                  context: context, contextLabel: contextLabel, away: away)
+    }
+
+    private init(id: Int, name: String, position: Position, age: Int, career: UUID, affiliation: String, edition: String,
+                 grade: String, gradeLabel: String, context: String, contextLabel: String, away: Bool) {
+        self.name = name; self.position = position.rawValue; self.age = age
         self.affiliation = affiliation; self.edition = edition
         self.grade = grade; self.gradeLabel = gradeLabel; self.context = context; self.contextLabel = contextLabel
-        portrait = PlayerPortrait(career: career, player: athlete.id, affiliation: affiliation, away: away)
+        portrait = PlayerPortrait(career: career, player: id, affiliation: affiliation, away: away)
+    }
+
+    public init?(archived player: GameBook.Player, career: UUID, club: String, entry: FilmEntry, away: Bool) {
+        guard let age = player.age, let position = player.position else { return nil }
+        self.init(id: player.id, name: player.name, position: position, age: age, career: career,
+                  affiliation: club, edition: "\(entry.year) game book", grade: String(player.line.snaps),
+                  gradeLabel: "Game snaps", context: Career.weekName(entry.week), contextLabel: "Game", away: away)
     }
 
     public init(prospect p: Prospect, career: Career, observer: Int, draftYear: Int) {

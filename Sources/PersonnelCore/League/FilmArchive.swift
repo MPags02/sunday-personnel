@@ -7,6 +7,7 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
     public let plays: [PlayEvent]
     public var reviewPlayID: Int?
     public var reviewNote: String?
+    public var gameBook: ArchivedGameBook?
 }
 
 private enum Matchup: Hashable {
@@ -91,7 +92,8 @@ public extension Career {
         }
         let moment = FilmEntry(year: year, week: week, fixture: fixture.id, home: fixture.home, away: fixture.away,
                                homePoints: game.homePoints, awayPoints: game.awayPoints, plays: selected.sorted { $0.id < $1.id },
-                               reviewPlayID: study?.play.id, reviewNote: note)
+                               reviewPlayID: study?.play.id, reviewNote: note,
+                               gameBook: ArchivedGameBook(GameBook(game: game, clubs: clubs)))
         if filmArchive == nil { filmArchive = [] }
         filmArchive?.append(moment)
     }

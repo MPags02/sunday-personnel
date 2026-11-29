@@ -3,12 +3,18 @@ import SwiftUI
 struct BoxScoreRoom: View {
     let game: GameRecord
     let career: Career
-    @State private var away = true
+    @State private var away: Bool
     @State private var section: Report = .team
     @State private var position: Position?
 
     private enum Report: String, CaseIterable {
         case team = "Team", players = "Players", charting = "Charting"
+    }
+
+    init(game: GameRecord, career: Career) {
+        self.game = game
+        self.career = career
+        _away = State(initialValue: career.userClub != game.homeID)
     }
 
     var body: some View {
@@ -34,14 +40,8 @@ struct BoxScoreRoom: View {
                     NavigationLink {
                         GameRoom(game: game, career: career, playerID: row.id)
                     } label: {
-                        HStack {
-                            PlayerPortraitView(portrait: PlayerPortrait(career: career.id, player: row.id,
-                                affiliation: career.clubs[club].name, away: away)).frame(width: 32, height: 36)
-                            VStack(alignment: .leading) {
-                                Text([row.position?.rawValue, row.name].compactMap { $0 }.joined(separator: " · ")).font(.headline)
-                                Text(row.summary).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
+                        GameLineLabel(career: career.id, id: row.id, team: career.clubs[club].name, away: away,
+                                      name: row.name, position: row.position, summary: row.summary)
                     }.accessibilityIdentifier("box-player-\(row.id)")
                 }
             } else {
@@ -104,6 +104,27 @@ struct BoxScoreRoom: View {
             else { others.append(row) }
         }
         return passers.sorted { $0.dropbacks == $1.dropbacks ? $0.id < $1.id : $0.dropbacks > $1.dropbacks } + others
+    }
+}
+
+struct GameLineLabel: View {
+    let career: UUID
+    let id: Int
+    let team: String
+    let away: Bool
+    let name: String
+    let position: Position?
+    let summary: String
+
+    var body: some View {
+        HStack {
+            PlayerPortraitView(portrait: PlayerPortrait(career: career, player: id, affiliation: team, away: away))
+                .frame(width: 32, height: 36)
+            VStack(alignment: .leading) {
+                Text([position?.rawValue, name].compactMap { $0 }.joined(separator: " · ")).font(.headline)
+                Text(summary).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

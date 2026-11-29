@@ -24,6 +24,7 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
         var film = filmArchivePage(career, room: "Archive/\(final.id)")
         film.screen = room
         film.actions = [Choice("navigate", "Back to \(year) season", option: base)]
+            + film.actions.filter { $0.option?.hasSuffix("/Book") == true }
         return film
     }
     let champion = career.clubs[finish.champion], runner = career.clubs[finish.runnerUp]

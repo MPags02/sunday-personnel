@@ -825,8 +825,14 @@ struct ProspectCard: View {
                             if let tape { Text(tape.inventory).font(.subheadline) }
                             Text(role.name == scheme.name ? "Club scheme · \(projection.confidence)" : projection.confidence).font(.caption)
                             if let filed {
-                                Text(filed.report).font(.subheadline)
-                                    .accessibilityIdentifier("filed-film-\(role.name)")
+                                if let evidence = filed.contactEvidence {
+                                    Text(filed.finding).font(.subheadline).accessibilityIdentifier("filed-film-\(role.name)")
+                                    DisclosureGroup("Run-fit evidence") {
+                                        ForEach(evidence, id: \.self) { Text($0).font(.subheadline) }
+                                    }
+                                } else {
+                                    Text(filed.report).font(.subheadline).accessibilityIdentifier("filed-film-\(role.name)")
+                                }
                                 Text("\(filed.source) · \(filed.dateLabel)").font(.caption).foregroundStyle(.secondary)
                             } else if let visit = assignments.first(where: { $0.roleName == role.name }) {
                                 ScoutCoverage(visit: visit)

@@ -2,6 +2,37 @@ import XCTest
 @testable import PersonnelCore
 
 final class FilmArchiveTests: XCTestCase {
+    func testGameBookPreservesBothTeamsAndEveryParticipantAfterAnotherWeek() throws {
+        var career = Career(seed: 5931)
+        try career.acceptJob(career.openings[0])
+        try career.advanceWeek()
+        let played = try XCTUnwrap(career.latestGame)
+        let entry = try XCTUnwrap(career.filmArchive?.first)
+        let book = try XCTUnwrap(entry.gameBook?.read())
+        for (id, players) in [(played.awayID, book.away), (played.homeID, book.home)] {
+            XCTAssertEqual(Set(players.map(\.id)), Set(played.participants(for: id)))
+            for p in players {
+                let athlete = try XCTUnwrap(career.clubs[id].players.first { $0.id == p.id })
+                XCTAssertEqual(p.name, athlete.name)
+                XCTAssertEqual(p.age, athlete.age)
+                XCTAssertEqual(p.line, played.players[p.id])
+            }
+        }
+        let points = try XCTUnwrap(book.totals.first { $0.label == BoxStat.points.rawValue })
+        XCTAssertEqual(points.away, played.awayPoints)
+        XCTAssertEqual(points.home, played.homePoints)
+        try career.advanceWeek()
+        let encoder = PropertyListEncoder()
+        let saved = try encoder.encode(try XCTUnwrap(career.filmArchive?.first))
+        let restored = try PropertyListDecoder().decode(FilmEntry.self, from: saved)
+        XCTAssertEqual(restored.gameBook?.read(), book)
+        var legacy = restored
+        legacy.gameBook = nil
+        let old = try PropertyListDecoder().decode(FilmEntry.self, from: encoder.encode(legacy))
+        XCTAssertNil(old.gameBook)
+        XCTAssertEqual(old.plays, entry.plays)
+    }
+
     func testArchiveSeparatesKickDistanceFromGainsAndPreservesMatchupEvidence() throws {
         var career = Career(seed: 211)
         try career.acceptJob(career.openings[0])

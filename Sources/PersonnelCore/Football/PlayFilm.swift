@@ -64,6 +64,9 @@ public extension PlayEvent {
                 if intervention == targetDefender { film.chart.append(fact) } else { film.credits.append(fact) }
             }
             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
+            if let air = pass.targetAirYards, targetID != nil {
+                film.chart.append(FilmFact(label: "Target depth", value: "\(air) air yd"))
+            }
             if let safety = player("Deep safety", pass.deepSafetyID) {
                 if focus == .deepSafety && pass.deepSafetyID != targetDefender { film.credits.append(safety) }
                 else { film.chart.append(safety) }

@@ -13,6 +13,7 @@ public struct TradeProposal: Codable, Equatable, Identifiable {
     public var offered, wanted: TradeAssets
     public var year, week: Int
     public var reason: String?
+    var pricedExtensions: [Int: Deal]?
     public init(id: UInt64, buyer: Int, seller: Int, offered: TradeAssets, wanted: TradeAssets, year: Int, week: Int) {
         self.id = id; self.buyer = buyer; self.seller = seller
         self.offered = offered; self.wanted = wanted; self.year = year; self.week = week
@@ -34,7 +35,44 @@ public enum TradeError: String, LocalizedError {
     public var errorDescription: String? { rawValue }
 }
 
+extension Deal {
+    public var tradeExtensionLabel: String {
+        let pay = String(format: "$%.2fM", Double(originalAnnual) / 1_000)
+        return "Extension · \(years) yr · \(pay)/yr"
+    }
+
+    /// Value of the remaining cap schedule for a club that acquires the player this season.
+    /// At each later offseason it can keep him or release him and pay all outstanding guarantees.
+    func tradeSurplus(annualValue: Int, extension agreed: Deal?) -> Double {
+        let pay = salaries + (agreed?.salaries ?? [])
+        let guaranteedPay = releaseCharges + (agreed?.releaseCharges ?? [])
+        var remainingValue = 0.0, releaseCost = 0.0
+        for year in pay.indices.reversed() {
+            // The first four seasons use the established control premium. Distant seasons carry less weight.
+            let weight = pow(0.65, Double(max(0, year - 3)))
+            let keep = Double(annualValue - pay[year]) * weight + remainingValue
+            releaseCost += Double(guaranteedPay[year]) * weight
+            remainingValue = year == 0 ? keep : max(keep, -releaseCost)
+        }
+        return remainingValue * 0.38
+    }
+}
+
 public extension Career {
+    fileprivate func extensionsInTrade(_ trade: TradeProposal) -> [Int: Deal]? {
+        var terms: [Int: Deal] = [:]
+        for id in trade.offered.players + trade.wanted.players {
+            if let deal = market?.extensions[id] { terms[id] = deal }
+        }
+        return terms.isEmpty ? nil : terms
+    }
+
+    internal mutating func withdrawUnpricedTradeCalls() {
+        if let calls = tradeInbox {
+            tradeInbox = calls.filter { $0.pricedExtensions == extensionsInTrade($0) }
+        }
+    }
+
     /// Populate the inherited pick ledger with completed, cap-legal transactions.
     mutating func inheritRecentDeals() {
         var completed = 0
@@ -104,10 +142,9 @@ public extension Career {
         for id in assets.players {
             guard let p = clubs[owner].players.first(where: { $0.id == id }), let deal = market?.contracts[id], deal.years > 0 else { throw TradeError.ownership }
             let projection = evaluation(of: p, for: observer)
-            let surplus = Double(projection.estimate - deal.originalAnnual)
-            let control = min(4.0, Double(deal.years)) * 0.38
+            let control = deal.tradeSurplus(annualValue: projection.estimate, extension: market?.extensions[id])
             let youth = max(0, 28 - p.age)
-            value += Double(projection.estimate) * 0.68 + surplus * control + Double(youth) * 450
+            value += Double(projection.estimate) * 0.68 + control + Double(youth) * 450
         }
         for id in assets.picks {
             guard let right = rights.first(where: { $0.id == id }) else { throw TradeError.ownership }
@@ -161,7 +198,8 @@ public extension Career {
             guard let deal = m.contracts[player.id] else { continue }
             let years = deal.years + (m.extensions[player.id]?.years ?? 0)
             let guaranteed = deal.guaranteed + (m.extensions[player.id]?.guaranteed ?? 0)
-            lines.append("\(player.name) · \(money(deal.current)) cap hit, \(years) \(years == 1 ? "year" : "years") under contract, \(money(guaranteed)) guaranteed remaining.")
+            let extensionPay = m.extensions[player.id].map { "\n" + $0.tradeExtensionLabel } ?? ""
+            lines.append("\(player.name) · \(money(deal.current)) cap hit, \(years) \(years == 1 ? "year" : "years") under contract, \(money(guaranteed)) guaranteed remaining." + extensionPay)
         }
         let positions = Set((departing + arriving).map(\.position))
         for pos in Position.allCases where positions.contains(pos) {
@@ -182,6 +220,7 @@ public extension Career {
               trade.buyer != trade.seller, trade.year == year, !trade.offered.empty, !trade.wanted.empty else { throw TradeError.package }
         let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller)
         let outgoing = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller)
+        let capYears = max(7, m.extensions.map { id, extensionDeal in (m.contracts[id]?.years ?? 0) + extensionDeal.years }.max() ?? 0)
         for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] {
             let roster = clubs[id]
             let total = roster.players.count - sent.players.count + received.players.count
@@ -190,14 +229,14 @@ public extension Career {
             }
             let other = id == trade.seller ? trade.buyer : trade.seller
             let projected = tradeRoster(id, sending: sent, receiving: received, from: other)
-            guard (0..<7).allSatisfy({ m.committed(projected, year: $0) <= m.cap }) else {
+            guard (0..<capYears).allSatisfy({ m.committed(projected, year: $0) <= m.cap }) else {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
             }
         }
         let sentPlayers = trade.wanted.players
         let seller = clubs[trade.seller]
         // The negotiation margin prices uncertainty in players and future picks.
-        var cost = outgoing * 1.05
+        var cost = outgoing + abs(outgoing) * 0.05
         if sentPlayers.isEmpty, trade.offered.players.isEmpty, let draft, !draft.order.isEmpty {
             let picks = Set(draft.order.dropFirst(draft.cursor).map(\.id))
             if (trade.offered.picks + trade.wanted.picks).allSatisfy(picks.contains) { cost = outgoing }
@@ -226,8 +265,10 @@ public extension Career {
 
     mutating func submitTrade(_ trade: TradeProposal) throws {
         let assessment = try assess(trade)
-        let incoming = trade.seller == userClub && tradeInbox?.contains(trade) == true
-        guard assessment.feasible && (assessment.acceptable || incoming) else { throw TradeError.refused }
+        if trade.seller == userClub {
+            guard tradeInbox?.contains(trade) == true, trade.pricedExtensions == extensionsInTrade(trade) else { throw TradeError.refused }
+        } else if !assessment.acceptable { throw TradeError.refused }
+        guard assessment.feasible else { throw TradeError.refused }
         var next = self
         next.transferAssets(trade)
         if next.market?.phase == .draft { try next.advanceDraft() }
@@ -300,7 +341,8 @@ public extension Career {
             let available = availablePicks(buyer).map { ($0, expectedPickValue($0)) }
             if let pick = available.filter({ $0.1 <= budget }).max(by: { $0.1 < $1.1 }) { base.picks = [pick.0.id] }
             guard !base.empty else { continue }
-            let proposal = TradeProposal(id: random.next(), buyer: buyer, seller: user, offered: base, wanted: wanted, year: year, week: week)
+            var proposal = TradeProposal(id: random.next(), buyer: buyer, seller: user, offered: base, wanted: wanted, year: year, week: week)
+            proposal.pricedExtensions = extensionsInTrade(proposal)
             guard let check = try? assess(proposal), check.feasible else { continue }
             let returned = try tradeValue(base, from: buyer, for: user)
             options.append((returned, proposal))
@@ -327,7 +369,10 @@ public extension Career {
             proposal.id = random.next()
             committed.insert(proposal.buyer)
             committed.insert(proposal.seller)
-            if proposal.seller == user { tradeInbox?.append(proposal) } else { transferAssets(proposal) }
+            if proposal.seller == user {
+                proposal.pricedExtensions = extensionsInTrade(proposal)
+                tradeInbox?.append(proposal)
+            } else { transferAssets(proposal) }
             if committed.count >= 6 { break }
         }
     }

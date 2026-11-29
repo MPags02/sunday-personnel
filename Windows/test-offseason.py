@@ -12,6 +12,21 @@ def test_injury_return(send, saves):
     page = send("new", seed=83801)
     save = page["careerID"]
     send("job", key=page["rows"][0]["key"])
+    board = send("view", screen="Scouting")
+    linebackers = [r for r in board["rows"] if r["scouting"]["position"] == "LB"]
+    role = "Run-fit linebacker"
+    def run_chart(row):
+        return next(chart for chart in row["scouting"]["roles"] if chart["name"] == role)
+    target = max(linebackers, key=lambda p: run_chart(p)["reps"])
+    assert run_chart(target)["reps"] > 0 and all("low" not in x for x in target["scouting"]["ratings"])
+    assignment = next(a for a in target["actions"] if a.get("option") == role and a["code"] == "film")
+    assert assignment["coverage"][0] == "First look · Play recognition"
+    seen = send("film", screen="Scouting", key=target["key"], option=role)
+    report = next(r["scouting"] for r in seen["rows"] if r["key"] == target["key"])
+    measured = [x for x in report["ratings"] if "low" in x]
+    assert len(measured) == 1 and measured[0]["label"] == "Play recognition" and measured[0]["low"] < measured[0]["high"]
+    visit = report["visits"][0]
+    assert "first contacts" in visit["finding"] and any("Stopped at first contact" in x for x in visit["contactEvidence"])
     for _ in range(3):
         send("week")
     roster = send("view", screen="Roster")["rows"]
@@ -232,6 +247,15 @@ def test(engine, saves):
         with (saves / (career + ".career")).open("rb") as file:
             saved_game = plistlib.load(file)["career"]
             played = saved_game["latestGame"]
+        receivers = [row for row in roster_film if row["cells"][1].startswith("WR")]
+        assert receivers and any("Catches/targets" in row["detail"] for row in receivers)
+        for row in receivers:
+            assert "Route preference ·" in row["detail"] and "Coach assignment ·" in row["detail"]
+            assert row["detail"].count("Second read ·") <= 1
+            throws = [p for p in played["events"] if str(p.get("targetID")) == row["key"]]
+            deep = [p for p in throws if p["pass"]["targetAirYards"] >= 20]
+            if throws:
+                assert f'20+ air yd {sum(p["kind"] == "completion" for p in deep)}/{len(deep)}' in row["detail"]
         for position in ("OT", "OG", "C", "EDGE", "DT"):
             blocking = position in ("OT", "OG", "C")
             checked = 0
@@ -319,7 +343,17 @@ def test(engine, saves):
             route = box["actions"][0]["option"]
         archived = send("view", screen="Archive")["rows"][0]
         film_route = archived["actions"][0]["option"]
-        stored_film = send("view", screen=film_route)["rows"]
+        archived_page = send("view", screen=film_route)
+        stored_film = archived_page["rows"]
+        book_route = next(a["option"] for a in archived_page["actions"] if a["title"] == "Box score")
+        book = send("view", screen=book_route)
+        assert next(r for r in book["rows"] if r["key"] == "Points")["cells"][1:] == [str(played["awayPoints"]), str(played["homePoints"])]
+        away_book_route = next(a["option"] for a in book["actions"] if a["option"].endswith("/Away"))
+        away_lines = send("view", screen=away_book_route)["rows"]
+        for row in away_lines:
+            pid = row["key"]
+            assert int(row["cells"][2]) == played["players"][pid]["snaps"]
+            assert row["cells"][0] == names[int(pid)]
         assert any("Staff film" in row["cells"][2] for row in stored_film)
         fixture = send("view", screen="Schedule/1")["rows"][0]
         assert any(a.get("option") == film_route for a in fixture["actions"])
@@ -327,6 +361,7 @@ def test(engine, saves):
         proc = launch()
         send("load", key=career)
         assert send("view", screen=film_route)["rows"] == stored_film
+        assert send("view", screen=away_book_route)["rows"] == away_lines
         assert next(r for r in send("view", screen="Roster")["rows"] if r["key"] == qb)["cells"][1] == "QB1"
         restored_row = send("view", screen="Scouting")["rows"][0]
         assert restored_row["card"]["portrait"] == prospect["card"]["portrait"]
@@ -549,7 +584,7 @@ def test(engine, saves):
         proc = launch()
         assert send("load", key=career)["rows"] == retired["rows"]
         assert send("view", screen="Roster")["screen"] == "GM career"
-        for route in ["History", "History/2026", "Leaders/career/pressures", film_route, f"Club/{user}"]:
+        for route in ["History", "History/2026", "Leaders/career/pressures", film_route, away_book_route, f"Club/{user}"]:
             archive_page = send("view", screen=route)
             assert archive_page["rows"] and archive_page["phase"] == "Retired"
             assert all(a["code"] == "navigate" for row in [archive_page] + archive_page["rows"] for a in row.get("actions", []))

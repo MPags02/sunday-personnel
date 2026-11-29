@@ -84,9 +84,10 @@ struct CollegeProgram {
             let man = Int(Double(sample) * ((defense == .press ? 0.74 : 0.24) + noise * 0.25))
             let targets = max(3, snaps / random.integer(12...22))
             let allowed = Int(Double(targets) * max(0.3, min(0.86, 0.62 - (p.skills.technique - 65) / 170 + noise * 0.18)))
+            var jobs = assignments(man, "charted man snaps", sample - man, "charted zone snaps")
+            if p.position == .lb { jobs.append(LinebackerRunTape.assignment(for: p, school: self, snaps: snaps)) }
             return ("Matched a receiver in man on \(man) of \(sample) charted coverage snaps. Played zone on the rest.",
-                    "\(allowed) catches on \(targets) targets against · \(random.integer(0...4)) interceptions",
-                    assignments(man, "charted man snaps", sample - man, "charted zone snaps"))
+                    "\(allowed) catches on \(targets) targets against · \(random.integer(0...4)) interceptions", jobs)
         case .k:
             let attempts = random.integer(10...32), long = random.integer(0...min(8,attempts))
             let jobs = assignments(long, "attempts from 48+ yards", attempts - long, "attempts inside 48 yards")

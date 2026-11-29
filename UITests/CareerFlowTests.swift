@@ -395,6 +395,20 @@ final class CareerFlowTests: XCTestCase {
         season.tap()
         let leaders = app.buttons["League leaders"]
         assertVisibleWithoutScrolling(leaders, in: app)
+        let finalFilm = app.buttons["Championship film"]
+        assertVisibleWithoutScrolling(finalFilm, in: app)
+        finalFilm.tap()
+        XCTAssertTrue(app.navigationBars["Key plays"].waitForExistence(timeout: 10))
+        let box = app.buttons["Box score"]
+        assertVisibleWithoutScrolling(box, in: app)
+        box.tap()
+        assertVisibleWithoutScrolling(app.buttons["Players"], in: app)
+        app.buttons["Players"].tap()
+        let archivedPasser = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'saved-game-player-'")).firstMatch
+        assertVisibleWithoutScrolling(archivedPasser, in: app)
+        XCTAssertTrue(archivedPasser.label.contains("QB") && archivedPasser.label.contains("TD"))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         leaders.tap()
         let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'league-leader-'")).firstMatch
         assertVisibleWithoutScrolling(first, in: app)
@@ -567,6 +581,15 @@ final class CareerFlowTests: XCTestCase {
         app.tabBars.buttons["Team"].tap()
         XCTAssertTrue(app.buttons[promotedID].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
+        tap(app.buttons["depth-position"], app: app)
+        tap(app.buttons["WR"], app: app)
+        let receiver = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'WR1'")).firstMatch
+        tap(receiver, app: app)
+        let receiverFile = app.descendants(matching: .any)
+        XCTAssertTrue(receiverFile["receiver-preference"].waitForExistence(timeout: 10))
+        XCTAssertTrue(receiverFile["receiver-assignment"].exists)
+        XCTAssertTrue(receiverFile["receiver-target-depth"].exists)
+        capture("Receiver role and target depth", in: app)
     }
 
     func testCompareQuarterbacksAtAccessibilityTextSize() throws {

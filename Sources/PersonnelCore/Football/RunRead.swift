@@ -1,5 +1,26 @@
 import Foundation
 
+/// The same runner/linebacker matchup is used to chart college film and resolve pro carries.
+struct LinebackerRunFit {
+    static let readPerPoint = 0.025, depthPerRead = 0.45, strideYards = 3.6
+    static func contactSensitivity(zone: Bool) -> Double { zone ? 0.0015 : 0.0035 }
+
+    let readAdvantage, powerAdvantage: Double
+
+    init(runnerAwareness: Double, runnerPower: Double, defender: Skills) {
+        readAdvantage = min(0.8, max(-0.8, (runnerAwareness - defender.awareness) * Self.readPerPoint))
+        powerAdvantage = runnerPower - (defender.power + defender.technique) / 2
+    }
+
+    func contactDepth(space: Double, stride: Double, timingGain: Double) -> Double {
+        0.80 + space * 2.25 + stride * Self.strideYards + readAdvantage * Self.depthPerRead + timingGain
+    }
+
+    func escapeChance(space: Double, zone: Bool, tired: Double) -> Double {
+        chance(0.144 + space * 0.108 + powerAdvantage * Self.contactSensitivity(zone: zone) - tired * 0.06)
+    }
+}
+
 /// The blocking a back sees on his first read and the choice he makes at the mesh.
 public struct RunRead: Codable, Equatable {
     public enum Lane: Int, Codable, CaseIterable {

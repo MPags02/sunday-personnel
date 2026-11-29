@@ -54,6 +54,7 @@ public struct CollegeAssignment: Codable, Equatable {
     public let roleName, unit: String
     public let reps: Int
     let wins, primaryWins, supportingWins: Int
+    var linebackerRuns: LinebackerRunTape?
 
     public var inventory: String { "\(reps) \(unit) on film" }
 
@@ -85,6 +86,14 @@ public struct CollegeAssignment: Codable, Equatable {
     }
 
     func reading(role: PlayerRole, skill: PersonnelSkill? = nil, staff: Int, observer: Int, playerID: Int) -> Reading {
+        let interpretation = 550 / Double(max(75, staff))
+        var reader = RandomSource(seed: UInt64(playerID) &* 31_337 &+ UInt64(observer + 1) &* 7919
+                                  &+ UInt64((skill?.rawValue ?? 7) + 1) &* 401)
+        let impression = (reader.unit() - reader.unit()) * interpretation * 2
+        if let linebackerRuns {
+            let measured = linebackerRuns.reading(recognitionOnly: skill == .awareness)
+            return Reading(center: measured.center + impression, variance: measured.variance + interpretation * interpretation)
+        }
         let successes: Int, benchmark: Double
         if let skill {
             successes = role.contribution(of: skill) == 0.6 ? primaryWins : supportingWins
@@ -93,15 +102,12 @@ public struct CollegeAssignment: Codable, Equatable {
         // Half a rep on each side keeps a perfect or winless sample finite.
         let rate = (Double(successes) + 0.5) / Double(reps + 1)
         let sampling = 576 / (Double(max(1, reps)) * rate * (1 - rate))
-        let interpretation = 550 / Double(max(75, staff))
-        var reader = RandomSource(seed: UInt64(playerID) &* 31_337 &+ UInt64(observer + 1) &* 7919
-                                  &+ UInt64((skill?.rawValue ?? 7) + 1) &* 401)
-        let impression = (reader.unit() - reader.unit()) * interpretation * 2
         let center = 66 + 24 * log(rate / (1 - rate) * (1 - benchmark) / benchmark) + impression
         return Reading(center: center, variance: sampling + interpretation * interpretation)
     }
 
     func finding(role: PlayerRole, position: Position) -> String {
+        if let linebackerRuns { return linebackerRuns.finding(reps: reps) }
         if position == .rb {
             var lines = ["\(role.name) · \(wins)/\(reps) carries graded as wins"]
             if reps < 12 { lines.append("Small film sample") }

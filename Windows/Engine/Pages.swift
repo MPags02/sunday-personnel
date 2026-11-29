@@ -425,6 +425,11 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let role = PlayerRole.preferred(at: a.position, in: t.plan)
         let estimateLabel = canExtend ? "Club extension estimate" : "Club estimate"
         var detail = ["\(role.name)  ·  \(role.assignment)", v.fit, v.evidence, "\(estimateLabel)  ·  \(money(v.estimate)) per year"]
+        if [.wr, .te].contains(a.position) {
+            let assignment = market ? "Projected assignment" : "Coach assignment"
+            detail[0] = "Route preference · \(a.style.routePreference)\n\(assignment) · \(role.name)"
+            if let depth = line.receivingDepthSummary { detail.insert("Catches/targets · \(depth)", at: 1) }
+        }
         if market { detail.insert(agentView(a, value: v), at: 1) }
         if !market { detail += g.openingDepthFile(for: a, club: t.id) }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
@@ -433,7 +438,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
         }
         if let d, !market && d.years > 0 { detail.append("Current contract  ·  " + offerText(d)) }
-        detail += line.film?.assignments?.summary ?? []
+        detail += (line.film?.assignments?.summary ?? []).filter { !v.evidence.contains($0) }
         if let d = m.extensions[a.id], !market { detail.append("Agreed extension  ·  " + offerText(d)) }
         let bid = m.offers.first { $0.playerID == a.id && $0.clubID == t.id }
         if let bid {
@@ -597,6 +602,7 @@ struct ScoutCard: Encodable {
         let roleName: String?
         let source, finding, filedOn: String
         let timing: [FilmFact]?
+        let contactEvidence: [String]?
     }
     let visits: [Visit]
 }
@@ -718,7 +724,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         }
         let visits = prospect.visits.map { visit in
             ScoutCard.Visit(method: visit.method, roleName: visit.roleName, source: visit.source,
-                            finding: visit.finding, filedOn: visit.dateLabel, timing: visit.runTiming?.reads)
+                            finding: visit.finding, filedOn: visit.dateLabel, timing: visit.runTiming?.reads, contactEvidence: visit.contactEvidence)
         }
         let card = ScoutCard(name: a.name, position: a.position.rawValue, school: prospect.school, round: prospect.projectedRound,
                              confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",

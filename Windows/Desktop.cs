@@ -229,6 +229,7 @@ namespace SundayPersonnel {
                 if (jobOffers) widths = new[] {2.3, .88, 2.28, .65, .92};
                 else if (page.screen == "Draft trade") widths = new[] {2.1, 1.0};
                 else if (importReview) widths = new[] {1.0, 3.0};
+                else if (page.screen.Contains("/Book")) widths = new[] {3.2, 1.0, 1.0};
                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 4 && page.columns[3] != "Yards") widths = new[] { 0.83, 1.6, 2.05, 1.52 };
                 else if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
                 else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
@@ -306,9 +307,11 @@ namespace SundayPersonnel {
                 records.Columns[2].MinWidth = 52;
                 records.Columns[3].Visibility = records.ActualWidth > 0 && records.ActualWidth < 440 ? Visibility.Collapsed : Visibility.Visible;
             }
-            if (records.Columns.Count != 4 || !Object.Equals(records.Columns[0].Header, "Time")) return;
+            if (records.Columns.Count != 4) return;
+            var clockHeader = records.Columns[0].Header as string;
+            if (clockHeader != "Time" && clockHeader != "Quarter") return;
             records.Columns[0].MinWidth = 84;
-            if (!page.screen.StartsWith("Box/")) return;
+            if (clockHeader != "Time" || !page.screen.StartsWith("Box/")) return;
             // A single passer's sack reel already names him in its heading.
             bool onePasser = page.screen.Contains("/sacks/");
             records.Columns[1].Visibility = onePasser ? Visibility.Collapsed : Visibility.Visible;
@@ -320,8 +323,12 @@ namespace SundayPersonnel {
         void FilterRows(string key) {
             if (page == null) return;
             string query = filter.Text.Trim();
-            var rows = IsScouting ? BoardRows(query) : page.rows.Where(r => query.Length == 0 ||
-                r.cells.Any(c => c.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)).ToArray();
+            var words = query.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            var rows = IsScouting ? BoardRows(query) : page.rows.Where(row => words.All(word => {
+                if (page.screen == "Archive" && word.All(char.IsDigit))
+                    return row.cells[0].Split(' ').Contains(word);
+                return row.cells.Any(cell => cell.IndexOf(word, StringComparison.CurrentCultureIgnoreCase) >= 0);
+            })).ToArray();
             drawing = true;
             records.ItemsSource = rows;
             var selected = rows.FirstOrDefault(r => r.key == key) ?? rows.FirstOrDefault();

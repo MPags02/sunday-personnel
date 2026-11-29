@@ -1,5 +1,45 @@
 import SwiftUI
 
+struct FilmIndex: View {
+    let game: Career
+    @State private var season: Int?
+    @State private var query = ""
+
+    var body: some View {
+        let archive = game.filmArchive ?? []
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        let matches = archive.reversed().filter { entry in
+            guard season == nil || season == entry.year else { return false }
+            let label = "\(entry.year) \(Career.weekName(entry.week)) \(game.clubs[entry.away].name) \(game.clubs[entry.home].name)"
+            return words.allSatisfy { word in
+                if let number = Int(word) { return number == entry.year || (entry.week <= 18 && number == entry.week) }
+                return label.localizedCaseInsensitiveContains(word)
+            }
+        }
+        List {
+            Picker("Season", selection: $season) {
+                Text("All seasons").tag(Optional<Int>.none)
+                ForEach(Set(archive.map(\.year)).sorted(by: >), id: \.self) { year in
+                    Text(String(year)).tag(Optional(year))
+                }
+            }
+            if matches.isEmpty { ContentUnavailableView.search(text: query) }
+            ForEach(matches) { entry in
+                NavigationLink {
+                    ArchivedGameRoom(game: game, entry: entry)
+                } label: {
+                    VStack(alignment: .leading) {
+                        Text("\(String(entry.year)) · \(Career.weekName(entry.week))").font(.caption)
+                        Text("\(game.clubs[entry.away].name) \(entry.awayPoints) at \(game.clubs[entry.home].name) \(entry.homePoints)")
+                    }
+                }
+            }
+        }
+        .navigationTitle("Film archive").navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, prompt: "Club, week or playoff round")
+    }
+}
+
 struct ArchivedGameRoom: View {
     let game: Career
     let entry: FilmEntry
@@ -10,6 +50,15 @@ struct ArchivedGameRoom: View {
                 ClubScoreLine(club: game.clubs[entry.away], points: entry.awayPoints, away: true)
                 ClubScoreLine(club: game.clubs[entry.home], points: entry.homePoints, away: false)
             } header: { Text("\(String(entry.year)) · \(Career.weekName(entry.week))") }
+            if let saved = entry.gameBook {
+                NavigationLink("Box score") {
+                    if let book = saved.read() {
+                        ArchivedBoxRoom(game: game, entry: entry, book: book)
+                    } else {
+                        ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
+                    }
+                }
+            }
             Section("Key plays") {
                 ForEach(entry.plays) { play in
                     let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
@@ -17,5 +66,64 @@ struct ArchivedGameRoom: View {
                 }
             }
         }.navigationTitle("Key plays")
+    }
+}
+
+private struct ArchivedBoxRoom: View {
+    let game: Career
+    let entry: FilmEntry
+    let book: GameBook
+    @State private var away: Bool
+    @State private var showPlayers = false
+    @State private var position: Position?
+
+    init(game: Career, entry: FilmEntry, book: GameBook) {
+        self.game = game
+        self.entry = entry
+        self.book = book
+        _away = State(initialValue: game.userClub != entry.home)
+    }
+
+    var body: some View {
+        let team = game.clubs[away ? entry.away : entry.home].name
+        let players = away ? book.away : book.home
+        List {
+            Picker("Club", selection: $away) {
+                Text(game.clubs[entry.away].name).tag(true)
+                Text(game.clubs[entry.home].name).tag(false)
+            }
+            Picker("Box score", selection: $showPlayers) {
+                Text("Team").tag(false)
+                Text("Players").tag(true)
+            }.pickerStyle(.segmented)
+            if showPlayers {
+                Picker("Position", selection: $position) {
+                    Text("All positions").tag(Optional<Position>.none)
+                    ForEach(Position.allCases.filter { pos in players.contains { $0.position == pos } }) {
+                        Text($0.rawValue).tag(Optional($0))
+                    }
+                }
+                ForEach(players.filter { position == nil || $0.position == position }) { player in
+                    NavigationLink {
+                        List {
+                            if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away) {
+                                FootballPlayerCard(face: face)
+                            }
+                            ForEach(Array(player.line.boxFacts.enumerated()), id: \.offset) { _, fact in Text(fact) }
+                        }.navigationTitle(player.name).navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        GameLineLabel(career: game.id, id: player.id, team: team, away: away, name: player.name,
+                                      position: player.position, summary: player.line.boxFacts[0])
+                    }.accessibilityIdentifier("saved-game-player-\(player.id)")
+                }
+            } else {
+                ForEach(book.totals) { total in
+                    LabeledContent(total.label, value: String(away ? total.away : total.home))
+                }
+            }
+        }
+        .navigationTitle("\(String(entry.year)) · \(Career.weekName(entry.week))")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: away) { _, _ in position = nil }
     }
 }

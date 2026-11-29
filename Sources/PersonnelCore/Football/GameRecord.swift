@@ -51,12 +51,16 @@ public struct FilmCounts: Codable, Equatable {
     public var coverageReads, openWindowsAllowed, timesTargeted, catchesAllowed, rushOpportunities: Int?
     public var blockingReference, rushingReference: PressureReference?
     public var assignments: ProAssignments?
+    public var receivingDepth: ReceivingDepth?
     func expectedOpenWindows(legacyRate: Double) -> Double {
         let sample = assignments?.coverageReference
         let older = max(0, (coverageReads ?? 0) - (sample?.reads ?? 0))
         return (sample?.expected ?? 0) + Double(older) * legacyRate
     }
     mutating func merge(_ other: FilmCounts) {
+        if let sample = other.receivingDepth {
+            if receivingDepth == nil { receivingDepth = sample } else { receivingDepth?.add(sample) }
+        }
         firstReads += other.firstReads; wonWindow += other.wonWindow
         catchableTargets += other.catchableTargets; drops += other.drops
         deepLooks += other.deepLooks; deepAttempts += other.deepAttempts; pressuredDropbacks += other.pressuredDropbacks
@@ -442,6 +446,11 @@ public struct GameRecord: Codable, Equatable {
             }
             if let id = event.targetID {
                 var counts = players[id]?.film ?? FilmCounts()
+                if let air = pass.targetAirYards, [.completion, .incompletion, .interception].contains(event.kind) {
+                    var sample = counts.receivingDepth ?? ReceivingDepth()
+                    sample.record(airYards: air, caught: event.kind == .completion)
+                    counts.receivingDepth = sample
+                }
                 if pass.catchable == true { counts.catchableTargets += 1 }
                 if pass.drop == true { counts.drops += 1 }
                 players[id, default: PlayerLine()].film = counts

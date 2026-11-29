@@ -67,6 +67,8 @@ public struct PassEvidence: Codable, Equatable {
     public let pressured: Bool
     public let result: PassResult
     public let yards: Int
+    /// Distance from scrimmage to the intended target, before any run after the catch.
+    public var targetAirYards: Int?
     public var catchable: Bool?
     public var drop: Bool?
     public var matchupNote: String?
@@ -286,9 +288,11 @@ public enum Passing {
         var actionTime = plannedRelease
         var target: PassTarget? = deep ? .downfield : .underneath
         var outletChart: OutletCoverage?
+        var targetAirYards: Int?
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+            play.targetAirYards = targetAirYards
             if matchup.interiorRush != nil { play.rushLane = interiorFirst ? .interior : .edge }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
             play.secondRead = next?.read
@@ -360,6 +364,8 @@ public enum Passing {
 
         let outlet = target == .outlet
         let longThrow = target == .downfield
+        let routeYards = outlet ? Int(gain * 8) : (longThrow ? 13 + Int(gain * 20) : 2 + Int(gain * 12))
+        targetAirYards = min(routeYards, matchup.yardsToGoal)
         let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
@@ -401,8 +407,7 @@ public enum Passing {
             return dropped
         }
         let burst = catchWindow && gain > 0.87 ? Int(max(0, catcher.skills.speed - 43) * 0.33) : 0
-        let yards = (outlet ? Int(gain * 8) : (longThrow ? 13 + Int(gain * 20) : 2 + Int(gain * 12))) + burst
-        var reception = outcome(.caught, min(yards, matchup.yardsToGoal))
+        var reception = outcome(.caught, min(routeYards + burst, matchup.yardsToGoal))
         reception.catchable = true
         return reception
     }

@@ -23,11 +23,19 @@ public struct PlayerRole {
         self.collegeBenchmark = collegeBenchmark
     }
 
+    static let runFit = Self("Run-fit linebacker", "Read the cutback, fill the lane and finish first contact.", \.awareness, \.power,
+                             film: ("Kept leverage on the cutback and stopped the back at contact.",
+                                    "Reached the lane late and allowed yards after contact."))
+    var chartsRunFits: Bool { name == Self.runFit.name }
+
     func execution(on player: Athlete) -> Double {
-        player.skills[keyPath: primary] * 0.60 + player.skills[keyPath: supporting] * 0.40
+        if chartsRunFits { return player.skills.awareness * 0.5 + (player.skills.power + player.skills.technique) * 0.25 }
+        return player.skills[keyPath: primary] * 0.60 + player.skills[keyPath: supporting] * 0.40
     }
 
     func filmWeight(for skill: KeyPath<Skills, Double>) -> Double {
+        // First contact depends jointly on strength and technique. The chart can isolate the read.
+        if chartsRunFits { return skill == \.awareness ? 1 : 0 }
         if skill == primary { return 1 }
         return skill == supporting ? 0.65 : 0
     }
@@ -39,6 +47,10 @@ public struct PlayerRole {
     }
 
     func contribution(of skill: PersonnelSkill) -> Double {
+        if chartsRunFits {
+            if skill == .awareness { return 0.5 }
+            return skill == .power || skill == .technique ? 0.25 : 0
+        }
         if skill.key == primary { return 0.60 }
         return skill.key == supporting ? 0.40 : 0
     }
@@ -63,6 +75,7 @@ public struct PlayerRole {
         case .rb: primary = plan.offense == .zone
         case .ot,.og,.c: primary = plan.offense != .zone
         case .edge,.dt: primary = (plan.blitzRate ?? 0.25) >= 0.30
+        case .lb where plan.baseNickelRate < 0.50: return runFit
         case .cb,.s,.lb: primary = plan.defense == .press
         case .k: primary = plan.aggression >= 0.5
         case .p: primary = plan.directionalPunts != true
@@ -115,12 +128,13 @@ public struct PlayerRole {
                          film: ("Held the point of attack and forced the runner back toward pursuit.",
                                 "Chased the first step and gave the runner a crease behind him."))]
         case .lb,.s,.cb:
-            return [Self("Man coverage", "Match the release and stay with an isolated receiver.", \.speed, \.technique,
+            let coverage = [Self("Man coverage", "Match the release and stay with an isolated receiver.", \.speed, \.technique,
                          film: ("Stayed on the receiver's hip through the break without safety help.",
                                 "Lost the receiver at the break in isolated coverage.")),
                     Self("Zone coverage", "Read the quarterback and pass routes between defenders.", \.awareness, \.technique,
                          film: ("Passed off the shallow route and closed the window behind it.",
                                 "Followed the shallow route and left space behind him."))]
+            return position == .lb ? coverage + [runFit] : coverage
         case .k:
             return [Self("Long-range kicker", "Reach the uprights from distance.", \.power, \.technique, collegeBenchmark: 0.68,
                          film: ("Had distance to spare on long attempts without sacrificing his trajectory.",

@@ -86,6 +86,8 @@ For a running back, study zone carries and gap carries separately. Chart three f
 
 Ordinary rushing production already includes a back reading his blocks. Measure the gain or loss from his decision against what a typical back would do on that concept with that opening. Check league-wide yards per carry and the frequency of exceptional individual seasons across several careers. In 2024, Saquon Barkley became the ninth NFL player to exceed 2,000 regular-season rushing yards. [NFL season milestone](https://www.nfl.com/news/saquon-barkley-becomes-ninth-player-to-rush-for-2000-yards-in-a-season)
 
+A linebacker’s run-fit chart shows how often he met the runner by the expected depth and how many backs he stopped at first contact. A small contact sample leaves his recognition range wide. The workout measures play strength separately. [USA Football on linebacker reads and leverage](https://blogs.usafootball.com/blog/5988/here)
+
 A prospect's board role is the job the GM is evaluating. Follow the current scheme by default. A GM can file a different role during the season, revisit it as evidence comes in and carry its draft-night grade into the rookie's original scouting file. The coach still chooses assignments. Philadelphia's personnel staff discussed an outside-corner projection for Jaylen Watkins after studying his work at several spots. [Philadelphia's draft scouting reports](https://www.philadelphiaeagles.com/news/howie-roseman-s-scouting-reports-13003987)
 
 **Example draft call.** A scout likes Eli Mercer, a fictional passer with touch downfield. His college line rarely yielded quick pressure. The scouting director marks pressure response as an open question. Your last visit could test Mercer's protection calls or examine the tackle you would pass up to draft him. A trade down buys another pick and risks losing both players. All three choices can make football sense.
@@ -214,6 +216,10 @@ Credit a breakup when a defender contacts the ball or receiver at the catch poin
 The playable career now covers hiring through retirement. During an offseason playtest, track one player from the initial report or valuation to a final roster decision. Record which evidence changed the decision and whether the next season gave the GM a way to judge it.
 
 ## 11. Where the playable game needs more work
+
+**Looking up an earlier game.** In a 15-season career, the 2029 final was the 201st entry in a 273-game film archive. Let the GM find it by season, either finalist or playoff round. A season record links straight to its championship film. The week after Gulf Landing allowed nine sacks, its old game retained three highlights and lost the quarterback’s stat line. Keep the recorded team and individual totals for featured games alongside the selected film, including the clubs and names at kickoff. Older summaries can only show the information recorded at the time. Across 22 saved games, the median full play log and player records used 61,904 bytes. Names, positions and complete player lines alone used 17,698 bytes. Check opening time and save size in a long career before extending game-by-game storage league-wide. [NFL game books](https://support.nfl.com/hc/en-us/articles/35869678028180-Game-Books)
+
+Replaying that week filed both teams’ totals and all 77 participants in 18,587 bytes. Four weeks and a restart later, Eli Choi’s card still showed 16 completions on 29 attempts, 144 yards, no touchdowns or interceptions and nine sacks. A new 30-season career with the game books used 40 MiB. The previous build’s career with the same seed used 30 MiB. The office reads an archived box score when the GM opens that game.
 
 The baseline observations below come from the shared football and league rules, the two interfaces, and three fresh careers run through the Windows engine at revision 4711ed7 (seeds 31, 418 and 731). The GM's authority, the fixed cap and the simple contract controls remain the agreed foundation.
 
