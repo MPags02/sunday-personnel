@@ -15,6 +15,13 @@ public enum PassTarget: String, Codable {
     case underneath, downfield, outlet
 }
 
+public enum BackReadAlignment: String, Codable {
+    case backfield = "Backfield"
+    case slot = "Slot"
+
+    var verticalFrequency: Double { self == .backfield ? 0.30 : 0.85 }
+}
+
 public enum BreakupContact: String, Codable {
     case ball = "At the ball"
     case receiver = "At the catch point"
@@ -69,6 +76,8 @@ public struct PassEvidence: Codable, Equatable {
     public let yards: Int
     /// Distance from scrimmage to the intended target, before any run after the catch.
     public var targetAirYards: Int?
+    /// A designed first read for the back. Older tape does not record his alignment.
+    public var backReadAlignment: BackReadAlignment?
     public var catchable: Bool?
     public var drop: Bool?
     public var matchupNote: String?
@@ -140,6 +149,7 @@ public struct PassMatchup {
     public var cornerAggression = 0.5
     public var edgeWidth = 0.5
     public var verticalReadAdjustment = 0.0
+    var backReadAlignment: BackReadAlignment?
     public var safetyInRunSupport = false
     var secondRoute: SecondRoute?
     var interiorRush: (protection: Double, rush: Double)?
@@ -196,10 +206,12 @@ public enum Passing {
         1.43 + 3.52 * draw + (protection - rush) * 0.036
     }
 
-    static func placement(_ qb: Athlete, deep: Bool, outlet: Bool) -> Double {
-        let accuracy = (qb.skills.technique - 65) * 0.006
-        let arm = deep ? (qb.skills.power - 65) * 0.006 : 0
-        return (outlet ? 0.84 : (deep ? 0.43 : 0.64)) + accuracy + arm
+    static func placement(_ qb: Athlete, deep: Bool, outlet: Bool, airYards: Int? = nil) -> Double {
+        let accuracy = (qb.skills.technique - 67) * 0.0035
+        let arm = deep ? (qb.skills.power - 67) * 0.0035 : 0
+        let midpoint = outlet ? 3.5 : (deep ? 22.5 : 6.5)
+        let distance = airYards.map { (midpoint - Double($0)) * 0.006 } ?? 0
+        return (outlet ? 0.842 : (deep ? 0.470 : 0.662)) + accuracy + arm + distance
     }
 
     private static func progression(_ matchup: PassMatchup, firstDeep: Bool, firstRelease: Double,
@@ -245,7 +257,8 @@ public enum Passing {
         let qb = matchup.quarterback
         let receiver = matchup.receiver
         let maxProtect = matchup.holdsOutlet ?? (matchup.attack == .protected)
-        let deep = matchup.yardsToGoal >= 12 && preference < downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
+        let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
+        let deep = matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
         let congestion = max(0, Double(20 - matchup.yardsToGoal) / 20)
         let receiverVertical = receiver.style.vertical - 0.5
         let assigned = deep ? matchup.duties?.deep : matchup.duties?.short
@@ -294,6 +307,7 @@ public enum Passing {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
             play.targetAirYards = targetAirYards
+            play.backReadAlignment = matchup.backReadAlignment
             if result == .sacked { play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay }
             if matchup.interiorRush != nil { play.rushLane = interiorFirst ? .interior : .edge }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
@@ -366,8 +380,10 @@ public enum Passing {
 
         let outlet = target == .outlet
         let longThrow = target == .downfield
-        let routeYards = outlet ? Int(gain * 8) : (longThrow ? 13 + Int(gain * 20) : 2 + Int(gain * 12))
-        targetAirYards = min(routeYards, matchup.yardsToGoal)
+        let backRelease = matchup.backReadAlignment == .backfield && !outlet && !longThrow && secondTarget == nil
+        let routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, outlet: outlet, backRelease: backRelease, draw: gain)
+        let air = min(routeYards, matchup.yardsToGoal)
+        targetAirYards = air
         let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
@@ -377,9 +393,9 @@ public enum Passing {
             catchWindow = chart.open
             windowEffect = catchWindow ? 0.035 : -0.14
         }
-        let base = placement(qb, deep: longThrow, outlet: outlet)
+        let base = placement(qb, deep: longThrow, outlet: outlet, airYards: air)
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
-        let completion = chance(base + windowEffect - (pressured ? 0.14 : 0) - congestion * 0.09)
+        let completion = chance(base + windowEffect - penalty)
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
@@ -408,8 +424,10 @@ public enum Passing {
             dropped.drop = true
             return dropped
         }
-        let burst = catchWindow && gain > 0.87 ? Int(max(0, catcher.skills.speed - 43) * 0.33) : 0
-        var reception = outcome(.caught, min(routeYards + burst, matchup.yardsToGoal))
+        let pursuit = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
+        let afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: pursuit?.skills.speed ?? cover,
+                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
+        var reception = outcome(.caught, min(routeYards + afterCatch, matchup.yardsToGoal))
         reception.catchable = true
         return reception
     }

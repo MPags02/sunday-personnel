@@ -230,8 +230,11 @@ public struct FootballGame {
         return call.unit() < preference * (plan.defensiveAdaptation ?? 0.5)
     }
 
-    private mutating func resolvePass(_ group: Formation, attack: Attack, shell: Coverage, help: Bool,
+    private mutating func resolvePass(_ formation: Formation, attack: Attack, shell: Coverage, help: Bool,
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
+        var group = formation
+        var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
+        group.callBackfieldRoute(for: attack, draw: &concept)
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
         let outlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
         let duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
@@ -244,6 +247,7 @@ public struct FootballGame {
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
         matchup.edgeWidth = group.edge.style.vertical
+        matchup.backReadAlignment = group.backReadAlignment
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown, draw: &assignment)
         matchup.secondRoute = second
@@ -403,8 +407,8 @@ public struct FootballGame {
 
     private mutating func handleBall(_ event: inout PlayEvent) {
         if event.kind == .interception {
-            let depth = event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10)
-            let catchSpot = spot + depth
+            let depth = event.pass?.targetAirYards ?? (event.pass?.target == .downfield ? random.integer(12...28) : random.integer(1...10))
+            let catchSpot = ReceivingPlay.interceptionSpot(from: spot, airYards: depth)
             if catchSpot >= 100 { changePossession(at: 20) }
             else {
                 let gained = random.unit() < 0.055 ? random.integer(20...70) : random.integer(0...13)

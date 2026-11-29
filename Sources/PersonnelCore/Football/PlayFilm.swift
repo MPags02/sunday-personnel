@@ -45,7 +45,7 @@ public extension PlayEvent {
         let distance = "\(abs(yards)) \(abs(yards) == 1 ? "yard" : "yards")"
         if let pass {
             switch pass.result {
-            case .caught: film.result = "Complete · \(distance)"
+            case .caught: film.result = yards < 0 ? "Complete · loss of \(distance)" : "Complete · \(distance)"
             case .incomplete: film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
             case .sacked: film.result = "Sack · loss of \(distance)"
             case .scrambled: film.result = "QB scramble · \(distance)"
@@ -95,7 +95,10 @@ public extension PlayEvent {
                 let fact = FilmFact(label: "Pickup", value: "\(name(pickup.playerID))\(opponent) · \(result)")
                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
             }
-            film.chart += [player("Quarterback", targetID == nil || receivingTD ? nil : passerID), player("First read", firstReadID),
+            let firstRead = firstReadID.map { id in
+                FilmFact(label: "First read", value: name(id) + (pass.backReadAlignment.map { " · " + $0.rawValue } ?? ""))
+            }
+            film.chart += [player("Quarterback", targetID == nil || receivingTD ? nil : passerID), firstRead,
                            player("Blocker", sackAllowedBy == nil ? blockerID : nil)].compactMap { $0 }
             if let read = pass.secondRead {
                 let status = read.open.map { $0 ? "Open" : "Covered" } ?? "Rush arrived first"

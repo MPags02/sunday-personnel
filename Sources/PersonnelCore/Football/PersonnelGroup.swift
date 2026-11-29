@@ -198,7 +198,9 @@ extension PlayEvent {
 struct Formation {
     let personnel: ScrimmagePersonnel
     let offense, defense: [Athlete]
-    let passer, back, target, edge, corner, tackle: Athlete
+    let passer, back, edge, tackle: Athlete
+    private(set) var target, corner: Athlete
+    private(set) var backReadAlignment: BackReadAlignment?
     let protection, rush, runBlock, pursuit: Double
 
     static func passProtection(tackleTechnique: Double, tacklePower: Double, interior: Double) -> Double {
@@ -227,7 +229,7 @@ struct Formation {
         let near = defense[left ? 9 : 10]
         // The box safety has already committed. The other safety can still take the deep handoff.
         let middle = safetyDown ? defense[10] : near
-        let inside = target.id == offense[9].id || target.id == offense[10].id
+        let inside = target.id == back.id || target.id == offense[9].id || target.id == offense[10].id
         let deepShare: Double
         switch shell {
         case .quarters: deepShare = inside ? 0.77 : 0.48
@@ -239,7 +241,9 @@ struct Formation {
         let short = shortRotation ? defense[9] : corner
         let underneathSafety = middle.id == defense[9].id ? defense[10] : defense[9]
         let safetyShare = shell == .disguise ? 0.45 : shell == .quarters ? 0.20 : 0.13
-        let outlet = underneathSafety.id != short.id && draw.unit() < safetyShare ? underneathSafety : defense[left ? 4 : 5]
+        let weak = defense[left ? 4 : 5]
+        let other = weak.id == short.id || weak.id == deep.id ? defense[left ? 5 : 4] : weak
+        let outlet = underneathSafety.id != short.id && draw.unit() < safetyShare ? underneathSafety : other
         return CoverageDuties(short: short, deep: deep, outlet: outlet)
     }
 
@@ -249,10 +253,31 @@ struct Formation {
             if keptIn { return p.passProtectionHelp }
             return p.skills.hands * 0.5 + p.skills.awareness * 0.3 + p.skills.speed * 0.2
         }
-        guard let end = eligible.max(by: { fit($0) < fit($1) }) else { return back }
+        let end = eligible.max(by: { fit($0) < fit($1) })
+        if back.id == target.id { return end ?? offense[9] }
+        guard let end else { return back }
         let heavy = offense[10].position == .te
         let share = (keptIn ? 0.46 : 0.29) + (heavy ? 0.20 : 0) + (fit(end) - fit(back)) * 0.012
         return draw < min(0.90, max(0.08, share)) ? end : back
+    }
+
+    mutating func callBackfieldRoute(for attack: Attack, draw: inout RandomSource) {
+        let base: Double, slotShare: Double
+        switch attack {
+        case .quick: (base, slotShare) = (0.18, 0.33)
+        case .zone: (base, slotShare) = (0.14, 0.15)
+        case .spread: (base, slotShare) = (0.10, 0.62)
+        case .protected: (base, slotShare) = (0.055, 0.12)
+        }
+        func receiving(_ player: Athlete) -> Double {
+            player.skills.hands * 0.50 + player.skills.technique * 0.30 + player.skills.speed * 0.20
+        }
+        let fit = max(0.4, min(1.8, 1 + (receiving(back) - receiving(target)) / 37))
+        guard draw.unit() < base * fit else { return }
+        // A flexed back draws the defense's slot assignment, a nickel back or a base linebacker.
+        backReadAlignment = draw.unit() < slotShare ? .slot : .backfield
+        target = back
+        corner = defense[backReadAlignment == .slot ? 6 : 4]
     }
 
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,

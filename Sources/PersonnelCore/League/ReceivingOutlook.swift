@@ -92,7 +92,7 @@ public struct ReceivingOutlook: Equatable {
         // Compare each route with an ordinary offense: about 30 early and five deep clean balls per 100 base calls.
         // A vertical receiver still values short catches. A possession receiver still gets paid for explosive plays.
         let verticalWeight = 0.2 + 0.6 * receiver.style.vertical
-        // The game awards 2–13 yards on a short catch and 13–32 downfield before any burst.
+        // Reference yardage weights for each route family, before runs after the catch.
         let shortValue = 7.5 * (1 - verticalWeight), longValue = 22.5 * verticalWeight
         let reference = 0.30 * shortValue + 0.05 * longValue
         let receiving = min(1.65, max(0.45, (early * shortValue + deep * longValue) / reference + 0.55 * open))
