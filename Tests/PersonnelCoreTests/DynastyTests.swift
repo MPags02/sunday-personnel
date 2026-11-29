@@ -77,8 +77,15 @@ final class DynastyTests: XCTestCase {
                 })
                 try career.chooseProspect(player.id)
             }
+            let collegeClass = try XCTUnwrap(career.draft?.board)
             try career.completeCampRoster(for: user)
             try career.startNextSeason()
+            let archive = try XCTUnwrap(career.draftArchive)
+            let rookies = archive.values.filter { $0.collegeClassYear == career.year }
+            XCTAssertEqual(Set(rookies.map(\.id)), Set(collegeClass.map(\.id)))
+            XCTAssertEqual(Set(rookies.compactMap(\.draftSlot)), Set(1...224))
+            XCTAssertEqual(Set(rookies.filter { $0.draftSlot == nil }.map(\.id)),
+                           Set(collegeClass.filter { $0.teamID == nil }.map(\.id)))
             let market = try XCTUnwrap(career.market)
             XCTAssertEqual(market.cap, 255_000)
             for club in career.clubs {
@@ -93,7 +100,7 @@ final class DynastyTests: XCTestCase {
             XCTAssertEqual(career.year, 2027 + season)
         }
         XCTAssertGreaterThan(Set(career.history.map(\.champion)).count, 3)
-        XCTAssertEqual(career.draftArchive?.count, 224 * 30)
+        XCTAssertEqual(career.draftArchive?.values.filter { $0.draftSlot != nil }.count, 224 * 30)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let disk = CareerDisk(directory: folder)
