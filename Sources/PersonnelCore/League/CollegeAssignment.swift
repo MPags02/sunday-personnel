@@ -37,11 +37,11 @@ public struct RunningBackTape: Codable, Equatable {
     }
     public var lines: [String] { reads.map(\.line) }
 
-    /// Difference in timing value from splitting the two decisions evenly on these same carries.
-    var timingGrade: Double {
+    /// Timing value above an average back facing these same blocks in the same concept.
+    func timingGrade(zone: Bool) -> Double {
         func advantage(_ lane: RunRead.Lane, _ carries: Carries) -> Double {
-            let extraPresses = Double(carries.pressed) - Double(carries.total) / 2
-            return extraPresses * (lane.timingYards(pressed: true) - lane.timingYards(pressed: false))
+            Double(carries.pressed) * lane.timingYards(pressed: true, zone: zone)
+                + Double(carries.total - carries.pressed) * lane.timingYards(pressed: false, zone: zone)
         }
         let net = advantage(.developing, developing) + advantage(.open, open) + advantage(.penetration, penetration)
         return 8 * net / Double(12 + developing.total + open.total + penetration.total)
@@ -181,7 +181,8 @@ extension Prospect {
         let base = Double(Evaluation.grade(athlete, observer: observer, evidence: professionalReps))
         let fit: Double
         if athlete.position == .rb {
-            fit = visits.first { $0.method == .film && $0.roleName == role.name }?.runTiming?.timingGrade ?? 0
+            let timing = visits.first { $0.method == .film && $0.roleName == role.name }?.runTiming
+            fit = timing?.timingGrade(zone: role.name == PlayerRole.options(at: .rb)[0].name) ?? 0
         } else { fit = role.tendencyFit(athlete) }
         var grade = base + fit
         var measured = 0.0

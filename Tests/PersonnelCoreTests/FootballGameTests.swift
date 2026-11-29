@@ -9,6 +9,25 @@ final class FootballGameTests: XCTestCase {
         return (home, away)
     }
 
+    func testOrdinaryRunTimingIsCountedOnceForEveryBlockingLook() throws {
+        let team = clubs().0
+        var back = try XCTUnwrap(team.depth(at: .rb).first)
+        back.style.patience = 0.5
+        back.skills.awareness = 65
+        for zone in [false, true] {
+            for space in [0.10, 0.40, 0.90] {
+                var sum = 0.0
+                for i in 0..<1000 {
+                    let read = RunRead(space: space, zone: zone, back: back, draw: (Double(i) + 0.5) / 1000)
+                    let gain = read.timingYards(zone: zone)
+                    XCTAssertEqual(gain > 0, read.pressed == (read.lane == .developing))
+                    sum += gain
+                }
+                XCTAssertEqual(sum / 1000, 0, accuracy: 0.001)
+            }
+        }
+    }
+
     func testAssignmentsReconcileToLivePlaysWithAcceptedPenaltiesExcluded() throws {
         var (home, away) = clubs()
         home.plan.offense = .zone

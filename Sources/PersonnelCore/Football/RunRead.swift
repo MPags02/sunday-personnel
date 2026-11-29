@@ -13,12 +13,22 @@ public struct RunRead: Codable, Equatable {
             }
         }
 
-        func timingYards(pressed: Bool) -> Double {
+        func pressRate(zone: Bool, patience: Double, awareness: Double) -> Double {
+            let recognition = max(0, min(0.26, (awareness - 35) * 0.004))
+            return chance(0.15 + patience * 0.65 + (zone ? 0.10 : -0.06)
+                          + (self == .developing ? recognition : -recognition))
+        }
+
+        // Ordinary gains already include an average back's first read on this block.
+        func timingYards(pressed: Bool, zone: Bool) -> Double {
+            let swing: Double
             switch self {
-            case .penetration: return pressed ? -0.9 : 0
-            case .developing: return pressed ? 1.15 : -0.4
-            case .open: return pressed ? -0.6 : 0.65
+            case .penetration: swing = -0.9
+            case .developing: swing = 1.55
+            case .open: swing = -1.25
             }
+            let neutral = pressRate(zone: zone, patience: 0.5, awareness: 65)
+            return ((pressed ? 1 : 0) - neutral) * swing
         }
     }
     public let lane: Lane
@@ -29,10 +39,8 @@ public struct RunRead: Codable, Equatable {
         if space < 0.20 { lane = .penetration }
         else if space < (zone ? 0.72 : 0.55) { lane = .developing }
         else { lane = .open }
-        let recognition = max(0, min(0.26, (back.skills.awareness - 35) * 0.004))
-        let pressRate = 0.15 + back.style.patience * 0.65 + (zone ? 0.10 : -0.06)
-        pressed = draw < chance(pressRate + (lane == .developing ? recognition : -recognition))
+        pressed = draw < lane.pressRate(zone: zone, patience: back.style.patience, awareness: back.skills.awareness)
     }
 
-    var timingYards: Double { lane.timingYards(pressed: pressed) }
+    func timingYards(zone: Bool) -> Double { lane.timingYards(pressed: pressed, zone: zone) }
 }
