@@ -225,9 +225,18 @@ final class CareerFlowTests: XCTestCase {
             }
             XCTAssertTrue(app.navigationBars["Draft board"].waitForExistence(timeout: 30))
             let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
-            tap(candidate, app: app)
-            XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 20))
+            assertVisibleWithoutScrolling(candidate, in: app)
+            if selections == 0 { capture("On the clock", in: app) }
+            let row = app.buttons[candidate.identifier]
+            XCTAssertTrue(row.isEnabled)
+            row.tap()
+            let report = app.navigationBars["Scouting report"]
+            XCTAssertTrue(report.waitForExistence(timeout: 20))
+            let pick = app.buttons["draft-player"]
+            XCTAssertTrue(pick.isHittable)
+            XCTAssertTrue(app.frame.contains(pick.frame))
             if selections == 0 {
+                capture("Draft decision", in: app)
                 let menu = app.buttons["prospect-board-role"]
                 tap(menu, app: app)
                 let alternate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'file-alternate-role-'")).firstMatch
@@ -239,8 +248,11 @@ final class CareerFlowTests: XCTestCase {
             }
             let film = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'study-film-'")).firstMatch
             if film.exists && film.isEnabled { tap(film, app: app); awaitIdle(app) }
-            tap(app.buttons["draft-player"], app: app)
+            XCTAssertTrue(pick.isHittable, "The pick stays available while reading the report.")
+            pick.tap()
             awaitIdle(app)
+            let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: report)
+            XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 30), .completed)
             selections += 1
             if selections == 1 {
                 tap(app.buttons["Draft tracker"], app: app)

@@ -427,53 +427,73 @@ struct DraftRoom: View {
     private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", confidence = "Staff confidence", boardFit = "Board role grade" }
     @State private var order = Order.publicBoard
     @State private var selectedProspect: Prospect?
+    @State private var filtersOpen = false
+
+    @ViewBuilder private var filters: some View {
+        DraftFilterMenu("Position", value: position?.rawValue ?? "All") {
+            Picker("Position", selection: $position) {
+                Text("All").tag(Optional<Position>.none)
+                ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
+            }.pickerStyle(.inline)
+        }.accessibilityIdentifier("board-position")
+        if let position, order != .boardFit {
+            DraftFilterMenu("Football role", value: boardRole ?? "Overall") {
+                Picker("Football role", selection: $boardRole) {
+                    Text("Overall").tag(Optional<String>.none)
+                    ForEach(PlayerRole.options(at: position), id: \.name) { role in
+                        Text(role.name).tag(Optional(role.name))
+                    }
+                }.pickerStyle(.inline)
+            }
+        }
+        Toggle(isOn: $pinnedOnly) {
+            Text("Pinned only")
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.body)
+        DraftFilterMenu("Board order", value: order.rawValue) {
+            Picker("Board order", selection: $order) {
+                ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }.pickerStyle(.inline)
+        }.accessibilityIdentifier("board-order")
+    }
+
     var body: some View {
         List {
             if let career = store.career, let board = career.draft {
                 Section {
-                    Text(board.remainingVisits == 1 ? "1 scouting assignment left" : "\(board.remainingVisits) scouting assignments left")
-                        .font(.body)
-                        .fixedSize(horizontal: false, vertical: true)
+                    let assignments = board.remainingVisits == 1 ? "1 scouting assignment left" : "\(board.remainingVisits) scouting assignments left"
                     if board.cursor < board.order.count {
                         let pick = board.order[board.cursor]
-                        LabeledContent("On the clock", value: "Round \(pick.round) · Pick \(board.cursor + 1)")
-                        let picks = board.remainingPicks(for: club)
-                        if let current = picks.first, current.slot == board.cursor + 1 {
-                            Text(current.terms).font(.subheadline)
-                            LabeledContent("Next club pick", value: picks.dropFirst().first.map { "#\($0.slot) · Round \($0.round)" } ?? "None remaining")
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Round \(pick.round) · Pick \(board.cursor + 1)").font(.headline)
+                            let picks = board.remainingPicks(for: club)
+                            if let current = picks.first, current.slot == board.cursor + 1 {
+                                Text(current.terms).font(.subheadline)
+                                Text(picks.dropFirst().first.map { "Next pick · #\($0.slot) in round \($0.round)" } ?? "Final club pick")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Text(assignments).font(.subheadline).foregroundStyle(.secondary)
                         }
                         NavigationLink("Trade this pick") { TradeDesk(club: club) }
-                    } else if !board.order.isEmpty { Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete") }
+                    } else if !board.order.isEmpty {
+                        Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+                    } else {
+                        Text(assignments).font(.body).fixedSize(horizontal: false, vertical: true)
+                    }
                     if !board.order.isEmpty {
                         NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
                     }
-                    DraftFilterMenu("Position", value: position?.rawValue ?? "All") {
-                        Picker("Position", selection: $position) {
-                            Text("All").tag(Optional<Position>.none)
-                            ForEach(Position.allCases) { Text($0.rawValue).tag(Optional($0)) }
-                        }.pickerStyle(.inline)
-                    }.accessibilityIdentifier("board-position")
-                    if let position, order != .boardFit {
-                        DraftFilterMenu("Football role", value: boardRole ?? "Overall") {
-                            Picker("Football role", selection: $boardRole) {
-                                Text("Overall").tag(Optional<String>.none)
-                                ForEach(PlayerRole.options(at: position), id: \.name) { role in
-                                    Text(role.name).tag(Optional(role.name))
-                                }
-                            }.pickerStyle(.inline)
+                    if career.market?.phase == .draft {
+                        DisclosureGroup(isExpanded: $filtersOpen) {
+                            filters
+                        } label: {
+                            LabeledContent("Board filters", value: [position?.rawValue, boardRole, pinnedOnly ? "Pinned" : nil, order.rawValue].compactMap { $0 }.joined(separator: " · "))
                         }
+                    } else {
+                        filters
                     }
-                    Toggle(isOn: $pinnedOnly) {
-                        Text("Pinned only")
-                            .font(.body)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(.body)
-                    DraftFilterMenu("Board order", value: order.rawValue) {
-                        Picker("Board order", selection: $order) {
-                            ForEach(Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }.pickerStyle(.inline)
-                    }.accessibilityIdentifier("board-order")
                 }
                 let focus = position.flatMap { pos in PlayerRole.options(at: pos).first { $0.name == boardRole } }
                 let projectionRole: (Prospect) -> PlayerRole? = { p in
@@ -497,7 +517,7 @@ struct DraftRoom: View {
                         HStack {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
-                                Text(p.athlete.name).font(.headline)
+                                Text(p.athlete.name).font(.headline).foregroundStyle(.primary)
                                 Text("\(p.athlete.position.rawValue)  ·  \(p.school)").font(.subheadline).foregroundStyle(.secondary)
                                 Text(p.projectedRound).font(.caption).foregroundStyle(.secondary)
                                 if focus != nil || order != .publicBoard || p.boardRole != nil {
@@ -511,11 +531,10 @@ struct DraftRoom: View {
                             Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary).accessibilityHidden(true)
                         }.contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
                     .accessibilityIdentifier("prospect-\(p.id)")
                 }
             }
-        }.navigationTitle("Draft board")
+        }.navigationTitle("Draft board").navigationBarTitleDisplayMode(.inline)
             .onChange(of: position) { _, _ in boardRole = nil }
             .sheet(item: $selectedProspect) { player in
                 NavigationStack {
@@ -549,6 +568,12 @@ struct ProspectCard: View {
                         LabeledContent("Pick #\(slot)", value: career.clubs[owner].name)
                         if let call = p.selectionProjection { Text(call.summary).accessibilityIdentifier("draft-role-projection") }
                         else if let role = p.boardRole { LabeledContent("Our board role", value: role) }
+                    } else if p.teamID == nil, career.market?.phase == .draft, board.cursor < board.order.count,
+                              board.order[board.cursor].owner == club {
+                        DisclosureGroup("Draft notes") {
+                            TextField("Why make this pick? (optional)", text: $rationale, axis: .vertical)
+                            TextField("What do you want to learn in camp?", text: $question, axis: .vertical)
+                        }
                     }
                     Text(p.collegeNote)
                     LabeledContent("College snaps", value: String(p.collegeSnaps))
@@ -651,18 +676,34 @@ struct ProspectCard: View {
                 if p.teamID != nil {
                     if let note = p.selectionRationale { LabeledContent("Draft-day note", value: note) }
                     if let question = p.openQuestion { LabeledContent("Camp question", value: question) }
-                } else if career.market?.phase == .draft && board.cursor < board.order.count && board.order[board.cursor].owner == club {
-                    if let pick = board.remainingPicks(for: club).first { LabeledContent("Pick #\(pick.slot)", value: pick.terms) }
-                    let role = p.evaluationRole(in: career.clubs[club].plan)
-                    let projection = p.scoutingEstimate(observer: club, role: role)
-                    LabeledContent(role.name, value: "\(projection.low)–\(projection.high)")
-                    TextField("Why make this pick? (optional)", text: $rationale, axis: .vertical)
-                    TextField("What do you want to learn in camp?", text: $question, axis: .vertical)
-                    Button("Draft \(p.athlete.name)") {
-                        store.edit { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
-                    }.fontWeight(.bold).accessibilityIdentifier("draft-player")
                 }
             }
-        }.navigationTitle("Scouting report")
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let career = store.career, career.market?.phase == .draft, let board = career.draft,
+               board.cursor < board.order.count, board.order[board.cursor].owner == club,
+               let p = board.board.first(where: { $0.id == prospectID }), p.teamID == nil,
+               let pick = board.remainingPicks(for: club).first {
+                let role = p.evaluationRole(in: career.clubs[club].plan)
+                let grade = p.scoutingEstimate(observer: club, role: role)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Pick #\(pick.slot) · \(pick.terms)").font(.subheadline)
+                    Text("\(role.name) · \(grade.low)–\(grade.high)").font(.subheadline).foregroundStyle(.secondary)
+                    Button {
+                        store.edit { try $0.chooseProspect(p.id, rationale: rationale, openQuestion: question) }
+                    } label: {
+                        Text("Draft \(p.athlete.name)").fontWeight(.bold)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(store.busy)
+                    .accessibilityIdentifier("draft-player")
+                }
+                .padding(.horizontal).padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.regularMaterial)
+            }
+        }
+        .navigationTitle("Scouting report").navigationBarTitleDisplayMode(.inline)
     }
 }
