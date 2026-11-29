@@ -65,6 +65,52 @@ def season_games(career, year):
     return games
 
 
+def season_profiles(career, seasons, completed):
+    """Keep production by opportunity and position, including low-output regulars."""
+    positions = {(row["year"], str(player)): row["position"]
+                 for player, history in career.get("playerHistory", {}).items()
+                 for row in history if row.get("position")}
+    cohorts = defaultdict(lambda: defaultdict(list))
+    rates = {}
+    for year in sorted(completed):
+        lines = seasons.get(year, {})
+        totals = Counter()
+        targets = Counter()
+        rushing = Counter()
+        for player, line in lines.items():
+            pos = positions.get((year, player), "Unknown")
+            for field in ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken"):
+                totals[field] += line.get(field, 0)
+            targets[pos] += line.get("targets", 0)
+            rushing[pos] += line.get("rushes", 0)
+            if pos == "QB" and line.get("attempts", 0) + line.get("sacksTaken", 0) >= 200:
+                group = cohorts["QB, 200+ attempts and sacks combined"]
+                for field in ("passYards", "passTD", "interceptions", "sacksTaken", "rushYards"):
+                    group[field].append(line.get(field, 0))
+            if pos in ("RB", "TE", "WR") and line.get("targets", 0) >= 60:
+                group = cohorts[pos + ", 60+ targets"]
+                for field in ("targets", "catches", "receivingYards", "receivingTD"):
+                    group[field].append(line.get(field, 0))
+            if pos == "RB" and line.get("rushes", 0) >= 100:
+                group = cohorts["RB, 100+ carries"]
+                for field in ("rushes", "rushYards", "rushTD"):
+                    group[field].append(line.get(field, 0))
+        attempts = totals["attempts"]
+        if attempts:
+            rates[year] = {
+                "attempts": attempts,
+                "completion_pct": round(100 * totals["completions"] / attempts, 2),
+                "yards_per_attempt": round(totals["passYards"] / attempts, 2),
+                "passing_td_pct": round(100 * totals["passTD"] / attempts, 2),
+                "interception_pct": round(100 * totals["interceptions"] / attempts, 2),
+                "sack_pct_of_attempts_plus_sacks": round(100 * totals["sacksTaken"] / (attempts + totals["sacksTaken"]), 2),
+                "targets_by_position": {k: v for k, v in targets.items() if v},
+                "carries_by_position": {k: v for k, v in rushing.items() if v},
+            }
+    return rates, {group: {stat: distribution(values) for stat, values in stats.items()}
+                   for group, stats in cohorts.items()}
+
+
 def audit(career):
     errors = Counter()
     examples = {}
@@ -153,12 +199,14 @@ def audit(career):
             check("scoring plays / final score", total, game[side + "Points"], [game["year"], game["fixture"], side])
         coverage["featured_games_with_scoring_sequence"] += 1
 
+    rates, cohorts = season_profiles(career, seasons, completed)
     return {
         "completed_seasons": len(completed), "coverage": dict(coverage),
         "team_game": {k: distribution(v) for k, v in team_games.items()},
         "points_per_team_by_quarter_featured_games": {k: distribution(v) for k, v in quarters.items()},
         "single_game_individual_leader": {k: distribution(v) for k, v in single_game_highs.items()},
         "regular_season_leader": {k: distribution(v) for k, v in season_highs.items()},
+        "completed_season_passing_and_usage": rates, "individual_player_seasons_by_opportunity": cohorts,
         "career_highs_in_observed_seasons": {stat: max((line[stat] for line in career_totals.values()), default=0) for stat in LEADERS},
         "credited_regular_season_sacks_by_position": {k: v for k, v in sack_positions.items() if v},
         "accounting_errors": dict(errors), "first_error_examples": examples,
