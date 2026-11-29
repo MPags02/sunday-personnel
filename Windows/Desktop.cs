@@ -122,6 +122,11 @@ namespace SundayPersonnel {
             careers.Click += delegate { Execute("shelf", null, null, null); };
             records.SelectionChanged += delegate { if (!drawing) ShowSelection(); };
             records.SizeChanged += delegate { FitMatchupColumns(); };
+            Control<ScrollViewer>("ReportScroll").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
+                bool compact = e.NewSize.Height < 430;
+                Control<DockPanel>("FullPlayerCard").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+                Control<Grid>("CompactPlayerCard").Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+            };
             filter.TextChanged += delegate { if (!drawing) FilterRows(SelectedKey()); };
             window.ContentRendered += delegate { if (page == null && !busy) Execute("shelf", null, null, null); };
             window.Closing += delegate(object sender, CancelEventArgs e) {
@@ -175,7 +180,11 @@ namespace SundayPersonnel {
         void Draw(bool changed, string key, bool openSelectedPlayer) {
             drawing = true;
             ShowClub(page.identity);
-            if (changed) cardBack = false;
+            if (changed) {
+                cardBack = false;
+                reportKey = null;
+                Control<ScrollViewer>("ReportScroll").ScrollToTop();
+            }
             Control<TextBlock>("Context").Text = page.context;
             Control<TextBlock>("Heading").Text = page.title;
             Control<TextBlock>("Subtitle").Text = page.subtitle;
@@ -260,6 +269,9 @@ namespace SundayPersonnel {
         }
         void ShowSelection() {
             var row = records.SelectedItem as Entry;
+            string nextKey = row == null ? null : row.key;
+            if (reportKey != nextKey) Control<ScrollViewer>("ReportScroll").ScrollToTop();
+            reportKey = nextKey;
             var report = Control<StackPanel>("ScoutReport");
             report.Children.Clear();
             var chart = Control<Expander>("SnapChart");

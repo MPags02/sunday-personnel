@@ -12,6 +12,8 @@ The [whole-game review and proposed build order](game-design.md#11-where-the-pla
 
 ## Playable milestones and how to check them
 
+Keep the current decision within reach. The first office view should show who the club plays and how to advance. An expiring player’s card should put the extension and tag within reach, and an offer should open on the terms the GM can change. Keep the first cap charge and any later shortfall visible. Detailed scouting evidence, longer schedules and full rosters can use disclosure or scrolling. Preserve normal text sizes and full names. At the smallest Windows window, use a shorter player card with the same portrait and key figures. When the GM switches players, start the new file at the top. Test with real players, a short window and larger phone text. [Apple layout guidance](https://developer.apple.com/design/human-interface-guidelines/layout) · [Microsoft responsive design](https://learn.microsoft.com/en-us/windows/apps/design/layout/responsive-design)
+
 | Piece | Outcome when built | Evidence that it works |
 | --- | --- | --- |
 | 1. Football behavior | Run a fixed set of downs with fictional players, assignments, matchups and a readable event record. | In repeated paired scenarios, a deep-preferring QB behind a weak line takes more sacks on average than the same QB behind good protection. Hold preference fixed and change accuracy, recognition or separation independently. Verify the expected mechanisms and exceptions. A quick passer still suffers an immediate protection loss. |

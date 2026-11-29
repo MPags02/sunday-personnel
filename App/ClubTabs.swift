@@ -68,25 +68,28 @@ struct ClubTabs: View {
                     Text("\(standings[club].label)  ·  \(career.offices[club].mandate)").font(.subheadline)
                 }.foregroundStyle(.white).padding(.vertical, 12)
             }.listRowBackground(Ink.green)
-            if let events = career.calendarEvents {
+            if let events = career.calendarEvents, let first = events.first {
                 Section("Calendar stopped") {
-                    ForEach(Array(events.enumerated()), id: \.offset) { _, event in
-                        NavigationLink { calendarDestination(event) } label: { Text(event.detail) }
+                    NavigationLink { calendarDestination(first) } label: { Text(first.detail) }
+                    if events.count > 1 {
+                        DisclosureGroup("More updates · \(events.count - 1)") {
+                            ForEach(Array(events.dropFirst().enumerated()), id: \.offset) { _, event in
+                                NavigationLink { calendarDestination(event) } label: { Text(event.detail) }
+                            }
+                        }
                     }
                 }
-            } else if let notice = career.calendarNotice { Section("Calendar stopped") { Text(notice) } }
-            if let fixture {
-                let other = fixture.home == club ? fixture.away : fixture.home
-                Section("This week") {
-                    LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
-                    LabeledContent("Opposing defense", value: career.clubs[other].plan.defense.rawValue)
-                    LabeledContent("Our offense", value: team.plan.offense.rawValue)
-                }
-            } else if !career.seasonEnded {
-                Section { Text(career.week <= 18 ? "Your club has a bye this week." : "Follow the remaining playoff clubs.") }
+            } else if let notice = career.calendarNotice {
+                Section("Calendar stopped") { Text(notice) }
             }
             if !career.seasonEnded {
-                Section {
+                Section("This week") {
+                    if let fixture {
+                        let other = fixture.home == club ? fixture.away : fixture.home
+                        LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
+                    } else {
+                        Text(career.week <= 18 ? "Your club has a bye this week." : "Follow the remaining playoff clubs.")
+                    }
                     Button {
                         store.edit { try $0.advanceWeek() }
                     } label: { Label("Advance \(career.weekName.lowercased())", systemImage: "forward.fill") }
@@ -108,10 +111,6 @@ struct ClubTabs: View {
                     NavigationLink("Waiver wire report") { WeeklyWaiverRoom(club: club) }
                 }
             } else if let finish = career.history.last {
-                Section("Season review") {
-                    LabeledContent("Champion", value: career.clubs[finish.champion].name)
-                    LabeledContent("Your record", value: standings[club].label)
-                }
                 if let market = career.market {
                     Section(market.phase.rawValue) {
                         switch market.phase {
@@ -150,6 +149,10 @@ struct ClubTabs: View {
                         }
                     }
                 }
+                Section("Season review") {
+                    LabeledContent("Champion", value: career.clubs[finish.champion].name)
+                    LabeledContent("Your record", value: standings[club].label)
+                }
             }
             let injured = team.players.filter { $0.weeksOut > 0 }
             if !injured.isEmpty {
@@ -172,6 +175,7 @@ struct ClubTabs: View {
             }
         }
         .navigationTitle("Front office")
+        .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Retire from this career?", isPresented: $confirmRetirement) {
             Button("Retire and archive career", role: .destructive) { store.edit { $0.retireGM() } }
             Button("Continue career", role: .cancel) {}

@@ -87,7 +87,7 @@ namespace SundayPersonnel {
             Control<Label>("FilterLabel").Content = IsScouting ? "_Search" : "_Filter";
             records.RowHeight = IsScouting || page.rows.Any(r => r.card != null) ? 50 : 34;
             if (!IsScouting) {
-                if (changed) { filter.Clear(); reportKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); }
+                if (changed) filter.Clear();
                 return;
             }
             var board = page.careerID + "/" + page.year;
@@ -179,8 +179,7 @@ namespace SundayPersonnel {
                     }));
                 return;
             }
-            if (reportKey != row.key) Control<ScrollViewer>("ReportScroll").ScrollToTop();
-            reportKey = boardSelection = row.key;
+            boardSelection = row.key;
             var s = row.scouting;
             SetActions(actions, row.actions.Where(a => a.code == "pin" || a.code == "pick").ToArray(), row.key);
             var reference = page.rows.FirstOrDefault(r => r.key == compareKey);

@@ -144,6 +144,8 @@ namespace SundayPersonnel {
             int space = card.name.LastIndexOf(' ');
             Control<TextBlock>("GivenName").Text = space < 0 ? "" : card.name.Substring(0,space);
             var name = Control<TextBlock>("FamilyName");
+            Control<TextBlock>("CompactName").Text = card.name;
+            Control<TextBlock>("CompactFigures").Text = card.gradeLabel + " " + card.grade + "  ·  " + card.contextLabel + " " + card.context;
             name.Text = (space < 0 ? card.name : card.name.Substring(space+1)).ToUpperInvariant();
             AutomationProperties.SetName(name,card.name);
             Control<TextBlock>("CardBio").Text = card.position + "  /  " + card.affiliation + "  /  Age " + card.age;

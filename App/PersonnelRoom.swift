@@ -153,9 +153,23 @@ struct PlayerContract: View {
                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
                         edition: "\(career.personnelYear) active roster", grade: String(Evaluation.grade(p, observer: career.userClub ?? club)),
                         gradeLabel: "Staff grade", context: expiring ? "Expiring" : "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
+                    if m.canExtend(p.id) {
+                        NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
+                    }
+                    if m.rights[p.id] == club && !m.tagged.contains(club) {
+                        let price = m.tagPrice(p, clubs: career.clubs)
+                        Button("Apply franchise tag · \(money(price))") { store.edit { try $0.useTag(on: p.id) } }
+                    }
                     LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
-                    ForEach(Array(deal.salaries.enumerated()), id: \.offset) { i, salary in
-                        LabeledContent("Year \(i + 1)", value: money(salary))
+                    if let first = deal.salaries.first {
+                        LabeledContent("Year 1", value: money(first))
+                    }
+                    if deal.years > 1 {
+                        DisclosureGroup("Later salaries") {
+                            ForEach(Array(deal.salaries.dropFirst().enumerated()), id: \.offset) { i, salary in
+                                LabeledContent("Year \(i + 2)", value: money(salary))
+                            }
+                        }
                     }
                     if let next = m.extensions[p.id] {
                         Text("Extension agreed · \(next.years) years at \(money(next.originalAnnual)) per year.")
@@ -166,13 +180,6 @@ struct PlayerContract: View {
                         Text(report.reason)
                         LabeledContent("Clubs with offers", value: String(report.bidders))
                     }
-                }
-                if m.canExtend(p.id) {
-                    NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
-                }
-                if m.rights[p.id] == club && !m.tagged.contains(club) {
-                    let price = m.tagPrice(p, clubs: career.clubs)
-                    Button("Apply franchise tag · \(money(price))") { store.edit { try $0.useTag(on: p.id) } }
                 }
                 if career.tradeWindowOpen && deal.years > 0 {
                     Button("Shop player to the league") { store.edit { try $0.shop(p.id) } }
@@ -186,6 +193,7 @@ struct PlayerContract: View {
                 }
             } else { Text("Player has left the roster.") }
         }.navigationTitle("Contract")
+            .navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Release this player?", isPresented: $release) {
                 Button("Release", role: .destructive) { store.edit { try $0.release(playerID) } }
                 Button("Keep player", role: .cancel) {}
@@ -259,18 +267,12 @@ struct DealEditor: View {
                         edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
                         grade: String(Evaluation.grade(player, observer: club)), gradeLabel: "Staff grade",
                         context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
-                    let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
-                    if let sample = market.comparables?[band], sample.count >= 4,
-                       let low = sample.lowerQuartile, let high = sample.upperQuartile {
-                        LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high)) / yr")
-                    }
-                    Text(value.fit)
-                    Text(value.evidence).foregroundStyle(.secondary)
                     LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
+                    LabeledContent("Agent priority", value: value.agentFocus(for: player))
                 }
                 Section("Offer") {
                     Stepper("Years · \(years)", value: $years, in: 1...7)
-                    LabeledContent("Annual salary ($m)") { TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                    LabeledContent("Annual salary ($m)") { TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer") }
                     LabeledContent("Total guarantee ($m)") { TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                     Picker("Salary loading", selection: $shape) {
                         ForEach(SalaryShape.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -284,21 +286,6 @@ struct DealEditor: View {
                 if !extending && market.freeAgents.contains(where: { $0.id == player.id }) {
                     ConditionalReleaseSection(career: career, club: club, incoming: player, releasing: $releasing)
                 }
-                Section("Agent’s view") {
-                    LabeledContent("Priority", value: value.agentFocus(for: player))
-                    LabeledContent("Projected job", value: value.job)
-                    if let outlook = value.receiving {
-                        LabeledContent("Projected QB", value: outlook.quarterbacks)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("Projected quarterback")
-                            .accessibilityValue(outlook.quarterbacks)
-                            .accessibilityIdentifier("receiving-qb")
-                        DisclosureGroup(outlook.work) {
-                            Text(outlook.practice).font(.headline)
-                            Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
                 if let counter = career.agentCounter(for: player.id, extending: extending) {
                     Section("Agent counteroffer") {
                         Text(counter.reason)
@@ -311,14 +298,16 @@ struct DealEditor: View {
                 if let deal {
                     if let outlook = try? career.contractOutlook(for: player, club: club, deal: deal, extending: extending, releasing: releasing) {
                         Section {
-                            ForEach(outlook.seasons) { season in
-                                VStack(alignment: .leading, spacing: 3) {
-                                    LabeledContent(String(season.year), value: contractDollars(season.salary))
-                                    LabeledContent("Room after deal", value: season.roomLabel)
-                                        .font(.subheadline)
-                                        .accessibilityIdentifier("contract-room-\(season.year)")
-                                    LabeledContent("Owed if cut afterward", value: contractDollars(season.guaranteeAfterSeason))
-                                        .font(.caption).foregroundStyle(.secondary)
+                            if let first = outlook.seasons.first {
+                                capRow(first)
+                                let later = Array(outlook.seasons.dropFirst())
+                                if !later.isEmpty {
+                                    if let short = later.first(where: { $0.room < 0 }) {
+                                        LabeledContent("Cap shortfall in \(String(short.year))", value: short.roomLabel)
+                                    }
+                                    DisclosureGroup(later.count == 1 ? "Final year" : "Remaining \(later.count) years") {
+                                        ForEach(later) { season in capRow(season) }
+                                    }
                                 }
                             }
                         } header: { Text("Annual cap charges") } footer: { Text("Room includes reserves for unsigned picks and open roster spots.") }
@@ -342,8 +331,34 @@ struct DealEditor: View {
                         }
                     }
                 } else { Text("Enter a valid salary and a guarantee within the total contract value.") }
+                Section {
+                    DisclosureGroup("Valuation details") {
+                        let band = "\(player.position.rawValue)-\(Int(value.projectedGrade) / 8)"
+                        if let sample = market.comparables?[band], sample.count >= 4,
+                           let low = sample.lowerQuartile, let high = sample.upperQuartile {
+                            LabeledContent("Middle half of comparable deals", value: "\(money(low))–\(money(high)) / yr")
+                        }
+                        Text(value.fit)
+                        Text(value.evidence).foregroundStyle(.secondary)
+                    }
+                }
+                Section("Agent’s view") {
+                    LabeledContent("Projected job", value: value.job)
+                    if let outlook = value.receiving {
+                        LabeledContent("Projected QB", value: outlook.quarterbacks)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Projected quarterback")
+                            .accessibilityValue(outlook.quarterbacks)
+                            .accessibilityIdentifier("receiving-qb")
+                        DisclosureGroup(outlook.work) {
+                            Text(outlook.practice).font(.headline)
+                            Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
         }.navigationTitle(extending ? "Extension" : "Contract offer")
+            .navigationBarTitleDisplayMode(.inline)
             .task {
                 guard !initialized, let career = store.career else { return }
                 annual = Double(career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil).estimate) / 1000
@@ -357,6 +372,17 @@ struct DealEditor: View {
                 }
                 initialized = true
             }
+    }
+
+    private func capRow(_ season: ContractSeason) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            LabeledContent(String(season.year), value: contractDollars(season.salary))
+            LabeledContent("Room after deal", value: season.roomLabel)
+                .font(.subheadline)
+                .accessibilityIdentifier("contract-room-\(season.year)")
+            LabeledContent("Owed if cut afterward", value: contractDollars(season.guaranteeAfterSeason))
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     private func setTerms(_ deal: Deal) {

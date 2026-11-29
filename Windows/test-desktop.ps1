@@ -231,14 +231,28 @@ try {
             $match = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
             $item = $win.FindFirst($scope, $match)
             if ($item -and $item.Current.IsEnabled) {
+                if ($id -eq 'freeAgency') { $inRetention = $true; break }
                 $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-                if ($id -eq 'freeAgency') { $opened = $true }
                 break
             }
         }
         Start-Sleep -Milliseconds 180
-    } until ($opened -or [DateTime]::UtcNow -gt $deadline)
-    if (!$opened) { throw 'Free agency did not open.' }
+    } until ($inRetention -or [DateTime]::UtcNow -gt $deadline)
+    if (!$inRetention) { throw 'Retention did not open.' }
+    (WaitControl 'Review expiring contracts' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl 'Back to office' -ByName
+    $resize.Resize(760,545)
+    if ((WaitControl Subtitle).Current.Name -notlike 'No expiring contracts*') {
+        $null = WaitControl CompactName
+        $listBottom = (WaitControl Entries).Current.BoundingRectangle.Bottom
+        $button = (WaitControl focus).Current.BoundingRectangle
+        if ($button.Bottom -gt $listBottom -or $button.Height -lt 26) {
+            throw 'Review contract requires scrolling on entry at minimum window size.'
+        }
+    }
+    $resize.Resize($normalSize.Width,$normalSize.Height)
+    (WaitControl 'Back to office' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Click freeAgency
     Confirm
     Click resolve
     Click draft

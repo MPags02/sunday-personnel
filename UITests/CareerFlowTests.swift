@@ -38,6 +38,14 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 90), .completed)
     }
 
+    private func assertVisibleWithoutScrolling(_ element: XCUIElement, in app: XCUIApplication,
+                                               file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(element.isHittable, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(element.frame.minY, app.navigationBars.firstMatch.frame.maxY, file: file, line: line)
+        XCTAssertLessThanOrEqual(element.frame.maxY, app.tabBars.firstMatch.frame.minY, file: file, line: line)
+    }
+
     func testRunningBackStudyShowsItsReadsBesideAnUnstudiedBack() throws {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "31"
@@ -70,6 +78,7 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Free agents"], app: app)
         let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).firstMatch
         tap(player, app: app)
+        assertVisibleWithoutScrolling(app.textFields["annual-offer"], in: app)
         let openingRoom = app.descendants(matching: .any).matching(identifier: "contract-room-2026").firstMatch
         for _ in 0..<8 where !openingRoom.exists || !openingRoom.isHittable { app.swipeUp() }
         XCTAssertTrue(openingRoom.exists, "Price the offer even before nominating a release.")
@@ -155,6 +164,7 @@ final class CareerFlowTests: XCTestCase {
             format: "label IN %@", ["Advance several weeks", "Open retention period"]
         )).firstMatch
         let retain = app.buttons["Open retention period"]
+        assertVisibleWithoutScrolling(calendarAction, in: app)
         for _ in 0..<24 {
             // A calendar pause can shorten the office list (for example, on a bye).
             // XCTest can report a partially covered row as hittable under the navigation bar.
@@ -187,7 +197,7 @@ final class CareerFlowTests: XCTestCase {
         let expiring = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expiring-player-'")).firstMatch
         tap(expiring, app: app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Negotiate extension"].exists)
+        assertVisibleWithoutScrolling(app.buttons["Negotiate extension"], in: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["Open free agency"], app: app)
