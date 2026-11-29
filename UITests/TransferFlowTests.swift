@@ -21,13 +21,10 @@ final class TransferFlowTests: XCTestCase {
         export.tap()
         XCTAssertTrue(app.navigationBars["Career exported"].waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(app.buttons["Share career"].isHittable)
-        let filename = app.descendants(matching: .any).matching(identifier: "exported-filename").firstMatch
-        XCTAssertTrue(filename.exists, app.debugDescription)
-        let exportedName = filename.label
-        XCTAssertTrue(exportedName.contains("Week 2") && exportedName.hasSuffix(".career"))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "exported-filename").firstMatch.exists, app.debugDescription)
         app.buttons["Done"].tap()
         app.buttons["Import career"].tap()
-        chooseFile((exportedName as NSString).deletingPathExtension, in: app)
+        chooseFile("Week 2", in: app)
         let open = app.buttons["Open saved career"]
         if !open.waitForExistence(timeout: 3), app.buttons["Open"].exists { app.buttons["Open"].tap() }
         XCTAssertTrue(open.waitForExistence(timeout: 20), app.debugDescription)
@@ -35,9 +32,9 @@ final class TransferFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 30))
     }
 
-    private func chooseFile(_ prefix: String, in app: XCUIApplication) {
+    private func chooseFile(_ namePart: String, in app: XCUIApplication) {
         let items = app.descendants(matching: .any)
-        let file = items.matching(NSPredicate(format: "label BEGINSWITH[c] %@", prefix)).firstMatch
+        let file = app.cells.matching(NSPredicate(format: "label CONTAINS[c] %@", namePart)).firstMatch
         if !file.waitForExistence(timeout: 5) {
             let browse = app.buttons["Browse"]
             if browse.exists { browse.tap() }

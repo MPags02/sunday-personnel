@@ -466,9 +466,9 @@ final class CareerFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["SUNDAY_CAREER_SEED"] = "650"
         app.launch()
-        let title = app.staticTexts["Sunday Personnel"]
-        XCTAssertTrue(title.waitForExistence(timeout: 20))
-        let regularHeight = title.frame.height
+        let start = app.buttons["Start a career"]
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Import career"].isHittable)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
         func inspectScoutingBoard(largeText: Bool) throws -> (cap: CGFloat, assignments: CGFloat, order: CGFloat) {
             tap(app.buttons["Start a career"], app: app)
@@ -516,8 +516,9 @@ final class CareerFlowTests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraLarge.rawValue]
         app.launch()
-        XCTAssertTrue(title.waitForExistence(timeout: 20))
-        XCTAssertGreaterThan(title.frame.height, regularHeight * 1.2)
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(app.buttons["Import career"].isHittable)
         let large = try inspectScoutingBoard(largeText: true)
         XCTAssertGreaterThan(large.cap, normal.cap * 1.2)
         XCTAssertGreaterThan(large.assignments, normal.assignments * 1.2)

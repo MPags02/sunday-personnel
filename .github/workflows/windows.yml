@@ -84,6 +84,8 @@ jobs:
     needs: build
     runs-on: macos-26
     timeout-minutes: 35
+    outputs:
+      saved: ${{ steps.phone-file.outputs.saved }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
@@ -103,6 +105,7 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion 26.2
           fi
           device=$(xcrun simctl create "Career transfer" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+          echo "TRANSFER_DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b
           args=(-project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/Build")
           xcodebuild build-for-testing "${args[@]}"
@@ -111,14 +114,24 @@ jobs:
           mkdir -p "$app_data/Documents"
           cp "$RUNNER_TEMP/exchange/Windows GM.career" "$app_data/Documents/"
           xcodebuild test-without-building "${args[@]}" -only-testing:SundayPersonnelUITests/TransferFlowTests -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Transfer.xcresult"
-          app_data=$(xcrun simctl get_app_container "$device" com.mpags02.SundayPersonnel data)
+      - name: Read the exported file from the phone's Documents folder
+        id: phone-file
+        if: ${{ !cancelled() && env.TRANSFER_DEVICE != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_data=$(xcrun simctl get_app_container "$TRANSFER_DEVICE" com.mpags02.SundayPersonnel data)
           python3 - "$app_data/Documents" "$RUNNER_TEMP/exchange/iPhone GM.career" <<'PY'
           from pathlib import Path
           import shutil, sys
-          source, = Path(sys.argv[1]).glob("*Week 2*.career")
-          shutil.copyfile(source, sys.argv[2])
+          folder = Path(sys.argv[1])
+          exports = list(folder.glob("*Week 2*.career"))
+          assert len(exports) == 1, [file.name for file in folder.glob("*.career")]
+          shutil.copyfile(exports[0], sys.argv[2])
           PY
+          echo "saved=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.phone-file.outputs.saved == 'true' }}
         with:
           name: iphone-transfer-fixture
           path: ${{ runner.temp }}/exchange/iPhone GM.career
@@ -135,6 +148,7 @@ jobs:
 
   resume-transfer:
     needs: [build, iphone-transfer]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.iphone-transfer.outputs.saved == 'true' }}
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4

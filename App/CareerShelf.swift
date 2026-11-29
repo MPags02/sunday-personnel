@@ -99,7 +99,7 @@ struct CareerShelf: View {
             NavigationStack {
                 List {
                     Section("On My iPhone → Sunday Personnel") {
-                        Label(copy.url.lastPathComponent, systemImage: "doc").font(.headline)
+                        Text(copy.url.lastPathComponent).font(.headline)
                             .accessibilityIdentifier("exported-filename")
                         if copy.fromBackup { Text("Recovered from the previous checkpoint.").foregroundStyle(.secondary) }
                     }
