@@ -24,7 +24,7 @@ struct SundayPersonnelApp: App {
     }
 
     func importCareer(_ incoming: CareerDisk.Import) {
-        run { [disk] in (try disk.install(incoming, replacing: incoming.existingTitle != nil), nil) }
+        run { [disk] in (try disk.install(incoming, replacing: incoming.replacesLocal), nil) }
     }
 
     func newCareer() {
@@ -129,6 +129,9 @@ struct JobBoard: View {
                                 Text(owner.mandate).font(.subheadline)
                                 Text("\(career.lastSeasonWins(for: id)) wins last year · \(owner.patience)-year review")
                                     .font(.footnote).foregroundStyle(.secondary)
+                                if let market = career.market {
+                                    Text("\(money(market.cap - market.committed(team))) cap room").font(.footnote)
+                                }
                             }
                         }.padding(.vertical, 4)
                     }

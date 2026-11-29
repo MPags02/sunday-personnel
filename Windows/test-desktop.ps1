@@ -37,9 +37,13 @@ function ResizeDesktop([double]$width, [double]$height) {
     }
     throw "Could not resize the game window to $width by $height. Last state: $lastState"
 }
-function WaitControl([string]$value, [switch]$ByName) {
+function WaitControl([string]$value, [switch]$ByName, [System.Windows.Automation.ControlType]$TypeFilter) {
     $property = if ($ByName) { [System.Windows.Automation.AutomationElement]::NameProperty } else { [System.Windows.Automation.AutomationElement]::AutomationIdProperty }
     $match = [System.Windows.Automation.PropertyCondition]::new($property, $value)
+    if ($TypeFilter) {
+        $typeMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $TypeFilter)
+        $match = [System.Windows.Automation.AndCondition]::new($match, $typeMatch)
+    }
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
     while ($timer.Elapsed.TotalSeconds -lt 150) {
@@ -106,14 +110,32 @@ function Confirm([switch]$DraftNotes, [switch]$RecoveryNotice) {
     } until ([DateTime]::UtcNow -gt $deadline)
     throw 'Could not confirm the action.'
 }
-function PickCareerFile([string]$path) {
-    $field = WaitControl '1148'
-    if ($field.Current.ControlType -ne [System.Windows.Automation.ControlType]::Edit) {
-        $editType = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
-        $field = $field.FindFirst($scope, $editType)
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class CareerFileInput {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern IntPtr SendMessage(IntPtr window, int message, IntPtr first, IntPtr second);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr window, uint message, IntPtr first, IntPtr second);
+    public static bool Accept(IntPtr fileName) {
+        return PostMessage(GetAncestor(fileName, 2), 0x0111, new IntPtr(1), IntPtr.Zero);
     }
-    $field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($path)
-    Click '1'
+    public static void TypeName(IntPtr edit, string path) {
+        SendMessage(edit, 0x00B1, IntPtr.Zero, new IntPtr(-1));
+        foreach (char value in path) SendMessage(edit, 0x0102, new IntPtr((int)value), IntPtr.Zero);
+    }
+}
+"@
+function PickCareerFile([string]$path) {
+    $field = WaitControl 'File name:' -ByName -TypeFilter ([System.Windows.Automation.ControlType]::Edit)
+    $field.SetFocus()
+    [CareerFileInput]::TypeName([IntPtr]$field.Current.NativeWindowHandle, $path)
+    $text = $field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($text.Current.Value -ne $path) { throw 'The system file picker did not accept the chosen filename.' }
+    if (![CareerFileInput]::Accept([IntPtr]$field.Current.NativeWindowHandle)) { throw 'The system file picker did not accept the selection.' }
 }
 function CloseDesktop {
     $win = WindowRoot
@@ -126,6 +148,17 @@ try {
     Click Theme
     $null = WaitControl 'Dark mode' -ByName
     Click new
+    $null = WaitControl 'Inspect the job' -ByName
+    $jobSize = (WindowRoot).Current.BoundingRectangle
+    ResizeDesktop 760 545
+    $jobs = WaitControl Entries
+    $comparison = $jobs.GetCurrentPattern([System.Windows.Automation.GridPattern]::Pattern)
+    if ($comparison.Current.RowCount -ne 3 -or $comparison.Current.ColumnCount -ne 5) { throw 'The job board must compare all three offers.' }
+    foreach ($row in 0..2) {
+        $last = $comparison.GetItem($row, 4).Current
+        if ($last.IsOffscreen -or $last.BoundingRectangle.Right -gt $jobs.Current.BoundingRectangle.Right + 1) { throw 'Cap room is offscreen in the job comparison.' }
+    }
+    ResizeDesktop $jobSize.Width $jobSize.Height
     (WaitControl 'Inspect the job' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $null = WaitControl 'Back to job offers' -ByName
     Click job
@@ -419,7 +452,7 @@ try {
     if ((Get-FileHash -LiteralPath $portable).Hash -ne $savedHash) { throw 'The file picker exported a different checkpoint.' }
     Click import
     PickCareerFile $portable
-    $null = WaitControl 'Replace local career?' -ByName
+    $null = WaitControl 'Career already saved' -ByName
     Click shelf
     Click import
     PickCareerFile $portable

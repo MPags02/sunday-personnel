@@ -73,13 +73,14 @@ public struct CareerDisk {
         let history: HistoryCache?
         let data: Data
         let fromBackup: Bool
+        let savedAt: Date?
     }
 
     private func snapshot(_ id: UUID) throws -> Snapshot {
         func read(_ suffix: String) throws -> Snapshot {
             let data = try Data(contentsOf: url(id, suffix))
             let result = try decode(data, expectedID: id)
-            return Snapshot(career: result.career, history: result.history, data: data, fromBackup: suffix == "backup")
+            return Snapshot(career: result.career, history: result.history, data: data, fromBackup: suffix == "backup", savedAt: result.savedAt)
         }
         do { return try read("career") }
         catch let error as FormatError { throw error }
@@ -107,6 +108,16 @@ public struct CareerDisk {
     public struct Import {
         public let title: String
         public let existingTitle: String?
+        public let matchesLocal: Bool
+        public var replacesLocal: Bool { existingTitle != nil && !matchesLocal }
+        public var prompt: String {
+            if matchesLocal { return "Career already saved" }
+            return replacesLocal ? "Replace local career?" : "Import career?"
+        }
+        public var action: String {
+            if matchesLocal { return "Open saved career" }
+            return replacesLocal ? "Replace and open" : "Import and open"
+        }
         fileprivate let career: Career
         fileprivate let data: Data
         fileprivate let previous: Data?
@@ -119,12 +130,28 @@ public struct CareerDisk {
 
     public func previewImport(_ data: Data) throws -> Import {
         let incoming: Career
-        do { incoming = try decode(data, expectedID: nil).career }
+        let savedAt: Date?
+        do {
+            let decoded = try decode(data, expectedID: nil)
+            incoming = decoded.career
+            savedAt = decoded.savedAt
+        }
         catch let error as FormatError { throw error }
         catch { throw TransferError.invalidFile }
         return try session.lock.withLock {
             let existing = try localCopy(incoming.id)
-            return Import(title: title(incoming), existingTitle: existing.map { title($0.career) },
+            let matches = existing.map { !$0.fromBackup && $0.data == data } ?? false
+            var incomingTitle = title(incoming)
+            var localTitle = existing.map { title($0.career) }
+            if !matches, let existing, incomingTitle == localTitle {
+                let formatter = DateFormatter()
+                formatter.dateStyle = .short
+                formatter.timeStyle = .medium
+                func checkpoint(_ stamp: Date?) -> String { stamp.map { formatter.string(from: $0) } ?? "Save time unavailable" }
+                incomingTitle += " · \(checkpoint(savedAt))"
+                localTitle = "\(title(existing.career)) · \(checkpoint(existing.savedAt))"
+            }
+            return Import(title: incomingTitle, existingTitle: localTitle, matchesLocal: matches,
                           career: incoming, data: data, previous: existing?.data)
         }
     }
@@ -218,11 +245,13 @@ public struct CareerDisk {
         var version: Int
         var career: Career?
         var dynasty: Dynasty?
+        var savedAt: Date?
 
         init(version: Int, career: Career? = nil, dynasty: Dynasty? = nil) {
             self.version = version
             self.career = career
             self.dynasty = dynasty
+            savedAt = Date()
         }
 
         init(from decoder: Decoder) throws {
@@ -232,6 +261,7 @@ public struct CareerDisk {
             guard version <= 2 else { throw FormatError.newerVersion }
             career = try fields.decodeIfPresent(Career.self, forKey: .career)
             dynasty = try fields.decodeIfPresent(Dynasty.self, forKey: .dynasty)
+            savedAt = try fields.decodeIfPresent(Date.self, forKey: .savedAt)
         }
     }
 
@@ -248,7 +278,7 @@ public struct CareerDisk {
         var failure: Error?
     }
 
-    private func decode(_ data: Data, expectedID: UUID?) throws -> (career: Career, history: HistoryCache?) {
+    private func decode(_ data: Data, expectedID: UUID?) throws -> (career: Career, history: HistoryCache?, savedAt: Date?) {
         let envelope: Envelope
         if data.starts(with: Data("bplist00".utf8)) {
             envelope = try PropertyListDecoder().decode(Envelope.self, from: data)
@@ -294,7 +324,7 @@ public struct CareerDisk {
               career.schedule.allSatisfy({ indices.contains($0.home) && indices.contains($0.away) }),
               career.year > 0, career.year < Int.max - 4 else { throw CocoaError(.fileReadCorruptFile) }
         career.prepareManagement()
-        return (career, history)
+        return (career, history, envelope.savedAt)
     }
 
     private func url(_ id: UUID, _ suffix: String) -> URL {

@@ -212,6 +212,9 @@ namespace SundayPersonnel {
             }
             SetActions(Control<WrapPanel>("Actions"), page.actions, null);
             FitPageActions();
+            bool jobOffers = page.screen == "Office" && page.rows.Any(row => row.actions.Any(a => a.code == "job"));
+            bool importReview = page.screen == "Import career";
+            ArrangeRecords(jobOffers, importReview);
             ConfigureBoard(changed);
             if (openSelectedPlayer && IsScouting) {
                 onlyPinned = false;
@@ -221,7 +224,9 @@ namespace SundayPersonnel {
             if (!IsScouting && (changed || records.Columns.Count != page.columns.Length)) {
                 records.Columns.Clear();
                 double[] widths = null;
-                if (page.screen.StartsWith("Box/") && page.columns.Length == 4 && page.columns[3] != "Yards") widths = new[] { 0.83, 1.6, 2.05, 1.52 };
+                if (jobOffers) widths = new[] {2.3, .88, 2.28, .65, .92};
+                else if (importReview) widths = new[] {1.0, 3.0};
+                else if (page.screen.StartsWith("Box/") && page.columns.Length == 4 && page.columns[3] != "Yards") widths = new[] { 0.83, 1.6, 2.05, 1.52 };
                 else if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
                 else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
                 else if (page.screen == "Draft tracker" || page.screen == "All draft picks") widths = new[] {2.35, 0.55, 2.0, 0.85};
@@ -257,6 +262,21 @@ namespace SundayPersonnel {
             string selection = changed ? null : key;
             if (IsScouting && selection == null) selection = boardSelection;
             FilterRows(openSelectedPlayer ? key : selection);
+        }
+        void ArrangeRecords(bool jobOffers, bool importReview) {
+            var area = Control<Grid>("RecordArea");
+            var list = Control<Border>("RecordList");
+            var detail = Control<Border>("RecordDetail");
+            bool fullWidth = jobOffers || importReview;
+            Control<StackPanel>("RecordFilters").Visibility = fullWidth ? Visibility.Collapsed : Visibility.Visible;
+            Grid.SetColumnSpan(list, fullWidth ? 3 : 1);
+            Grid.SetRow(detail, jobOffers ? 1 : 0);
+            Grid.SetColumn(detail, jobOffers ? 0 : 2);
+            Grid.SetColumnSpan(detail, jobOffers ? 3 : 1);
+            detail.Visibility = importReview ? Visibility.Collapsed : Visibility.Visible;
+            detail.Margin = new Thickness(0, jobOffers ? 10 : 0, 0, 0);
+            area.RowDefinitions[0].Height = jobOffers || importReview ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+            area.RowDefinitions[1].Height = jobOffers ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         }
         void FitPageActions() {
             var body = Control<Grid>("PageBody");

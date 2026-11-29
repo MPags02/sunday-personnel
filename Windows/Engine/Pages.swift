@@ -27,12 +27,12 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
             interview.year = g.year
             return interview
         }
-        var p = Page(screen: "Office", title: "Job openings", subtitle: "Review the owner's mandate before accepting a job.", columns: ["Club", "Last year", "Mandate"])
+        var p = Page(screen: "Office", title: "Job openings", subtitle: "Review the owner's mandate before accepting a job.", columns: ["Club", "Last year", "Mandate", "Review", "Cap room"])
         p.rows = g.openings.map { id in
             let job = g.offices[id], team = g.clubs[id]
-            let situation = g.market.map { "\n\n" + interviewFinances(g, team: team, market: $0) } ?? ""
-            return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.mandate],
-                         detail: "\(job.reason)\n\nOwnership gives you \(job.patience) year(s) of patience. Head coach \(job.coach) runs \(team.plan.offense.rawValue.lowercased()) on offense and \(team.plan.defense.rawValue.lowercased()) on defense." + situation,
+            let room = g.market.map { money($0.cap - $0.committed(team)) } ?? "—"
+            return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.mandate, "\(job.patience) yr", room],
+                         detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
         }
         p.context = "\(g.personnelYear)   /   GM vacancies"

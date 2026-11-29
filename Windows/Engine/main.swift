@@ -143,19 +143,19 @@ func respond(_ r: Request) throws -> Page {
         guard let path = r.option else { throw DesktopError("Choose a career file.") }
         let incoming = try disk.previewImport(Data(contentsOf: URL(fileURLWithPath: path)))
         pendingImport = incoming
-        var page = Page(screen: "Import career", title: incoming.existingTitle == nil ? "Import career" : "Replace local career?",
-                        subtitle: incoming.existingTitle == nil ? "Open this save on this PC." : "The incoming file and local save belong to the same GM.",
+        var page = Page(screen: "Import career", title: incoming.prompt,
+                        subtitle: incoming.matchesLocal ? "This file matches your local save." : incoming.replacesLocal ? "The incoming file and local save belong to the same GM." : "Open this save on this PC.",
                         columns: ["Copy", "Club and checkpoint"])
-        page.rows = [Entry(key: "incoming", cells: ["Incoming", incoming.title], detail: "")]
-        if let existing = incoming.existingTitle {
+        page.rows = [Entry(key: "incoming", cells: [incoming.matchesLocal ? "Saved career" : "Incoming", incoming.title], detail: "")]
+        if incoming.replacesLocal, let existing = incoming.existingTitle {
             page.rows.append(Entry(key: "local", cells: ["On this PC", existing], detail: ""))
         }
-        page.actions = [Choice("installImport", incoming.existingTitle == nil ? "Import and open" : "Replace and open"), Choice("shelf", "Cancel")]
+        page.actions = [Choice("installImport", incoming.action), Choice("shelf", "Cancel")]
         return page
     }
     if r.action == "installImport" {
         guard let incoming = pendingImport else { throw DesktopError("Choose the career file again.") }
-        let game = try disk.install(incoming, replacing: incoming.existingTitle != nil)
+        let game = try disk.install(incoming, replacing: incoming.replacesLocal)
         pendingImport = nil
         current = game
         tradeBuilder = nil

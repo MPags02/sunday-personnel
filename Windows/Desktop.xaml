@@ -90,10 +90,12 @@
         </StackPanel>
       </DockPanel>
       <WrapPanel x:Name="Actions" Grid.Row="1" Grid.ColumnSpan="2" VerticalAlignment="Center"/>
-      <Grid Grid.Row="2" Grid.ColumnSpan="2"><Grid.ColumnDefinitions><ColumnDefinition Width="1.18*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5">
+      <Grid x:Name="RecordArea" Grid.Row="2" Grid.ColumnSpan="2">
+        <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="0"/></Grid.RowDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="1.18*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border x:Name="RecordList" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Margin="12,9,12,9">
+            <StackPanel x:Name="RecordFilters" DockPanel.Dock="Top" Margin="12,9,12,9">
               <DockPanel><Label x:Name="FilterLabel" Content="_Filter" Target="{Binding ElementName=Filter}" VerticalAlignment="Center" Padding="0,0,9,0"/>
                 <TextBox x:Name="Filter" AutomationProperties.Name="Filter list" BorderThickness="1"/></DockPanel>
               <WrapPanel x:Name="BoardFilters" Visibility="Collapsed" Margin="0,7,0,0">
@@ -109,7 +111,7 @@
               Background="{DynamicResource Surface}" Foreground="{DynamicResource Ink}" BorderThickness="0" EnableRowVirtualization="True"/>
           </DockPanel>
         </Border>
-        <Border Grid.Column="2" Padding="16,12" CornerRadius="5" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+        <Border x:Name="RecordDetail" Grid.Column="2" Padding="16,12" CornerRadius="5" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
           <ScrollViewer x:Name="ReportScroll" VerticalScrollBarVisibility="Auto"><StackPanel>
             <Border x:Name="PlayerCard" BorderThickness="1" CornerRadius="3" Margin="0,0,0,7" Visibility="Collapsed">
               <Grid>

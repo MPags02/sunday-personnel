@@ -63,15 +63,15 @@ struct CareerShelf: View {
             case .failure(let error): report(error)
             }
         }
-        .alert(incoming?.existingTitle == nil ? "Import career?" : "Replace local career?", isPresented: $reviewing, presenting: incoming) { candidate in
+        .alert(incoming?.prompt ?? "Import career?", isPresented: $reviewing, presenting: incoming) { candidate in
             Button("Cancel", role: .cancel) { incoming = nil }
-            Button(candidate.existingTitle == nil ? "Import and open" : "Replace and open",
-                   role: candidate.existingTitle == nil ? nil : .destructive) {
+            Button(candidate.action,
+                   role: candidate.replacesLocal ? .destructive : nil) {
                 incoming = nil
                 store.importCareer(candidate)
             }
         } message: { candidate in
-            if let local = candidate.existingTitle {
+            if candidate.replacesLocal, let local = candidate.existingTitle {
                 Text("Incoming: \(candidate.title)\nOn this iPhone: \(local)")
             } else {
                 Text(candidate.title)
