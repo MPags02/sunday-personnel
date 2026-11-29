@@ -244,12 +244,12 @@ public struct Career: Codable, Equatable, Identifiable {
         market?.newsWeek = week
     }
 
-    mutating func recoverMedicalWeek(ending date: String) {
+    mutating func recoverMedicalTime(weeks: Int = 1, ending date: String) {
         var reports = injuriesByPlayer
-        market?.recoverOffRosterPlayers { InjuryRecord.recover(&$0, weeks: 1, date: date, reports: &reports) }
+        market?.recoverOffRosterPlayers { InjuryRecord.recover(&$0, weeks: weeks, date: date, reports: &reports) }
         for club in clubs.indices {
             for index in clubs[club].players.indices where clubs[club].players[index].weeksOut > 0 {
-                InjuryRecord.recover(&clubs[club].players[index], weeks: 1, date: date, reports: &reports)
+                InjuryRecord.recover(&clubs[club].players[index], weeks: weeks, date: date, reports: &reports)
             }
         }
         injuriesByPlayer = reports
@@ -257,7 +257,7 @@ public struct Career: Codable, Equatable, Identifiable {
 
     mutating func updateAvailability(_ injuries: [Int: Int]) {
         let date = market?.phase == .camp ? "After \(year + 1) Preseason \(campGamesPlayed ?? 1)" : "After \(year) \(weekName)"
-        recoverMedicalWeek(ending: date)
+        recoverMedicalTime(ending: date)
         for club in clubs.indices {
             clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
             clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)

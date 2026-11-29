@@ -432,6 +432,7 @@ public extension Career {
         } }
         draft = office
         market?.phase = .draft
+        recoverMedicalTime(weeks: MedicalCalendar.toDraft, ending: "Spring \(year + 1) · before the draft")
         try advanceDraft()
     }
 
@@ -528,5 +529,6 @@ public extension Career {
         guard let board = draft else { throw DraftError.unavailable }
         market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
         market?.phase = .camp
+        recoverMedicalTime(weeks: MedicalCalendar.toCamp, ending: "Summer \(year + 1) · before camp")
     }
 }

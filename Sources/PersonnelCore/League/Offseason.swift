@@ -84,7 +84,7 @@ public extension Career {
             for var p in clubs[id].players {
                 let recovering = p.weeksOut > 0
                 p.age += 1
-                InjuryRecord.recover(&p, weeks: 12, date: checkup, reports: &medical)
+                InjuryRecord.recover(&p, weeks: MedicalCalendar.toRetention, date: checkup, reports: &medical)
                 let line = statistics[p.id] ?? PlayerLine()
                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
                 if random.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
@@ -126,7 +126,7 @@ public extension Career {
             var p = original
             p.age += 1
             let recovering = p.weeksOut > 0
-            InjuryRecord.recover(&p, weeks: 12, date: checkup, reports: &medical)
+            InjuryRecord.recover(&p, weeks: MedicalCalendar.toRetention, date: checkup, reports: &medical)
             let line = statistics[p.id] ?? PlayerLine()
             let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: false)
             let season = archive[p.id]?.last
@@ -284,8 +284,8 @@ public extension Career {
         guard clubs[user].players.count == 53 else { throw CampError.roster }
         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
         // The medical calendar reaches opening day even when the GM skips exhibitions.
-        for week in min(3, max(0, campGamesPlayed ?? 0))..<3 {
-            recoverMedicalWeek(ending: "After \(year + 1) Preseason \(week + 1)")
+        for week in min(MedicalCalendar.exhibitions, max(0, campGamesPlayed ?? 0))..<MedicalCalendar.exhibitions {
+            recoverMedicalTime(ending: "After \(year + 1) Preseason \(week + 1)")
         }
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         try fillRivalPracticeSquads()

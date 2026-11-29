@@ -158,19 +158,25 @@ public struct FootballGame {
                 }
             }
             updateWear(group, play: event)
-            if random.unit() < 0.014 {
+            if random.unit() < 0.014 && !kneel {
                 let offensive = random.unit() < 0.5
-                let unit = offensive ? group.offense : group.defense
-                let player = unit[random.integer(0...(unit.count - 1))]
-                let index = offensive ? originalSide : 1 - originalSide
-                if rosters[index].withdraw(player) {
-                    let treatment = rosters[index].club.plan.recovery ?? 0.65
-                    let weeks = max(0, Int(pow(random.unit(), 2) * 10 - treatment * 1.5))
-                    event.injuredID = player.id
-                    event.recoveryWeeks = weeks
-                    event.detail += " \(player.name) left the game injured."
+                let player = InGameInjury.player(in: offensive ? group.offense : group.defense, offense: offensive,
+                                                 passer: group.passer.id, play: event, draw: random.unit())
+                let team = offensive ? originalSide : 1 - originalSide
+                if rosters[team].withdraw(player) {
+                    let severity = random.unit()
+                    recordInjury(to: player, side: team, kicking: false, draw: severity, event: &event)
                 }
             }
+        }
+
+        switch event.kind {
+        case .fieldGoal, .missedKick:
+            checkKickInjury(specialist: kicker, kickingSide: originalSide, event: &event)
+        case .punt:
+            checkKickInjury(specialist: attackers.specialist(.p), kickingSide: originalSide, event: &event)
+        default:
+            break
         }
 
         let change = originalSide != side
@@ -606,8 +612,9 @@ public struct FootballGame {
 
     private mutating func kickOff() -> PlayEvent {
         pendingKickoff = false
+        let kickingSide = 1 - side
         let specialist = rosters[side].returner
-        let kicker = rosters[1 - side].specialist(.k)
+        let kicker = rosters[kickingSide].specialist(.k)
         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
@@ -639,10 +646,38 @@ public struct FootballGame {
             seconds = max(0, seconds - random.integer(5...12))
         }
         finishTouchdown(&event, expires: seconds == 0)
+        checkKickInjury(specialist: kicker, kickingSide: kickingSide, event: &event)
         record.append(event)
         if quarter >= 5 && overtimePossessions.count == 2 && record.homePoints != record.awayPoints { record.final = true }
         if seconds == 0 && !record.final { endPeriod() }
         return event
+    }
+
+    private mutating func recordInjury(to player: Athlete, side: Int, kicking: Bool, draw: Double, event: inout PlayEvent) {
+        event.injuredID = player.id
+        event.recoveryWeeks = InGameInjury.weeks(draw: draw, treatment: rosters[side].club.plan.recovery ?? 0.65,
+                                                kicking: kicking, age: player.age)
+        event.detail += " \(player.name) left the game injured."
+    }
+
+    private mutating func checkKickInjury(specialist: Athlete, kickingSide: Int, event: inout PlayEvent) {
+        var check = RandomSource(seed: random.state ^ UInt64(event.id) ^ 0xd5c31486b9f7620a)
+        let roll = check.unit()
+        let specialistRisk = event.kind == .punt ? 0.004 : 0.0025
+        if roll < specialistRisk {
+            if rosters[kickingSide].withdraw(specialist) {
+                recordInjury(to: specialist, side: kickingSide, kicking: true, draw: check.unit(), event: &event)
+            }
+        } else if roll < specialistRisk + 0.005, let id = event.returnerID {
+            // Only a live return exposes the runner. A tackle credited on a punt can expose the gunner.
+            let tackler = event.puntStopID
+            let onCoverage = tackler != nil && check.unit() < 0.5
+            let team = onCoverage ? kickingSide : 1 - kickingSide
+            let selected = onCoverage ? tackler : id
+            if let player = rosters[team].healthy.first(where: { $0.id == selected }), rosters[team].withdraw(player) {
+                recordInjury(to: player, side: team, kicking: false, draw: check.unit(), event: &event)
+            }
+        }
     }
 
     private mutating func resolveOnside(kicker: Athlete, coverage: [Athlete], deficit: Int, event: inout PlayEvent) {

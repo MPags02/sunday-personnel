@@ -265,7 +265,7 @@ public extension Career {
         var team = clubs[club].includingInjuredReserve(market?.reserves)
         if let releasing { team.players.removeAll { $0.id == releasing } }
         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
-        var recovery = market?.phase.preparesNextSeason == true ? max(0, 3 - (campGamesPlayed ?? 0)) : 0
+        var contractOffset = 0
         if let ledger = extensionMarket {
             let replacesTag = ledger.phase == .retention && ledger.taggedPlayers?[club] == p.id
             let offset = replacesTag ? 0 : (ledger.contracts[p.id]?.years ?? 0)
@@ -273,12 +273,11 @@ public extension Career {
                 let signed = (ledger.contracts[player.id]?.years ?? 0) + (ledger.extensions[player.id]?.years ?? 0)
                 return player.id != p.id && signed <= offset
             }
-            if offset > 0 {
-                let calendarWeeks = ledger.phase.preparesNextSeason ? 22 : max(0, 23 - week)
-                recovery += calendarWeeks + 12 + 3 // offseason medical update and the following camp
-                weeks = 18
-            }
+            contractOffset = offset
+            if offset > 0 { weeks = 18 }
         }
+        let recovery = MedicalCalendar.beforeContract(phase: market?.phase ?? .season, week: week,
+                                                     played: campGamesPlayed, offset: contractOffset)
         var atStart = p
         if recovery > 0 {
             for i in team.players.indices where team.players[i].weeksOut > 0 {
