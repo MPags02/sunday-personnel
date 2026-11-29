@@ -293,7 +293,27 @@ final class CareerFlowTests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Draft board"].waitForExistence(timeout: 30))
             let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
             assertVisibleWithoutScrolling(candidate, in: app)
-            if selections == 0 { capture("On the clock", in: app) }
+            if selections == 0 {
+                capture("On the clock", in: app)
+                app.buttons["Trade this pick"].tap()
+                let partner = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'draft-partner-'")).firstMatch
+                XCTAssertTrue(partner.waitForExistence(timeout: 10))
+                XCTAssertTrue(partner.isHittable)
+                XCTAssertTrue(partner.label.contains("#"))
+                partner.tap()
+                let outgoing = app.buttons["trade-sending"]
+                XCTAssertTrue(outgoing.waitForExistence(timeout: 10))
+                XCTAssertTrue(outgoing.isHittable)
+                XCTAssertTrue((outgoing.value as? String)?.contains("#") == true)
+                capture("Offer the current draft pick", in: app)
+                outgoing.tap()
+                app.buttons["Players"].tap()
+                XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'QB'")).firstMatch.exists)
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+                app.buttons["Back to board"].tap()
+                XCTAssertTrue(candidate.isHittable)
+            }
             let row = app.buttons[candidate.identifier]
             XCTAssertTrue(row.isEnabled)
             row.tap()

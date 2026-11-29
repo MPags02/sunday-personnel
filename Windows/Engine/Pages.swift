@@ -57,6 +57,18 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case "Pending offers": p = pendingOffersPage(g, t, m)
     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
     case "Scouting": p = draftPage(g, t, m)
+    case "Draft trade":
+        guard m.phase == .draft, let board = g.draft, let pick = board.onClock, pick.owner == t.id else {
+            return desktopPage(g, "Scouting")
+        }
+        p = Page(screen: room, title: "Trade this pick", subtitle: "Offering " + g.pickLabel(pick),
+                 columns: ["Trade partner", "Next pick"])
+        p.rows = board.tradePartners(for: t.id, among: g.clubs).map { partner in
+            Entry(key: String(partner.id), cells: [partner.club.name, partner.nextPickLabel],
+                  detail: g.offices[partner.id].mandate,
+                  actions: [Choice("tradeCurrentPick", "Build offer", option: String(pick.id))], clubID: partner.id)
+        }
+        p.actions = [Choice("navigate", "Back to draft board", option: "Scouting")]
     case "Draft tracker", "All draft picks": p = draftTracker(g, t, room: room)
     case "Staff": p = staffPage(g, t, m)
     case "Trade calls": p = tradePage(g, t)
@@ -586,6 +598,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     let picks = board.remainingPicks(for: t.id)
     let current = picks.first.flatMap { m.phase == .draft && $0.slot == board.cursor + 1 ? $0 : nil }
     if let current {
+        p.actions.append(Choice("navigate", "Trade this pick", option: "Draft trade"))
         let next = picks.dropFirst().first.map { "Next club pick #\($0.slot)" } ?? "Final club pick"
         p.subtitle = "On the clock  ·  Round \(current.round), pick \(current.slot) overall  ·  \(next)  ·  \(board.visitsLabel) left.\n" + current.terms
     }

@@ -93,19 +93,51 @@ private struct StaffSearch: View {
     }
 }
 
+struct DraftTradePartnersRoom: View {
+    @EnvironmentObject var store: FrontOffice
+    let pick: PickRight
+
+    var body: some View {
+        List {
+            if let game = store.career, let board = game.draft, board.onClock == pick {
+                Section("Offering \(game.pickLabel(pick))") {
+                    ForEach(board.tradePartners(for: pick.owner, among: game.clubs)) { partner in
+                        NavigationLink {
+                            TradeDesk(club: pick.owner, partner: partner.id, offering: pick)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(partner.club.name)
+                                Text(partner.nextPickLabel).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }.accessibilityIdentifier("draft-partner-\(partner.id)")
+                    }
+                }
+            }
+        }.navigationTitle("Trade this pick").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct TradeDesk: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
-    @State private var partner = -1
-    @State private var sending = TradeAssets()
+    private let draftPartner: Int?
+    @State private var partner: Int
+    @State private var sending: TradeAssets
     @State private var asking = TradeAssets()
+
+    init(club: Int, partner: Int? = nil, offering pick: PickRight? = nil) {
+        self.club = club
+        draftPartner = partner
+        _partner = State(initialValue: partner ?? -1)
+        _sending = State(initialValue: TradeAssets(picks: pick.map { [$0.id] } ?? []))
+    }
 
     var body: some View {
         List {
             if let game = store.career {
                 if !game.tradeWindowOpen { Text("The trade window is closed.") }
                 else {
-                    if let inbox = game.tradeInbox, !inbox.isEmpty {
+                    if draftPartner == nil, let inbox = game.tradeInbox, !inbox.isEmpty {
                         Section("Incoming calls") {
                             ForEach(inbox) { trade in
                                 VStack(alignment: .leading) {
@@ -122,10 +154,12 @@ struct TradeDesk: View {
                             }
                         }
                     }
-                    Section("Trade partner") {
-                        Picker("Club", selection: $partner) {
-                            Text("Select a club").tag(-1)
-                            ForEach(game.clubs.filter { $0.id != club }) { Text($0.name).tag($0.id) }
+                    if draftPartner == nil {
+                        Section("Trade partner") {
+                            Picker("Club", selection: $partner) {
+                                Text("Select a club").tag(-1)
+                                ForEach(game.clubs.filter { $0.id != club }) { Text($0.name).tag($0.id) }
+                            }
                         }
                     }
                     if game.clubs.indices.contains(partner) {
@@ -133,6 +167,9 @@ struct TradeDesk: View {
                             NavigationLink {
                                 AssetPicker(owner: club, assets: $sending)
                             } label: { LabeledContent("Send", value: assetNames(sending, owner: club, in: game)) }
+                            .accessibilityIdentifier("trade-sending")
+                            .accessibilityLabel("Send")
+                            .accessibilityValue(assetNames(sending, owner: club, in: game))
                             NavigationLink {
                                 AssetPicker(owner: partner, assets: $asking)
                             } label: { LabeledContent("Receive", value: assetNames(asking, owner: partner, in: game)) }
@@ -159,7 +196,7 @@ struct TradeDesk: View {
                     }
                 }
             }
-        }.navigationTitle("Trade desk")
+        }.navigationTitle(draftPartner.flatMap { store.career?.clubs[$0].name } ?? "Trade desk")
             .onChange(of: partner) { _, _ in sending = TradeAssets(); asking = TradeAssets() }
     }
 
@@ -174,10 +211,16 @@ private struct AssetPicker: View {
     @EnvironmentObject var store: FrontOffice
     let owner: Int
     @Binding var assets: TradeAssets
+    @State private var choosingPlayers = false
+
     var body: some View {
         List {
             if let game = store.career {
-                Section("Picks") {
+                Picker("Asset type", selection: $choosingPlayers) {
+                    Text("Picks").tag(false)
+                    Text("Players").tag(true)
+                }.pickerStyle(.segmented)
+                if !choosingPlayers {
                     ForEach(game.availablePicks(owner)) { p in
                         Button {
                             if assets.picks.contains(p.id) { assets.picks.removeAll { $0 == p.id } }
@@ -190,8 +233,7 @@ private struct AssetPicker: View {
                             }
                         }
                     }
-                }
-                Section("Players") {
+                } else {
                     ForEach(game.clubs[owner].players.filter { (game.market?.contracts[$0.id]?.years ?? 0) > 0 }) { player in
                         Button {
                             if assets.players.contains(player.id) { assets.players.removeAll { $0 == player.id } }

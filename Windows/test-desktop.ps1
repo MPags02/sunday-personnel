@@ -409,6 +409,18 @@ try {
     Click resolve
     Click draft
     Confirm
+    $clockOffer = WaitControl 'Trade this pick' -ByName
+    if ($clockOffer.Current.IsOffscreen) { throw 'Offering the current pick requires scrolling.' }
+    $clockOffer.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $null = WaitControl tradeCurrentPick
+    $offering = (WaitControl Subtitle).Current.Name -replace '^Offering ', ''
+    Click tradeCurrentPick
+    $returnToPartners = WaitControl 'Back to trade partners' -ByName
+    if (!$offering.Contains('#') -or !(WaitControl Subtitle).Current.Name.Contains($offering)) {
+        throw 'The proposal did not include the selection on the clock.'
+    }
+    $returnToPartners.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    (WaitControl 'Back to draft board' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $picks = 0
     $deadline = [DateTime]::UtcNow.AddSeconds(150)
     do {

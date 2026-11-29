@@ -16,6 +16,8 @@ Keep the current decision within reach. The first office view should show who th
 
 A GM who knows a prospect’s name, school, position or projected role should be able to find him from the draft board. Keep position and pinned filters active during a search. Returning from a player file should restore the results. Check this with a prospect near the end of a full class. [Apple search guidance](https://developer.apple.com/design/human-interface-guidelines/searching)
 
+From the draft clock, “Trade this pick” carries the exact pick into a proposal. Show each potential partner’s next pick in this draft, closest first. A club with no picks left can still offer a veteran or future capital. Let the GM inspect or abandon the deal while the clock waits.
+
 | Piece | Outcome when built | Evidence that it works |
 | --- | --- | --- |
 | 1. Football behavior | Run a fixed set of downs with fictional players, assignments, matchups and a readable event record. | In repeated paired scenarios, a deep-preferring QB behind a weak line takes more sacks on average than the same QB behind good protection. Hold preference fixed and change accuracy, recognition or separation independently. Verify the expected mechanisms and exceptions. A quick passer still suffers an immediate protection loss. |

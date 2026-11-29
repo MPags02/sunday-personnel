@@ -134,6 +134,15 @@ public struct PickRight: Identifiable, Codable, Equatable {
     public var owner: Int
 }
 
+public struct DraftTradePartner: Identifiable {
+    public let club: GameClub
+    public let nextPick: DraftPickQuote?
+    public var id: Int { club.id }
+    public var nextPickLabel: String {
+        nextPick.map { "Round \($0.round) · #\($0.slot)" } ?? "No picks left this draft"
+    }
+}
+
 public struct DraftOffice: Codable, Equatable {
     public let year: Int
     public var board: [Prospect]
@@ -155,6 +164,17 @@ public struct DraftOffice: Codable, Equatable {
 
     public func remainingPicks(for club: Int) -> [DraftPickQuote] {
         order.indices.dropFirst(cursor).filter { order[$0].owner == club }.map { quote(at: $0) }
+    }
+
+    public var onClock: PickRight? { order.indices.contains(cursor) ? order[cursor] : nil }
+
+    public func tradePartners(for club: Int, among clubs: [GameClub]) -> [DraftTradePartner] {
+        clubs.filter { $0.id != club }.map {
+            DraftTradePartner(club: $0, nextPick: remainingPicks(for: $0.id).first)
+        }.sorted {
+            let a = $0.nextPick?.slot ?? Int.max, b = $1.nextPick?.slot ?? Int.max
+            return a == b ? $0.club.name < $1.club.name : a < b
+        }
     }
 
     init(year: Int, random: inout RandomSource) {

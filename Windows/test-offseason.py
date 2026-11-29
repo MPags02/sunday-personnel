@@ -356,6 +356,20 @@ def test(engine, saves):
         owned = sum(r["cells"][0] == "Draft pick" and r["cells"][2].startswith(str(page["year"] + 1) + " round ")
                     for r in send("view", screen="Trade calls")["rows"])
         page = send("draft")
+        picker = next(a for a in page["actions"] if a["title"] == "Trade this pick")
+        partners = send("view", screen=picker["option"])
+        assert len(partners["rows"]) == 31 and str(user) not in {r["key"] for r in partners["rows"]}
+        slots = [int(r["cells"][1].split("#")[1]) for r in partners["rows"] if "#" in r["cells"][1]]
+        assert slots == sorted(slots)
+        selling = partners["subtitle"].removeprefix("Offering ")
+        for partner in partners["rows"][:2]:
+            offer = partner["actions"][0]
+            opened = send(offer["code"], screen=partners["screen"], key=partner["key"], option=offer["option"])
+            selected = [r for r in opened["rows"] if r["key"] == f"{user}/pick/{offer['option']}"]
+            assert len(selected) == 1 and selected[0]["actions"][0]["code"] == "removeTradeAsset"
+            assert selling in opened["subtitle"]
+            assert opened["actions"][0]["option"] == "Draft trade"
+        assert send("view", screen="Scouting")["subtitle"] == page["subtitle"]
         signed = {}
         while page["phase"] == "Draft":
             prospect = page["rows"][0]

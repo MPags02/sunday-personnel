@@ -238,6 +238,7 @@ func respond(_ r: Request) throws -> Page {
         return try contractPreview(game, playerID: id, extending: destination == "Roster", deal: r.deal(), releasing: r.releasing)
     }
     if r.action == "tradeTarget" { destination = "Trade/" + (r.option ?? "") }
+    if r.action == "tradeCurrentPick" { destination = "Trade/" + (r.key ?? "") }
     if destination.hasPrefix("Trade/") {
         guard let buyer = game.userClub, let seller = Int(destination.dropFirst(6)), game.clubs.indices.contains(seller),
               buyer != seller, game.tradeWindowOpen else { throw TradeError.deadline }
@@ -245,6 +246,12 @@ func respond(_ r: Request) throws -> Page {
             ?? DesktopTradeBuilder(game: game, buyer: buyer, seller: seller)
         switch r.action {
         case "view": break
+        case "tradeCurrentPick":
+            guard game.market?.phase == .draft, let pick = game.draft?.onClock,
+                  pick.owner == buyer, String(pick.id) == r.option else { throw TradeError.ownership }
+            builder = DesktopTradeBuilder(game: game, buyer: buyer, seller: seller)
+            builder.fromDraftBoard = true
+            try builder.choose("\(buyer)/pick/\(pick.id)", included: true, game: game)
         case "tradeTarget": try builder.choose("\(seller)/player/\(id)", included: true, game: game)
         case "addTradeAsset", "removeTradeAsset": try builder.choose(r.key ?? "", included: r.action == "addTradeAsset", game: game)
         case "tradeCounter":

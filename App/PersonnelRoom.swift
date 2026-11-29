@@ -459,6 +459,7 @@ struct DraftRoom: View {
     private enum Order: String, CaseIterable { case publicBoard = "Public board", staff = "Staff projection", confidence = "Staff confidence", boardFit = "Board role grade" }
     @State private var order = Order.publicBoard
     @State private var selectedProspect: Prospect?
+    @State private var tradingPick: PickRight?
     @State private var filtersOpen = false
     @State private var searchText = ""
     @State private var searching = false
@@ -501,8 +502,7 @@ struct DraftRoom: View {
     private func boardControls(_ board: DraftOffice, phase: LeaguePhase?) -> some View {
         Section {
             let assignments = board.remainingVisits == 1 ? "1 scouting assignment left" : "\(board.remainingVisits) scouting assignments left"
-            if board.cursor < board.order.count {
-                let pick = board.order[board.cursor]
+            if let pick = board.onClock {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Round \(pick.round) · Pick \(board.cursor + 1)").font(.headline)
                     let picks = board.remainingPicks(for: club)
@@ -513,7 +513,9 @@ struct DraftRoom: View {
                     }
                     Text(assignments).font(.subheadline).foregroundStyle(.secondary)
                 }
-                NavigationLink("Trade this pick") { TradeDesk(club: club) }
+                if pick.owner == club {
+                    Button("Trade this pick") { tradingPick = pick }
+                }
             } else if !board.order.isEmpty {
                 Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
             } else {
@@ -604,6 +606,12 @@ struct DraftRoom: View {
                 if #available(iOS 26.0, *) { DefaultToolbarItem(kind: .search, placement: .topBarTrailing) }
             }
             .onChange(of: position) { _, _ in boardRole = nil }
+            .sheet(item: $tradingPick) { pick in
+                NavigationStack {
+                    DraftTradePartnersRoom(pick: pick)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back to board") { tradingPick = nil } } }
+                }
+            }
             .sheet(item: $selectedProspect) { player in
                 NavigationStack {
                     ProspectCard(club: club, prospectID: player.id)
@@ -612,6 +620,7 @@ struct DraftRoom: View {
             }
             .onChange(of: store.career?.draft?.cursor) { _, cursor in
                 guard let cursor, let board = store.career?.draft else { return }
+                if let pick = tradingPick, pick.id != board.onClock?.id { tradingPick = nil }
                 if let player = selectedProspect, board.board.first(where: { $0.id == player.id })?.teamID != nil { selectedProspect = nil }
                 guard UIAccessibility.isVoiceOverRunning else { return }
                 let text = cursor == board.order.count ? "Draft complete." : "Your club is on the clock at pick \(cursor + 1)."

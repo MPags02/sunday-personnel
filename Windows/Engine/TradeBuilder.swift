@@ -4,6 +4,7 @@ struct DesktopTradeBuilder {
     let careerID: UUID
     let phase: LeaguePhase?
     var proposal: TradeProposal
+    var fromDraftBoard = false
 
     init(game: Career, buyer: Int, seller: Int) {
         careerID = game.id
@@ -42,7 +43,8 @@ struct DesktopTradeBuilder {
         page.title = "Trade with \(game.clubs[proposal.seller].name)"
         page.columns = ["Asset", "Club", "In proposal"]
         page.rows = []
-        page.actions = [Choice("navigate", "Back to trade calls", option: "Trade calls")]
+        page.actions = [fromDraftBoard ? Choice("navigate", "Back to trade partners", option: "Draft trade")
+                                      : Choice("navigate", "Back to trade calls", option: "Trade calls")]
         var summaries: [String] = []
         for owner in [proposal.buyer, proposal.seller] {
             let club = game.clubs[owner], assets = owner == proposal.buyer ? proposal.offered : proposal.wanted
