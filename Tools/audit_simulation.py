@@ -252,7 +252,7 @@ def audit(career):
     }
 
 
-def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None):
+def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
@@ -324,12 +324,18 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
             for group in groups:
                 totals = passing_splits[group]
                 totals["dropbacks"] += 1
+                if "pressured" in passing_film:
+                    totals["charted_dropbacks"] += 1
+                    totals["pressured_dropbacks"] += int(passing_film["pressured"])
                 if kind == "scramble":
                     totals["scrambles"] += 1
                 elif kind == "sack":
                     totals["sacks"] += 1
                 else:
                     totals["attempts"] += 1
+                    if "pressured" in passing_film:
+                        totals["charted_attempts"] += 1
+                        totals["pressured_attempts"] += int(passing_film["pressured"])
                     if kind == "completion":
                         totals["completions"] += 1
                         totals["yards"] += play["yards"]
@@ -366,6 +372,17 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                 throw_clock[group].append(seconds)
         if passing and passing_film.get("pressured"):
             credit("rusherID", "pressures")
+            if rush_clock is not None and "pressureTime" in passing_film:
+                onset = passing_film["pressureTime"]
+                if not math.isfinite(onset) or onset < 0:
+                    raise ValueError(f"Invalid pressure time at play {play['id']}: {onset}")
+                rush_clock["snap_to_pressure"].append(onset)
+                if kind == "sack" and "actionTime" in passing_film:
+                    finish = passing_film["actionTime"]
+                    if not math.isfinite(finish) or finish < onset:
+                        raise ValueError(f"Invalid sack time at play {play['id']}: {finish} after pressure at {onset}")
+                    rush_clock["snap_to_sack"].append(finish)
+                    rush_clock["pressure_to_sack"].append(finish - onset)
         if kind == "sack":
             credit("passerID", "sacksTaken")
             credit("defenderID", "defensiveSacks")
@@ -419,6 +436,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                 if play_by_play:
                     by_period, by_score = defaultdict(Counter), defaultdict(Counter)
                     throw_clock = defaultdict(list)
+                    rush_clock = defaultdict(list)
                     passing_splits = defaultdict(Counter)
                     seen = set()
                     player_lines = 0
@@ -427,7 +445,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                         game = read_career(save).get("latestGame") or {}
                         fixture = (game.get("playedFixture") or {}).get("scheduled", {})
                         if fixture.get("week") == week and fixture["fixture"] not in seen:
-                            player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits)
+                            player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits, rush_clock)
                             seen.add(fixture["fixture"])
                     if len(seen) != 17:
                         raise ValueError(f"Found {len(seen)} featured regular-season games in the fresh league")
@@ -448,6 +466,13 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                 for group, times in sorted(throw_clock.items())
             }
             result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
+            result["featured_play_by_play"]["pass_rush_timing"] = {
+                group: {"plays": len(times), "mean_seconds": round(sum(times) / len(times), 3),
+                        "median_seconds": round(median(times), 3),
+                        "under_2_seconds": sum(time < 2 for time in times),
+                        "under_2_5_seconds": sum(time < 2.5 for time in times)}
+                for group, times in sorted(rush_clock.items())
+            }
         return result
 
 
