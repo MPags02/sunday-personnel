@@ -5,6 +5,9 @@ on:
     paths:
       - 'Sources/PersonnelCore/**'
       - 'Windows/**'
+      - 'App/CareerShelf.swift'
+      - 'Configuration/CareerFiles.plist'
+      - 'UITests/TransferFlowTests.swift'
       - 'App/Assets.xcassets/**'
       - '.github/workflows/windows.yml'
 permissions:

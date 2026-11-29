@@ -37,13 +37,9 @@ function ResizeDesktop([double]$width, [double]$height) {
     }
     throw "Could not resize the game window to $width by $height. Last state: $lastState"
 }
-function WaitControl([string]$value, [switch]$ByName, [System.Windows.Automation.ControlType]$TypeFilter) {
+function WaitControl([string]$value, [switch]$ByName) {
     $property = if ($ByName) { [System.Windows.Automation.AutomationElement]::NameProperty } else { [System.Windows.Automation.AutomationElement]::AutomationIdProperty }
     $match = [System.Windows.Automation.PropertyCondition]::new($property, $value)
-    if ($TypeFilter) {
-        $typeMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $TypeFilter)
-        $match = [System.Windows.Automation.AndCondition]::new($match, $typeMatch)
-    }
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
     while ($timer.Elapsed.TotalSeconds -lt 150) {
@@ -112,30 +108,61 @@ function Confirm([switch]$DraftNotes, [switch]$RecoveryNotice) {
 }
 Add-Type -TypeDefinition @"
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Text;
 public static class CareerFileInput {
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    public static extern IntPtr SendMessage(IntPtr window, int message, IntPtr first, IntPtr second);
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetAncestor(IntPtr window, uint flags);
-    [DllImport("user32.dll")]
-    private static extern bool PostMessage(IntPtr window, uint message, IntPtr first, IntPtr second);
-    public static bool Accept(IntPtr fileName) {
-        return PostMessage(GetAncestor(fileName, 2), 0x0111, new IntPtr(1), IntPtr.Zero);
-    }
-    public static void TypeName(IntPtr edit, string path) {
-        SendMessage(edit, 0x00B1, IntPtr.Zero, new IntPtr(-1));
-        foreach (char value in path) SendMessage(edit, 0x0102, new IntPtr((int)value), IntPtr.Zero);
+    private delegate bool Visitor(IntPtr window, IntPtr state);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(Visitor visit, IntPtr state);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr window, Visitor visit, IntPtr state);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
+    [DllImport("user32.dll")] private static extern int GetDlgCtrlID(IntPtr window);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder text, int count);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int count);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr first, IntPtr second);
+    [DllImport("user32.dll", EntryPoint="SendMessageW", CharSet=CharSet.Unicode)] private static extern IntPtr ReadText(IntPtr window, int message, IntPtr count, StringBuilder text);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr first, IntPtr second);
+    public static string Diagnostics;
+    public static bool SelectFile(int process, string path) {
+        var seen = new List<string>();
+        bool submitted = false;
+        EnumWindows(delegate(IntPtr dialog, IntPtr unused) {
+            int owner;
+            GetWindowThreadProcessId(dialog, out owner);
+            if (owner != process) return true;
+            var title = new StringBuilder(120);
+            GetWindowText(dialog, title, title.Capacity);
+            if (title.Length > 0) seen.Add(title.ToString());
+            if (title.ToString() != "Import career" && title.ToString() != "Export career") return true;
+            EnumChildWindows(dialog, delegate(IntPtr item, IntPtr state) {
+                var name = new StringBuilder(80);
+                GetClassName(item, name, name.Capacity);
+                if (name.ToString() != "Edit") return true;
+                int id = GetDlgCtrlID(item);
+                seen.Add("Edit " + id);
+                if (id != 1001 && id != 1148 && id != 1152) return true;
+                SendMessage(item, 0x00B1, IntPtr.Zero, new IntPtr(-1));
+                foreach (char value in path) SendMessage(item, 0x0102, new IntPtr((int)value), IntPtr.Zero);
+                var actual = new StringBuilder(path.Length + 4);
+                ReadText(item, 0x000D, new IntPtr(actual.Capacity), actual);
+                if (actual.ToString() != path) return true;
+                submitted = PostMessage(dialog, 0x0111, new IntPtr(1), IntPtr.Zero);
+                return !submitted;
+            }, IntPtr.Zero);
+            return !submitted;
+        }, IntPtr.Zero);
+        Diagnostics = String.Join(", ", seen);
+        return submitted;
     }
 }
 "@
 function PickCareerFile([string]$path) {
-    $field = WaitControl 'File name:' -ByName -TypeFilter ([System.Windows.Automation.ControlType]::Edit)
-    $field.SetFocus()
-    [CareerFileInput]::TypeName([IntPtr]$field.Current.NativeWindowHandle, $path)
-    $text = $field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-    if ($text.Current.Value -ne $path) { throw 'The system file picker did not accept the chosen filename.' }
-    if (![CareerFileInput]::Accept([IntPtr]$field.Current.NativeWindowHandle)) { throw 'The system file picker did not accept the selection.' }
+    $deadline = [DateTime]::UtcNow.AddSeconds(20)
+    do {
+        if ([CareerFileInput]::SelectFile($desktop.Id, $path)) { return }
+        Start-Sleep -Milliseconds 150
+    } until ([DateTime]::UtcNow -gt $deadline)
+    throw "No native filename field accepted the path. Windows: $([CareerFileInput]::Diagnostics)"
 }
 function CloseDesktop {
     $win = WindowRoot

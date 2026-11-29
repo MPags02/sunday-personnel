@@ -4,7 +4,7 @@ Sunday Personnel is an offline football game. The developer collects no personal
 
 ## Career data
 
-The game stores fictional league histories, roster decisions, scouting notes you type and career preferences in its private app storage. It reads the dates of its own save files to show recent careers first. It keeps a previous save to recover an interrupted or damaged career. Playing and saving send no career data to the developer. When you export a career, the file includes the league and your scouting notes. You choose where to save or share it.
+The game stores fictional league histories, roster decisions, scouting notes you type and career preferences in its private app storage. It reads the dates of its own save files to show recent careers first. It keeps a previous save to recover an interrupted or damaged career. Playing and saving send no career data to the developer. When you export a career, the file includes the league and your scouting notes. On iPhone, the copy appears in the Sunday Personnel folder in Files. You choose whether and how to share it.
 
 Career files stay in the app’s storage until you delete the app and its data. Choose **Delete App** on your iPhone to remove the local files. Device backups may contain a copy according to your Apple backup settings.
 

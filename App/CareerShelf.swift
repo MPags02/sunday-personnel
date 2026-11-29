@@ -5,19 +5,39 @@ private extension UTType {
     static let personnelCareer = UTType(exportedAs: "com.mpags02.sundaypersonnel.career", conformingTo: .data)
 }
 
-private struct CareerDocument: FileDocument {
-    static let readableContentTypes: [UTType] = [.personnelCareer]
-    let data: Data
+private struct ExportedCareer: Identifiable {
+    let url: URL
+    let fromBackup: Bool
+    var id: URL { url }
 
-    init(data: Data) { self.data = data }
-
-    init(configuration: ReadConfiguration) throws {
-        guard let data = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
-        self.data = data
-    }
-
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
+    init(data: Data, title: String, fromBackup: Bool) throws {
+        let manager = FileManager.default
+        let library = URL.documentsDirectory
+        try manager.createDirectory(at: library, withIntermediateDirectories: true)
+        let staging = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try data.write(to: staging, options: .atomic)
+        defer { try? manager.removeItem(at: staging) }
+        let separators = CharacterSet(charactersIn: "/\\:").union(.controlCharacters)
+        let name = title.replacingOccurrences(of: " · ", with: " - ")
+            .components(separatedBy: separators).joined(separator: "-").trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        var copy = 1
+        while true {
+            let suffix = copy == 1 ? "" : " (\(copy))"
+            let target = library.appendingPathComponent(name + suffix).appendingPathExtension("career")
+            do {
+                try manager.moveItem(at: staging, to: target)
+                url = target
+                break
+            } catch {
+                guard manager.fileExists(atPath: target.path) else { throw error }
+                if (try? Data(contentsOf: target, options: .mappedIfSafe)) == data {
+                    url = target
+                    break
+                }
+                copy += 1
+            }
+        }
+        self.fromBackup = fromBackup
     }
 }
 
@@ -26,10 +46,7 @@ struct CareerShelf: View {
     @State private var importing = false
     @State private var incoming: CareerDisk.Import?
     @State private var reviewing = false
-    @State private var exporting = false
-    @State private var document: CareerDocument?
-    @State private var filename = ""
-    @State private var recoveryNotice: String?
+    @State private var exported: ExportedCareer?
 
     var body: some View {
         NavigationStack {
@@ -77,13 +94,23 @@ struct CareerShelf: View {
                 Text(candidate.title)
             }
         }
-        .fileExporter(isPresented: $exporting, document: document, contentType: .personnelCareer, defaultFilename: filename) { result in
-            if case .failure(let error) = result { report(error) }
-            else { store.error = recoveryNotice }
-            document = nil
-            recoveryNotice = nil
-        }
         .fileDialogDefaultDirectory(.documentsDirectory)
+        .sheet(item: $exported) { copy in
+            NavigationStack {
+                List {
+                    Section("On My iPhone → Sunday Personnel") {
+                        Label(copy.url.lastPathComponent, systemImage: "doc").font(.headline)
+                            .accessibilityIdentifier("exported-filename")
+                        if copy.fromBackup { Text("Recovered from the previous checkpoint.").foregroundStyle(.secondary) }
+                    }
+                    ShareLink(item: copy.url) { Label("Share career", systemImage: "square.and.arrow.up") }
+                }
+                .navigationTitle("Career exported")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { exported = nil } } }
+            }
+            .presentationDetents([.medium, .large])
+        }
     }
 
     private func report(_ error: Error) {
@@ -121,11 +148,10 @@ struct CareerShelf: View {
         Task {
             defer { store.busy = false }
             do {
-                let copy = try await Task.detached(priority: .userInitiated) { try disk.export(id) }.value
-                document = CareerDocument(data: copy.data)
-                filename = copy.title.replacingOccurrences(of: " · ", with: " - ")
-                recoveryNotice = copy.fromBackup ? "Exported the previous save. \(copy.title)." : nil
-                exporting = true
+                exported = try await Task.detached(priority: .userInitiated) {
+                    let copy = try disk.export(id)
+                    return try ExportedCareer(data: copy.data, title: copy.title, fromBackup: copy.fromBackup)
+                }.value
             } catch { report(error) }
         }
     }
