@@ -33,6 +33,11 @@ public struct RunRead: Codable, Equatable {
     }
     public let lane: Lane
     public let pressed: Bool
+    public struct Contact: Codable, Equatable {
+        public let defenderID: Int
+        public let escaped: Bool
+    }
+    public internal(set) var firstContact: Contact?
     public var decision: String { pressed ? "Pressed the block" : "Got downhill immediately" }
 
     init(space: Double, zone: Bool, back: Athlete, draw: Double) {

@@ -33,6 +33,7 @@ final class FootballGameTests: XCTestCase {
         home.plan.offense = .zone
         away.plan.offense = .protected
         var fouls = 0, checkdownThrows = 0, deepSafetyReads = 0
+        var tackleOutcomes = Set<Bool>()
         for seed in 1...12 {
             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
             let game = match.finish()
@@ -43,6 +44,14 @@ final class FootballGameTests: XCTestCase {
                 let facts = run.film(name: { String($0) }).chart
                 XCTAssertTrue(facts.contains(FilmFact(label: "Blocking", value: read.lane.label)))
                 XCTAssertTrue(facts.contains(FilmFact(label: "Runner's read", value: read.decision)))
+                if let contact = read.firstContact {
+                    XCTAssertTrue(run.defensiveUnit.contains(contact.defenderID))
+                    let result = contact.escaped ? "tackle broken" : "tackle made"
+                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID) · \(result)")))
+                    tackleOutcomes.insert(contact.escaped)
+                } else {
+                    XCTAssertFalse(facts.contains { $0.label == "First contact" })
+                }
             }
             let passes = game.events.filter { $0.pass != nil }
             let held = passes.filter { $0.extraBlocker == true }
@@ -116,6 +125,7 @@ final class FootballGameTests: XCTestCase {
             XCTAssertEqual(try JSONDecoder().decode(PlayerLine.self, from: JSONEncoder().encode(season)), season)
         }
         XCTAssertGreaterThan(fouls, 0)
+        XCTAssertEqual(tackleOutcomes, [true, false])
         XCTAssertGreaterThan(checkdownThrows, 0)
         XCTAssertGreaterThan(deepSafetyReads, 0)
     }

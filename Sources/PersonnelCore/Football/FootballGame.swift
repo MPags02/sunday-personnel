@@ -287,20 +287,22 @@ public struct FootballGame {
             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
         let lane = initialLane - support
         var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
-        let read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
+        var read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
         let timingGain = read.timingYards(zone: zone)
-        event.runRead = read
         let reads = min(0.8, max(-0.8, (back.skills.awareness - linebacker.skills.awareness) * 0.025))
         let tired = max(0, wear[back.id, default: 0] - 0.55)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
+        let powerAdvantage = back.skills.power - (linebacker.skills.power + linebacker.skills.technique) / 2
         let yards: Double
         if lane < 0.20 {
-            yards = 0.58 - random.unit() * (zone ? 2.8 : 2.0) + timingGain + reads * 0.4
+            let gain = 0.98 + powerAdvantage * 0.009 - random.unit() * (zone ? 2.8 : 2.0) + timingGain + reads * 0.4
+            let penetration = min(1.25, (0.20 - lane) * 5)
+            yards = gain + min(0, gain) * penetration
             event.detail = initialLane >= 0.20 ? "\(safety.name) filled the crease before \(back.name) could clear the line." :
                 "\(back.name) met penetration behind the line."
         } else if lane > 0.82 && random.unit() < escape {
             let stride = random.unit()
-            let breakaway = min(0.18, max(0.04, 0.10 + (back.skills.speed - safety.skills.speed) * 0.0025))
+            let breakaway = min(0.23, max(0.06, 0.16 + (back.skills.speed - safety.skills.speed) * 0.0025))
             if stride > 1 - breakaway {
                 yards = 35 + (stride - 1 + breakaway) / breakaway * (35 + back.skills.speed * 0.25) + timingGain
                 event.detail = "\(back.name) outran \(safety.name) down the sideline."
@@ -309,9 +311,18 @@ public struct FootballGame {
                 event.detail = "\(back.name) beat \(safety.name)'s pursuit into open field."
             }
         } else {
-            yards = 1.55 + random.unit() * 5.3 + (zone ? 0.95 : (back.skills.power - 55) * 0.055) + reads + timingGain
+            let space = min(1, (lane - 0.20) / 0.80)
+            let stride = random.unit()
+            let breakChance = chance(0.144 + space * 0.108 + powerAdvantage * (zone ? 0.0015 : 0.0035) - tired * 0.06)
+            let escaped = timing.unit() < breakChance
+            let contactDepth = 0.80 + space * 2.25 + stride * 3.6 + reads * 0.45 + timingGain
+            yards = contactDepth + (escaped ? 4 + 7 * stride * stride : 0)
+            if Int(contactDepth.rounded()) < 100 - spot {
+                read.firstContact = RunRead.Contact(defenderID: linebacker.id, escaped: escaped)
+            }
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
         }
+        event.runRead = read
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
         if random.unit() < max(0.002, 0.011 - (back.skills.hands - 65) * 0.00035) {
