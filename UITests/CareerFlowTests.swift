@@ -344,7 +344,6 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(estimates.firstMatch.waitForExistence(timeout: 10))
         XCTAssertGreaterThanOrEqual(estimates.count, 4)
         for row in estimates.allElementsBoundByIndex { assertVisibleWithoutScrolling(row, in: app) }
-        capture("Individual skill projections", in: app)
         tap(app.buttons["Sources and next visits"], app: app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["compare-prospects"], app: app)
@@ -370,6 +369,14 @@ final class CareerFlowTests: XCTestCase {
         capture("Filed role study", in: app)
         tap(app.buttons["Back to board"], app: app)
         tap(app.buttons[prospectID], app: app)
+        assertVisibleWithoutScrolling(ratings, in: app)
+        ratings.tap()
+        XCTAssertTrue(estimates.firstMatch.waitForExistence(timeout: 10))
+        let readings = estimates.allElementsBoundByIndex.map { $0.label + " " + String(describing: $0.value) }
+        XCTAssertTrue(readings.contains { $0.contains("–") }, "The filed role study must expose a measured range.")
+        for row in estimates.allElementsBoundByIndex { assertVisibleWithoutScrolling(row, in: app) }
+        capture("Individual skill projections", in: app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         for _ in 0..<4 where !filed.exists { app.swipeUp() }
         XCTAssertTrue(filed.waitForExistence(timeout: 10))
         XCTAssertEqual(filed.label, finding)
