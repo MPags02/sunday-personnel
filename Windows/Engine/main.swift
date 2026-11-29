@@ -322,6 +322,9 @@ func respond(_ r: Request) throws -> Page {
     case "workout": try game.scout(id, method: .workout)
     case "interview": try game.scout(id, method: .interview)
     case "preseason": try game.playPreseason()
+    case "finishPreseason":
+        try game.finishPreseason()
+        destination = "Cutdown"
     case "protect", "unprotect": try game.setCampProtection(id, keep: r.action == "protect")
     case "camp":
         guard let club = game.userClub else { throw CareerError.chooseJob }

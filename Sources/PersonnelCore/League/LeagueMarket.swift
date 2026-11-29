@@ -277,7 +277,7 @@ public extension Career {
             if offset > 0 { weeks = 18 }
         }
         let recovery = MedicalCalendar.beforeContract(phase: market?.phase ?? .season, week: week,
-                                                     played: campGamesPlayed, offset: contractOffset)
+                                                     played: completedPreseasonGames, offset: contractOffset)
         var atStart = p
         if recovery > 0 {
             for i in team.players.indices where team.players[i].weeksOut > 0 {

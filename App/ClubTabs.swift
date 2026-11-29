@@ -4,6 +4,8 @@ struct ClubTabs: View {
     @EnvironmentObject var store: FrontOffice
     let career: Career
     let club: Int
+    @State private var openCutdownAfterSim = false
+    @State private var showCutdown = false
     @State private var watchWeek: Int?
     @State private var showBroadcast = false
     @State private var confirmRetirement = false
@@ -158,11 +160,18 @@ struct ClubTabs: View {
                             if !market.offers.isEmpty {
                                 Button("Resolve camp offers") { store.edit { try $0.resolveMarketRound() } }
                             }
-                            if (career.campGamesPlayed ?? 0) < 3 {
+                            if career.remainingPreseasonGames > 0 {
                                 Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
                             }
                             NavigationLink("Review proposed 53") { CutdownRoom(club: club) }
-                            Button("Start next season") { store.edit { try $0.startNextSeason() } }
+                            if let advance = career.campFastForward {
+                                Button(advance.title) {
+                                    if advance.reviewRoster {
+                                        openCutdownAfterSim = true
+                                        store.edit { try $0.finishPreseason() }
+                                    } else { store.edit { try $0.startNextSeason() } }
+                                }
+                            }
                         case .season: EmptyView()
                         }
                         if [.freeAgency, .draft, .camp].contains(market.phase), let round = market.lastBiddingRound, round.year == career.year + 1 {
@@ -197,6 +206,12 @@ struct ClubTabs: View {
             }
         }
         .navigationTitle("Front office")
+        .navigationDestination(isPresented: $showCutdown) { CutdownRoom(club: club) }
+        .onChange(of: store.busy) { _, busy in
+            guard openCutdownAfterSim, !busy else { return }
+            openCutdownAfterSim = false
+            showCutdown = store.error == nil && store.career?.market?.phase == .camp && store.career?.remainingPreseasonGames == 0
+        }
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Retire from this career?", isPresented: $confirmRetirement) {
             Button("Retire and archive career", role: .destructive) { store.edit { $0.retireGM() } }

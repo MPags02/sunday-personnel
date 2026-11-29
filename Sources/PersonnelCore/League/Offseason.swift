@@ -280,13 +280,12 @@ public extension Career {
 
     private mutating func rollCalendar() throws {
         guard let user = userClub, market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
+        // Pending camp offers settle after the fixtures, just as they do when the GM plays them individually.
+        if market?.offers.isEmpty != false && clubs[user].players.count != 53 { throw CampError.roster }
+        try playRemainingExhibitions(for: user)
         if market?.offers.isEmpty == false { try resolveMarketRound() }
         guard clubs[user].players.count == 53 else { throw CampError.roster }
         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
-        // The medical calendar reaches opening day even when the GM skips exhibitions.
-        for week in min(MedicalCalendar.exhibitions, max(0, campGamesPlayed ?? 0))..<MedicalCalendar.exhibitions {
-            recoverMedicalTime(ending: "After \(year + 1) Preseason \(week + 1)")
-        }
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         try fillRivalPracticeSquads()
         if let board = draft {

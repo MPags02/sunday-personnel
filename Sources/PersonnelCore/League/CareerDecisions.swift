@@ -71,15 +71,46 @@ public extension Career {
         }
     }
 
+    var completedPreseasonGames: Int {
+        if let count = campGamesPlayed { return min(MedicalCalendar.exhibitions, max(0, count)) }
+        if case let .preseason(season, number)? = latestGame?.playedFixture,
+           season == year + 1, (1...MedicalCalendar.exhibitions).contains(number) { return number }
+        return 0
+    }
+
+    var remainingPreseasonGames: Int {
+        guard market?.phase == .camp else { return 0 }
+        return MedicalCalendar.exhibitions - completedPreseasonGames
+    }
+
+    var campFastForward: (title: String, reviewRoster: Bool)? {
+        guard let user = userClub, market?.phase == .camp else { return nil }
+        let active = clubs[user].players.count
+        guard remainingPreseasonGames > 0 else { return active == 53 ? ("Start next season", false) : nil }
+        if active == 53 { return ("Sim to opening day", false) }
+        return (active > 53 ? "Sim to cutdown" : "Sim to roster review", true)
+    }
+
     mutating func playPreseason() throws {
-        guard let user = userClub, market?.phase == .camp, (campGamesPlayed ?? 0) < 3 else { throw DealError.wrongPhase }
+        guard let user = userClub, remainingPreseasonGames > 0 else { throw DealError.wrongPhase }
         var next = self
         try next.playCampWeek(user)
         self = next
     }
 
+    mutating func finishPreseason() throws {
+        guard let user = userClub, market?.phase == .camp else { throw DealError.wrongPhase }
+        var next = self
+        try next.playRemainingExhibitions(for: user)
+        self = next
+    }
+
+    internal mutating func playRemainingExhibitions(for user: Int) throws {
+        while remainingPreseasonGames > 0 { try playCampWeek(user) }
+    }
+
     private mutating func playCampWeek(_ user: Int) throws {
-        let gameNumber = (campGamesPlayed ?? 0) + 1
+        let gameNumber = completedPreseasonGames + 1
         func campTeam(_ id: Int) -> GameClub {
             var team = clubs[id]
             for position in Position.allCases {

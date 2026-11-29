@@ -293,12 +293,15 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         p.subtitle = "Your club is on the clock. Open Scouting to select a player."
         p.actions = [Choice("navigate", "Open draft board", option: "Scouting")]
     case .camp:
-        p.subtitle = "\(t.players.count) active players · \(g.campGamesPlayed ?? 0) of 3 preseason games played."
+        p.subtitle = "\(t.players.count) active players · \(g.completedPreseasonGames) of 3 preseason games played."
         p.actions.append(Choice("navigate", "Undrafted rookies", option: "Undrafted rookies"))
         if let notice = g.draft?.tradedPinNotice(for: t.id) { p.actions.append(Choice("navigate", notice, option: "Trade-back selections")) }
-        if (g.campGamesPlayed ?? 0) < 3 { p.actions.append(Choice("preseason", "Play preseason game")) }
+        if g.remainingPreseasonGames > 0 { p.actions.append(Choice("preseason", "Play preseason game")) }
         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
-        p.actions += [Choice("navigate", "Review proposed 53", option: "Cutdown"), Choice("next", "Start next season")]
+        p.actions.append(Choice("navigate", "Review proposed 53", option: "Cutdown"))
+        if let advance = g.campFastForward {
+            p.actions.append(Choice(advance.reviewRoster ? "finishPreseason" : "next", advance.title))
+        }
     }
     if [.freeAgency, .draft, .camp].contains(m.phase), m.lastBiddingRound?.year == g.year + 1 {
         p.actions.append(Choice("navigate", "Last bidding round", option: "Bidding results"))
