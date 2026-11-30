@@ -520,8 +520,8 @@ public struct FootballGame {
             event.chartedHandoff = true
             event.shortYardage?.assign(in: group, zone: zone, option: nil, draw: track.unit())
         }
-        let linebacker = group.defense[4], safety = group.defense[9]
-        let support = safetyDown ? 0.08 + (safety.skills.awareness + safety.skills.power) / 1_600 : 0
+        let boxSafety = group.defense[9], safety = group.defense[safetyDown ? 10 : 9]
+        let support = safetyDown ? 0.08 + (boxSafety.skills.awareness + boxSafety.skills.power) / 1_600 : 0
         let laneDraw = random.unit()
         let usualLane = laneDraw + (group.runBlock - group.pursuit) * 0.008
             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
@@ -533,20 +533,20 @@ public struct FootballGame {
         var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
         var read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
         let timingGain = read.timingYards(zone: zone)
-        let fit = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: linebacker.skills)
-        let reads = fit.readAdvantage
         let tired = max(0, wear[back.id, default: 0] - 0.55)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
-        let powerAdvantage = fit.powerAdvantage
         let yards: Double
         if lane < 0.20 {
-            let gain = 0.98 + powerAdvantage * 0.009 - random.unit() * (zone ? 2.8 : 2.0) + timingGain + reads * 0.4
+            let first = initialLane >= 0.20 ? boxSafety.id : event.shortYardage?.defenderID
+            let front = group.defense.first { $0.id == first } ?? group.defense[4]
+            let wall = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: front.skills)
+            let gain = 0.98 + wall.powerAdvantage * 0.009 - random.unit() * (zone ? 2.8 : 2.0) + timingGain + wall.readAdvantage * 0.4
             let penetration = min(1.25, (0.20 - lane) * 5)
             yards = gain + min(0, gain) * penetration
-            if let defender = event.shortYardage?.defenderID, Int(yards.rounded()) < 100 - spot {
-                read.firstContact = RunRead.Contact(defenderID: initialLane >= 0.20 ? safety.id : defender, escaped: false)
+            if let first, Int(yards.rounded()) < 100 - spot {
+                read.firstContact = RunRead.Contact(defenderID: first, escaped: false)
             }
-            event.detail = initialLane >= 0.20 ? "\(safety.name) filled the crease before \(back.name) could clear the line." :
+            event.detail = initialLane >= 0.20 ? "\(boxSafety.name) filled the crease before \(back.name) could clear the line." :
                 "\(back.name) met penetration behind the line."
         } else if lane > 0.82 && random.unit() < escape {
             let stride = random.unit()
@@ -560,6 +560,12 @@ public struct FootballGame {
             }
         } else {
             let space = min(1, (lane - 0.20) / 0.80)
+            var fitDraw = RandomSource(seed: random.state ^ 0xa91f072bc355d4e3)
+            let track = RunFitArrival.runnerTrack(in: group, zone: zone, read: read, front: event.shortYardage,
+                                                  optionGive: event.readOption != nil, draw: fitDraw.unit())
+            let defender = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
+                                         scraping: event.readOption?.scrapeID, draw: &fitDraw).defender
+            let fit = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: defender.skills)
             let stride = random.unit()
             let breakChance = fit.escapeChance(space: space, zone: zone, tired: tired)
             let escaped = timing.unit() < breakChance
@@ -567,14 +573,15 @@ public struct FootballGame {
                 - (event.shortYardage?.contactDepthCost ?? 0)
             yards = contactDepth + (escaped ? 4 + 7 * stride * stride : 0)
             if Int(contactDepth.rounded()) < 100 - spot {
-                read.firstContact = RunRead.Contact(defenderID: linebacker.id, escaped: escaped)
+                read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped)
+                read.fitTrack = track
             }
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
         }
         event.runRead = read
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
-        finishCarry(back, recoverer: linebacker, event: &event)
+        finishCarry(back, recoverer: group.defense[4], event: &event)
     }
 
     private mutating func finishCarry(_ carrier: Athlete, recoverer: Athlete, event: inout PlayEvent) {

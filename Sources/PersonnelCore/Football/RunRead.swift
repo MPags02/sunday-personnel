@@ -59,7 +59,11 @@ public struct RunRead: Codable, Equatable {
         public let escaped: Bool
     }
     public internal(set) var firstContact: Contact?
-    public var decision: String { pressed ? "Pressed the block" : "Got downhill immediately" }
+    var fitTrack: RunFitArrival.Track?
+    public var decision: String {
+        let action = pressed ? "Pressed the block" : "Got downhill immediately"
+        return action + (fitTrack.map { " · \($0.rawValue)" } ?? "")
+    }
 
     init(space: Double, zone: Bool, back: Athlete, draw: Double) {
         if space < 0.20 { lane = .penetration }
