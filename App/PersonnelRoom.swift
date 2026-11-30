@@ -608,6 +608,7 @@ struct DraftRoom: View {
                     if let career = store.career, let bid = career.currentClockBid {
                         let title = "Offer from " + career.clubs[bid.buyer].name
                         Button(title) { reviewingClockBid = true }
+                            .accessibilityIdentifier("trade-live-pick")
                             .confirmationDialog(title, isPresented: $reviewingClockBid, titleVisibility: .visible) {
                                 Button("Accept trade") { store.edit { try $0.acceptDraftClockBid(bid.key) } }
                                 Button("Keep our pick") { store.edit { try $0.declineDraftClockBid(bid.key) } }
@@ -619,6 +620,7 @@ struct DraftRoom: View {
                             }
                     } else {
                         Button("Trade this pick") { tradingPick = pick }
+                            .accessibilityIdentifier("trade-live-pick")
                     }
                 }
             } else if !board.order.isEmpty {

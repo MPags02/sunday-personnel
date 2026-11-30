@@ -315,6 +315,9 @@ public extension Career {
                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
             }
         }
+        if let bid = matchingClockBid(for: trade) {
+            return TradeAssessment(acceptable: true, reason: "\(clubs[bid.buyer].name) has offered these terms for pick #\(bid.slot).", difference: 0)
+        }
         let sentPlayers = trade.wanted.players
         let seller = clubs[trade.seller]
         // The negotiation margin prices uncertainty in players and future picks.
@@ -346,6 +349,10 @@ public extension Career {
     }
 
     mutating func submitTrade(_ trade: TradeProposal) throws {
+        if let bid = matchingClockBid(for: trade) {
+            try acceptDraftClockBid(bid.key)
+            return
+        }
         let assessment = try assess(trade)
         if trade.seller == userClub {
             guard tradeInbox?.contains(trade) == true, currentCallTerms(trade) else { throw TradeError.refused }

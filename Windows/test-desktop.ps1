@@ -464,9 +464,19 @@ try {
     Click resolve
     Click draft
     Confirm
-    $clockOffer = WaitControl 'Trade this pick' -ByName
+    $null = WaitControl 'Draft tracker' -ByName
+    $buttons = (WindowRoot).FindAll($scope, [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))
+    $clockOffer = $buttons | Where-Object { $_.Current.Name -eq 'Trade this pick' -or $_.Current.Name -like 'Offer from *' } | Select-Object -First 1
+    if (!$clockOffer) { throw 'Missing trade decision on the draft board.' }
     if ($clockOffer.Current.IsOffscreen) { throw 'Offering the current pick requires scrolling.' }
+    $incomingOffer = $clockOffer.Current.Name -like 'Offer from *'
     $clockOffer.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    if ($incomingOffer) {
+        $null = WaitControl 'Keep our pick' -ByName
+        $null = WaitControl 'Accept trade' -ByName
+        (WaitControl 'Build a different trade' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    }
     $null = WaitControl tradeCurrentPick
     $offering = (WaitControl Subtitle).Current.Name -replace '^Offering ', ''
     Click tradeCurrentPick

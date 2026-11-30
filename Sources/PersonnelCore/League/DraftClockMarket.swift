@@ -135,6 +135,14 @@ extension Career {
         draftWaitAfterTrade(proposal(for: bid), for: bid.seller)
     }
 
+    func matchingClockBid(for trade: TradeProposal) -> DraftClockBid? {
+        guard let bid = currentClockBid, trade.buyer == bid.seller, trade.seller == bid.buyer,
+              trade.year == year, trade.week == week, trade.offered.players.isEmpty, trade.wanted.players.isEmpty,
+              trade.offered.picks == [bid.currentRight], trade.wanted.picks.count == bid.offered.count,
+              Set(trade.wanted.picks) == Set(bid.offered) else { return nil }
+        return bid
+    }
+
     public mutating func declineDraftClockBid(_ key: String) throws {
         guard currentClockBid?.key == key else { throw TradeError.refused }
         draft?.clockOffer = nil

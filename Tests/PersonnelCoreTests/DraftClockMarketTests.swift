@@ -74,4 +74,25 @@ final class DraftClockMarketTests: XCTestCase {
         XCTAssertThrowsError(try accepted.acceptDraftClockBid(bid.key))
         XCTAssertNotNil(accepted.draft?.selected.first?.draftTradeNote)
     }
+
+    func testBuildingAnAlreadyOfferedExchangeKeepsTheTargetsAndContract() throws {
+        var (game, seller, buyer, pool, rights) = try clock()
+        let bid = DraftClockBid(slot: 1, buyer: buyer, seller: seller, offered: [rights[1].id, rights[2].id],
+                                currentRight: rights[0].id, target: pool[0].id)
+        game.draft?.clockOffer = bid
+        game.draft?.clockCheckedSlot = 1
+        var direct = game
+        try direct.acceptDraftClockBid(bid.key)
+        var rebuilt = TradeProposal(id: 0, buyer: seller, seller: buyer, offered: TradeAssets(picks: [rights[0].id]),
+                                    wanted: TradeAssets(picks: Array(bid.offered.reversed())), year: game.year, week: game.week)
+        XCTAssertTrue(try game.assess(rebuilt).acceptable)
+        XCTAssertEqual(game.matchingClockBid(for: rebuilt), bid)
+        rebuilt.wanted.picks.removeLast()
+        XCTAssertNil(game.matchingClockBid(for: rebuilt))
+        rebuilt.wanted.picks = bid.offered
+        try game.submitTrade(rebuilt)
+        XCTAssertEqual(game.draft, direct.draft)
+        XCTAssertEqual(game.pickRights, direct.pickRights)
+        XCTAssertEqual(game.market?.contracts[bid.target], direct.market?.contracts[bid.target])
+    }
 }
