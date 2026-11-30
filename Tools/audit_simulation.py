@@ -52,6 +52,15 @@ def distribution(values):
             "p90": values[(9 * len(values) - 1) // 10], "max": values[-1]}
 
 
+def sack_loss_distribution(losses):
+    """Official yards lost per sack, including zero-yard sacks and goal-line limits."""
+    if not losses:
+        return {"n": 0}
+    return {**distribution(losses), "mean": round(sum(losses) / len(losses), 2),
+            "two_or_fewer_pct": round(100 * sum(yards <= 2 for yards in losses) / len(losses), 2),
+            "ten_or_more_pct": round(100 * sum(yards >= 10 for yards in losses) / len(losses), 2)}
+
+
 def gather_seasons(career):
     seasons = defaultdict(dict)
     for player, history in career.get("playerHistory", {}).items():
@@ -1485,7 +1494,7 @@ def recorded_tackle_credits(play):
 
 def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
                 *, require_read_charts=False, passer_periods=None, touch_periods=None, catch_points=None,
-                tackle_periods=None, bracket_totals=None):
+                tackle_periods=None, bracket_totals=None, sack_losses=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
@@ -1668,6 +1677,12 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                     rush_clock["pressure_to_sack"].append(finish - onset)
         if kind == "sack":
             credit("passerID", "sacksTaken")
+            loss = -play["yards"]
+            if loss < 0:
+                raise ValueError(f"A sack advanced the ball at play {play['id']}")
+            credit("passerID", "sackYardsLost", loss)
+            if sack_losses is not None and not play.get("fumble") and not play.get("penalty"):
+                sack_losses.append(loss)
             for defender, value in sack_credits(play).items():
                 players[str(defender)][quarter]["defensiveSacks"] += value
             if game.get("chartsSackProtection") and passing_film.get("sackTiming") == "beforeFirstRelease":
@@ -1704,6 +1719,17 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
     for player in players.keys() | game["players"].keys():
         quarters = players[player]
         official = game["players"].get(player, {})
+        loss_line = official.get("sackLoss")
+        if loss_line is not None:
+            # Games resumed from an older build can contain sacks whose yardage was never filed.
+            total = sum(row["sacksTaken"] for row in quarters.values())
+            lost = sum(row["sackYardsLost"] for row in quarters.values())
+            if not 0 <= loss_line["count"] <= total or not 0 <= loss_line["yards"] <= lost:
+                raise ValueError(f"{fixture}, player {player}: invalid measured sack totals")
+            if loss_line["count"] == 0 and loss_line["yards"] != 0:
+                raise ValueError(f"{fixture}, player {player}: yardage filed without a measured sack")
+            if loss_line["count"] == total and loss_line["yards"] != lost:
+                raise ValueError(f"{fixture}, player {player}: sacks lost {lost} yards, box shows {loss_line['yards']}")
         tackle_line = official.get("recordedTackles") or {}
         for stat in TACKLE_STATS:
             actual = sum(row[stat] for row in quarters.values())
@@ -1728,7 +1754,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
     if passer_periods is not None or touch_periods is not None:
         last_period = max(4, max((play["quarter"] for play in game["events"]), default=4))
         reports = (
-            (passer_periods, passer_clubs, ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken")),
+            (passer_periods, passer_clubs, ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken", "sackYardsLost")),
             (touch_periods, touch_clubs, ("rushes", "rushYards", "rushTD", "targets", "catches", "receivingYards", "receivingTD")),
         )
         for output, clubs, fields in reports:
@@ -1788,6 +1814,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     passing_splits = defaultdict(Counter)
                     passer_depths = {}
                     passer_games = []
+                    sack_losses = defaultdict(list)
                     touch_games = []
                     player_lines = 0
                     featured_games = 0
@@ -1805,7 +1832,8 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                                 passers, touches = {}, {}
                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
                                                            rush_clock, carries, require_read_charts=True, passer_periods=passers, touch_periods=touches,
-                                                           catch_points=catch_points, tackle_periods=tackle_periods, bracket_totals=bracket_totals)
+                                                           catch_points=catch_points, tackle_periods=tackle_periods,
+                                                           bracket_totals=bracket_totals, sack_losses=sack_losses[year])
                                 passer_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "passers": passers})
                                 touch_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "players": touches})
                                 late_drives.extend(late_game_possessions(game))
@@ -1857,6 +1885,9 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     for player, row in game[key].items():
                         row["name"] = next((s.get("name") for s in history.get(player, []) if s["year"] == game["year"]), None)
             result["featured_play_by_play"]["individual_passing_by_game_and_quarter"] = passer_games
+            result["featured_play_by_play"]["sack_yards_lost_per_play_by_year"] = {
+                year: sack_loss_distribution(losses) for year, losses in sorted(sack_losses.items())
+            }
             result["featured_play_by_play"]["individual_rushing_and_receiving_by_game_and_quarter"] = touch_games
             result["featured_play_by_play"]["rushing_gains_by_call"] = rushing_gain_report(carries)
             result["featured_play_by_play"]["one_score_possessions_in_final_two_minutes"] = late_drives
