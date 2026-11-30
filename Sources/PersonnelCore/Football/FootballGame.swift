@@ -16,7 +16,7 @@ public struct FootballGame {
     private var overtimePossessions: Set<Int> = []
     private var pendingKickoff = true
     private var overtimeDefensiveScore = false
-    private var pendingTry: (twoPoints: Bool, draw: Double)?
+    private var pendingTry: Double?
     private var wear: [Int: Double] = [:]
     private var workloadFloor: [Int: Double] = [:]
     private var recentRushes: [[Int?]] = [[], []]
@@ -218,7 +218,7 @@ public struct FootballGame {
                 }
             }
         }
-        finishTouchdown(&event, expires: elapsed >= seconds)
+        finishTouchdown(&event, at: max(0, seconds - elapsed))
         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
         record.append(event)
         seconds = max(0, seconds - elapsed)
@@ -652,10 +652,7 @@ public struct FootballGame {
     }
 
     private mutating func touchdown(for scoringSide: Int, event: inout PlayEvent) {
-        let lead = scoringSide == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
-        let afterSix = lead + 6
-        let goForTwo = quarter >= 4 && [-8,-5,-2,1,5].contains(afterSix)
-        pendingTry = (goForTwo, random.unit())
+        pendingTry = random.unit()
         score(6, for: scoringSide, event: &event)
         if quarter >= 5 {
             overtimePossessions.insert(side)
@@ -666,12 +663,12 @@ public struct FootballGame {
         resetSeries(at: 25)
     }
 
-    private mutating func finishTouchdown(_ event: inout PlayEvent, expires: Bool) {
+    private mutating func finishTouchdown(_ event: inout PlayEvent, at clock: Int) {
         guard let attempt = pendingTry, let scorer = event.scoringTeam else { return }
         pendingTry = nil
         let margin = scorer == record.homeID ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         let afterSix = margin + 6
-        let lastPlay = expires && (quarter == 4 || (quarter >= 5 && !playoff))
+        let lastPlay = clock == 0 && (quarter == 4 || (quarter >= 5 && !playoff))
         let overtimeDecision = quarter >= 5 && (overtimeDefensiveScore || overtimePossessions.count == 2)
         if (lastPlay || overtimeDecision) && (afterSix > 0 || afterSix < -2) {
             event.detail += " Touchdown. The game ended without a try."
@@ -680,12 +677,19 @@ public struct FootballGame {
             let roster = rosters[scoringSide]
             let defense = rosters[1 - scoringSide]
             // Chart the additional snap without shifting the regular play sequence when the try result is unchanged.
-            var tryDraw = RandomSource(seed: attempt.draw.bitPattern ^ UInt64(event.id) ^ 0xe6c41d8ab275)
-            if attempt.twoPoints {
-                Conversion.twoPoints(&event, scoring: roster, defending: defense, margin: afterSix,
-                                     wear: wear, result: attempt.draw, draw: &tryDraw)
+            var kickDraw = RandomSource(seed: attempt.bitPattern ^ UInt64(event.id) ^ 0xe6c41d8ab275)
+            var tryDraw = kickDraw
+            let matchup = Conversion.GoalLineMatchup(scoring: roster, defending: defense, quarter: quarter,
+                                                       seconds: clock, margin: afterSix, wear: wear, draw: &tryDraw)
+            let two = TryStrategy.goesForTwo(afterSix: afterSix, quarter: quarter, seconds: clock,
+                timeouts: timeouts[scoringSide], opponentTimeouts: timeouts[1 - scoringSide],
+                aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(roster.specialist(.k)),
+                twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision)
+            if two || quarter >= 4 { event.tryCall = TryCall(afterSix: afterSix, goForTwo: two) }
+            if two {
+                Conversion.twoPoints(&event, matchup: matchup, defending: defense, result: attempt, draw: &tryDraw)
             } else {
-                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt.draw, draw: &tryDraw)
+                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt, draw: &kickDraw)
             }
         }
     }
@@ -725,7 +729,7 @@ public struct FootballGame {
             else { resetSeries(at: start + gain) }
             seconds = max(0, seconds - random.integer(5...12))
         }
-        finishTouchdown(&event, expires: seconds == 0)
+        finishTouchdown(&event, at: seconds)
         if event.points > 0 { event.scoringSeconds = seconds }
         checkKickInjury(specialist: kicker, kickingSide: kickingSide, event: &event)
         record.append(event)

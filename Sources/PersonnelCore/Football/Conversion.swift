@@ -30,7 +30,7 @@ enum Conversion {
         let rush = defending.specialTeams(.kickRush)
         event.extraPointKickerID = kicker.id
         event.extraPointPersonnel = ExtraPointPersonnel(kicking: protection.map(\.id), rushing: rush.map(\.id))
-        guard result >= chance(0.94 + (kicker.skills.technique - 65) * 0.002) else {
+        guard result >= kickChance(kicker) else {
             event.points += 1
             event.detail += " Touchdown and extra point."
             return
@@ -67,19 +67,44 @@ enum Conversion {
         }
     }
 
-    static func twoPoints(_ event: inout PlayEvent, scoring: AvailableRoster, defending: AvailableRoster,
-                          margin: Int, wear: [Int: Double], result: Double, draw: inout RandomSource) {
-        let plan = scoring.club.plan
-        let heavy = draw.unit() < (plan.offense == .protected ? 0.66 : 0.19)
-        let offense = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
-        let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: event.quarter,
-            seconds: event.seconds, margin: margin, down: 1, distance: 2, spot: 98)
-        let formation = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,
+    static func kickChance(_ kicker: Athlete) -> Double { chance(0.94 + (kicker.skills.technique - 65) * 0.002) }
+
+    struct GoalLineMatchup {
+        let formation: Formation
+        let passShare, passChance, rushChance: Double
+
+        var successChance: Double { passShare * passChance + (1 - passShare) * rushChance }
+
+        init(scoring: AvailableRoster, defending: AvailableRoster, quarter: Int, seconds: Int,
+             margin: Int, wear: [Int: Double], draw: inout RandomSource) {
+            let plan = scoring.club.plan
+            let heavy = draw.unit() < (plan.offense == .protected ? 0.66 : 0.19)
+            let offense = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
+            let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: quarter,
+                seconds: seconds, margin: margin, down: 1, distance: 2, spot: 98)
+            let group = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,
                                   targetDraw: draw.unit(), leftEdge: draw.unit() < 0.5, offensiveWear: wear,
                                   defensiveWear: wear, selectedOffense: offense)
-        let isPass = draw.unit() < (plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74)
+            formation = group
+            passShare = plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74
+            let placement = 0.60 * group.passer.skills.technique + 0.40 * group.passer.skills.awareness
+            let catchWindow = 0.55 * group.target.skills.hands + 0.45 * group.target.skills.technique
+            let coverage = 0.50 * group.corner.skills.technique + 0.50 * group.corner.skills.awareness
+            passChance = min(0.69, max(0.25, 0.445 + 0.003 * (placement - 72)
+                + 0.0035 * (catchWindow - coverage) + 0.0025 * (group.protection - group.rush)))
+            let finish = 0.60 * group.back.skills.power + 0.40 * group.back.skills.technique
+            let tackler = 0.55 * group.defense[4].skills.power + 0.45 * group.defense[4].skills.awareness
+            rushChance = min(0.76, max(0.32, 0.555 + 0.005 * (group.runBlock - group.pursuit)
+                + 0.003 * (finish - tackler)))
+        }
+    }
+
+    static func twoPoints(_ event: inout PlayEvent, matchup: GoalLineMatchup, defending: AvailableRoster,
+                          result: Double, draw: inout RandomSource) {
+        let formation = matchup.formation
+        let isPass = draw.unit() < matchup.passShare
         let finisher = isPass ? formation.target : formation.back
-        let made = result < chance(0.46 + ((isPass ? formation.passer : finisher).skills.technique - 65) * 0.004)
+        let made = result < (isPass ? matchup.passChance : matchup.rushChance)
         var interceptor: Athlete?
         if isPass && !made {
             let coverage = formation.coverageDuties(shell: defending.club.plan.defense, safetyDown: false, draw: &draw)

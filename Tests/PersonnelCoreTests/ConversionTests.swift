@@ -21,8 +21,9 @@ final class ConversionTests: XCTestCase {
                 // The kick blocker and the player who scored can be different people.
                 if let returned = event.defensiveTryReturn, returned.returnerID != event.tryBlockerID { return event }
             } else {
-                Conversion.twoPoints(&event, scoring: scoring, defending: defending, margin: 1,
-                                     wear: [:], result: 0.99, draw: &draw)
+                let matchup = Conversion.GoalLineMatchup(scoring: scoring, defending: defending, quarter: 4,
+                                                          seconds: 17, margin: 1, wear: [:], draw: &draw)
+                Conversion.twoPoints(&event, matchup: matchup, defending: defending, result: 0.99, draw: &draw)
                 if event.defensiveTryReturn != nil { return event }
             }
         }

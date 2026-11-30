@@ -192,6 +192,10 @@ Each week the staff reviews opponent film and chooses adjustments within what it
 
 Players grow with instruction, meaningful reps, health and age. Coaching can improve Mercer's pressure recognition faster than it changes his instinct to hunt a big play. Skill growth and tendencies evolve separately. A confidence change in the scout's report is dated separately from a coaching observation about real improvement. Veterans can lose burst while improving anticipation. Injury management trades availability today against recovery and future role security.
 
+### After a touchdown
+
+The staff chooses between its available kicker and a two-point play. At the whistle it compares the score each result would leave, the timeouts and likely remaining possessions, and the players who can line up at the two. A reliable kicker can protect a tie. A favorable short-yardage matchup can justify going for the win. Down eight after a touchdown, some staffs kick to stay seven away. Others try for two so a later touchdown can tie the game before its try. The GM can change the personnel through the depth chart. Detailed film records the coach’s aim when the choice affects a recognizable scoring margin. [NFL Next Gen Stats Decision Guide](https://www.nfl.com/news/introducing-the-next-gen-stats-decision-guide-a-new-analytics-tool-for-fourth-do)
+
 ### A last chance to get the ball back
 
 In 2,048 simulated games, there were 139 kickoffs by clubs trailing by one score in the final two minutes. All kicked deep. On 84 occasions the opponent did nothing afterward except kneel. Fox River trailed 43–35 with 32 seconds and no timeouts, kicked a touchback and watched the winning quarterback kneel.

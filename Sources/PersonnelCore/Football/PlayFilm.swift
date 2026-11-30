@@ -213,6 +213,10 @@ public extension PlayEvent {
         }
         if points >= 6 {
             film.result += " · touchdown"
+            if let call = tryCall, let purpose = call.purpose {
+                let choice = call.goForTwo ? "Go for two" : "Kick"
+                film.chart.append(FilmFact(label: "Coach’s try call", value: choice + " · " + purpose))
+            }
             if let scored = defensiveTryReturn {
                 film.result += " · defensive two-point return"
                 film.credits.append(FilmFact(label: "Defensive two-point return", value: name(scored.returnerID)))

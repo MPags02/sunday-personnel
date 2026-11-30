@@ -34,6 +34,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var extraPointKickerID: Int?
     public var extraPointPersonnel: ExtraPointPersonnel?
     public var scrimmageTry: ScrimmageTry?
+    public var tryCall: TryCall?
     public var tryBlockerID: Int?
     public var defensiveTryReturn: DefensiveTryReturn?
     public var runRead: RunRead?
