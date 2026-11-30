@@ -1,0 +1,242 @@
+[
+  {
+    "club" : "Golden Gate Seals",
+    "coordinator" : "Spread vertical",
+    "games" : 17,
+    "lowTargetPairs" : 0,
+    "players" : {
+      "Clifton Lowe #2815" : {
+        "dropbacks" : 599,
+        "firstReads" : 119,
+        "protection" : 48,
+        "targets" : 119
+      },
+      "Felix Beasley #2814" : {
+        "dropbacks" : 24,
+        "firstReads" : 2,
+        "protection" : 1,
+        "targets" : 3
+      },
+      "Tristan Emery #2816" : {
+        "dropbacks" : 197,
+        "firstReads" : 40,
+        "protection" : 5,
+        "targets" : 35
+      }
+    },
+    "receivingPairs" : 56,
+    "seed" : 76214,
+    "snaps" : 183,
+    "usable" : 97
+  },
+  {
+    "club" : "Magnolia Forge",
+    "coordinator" : "Max protection",
+    "games" : 17,
+    "lowTargetPairs" : 0,
+    "players" : {
+      "Brandon Khan #1116" : {
+        "dropbacks" : 17,
+        "firstReads" : 4,
+        "protection" : 0,
+        "targets" : 2
+      },
+      "Daniel Morgan #1115" : {
+        "dropbacks" : 593,
+        "firstReads" : 129,
+        "protection" : 117,
+        "targets" : 77
+      },
+      "Walter Duarte #1114" : {
+        "dropbacks" : 410,
+        "firstReads" : 73,
+        "protection" : 35,
+        "targets" : 51
+      }
+    },
+    "receivingPairs" : 0,
+    "seed" : 80856,
+    "snaps" : 747,
+    "usable" : 632
+  },
+  {
+    "club" : "Port Union Beacons",
+    "coordinator" : "Spread vertical",
+    "games" : 17,
+    "lowTargetPairs" : 0,
+    "players" : {
+      "Austin Torres #516" : {
+        "dropbacks" : 1,
+        "firstReads" : 0,
+        "protection" : 0,
+        "targets" : 0
+      },
+      "Ronan Thompson #514" : {
+        "dropbacks" : 146,
+        "firstReads" : 35,
+        "protection" : 5,
+        "targets" : 32
+      },
+      "Simon Dixon #515" : {
+        "dropbacks" : 736,
+        "firstReads" : 143,
+        "protection" : 87,
+        "targets" : 145
+      }
+    },
+    "receivingPairs" : 138,
+    "seed" : 68112,
+    "snaps" : 194,
+    "usable" : 138
+  },
+  {
+    "club" : "Golden Gate Seals",
+    "coordinator" : "Max protection",
+    "games" : 17,
+    "lowTargetPairs" : 0,
+    "players" : {
+      "Eli Craig #2816" : {
+        "dropbacks" : 147,
+        "firstReads" : 35,
+        "protection" : 12,
+        "targets" : 29
+      },
+      "Marcus Barker #2815" : {
+        "dropbacks" : 495,
+        "firstReads" : 102,
+        "protection" : 76,
+        "targets" : 83
+      },
+      "Owen Burton #2814" : {
+        "dropbacks" : 456,
+        "firstReads" : 89,
+        "protection" : 109,
+        "targets" : 77
+      }
+    },
+    "receivingPairs" : 248,
+    "seed" : 95179,
+    "snaps" : 686,
+    "usable" : 514
+  },
+  {
+    "club" : "Channel Bay Otters",
+    "coordinator" : "Spread vertical",
+    "games" : 17,
+    "lowTargetPairs" : 0,
+    "players" : {
+      "Carson Ibrahim #3114" : {
+        "dropbacks" : 177,
+        "firstReads" : 31,
+        "protection" : 6,
+        "targets" : 24
+      },
+      "Daniel Owens #3116" : {
+        "dropbacks" : 13,
+        "firstReads" : 3,
+        "protection" : 4,
+        "targets" : 3
+      },
+      "Emerson King #3115" : {
+        "dropbacks" : 716,
+        "firstReads" : 134,
+        "protection" : 96,
+        "targets" : 119
+      }
+    },
+    "receivingPairs" : 29,
+    "seed" : 44851,
+    "snaps" : 196,
+    "usable" : 125
+  },
+  {
+    "club" : "Port Union Beacons",
+    "coordinator" : "Max protection",
+    "games" : 17,
+    "lowTargetPairs" : 0,
+    "players" : {
+      "Bennett Owens #515" : {
+        "dropbacks" : 256,
+        "firstReads" : 42,
+        "protection" : 24,
+        "targets" : 33
+      },
+      "Logan Blair #514" : {
+        "dropbacks" : 257,
+        "firstReads" : 52,
+        "protection" : 93,
+        "targets" : 47
+      },
+      "William Price #516" : {
+        "dropbacks" : 546,
+        "firstReads" : 118,
+        "protection" : 128,
+        "targets" : 94
+      }
+    },
+    "receivingPairs" : 171,
+    "seed" : 51902,
+    "snaps" : 703,
+    "usable" : 546
+  },
+  {
+    "club" : "Redwood City Lynx",
+    "coordinator" : "Max protection",
+    "games" : 17,
+    "lowTargetPairs" : 0,
+    "players" : {
+      "Jesse Ross #3014" : {
+        "dropbacks" : 602,
+        "firstReads" : 123,
+        "protection" : 220,
+        "targets" : 110
+      },
+      "Leo Carter #3015" : {
+        "dropbacks" : 240,
+        "firstReads" : 44,
+        "protection" : 15,
+        "targets" : 35
+      },
+      "Maxwell Holland #3016" : {
+        "dropbacks" : 184,
+        "firstReads" : 36,
+        "protection" : 19,
+        "targets" : 37
+      }
+    },
+    "receivingPairs" : 91,
+    "seed" : 83610,
+    "snaps" : 728,
+    "usable" : 491
+  },
+  {
+    "club" : "Prairie City Bison",
+    "coordinator" : "Max protection",
+    "games" : 17,
+    "lowTargetPairs" : 174,
+    "players" : {
+      "Dorian Bradford #2016" : {
+        "dropbacks" : 358,
+        "firstReads" : 72,
+        "protection" : 28,
+        "targets" : 44
+      },
+      "Kwame Burns #2014" : {
+        "dropbacks" : 535,
+        "firstReads" : 116,
+        "protection" : 146,
+        "targets" : 90
+      },
+      "Victor Hansen #2015" : {
+        "dropbacks" : 7,
+        "firstReads" : 3,
+        "protection" : 3,
+        "targets" : 2
+      }
+    },
+    "receivingPairs" : 0,
+    "seed" : 71264,
+    "snaps" : 695,
+    "usable" : 609
+  }
+]

@@ -1,0 +1,25 @@
+# What jobs do the two tight ends actually play?
+
+Twenty ordinary GM careers completed 340 regular-season games for their user clubs on engine 4883104. The first eight took the first available job for each seed. The second twelve chose three ordinary interview offers in each of the game's four starting offensive schemes. Only the user's offense enters each sample. Seasons played independently, including roster moves, injuries and coach decisions.
+
+| Sample | Qualifying two-TE plays | At least one seldom-targeted TE | Two frequent targets |
+| --- | ---: | ---: | ---: |
+| 8 first-offer careers | 3,152 | 174 (5.5%) | 733 (23.3%) |
+| 12 careers across four schemes | 2,570 | 428 (16.7%) | 727 (28.3%) |
+| NFL 2023 | 3,428 | 1,175 (34.3%) | 484 (14.1%) |
+| NFL 2024 | 4,077 | 1,110 (27.2%) | 886 (21.7%) |
+
+Require one running back, two wide receivers, two tight ends, and eleven named players on both sides on a regulation scrimmage play. For each TE, use his previous eight regular-season weeks of on-field team dropbacks with that team. Both players need at least 40. A seldom-targeted player drew a throw on at most 8% of his prior opportunities. A frequent target drew one on at least 15%. This compares offensive usage with previous tape in the same units as the NFL study. It cannot tell whether a player on a particular unthrown route beat his defender. [NFL sources and observer](https://github.com/MPags02/sunday-personnel/tree/baace32d213118993f010226864a18af82f22ce4/Tools/Experiments/TwoReceivingTightEnds)
+
+Different blocking and receiving jobs already appear. High Desert's Colby Burton had 199 recorded protection assignments and 59 targets on 389 dropbacks. Teammate Keane Chapman had 122 and 99 on 574. In Port Union's max-protection offense, Miles Salazar drew 36 targets on 403 dropbacks, with 23 recorded pickups. Quentin Fowler drew 61 on 532 and recorded 153 pickups. These are named pickup assignments. A low target count alone does not show how often a player protected.
+
+The frequency of a low-usage second receiver depends strongly on which fictional teams and weeks are sampled. Both samples have fewer such plays than the two NFL seasons. To test an offensive change, follow the cost of assigning the same TE as primary receiver, outlet or protector, who releases in his place, and how that affects protection and carries. Keep a legitimate receiving pair available to a coach who has one.
+
+Compile this observer against a testing-enabled PersonnelCore from the recorded version. Pass a comma-separated list of seeds and an output filename, or pass `balanced` to exercise all four schemes. The observer accepts an actual interview and advances the regular season. It measures every TE on the featured offense from the actual gamebooks.
+
+```sh
+./tight-end-jobs 76214,80856,68112,95179,44851,51902,83610,71264 eight-club-seasons.json
+./tight-end-jobs balanced twelve-clubs-four-offenses.json
+```
+
+[First-offer careers](eight-club-seasons.json) · [Coverage across schemes](twelve-clubs-four-offenses.json)
