@@ -102,7 +102,13 @@ public extension Prospect {
             let man = role == "Man coverage"
             if let duties, duties.manReads + duties.zoneReads > 0 {
                 let total = duties.manReads + duties.zoneReads
-                sample = "\(man ? duties.manReads : duties.zoneReads)/\(total) charted first reads in \(man ? "man" : "zone")"
+                let count = man ? duties.manReads : duties.zoneReads
+                let name = man ? "man" : "zone"
+                if let windows = man ? duties.manWindows : duties.zoneWindows {
+                    sample = windows.report(role: name, totalAssignments: count)
+                } else {
+                    sample = "\(count)/\(total) charted first reads in \(name)"
+                }
             } else if line.snaps > 0, line.specialSnaps == line.snaps {
                 sample = "No defensive snaps"
             } else {
