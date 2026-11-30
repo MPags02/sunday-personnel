@@ -82,16 +82,7 @@ extension Career {
             exit = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
             if exit == nil && vacant {
                 // A club missing a healthy starter can use surplus depth elsewhere.
-                let spares = Position.allCases.filter { $0 != pos }.compactMap { other -> Athlete? in
-                    let active = club.depth(at: other).filter { $0.weeksOut == 0 }
-                    let jobs = other.startingJobs(in: club.plan)
-                    guard active.count > jobs else { return nil }
-                    return expendableReserve(at: other, healthy: Array(active.dropFirst(jobs)), seats: 0, club: club, ledger: ledger)
-                }
-                exit = spares.min {
-                    let l = Evaluation.grade($0, observer: club.id), r = Evaluation.grade($1, observer: club.id)
-                    return l == r ? $0.id < $1.id : l < r
-                }
+                exit = surplusReserve(covering: pos, club: club, ledger: ledger)
             }
             guard exit != nil else { return nil }
         }

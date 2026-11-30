@@ -120,6 +120,42 @@ final class ReserveTests: XCTestCase {
         XCTAssertTrue(game.clubs[user].players.contains { $0.id == developmental.id })
     }
 
+    func testRivalRestoresClearedKickerWhenHisVacatedRosterSpotWentToAnotherPosition() throws {
+        var game = Career(seed: 5137)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        let club = (user + 1) % game.clubs.count
+        let kicker = try XCTUnwrap(game.clubs[club].depth(at: .k).first)
+        let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == kicker.id })
+        game.clubs[club].players[index].weeksOut = 2
+        try game.placeOnIR(kicker.id, for: club)
+        let backup = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .wr && $0.weeksOut == 0 })
+        game.market?.freeAgents.removeAll { $0.id == backup.id }
+        game.clubs[club].players.append(backup)
+        game.market?.contracts[backup.id] = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
+        game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        let before = game.clubs[club]
+        let userOrder = game.clubs[user].players.map(\.id)
+        let paid = game.market?.contracts[kicker.id]
+        _ = try game.prepareRivalRosters()
+        let after = game.clubs[club]
+        XCTAssertEqual(after.depth(at: .k).first?.id, kicker.id)
+        XCTAssertEqual(after.players.count, 53)
+        XCTAssertFalse(game.market?.reserves?.injured[club]?.contains { $0.id == kicker.id } == true)
+        XCTAssertEqual(game.market?.contracts[kicker.id], paid)
+        XCTAssertEqual(game.clubs[user].players.map(\.id), userOrder)
+        let exits = before.players.filter { player in !after.players.contains { $0.id == player.id } }
+        let exit = try XCTUnwrap(exits.first)
+        XCTAssertEqual(exits.count, 1)
+        let jobs = exit.position.startingJobs(in: before.plan)
+        XCTAssertFalse(before.depth(at: exit.position).prefix(jobs).contains { $0.id == exit.id })
+        XCTAssertGreaterThanOrEqual(after.depth(at: exit.position).filter { $0.weeksOut == 0 }.count, jobs)
+        XCTAssertLessThanOrEqual(game.market!.committed(after), game.market!.cap)
+        let chart = after.players.map(\.id)
+        _ = try game.prepareRivalRosters()
+        XCTAssertEqual(game.clubs[club].players.map(\.id), chart)
+    }
+
     func testRivalSearchesForAnInjuryReplacementWithoutAHumanBid() throws {
         var game = Career(seed: 919)
         let user = game.openings[0]

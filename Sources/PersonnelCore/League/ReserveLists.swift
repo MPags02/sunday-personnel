@@ -259,10 +259,21 @@ public extension Career {
         for id in clubs.indices where id != userClub {
             for returning in market?.reserves?.injured[id] ?? [] where returning.weeksOut == 0 {
                 if clubs[id].players.count >= 53 {
-                    let backups = clubs[id].depth(at: returning.position)
-                    // Keep the healthy starter if he has won the job. Reopen a slot only if the
-                    // returning player is a better choice than the least valuable active reserve.
-                    guard let replacement = backups.min(by: { $0.grade < $1.grade }), returning.grade >= replacement.grade else { continue }
+                    guard let ledger = market else { continue }
+                    let team = clubs[id], position = returning.position
+                    let depth = team.depth(at: position)
+                    let healthy = depth.filter { $0.weeksOut == 0 }
+                    let exit: Athlete?
+                    if healthy.count < position.startingJobs(in: team.plan) {
+                        // A healthy player can return to an empty job even when his temporary roster slot went to another position.
+                        exit = surplusReserve(covering: position, club: team, ledger: ledger)
+                            ?? depth.filter { $0.weeksOut > 0 && $0.grade <= returning.grade }.min { $0.grade < $1.grade }
+                    } else {
+                        exit = depth.filter { $0.grade <= returning.grade }.min { $0.grade < $1.grade }
+                    }
+                    guard let replacement = exit,
+                          let opening = try? signingOpening(in: ledger, club: team, for: returning, releasing: replacement.id),
+                          ledger.committed(opening.club) + (opening.releaseCharges.first ?? 0) <= ledger.cap else { continue }
                     try release(replacement.id, from: id)
                 }
                 try activateReserve(returning.id, for: id)

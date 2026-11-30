@@ -139,6 +139,19 @@ extension Career {
         }
     }
 
+    /// Keep every healthy starter and the same draft, contract and extension protections as a positional search.
+    func surplusReserve(covering position: Position, club: GameClub, ledger: LeagueMarket) -> Athlete? {
+        let spares = Position.allCases.filter { $0 != position }.compactMap { other -> Athlete? in
+            let active = club.depth(at: other).filter { $0.weeksOut == 0 }
+            let backups = active.dropFirst(other.startingJobs(in: club.plan))
+            return expendableReserve(at: other, healthy: Array(backups), seats: 0, club: club, ledger: ledger)
+        }
+        return spares.min {
+            let left = Evaluation.grade($0, observer: club.id), right = Evaluation.grade($1, observer: club.id)
+            return left == right ? $0.id < $1.id : left < right
+        }
+    }
+
     var dueForUpgradeReview: Bool {
         guard let ledger = market, ledger.phase == .season, [1, 5, 9, 13].contains(week) else { return false }
         return ledger.lastUpgradeReviewYear != year || ledger.lastUpgradeReviewWeek != week

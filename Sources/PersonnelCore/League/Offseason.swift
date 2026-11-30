@@ -166,7 +166,11 @@ public extension Career {
                 if id != userClub && value.expectedRole > 0.54 && random.unit() < 0.57 {
                     let years = p.age >= 30 ? 2 : 3
                     let salary = max(750, value.estimate * random.integer(97...112) / 100)
-                    let opening = try Deal(annual: salary, years: years, guaranteed: salary * years / 2, shape: .even)
+                    let funding = (0..<years).map { signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }
+                    // If the term fits, price every season before opening talks. The agent can still counter with a shorter contract.
+                    let available = funding.min() ?? 0
+                    let annual = available >= 750 ? min(salary, available) : salary
+                    let opening = try Deal(annual: annual, years: years, guaranteed: annual * years / 2, shape: .even)
                     let threshold = Double(value.estimate) * 1.02
                     let terms: Deal?
                     if Evaluation.appeal(of: opening, to: p, club: clubs[id], value: value) >= threshold {

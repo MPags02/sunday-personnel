@@ -167,6 +167,56 @@ final class ConditionalSigningTests: XCTestCase {
         XCTAssertEqual(game.market?.dead[club], [0, 230_000, 0])
     }
 
+    func testRivalPricesItsRenewalWithinEachYearsRoomBeforeLettingAStarterWalk() throws {
+        var (game, user, _, _) = try setupMarket()
+        let club = (user + 1) % game.clubs.count
+        let slot = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.position == .wr })
+        game.clubs[club].players[slot].skills = Skills(power: 96, speed: 96, technique: 96, awareness: 96, hands: 96, stamina: 96)
+        game.clubs[club].players[slot].age = 27
+        let player = game.clubs[club].players[slot]
+        var expired = try Deal(annual: 12_000, years: 1, guaranteed: 6_000, shape: .even)
+        expired.payYear()
+        game.market?.contracts = [player.id: expired]
+        game.market?.rights = [player.id: club]
+        game.market?.phase = .retention
+        game.market?.tagged = [club]
+        game.market?.dead[club] = []
+        let ledger = try XCTUnwrap(game.market)
+        let value = game.evaluation(of: player, for: club, extensionMarket: ledger)
+        func terms(_ annual: Int) -> Deal {
+            try! Deal(annual: annual, years: 3, guaranteed: annual * 3 / 2, shape: .even)
+        }
+        let target = Double(value.estimate) * 1.02
+        let acceptable = try XCTUnwrap(Evaluation.leastExpensiveTerms(upTo: value.estimate * 112 / 100, terms: terms) {
+            Evaluation.appeal(of: $0, to: player, club: game.clubs[club], value: value) >= target
+        })
+        let draw = try XCTUnwrap((1...200).first { seed in
+            var random = RandomSource(seed: UInt64(seed))
+            return random.unit() < 0.57 && value.estimate * random.integer(97...112) / 100 >= acceptable.originalAnnual + 500
+        })
+        game.random = RandomSource(seed: UInt64(draw))
+        var funded = game
+        try funded.openFreeAgency()
+        let original = try XCTUnwrap(funded.market?.contracts[player.id])
+        XCTAssertEqual(original.years, 3)
+        let budget = original.originalAnnual - 500
+        for constrainedYear in 0..<3 {
+            var tight = game
+            var dead = [0, 0, 0]
+            dead[constrainedYear] = game.signingRoom(ledger, club: game.clubs[club], signing: .wr, offset: constrainedYear) - budget
+            tight.market?.dead[club] = dead
+            try tight.openFreeAgency()
+            XCTAssertEqual(tight.market?.contracts[player.id], terms(budget))
+            XCTAssertFalse(tight.market!.freeAgents.contains { $0.id == player.id })
+            for year in 0..<3 { XCTAssertLessThanOrEqual(tight.market!.committed(tight.clubs[club], year: year), ledger.cap) }
+        }
+        var unfunded = game
+        unfunded.market?.dead[club] = [ledger.cap, ledger.cap, ledger.cap]
+        try unfunded.openFreeAgency()
+        XCTAssertTrue(unfunded.market!.freeAgents.contains { $0.id == player.id })
+        XCTAssertNil(unfunded.market?.contracts[player.id])
+    }
+
     func testRivalPassesOnAnInflatedRepeatTagAndRecordsAFairOne() throws {
         var (game, user, _, _) = try setupMarket()
         let club = (user + 1) % 32
