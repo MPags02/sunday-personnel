@@ -2,6 +2,44 @@ import XCTest
 @testable import PersonnelCore
 
 final class DevelopmentTests: XCTestCase {
+    func testReleasedPlayersKeepAFormerTeachersReviewEvenWithoutGameSnaps() throws {
+        var season = Career(seed: 90652)
+        let club = try XCTUnwrap(season.openings.first)
+        try season.acceptJob(club)
+        let pupils = Array(season.clubs[club].players.filter { $0.age < 27 && $0.position == .edge }.prefix(2))
+        XCTAssertEqual(pupils.count, 2)
+        let played = try XCTUnwrap(pupils.first), reserve = try XCTUnwrap(pupils.last)
+        let unsigned = try XCTUnwrap(season.market?.freeAgents.first { $0.age < 27 })
+        var film = PlayerLine()
+        film.snaps = 84
+        film.specialSnaps = 35
+        season.statistics = [played.id: film]
+        season.teamStatistics = [club: [played.id: film]]
+        season.playerHistory = [played.id: [PlayerSeason(year: season.year, club: club, line: film)]]
+        season.market?.trainingThisSeason = TrainingAttendance(year: season.year, observedWeeks: 18,
+                                                              unsignedWeeks: [unsigned.id: 18])
+        for _ in 0..<18 { season.recordInstructionWeek() }
+        season.week = 23
+        season.market?.phase = .review
+        var retained = season
+        season.clubs[club].players.removeAll { [played.id, reserve.id].contains($0.id) }
+        season.market?.freeAgents.append(contentsOf: pupils)
+        try retained.openRetention()
+        try season.openRetention()
+        for pupil in pupils {
+            let playedSeason = try XCTUnwrap(season.priorSeasons(pupil.id).last)
+            let report = try XCTUnwrap(playedSeason.development)
+            XCTAssertEqual(report, retained.priorSeasons(pupil.id).last?.development)
+            XCTAssertEqual(report.clubReps, pupil.id == played.id ? 49 : 0)
+            XCTAssertEqual(report.club, club)
+            XCTAssertFalse(report.observations(at: pupil.position, observer: club).isEmpty)
+            XCTAssertTrue(report.observations(at: pupil.position, observer: (club + 1) % 32).isEmpty)
+            XCTAssertEqual(season.market?.freeAgents.first { $0.id == pupil.id },
+                           retained.clubs[club].players.first { $0.id == pupil.id })
+        }
+        XCTAssertTrue(season.priorSeasons(unsigned.id).isEmpty)
+    }
+
     func testReviewUsesTheSamePlayerDrawsAcrossDepthMovesAndSaveVersions() throws {
         var season = Career(seed: 90652)
         let club = try XCTUnwrap(season.openings.first)

@@ -70,6 +70,14 @@ public extension Career {
         func individualReview(_ player: Int) -> RandomSource {
             RandomSource(seed: seasonSeed ^ (UInt64(player) &* 9_775_873))
         }
+        func fileReview(_ review: DevelopmentReview?, for player: Athlete, at club: Int, line: PlayerLine) {
+            if let last = archive[player.id]?.indices.last, archive[player.id]?[last].year == year {
+                archive[player.id]?[last].development = review
+            } else {
+                archive[player.id, default: []].append(PlayerSeason(year: year, club: club, line: line, name: player.name,
+                                                                    position: player.position, development: review))
+            }
+        }
         var retainedDepth: [[Int]] = []
         if let lists = m.reserves {
             if let user = userClub {
@@ -126,12 +134,7 @@ public extension Career {
                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
                                                         shareAway: away, random: &preparation)
                 let review = away == 1 && local.snaps == 0 ? nil : progress
-                if let last = archive[p.id]?.indices.last, archive[p.id]?[last].year == year {
-                    archive[p.id]?[last].development = review
-                } else {
-                    archive[p.id, default: []].append(PlayerSeason(year: year, club: id, line: line, name: p.name,
-                                                                   position: p.position, development: review))
-                }
+                fileReview(review, for: p, at: id, line: line)
                 m.contracts[p.id]?.payYear()
                 if m.contracts[p.id]?.years == 0 {
                     if let next = m.extensions.removeValue(forKey: p.id) { m.contracts[p.id] = next }
@@ -149,7 +152,6 @@ public extension Career {
                 }
             }
         }
-        playerHistory = archive
         m.freeAgents = m.freeAgents.compactMap { original in
             var p = original
             p.age += 1
@@ -168,11 +170,20 @@ public extension Career {
                 }
                 return nil
             }
-            DevelopmentWork.train(&p, season: line, local: local, plan: formerClub.map { seasonPlans[$0] },
-                                  coach: formerClub.flatMap { teachers[$0] }, instruction: seasonInstruction?.instruction(for: p.id), shareAway: away,
-                                  recovering: recovering, random: &preparation)
+            let instruction = seasonInstruction?.instruction(for: p.id)
+            let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
+            if let staff = instruction?.reportingStaff(at: formerClub ?? -1), staff.name != nil || staff.plan != nil {
+                let review = DevelopmentWork.progress(&p, season: line, local: local, club: staff.club, plan: plan,
+                                                      coach: coach, instruction: instruction, onPracticeSquad: false,
+                                                      recovering: recovering, shareAway: away, random: &preparation)
+                fileReview(review, for: p, at: staff.club, line: line)
+            } else {
+                DevelopmentWork.train(&p, season: line, local: local, plan: plan, coach: coach, instruction: instruction,
+                                      shareAway: away, recovering: recovering, random: &preparation)
+            }
             return p
         }
+        playerHistory = archive
         statistics = [:]
         seasonInstruction = nil
         injuriesByPlayer = medical
