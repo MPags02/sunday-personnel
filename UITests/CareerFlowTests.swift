@@ -391,7 +391,8 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["Approve proposed 53"], app: app)
         tap(app.buttons["Confirm opening roster"], app: app)
         awaitIdle(app)
-        tap(app.buttons["Start next season"], app: app)
+        // Approving the roster immediately after the draft leaves three exhibitions to simulate.
+        tap(app.buttons["Sim to opening day"], app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 90))
         app.tabBars.buttons["League"].tap()
         tap(app.buttons["standings-club-1"], app: app)
