@@ -1,0 +1,649 @@
+From 5824a218155db0b014d425b8d142cfbedbdb772b Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 16:08:24 -0600
+Subject: [PATCH] Trace quarterback recognition against the original Bayou pass
+ calls
+
+---
+ Tools/Experiments/BayouRecognition/README.md  |  18 +
+ .../Experiments/BayouRecognition/generate.py  |  31 ++
+ .../BayouRecognition/runner.swift.txt         |  43 ++
+ .../BayouRecognition/trace.swift.txt          |  15 +
+ docs/playtests/bayou-recognition.json         | 489 ++++++++++++++++++
+ 5 files changed, 596 insertions(+)
+ create mode 100644 Tools/Experiments/BayouRecognition/README.md
+ create mode 100644 Tools/Experiments/BayouRecognition/generate.py
+ create mode 100644 Tools/Experiments/BayouRecognition/runner.swift.txt
+ create mode 100644 Tools/Experiments/BayouRecognition/trace.swift.txt
+ create mode 100644 docs/playtests/bayou-recognition.json
+
+diff --git a/Tools/Experiments/BayouRecognition/README.md b/Tools/Experiments/BayouRecognition/README.md
+new file mode 100644
+index 0000000..ff6e820
+--- /dev/null
++++ b/Tools/Experiments/BayouRecognition/README.md
+@@ -0,0 +1,18 @@
++# Which pressure did the quarterback react to?
++
++The original game and the observation-only peer resolver use the same call, passer, eligible receivers, protection assignments, opposing rush, coverage and random draw. We check every scored pass against the official gamebook and verify the peer produced the original result and yards. Nullified plays are excluded. This study adds no runtime code or new GM controls.
++
++| Pressure disrupted Bishop before the original throwing motion | Sacks when recognized | Sacks when first threat went unrecognized |
++| --- | ---: | ---: |
++| His 17 actual 2028 games | 6/70 (8.6%) | 95/113 (84.1%) |
++| 119 more games against those opponents | 63/604 (10.4%) | 571/712 (80.2%) |
++| Opponents in the actual 17 games | 1/49 (2.0%) | 27/35 (77.1%) |
++| Opponents in the additional 119 games | 14/387 (3.6%) | 187/283 (66.1%) |
++
++Another 24 of Bishop’s original 207 pressures arrived while his original passing motion could finish. All 101 sacks began with a defender assigned to a blocker. The rush still could win the block. The quarterback’s initial recognition depended on awareness, patience, time to pressure and defensive disguise. The assigned lane was open to a full QB escape on 82 of the unrecognized-pressure snaps, but 65 still finished in sacks. A successful climb to pass, a failed escape and any legally available fast throw pose different decisions.
++
++On 12 of the sacks Bishop’s first read was vertical and the assigned complementary short receiver had enough time to make his break and release even at the slowest timing allowed for the called short route. At 13:01 in the first quarter of Week 1, Taylor Andrade’s vertical window was still developing after Isaiah Hale reached Bishop. The assigned short receiver was Walter Logan, covered by Hassan Gilbert. His route’s timing made a throw physically possible. The current model cannot establish whether Logan had separated at that moment because the QB never saw him. A hot read is a protection answer against extra pressure, and zero of these 101 sacks had an unassigned extra rusher arriving first. Any proposed alternative should test the actual block, receiver, defender and pressure timing. [Mike Tomlin on primary receivers, progressions and hot reads](https://www.steelers.com/news/tomlin-on-mitch-mason-green-dot-guys) · [All counted decisions and named plays](../../../docs/playtests/bayou-recognition.json) · [Related issue](https://github.com/MPags02/sunday-personnel/issues/2)
++
++Use the baseline PersonnelCore library from 7cb66e1, compiled with testing enabled, and the 17 public Bayou fixtures. Generate the Swift study source with the command below. Compile and link it to that library, then run the resulting executable with fixtures.ndjson. The program writes JSON to standard output. The seven additional draws per opponent use the same offsets as the previous public study. [Weekly input file](https://github.com/MPags02/sunday-personnel/blob/d73669fd266ba6b8d3bdef3a7c610207f1652372/Tools/Experiments/BayouPassProtection/fixtures.ndjson)
++
++    python generate.py /path/to/main.swift
+diff --git a/Tools/Experiments/BayouRecognition/generate.py b/Tools/Experiments/BayouRecognition/generate.py
+new file mode 100644
+index 0000000..bb52612
+--- /dev/null
++++ b/Tools/Experiments/BayouRecognition/generate.py
+@@ -0,0 +1,31 @@
++"""Build a read-only, same-play probe for the original pressure decision."""
++import argparse
++from pathlib import Path
++
++
++def replace_once(source, before, after):
++    if source.count(before) != 1:
++        raise ValueError(f"Cannot identify the original source boundary {before!r}")
++    return source.replace(before, after)
++
++
++def generate(output):
++    here = Path(__file__).resolve().parent
++    source = (here.parents[2] / "Sources/PersonnelCore/Football/PassPlay.swift").read_text(encoding="utf-8")
++    resolver = source[source.index("public enum Passing {"):]
++    resolver = replace_once(resolver, "public enum Passing {", "enum ObservedPassing {")
++    resolver = replace_once(resolver, "onTackle: (Int) -> Void) -> PassEvidence {",
++                            "onTackle: (Int) -> Void, inspect: ([String]) -> Void = { _ in }) -> PassEvidence {")
++    # This display-only setter is private to the source file. The probe checks box outcome and yardage.
++    resolver = replace_once(resolver, "play.secondRead?.targeted = secondTarget != nil", "")
++    decision = "            if sawPressure && !runsOnSight {"
++    instrumentation = (here / "trace.swift.txt").read_text(encoding="utf-8")
++    resolver = replace_once(resolver, decision, instrumentation + decision)
++    runner = (here / "runner.swift.txt").read_text(encoding="utf-8")
++    output.write_text(replace_once(runner, "// GENERATED_RESOLVER", resolver), encoding="utf-8")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("output", type=Path)
++    generate(parser.parse_args().output)
+diff --git a/Tools/Experiments/BayouRecognition/runner.swift.txt b/Tools/Experiments/BayouRecognition/runner.swift.txt
+new file mode 100644
+index 0000000..7b83c55
+--- /dev/null
++++ b/Tools/Experiments/BayouRecognition/runner.swift.txt
+@@ -0,0 +1,43 @@
++import Foundation
++@testable import PersonnelCore
++struct Fixture: Decodable {
++    let home, away: GameClub
++    let seed: UInt64
++    let week: Int
++}
++
++// GENERATED_RESOLVER
++let fixtures = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8).split(whereSeparator: { $0.isNewline }).map { try JSONDecoder().decode(Fixture.self, from: Data($0.utf8)) }
++var counts: [String:[String:Int]] = [:]
++var witnesses: [[String:String]] = []
++for fixture in fixtures {
++    for rep in 0..<8 {
++        var game = try FootballGame(home: fixture.home, away: fixture.away, seed: fixture.seed &+ UInt64(rep) &* 0x9e3779b97f4a7c15)
++        var calls: [Int:(Int, PassMatchup, UInt64)] = [:]
++        game.observePass = { club, snap, box, seed in calls[snap] = (club, box, seed) }
++        let book = game.finish()
++        for event in book.events {
++            guard let official = event.pass, let (club, box, seed) = calls[event.id] else { continue }
++            let snap = event.id
++            let original = Passing.resolve(box, seed: seed)
++            precondition(original.result == official.result)
++            var facts: [String] = []
++            let observed = ObservedPassing.resolve(box, seed: seed, onTackle: { _ in }, inspect: { facts = $0 })
++            precondition(observed.yards == original.yards && observed.result == original.result)
++            let side = club != 8 ? "opponent" : box.quarterback.id == 3_027_210 ? "bishop" : "backup"
++            let group = side + (rep == 0 ? "-original" : "-additional")
++            for fact in facts {
++                counts[group, default: [:]][fact + " / " + observed.result.rawValue, default: 0] += 1
++            }
++            if observed.result == .sacked {
++                counts[group, default: [:]]["sacks", default: 0] += 1
++                if rep == 0 && side == "bishop" && facts.contains("deep first plus guaranteed timed short second"), let route = box.secondRoute {
++                    witnesses.append(["week":String(fixture.week),"snap":String(snap),"first":box.receiver.name,"secondary":route.receiver.name,"assignedDefender":route.defender.name,"firstWindow":String(observed.routeTime),"rush":String(observed.pressureTime),"contact":String(observed.actionTime)])
++                }
++            }
++        }
++
++    }
++}
++let object: [String: Any] = ["counts":counts,"witnesses":witnesses]
++FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted,.sortedKeys]))
+diff --git a/Tools/Experiments/BayouRecognition/trace.swift.txt b/Tools/Experiments/BayouRecognition/trace.swift.txt
+new file mode 100644
+index 0000000..bff77e9
+--- /dev/null
++++ b/Tools/Experiments/BayouRecognition/trace.swift.txt
+@@ -0,0 +1,15 @@
++            var facts = [sawPressure ? "recognized" : "did not recognize", runsOnSight ? "chose tuck" : "kept passing", path.isOpen ? "clear escape lane" : "closed lane", maxProtect ? "outlet held" : "outlet released"]
++            if deep { facts.append("deep first") }
++            if !extraFirst || matchup.blitz?.blocker != nil { facts.append("assigned first rusher") }
++            if sawPressure && runsOnSight { facts.append("recognized and tucked") }
++            if !sawPressure && !path.isOpen { facts.append("unrecognized, blocked retreat") }
++            if !sawPressure && path.isOpen { facts.append("unrecognized, lane available") }
++            if let route = matchup.secondRoute, !route.deep {
++                facts.append("assigned short second")
++                let minTime = releaseTime(qb, window: routeWindow(route.receiver, deep: false, timing: 0) + 0.14)
++                let maxTime = releaseTime(qb, window: routeWindow(route.receiver, deep: false, timing: 1) + 0.14)
++                if minTime < pressure + closingTime { facts.append("short second could reach break by contact") }
++                if maxTime < pressure + closingTime { facts.append("short second reaches break even at slowest timing") }
++                if deep && maxTime < pressure + closingTime { facts.append("deep first plus guaranteed timed short second") }
++            }
++            inspect(facts)
+diff --git a/docs/playtests/bayou-recognition.json b/docs/playtests/bayou-recognition.json
+new file mode 100644
+index 0000000..b80727c
+--- /dev/null
++++ b/docs/playtests/bayou-recognition.json
+@@ -0,0 +1,489 @@
++{
++  "counts" : {
++    "backup-additional" : {
++      "assigned first rusher \/ sacked" : 1,
++      "assigned first rusher \/ scrambled" : 4,
++      "assigned first rusher \/ thrownAway" : 2,
++      "assigned short second \/ sacked" : 1,
++      "assigned short second \/ scrambled" : 3,
++      "chose tuck \/ scrambled" : 3,
++      "clear escape lane \/ sacked" : 1,
++      "clear escape lane \/ scrambled" : 4,
++      "clear escape lane \/ thrownAway" : 1,
++      "closed lane \/ thrownAway" : 1,
++      "deep first \/ scrambled" : 1,
++      "deep first \/ thrownAway" : 2,
++      "did not recognize \/ sacked" : 1,
++      "did not recognize \/ scrambled" : 2,
++      "kept passing \/ sacked" : 1,
++      "kept passing \/ scrambled" : 1,
++      "kept passing \/ thrownAway" : 2,
++      "outlet held \/ scrambled" : 2,
++      "outlet held \/ thrownAway" : 2,
++      "outlet released \/ sacked" : 1,
++      "outlet released \/ scrambled" : 2,
++      "recognized \/ scrambled" : 2,
++      "recognized \/ thrownAway" : 2,
++      "recognized and tucked \/ scrambled" : 2,
++      "sacks" : 1,
++      "short second could reach break by contact \/ sacked" : 1,
++      "short second could reach break by contact \/ scrambled" : 3,
++      "short second reaches break even at slowest timing \/ sacked" : 1,
++      "unrecognized, lane available \/ sacked" : 1,
++      "unrecognized, lane available \/ scrambled" : 2
++    },
++    "backup-original" : {
++      "assigned first rusher \/ sacked" : 2,
++      "assigned first rusher \/ scrambled" : 1,
++      "assigned short second \/ sacked" : 1,
++      "assigned short second \/ scrambled" : 1,
++      "clear escape lane \/ sacked" : 2,
++      "clear escape lane \/ scrambled" : 1,
++      "deep first \/ scrambled" : 1,
++      "did not recognize \/ sacked" : 2,
++      "did not recognize \/ scrambled" : 1,
++      "kept passing \/ sacked" : 2,
++      "kept passing \/ scrambled" : 1,
++      "outlet held \/ scrambled" : 1,
++      "outlet released \/ sacked" : 2,
++      "sacks" : 2,
++      "short second could reach break by contact \/ sacked" : 1,
++      "short second could reach break by contact \/ scrambled" : 1,
++      "short second reaches break even at slowest timing \/ sacked" : 1,
++      "unrecognized, lane available \/ sacked" : 2,
++      "unrecognized, lane available \/ scrambled" : 1
++    },
++    "bishop-additional" : {
++      "assigned first rusher \/ caught" : 158,
++      "assigned first rusher \/ incomplete" : 40,
++      "assigned first rusher \/ intercepted" : 6,
++      "assigned first rusher \/ sacked" : 628,
++      "assigned first rusher \/ scrambled" : 195,
++      "assigned first rusher \/ thrownAway" : 264,
++      "assigned short second \/ caught" : 81,
++      "assigned short second \/ incomplete" : 25,
++      "assigned short second \/ intercepted" : 3,
++      "assigned short second \/ sacked" : 266,
++      "assigned short second \/ scrambled" : 95,
++      "assigned short second \/ thrownAway" : 95,
++      "chose tuck \/ sacked" : 156,
++      "chose tuck \/ scrambled" : 104,
++      "clear escape lane \/ caught" : 103,
++      "clear escape lane \/ incomplete" : 30,
++      "clear escape lane \/ intercepted" : 6,
++      "clear escape lane \/ sacked" : 425,
++      "clear escape lane \/ scrambled" : 202,
++      "clear escape lane \/ thrownAway" : 163,
++      "closed lane \/ caught" : 64,
++      "closed lane \/ incomplete" : 11,
++      "closed lane \/ sacked" : 209,
++      "closed lane \/ thrownAway" : 103,
++      "deep first \/ caught" : 101,
++      "deep first \/ incomplete" : 27,
++      "deep first \/ intercepted" : 3,
++      "deep first \/ sacked" : 389,
++      "deep first \/ scrambled" : 129,
++      "deep first \/ thrownAway" : 160,
++      "deep first plus guaranteed timed short second \/ caught" : 29,
++      "deep first plus guaranteed timed short second \/ incomplete" : 9,
++      "deep first plus guaranteed timed short second \/ intercepted" : 1,
++      "deep first plus guaranteed timed short second \/ sacked" : 92,
++      "deep first plus guaranteed timed short second \/ scrambled" : 34,
++      "deep first plus guaranteed timed short second \/ thrownAway" : 28,
++      "did not recognize \/ caught" : 3,
++      "did not recognize \/ incomplete" : 1,
++      "did not recognize \/ sacked" : 571,
++      "did not recognize \/ scrambled" : 137,
++      "kept passing \/ caught" : 167,
++      "kept passing \/ incomplete" : 41,
++      "kept passing \/ intercepted" : 6,
++      "kept passing \/ sacked" : 478,
++      "kept passing \/ scrambled" : 98,
++      "kept passing \/ thrownAway" : 266,
++      "outlet held \/ caught" : 1,
++      "outlet held \/ sacked" : 368,
++      "outlet held \/ scrambled" : 122,
++      "outlet held \/ thrownAway" : 236,
++      "outlet released \/ caught" : 166,
++      "outlet released \/ incomplete" : 41,
++      "outlet released \/ intercepted" : 6,
++      "outlet released \/ sacked" : 266,
++      "outlet released \/ scrambled" : 80,
++      "outlet released \/ thrownAway" : 30,
++      "recognized \/ caught" : 164,
++      "recognized \/ incomplete" : 40,
++      "recognized \/ intercepted" : 6,
++      "recognized \/ sacked" : 63,
++      "recognized \/ scrambled" : 65,
++      "recognized \/ thrownAway" : 266,
++      "recognized and tucked \/ sacked" : 63,
++      "recognized and tucked \/ scrambled" : 65,
++      "sacks" : 634,
++      "short second could reach break by contact \/ caught" : 81,
++      "short second could reach break by contact \/ incomplete" : 25,
++      "short second could reach break by contact \/ intercepted" : 3,
++      "short second could reach break by contact \/ sacked" : 261,
++      "short second could reach break by contact \/ scrambled" : 95,
++      "short second could reach break by contact \/ thrownAway" : 95,
++      "short second reaches break even at slowest timing \/ caught" : 33,
++      "short second reaches break even at slowest timing \/ incomplete" : 13,
++      "short second reaches break even at slowest timing \/ intercepted" : 2,
++      "short second reaches break even at slowest timing \/ sacked" : 126,
++      "short second reaches break even at slowest timing \/ scrambled" : 48,
++      "short second reaches break even at slowest timing \/ thrownAway" : 41,
++      "unrecognized, blocked retreat \/ sacked" : 209,
++      "unrecognized, lane available \/ caught" : 3,
++      "unrecognized, lane available \/ incomplete" : 1,
++      "unrecognized, lane available \/ sacked" : 362,
++      "unrecognized, lane available \/ scrambled" : 137
++    },
++    "bishop-original" : {
++      "assigned first rusher \/ caught" : 16,
++      "assigned first rusher \/ incomplete" : 5,
++      "assigned first rusher \/ intercepted" : 1,
++      "assigned first rusher \/ sacked" : 101,
++      "assigned first rusher \/ scrambled" : 25,
++      "assigned first rusher \/ thrownAway" : 33,
++      "assigned short second \/ caught" : 8,
++      "assigned short second \/ incomplete" : 4,
++      "assigned short second \/ intercepted" : 1,
++      "assigned short second \/ sacked" : 38,
++      "assigned short second \/ scrambled" : 10,
++      "assigned short second \/ thrownAway" : 16,
++      "chose tuck \/ sacked" : 23,
++      "chose tuck \/ scrambled" : 12,
++      "clear escape lane \/ caught" : 12,
++      "clear escape lane \/ incomplete" : 5,
++      "clear escape lane \/ sacked" : 71,
++      "clear escape lane \/ scrambled" : 27,
++      "clear escape lane \/ thrownAway" : 20,
++      "closed lane \/ caught" : 4,
++      "closed lane \/ intercepted" : 1,
++      "closed lane \/ sacked" : 30,
++      "closed lane \/ thrownAway" : 13,
++      "deep first \/ caught" : 11,
++      "deep first \/ incomplete" : 3,
++      "deep first \/ intercepted" : 1,
++      "deep first \/ sacked" : 66,
++      "deep first \/ scrambled" : 15,
++      "deep first \/ thrownAway" : 20,
++      "deep first plus guaranteed timed short second \/ caught" : 3,
++      "deep first plus guaranteed timed short second \/ intercepted" : 1,
++      "deep first plus guaranteed timed short second \/ sacked" : 12,
++      "deep first plus guaranteed timed short second \/ scrambled" : 2,
++      "deep first plus guaranteed timed short second \/ thrownAway" : 4,
++      "did not recognize \/ caught" : 1,
++      "did not recognize \/ sacked" : 95,
++      "did not recognize \/ scrambled" : 17,
++      "kept passing \/ caught" : 16,
++      "kept passing \/ incomplete" : 5,
++      "kept passing \/ intercepted" : 1,
++      "kept passing \/ sacked" : 78,
++      "kept passing \/ scrambled" : 15,
++      "kept passing \/ thrownAway" : 33,
++      "outlet held \/ sacked" : 56,
++      "outlet held \/ scrambled" : 13,
++      "outlet held \/ thrownAway" : 27,
++      "outlet released \/ caught" : 16,
++      "outlet released \/ incomplete" : 5,
++      "outlet released \/ intercepted" : 1,
++      "outlet released \/ sacked" : 45,
++      "outlet released \/ scrambled" : 14,
++      "outlet released \/ thrownAway" : 6,
++      "recognized \/ caught" : 15,
++      "recognized \/ incomplete" : 5,
++      "recognized \/ intercepted" : 1,
++      "recognized \/ sacked" : 6,
++      "recognized \/ scrambled" : 10,
++      "recognized \/ thrownAway" : 33,
++      "recognized and tucked \/ sacked" : 6,
++      "recognized and tucked \/ scrambled" : 10,
++      "sacks" : 101,
++      "short second could reach break by contact \/ caught" : 8,
++      "short second could reach break by contact \/ incomplete" : 4,
++      "short second could reach break by contact \/ intercepted" : 1,
++      "short second could reach break by contact \/ sacked" : 38,
++      "short second could reach break by contact \/ scrambled" : 10,
++      "short second could reach break by contact \/ thrownAway" : 16,
++      "short second reaches break even at slowest timing \/ caught" : 4,
++      "short second reaches break even at slowest timing \/ incomplete" : 1,
++      "short second reaches break even at slowest timing \/ intercepted" : 1,
++      "short second reaches break even at slowest timing \/ sacked" : 13,
++      "short second reaches break even at slowest timing \/ scrambled" : 6,
++      "short second reaches break even at slowest timing \/ thrownAway" : 6,
++      "unrecognized, blocked retreat \/ caught" : 1,
++      "unrecognized, blocked retreat \/ sacked" : 30,
++      "unrecognized, lane available \/ sacked" : 65,
++      "unrecognized, lane available \/ scrambled" : 17
++    },
++    "opponent-additional" : {
++      "assigned first rusher \/ caught" : 139,
++      "assigned first rusher \/ incomplete" : 58,
++      "assigned first rusher \/ intercepted" : 5,
++      "assigned first rusher \/ sacked" : 194,
++      "assigned first rusher \/ scrambled" : 139,
++      "assigned first rusher \/ thrownAway" : 112,
++      "assigned short second \/ caught" : 80,
++      "assigned short second \/ incomplete" : 32,
++      "assigned short second \/ intercepted" : 1,
++      "assigned short second \/ sacked" : 95,
++      "assigned short second \/ scrambled" : 65,
++      "assigned short second \/ thrownAway" : 50,
++      "chose tuck \/ sacked" : 43,
++      "chose tuck \/ scrambled" : 66,
++      "clear escape lane \/ caught" : 75,
++      "clear escape lane \/ incomplete" : 33,
++      "clear escape lane \/ intercepted" : 2,
++      "clear escape lane \/ sacked" : 120,
++      "clear escape lane \/ scrambled" : 142,
++      "clear escape lane \/ thrownAway" : 85,
++      "closed lane \/ caught" : 73,
++      "closed lane \/ incomplete" : 28,
++      "closed lane \/ intercepted" : 3,
++      "closed lane \/ sacked" : 81,
++      "closed lane \/ thrownAway" : 28,
++      "deep first \/ caught" : 89,
++      "deep first \/ incomplete" : 30,
++      "deep first \/ intercepted" : 2,
++      "deep first \/ sacked" : 85,
++      "deep first \/ scrambled" : 81,
++      "deep first \/ thrownAway" : 30,
++      "deep first plus guaranteed timed short second \/ caught" : 37,
++      "deep first plus guaranteed timed short second \/ incomplete" : 11,
++      "deep first plus guaranteed timed short second \/ sacked" : 27,
++      "deep first plus guaranteed timed short second \/ scrambled" : 31,
++      "deep first plus guaranteed timed short second \/ thrownAway" : 6,
++      "did not recognize \/ incomplete" : 1,
++      "did not recognize \/ sacked" : 187,
++      "did not recognize \/ scrambled" : 95,
++      "kept passing \/ caught" : 148,
++      "kept passing \/ incomplete" : 61,
++      "kept passing \/ intercepted" : 5,
++      "kept passing \/ sacked" : 158,
++      "kept passing \/ scrambled" : 76,
++      "kept passing \/ thrownAway" : 113,
++      "outlet held \/ sacked" : 36,
++      "outlet held \/ scrambled" : 46,
++      "outlet held \/ thrownAway" : 61,
++      "outlet released \/ caught" : 148,
++      "outlet released \/ incomplete" : 61,
++      "outlet released \/ intercepted" : 5,
++      "outlet released \/ sacked" : 165,
++      "outlet released \/ scrambled" : 96,
++      "outlet released \/ thrownAway" : 52,
++      "recognized \/ caught" : 148,
++      "recognized \/ incomplete" : 60,
++      "recognized \/ intercepted" : 5,
++      "recognized \/ sacked" : 14,
++      "recognized \/ scrambled" : 47,
++      "recognized \/ thrownAway" : 113,
++      "recognized and tucked \/ sacked" : 14,
++      "recognized and tucked \/ scrambled" : 47,
++      "sacks" : 201,
++      "short second could reach break by contact \/ caught" : 80,
++      "short second could reach break by contact \/ incomplete" : 32,
++      "short second could reach break by contact \/ intercepted" : 1,
++      "short second could reach break by contact \/ sacked" : 95,
++      "short second could reach break by contact \/ scrambled" : 65,
++      "short second could reach break by contact \/ thrownAway" : 50,
++      "short second reaches break even at slowest timing \/ caught" : 49,
++      "short second reaches break even at slowest timing \/ incomplete" : 22,
++      "short second reaches break even at slowest timing \/ sacked" : 43,
++      "short second reaches break even at slowest timing \/ scrambled" : 40,
++      "short second reaches break even at slowest timing \/ thrownAway" : 25,
++      "unrecognized, blocked retreat \/ sacked" : 81,
++      "unrecognized, lane available \/ incomplete" : 1,
++      "unrecognized, lane available \/ sacked" : 106,
++      "unrecognized, lane available \/ scrambled" : 95
++    },
++    "opponent-original" : {
++      "assigned first rusher \/ caught" : 18,
++      "assigned first rusher \/ incomplete" : 5,
++      "assigned first rusher \/ sacked" : 28,
++      "assigned first rusher \/ scrambled" : 18,
++      "assigned first rusher \/ thrownAway" : 15,
++      "assigned short second \/ caught" : 8,
++      "assigned short second \/ incomplete" : 4,
++      "assigned short second \/ sacked" : 16,
++      "assigned short second \/ scrambled" : 7,
++      "assigned short second \/ thrownAway" : 4,
++      "chose tuck \/ sacked" : 4,
++      "chose tuck \/ scrambled" : 11,
++      "clear escape lane \/ caught" : 11,
++      "clear escape lane \/ incomplete" : 2,
++      "clear escape lane \/ sacked" : 13,
++      "clear escape lane \/ scrambled" : 18,
++      "clear escape lane \/ thrownAway" : 9,
++      "closed lane \/ caught" : 7,
++      "closed lane \/ incomplete" : 3,
++      "closed lane \/ sacked" : 15,
++      "closed lane \/ thrownAway" : 6,
++      "deep first \/ caught" : 8,
++      "deep first \/ incomplete" : 4,
++      "deep first \/ sacked" : 13,
++      "deep first \/ scrambled" : 14,
++      "deep first \/ thrownAway" : 7,
++      "deep first plus guaranteed timed short second \/ caught" : 3,
++      "deep first plus guaranteed timed short second \/ sacked" : 7,
++      "deep first plus guaranteed timed short second \/ scrambled" : 4,
++      "deep first plus guaranteed timed short second \/ thrownAway" : 1,
++      "did not recognize \/ sacked" : 27,
++      "did not recognize \/ scrambled" : 8,
++      "kept passing \/ caught" : 18,
++      "kept passing \/ incomplete" : 5,
++      "kept passing \/ sacked" : 24,
++      "kept passing \/ scrambled" : 7,
++      "kept passing \/ thrownAway" : 15,
++      "outlet held \/ sacked" : 3,
++      "outlet held \/ scrambled" : 4,
++      "outlet held \/ thrownAway" : 9,
++      "outlet released \/ caught" : 18,
++      "outlet released \/ incomplete" : 5,
++      "outlet released \/ sacked" : 25,
++      "outlet released \/ scrambled" : 14,
++      "outlet released \/ thrownAway" : 6,
++      "recognized \/ caught" : 18,
++      "recognized \/ incomplete" : 5,
++      "recognized \/ sacked" : 1,
++      "recognized \/ scrambled" : 10,
++      "recognized \/ thrownAway" : 15,
++      "recognized and tucked \/ sacked" : 1,
++      "recognized and tucked \/ scrambled" : 10,
++      "sacks" : 28,
++      "short second could reach break by contact \/ caught" : 8,
++      "short second could reach break by contact \/ incomplete" : 4,
++      "short second could reach break by contact \/ sacked" : 16,
++      "short second could reach break by contact \/ scrambled" : 7,
++      "short second could reach break by contact \/ thrownAway" : 4,
++      "short second reaches break even at slowest timing \/ caught" : 5,
++      "short second reaches break even at slowest timing \/ sacked" : 11,
++      "short second reaches break even at slowest timing \/ scrambled" : 4,
++      "short second reaches break even at slowest timing \/ thrownAway" : 3,
++      "unrecognized, blocked retreat \/ sacked" : 15,
++      "unrecognized, lane available \/ sacked" : 12,
++      "unrecognized, lane available \/ scrambled" : 8
++    }
++  },
++  "witnesses" : [
++    {
++      "assignedDefender" : "Hassan Gilbert",
++      "contact" : "2.435166052508501",
++      "first" : "Taylor Andrade",
++      "firstWindow" : "2.983594409932175",
++      "rush" : "2.122128890462595",
++      "secondary" : "Walter Logan",
++      "snap" : "5",
++      "week" : "1"
++    },
++    {
++      "assignedDefender" : "Cody Emery",
++      "contact" : "2.567886061269226",
++      "first" : "Jackson Garza",
++      "firstWindow" : "2.718465285656408",
++      "rush" : "2.3848488992233197",
++      "secondary" : "Walter Logan",
++      "snap" : "64",
++      "week" : "1"
++    },
++    {
++      "assignedDefender" : "Nelson Martin",
++      "contact" : "2.4466402210969957",
++      "first" : "Walter Myers",
++      "firstWindow" : "3.390808134897926",
++      "rush" : "2.1336030590510897",
++      "secondary" : "Calvin Holmes",
++      "snap" : "4",
++      "week" : "6"
++    },
++    {
++      "assignedDefender" : "Donovan Tran",
++      "contact" : "2.712315168606014",
++      "first" : "Calvin Holmes",
++      "firstWindow" : "3.614552933826156",
++      "rush" : "2.460691660066882",
++      "secondary" : "Taylor Andrade",
++      "snap" : "52",
++      "week" : "6"
++    },
++    {
++      "assignedDefender" : "Cameron Ortiz",
++      "contact" : "3.0482920243913587",
++      "first" : "Calvin Holmes",
++      "firstWindow" : "3.5307599866595116",
++      "rush" : "2.7352548623454527",
++      "secondary" : "Jackson Garza",
++      "snap" : "112",
++      "week" : "9"
++    },
++    {
++      "assignedDefender" : "Abraham Patterson",
++      "contact" : "3.8174867725948243",
++      "first" : "Jackson Garza",
++      "firstWindow" : "3.0271160852210777",
++      "rush" : "3.5044496105489182",
++      "secondary" : "Calvin Holmes",
++      "snap" : "78",
++      "week" : "10"
++    },
++    {
++      "assignedDefender" : "Mason Aldridge",
++      "contact" : "3.694388271659603",
++      "first" : "Walter Logan",
++      "firstWindow" : "3.581214606885108",
++      "rush" : "3.381351109613697",
++      "secondary" : "Calvin Holmes",
++      "snap" : "49",
++      "week" : "14"
++    },
++    {
++      "assignedDefender" : "Mason Aldridge",
++      "contact" : "2.559001731781868",
++      "first" : "Jackson Garza",
++      "firstWindow" : "2.719237178250873",
++      "rush" : "2.3759645697359617",
++      "secondary" : "Calvin Holmes",
++      "snap" : "102",
++      "week" : "14"
++    },
++    {
++      "assignedDefender" : "Kofi Turner",
++      "contact" : "2.838178994534135",
++      "first" : "Calvin Holmes",
++      "firstWindow" : "2.9503855863334767",
++      "rush" : "2.591170384439901",
++      "secondary" : "Walter Myers",
++      "snap" : "113",
++      "week" : "15"
++    },
++    {
++      "assignedDefender" : "Julián Guzmán",
++      "contact" : "3.5642129178681667",
++      "first" : "Walter Myers",
++      "firstWindow" : "3.610651173460375",
++      "rush" : "3.3811757558222606",
++      "secondary" : "Calvin Holmes",
++      "snap" : "134",
++      "week" : "15"
++    },
++    {
++      "assignedDefender" : "Isaac Davenport",
++      "contact" : "3.2068645612509936",
++      "first" : "Calvin Holmes",
++      "firstWindow" : "2.880770486230061",
++      "rush" : "2.8938273992050876",
++      "secondary" : "Walter Myers",
++      "snap" : "14",
++      "week" : "16"
++    },
++    {
++      "assignedDefender" : "Brett Rivera",
++      "contact" : "2.822006175763647",
++      "first" : "Walter Logan",
++      "firstWindow" : "3.3288906299848637",
++      "rush" : "2.638969013717741",
++      "secondary" : "Jackson Garza",
++      "snap" : "84",
++      "week" : "17"
++    }
++  ]
++}
+\ No newline at end of file
+-- 
+2.51.0.windows.1
+

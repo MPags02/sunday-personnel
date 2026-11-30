@@ -1,0 +1,50 @@
+From 3d0725bf7cc6c560470b6260cd02baffe283de76 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 16:07:39 -0600
+Subject: [PATCH] Use the full scouting range for both quarterback reserve jobs
+
+---
+ Sources/PersonnelCore/League/DraftCapital.swift  | 9 ++++-----
+ Tests/PersonnelCoreTests/DraftCapitalTests.swift | 4 +++-
+ 2 files changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/DraftCapital.swift b/Sources/PersonnelCore/League/DraftCapital.swift
+index d796136..55d07a1 100644
+--- a/Sources/PersonnelCore/League/DraftCapital.swift
++++ b/Sources/PersonnelCore/League/DraftCapital.swift
+@@ -35,11 +35,10 @@ enum DraftCapital {
+     /// Only one quarterback plays on a normal snap. Consider which funded reserve job this prospect can actually win.
+     static func quarterbackReserveCompetition(_ estimate: ScoutingEstimate, rankedRoom: [Int]) -> Double {
+         guard rankedRoom.count >= 2 else { return 0 }
+-        let backup = rankedRoom[1]
+-        // An overlapping report leaves a chance to win the backup job. A clearly superior player has a clear path.
+-        let backupMargin = Double(max(0, backup - estimate.low) + max(0, backup - estimate.high)) / 2
+-        let emergencyMargin = rankedRoom.count >= 3 ? max(0, rankedRoom[2] - estimate.midpoint) : 0
+-        return backupMargin + Double(emergencyMargin)
++        // The same uncertain report applies to winning the backup and emergency jobs.
++        return rankedRoom.dropFirst().prefix(2).reduce(0) { cost, incumbent in
++            cost + Double(max(0, incumbent - estimate.low) + max(0, incumbent - estimate.high)) / 2
++        }
+     }
+ }
+ 
+diff --git a/Tests/PersonnelCoreTests/DraftCapitalTests.swift b/Tests/PersonnelCoreTests/DraftCapitalTests.swift
+index 4c965b4..3a3cd75 100644
+--- a/Tests/PersonnelCoreTests/DraftCapitalTests.swift
++++ b/Tests/PersonnelCoreTests/DraftCapitalTests.swift
+@@ -8,9 +8,11 @@ final class DraftCapitalTests: XCTestCase {
+         XCTAssertEqual(DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90]), 0)
+         XCTAssertEqual(DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90, 64, 60]), 0)
+         let contender = DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90, 72])
++        let thirdJobContested = DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90, 72, 70])
+         let blocked = DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90, 83, 76])
+         XCTAssertGreaterThan(contender, 0)
+-        XCTAssertGreaterThan(blocked, contender)
++        XCTAssertGreaterThan(thirdJobContested, contender)
++        XCTAssertGreaterThan(blocked, thirdJobContested)
+         let successor = ScoutingEstimate(midpoint: 90, uncertainty: 5)
+         XCTAssertEqual(DraftCapital.quarterbackReserveCompetition(successor, rankedRoom: [93, 83, 76]), 0)
+         let expiring = DraftCapital.incumbent(grade: 80, age: 38, control: 1, at: .qb)
+-- 
+2.51.0.windows.1
+

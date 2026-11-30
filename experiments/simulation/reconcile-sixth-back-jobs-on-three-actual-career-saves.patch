@@ -1,0 +1,1140 @@
+From ae8b27ff99a7597ed81398dc11cb2e6879547a19 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 16:07:10 -0600
+Subject: [PATCH] Reconcile sixth-back roles through saved seasons and a real
+ Week 9 update
+
+---
+ .../DimePersonnel/Career/README.md            |   9 +
+ .../DimePersonnel/Career/imported-2029.json   | 371 ++++++++++++++++++
+ .../DimePersonnel/Career/main.swift           | 134 +++++++
+ .../DimePersonnel/Career/new-2026.json        | 366 +++++++++++++++++
+ .../Career/updated-in-week-nine.json          | 205 ++++++++++
+ 5 files changed, 1085 insertions(+)
+ create mode 100644 Tools/Experiments/DimePersonnel/Career/README.md
+ create mode 100644 Tools/Experiments/DimePersonnel/Career/imported-2029.json
+ create mode 100644 Tools/Experiments/DimePersonnel/Career/main.swift
+ create mode 100644 Tools/Experiments/DimePersonnel/Career/new-2026.json
+ create mode 100644 Tools/Experiments/DimePersonnel/Career/updated-in-week-nine.json
+
+diff --git a/Tools/Experiments/DimePersonnel/Career/README.md b/Tools/Experiments/DimePersonnel/Career/README.md
+new file mode 100644
+index 0000000..8829113
+--- /dev/null
++++ b/Tools/Experiments/DimePersonnel/Career/README.md
+@@ -0,0 +1,9 @@
++# A reserve's role through a saved season
++
++Golden Gate used Leandro Berry as the sixth defensive back on 65 snaps in 2026. He saw four first-read targets and made first contact on seven runs. Cedar Falls split the job in 2029 between corner Beau Jefferson (44 snaps), safety Dallas Norris (30) and three other players. The gamebooks and season lines matched for 5,244 and 5,470 total position snaps by those clubs’ defensive backs. Both saves went through four ordinary save-and-reopen cycles. [Golden Gate season](new-2026.json) · [Cedar Falls season](imported-2029.json)
++
++A third career played its first eight weeks on the previous release. The coach had 465 defensive snaps on file when the updated engine opened Week 9. At season's end the same coach had 1,115 defensive snaps in 17 games. The 66 dime snaps had a denominator of 650, the plays the updated engine actually charted. All 100 defensive-back game lines after the update also reconciled with the season file. [Midseason update](updated-in-week-nine.json)
++
++Use the parent study's Swift compilation command with this directory's main file. Supply a scratch career directory and a result JSON path. An empty directory creates Golden Gate's 2026 career. The other two observations started with disposable copies of an ordinary Year 4 opening save and a Week 9 pre-update save. The observer advances and saves the career it receives. It expects the same defensive coordinator throughout the measured regular season. Injury entries cover all participants in the game. The sixth-back assignments and player-line checks are for the selected club.
++
++The first scheduled game in each week uses the career's own random state. Trades, weekly staff decisions, injuries and replacements proceed normally. For each user game the observer counts defensive-back position snaps on scrimmage plays and conversion tries, compares each count with the game box, then compares the entire run with the recorded season lines.
+diff --git a/Tools/Experiments/DimePersonnel/Career/imported-2029.json b/Tools/Experiments/DimePersonnel/Career/imported-2029.json
+new file mode 100644
+index 0000000..99f53d7
+--- /dev/null
++++ b/Tools/Experiments/DimePersonnel/Career/imported-2029.json
+@@ -0,0 +1,371 @@
++{
++  "club" : "Cedar Falls Elk",
++  "coachReport" : [
++    "2029 · Cedar Falls Elk · W1–18 · 17 charted games\nBlitz 394\/596 dropbacks · Nickel 775\/1081 snaps · Dime 86\/1081"
++  ],
++  "earlierCoachSnaps" : 0,
++  "earlierDimeObserved" : 0,
++  "jobs" : {
++    "1348" : {
++      "blitzes" : 9,
++      "catches" : 2,
++      "firstReads" : 2,
++      "name" : "Dallas Norris",
++      "position" : "S",
++      "runContacts" : 2,
++      "snaps" : 30,
++      "targets" : 2,
++      "weeks" : [
++        4,
++        7,
++        9,
++        10,
++        11,
++        12,
++        13,
++        14,
++        15,
++        16,
++        18
++      ]
++    },
++    "1846" : {
++      "blitzes" : 2,
++      "catches" : 0,
++      "firstReads" : 0,
++      "name" : "Patrick Choi",
++      "position" : "CB",
++      "runContacts" : 1,
++      "snaps" : 10,
++      "targets" : 0,
++      "weeks" : [
++        7,
++        17,
++        18
++      ]
++    },
++    "242" : {
++      "blitzes" : 0,
++      "catches" : 0,
++      "firstReads" : 0,
++      "name" : "Gabriel Baptiste",
++      "position" : "CB",
++      "runContacts" : 0,
++      "snaps" : 1,
++      "targets" : 0,
++      "weeks" : [
++        7
++      ]
++    },
++    "3028030" : {
++      "blitzes" : 1,
++      "catches" : 0,
++      "firstReads" : 0,
++      "name" : "Julián Liu",
++      "position" : "CB",
++      "runContacts" : 0,
++      "snaps" : 1,
++      "targets" : 0,
++      "weeks" : [
++        7
++      ]
++    },
++    "3028039" : {
++      "blitzes" : 14,
++      "catches" : 2,
++      "firstReads" : 2,
++      "name" : "Beau Jefferson",
++      "position" : "CB",
++      "runContacts" : 1,
++      "snaps" : 44,
++      "targets" : 2,
++      "weeks" : [
++        1,
++        2,
++        3,
++        4,
++        6,
++        9,
++        10,
++        11,
++        12,
++        15,
++        16,
++        17
++      ]
++    }
++  },
++  "oldCoordinatorRows" : 0,
++  "seasonBackSnaps" : 5470,
++  "totalSnapLines" : 170,
++  "weeks" : [
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 5,
++      "injuries" : [
++        "Finn Chapman",
++        "Barrett Bellamy"
++      ],
++      "nickel" : 43,
++      "onField" : {
++        "Beau Jefferson" : 5
++      },
++      "opponent" : "Fox River Pilots",
++      "snaps" : 56,
++      "week" : 1
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 2,
++      "injuries" : [
++        "Kendall Kim",
++        "Curtis Gibbs",
++        "Jay Byrd"
++      ],
++      "nickel" : 36,
++      "onField" : {
++        "Beau Jefferson" : 2
++      },
++      "opponent" : "Lake City Herons",
++      "snaps" : 55,
++      "week" : 2
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 3,
++      "injuries" : [
++        "Blake Gibson"
++      ],
++      "nickel" : 49,
++      "onField" : {
++        "Beau Jefferson" : 3
++      },
++      "opponent" : "Iron Harbor Riveters",
++      "snaps" : 61,
++      "week" : 3
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 6,
++      "injuries" : [
++        "Lorenzo Price"
++      ],
++      "nickel" : 53,
++      "onField" : {
++        "Beau Jefferson" : 4,
++        "Dallas Norris" : 2
++      },
++      "opponent" : "Gulf Landing Skippers",
++      "snaps" : 68,
++      "week" : 4
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 0,
++      "injuries" : [
++
++      ],
++      "nickel" : 54,
++      "onField" : {
++
++      },
++      "opponent" : "Magnolia Forge",
++      "snaps" : 63,
++      "week" : 5
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 1,
++      "injuries" : [
++        "Barrett Andrade"
++      ],
++      "nickel" : 37,
++      "onField" : {
++        "Beau Jefferson" : 1
++      },
++      "opponent" : "Bayou Port Egrets",
++      "snaps" : 77,
++      "week" : 6
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 12,
++      "injuries" : [
++        "Axel Abbott",
++        "Malcolm Conley",
++        "Russell Holmes"
++      ],
++      "nickel" : 49,
++      "onField" : {
++        "Dallas Norris" : 5,
++        "Gabriel Baptiste" : 1,
++        "Julián Liu" : 1,
++        "Patrick Choi" : 5
++      },
++      "opponent" : "Cypress City Kings",
++      "snaps" : 75,
++      "week" : 7
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 7,
++      "injuries" : [
++        "Fernando Williams",
++        "Dorian Holt"
++      ],
++      "nickel" : 65,
++      "onField" : {
++        "Beau Jefferson" : 3,
++        "Dallas Norris" : 4
++      },
++      "opponent" : "Big Bend Rooks",
++      "snaps" : 78,
++      "week" : 9
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 7,
++      "injuries" : [
++        "Manuel Berry"
++      ],
++      "nickel" : 50,
++      "onField" : {
++        "Beau Jefferson" : 6,
++        "Dallas Norris" : 1
++      },
++      "opponent" : "Mill Creek Foundry",
++      "snaps" : 74,
++      "week" : 10
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 9,
++      "injuries" : [
++        "Garrett Cameron",
++        "Dallas Collins",
++        "Lance Mack"
++      ],
++      "nickel" : 32,
++      "onField" : {
++        "Beau Jefferson" : 7,
++        "Dallas Norris" : 2
++      },
++      "opponent" : "Prairie City Bison",
++      "snaps" : 59,
++      "week" : 11
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 9,
++      "injuries" : [
++        "Morgan Sanders",
++        "Barrett Andrade"
++      ],
++      "nickel" : 46,
++      "onField" : {
++        "Beau Jefferson" : 2,
++        "Dallas Norris" : 7
++      },
++      "opponent" : "Flint Hills Copperheads",
++      "snaps" : 63,
++      "week" : 12
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 2,
++      "injuries" : [
++        "Colby Little"
++      ],
++      "nickel" : 39,
++      "onField" : {
++        "Dallas Norris" : 2
++      },
++      "opponent" : "Port Union Beacons",
++      "snaps" : 50,
++      "week" : 13
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 4,
++      "injuries" : [
++        "Lincoln Taylor"
++      ],
++      "nickel" : 57,
++      "onField" : {
++        "Dallas Norris" : 4
++      },
++      "opponent" : "Silver Basin Comets",
++      "snaps" : 69,
++      "week" : 14
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 6,
++      "injuries" : [
++        "Kelvin Brooks",
++        "Curtis Armstrong",
++        "Simon O'Neill",
++        "Alonzo Lane"
++      ],
++      "nickel" : 42,
++      "onField" : {
++        "Beau Jefferson" : 5,
++        "Dallas Norris" : 1
++      },
++      "opponent" : "Laurel City Swifts",
++      "snaps" : 58,
++      "week" : 15
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 6,
++      "injuries" : [
++        "Jackson Reese",
++        "Malachi Mack"
++      ],
++      "nickel" : 44,
++      "onField" : {
++        "Beau Jefferson" : 5,
++        "Dallas Norris" : 1
++      },
++      "opponent" : "Fox River Pilots",
++      "snaps" : 61,
++      "week" : 16
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 4,
++      "injuries" : [
++        "Rafael Jefferson",
++        "Jay Byrd",
++        "Paul Finch",
++        "Rory Daniels",
++        "Axel King"
++      ],
++      "nickel" : 30,
++      "onField" : {
++        "Beau Jefferson" : 1,
++        "Patrick Choi" : 3
++      },
++      "opponent" : "Lake City Herons",
++      "snaps" : 53,
++      "week" : 17
++    },
++    {
++      "coach" : "Hugo Rivera",
++      "dime" : 3,
++      "injuries" : [
++        "Louis Briggs"
++      ],
++      "nickel" : 49,
++      "onField" : {
++        "Dallas Norris" : 1,
++        "Patrick Choi" : 2
++      },
++      "opponent" : "Iron Harbor Riveters",
++      "snaps" : 61,
++      "week" : 18
++    }
++  ],
++  "year" : 2029
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/DimePersonnel/Career/main.swift b/Tools/Experiments/DimePersonnel/Career/main.swift
+new file mode 100644
+index 0000000..4d62fdf
+--- /dev/null
++++ b/Tools/Experiments/DimePersonnel/Career/main.swift
+@@ -0,0 +1,134 @@
++import Foundation
++#if canImport(PersonnelCore)
++@testable import PersonnelCore
++#endif
++
++struct PlayerJobs: Codable {
++    var name: String, position: Position
++    var snaps = 0, firstReads = 0, targets = 0, catches = 0, blitzes = 0, runContacts = 0
++    var weeks: [Int] = []
++}
++struct Week: Codable {
++    let week: Int, opponent: String, coach: String
++    let snaps: Int, nickel: Int, dime: Int
++    let onField: [String: Int], injuries: [String]
++}
++struct Audit: Codable {
++    let year: Int, club: String
++    var seasonBackSnaps = 0, totalSnapLines = 0, oldCoordinatorRows = 0
++    var earlierCoachSnaps = 0, earlierDimeObserved = 0
++    var weeks: [Week] = [], jobs: [Int: PlayerJobs] = [:], coachReport: [String] = []
++}
++
++let folder = URL(fileURLWithPath: CommandLine.arguments[1])
++let saved = CareerDisk(directory: folder)
++let files = try saved.ids()
++var career: Career
++if let id = files.first {
++    career = try saved.load(id)
++} else {
++    career = Career(seed: 76_214)
++    try career.acceptJob(career.openings[0])
++    try saved.save(career)
++}
++let user = career.userClub!
++let year = career.year
++let firstSimulatedWeek = career.week
++precondition((1...18).contains(firstSimulatedWeek))
++let oldCalls = career.staffMember(.defense, club: user)?.defensiveCallRecords ?? []
++var audit = Audit(year: year, club: career.clubs[user].name)
++audit.oldCoordinatorRows = oldCalls.count
++var season = [Int: Int]()
++var seasonSkills = [Int: Position]()
++let previousSeasonLines = career.teamStatistics?[user] ?? [:]
++let previousRecord = oldCalls.last.flatMap { $0.year == year ? $0 : nil }
++let previousGames = previousRecord?.games ?? 0
++var nickel = previousRecord?.calls.nickel ?? 0
++var dime = previousRecord?.calls.dime?.plays ?? 0
++var observed = previousRecord?.calls.dime?.observed ?? 0
++var snaps = previousRecord?.calls.snaps ?? 0
++audit.earlierCoachSnaps = snaps
++audit.earlierDimeObserved = observed
++while career.week <= 18 {
++    let week = career.week
++    let fixture = career.schedule.first { $0.week == week && $0.includes(user) }
++    try career.advanceWeek()
++    if [5, 10, 15, 18].contains(week) {
++        try saved.save(career)
++        career = try CareerDisk(directory: folder).load(career.id)
++    }
++    guard let fixture else { continue }
++    let game = career.latestGame!
++    let players = Dictionary(uniqueKeysWithValues: career.clubs.flatMap(\.players).map { ($0.id,$0) })
++    var backsInBox = [Int:Int]()
++    var six = 0, five = 0, plays = 0
++    var entered = [String: Int](), hurt = [String]()
++    for play in game.events {
++        if let id = play.injuredID, let who = players[id] { hurt.append(who.name) }
++        if let extra = play.scrimmageTry {
++            // A defensive score can reverse the teams on the conversion. Resolve membership by ID.
++            for id in extra.offense + extra.defense { backsInBox[id, default: 0] += 1 }
++        }
++        if [.kickoff, .punt, .fieldGoal, .missedKick].contains(play.kind) { continue }
++        for id in play.offensiveUnit + play.defensiveUnit { backsInBox[id, default: 0] += 1 }
++        guard play.offenseID != user, play.spike != true, let personnel = play.personnel,
++              [.run,.completion,.incompletion,.interception,.sack,.scramble,.fumble].contains(play.kind) else { continue }
++        plays += 1
++        if personnel.dimeBack == nil {
++            if personnel.nickel { five += 1 }
++            continue
++        }
++        six += 1
++        let id = play.defensiveUnit[5], who = players[id]!
++        precondition(personnel.dimeBack == who.position)
++        precondition(Set(play.defensiveUnit).count == 11)
++        precondition(play.defensiveUnit.compactMap { players[$0]?.position }.filter { $0 == .s || $0 == .cb }.count == 6)
++        var job = audit.jobs[id] ?? PlayerJobs(name: who.name, position: who.position)
++        job.snaps += 1
++        if play.pass != nil && play.coverID == id {
++            job.firstReads += 1
++            if let target = play.targetID, target == play.firstReadID {
++                job.targets += 1
++                if play.kind == .completion { job.catches += 1 }
++            }
++        }
++        if play.pass?.blitz?.rusherID == id { job.blitzes += 1 }
++        if play.firstRunContact?.defenderID == id { job.runContacts += 1 }
++        if job.weeks.last != week { job.weeks.append(week) }
++        audit.jobs[id] = job
++        entered[who.name, default: 0] += 1
++    }
++    for player in career.clubs[user].players where player.position == .cb || player.position == .s {
++        let id = player.id
++        let count = game.players[id]?.positionSnaps(at: player.position) ?? 0
++        precondition(count == backsInBox[id, default: 0])
++        audit.totalSnapLines += 1
++        audit.seasonBackSnaps += count
++        season[id, default: 0] += count
++        seasonSkills[id] = player.position
++    }
++    let dc = career.staffMember(.defense, club: user)!
++    let record = dc.defensiveCallRecords!.last!
++    snaps += plays
++    observed += plays
++    nickel += five
++    dime += six
++    precondition(record.calls.snaps == snaps && record.calls.nickel == nickel)
++    precondition(record.calls.dime?.plays == dime && record.calls.dime?.observed == observed)
++    audit.weeks.append(Week(week: week, opponent: career.clubs[user == fixture.home ? fixture.away : fixture.home].name,
++                           coach: dc.name, snaps: plays, nickel: five, dime: six, onField: entered, injuries: hurt))
++}
++precondition(audit.weeks.count + previousGames == 17 && audit.jobs.count >= 1)
++for (id,count) in season {
++    let pos = seasonSkills[id]!
++    let prior = previousSeasonLines[id]?.positionSnaps(at: pos) ?? 0
++    precondition(count + prior == (career.teamStatistics?[user]?[id]?.positionSnaps(at: pos) ?? 0))
++}
++let current = career.staffMember(.defense, club: user)!
++for older in oldCalls where older.year < year {
++    precondition(current.defensiveCallRecords!.contains(older))
++}
++audit.coachReport = career.recordedDefense(for: current)
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(audit).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+diff --git a/Tools/Experiments/DimePersonnel/Career/new-2026.json b/Tools/Experiments/DimePersonnel/Career/new-2026.json
+new file mode 100644
+index 0000000..307630c
+--- /dev/null
++++ b/Tools/Experiments/DimePersonnel/Career/new-2026.json
+@@ -0,0 +1,366 @@
++{
++  "club" : "Golden Gate Seals",
++  "coachReport" : [
++    "2026 · Golden Gate Seals · W1–18 · 17 charted games\nBlitz 272\/616 dropbacks · Nickel 702\/1040 snaps · Dime 106\/1040"
++  ],
++  "earlierCoachSnaps" : 0,
++  "earlierDimeObserved" : 0,
++  "jobs" : {
++    "2843" : {
++      "blitzes" : 4,
++      "catches" : 3,
++      "firstReads" : 3,
++      "name" : "Spencer Durán",
++      "position" : "CB",
++      "runContacts" : 3,
++      "snaps" : 33,
++      "targets" : 3,
++      "weeks" : [
++        3,
++        4,
++        7,
++        9,
++        14,
++        15,
++        16,
++        17
++      ]
++    },
++    "2845" : {
++      "blitzes" : 0,
++      "catches" : 1,
++      "firstReads" : 1,
++      "name" : "Jack Baker",
++      "position" : "CB",
++      "runContacts" : 2,
++      "snaps" : 3,
++      "targets" : 1,
++      "weeks" : [
++        11,
++        14,
++        16
++      ]
++    },
++    "2846" : {
++      "blitzes" : 11,
++      "catches" : 3,
++      "firstReads" : 4,
++      "name" : "Leandro Berry",
++      "position" : "CB",
++      "runContacts" : 7,
++      "snaps" : 65,
++      "targets" : 4,
++      "weeks" : [
++        1,
++        2,
++        3,
++        5,
++        6,
++        7,
++        9,
++        10,
++        11,
++        12,
++        13,
++        17,
++        18
++      ]
++    },
++    "2847" : {
++      "blitzes" : 0,
++      "catches" : 0,
++      "firstReads" : 0,
++      "name" : "James Blackwell",
++      "position" : "CB",
++      "runContacts" : 0,
++      "snaps" : 2,
++      "targets" : 0,
++      "weeks" : [
++        16
++      ]
++    },
++    "2849" : {
++      "blitzes" : 0,
++      "catches" : 0,
++      "firstReads" : 0,
++      "name" : "Isaac Barnes",
++      "position" : "S",
++      "runContacts" : 2,
++      "snaps" : 3,
++      "targets" : 0,
++      "weeks" : [
++        2,
++        7,
++        14
++      ]
++    }
++  },
++  "oldCoordinatorRows" : 0,
++  "seasonBackSnaps" : 5244,
++  "totalSnapLines" : 170,
++  "weeks" : [
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 4,
++      "injuries" : [
++        "Griffin Stokes",
++        "Ethan Cortez"
++      ],
++      "nickel" : 34,
++      "onField" : {
++        "Leandro Berry" : 4
++      },
++      "opponent" : "Pacific Point Terns",
++      "snaps" : 48,
++      "week" : 1
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 6,
++      "injuries" : [
++        "Amir Felton",
++        "Keane Knight"
++      ],
++      "nickel" : 44,
++      "onField" : {
++        "Isaac Barnes" : 1,
++        "Leandro Berry" : 5
++      },
++      "opponent" : "Redwood City Lynx",
++      "snaps" : 66,
++      "week" : 2
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 8,
++      "injuries" : [
++        "Paul Foster",
++        "Clifton Lowe"
++      ],
++      "nickel" : 44,
++      "onField" : {
++        "Leandro Berry" : 7,
++        "Spencer Durán" : 1
++      },
++      "opponent" : "Channel Bay Otters",
++      "snaps" : 71,
++      "week" : 3
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 9,
++      "injuries" : [
++        "Luca Anderson",
++        "Miles Clarke"
++      ],
++      "nickel" : 49,
++      "onField" : {
++        "Spencer Durán" : 9
++      },
++      "opponent" : "Prairie City Bison",
++      "snaps" : 65,
++      "week" : 4
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 6,
++      "injuries" : [
++        "Harold Blake",
++        "David Richardson",
++        "Silas Hayward"
++      ],
++      "nickel" : 36,
++      "onField" : {
++        "Leandro Berry" : 6
++      },
++      "opponent" : "Mill Creek Foundry",
++      "snaps" : 55,
++      "week" : 5
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 2,
++      "injuries" : [
++        "Everett Brown"
++      ],
++      "nickel" : 40,
++      "onField" : {
++        "Leandro Berry" : 2
++      },
++      "opponent" : "Big Bend Rooks",
++      "snaps" : 50,
++      "week" : 6
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 6,
++      "injuries" : [
++
++      ],
++      "nickel" : 48,
++      "onField" : {
++        "Isaac Barnes" : 1,
++        "Leandro Berry" : 4,
++        "Spencer Durán" : 1
++      },
++      "opponent" : "Flint Hills Copperheads",
++      "snaps" : 67,
++      "week" : 7
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 10,
++      "injuries" : [
++        "Jack Baker",
++        "Casey Morales"
++      ],
++      "nickel" : 35,
++      "onField" : {
++        "Leandro Berry" : 3,
++        "Spencer Durán" : 7
++      },
++      "opponent" : "Atlantic Reach Sailors",
++      "snaps" : 55,
++      "week" : 9
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 7,
++      "injuries" : [
++
++      ],
++      "nickel" : 46,
++      "onField" : {
++        "Leandro Berry" : 7
++      },
++      "opponent" : "Granite Coast Breakers",
++      "snaps" : 56,
++      "week" : 10
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 8,
++      "injuries" : [
++        "Walter Jackson",
++        "Ryan Gibbs"
++      ],
++      "nickel" : 57,
++      "onField" : {
++        "Jack Baker" : 1,
++        "Leandro Berry" : 7
++      },
++      "opponent" : "Eastgate Foxes",
++      "snaps" : 79,
++      "week" : 11
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 4,
++      "injuries" : [
++        "Austin Davis",
++        "Remy Carter"
++      ],
++      "nickel" : 31,
++      "onField" : {
++        "Leandro Berry" : 4
++      },
++      "opponent" : "Port Union Beacons",
++      "snaps" : 57,
++      "week" : 12
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 5,
++      "injuries" : [
++        "Luca Anderson"
++      ],
++      "nickel" : 23,
++      "onField" : {
++        "Leandro Berry" : 5
++      },
++      "opponent" : "Blue Ridge Lanterns",
++      "snaps" : 56,
++      "week" : 13
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 5,
++      "injuries" : [
++        "Ronan Briggs",
++        "Kofi Irving"
++      ],
++      "nickel" : 49,
++      "onField" : {
++        "Isaac Barnes" : 1,
++        "Jack Baker" : 1,
++        "Spencer Durán" : 3
++      },
++      "opponent" : "Columbia Narrows",
++      "snaps" : 64,
++      "week" : 14
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 5,
++      "injuries" : [
++
++      ],
++      "nickel" : 38,
++      "onField" : {
++        "Spencer Durán" : 5
++      },
++      "opponent" : "Iron Harbor Riveters",
++      "snaps" : 54,
++      "week" : 15
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 9,
++      "injuries" : [
++        "Harold Reid",
++        "Drew Mercer",
++        "Tristan Emery"
++      ],
++      "nickel" : 51,
++      "onField" : {
++        "Jack Baker" : 1,
++        "James Blackwell" : 2,
++        "Spencer Durán" : 6
++      },
++      "opponent" : "Pacific Point Terns",
++      "snaps" : 67,
++      "week" : 16
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 8,
++      "injuries" : [
++        "Victor Gallagher"
++      ],
++      "nickel" : 54,
++      "onField" : {
++        "Leandro Berry" : 7,
++        "Spencer Durán" : 1
++      },
++      "opponent" : "Redwood City Lynx",
++      "snaps" : 77,
++      "week" : 17
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 4,
++      "injuries" : [
++        "Isaac Kim",
++        "Clayton Gibson"
++      ],
++      "nickel" : 23,
++      "onField" : {
++        "Leandro Berry" : 4
++      },
++      "opponent" : "Channel Bay Otters",
++      "snaps" : 53,
++      "week" : 18
++    }
++  ],
++  "year" : 2026
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/DimePersonnel/Career/updated-in-week-nine.json b/Tools/Experiments/DimePersonnel/Career/updated-in-week-nine.json
+new file mode 100644
+index 0000000..8271ef2
+--- /dev/null
++++ b/Tools/Experiments/DimePersonnel/Career/updated-in-week-nine.json
+@@ -0,0 +1,205 @@
++{
++  "club" : "Golden Gate Seals",
++  "coachReport" : [
++    "2026 · Golden Gate Seals · W1–18 · 17 charted games\nBlitz 278\/649 dropbacks · Nickel 731\/1115 snaps · Dime 66\/650"
++  ],
++  "earlierCoachSnaps" : 465,
++  "earlierDimeObserved" : 0,
++  "jobs" : {
++    "2843" : {
++      "blitzes" : 0,
++      "catches" : 0,
++      "firstReads" : 0,
++      "name" : "Spencer Durán",
++      "position" : "CB",
++      "runContacts" : 0,
++      "snaps" : 7,
++      "targets" : 0,
++      "weeks" : [
++        18
++      ]
++    },
++    "2846" : {
++      "blitzes" : 13,
++      "catches" : 2,
++      "firstReads" : 4,
++      "name" : "Leandro Berry",
++      "position" : "CB",
++      "runContacts" : 4,
++      "snaps" : 59,
++      "targets" : 3,
++      "weeks" : [
++        9,
++        10,
++        11,
++        12,
++        13,
++        14,
++        15,
++        16,
++        17,
++        18
++      ]
++    }
++  },
++  "oldCoordinatorRows" : 1,
++  "seasonBackSnaps" : 3339,
++  "totalSnapLines" : 100,
++  "weeks" : [
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 6,
++      "injuries" : [
++        "Alec Jordan",
++        "Finn Banks"
++      ],
++      "nickel" : 46,
++      "onField" : {
++        "Leandro Berry" : 6
++      },
++      "opponent" : "Atlantic Reach Sailors",
++      "snaps" : 62,
++      "week" : 9
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 5,
++      "injuries" : [
++        "Russell Price",
++        "Silas Hayward",
++        "Quincy Delgado"
++      ],
++      "nickel" : 48,
++      "onField" : {
++        "Leandro Berry" : 5
++      },
++      "opponent" : "Granite Coast Breakers",
++      "snaps" : 70,
++      "week" : 10
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 10,
++      "injuries" : [
++
++      ],
++      "nickel" : 37,
++      "onField" : {
++        "Leandro Berry" : 10
++      },
++      "opponent" : "Eastgate Foxes",
++      "snaps" : 57,
++      "week" : 11
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 5,
++      "injuries" : [
++        "Carter Rollins",
++        "DeAndre Buckley",
++        "Gavin Alston",
++        "José Gordon",
++        "Griffin Stokes"
++      ],
++      "nickel" : 36,
++      "onField" : {
++        "Leandro Berry" : 5
++      },
++      "opponent" : "Port Union Beacons",
++      "snaps" : 72,
++      "week" : 12
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 3,
++      "injuries" : [
++        "Brennan Acosta",
++        "Victor Gallagher"
++      ],
++      "nickel" : 31,
++      "onField" : {
++        "Leandro Berry" : 3
++      },
++      "opponent" : "Blue Ridge Lanterns",
++      "snaps" : 59,
++      "week" : 13
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 9,
++      "injuries" : [
++        "Kofi Carroll",
++        "David Richardson"
++      ],
++      "nickel" : 51,
++      "onField" : {
++        "Leandro Berry" : 9
++      },
++      "opponent" : "Columbia Narrows",
++      "snaps" : 78,
++      "week" : 14
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 9,
++      "injuries" : [
++        "José Gordon",
++        "Jacob Foster",
++        "Elijah Fox"
++      ],
++      "nickel" : 58,
++      "onField" : {
++        "Leandro Berry" : 9
++      },
++      "opponent" : "Iron Harbor Riveters",
++      "snaps" : 75,
++      "week" : 15
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 3,
++      "injuries" : [
++        "Xavier Dennis",
++        "Walter Hall"
++      ],
++      "nickel" : 39,
++      "onField" : {
++        "Leandro Berry" : 3
++      },
++      "opponent" : "Pacific Point Terns",
++      "snaps" : 50,
++      "week" : 16
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 6,
++      "injuries" : [
++        "Austin Lowe",
++        "Mason Ibrahim"
++      ],
++      "nickel" : 46,
++      "onField" : {
++        "Leandro Berry" : 6
++      },
++      "opponent" : "Redwood City Lynx",
++      "snaps" : 61,
++      "week" : 17
++    },
++    {
++      "coach" : "Jackson Gao",
++      "dime" : 10,
++      "injuries" : [
++        "Luca Anderson"
++      ],
++      "nickel" : 32,
++      "onField" : {
++        "Leandro Berry" : 3,
++        "Spencer Durán" : 7
++      },
++      "opponent" : "Channel Bay Otters",
++      "snaps" : 66,
++      "week" : 18
++    }
++  ],
++  "year" : 2026
++}
+\ No newline at end of file
+-- 
+2.51.0.windows.1
+

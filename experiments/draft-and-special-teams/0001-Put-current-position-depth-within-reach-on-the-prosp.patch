@@ -1,0 +1,266 @@
+From 6df944f4bf2f642d1a33f6b724c0c8cce99b8485 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 16:09:20 -0600
+Subject: [PATCH] Put current position depth within reach on the prospect card
+
+---
+ App/PersonnelRoom.swift                       | 11 ++++-
+ .../League/ProspectPositionDepth.swift        | 23 ++++++++++
+ .../ProspectPositionDepthTests.swift          | 44 +++++++++++++++++++
+ UITests/CareerFlowTests.swift                 |  7 +++
+ Windows/Engine/Pages.swift                    | 13 +++---
+ Windows/Scouting.cs                           | 25 ++++++++---
+ Windows/test-desktop.ps1                      |  8 ++++
+ 7 files changed, 116 insertions(+), 15 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/ProspectPositionDepth.swift
+ create mode 100644 Tests/PersonnelCoreTests/ProspectPositionDepthTests.swift
+
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 0c3ff2d..ebde15c 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -863,6 +863,15 @@ struct ProspectCard: View {
+                             }
+                         }.disabled(store.busy).accessibilityIdentifier("prospect-board-role")
+                     }
++                    let brief = p.scoutingBrief(for: boardRole, observer: club)
++                    Text(p.selectionProjection?.takeaway ?? brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
++                    if openFile, let market = career.market {
++                        let pos = p.athlete.position
++                        let room = ProspectPositionDepth(position: pos, club: career.clubs[club], market: market,
++                                                         supply: board.remainingSupply[pos] ?? DraftSupply())
++                        DisclosureGroup(room.title) { Text(room.details).font(.subheadline) }
++                            .accessibilityIdentifier("prospect-position-depth")
++                    }
+                     if let owner = p.teamID, let slot = p.draftSlot {
+                         LabeledContent("Pick #\(slot)", value: career.clubs[owner].name)
+                         if let call = p.selectionProjection { Text(call.summary).accessibilityIdentifier("draft-role-projection") }
+@@ -877,8 +886,6 @@ struct ProspectCard: View {
+                     NavigationLink("Individual ratings") {
+                         ProspectRatings(prospect: p, observer: club)
+                     }.accessibilityIdentifier("individual-ratings")
+-                    let brief = p.scoutingBrief(for: boardRole, observer: club)
+-                    Text(p.selectionProjection?.takeaway ?? brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
+                     DisclosureGroup("Scout’s evidence") {
+                         if let strength = brief.strength { Text("Strength · " + strength) }
+                         if let concern = brief.concern { Text("Concern · " + concern) }
+diff --git a/Sources/PersonnelCore/League/ProspectPositionDepth.swift b/Sources/PersonnelCore/League/ProspectPositionDepth.swift
+new file mode 100644
+index 0000000..1f0ac5f
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ProspectPositionDepth.swift
+@@ -0,0 +1,23 @@
++/// The GM's active depth chart beside a college prospect at the same position.
++public struct ProspectPositionDepth {
++    public let title, details: String
++
++    public init(position: Position, club: GameClub, market: LeagueMarket, supply: DraftSupply) {
++        let room = club.depth(at: position)
++        let seats = position.startingJobs(in: club.plan)
++        if let first = room.first {
++            title = seats == 1 ? "\(position.rawValue) depth · \(first.name)" : "\(position.rawValue) depth · \(room.count) active"
++        } else {
++            title = "\(position.rawValue) depth · No active player"
++        }
++        var lines = room.prefix(seats).enumerated().map { index, player in
++            "\(position.rawValue)\(index + 1) · \(player.name), age \(player.age)"
++        }
++        if !room.isEmpty {
++            let signed = room.filter { (market.contracts[$0.id]?.years ?? 0) > 1 || market.extensions[$0.id] != nil }.count
++            lines.append("\(signed) of \(room.count) active signed beyond this season")
++        }
++        lines.append("Draft supply · " + supply.summary)
++        details = lines.joined(separator: "\n")
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ProspectPositionDepthTests.swift b/Tests/PersonnelCoreTests/ProspectPositionDepthTests.swift
+new file mode 100644
+index 0000000..9e1e73c
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ProspectPositionDepthTests.swift
+@@ -0,0 +1,44 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ProspectPositionDepthTests: XCTestCase {
++    func testProspectNamesTheActualStarterAndShowsContractControlAfterAManualDepthChange() throws {
++        var career = Career(seed: 92_867)
++        try career.acceptJob(career.openings[0])
++        var club = career.clubs[try XCTUnwrap(career.userClub)]
++        var market = try XCTUnwrap(career.market)
++        let qbs = club.depth(at: .qb)
++        let backup = try XCTUnwrap(qbs.dropFirst().first)
++        club.move(backup.id, to: 0)
++        for quarterback in qbs {
++            market.contracts[quarterback.id] = try Deal(annual: 1_500, years: 1, guaranteed: 750, shape: .even)
++            market.extensions[quarterback.id] = nil
++        }
++        market.extensions[backup.id] = try Deal(annual: 2_000, years: 2, guaranteed: 1_000, shape: .even)
++        var supply = DraftSupply()
++        supply.total = 4
++        supply.early = 1
++        let room = ProspectPositionDepth(position: .qb, club: club, market: market, supply: supply)
++        XCTAssertEqual(room.title, "QB depth · " + backup.name)
++        XCTAssertTrue(room.details.contains("QB1 · \(backup.name), age \(backup.age)"))
++        XCTAssertTrue(room.details.contains("1 of \(qbs.count) active signed beyond this season"))
++        XCTAssertTrue(room.details.contains("Draft supply · 4 available · 1 in public top 96"))
++    }
++
++    func testProspectShowsBothActiveGuardsAndAVacantRoom() throws {
++        var career = Career(seed: 92_867)
++        try career.acceptJob(career.openings[0])
++        var club = career.clubs[try XCTUnwrap(career.userClub)]
++        let market = try XCTUnwrap(career.market)
++        let guards = club.depth(at: .og)
++        XCTAssertGreaterThanOrEqual(guards.count, 2)
++        let room = ProspectPositionDepth(position: .og, club: club, market: market, supply: DraftSupply())
++        XCTAssertEqual(room.title, "OG depth · \(guards.count) active")
++        XCTAssertTrue(room.details.contains("OG1 · " + guards[0].name))
++        XCTAssertTrue(room.details.contains("OG2 · " + guards[1].name))
++        club.players.removeAll { $0.position == .og }
++        let empty = ProspectPositionDepth(position: .og, club: club, market: market, supply: DraftSupply())
++        XCTAssertEqual(empty.title, "OG depth · No active player")
++        XCTAssertEqual(empty.details, "Draft supply · " + DraftSupply().summary)
++    }
++}
+diff --git a/UITests/CareerFlowTests.swift b/UITests/CareerFlowTests.swift
+index 8be8714..0f9b140 100644
+--- a/UITests/CareerFlowTests.swift
++++ b/UITests/CareerFlowTests.swift
+@@ -356,6 +356,13 @@ final class CareerFlowTests: XCTestCase {
+             XCTAssertTrue(app.frame.contains(pick.frame))
+             if selections == 0 {
+                 capture("Draft decision", in: app)
++                let depth = app.buttons["prospect-position-depth"]
++                XCTAssertTrue(depth.isHittable)
++                XCTAssertLessThan(depth.frame.maxY, pick.frame.minY)
++                depth.tap()
++                let supply = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Draft supply ·'")).firstMatch
++                XCTAssertTrue(supply.waitForExistence(timeout: 5))
++                depth.tap()
+                 let menu = app.buttons["prospect-board-role"]
+                 XCTAssertTrue(menu.isHittable)
+                 XCTAssertLessThan(menu.frame.maxY, pick.frame.minY)
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 173e455..07d2ad5 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -776,7 +776,7 @@ struct RoleRead: Encodable {
+ }
+ 
+ struct ScoutCard: Encodable {
+-    let name, position, school, round, confidence, collegeNote, depthNote: String
++    let name, position, school, round, confidence, collegeNote, depthTitle, depthNote: String
+     let production: String?
+     let rank: Int?
+     let age, snaps, low, high: Int
+@@ -883,12 +883,8 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+         return (a.publicRank ?? a.id) < (b.publicRank ?? b.id)
+     }
+     let supply = board.remainingSupply
+-    let depthNotes = Dictionary(uniqueKeysWithValues: Position.allCases.map { pos -> (Position, String) in
+-        let group = t.depth(at: pos)
+-        let signed = group.filter { (m.contracts[$0.id]?.years ?? 0) > 1 || m.extensions[$0.id] != nil }.count
+-        let lead = group.first.map { "\($0.name), age \($0.age), leads your \(pos.rawValue) depth chart. \(signed) of \(group.count) are signed beyond the current contract year." }
+-            ?? "No active \(pos.rawValue) on the depth chart."
+-        return (pos, lead + "\n\nDraft supply · " + (supply[pos] ?? DraftSupply()).summary)
++    let depthNotes = Dictionary(uniqueKeysWithValues: Position.allCases.map { pos in
++        (pos, ProspectPositionDepth(position: pos, club: t, market: m, supply: supply[pos] ?? DraftSupply()))
+     })
+     for prospect in pool {
+         let a = prospect.athlete, estimate = prospect.scoutingEstimate(observer: t.id)
+@@ -922,7 +918,8 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+                             finding: visit.displayFinding, filedOn: visit.dateLabel, timing: visit.runTiming?.reads, contactEvidence: visit.contactEvidence)
+         }
+         let card = ScoutCard(name: a.name, position: a.position.rawValue, school: prospect.school, round: prospect.projectedRound,
+-                             confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",
++                             confidence: estimate.confidence, collegeNote: prospect.collegeNote,
++                             depthTitle: depthNotes[a.position]!.title, depthNote: depthNotes[a.position]!.details,
+                              production: prospect.collegeProduction,
+                              rank: prospect.publicRank, age: a.age, snaps: prospect.collegeSnaps, low: estimate.low, high: estimate.high,
+                              pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles,
+diff --git a/Windows/Scouting.cs b/Windows/Scouting.cs
+index f1fdc78..8bd71f0 100644
+--- a/Windows/Scouting.cs
++++ b/Windows/Scouting.cs
+@@ -55,6 +55,7 @@ namespace SundayPersonnel {
+         public string round { get; set; }
+         public string confidence { get; set; }
+         public string collegeNote { get; set; }
++        public string depthTitle { get; set; }
+         public string depthNote { get; set; }
+         public string production { get; set; }
+         public int? rank { get; set; }
+@@ -224,11 +225,21 @@ namespace SundayPersonnel {
+             boardSelection = row.key;
+             var s = row.scouting;
+             SetActions(actions, row.actions.Where(a => a.code == "pin" || a.code == "pick").ToArray(), row.key);
++            foreach (Button button in actions.Children) {
++                var fullLabel = (string)button.Content;
++                AutomationProperties.SetName(button, fullLabel);
++                button.ToolTip = fullLabel;
++                button.Content = AutomationProperties.GetAutomationId(button) == "pick" ? "Draft" : (s.pinned ? "Unpin" : "Pin");
++            }
+             var reference = page.rows.FirstOrDefault(r => r.key == compareKey);
+             if (s.position == "QB") {
+                 bool pair = reference != null && reference.key != row.key && reference.scouting.position == "QB";
+-                actions.Children.Add(MakeButton(pair ? "Compare in our offense" : "Project in our offense", "project-passer", false, () =>
+-                    Execute("projectPasser", page.screen, row.key, pair ? new Dictionary<string, object> { { "option", reference.key } } : null)));
++                var project = MakeButton(pair ? "Compare QB outlook" : "QB outlook", "project-passer", false, () =>
++                    Execute("projectPasser", page.screen, row.key, pair ? new Dictionary<string, object> { { "option", reference.key } } : null));
++                string projectLabel = pair ? "Compare in our offense" : "Project in our offense";
++                AutomationProperties.SetName(project, projectLabel);
++                project.ToolTip = projectLabel;
++                actions.Children.Add(project);
+             }
+             actions.Children.Add(MakeButton(showRatings ? "Back to report" : "Individual ratings", "individual-ratings", showRatings, () => {
+                 showRatings = !showRatings; compareKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); ShowSelection();
+@@ -260,10 +271,16 @@ namespace SundayPersonnel {
+             var scout = MakeButton("Scout…","scout-player",false,() => assignments.BringIntoView());
+             int draftActionCount = row.actions.Count(a => a.code == "pin" || a.code == "pick");
+             actions.Children.Insert(draftActionCount,scout);
++            var room = new Expander { Header = s.depthTitle, Content = Copy(s.depthNote,13,"Muted",false) };
++            AutomationProperties.SetAutomationId(room, "prospect-position-depth");
++            AutomationProperties.SetName(room, s.depthTitle);
++            room.Expanded += delegate { room.Dispatcher.BeginInvoke(new Action(() => room.BringIntoView())); };
++            if (s.brief == null) actions.Children.Insert(0,room);
+             if (s.brief != null) {
+                 var quick = new StackPanel { Margin = new Thickness(0,0,0,4) };
+                 quick.SetBinding(FrameworkElement.WidthProperty,new Binding("ActualWidth") { Source = actions });
+-                quick.Children.Add(Copy(s.brief.role,13,"Muted",true));
++                room.Header = Copy(s.brief.role + "  ·  " + s.depthTitle,13,"Muted",true);
++                quick.Children.Add(room);
+                 quick.Children.Add(Copy(s.brief.takeaway,15,"Ink",true));
+                 actions.Children.Insert(0,quick);
+                 var evidence = new StackPanel();
+@@ -311,8 +328,6 @@ namespace SundayPersonnel {
+             if (!string.IsNullOrEmpty(s.production)) body.Children.Add(Copy(s.production,14,"Ink",true));
+             body.Children.Add(Copy(s.snaps + " snaps. " + s.collegeNote,13,"Muted",false));
+             body.Children.Add(assignments);
+-            Section(body,"Your depth chart");
+-            body.Children.Add(Copy(s.depthNote,13,"Muted",false));
+         }
+         static void AddRatingLine(Grid grid, string[] values, bool header) {
+             int row = grid.RowDefinitions.Count;
+diff --git a/Windows/test-desktop.ps1 b/Windows/test-desktop.ps1
+index a77559e..3f17cf1 100644
+--- a/Windows/test-desktop.ps1
++++ b/Windows/test-desktop.ps1
+@@ -328,6 +328,14 @@ try {
+     ChooseBoardOption CompactBoardList Scouted
+     $null = WaitControl 'No available prospects with filed reports' -ByName
+     ChooseBoardOption CompactBoardList Pinned
++    $depth = WaitControl prospect-position-depth
++    $viewport = (WaitControl ReportScroll).Current.BoundingRectangle
++    $disclosure = $depth.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
++    if (!$viewport.Contains($depth.Current.BoundingRectangle) -or $disclosure.Current.ExpandCollapseState -ne 'Collapsed') {
++        throw 'Current position depth should be visible and initially closed on a compact prospect card.'
++    }
++    $disclosure.Expand()
++    $disclosure.Collapse()
+     ResizeDesktop $boardBounds.Width $boardBounds.Height
+     Click scout-player
+     Click film
+-- 
+2.51.0.windows.1
+

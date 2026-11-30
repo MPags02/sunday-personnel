@@ -1,0 +1,78 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 43a49ff..35d0309 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -367,9 +367,11 @@ struct AthleteCard: View {
+                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
+                         gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                         contextLabel: file.status == nil ? "Contract" : "Status"))
+-                    if file.status == "Practice squad", let observer = career.userClub,
+-                       let practice = career.proScoutingReport(for: athlete, observer: observer).privatePractice {
+-                        Text(practice).font(.caption).foregroundStyle(.secondary)
++                    if !file.retired, let observer = career.userClub, file.club == observer {
++                        let report = career.proScoutingReport(for: athlete, observer: observer)
++                        if let practice = file.status == "Practice squad" ? report.privatePractice : report.practiceWithLimitedFilm {
++                            Text(practice).font(.caption).foregroundStyle(.secondary)
++                        }
+                     }
+                     if let team = file.club, let observer = career.userClub,
+                        let fit = career.backfieldAssessment(for: athlete, observer: observer) {
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index 30f62d2..461dbc0 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -16,13 +16,17 @@ public struct ProScoutingReport {
+         return periods.isEmpty ? nil : "Your practices · " + periods.joined(separator: " · ")
+     }
+ 
++    public var practiceWithLimitedFilm: String? {
++        recentSnaps < 100 ? privatePractice : nil
++    }
++
+     public var film: String {
+         var parts: [String] = []
+         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
+         if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
+         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
+         if parts.isEmpty { parts.append("No position snaps recorded") }
+-        if recentSnaps < 100, let privatePractice { parts.append(privatePractice) }
++        if let practiceWithLimitedFilm { parts.append(practiceWithLimitedFilm) }
+         return parts.joined(separator: " · ")
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+index 335f590..dec7b7a 100644
+--- a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
++++ b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+@@ -19,6 +19,13 @@ final class ProStaffGradeTests: XCTestCase {
+         game.market?.trainingThisSeason = attendance
+         let practiced = game.proScoutingReport(for: player, observer: club)
+         XCTAssertEqual(practiced.film, "No position snaps recorded · Your practices · 14 wk this season")
++        XCTAssertEqual(practiced.practiceWithLimitedFilm, practiced.privatePractice)
++        var established = game
++        established.statistics[player.id, default: PlayerLine()].snaps = 100
++        let withGameFilm = established.proScoutingReport(for: player, observer: club)
++        XCTAssertNotNil(withGameFilm.privatePractice)
++        XCTAssertNil(withGameFilm.practiceWithLimitedFilm)
++        XCTAssertFalse(withGameFilm.film.contains("Your practices"))
+         XCTAssertLessThan(practiced.high - practiced.low, before.high - before.low)
+         XCTAssertEqual(game.proScoutingReport(for: player, observer: rival).range, otherBefore.range)
+         XCTAssertNil(game.proScoutingReport(for: player, observer: rival).privatePractice)
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 1167a3d..bd5e4e9 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -590,7 +590,12 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+             detail.insert("Emergency kicker · \(cover.report)", at: 0)
+         } else if let kicking = a.placekickReport { detail.append("Placekicking · \(kicking)") }
+         if market { detail.insert(agentView(a, value: v), at: 1) }
+-        if !market { detail = g.openingDepthFile(for: a, club: t.id, with: detail) }
++        if !market {
++            if let practice = g.proScoutingReport(for: a, observer: t.id).practiceWithLimitedFilm {
++                detail.insert(practice, at: 0)
++            }
++            detail = g.openingDepthFile(for: a, club: t.id, with: detail)
++        }
+         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
+         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
+         if let snaps = line.specialSnaps, snaps > 0 {
