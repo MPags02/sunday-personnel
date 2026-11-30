@@ -184,6 +184,11 @@ public struct LeagueMarket: Codable, Equatable {
         return RetentionReview(players: players, tagStatus: tag)
     }
 
+    public func contractLabel(for player: Int, currentTerms: String) -> String {
+        guard let next = extensions[player] else { return currentTerms }
+        return currentTerms + "\n+ \(next.years) yr extension"
+    }
+
     public func canExtend(_ playerID: Int) -> Bool {
         guard [.season,.retention].contains(phase), let current = contracts[playerID],
               current.years <= 1, extensions[playerID] == nil else { return false }

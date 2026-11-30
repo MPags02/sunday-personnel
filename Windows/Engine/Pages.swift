@@ -269,7 +269,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             let grade = g.displayedProGrade(p, observer: observer)
             let deal = m.contracts[p.id]
             let face = PlayerCardFace(p, career: g.id, affiliation: club.name, edition: "\(g.personnelYear) club file",
-                                      grade: grade.grade, gradeLabel: grade.label, context: deal.map { money($0.current) } ?? "Unsigned", contextLabel: "Cap hit")
+                                      grade: grade.grade, gradeLabel: grade.label, context: deal.map { m.contractLabel(for: p.id, currentTerms: money($0.current)) } ?? "Unsigned", contextLabel: "Cap hit")
             let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : "Available"
             let role = PlayerRole.preferred(at: pos, in: club.plan)
             let context: [String]
@@ -278,7 +278,8 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
             } else {
                 context = ["\(rank) · \(role.name)", role.assignment, deal.map(offerText) ?? "Unsigned"]
             }
-            let detail = g.openingDepthFile(for: p, club: club.id, with: context).joined(separator: "\n\n")
+            let inherited = m.extensions[p.id].map { [$0.tradeExtensionLabel] } ?? []
+            let detail = g.openingDepthFile(for: p, club: club.id, with: context + inherited).joined(separator: "\n\n")
             let seasons = g.priorSeasons(p.id).reversed().map { season in
                 (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
             }
@@ -568,7 +569,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let v = market ? g.scoutedContractValue(of: a, for: t.id) :
             g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
         let line = g.statistics[a.id] ?? m.lastSeason[a.id] ?? PlayerLine()
-        var contract = d.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned"
+        var contract = d.map { m.contractLabel(for: a.id, currentTerms: "\($0.years) yr · \(money($0.originalAnnual))/yr") } ?? "Unsigned"
         if m.rights[a.id] == t.id { contract = "Expiring" }
         let role = PlayerRole.preferred(at: a.position, in: t.plan)
         let estimateLabel = canExtend ? "Club extension estimate" : "Club estimate"

@@ -186,7 +186,9 @@ private struct InterviewBrief: View {
                     LabeledContent("Cap room", value: money(market.cap - market.committed(team)))
                     let large = team.players.sorted { (market.contracts[$0.id]?.current ?? 0) > (market.contracts[$1.id]?.current ?? 0) }
                     ForEach(large.prefix(3)) { p in
-                        if let deal = market.contracts[p.id] { LabeledContent(p.name, value: "\(money(deal.current)) · \(deal.years) yr") }
+                        if let deal = market.contracts[p.id] {
+                            LabeledContent(p.name, value: market.contractLabel(for: p.id, currentTerms: "\(money(deal.current)) · \(deal.years) yr"))
+                        }
                     }
                 }
             }

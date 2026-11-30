@@ -19,6 +19,24 @@ final class TradeContractTests: XCTestCase {
         XCTAssertLessThan(back.tradeSurplus(annualValue: 13_000, extension: nil), front.tradeSurplus(annualValue: 13_000, extension: nil))
     }
 
+    func testContractLabelDistinguishesCurrentTermsFromASignedExtension() throws {
+        var game = Career(seed: 19674)
+        let club = game.openings[1]
+        try game.acceptJob(club)
+        let receiver = try XCTUnwrap(game.clubs[club].depth(at: .wr).first)
+        game.market?.contracts[receiver.id] = try Deal(annual: 20_000, years: 1, guaranteed: 20_000, shape: .even)
+        let current = "1 yr · $20.00M/yr"
+        XCTAssertEqual(game.market?.contractLabel(for: receiver.id, currentTerms: current), current)
+        let future = try Deal(annual: 14_500, years: 3, guaranteed: 31_000, shape: .back)
+        game.market?.extensions[receiver.id] = future
+        XCTAssertEqual(game.market?.contractLabel(for: receiver.id, currentTerms: current), current + "\n+ 3 yr extension")
+        let restored = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
+        XCTAssertEqual(restored.market?.contractLabel(for: receiver.id, currentTerms: "$12.22M"), "$12.22M\n+ 3 yr extension")
+        var ledger = try XCTUnwrap(restored.market)
+        ledger.contracts[receiver.id] = ledger.extensions.removeValue(forKey: receiver.id)
+        XCTAssertEqual(ledger.contractLabel(for: receiver.id, currentTerms: "3 yr · $14.50M/yr"), "3 yr · $14.50M/yr")
+    }
+
     func testBothClubsPriceAnExtensionAndCheckItsLastSalary() throws {
         var game = Career(seed: 114)
         let home = game.openings[0], away = (home + 1) % game.clubs.count
