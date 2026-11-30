@@ -651,12 +651,13 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     p.subtitle = "\(money(office.staffs[t.id].reduce(0) { $0 + $1.salary })) in staff salaries  ·  \(money(office.budgets[t.id])) owner budget."
     func entry(_ person: StaffMember, employer: String, route: StaffHireRoute? = nil, action: Choice? = nil) -> Entry {
         let preview = route.flatMap { g.previewStaffHire($0) }
-        var detail = [person.jobProfile, person.recordSummary]
+        var detail = [g.staffProfile(for: person, at: t.id), person.recordSummary]
         if let preview {
             let title = preview.hire.role == person.role ? "If hired" : "If appointed head coach"
             detail += [title] + preview.summary
         }
-        detail.append("Teaching \(person.teaching) · Adaptation \(person.adaptation) · Evaluation \(person.evaluation)")
+        let teaching = person.role == .defense ? "" : "Teaching \(person.teaching) · "
+        detail.append("\(teaching)Adaptation \(person.adaptation) · Evaluation \(person.evaluation)")
         return Entry(key: String(person.id), cells: [person.name, person.role.rawValue, employer, money(person.salary)],
                      detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [])
     }

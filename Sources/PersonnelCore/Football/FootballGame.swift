@@ -204,7 +204,7 @@ public struct FootballGame {
                     let response = adjusts ? group.protectionResponse(to: pressures, scheme: strength.offense) : nil
                     event.pressureResponse = response
                     let attack = response == .quickRelease ? Attack.quick : strength.offense
-                    let pressureRate = defensivePlan.blitzRate ?? (defensivePlan.defense == .press ? 0.54 : 0.20)
+                    let pressureRate = defensivePlan.baseBlitzRate
                     let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
                     let shell: Coverage = blitz ? .press : (defensivePlan.defense == .press ? .disguise : defensivePlan.defense)
                     let usualHelp = random.unit() < strength.protectionShare(for: attack)

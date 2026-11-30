@@ -1,5 +1,9 @@
 import Foundation
 
+extension StaffPlan {
+    static let newSchemeFamiliarity = 0.4
+}
+
 public enum StaffRole: String, Codable, CaseIterable, Identifiable {
     case head = "Head coach", offense = "Offensive coordinator", defense = "Defensive coordinator"
     case special = "Special teams", development = "Player development", scouting = "Scouting director", medical = "Medical director"
@@ -199,8 +203,8 @@ public extension Career {
     mutating func refreshScheme(_ id: Int) {
         guard let head = staffMember(.head, club: id), let caller = staffOffice?.offensiveCaller(at: id),
               let dc = staffMember(.defense, club: id) else { return }
-        if clubs[id].plan.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = 0.4 }
-        if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = 0.4 }
+        if clubs[id].plan.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = StaffPlan.newSchemeFamiliarity }
+        if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = StaffPlan.newSchemeFamiliarity }
         clubs[id].plan.offense = caller.attack
         clubs[id].plan.sneakPreference = caller.sneakPreference
         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
@@ -210,8 +214,8 @@ public extension Career {
         clubs[id].plan.directionalPunts = staffMember(.special, club: id)?.directionalPunts
         clubs[id].plan.recovery = Double(staffMember(.medical, club: id)?.evaluation ?? 65) / 100
         clubs[id].plan.extraProtection = min(0.93, (caller.attack == .protected ? 0.66 : 0.16) + Double(caller.teaching - 60) / 180)
-        clubs[id].plan.blitzRate = (dc.defense == .press ? 0.49 : 0.16) + Double(dc.adaptation - 65) / 180
-        clubs[id].plan.nickelRate = (dc.defense == .quarters ? 0.73 : 0.51) + Double(dc.teaching - 65) / 200
+        clubs[id].plan.blitzRate = dc.baseBlitzRate
+        clubs[id].plan.nickelRate = dc.baseNickelRate
         offices[id].coach = head.name
     }
 
