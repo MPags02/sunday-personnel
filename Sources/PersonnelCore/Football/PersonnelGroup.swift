@@ -352,7 +352,8 @@ struct Formation {
         let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
         rush = edge.skills.technique * 0.38 + edge.skills.speed * 0.34 + insideRush * 0.28
         let zone = attackers.club.plan.offense == .zone
-        runBlock = zone ? (offense[3].skills.speed + tackle.technique + interior) / 3 : (tackle.power + interior * 2) / 3
+        let playsideGuard = offense[leftEdge ? 3 : 5]
+        runBlock = zone ? (playsideGuard.skills.speed + tackle.technique + interior) / 3 : (tackle.power + interior * 2) / 3
         pursuit = (insideRush + defense[4].skills.awareness + defense[5].skills.speed) / 3
     }
 }
