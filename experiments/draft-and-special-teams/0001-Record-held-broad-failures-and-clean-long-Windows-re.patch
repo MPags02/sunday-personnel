@@ -1,0 +1,71 @@
+From ab3f06d232928cf0c0e881084b4be0ae48a0ebe4 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 11:52:56 -0600
+Subject: [PATCH] Record held broad failures and clean long Windows replay
+ paths
+
+---
+ Tools/Playtest/FourRusherProtection.md    |  2 ++
+ Tools/Playtest/run_protection_calendar.py | 20 ++++++++++++++++++--
+ 2 files changed, 20 insertions(+), 2 deletions(-)
+
+diff --git a/Tools/Playtest/FourRusherProtection.md b/Tools/Playtest/FourRusherProtection.md
+index 5e471ea..6dd8532 100644
+--- a/Tools/Playtest/FourRusherProtection.md
++++ b/Tools/Playtest/FourRusherProtection.md
+@@ -31,6 +31,8 @@ Two ordinary Windows saves used Golden Gate, seed 84681. Keeping Darnell Carter
+ 
+ ## Why the experiment is held
+ 
++Twelve focused native tests passed, including legal edge assignments, chip identity, sack responsibility and older film. The broad native run executed 472 cases. Six cases failed with 890 assertions. The chip/first-pressure opponent case accounted for 815, live assignment reconciliation for 36, coach response for 13, the physical rush-approach bound for 13, catch-pursuit angle for 11 and the archived edge pickup for 2. The trial retains all six failures for review.
++
+ The all-four calendar charged 129 sacks to left tackles and 262 to right tackles, despite both tackles receiving an assignment on every eligible four-rusher snap. PFF charged 77 to left tackles and 82 to right tackles on 519 official sacks in 122 actual games. A sack can have multiple or no graded blockers. The actual NFL had a median of 17 players with ten sacks during 2021–25.
+ 
+ Across the first eight weeks, among players with at least 80 named opponent-tackle matchups, 43 of 73 game ends faced both tackle slots. The median share against their less frequent opponent slot was 5.9%. The real chart identified 66 of 66 ends facing both slots, with a median share of 23.5%. The game also has very few pressures by both ends before the throw. On 8,705 four-rusher, five-blocker calls, there were 14 by both ends. The 2021 comparison found 69 in 2,859 matched calls. PFF's pressure grade, tracking proximity, and the game's arrived-before-release rule have distinct definitions.
+diff --git a/Tools/Playtest/run_protection_calendar.py b/Tools/Playtest/run_protection_calendar.py
+index 523d25d..1ac64a0 100644
+--- a/Tools/Playtest/run_protection_calendar.py
++++ b/Tools/Playtest/run_protection_calendar.py
+@@ -1,5 +1,6 @@
+ """Run a frozen protection study with SwiftPM and its fictional fixtures."""
+ import argparse
++from contextlib import contextmanager
+ import os
+ from pathlib import Path
+ import shutil
+@@ -10,6 +11,22 @@ import tempfile
+ from protection_fixtures import expand
+ 
+ 
++@contextmanager
++def build_folder():
++    root = Path(tempfile.gettempdir()).resolve()
++    package = Path(tempfile.mkdtemp(dir=root, prefix="sunday-protection-")).resolve()
++    if package.parent != root:
++        raise ValueError("Unexpected temporary build location")
++    try:
++        yield package
++    finally:
++        path = str(package)
++        if os.name == "nt":
++            # Swift module metadata can exceed Win32's ordinary path length.
++            path = "\\\\?\\UNC\\" + path[2:] if path.startswith("\\\\") else "\\\\?\\" + path
++        shutil.rmtree(path)
++
++
+ def main():
+     here = Path(__file__).resolve().parent
+     parser = argparse.ArgumentParser(description=__doc__)
+@@ -18,8 +35,7 @@ def main():
+                         help="repository root providing the PersonnelCore source")
+     parser.add_argument("--fixture-directory", type=Path, help="override the frozen 272-game calendar")
+     args = parser.parse_args()
+-    with tempfile.TemporaryDirectory(prefix="sunday-protection-") as scratch:
+-        package = Path(scratch)
++    with build_folder() as package:
+         fixtures = args.fixture_directory
+         if fixtures is None:
+             fixtures = package / "fixtures"
+-- 
+2.51.0.windows.1
+

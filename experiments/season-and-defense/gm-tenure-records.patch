@@ -1,0 +1,220 @@
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index f258aa1..7ccd5ce 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -312,10 +312,24 @@ struct LeagueHistoryRoom: View {
+                         .navigationTitle("Award winners")
+                     }
+                 }
+-                if let jobs = game.staffOffice?.jobs, !jobs.isEmpty {
+-                    NavigationLink("GM appointments") {
+-                        List(Array(jobs.reversed().enumerated()), id: \.offset) { _, item in Text(item) }
+-                            .navigationTitle("GM appointments")
++                if game.staffOffice?.jobs.isEmpty == false {
++                    NavigationLink("GM career") {
++                        let history = game.gmHistory
++                        List {
++                            ForEach(history.tenures) { tenure in
++                                NavigationLink {
++                                    List(tenure.events, id: \.self) { Text($0) }
++                                        .navigationTitle(game.clubs[tenure.club].name)
++                                } label: {
++                                    VStack(alignment: .leading) {
++                                        Text(game.clubs[tenure.club].name).font(.headline)
++                                        Text("\(tenure.years) · Regular season \(tenure.regularSeason)").font(.subheadline)
++                                        if let titles = tenure.championships { Text(titles).font(.caption) }
++                                    }
++                                }
++                            }
++                            ForEach(Array(history.otherEvents.enumerated()), id: \.offset) { _, event in Text(event) }
++                        }.navigationTitle("GM career")
+                     }
+                 }
+                 if let seasons = game.market?.transactionSeasons, !seasons.isEmpty {
+diff --git a/Sources/PersonnelCore/League/GMHistory.swift b/Sources/PersonnelCore/League/GMHistory.swift
+new file mode 100644
+index 0000000..fc7187e
+--- /dev/null
++++ b/Sources/PersonnelCore/League/GMHistory.swift
+@@ -0,0 +1,88 @@
++import Foundation
++
++public struct GMClubTenure: Identifiable {
++    public let id, club, firstYear: Int
++    public fileprivate(set) var lastYear: Int?
++    public fileprivate(set) var events: [String]
++    public fileprivate(set) var titles: [Int] = []
++    fileprivate var record: TeamStanding
++    fileprivate var incomplete = false
++    fileprivate var departureUnknown = false
++
++    public var years: String {
++        guard let lastYear else { return departureUnknown ? "\(firstYear) · exit unrecorded" : "\(firstYear)–present" }
++        return lastYear == firstYear ? String(firstYear) : "\(firstYear)–\(lastYear)"
++    }
++    public var regularSeason: String {
++        if record.wins + record.losses + record.ties == 0 { return incomplete ? "No record on file" : "No games played" }
++        return record.label + (incomplete ? " on file" : "")
++    }
++    public var championships: String? {
++        guard !titles.isEmpty else { return nil }
++        return titles.count == 1 ? "Champion · \(titles[0])" : "\(titles.count) titles · " + titles.map(String.init).joined(separator: ", ")
++    }
++
++    fileprivate mutating func add(_ season: TeamStanding) {
++        record.wins += season.wins
++        record.losses += season.losses
++        record.ties += season.ties
++    }
++}
++
++public struct GMHistory {
++    public let tenures: [GMClubTenure]
++    public let otherEvents: [String]
++}
++
++public extension Career {
++    var gmHistory: GMHistory {
++        var tenures: [GMClubTenure] = [], unmatched: [String] = []
++        var active: Int?
++        for (index, event) in (staffOffice?.jobs ?? []).enumerated() {
++            let parts = event.components(separatedBy: " · ")
++            guard parts.count == 2, let date = Int(parts[0]) else { unmatched.append(event); continue }
++            let note = parts[1]
++            if let team = clubs.first(where: { note == "Hired by \($0.name)." }) {
++                if let prior = active {
++                    // A missing departure cannot establish which intervening seasons were under this GM.
++                    tenures[prior].incomplete = true
++                    tenures[prior].departureUnknown = true
++                }
++                active = tenures.count
++                tenures.append(GMClubTenure(id: index, club: team.id, firstYear: date, events: [event], record: TeamStanding(id: team.id)))
++            } else if let index = active {
++                let team = clubs[tenures[index].club]
++                let retired = note == "Retired as GM of \(team.name)."
++                guard retired || note.hasPrefix("Dismissed by \(team.name) after finishing ") else { unmatched.append(event); continue }
++                tenures[index].events.append(event)
++                tenures[index].lastYear = retired && staffOffice?.retired == true && userClub == team.id ? personnelYear : date
++                active = nil
++            } else { unmatched.append(event) }
++        }
++        if let active, userClub != tenures[active].club || staffOffice?.retired == true {
++            tenures[active].incomplete = true
++            tenures[active].departureUnknown = true
++        }
++
++        let live = history.last?.year == year ? nil : Standings.table(schedule)
++        for index in tenures.indices where !tenures[index].incomplete {
++            let first = tenures[index].firstYear, last = tenures[index].lastYear ?? personnelYear
++            guard first <= last else { tenures[index].incomplete = true; continue }
++            let club = tenures[index].club
++            let seasons = history.filter { (first...last).contains($0.year) }
++            var counted = 0
++            for season in seasons {
++                guard let standing = season.standings.first(where: { $0.id == club }) else { continue }
++                tenures[index].add(standing)
++                if season.champion == club { tenures[index].titles.append(season.year) }
++                counted += 1
++            }
++            if let live, (first...last).contains(year) {
++                tenures[index].add(live[club])
++                counted += 1
++            }
++            tenures[index].incomplete = counted < max(0, min(year, last) - first + 1)
++        }
++        return GMHistory(tenures: tenures.reversed(), otherEvents: unmatched.reversed())
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/GMHistoryTests.swift b/Tests/PersonnelCoreTests/GMHistoryTests.swift
+new file mode 100644
+index 0000000..749fff8
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/GMHistoryTests.swift
+@@ -0,0 +1,48 @@
++import XCTest
++@testable import PersonnelCore
++
++final class GMHistoryTests: XCTestCase {
++    func testCompletedStintsTiesTitlesAndAnUnfinishedReturnToTheFirstClubStaySeparate() throws {
++        var career = Career(seed: 92)
++        let a = career.openings[0], b = career.openings[1]
++        try career.acceptJob(a)
++        let one = career.clubs[a].name, two = career.clubs[b].name
++        career.staffOffice?.jobs = ["2026 · Hired by \(one).", "2027 · Dismissed by \(one) after finishing 3–13–1.",
++                                    "2029 · Hired by \(two).", "2029 · Dismissed by \(two) after finishing 6–11.",
++                                    "2030 · Hired by \(one)."]
++        func season(_ year: Int, _ club: Int, _ wins: Int, _ ties: Int, _ champion: Int) -> SeasonFinish {
++            var standings = (0..<32).map { TeamStanding(id: $0) }
++            standings[club].wins = wins; standings[club].losses = 17 - wins - ties; standings[club].ties = ties
++            return SeasonFinish(year: year, champion: champion, runnerUp: 31, standings: standings)
++        }
++        career.history = [season(2026,a,11,0,a), season(2027,a,3,1,b), season(2028,a,16,0,a), season(2029,b,6,0,a)]
++        career.year = 2030
++        career.schedule = [Fixture(id: 1, week: 1, home: a, away: b, homeScore: 17, awayScore: 17),
++                           Fixture(id: 2, week: 19, home: a, away: b, homeScore: 28, awayScore: 3)]
++        let terms = career.gmHistory.tenures
++        XCTAssertEqual(terms.map(\.club), [a,b,a]); XCTAssertEqual(terms.map(\.regularSeason), ["0–0–1","6–11","14–19–1"])
++        XCTAssertEqual(terms.map(\.titles), [[],[],[2026]])
++        XCTAssertEqual(terms.map(\.years), ["2030–present","2029","2026–2027"])
++        career.retireGM()
++        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: directory) }
++        let disk = CareerDisk(directory: directory); try disk.save(career)
++        let archived = try disk.load(career.id).gmHistory.tenures
++        XCTAssertEqual(archived.map(\.regularSeason), terms.map(\.regularSeason))
++        XCTAssertEqual(archived[0].years, "2030"); XCTAssertEqual(archived[0].events.count, 2)
++    }
++
++    func testNewJobAndUnknownHistoricalGapsDoNotClaimAnotherClubsResults() throws {
++        var career = Career(seed: 12)
++        let old = career.openings[0], current = career.openings[1]
++        try career.acceptJob(current)
++        let first = career.gmHistory.tenures[0]
++        XCTAssertEqual(first.regularSeason, "No games played")
++        career.staffOffice?.jobs.insert("2022 · Hired by \(career.clubs[old].name).", at: 0)
++        career.staffOffice?.jobs.append("Earlier front-office notice.")
++        let incomplete = career.gmHistory
++        XCTAssertEqual(incomplete.tenures[1].regularSeason, "No record on file")
++        XCTAssertEqual(incomplete.tenures[1].years, "2022 · exit unrecorded")
++        XCTAssertEqual(incomplete.otherEvents, ["Earlier front-office notice."])
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 682aece..647491a 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -172,12 +172,16 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+ 
+ private func gmCareerPage(_ career: Career) -> Page {
+     let retired = career.staffOffice?.retired == true
+-    let jobs = career.staffOffice?.jobs ?? []
++    let history = career.gmHistory
+     var page = Page(screen: "GM career", title: retired ? "Career archive" : "GM career",
+                     subtitle: retired ? "\(career.history.count) completed league \(career.history.count == 1 ? "season" : "seasons")" : "Front-office appointments",
+-                    columns: ["Career history"])
+-    page.rows = jobs.indices.reversed().map { i in
+-        Entry(key: String(i), cells: [jobs[i]], detail: jobs[i])
++                    columns: ["Club", "Tenure", "Regular season", "Championships"])
++    page.rows = history.tenures.map { tenure in
++        Entry(key: String(tenure.id), cells: [career.clubs[tenure.club].name, tenure.years, tenure.regularSeason, tenure.championships ?? ""],
++              detail: tenure.events.joined(separator: "\n"))
++    }
++    for (index, note) in history.otherEvents.enumerated() {
++        page.rows.append(Entry(key: "event-\(index)", cells: [note, "", "", ""], detail: note))
+     }
+     if !retired {
+         page.actions = [Choice("navigate", "League history", option: "History"), Choice("navigate", "Film archive", option: "Archive")]
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index fbc9102..ee685d4 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -839,7 +839,8 @@ def test(engine, saves):
+         gm = send("view", screen=next(a["option"] for a in standings["actions"] if a["title"] == "GM career"))
+         assert next(a for a in gm["actions"] if a["code"] == "retire")["confirm"]
+         retired = send("retire", screen=gm["screen"])
+-        assert retired["phase"] == "Retired" and any("Retired as GM" in r["cells"][0] for r in retired["rows"])
++        assert retired["phase"] == "Retired" and any("Retired as GM" in r["detail"] for r in retired["rows"])
++        assert retired["columns"][2] == "Regular season" and retired["rows"][0]["cells"][2] == gm["rows"][0]["cells"][2]
+         history = send("view", screen="History")
+         directory_route = next(a["option"] for a in history["actions"] if a["title"] == "Retired players")
+         directory = send("view", screen=directory_route)

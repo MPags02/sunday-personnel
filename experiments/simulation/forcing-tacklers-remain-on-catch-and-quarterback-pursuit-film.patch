@@ -1,0 +1,56 @@
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 89c617255874b3ae26b6a4a0ae50f6c55a4e8236..795f22984204ab3f4b6a5384634ba91d5b0f7258 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -73,7 +73,9 @@ public extension PlayEvent {
+                 film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
+             } else if pass.target == .outlet { film.result += " · checkdown" }
+             if let beaten = player("Missed tackle", pass.catchPursuit?.beatenDefenderID) { film.chart.append(beaten) }
+-            if contactFumble == nil, let stop = player("Pursuit tackle", pass.catchPursuit?.supportTacklerID) { film.chart.append(stop) }
++            if let id = pass.catchPursuit?.supportTacklerID, contactFumble == nil || tackle?.playerID == id || tackle?.assistID == id {
++                film.chart.append(FilmFact(label: "Pursuit tackle", value: name(id)))
++            }
+             let receivingTD = points >= 6 && kind == .completion
+             let pickSix = points >= 6 && kind == .interception
+             if receivingTD {
+@@ -159,7 +161,9 @@ public extension PlayEvent {
+             if pass.pressured, let lane = pass.rushLane { film.chart.append(FilmFact(label: "Rush lane", value: lane.rawValue)) }
+             if pass.pressured { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.pressureTime))) }
+             if let lane = pass.scrambleLane { film.chart.append(FilmFact(label: "Escape lane", value: lane.rawValue)) }
+-            if contactFumble == nil, let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }
++            if let id = pass.scrambleTacklerID, contactFumble == nil || tackle?.playerID == id || tackle?.assistID == id {
++                film.chart.append(FilmFact(label: "Pursuit tackle", value: name(id)))
++            }
+         } else if let kick = onside {
+             film.result = "Onside kick · \(kick.distance) yards"
+             film.credits = [FilmFact(label: "Recovery", value: name(kick.recovererID)), FilmFact(label: "Kicker", value: name(kick.kickerID))]
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 1ac33b80ba76a659a2b8f3fc17b255308cfa2f0d..5def4e90f23af68db6f18a5b370b210d680c2133 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -481,6 +481,7 @@ final class FootballGameTests: XCTestCase {
+         var points = 0
+         var totalSnaps = 0
+         var observed: Set<PlayKind> = []
++        var rushingRecoverySides = Set<Bool>()
+         var fairCatches = 0, coverageStops = 0
+         for seed in 0..<160 {
+             var game = try FootballGame(home: home, away: away, seed: UInt64(seed), playoff: true)
+@@ -528,6 +529,7 @@ final class FootballGameTests: XCTestCase {
+             }
+             for snap in plays {
+                 observed.insert(snap.kind)
++                if snap.kind == .run, let loose = snap.contactFumble { rushingRecoverySides.insert(loose.lost) }
+                 XCTAssertTrue((1...4).contains(snap.down))
+                 XCTAssertTrue((1...99).contains(snap.spot))
+                 XCTAssertGreaterThan(snap.toGo, 0)
+@@ -547,7 +549,8 @@ final class FootballGameTests: XCTestCase {
+         XCTAssertGreaterThan(gamesInOvertime, 0)
+         XCTAssertGreaterThan(coverageStops, 0)
+         XCTAssertGreaterThan(fairCatches, 0)
+-        XCTAssertTrue(observed.isSuperset(of: [.punt, .fieldGoal, .missedKick, .interception, .fumble,
++        XCTAssertEqual(rushingRecoverySides, [false, true])
++        XCTAssertTrue(observed.isSuperset(of: [.punt, .fieldGoal, .missedKick, .interception,
+                                                .defensivePenalty, .offensivePenalty, .scramble, .kneel, .sack]))
+     }
+ 

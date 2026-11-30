@@ -1,0 +1,285 @@
+From e53cb67f7da64ab8f5bcc25aaaff844ac2f04032 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 11:49:46 -0600
+Subject: [PATCH] Isolate edge-side deployment and the changed pressure
+ benchmark
+
+---
+ Tools/Playtest/FourRusherProtection.md     | 20 ++++++
+ Tools/Playtest/ProtectionLedger.swift      |  6 ++
+ Tools/Playtest/SwitchEdgeAssignments.swift | 79 ++++++++++++++++++++++
+ Tools/Playtest/run_protection_calendar.py  | 14 ++--
+ Tools/Playtest/tackle_edge_sides.py        | 37 +++++++++-
+ 5 files changed, 148 insertions(+), 8 deletions(-)
+ create mode 100644 Tools/Playtest/SwitchEdgeAssignments.swift
+
+diff --git a/Tools/Playtest/FourRusherProtection.md b/Tools/Playtest/FourRusherProtection.md
+index 41dacfe..5e471ea 100644
+--- a/Tools/Playtest/FourRusherProtection.md
++++ b/Tools/Playtest/FourRusherProtection.md
+@@ -9,6 +9,7 @@ Run the following from this branch with Python 3 and Swift installed. The compre
+ ```shell
+ python Tools/Playtest/run_protection_calendar.py --study edges
+ python Tools/Playtest/run_protection_calendar.py --study ledger
++python Tools/Playtest/run_protection_calendar.py --study switch
+ ```
+ 
+ For comparable control ledgers, pass `--source` pointing to a checkout of `3bbea19e` for the published front or `0225e32a` for the two-defensive-tackle trial. The observer also repeats the same eligible pass call using the same players, coverage and draws with the second edge switched off. Those replays answer what changed on one snap. The three calendars let altered plays change subsequent downs and possessions.
+@@ -39,3 +40,22 @@ Use the original NFL Big Data Bowl 2023 scouting file and nflverse's 2021 season
+ ```shell
+ python Tools/Playtest/tackle_edge_sides.py play_by_play_2021.csv.gz pffScoutingData.csv
+ ```
++
++## How the extra sets affect player valuation
++
++The existing benchmark gives the first and second matchup in one lane the same expectation. In 272 whole game books, including overtime, published tackles had 2,034 first pressures allowed versus 2,854 expected on 20,982 sets. The all-four trial recorded 2,185 versus 5,117 expected on 37,692 sets. Guards went from 1,755 observed / 1,780 expected to 2,087 / 3,073. Centers went from 478 / 457 to 354 / 740. In the saved Golden Gate career Griffin Scott’s 598 sets had 15 first pressures against a role expectation of 57.32. Camp and contract models use this comparison. Expanding the tracked matchups requires checking those reference rates on the new population.
++
++## Which end faces which tackle?
++
++On 8,705 ordinary four-man rushes with five linemen in protection, the higher-graded tackle played on the left on 7,077 snaps. The end with the higher outside rush grade faced the right tackle on 6,911. Both conditions held on 5,673 snaps. The switch observer exchanges the two actual ends while keeping the same quarterback, tackles, opponent, routes and random draws. It grades each new tackle-end matchup and recalculates the pressure and throw.
++
++| Same 8,705 calls | Original alignment | Ends exchange sides |
++| --- | ---: | ---: |
++| Pressures first allowed by LT / RT | 280 / 597 | 484 / 388 |
++| Sacks charged to LT / RT | 53 / 103 | 83 / 65 |
++| Total pressures | 1,722 | 1,716 |
++| Total sacks | 442 | 425 |
++
++Fifty-five actual ends had at least 35 identifiable tackle matchups in each four-week half. Their share against right tackles correlated at 0.785 across halves. Within that group, 190 of 240 individual games with at least 15 eligible matchups included work against both sides. The median share on the less common side in a game was 13.6%.
++
++In the 2021 NFL sample, each club's most-used outside rusher was identified from actual tackle assignments. Together they faced left tackles 2,059 times and right tackles 2,127 times, with 283 and 284 graded pressures. Seventeen clubs' most-used ends favored the right tackle and fifteen favored the left. Pittsburgh describes T.J. Watt moving to the side on which he could better see the passer. Dallas charted 34 snaps on one edge and 21 on the other for Micah Parsons in a single game against Cincinnati. Both preferred sides and matchup-driven movement deserve representation. [Watt on his preferred side](https://www.steelers.com/news/watt-i-was-all-for-it) · [Cowboys' Parsons film](https://www.dallascowboys.com/news/3-out-charting-60-elite-plays-by-micah-parsons)
+diff --git a/Tools/Playtest/ProtectionLedger.swift b/Tools/Playtest/ProtectionLedger.swift
+index f3882de..e6ec4cf 100644
+--- a/Tools/Playtest/ProtectionLedger.swift
++++ b/Tools/Playtest/ProtectionLedger.swift
+@@ -6,6 +6,7 @@ struct Line: Codable {
+     var games = 0, dropbacks = 0, sacks = 0, pressure = 0, points = 0
+     var first = [String:Int](), all = [String:Int](), taken = [String:Int](), allowed = [String:Int]()
+     var snaps = [String:Int](), personal = [Int:Int]()
++    var benchmarkExpected = [String:Double](), benchmarkFirst = [String:Int]()
+ }
+ let folder = URL(fileURLWithPath: CommandLine.arguments[1])
+ let inputs = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+@@ -41,6 +42,11 @@ for url in inputs {
+     }
+     for (id,p) in book.players {
+         if let sample=p.film?.sackProtection { line.snaps[roster[id]!, default:0] += sample.sets }
++        if let ref=p.film?.blockingReference {
++            let position=roster[id]!
++            line.benchmarkExpected[position,default:0] += ref.expected
++            line.benchmarkFirst[position,default:0] += ref.pressures
++        }
+     }
+ }
+ let encoder=JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+diff --git a/Tools/Playtest/SwitchEdgeAssignments.swift b/Tools/Playtest/SwitchEdgeAssignments.swift
+new file mode 100644
+index 0000000..74f4958
+--- /dev/null
++++ b/Tools/Playtest/SwitchEdgeAssignments.swift
+@@ -0,0 +1,79 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Fixture: Decodable { let seed: UInt64, week, fixture: Int, home, away: GameClub }
++struct Outcome: Codable {
++    var snaps=0, pressures=0, sacks=0, guards=0, centers=0, tackles=0, left=0, right=0
++    var pressureLeft=0, pressureRight=0, farFirst=0, yards=0
++}
++struct Experiment: Codable {
++    var actual=Outcome(), exchanged=Outcome(), explanations=[String]()
++    var nearestRank=[String:Int]()
++}
++func duel(_ blocker: Athlete, _ rusher: Athlete) -> ProtectionDuel {
++    let defender = rusher.skills
++    return ProtectionDuel(lane: .edge, blocker:blocker, rusher:rusher,
++        protection:blocker.skills.edgeProtection(width:rusher.style.vertical, speedAdvantage:defender.speed - defender.power),
++        rush:defender.technique * 0.53 + defender.speed * 0.47)
++}
++func record(_ p:PassEvidence, _ m:PassMatchup, leftID:Int, state:inout Outcome) -> (Athlete,Athlete)? {
++    state.snaps += 1
++    if p.result == .caught { state.yards += p.yards }
++    if p.result == .sacked { state.sacks += 1 }
++    guard p.pressured else {return nil}
++    state.pressures += 1
++    let first:ProtectionDuel
++    let edges=m.edgeFront!, inside=m.interiorFront!
++    if p.rushLane == .edge {
++        first = p.otherEdge!.rusherID == edges.near.rusher.id ? edges.far:edges.near
++        if first.blocker.id == leftID {state.pressureLeft += 1} else {state.pressureRight += 1}
++        if first.rusher.id == edges.far.rusher.id {state.farFirst += 1}
++    } else { first = p.otherInterior!.rusherID == inside.near.rusher.id ? inside.far:inside.near }
++    if p.sackTiming == .beforeFirstRelease {
++        if p.rushLane == .edge {
++            state.tackles += 1
++            if first.blocker.id == leftID {state.left += 1} else {state.right += 1}
++        } else if first.blocker.position == .c { state.centers += 1 } else {state.guards += 1}
++        return (first.blocker,first.rusher)
++    }
++    return nil
++}
++let folder=URL(fileURLWithPath:CommandLine.arguments[1])
++let inputs=try FileManager.default.contentsOfDirectory(at:folder,includingPropertiesForKeys:nil)
++    .filter{$0.lastPathComponent.contains("-match-") && $0.pathExtension=="json"}.sorted{$0.lastPathComponent<$1.lastPathComponent}
++var output=Experiment()
++for url in inputs {
++    let f=try JSONDecoder().decode(Fixture.self,from:Data(contentsOf:url))
++    var game=try FootballGame(home:f.home,away:f.away,seed:f.seed)
++    var calls=[Int:(PassMatchup,UInt64)]()
++    game.observePass={ _,id,m,seed in calls[id]=(m,seed) }
++    let book=game.finish()
++    for e in book.events where e.quarter <= 4 {
++        guard let p=e.pass, e.spike != true, let (m,seed)=calls[e.id], let edges=m.edgeFront,
++              m.interiorFront != nil, m.blitz == nil, m.holdsOutlet == false, let rush=m.rushPersonnel else {continue}
++        let left=e.offensiveUnit[2], right=e.offensiveUnit[6]
++        let lt=edges.near.blocker.id==left ? edges.near:edges.far
++        let rt=edges.near.blocker.id==right ? edges.near:edges.far
++        if lt.blocker.grade>rt.blocker.grade {output.nearestRank["stronger LT",default:0]+=1}
++        if lt.rush<rt.rush {output.nearestRank["stronger end faces RT",default:0]+=1}
++        if lt.blocker.grade>rt.blocker.grade && lt.rush<rt.rush {output.nearestRank["both",default:0]+=1}
++        let actual = record(p,m,leftID:left,state:&output.actual)
++        precondition(actual?.0.id==e.sackAllowedBy)
++        let switched=EdgePassFront(near:duel(edges.near.blocker,edges.far.rusher),
++                                   far:duel(edges.far.blocker,edges.near.rusher))
++        var swap=m
++        swap.edgeFront=switched
++        swap.protection=switched.near.protection - (edges.near.protection - m.protection)
++        swap.rush=switched.near.rush
++        swap.edgeWidth=switched.near.rusher.style.vertical
++        swap.rushPersonnel=(switched.near.rusher,rush.inside)
++        let alternative=Passing.resolve(swap,seed:seed)
++        let changed=record(alternative,swap,leftID:left,state:&output.exchanged)
++        if output.explanations.count<6,let old=actual,let new=changed, old.0.id != new.0.id,
++           old.1.id==new.1.id {
++            output.explanations.append("Fixture \(f.fixture), week \(f.week), play \(e.id), \(m.quarterback.name), \(old.1.name) was charged to \(old.0.name) then \(new.0.name) after the ends exchanged sides, seed \(seed).")
++        }
++    }
++}
++let encoder=JSONEncoder();encoder.outputFormatting=[.sortedKeys]
++print(String(decoding:try encoder.encode(output),as:UTF8.self))
+diff --git a/Tools/Playtest/run_protection_calendar.py b/Tools/Playtest/run_protection_calendar.py
+index fcb71c4..523d25d 100644
+--- a/Tools/Playtest/run_protection_calendar.py
++++ b/Tools/Playtest/run_protection_calendar.py
+@@ -4,6 +4,7 @@ import os
+ from pathlib import Path
+ import shutil
+ import subprocess
++import sys
+ import tempfile
+ 
+ from protection_fixtures import expand
+@@ -12,7 +13,7 @@ from protection_fixtures import expand
+ def main():
+     here = Path(__file__).resolve().parent
+     parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("--study", choices=("ledger", "edges"), default="edges")
++    parser.add_argument("--study", choices=("ledger", "edges", "switch"), default="edges")
+     parser.add_argument("--source", type=Path, default=here.parents[1],
+                         help="repository root providing the PersonnelCore source")
+     parser.add_argument("--fixture-directory", type=Path, help="override the frozen 272-game calendar")
+@@ -26,7 +27,8 @@ def main():
+         snapshot = package / "Sources"
+         shutil.copytree(args.source / "Sources" / "PersonnelCore", snapshot / "PersonnelCore")
+         (snapshot / "Observer").mkdir()
+-        observer = "ProtectionLedger.swift" if args.study == "ledger" else "FourRusherCalendar.swift"
++        observer = {"ledger": "ProtectionLedger.swift", "edges": "FourRusherCalendar.swift",
++                    "switch": "SwitchEdgeAssignments.swift"}[args.study]
+         shutil.copyfile(here / observer, snapshot / "Observer" / "main.swift")
+         (package / "Package.swift").write_text("""// swift-tools-version: 5.9
+ import PackageDescription
+@@ -35,9 +37,11 @@ let package = Package(name: "ProtectionStudy", targets: [
+     .executableTarget(name: "Observer", dependencies: ["PersonnelCore"]),
+ ])
+ """, encoding="utf-8")
+-        subprocess.run(["swift", "run", "--package-path", str(package), "-c", "release",
+-                        "-Xswiftc", "-enable-testing", "Observer", str(fixtures.resolve())], check=True,
+-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0)
++        subprocess.run(["swift", "build", "--package-path", str(package), "-c", "release",
++                        "-Xswiftc", "-enable-testing", "--product", "Observer"], check=True, stdout=sys.stderr)
++        name = "Observer.exe" if os.name == "nt" else "Observer"
++        executable = next(p for p in (package / ".build").rglob(name) if p.is_file())
++        subprocess.run([str(executable), str(fixtures.resolve())], check=True)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/Tools/Playtest/tackle_edge_sides.py b/Tools/Playtest/tackle_edge_sides.py
+index 1418cd9..5d0bf2c 100644
+--- a/Tools/Playtest/tackle_edge_sides.py
++++ b/Tools/Playtest/tackle_edge_sides.py
+@@ -5,7 +5,7 @@ import gzip
+ import json
+ from collections import Counter, defaultdict
+ from pathlib import Path
+-from statistics import median
++from statistics import correlation, median
+ 
+ 
+ def rows(file):
+@@ -16,19 +16,28 @@ def rows(file):
+ 
+ def compare(pbp, scouting):
+     legal = {}
++    defending = {}
++    period = {}
+     for row in rows(pbp):
+         if (row["season_type"] == "REG" and row["two_point_attempt"] != "1"
+             and row["qb_dropback"] == "1" and row["play_type"] != "no_play"):
+-            legal[row["old_game_id"], row["play_id"]] = row["sack"] == "1"
++            key = row["old_game_id"], row["play_id"]
++            legal[key] = row["sack"] == "1"
++            defending[key] = row["defteam"]
++            period[key] = 0 if int(row["week"]) <= 4 else 1
+     by_play = defaultdict(list)
+     for row in rows(scouting):
+         key = row["gameId"], row["playId"]
+         if key in legal:
+             by_play[key].append(row)
+     side = defaultdict(Counter)
++    team_edges = defaultdict(Counter)
++    side_pressures = defaultdict(Counter)
++    half = defaultdict(Counter)
++    individual_games = defaultdict(Counter)
+     charges = Counter()
+     for key, players in by_play.items():
+-        rushing = {p["nflId"] for p in players if p["pff_role"] == "Pass Rush" and
++        rushing = {p["nflId"]: p for p in players if p["pff_role"] == "Pass Rush" and
+                    p["pff_positionLinedUp"] in ("LE", "RE", "LEO", "REO", "LOLB", "ROLB")}
+         for p in players:
+             spot = p["pff_positionLinedUp"]
+@@ -39,10 +48,32 @@ def compare(pbp, scouting):
+             foe = p["pff_nflIdBlockedPlayer"].split(".")[0]
+             if foe in rushing:
+                 side[foe][spot] += 1
++                half[foe, period[key]][spot] += 1
++                individual_games[foe, key[0]][spot] += 1
++                team = defending[key]
++                team_edges[team, foe][spot] += 1
++                if any(rushing[foe][column] in ("1", "1.0") for column in ("pff_hit", "pff_sack", "pff_hurry")):
++                    side_pressures[team, foe][spot] += 1
+     eligible = [c for c in side.values() if c.total() >= 80]
+     shares = [min(c["LT"], c["RT"]) / c.total() for c in eligible]
++    primary_keys = []
++    for team in sorted({t for t, _ in team_edges}):
++        _, rusher = max((counts.total(), foe) for (t, foe), counts in team_edges.items() if t == team)
++        primary_keys.append((team, rusher))
++    most_used = [team_edges[key] for key in primary_keys]
++    repeated = [id for id in side if all(half[id, p].total() >= 35 for p in (0, 1))]
++    rt_share = [[half[id, p]["RT"] / half[id, p].total() for id in repeated] for p in (0, 1)]
++    game_shares = [c["RT"] / c.total() for (id,_), c in individual_games.items()
++                   if id in repeated and c.total() >= 15]
+     return dict(legal=len(by_play), games=len({g for g, _ in by_play}),
+                 tackleCharges=dict(charges), matchups=dict(sum(side.values(),Counter())),
++                primaryEndTackleSlots=dict(sum(most_used, Counter())),
++                primaryEndPressures=dict(sum((side_pressures[key] for key in primary_keys), Counter())),
++                primaryEndsFavoringRT=sum(c["RT"] > c["LT"] for c in most_used),
++                primaryEndsFavoringLT=sum(c["LT"] > c["RT"] for c in most_used),
++                repeatPlayers=len(repeated), sideCorrelationAcrossHalves=correlation(*rt_share),
++                repeatGames=len(game_shares), repeatGamesBothSides=sum(0 < x < 1 for x in game_shares),
++                medianGameLesserSide=median(min(x, 1 - x) for x in game_shares),
+                 qualified=len(shares), usedBoth=sum(s > 0 for s in shares), tenPctBoth=sum(s >= .1 for s in shares),
+                 medianLesserSide=median(shares),
+                 neverCrossed=sum(s == 0 for s in shares), mostBalanced=max(shares))
+-- 
+2.51.0.windows.1
+

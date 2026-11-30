@@ -1,0 +1,73 @@
+From 131a3094b0d56750fa6f381cf7ec63071463bb0d Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 12:01:29 -0600
+Subject: [PATCH 2/2] Date joint protection from contact by both linemen
+
+---
+ Sources/PersonnelCore/Football/FootballGame.swift        | 4 ++--
+ Sources/PersonnelCore/Football/InteriorLineSupport.swift | 9 ++++++---
+ Tests/PersonnelCoreTests/InteriorLineSupportTests.swift  | 5 +++++
+ 3 files changed, 13 insertions(+), 5 deletions(-)
+
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index bb6f3ca..77f95da 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -402,9 +402,9 @@ public struct FootballGame {
+         }
+         matchup.edgeWidth = group.edge.style.vertical
+         if matchup.screen == nil {
+-            var assignment = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
++            var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
+             matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer,
+-                                                     staffInside: event.pressureResponse == .protectInside, draw: &assignment)
++                                                     staffInside: event.pressureResponse == .protectInside, draw: &slideDraw)
+         }
+         matchup.backReadAlignment = group.backReadAlignment
+         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
+diff --git a/Sources/PersonnelCore/Football/InteriorLineSupport.swift b/Sources/PersonnelCore/Football/InteriorLineSupport.swift
+index 6e950aa..0310814 100644
+--- a/Sources/PersonnelCore/Football/InteriorLineSupport.swift
++++ b/Sources/PersonnelCore/Football/InteriorLineSupport.swift
+@@ -9,16 +9,19 @@ struct InteriorLineSupport {
+     /// A helper arriving after the defender has cleared that block cannot repair it.
+     func engage(duration: Double, seed: UInt64) -> (fact: InteriorSupportContact, delay: Double)? {
+         let cleared = primaryContact + duration
+-        guard helpArrival < cleared else { return nil }
++        // A lineman who arrives first can steady the opponent. A joint block
++        // begins only when the assigned blocker and his teammate are both there.
++        let jointContact = max(primaryContact, helpArrival)
++        guard jointContact < cleared else { return nil }
+         var hands = RandomSource(seed: seed ^ 0xbd9604f377d3f5b3)
+         let player = helper.skills
+         let handSpeed = player.technique * 0.45 + player.awareness * 0.30 + player.power * 0.25
+         let resistance = primary.rusher.skills.technique * 0.60 + primary.rusher.skills.power * 0.40
+         guard hands.unit() < chance(0.68 + (handSpeed - resistance) * 0.009) else { return nil }
+         let control = (0.26 + 0.68 * hands.unit()) * exp((handSpeed - resistance) * 0.012)
+-        let delay = min(cleared - helpArrival, min(1.2, max(0.08, control)))
++        let delay = min(cleared - jointContact, min(1.2, max(0.08, control)))
+         return (InteriorSupportContact(helperID: helper.id, blockerID: primary.blocker.id, rusherID: primary.rusher.id,
+-            oppositeGuardID: oppositeGuard.id, oppositeRusherID: oppositeRusher.id, arrival: helpArrival), delay)
++            oppositeGuardID: oppositeGuard.id, oppositeRusherID: oppositeRusher.id, arrival: jointContact), delay)
+     }
+ }
+ 
+diff --git a/Tests/PersonnelCoreTests/InteriorLineSupportTests.swift b/Tests/PersonnelCoreTests/InteriorLineSupportTests.swift
+index 81bd95f..d438ebf 100644
+--- a/Tests/PersonnelCoreTests/InteriorLineSupportTests.swift
++++ b/Tests/PersonnelCoreTests/InteriorLineSupportTests.swift
+@@ -39,6 +39,11 @@ final class InteriorLineSupportTests: XCTestCase {
+                 XCTAssertEqual(reached.fact.arrival, 0.9)
+                 XCTAssertGreaterThan(reached.delay, 0)
+                 XCTAssertLessThanOrEqual(reached.delay, 1.2)
++                let first = InteriorLineSupport(primary: initial, helper: support.helper, oppositeGuard: far,
++                    oppositeRusher: support.oppositeRusher, primaryContact: 0.60, helpArrival: 0.45)
++                XCTAssertNil(first.engage(duration: 0, seed: 32))
++                let joint = try XCTUnwrap((1...32).compactMap { first.engage(duration: 0.6, seed: UInt64($0)) }.first)
++                XCTAssertEqual(joint.fact.arrival, 0.60)
+             }
+         }
+     }
+-- 
+2.51.0.windows.1
+
