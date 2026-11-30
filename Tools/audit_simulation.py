@@ -238,6 +238,42 @@ def record_lead_passer(volume, big_games, year, game, club, participants, box, i
                           "attempts": throws, "passing_yards": gain})
 
 
+def drafted_workloads(career, weekly_years):
+    """Follow all known drafted QBs and backs, including zero-work years, through four complete seasons."""
+    players = {}
+    groups = defaultdict(list)
+    for player, file in (career.get("draftArchive") or {}).items():
+        year, pick = file.get("collegeClassYear"), file.get("draftSlot")
+        athlete = file.get("athlete") or {}
+        position = athlete.get("position")
+        if position not in ("QB", "RB") or not pick or year is None:
+            continue
+        if any(year + offset not in weekly_years for offset in range(4)):
+            continue
+        rows = [weekly_years[year + offset].get(str(player), (0, 0, 0, 0)) for offset in range(4)]
+        is_qb = position == "QB"
+        work = [row[0 if is_qb else 1] for row in rows]
+        yards = [row[2 if is_qb else 3] for row in rows]
+        band = "1–32" if pick <= 32 else "33–96" if pick <= 96 else "97+"
+        threshold = 200 if is_qb else 150
+        first = next((season for season, value in enumerate(work, 1) if value >= threshold), None)
+        players[str(player)] = {"name": athlete.get("name"), "draft_year": year, "pick": pick, "position": position,
+                                "attempts" if is_qb else "carries": work,
+                                "passing_yards" if is_qb else "rushing_yards": yards,
+                                "first_season_reaching_threshold": first}
+        groups[position, band].append(work)
+    bands = {}
+    for (position, band), workloads in sorted(groups.items()):
+        threshold = 200 if position == "QB" else 150
+        bands[position + " picks " + band] = {
+            "picks": len(workloads), "season_workload_threshold": threshold,
+            "players_at_threshold_by_year": [sum(work[i] >= threshold for work in workloads) for i in range(4)],
+            "never_reached_threshold": sum(max(work) < threshold for work in workloads),
+            "four_year_workload": distribution([sum(work) for work in workloads]),
+        }
+    return {"by_position_and_pick": bands, "players": players}
+
+
 def defensive_sack_seasons(seasons, completed):
     rows = {}
     for year in sorted(completed):
@@ -490,6 +526,7 @@ def audit(career):
     sack_positions = Counter()
     coverage = Counter()
     team_sack_totals = {}
+    weekly_workloads = {}
     passer_volume = defaultdict(lambda: defaultdict(Counter))
     big_passing_games = []
     regular_fixtures = {row["id"]: row for row in career["schedule"] if 1 <= row["week"] <= 18}
@@ -575,6 +612,8 @@ def audit(career):
         coverage["seasons_with_all_weekly_records"] += 1
         if year in completed:
             team_sack_totals.update({(year, club): sacks for club, sacks in sacks_by_club.items()})
+            weekly_workloads[year] = {player: (row["passAttempts"], row["carries"], row["passing"], row["rushing"])
+                                      for player, row in by_player.items() if row["passAttempts"] or row["carries"]}
             for player, row in leaders.items():
                 yards = weekly_yards[player]
                 row["highest_game_yards"] = max(yards, default=None)
@@ -624,6 +663,7 @@ def audit(career):
         "quarterback_read_history_200_attempts": quarterback_read_history(seasons, completed, identities),
         "quarterback_pressure_by_experience_200_attempts": quarterback_pressure_by_experience(career, seasons, completed, identities),
         "individual_sack_totals_by_year": defensive_sack_seasons(seasons, completed),
+        "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
         "lead_passer_games_by_official_attempts": dict(passer_volume),
         "lead_passer_400_yard_games": big_passing_games,
         "team_sack_history": team_sack_history(team_sack_totals),
