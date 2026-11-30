@@ -16,13 +16,17 @@ public struct ProScoutingReport {
         return periods.isEmpty ? nil : "Your practices · " + periods.joined(separator: " · ")
     }
 
+    public var practiceWithLimitedFilm: String? {
+        recentSnaps < 100 ? privatePractice : nil
+    }
+
     public var film: String {
         var parts: [String] = []
         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
         if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
         if parts.isEmpty { parts.append("No position snaps recorded") }
-        if recentSnaps < 100, let privatePractice { parts.append(privatePractice) }
+        if let practiceWithLimitedFilm { parts.append(practiceWithLimitedFilm) }
         return parts.joined(separator: " · ")
     }
 }
