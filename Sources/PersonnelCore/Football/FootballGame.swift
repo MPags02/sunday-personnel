@@ -202,7 +202,8 @@ public struct FootballGame {
         }
 
         let change = originalSide != side
-        var elapsed = random.integer(4...9)
+        let liveSeconds = random.integer(4...9)
+        var elapsed = liveSeconds
         let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
@@ -227,6 +228,11 @@ public struct FootballGame {
                     else { elapsed += random.integer(29...38) }
                 }
             }
+        }
+        if let warning = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: seconds,
+                                              atWhistle: seconds - liveSeconds, nextSnap: seconds - elapsed) {
+            elapsed = seconds - warning
+            event.twoMinuteWarningClock = warning
         }
         finishTouchdown(&event, at: max(0, seconds - elapsed))
         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
@@ -253,6 +259,13 @@ public struct FootballGame {
             }
         }
         return event
+    }
+
+    /// A live down finishes. Between plays the official stops the clock at exactly 2:00.
+    static func twoMinuteWarning(quarter: Int, playoff: Bool, before: Int, atWhistle: Int, nextSnap: Int) -> Int? {
+        guard before > 120, nextSnap <= 120 else { return nil }
+        let endOfHalf = quarter == 2 || quarter == 4 || (quarter > 4 && (!playoff || quarter.isMultiple(of: 2)))
+        return endOfHalf ? max(0, min(120, atWhistle)) : nil
     }
 
     // On a running clock the staff can use the final play clock to set up its winning kick.
@@ -767,6 +780,8 @@ public struct FootballGame {
             else { resetSeries(at: start + gain) }
             seconds = max(0, seconds - random.integer(5...12))
         }
+        event.twoMinuteWarningClock = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: event.seconds,
+                                                            atWhistle: seconds, nextSnap: seconds)
         finishTouchdown(&event, at: seconds)
         if event.points > 0 { event.scoringSeconds = seconds }
         checkKickInjury(specialist: kicker, kickingSide: kickingSide, event: &event)

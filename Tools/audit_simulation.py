@@ -521,6 +521,64 @@ def rushing_gain_report(carries):
     return report
 
 
+def late_game_possessions(game):
+    """Follow one-score fourth-quarter possessions from the first snap at or below 2:00."""
+    scores = Counter()
+    results = []
+    possession = active = None
+    fixture = (game.get("playedFixture") or {}).get("scheduled") or {}
+
+    def finish(reason):
+        nonlocal active, possession
+        if active is not None:
+            club = active["club"]
+            other = game["awayID"] if club == game["homeID"] else game["homeID"]
+            active["end"] = reason
+            active["ending_margin"] = scores[club] - scores[other]
+            results.append(active)
+        active = possession = None
+
+    for play in game["events"]:
+        team, kind, period = play["offenseID"], play["kind"], play["quarter"]
+        other = game["awayID"] if team == game["homeID"] else game["homeID"]
+        deficit = scores[other] - scores[team]
+        if period != 4 or kind == "kickoff":
+            finish("Clock expired" if period != 4 else "Change of possession")
+        else:
+            if possession is not None and possession != team:
+                finish("Turnover on downs")
+            if active is None and play["seconds"] <= 120 and 1 <= deficit <= 8:
+                active = {"year": fixture.get("year"), "fixture": fixture.get("fixture"), "club": team,
+                          "start_clock": play["seconds"], "start_spot": play["spot"], "start_down": play["down"],
+                          "deficit": deficit, "already_in_possession": possession == team, "passers": {},
+                          "snaps": 0, "final_margin": (game["homePoints"] - game["awayPoints"]) *
+                          (1 if team == game["homeID"] else -1)}
+            possession = team
+            if active is not None and kind not in ("offensivePenalty", "defensivePenalty"):
+                active["snaps"] += 1
+                if (qb := play.get("passerID")) is not None and kind in ("completion", "incompletion", "interception", "sack", "scramble"):
+                    line = active["passers"].setdefault(str(qb), Counter())
+                    line["dropbacks"] += 1
+                    line["attempts"] += int(kind in ("completion", "incompletion", "interception"))
+                    line["completions"] += int(kind == "completion")
+                    line["yards"] += play["yards"] if kind == "completion" else 0
+                    line["sacks"] += int(kind == "sack")
+        for club, points in scoring_credits(play, "scoringTeam"):
+            scores[club] += points
+        if period == 4 and kind != "kickoff":
+            if play.get("scoringTeam") == team and play.get("points", 0) >= 6:
+                finish("Touchdown")
+            elif kind in ("fieldGoal", "missedKick", "punt", "interception", "fumble"):
+                finish({"fieldGoal": "Field goal", "missedKick": "Missed field goal", "punt": "Punt",
+                        "interception": "Interception", "fumble": "Fumble"}[kind])
+            elif play.get("scoringTeam") is not None:
+                finish("Defensive score")
+            elif play.get("down") == 4 and "Turnover on downs" in play.get("detail", ""):
+                finish("Turnover on downs")
+    finish("Clock expired")
+    return results
+
+
 def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
                 *, require_read_charts=False):
     """Rebuild player lines and the score from the plays in one complete game."""
@@ -757,6 +815,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     passing_splits = defaultdict(Counter)
                     player_lines = 0
                     featured_games = 0
+                    late_drives = []
                 for index in range(seasons):
                     year = start_year + index
                     if play_by_play:
@@ -768,6 +827,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                             if fixture.get("week") == week and fixture["fixture"] not in seen:
                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
                                                            rush_clock, carries, require_read_charts=True)
+                                late_drives.extend(late_game_possessions(game))
                                 seen.add(fixture["fixture"])
                         if len(seen) != 17:
                             raise ValueError(f"Found {len(seen)} featured regular-season games in {year}")
@@ -800,6 +860,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
             }
             result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
             result["featured_play_by_play"]["rushing_gains_by_call"] = rushing_gain_report(carries)
+            result["featured_play_by_play"]["one_score_possessions_in_final_two_minutes"] = late_drives
             result["featured_play_by_play"]["pass_rush_timing"] = {
                 group: {"plays": len(times), "mean_seconds": round(sum(times) / len(times), 3),
                         "median_seconds": round(median(times), 3),

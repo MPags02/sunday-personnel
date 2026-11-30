@@ -255,6 +255,9 @@ public extension PlayEvent {
             if !changes.isEmpty { film.chart.append(FilmFact(label: "Emergency cover", value: changes.joined(separator: ", "))) }
         }
         if let staffReview { film.chart.append(FilmFact(label: "Staff review", value: staffReview)) }
+        if let clock = twoMinuteWarningClock {
+            film.chart.append(FilmFact(label: "Two-minute warning", value: String(format: "%d:%02d", clock / 60, clock % 60)))
+        }
         if let clock = timeoutClock, timeoutTeam == offenseID {
             film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · Field goal setup", clock / 60, clock % 60)))
         }

@@ -49,6 +49,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var firstDown = false
     public var timeoutTeam: Int?
     public var timeoutClock: Int?
+    public var twoMinuteWarningClock: Int?
     public var detail = ""
 
     var puntFieldPosition: (receivingSpot: Int, netYards: Int)? {
