@@ -11,7 +11,8 @@ final class MultiplePressureTests: XCTestCase {
                                   protection: 72, rush: 70, coverage: 68, attack: .spread, shell: .press)
         matchup.rushPersonnel = (edge, inside)
         matchup.interiorRush = (70, 72)
-        matchup.blitz = Blitz(rusher: blitzer, lane: .interior, blocker: nil, helperPicksUp: false, replacement: nil)
+        matchup.blitz = Blitz(rusher: blitzer, lane: .interior, blocker: nil, helperPicksUp: false, replacement: nil,
+                              alignment: BlitzAlignment(width: 1.5, depth: 2.5))
         func arrivals(until time: Double) -> [RushPressure] {
             matchup.additionalPressures(first: edge.id, edge: 2.1, inside: 2.3, extra: 2.45, until: time) ?? []
         }

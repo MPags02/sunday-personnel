@@ -1,5 +1,23 @@
 import Foundation
 
+struct BlitzAlignment {
+    let width, depth: Double
+
+    static func atSnap(fromSafety: Bool, safetyDown: Bool, draw: inout RandomSource) -> Self {
+        if fromSafety {
+            let width = 4.8 + (draw.unit() + draw.unit()) * 3.5
+            let depth = safetyDown ? 0.65 + draw.unit() * 2.7 : 1.4 + draw.unit() * 4.3
+            return Self(width: width, depth: depth)
+        }
+        // A linebacker showing pressure in a gap is usually closer to the center as well.
+        let inGap = draw.unit() < 0.32
+        let offset = draw.unit()
+        let width = inGap ? offset * 2.8 : offset * (3.8 + draw.unit() * 2.3)
+        let depth = inGap ? 0.55 + draw.unit() * 1.2 : 1.75 + draw.unit() * 3.4
+        return Self(width: width, depth: depth)
+    }
+}
+
 /// A fifth rusher competes with the two line matchups already charted on this pass.
 struct Blitz {
     let rusher: Athlete
@@ -7,6 +25,7 @@ struct Blitz {
     let blocker: Athlete?
     let helperPicksUp: Bool
     let replacement: Int?
+    let alignment: BlitzAlignment
 
     var rush: Double { rusher.skills.speed * 0.44 + rusher.skills.technique * 0.34 + rusher.skills.awareness * 0.22 }
 
@@ -55,7 +74,8 @@ extension Formation {
             duties.rotatingID = cover.id
             rotation = cover.id
         }
+        let alignment = BlitzAlignment.atSnap(fromSafety: fromSafety, safetyDown: safetyDown, draw: &draw)
         return Blitz(rusher: rusher, lane: fromSafety ? .edge : .interior, blocker: slides ? blocker : helper,
-                     helperPicksUp: !slides && helper != nil, replacement: rotation)
+                     helperPicksUp: !slides && helper != nil, replacement: rotation, alignment: alignment)
     }
 }

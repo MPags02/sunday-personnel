@@ -402,8 +402,20 @@ public enum Passing {
             edge = clocks.edge
             inside = clocks.inside
         }
+        let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed).depthBehindLine
+        if let front = matchup.rushPersonnel {
+            // A clean win against the blocker still leaves the trip from the line to the QB.
+            let width = 3.65 + 3.25 * matchup.edgeWidth
+            edge = max(edge, RushApproach.firstApproach(width: width, depth: depth, rusher: front.edge, seed: seed))
+            let shade = matchup.interiorShade == true ? 1.75 : 1.1
+            inside = max(inside, RushApproach.firstApproach(width: shade, depth: depth, rusher: front.inside, seed: seed ^ 0x92e3))
+        }
         var rushDraw = RandomSource(seed: seed ^ 0x59ba041f7623c8d1)
-        let third = matchup.blitz?.arrival(draw: rushDraw.unit()) ?? .infinity
+        let third = matchup.blitz.map { blitz in
+            let travel = RushApproach.firstApproach(width: blitz.alignment.width, depth: depth, rusher: blitz.rusher,
+                                                    seed: seed ^ 0x3fbd2a71, alignmentDepth: blitz.alignment.depth)
+            return max(travel, blitz.arrival(draw: rushDraw.unit()))
+        } ?? .infinity
         let protectedInside = inside + (helpsInside ? helpTime : 0)
         let protectedEdge = edge + (picksUpBlitz || helpsInside ? 0 : helpTime)
         let extra = third + (picksUpBlitz ? helpTime : 0)
