@@ -26,12 +26,17 @@ struct RouteSupportAssignments {
 }
 
 extension Formation {
-    func supportBehindRoutes(duties: CoverageDuties, second: SecondRoute, boxSafety: Bool, rushing: Int?) -> RouteSupportAssignments {
+    func supportBehindRoutes(duties: CoverageDuties, second: SecondRoute, boxSafety: Bool, rushing: Int?,
+                             bracket: ReceiverBracket? = nil) -> RouteSupportAssignments {
         func safety(for receiver: Athlete, coveredBy defender: Athlete, carrying firstRoute: Int? = nil) -> RouteSupport? {
+            if let bracket, bracket.receiver.id == receiver.id {
+                return RouteSupport(defender: bracket.safety, acrossField: false)
+            }
             let left = offense[7].id == receiver.id || offense[9].id == receiver.id
             let near = left ? 9 : 10
             for index in [near, left ? 10 : 9] {
                 let player = defense[index]
+                if player.id == bracket?.safety.id && receiver.id != bracket?.receiver.id { continue }
                 if boxSafety && index == 9 { continue }
                 if player.id == defender.id || player.id == rushing || player.id == firstRoute || player.id == duties.rotatingID { continue }
                 if player.id == duties.short.id || player.id == duties.outlet.id || player.id == second.defender.id { continue }
@@ -53,8 +58,10 @@ enum FieldCatchPoint {
 
     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
                                 alignment: ReceiverAlignment?, air: Int, goal: Int, vertical: Bool,
-                                lead: Double, releaseTime: Double, travel: Double, seed: UInt64) -> Arrival? {
-        guard air >= 6, air < goal, receiver.position == .wr || receiver.position == .te else { return nil }
+                                lead: Double, releaseTime: Double, travel: Double, seed: UInt64,
+                                bracket: ReceiverBracket? = nil) -> Arrival? {
+        let bracketed = bracket?.receiver.id == receiver.id
+        guard bracketed || (air >= 6 && air < goal && (receiver.position == .wr || receiver.position == .te)) else { return nil }
         let depth = Double(air)
         // Start from the first defender’s leverage at release. The relative speed and the
         // defender’s view of the ball determine whether that window widens during the throw.
@@ -80,7 +87,9 @@ enum FieldCatchPoint {
             let inside = alignment == .slot || alignment == .attached
             let helper = support.defender
             let helpRoom: Double
-            if vertical || air >= 20 {
+            if bracketed, let bracket, bracket.safety.id == helper.id {
+                helpRoom = bracket.distanceToRoute(airYards: air, release: releaseTime, flight: travel, seed: seed)
+            } else if vertical || air >= 20 {
                 let angle = (support.acrossField ? 4.6 : inside ? 2.3 : 3.0) + 5.2 * path.unit()
                 let drive = 1.15 + (helper.skills.awareness - 70) * 0.015 + (helper.skills.speed - 70) * 0.018
                 helpRoom = max(0.4, angle - flight * drive)
@@ -108,7 +117,7 @@ enum FieldCatchPoint {
             }
             if helpRoom < room { room = helpRoom; nearest = helper }
         }
-        guard room < 2, air >= 10 || nearest.id == support?.defender.id else { return nil }
+        guard room < 2, bracketed || air >= 10 || nearest.id == support?.defender.id else { return nil }
         return Arrival(defender: nearest, distance: room)
     }
 

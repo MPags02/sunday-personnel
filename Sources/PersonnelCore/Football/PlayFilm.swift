@@ -101,6 +101,9 @@ public extension PlayEvent {
             case nil: break
             }
             let intervention = kind == .interception ? defenderID : pass.breakupByID
+            if let help = pass.bracket, help.declinedOutlet || help.receiverID == firstReadID || help.receiverID == targetID {
+                film.chart.append(FilmFact(label: "Safety help", value: "\(name(help.safetyID)) on \(name(help.receiverID))"))
+            }
             if !pickSix, let fact = player(kind == .interception ? "Interception" : "Breakup", intervention) { film.credits.append(fact) }
             if let fact = player("In coverage", targetDefender) {
                 if intervention == targetDefender { film.chart.append(fact) } else { film.credits.append(fact) }

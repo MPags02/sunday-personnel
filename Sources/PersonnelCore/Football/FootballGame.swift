@@ -389,7 +389,13 @@ public struct FootballGame {
         matchup.primaryAlignment = firstSplit ?? .attached
         matchup.secondAlignment = secondSplit ?? .attached
         matchup.outletAlignment = group.routeAlignment(for: outlet) ?? .attached
-        matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id)
+        let bracket = group.bracketReceiver(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id,
+                                            shell: shell, plan: rosters[1 - side].club.plan, recent: recentDropbacks[side], seed: random.state)
+        matchup.bracket = bracket
+        let margin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+        matchup.finalPassingChance = down == 4 || (quarter >= 4 && seconds <= 6 && margin <= 0)
+        matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown,
+                                                        rushing: blitzer?.rusher.id, bracket: bracket)
         matchup.secondRoute = second
         matchup.duties = duties
         matchup.coverageLearning = defensiveLearning * 9

@@ -1150,6 +1150,39 @@ def record_catch_point(groups, play):
 TACKLE_STATS = ("solo", "withAssist", "assists", "puntReturnStops")
 
 
+def record_bracket(totals, play):
+    film = play.get("pass") or {}
+    assignment = film.get("bracket")
+    if assignment is None:
+        return
+    safety, receiver = assignment["safetyID"], assignment["receiverID"]
+    target = play.get("targetID")
+    if (safety not in play.get("defensiveUnit", []) or receiver not in play.get("offensiveUnit", [])
+            or safety == (film.get("blitz") or {}).get("rusherID")):
+        raise ValueError(f"Unavailable double-team participant at play {play['id']}")
+    at_ball = safety == film.get("catchPointDefenderID")
+    broke_up = safety == film.get("breakupByID")
+    picked = play["kind"] == "interception" and play.get("defenderID") == safety
+    if (at_ball and target != receiver) or ((broke_up or picked) and not at_ball):
+        raise ValueError(f"Safety credited away from his double-team target at play {play['id']}")
+    declined = assignment.get("declinedOutlet", False)
+    if declined and (film.get("result") != "thrownAway" or target is not None):
+        raise ValueError(f"Declined outlet has a recorded target at play {play['id']}")
+    if totals is not None:
+        totals["assigned_dropbacks"] += 1
+        if play.get("firstReadID") == receiver:
+            totals["bracketed_first_reads"] += 1
+            if target is not None and target != receiver:
+                totals["bracketed_first_read_threw_elsewhere"] += 1
+        if target == receiver:
+            totals["targets_to_bracketed_receiver"] += 1
+            totals["catches_by_bracketed_receiver"] += int(play["kind"] == "completion")
+            totals["help_defender_at_ball"] += int(at_ball)
+            totals["help_defender_breakups"] += int(broke_up)
+            totals["help_defender_interceptions"] += int(picked)
+        totals["checkdowns_declined"] += int(declined)
+
+
 def recorded_tackle_credits(play):
     chart = play.get("tackle")
     if chart is None:
@@ -1180,13 +1213,14 @@ def recorded_tackle_credits(play):
 
 
 def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
-                *, require_read_charts=False, passer_periods=None, catch_points=None, tackle_periods=None):
+                *, require_read_charts=False, passer_periods=None, catch_points=None, tackle_periods=None, bracket_totals=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
     passer_clubs = {}
     for play in game["events"]:
         quarter, team, kind = play["quarter"], play["offenseID"], play["kind"]
+        record_bracket(bracket_totals, play)
         for tackler, stat in recorded_tackle_credits(play):
             players[str(tackler)][quarter][stat] += 1
             if tackle_periods is not None:
@@ -1460,6 +1494,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     throw_clock = defaultdict(list)
                     catch_points = defaultdict(Counter)
                     tackle_periods = defaultdict(Counter)
+                    bracket_totals = Counter()
                     rush_clock = defaultdict(list)
                     carries = defaultdict(list)
                     passing_splits = defaultdict(Counter)
@@ -1481,7 +1516,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                                 passers = {}
                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
                                                            rush_clock, carries, require_read_charts=True, passer_periods=passers,
-                                                           catch_points=catch_points, tackle_periods=tackle_periods)
+                                                           catch_points=catch_points, tackle_periods=tackle_periods, bracket_totals=bracket_totals)
                                 passer_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "passers": passers})
                                 late_drives.extend(late_game_possessions(game))
                                 ledger = conversion_downs.setdefault(year, {"third_down": {}, "fourth_down": {}})
@@ -1521,6 +1556,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
             result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
             result["featured_play_by_play"]["coverage_at_the_catch_point"] = dict(sorted(catch_points.items()))
             result["featured_play_by_play"]["recorded_tackle_credits_by_quarter"] = dict(sorted(tackle_periods.items()))
+            result["featured_play_by_play"]["charted_receiver_double_teams"] = dict(bracket_totals)
             history = career.get("playerHistory") or {}
             for year, quarterbacks in passer_depths.items():
                 for player, row in quarterbacks.items():

@@ -2,10 +2,29 @@ import plistlib
 import unittest
 from collections import Counter, defaultdict
 
-from audit_simulation import audit, record_catch_point
+from audit_simulation import audit, record_bracket, record_catch_point
 
 
 class CoverageAccountingTests(unittest.TestCase):
+    def test_assignment_and_intervention_have_separate_counts(self):
+        chart = {"receiverID": 83, "safetyID": 24}
+        play = {"id": 12, "offensiveUnit": [7, 83, 11], "defensiveUnit": [22, 24], "firstReadID": 83,
+                "kind": "incompletion", "targetID": 83, "pass": {"bracket": chart, "catchPointDefenderID": 24, "breakupByID": 24}}
+        totals = Counter()
+        record_bracket(totals, play)
+        record_bracket(totals, {**play, "targetID": 11, "kind": "completion", "pass": {"bracket": chart}})
+        record_bracket(totals, {**play, "targetID": None, "pass": {"bracket": {**chart, "declinedOutlet": True}, "result": "thrownAway"}})
+        record_bracket(totals, {**play, "pass": {}})
+        self.assertEqual((totals["assigned_dropbacks"], totals["bracketed_first_read_threw_elsewhere"],
+                          totals["targets_to_bracketed_receiver"], totals["help_defender_breakups"], totals["checkdowns_declined"]),
+                         (3, 1, 1, 1, 1))
+        for broken in ({**play, "targetID": 11}, {**play, "defensiveUnit": [22]}, {**play, "offensiveUnit": [7]},
+                       {**play, "pass": {"bracket": chart, "blitz": {"rusherID": 24}}},
+                       {**play, "pass": {"bracket": chart, "breakupByID": 24}},
+                       {**play, "pass": {"bracket": {**chart, "declinedOutlet": True}, "result": "thrownAway"}}):
+            with self.subTest(broken=broken), self.assertRaises(ValueError):
+                record_bracket(None, broken)
+
     def test_nearest_and_assigned_defenders_follow_the_actual_target(self):
         rows = defaultdict(Counter)
         play = {"id": 11, "kind": "incompletion", "coverID": 6, "targetID": 4, "defensiveUnit": [6, 7, 8]}
