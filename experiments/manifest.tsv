@@ -8,6 +8,7 @@ draft-and-special-teams/0001-Isolate-edge-side-deployment-and-the-changed-pressu
 draft-and-special-teams/0001-Judge-rookie-coverage-on-first-reads-the-quarterback.patch	7be4ca5d429eea7fc9b364546728418af708c85e59fad5068513ca79d7ac3087	4
 draft-and-special-teams/0001-Keep-both-inside-rushes-on-the-same-pocket-path-and-.patch	ea732a55b2facb680bdcc955ce87d08c75aa5166785367cdf828609f9c262e54	2
 draft-and-special-teams/0001-Keep-the-GM-s-spring-depth-order-when-injured-reserv.patch	a70f3cc3e597d302e147f3c3ba43dbc7cd3f8fc693cebd5bdc0b6ae282edc7a4	2
+draft-and-special-teams/0001-Keep-year-end-decisions-and-development-tied-to-each.patch	99f908210091e8a9462f573339988d35bf1061ef69634576ed8a56fc94afd222	3
 draft-and-special-teams/0001-Let-an-available-lineman-join-an-existing-interior-p.patch	3dd0c890c8211421fcc32db8929e12757478051c8b56d68ad504880b2916499b	6
 draft-and-special-teams/0001-Let-available-interior-linemen-help-an-already-chart.patch	aa13330b2240b790b751dd29d371d5c3883b79252b916b1546010b007662adf0	6
 draft-and-special-teams/0001-Measure-the-tackle-pressure-reference-on-actual-call.patch	0bbfc7fe16f01a4cbefb1efcf973e6db50f27178af62a56c00aa6d57254733a1	4
@@ -15,6 +16,7 @@ draft-and-special-teams/0001-Measure-when-the-second-interior-blocker-reaches-th
 draft-and-special-teams/0001-Preserve-the-held-four-rusher-protection-trial-and-r.patch	054e626866763822e068b76b123d1f4382b1cdfc61a3898e0127491436c5b204	14
 draft-and-special-teams/0001-Preserve-the-rejected-interior-pass-calendar-and-sam.patch	9694c09c4a97d3e2c72cb82b47435144256efeba4b8888e769f4d15227d50457	2
 draft-and-special-teams/0001-Record-held-broad-failures-and-clean-long-Windows-re.patch	72ebf50d7b12f9cd53ddb5e3ee95d8729d2c20b9c88bd205e84b7112ca3ea36f	2
+draft-and-special-teams/0001-Replay-a-young-guard-s-real-season-and-a-championshi.patch	54e364490e6c4e5582bc86c9b747513ebe9b5b58c91cf4a53be9eb5279337565	1
 draft-and-special-teams/0001-Replay-existing-interior-line-help-against-matched-p.patch	d2f68077ed3ebe1cde99b97abe29e12bae82e766cba137e251177f1ed0ac2b2a	6
 draft-and-special-teams/0001-Replay-six-scouted-prospects-through-their-actual-ro.patch	4c41649114a6e97370e77bd212fc19b44240b5540d6eb47ebf076d14abe4dc37	2
 draft-and-special-teams/0001-Replay-spring-reserve-depth-and-year-end-retirement-.patch	b23b94c4993a31ca355b19de92ca142b3bee259a25dc76bd4cc8a6674036d73f	2
@@ -486,6 +488,7 @@ simulation/trace-rushing-and-receiving-through-four-quarters.patch	e8e46b96c2dc6
 simulation/two-minute-release.patch	2d54c6688f61d3bd76ec84d7fbac70fe32ef81b8e445216114062891370a6ccf	5
 simulation/two-minute-stoppage-current.patch	cf45595c3f3e0dd85c9b70609a143983e4550c2e87c51005266984985d29ccca	7
 simulation/two-score-decisions-final.patch	2d7bec4b49b74014d46bb66f6e50f093d2dfc1874c09d7ab21312edc3c30ff40	3
+simulation/two-season-nfl-single-player-dime-substitutions.patch	96a84fcccd65497f5f98962073d276773889e40a80ba1b1a85977611afd7cd17	3
 simulation/underneath-route-breaks-first.patch	ab662bcc35df24d9bb01d27e0f243b10bb957ab4fc3b7454c936e16382c8d150	5
 simulation/verified-conditional-offer-contract.patch	b469be5797e23a3f02a6810886ab2cae4f302d559012655a3426611c428ce28e	1
 simulation/verified-passer-peak-workloads.patch	58638441414450928efc77ec6ab071b161986e7ab0491992c411b12a88dc7a72	2

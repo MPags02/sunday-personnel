@@ -1,0 +1,137 @@
+From 89158c5fb0bd56dfd5167fd94476cf4b8884d8a0 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:55:15 -0600
+Subject: [PATCH] Keep year-end decisions and development tied to each player
+
+---
+ Sources/PersonnelCore/League/Career.swift     |  2 ++
+ Sources/PersonnelCore/League/Offseason.swift  | 17 +++++++----
+ .../PersonnelCoreTests/DevelopmentTests.swift | 29 +++++++++++++++++++
+ 3 files changed, 42 insertions(+), 6 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index a5af672..aa9b5f0 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -83,6 +83,7 @@ public struct Career: Codable, Equatable, Identifiable {
+     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
+     public var injuriesByPlayer: [Int: [InjuryRecord]]?
+     var seasonInstruction: SeasonInstruction?
++    var developmentSeed: UInt64?
+     public var random: RandomSource
+     public var seasonEnded: Bool { week > 22 }
+ 
+@@ -100,6 +101,7 @@ public struct Career: Codable, Equatable, Identifiable {
+     public init(seed: UInt64, year: Int = 2026, id: UUID = UUID()) {
+         self.id = id
+         self.year = year
++        developmentSeed = seed
+         var rng = RandomSource(seed: seed)
+         var usedNames = Set<String>()
+         let clubs = Self.names.enumerated().map { index, name in
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 1489d13..5fb62b3 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -63,6 +63,13 @@ public extension Career {
+         var archive = playerHistory ?? [:]
+         var medical = injuriesByPlayer
+         let checkup = "Spring \(year + 1) · before retention"
++        // Older careers have a permanent identity even when the original seed was not saved.
++        let leagueSeed = developmentSeed ?? id.uuidString.utf8.reduce(UInt64(0)) { ($0 &* 31) &+ UInt64($1) }
++        developmentSeed = leagueSeed
++        let seasonSeed = leagueSeed ^ (UInt64(year) &* 0x9e3779b97f4a7c15)
++        func individualReview(_ player: Int) -> RandomSource {
++            RandomSource(seed: seasonSeed ^ (UInt64(player) &* 9_775_873))
++        }
+         var retainedDepth: [[Int]] = []
+         if let lists = m.reserves {
+             if let user = userClub {
+@@ -98,7 +105,8 @@ public extension Career {
+                 InjuryRecord.recover(&p, weeks: MedicalCalendar.toRetention, date: checkup, reports: &medical)
+                 let line = statistics[p.id] ?? PlayerLine()
+                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
+-                if random.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
++                var preparation = individualReview(p.id)
++                if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
+                     var deal = m.contracts[p.id]
+                     deal?.payYear()
+                     if let deal {
+@@ -116,7 +124,7 @@ public extension Career {
+                 let practice = practicePlayers.contains(p.id)
+                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
+                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
+-                                                        shareAway: away, random: &random)
++                                                        shareAway: away, random: &preparation)
+                 let review = away == 1 && local.snaps == 0 ? nil : progress
+                 if let last = archive[p.id]?.indices.last, archive[p.id]?[last].year == year {
+                     archive[p.id]?[last].development = review
+@@ -132,7 +140,6 @@ public extension Career {
+                 survivors.append(p)
+             }
+             clubs[id].players = survivors
+-            // Keep individual retirement and development draws in their original order.
+             if id == userClub, !retainedDepth.isEmpty {
+                 let retained = Set(survivors.map(\.id))
+                 for chart in retainedDepth {
+@@ -143,7 +150,6 @@ public extension Career {
+             }
+         }
+         playerHistory = archive
+-        let trainingSeed = random.state
+         m.freeAgents = m.freeAgents.compactMap { original in
+             var p = original
+             p.age += 1
+@@ -154,8 +160,7 @@ public extension Career {
+             let season = archive[p.id]?.last
+             let formerClub = season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
+             let local = formerClub.flatMap { season?.splits?[$0] } ?? line
+-            // Unrelated free agents entering or leaving the pool cannot reroll a player's preparation.
+-            var preparation = RandomSource(seed: trainingSeed ^ (UInt64(p.id) &* 9_775_873) ^ UInt64(year))
++            var preparation = individualReview(p.id)
+             if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
+                 if let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) }) {
+                     if retirees == nil { retirees = [] }
+diff --git a/Tests/PersonnelCoreTests/DevelopmentTests.swift b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+index 9b606e4..529fa37 100644
+--- a/Tests/PersonnelCoreTests/DevelopmentTests.swift
++++ b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+@@ -2,6 +2,35 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class DevelopmentTests: XCTestCase {
++    func testReviewUsesTheSamePlayerDrawsAcrossDepthMovesAndSaveVersions() throws {
++        var season = Career(seed: 90652)
++        let club = try XCTUnwrap(season.openings.first)
++        try season.acceptJob(club)
++        season.week = 23
++        season.market?.phase = .review
++        let tackle = try XCTUnwrap(season.clubs[club].depth(at: .ot).first)
++        for seed in [season.developmentSeed, nil] {
++            season.developmentSeed = seed
++            var unchanged = season
++            let data = try PropertyListEncoder().encode(season)
++            var moved = try PropertyListDecoder().decode(Career.self, from: data)
++            moved.moveOnDepthChart(tackle.id, to: 1, for: club)
++            _ = moved.random.next()
++            try unchanged.openRetention()
++            try moved.openRetention()
++            XCTAssertNotNil(moved.developmentSeed)
++            XCTAssertEqual(moved.developmentSeed, unchanged.developmentSeed)
++            XCTAssertEqual(moved.retirees?.sorted { $0.id < $1.id }, unchanged.retirees?.sorted { $0.id < $1.id })
++            XCTAssertEqual(moved.playerHistory, unchanged.playerHistory)
++            XCTAssertEqual(moved.market?.contracts, unchanged.market?.contracts)
++            XCTAssertEqual(moved.market?.freeAgents, unchanged.market?.freeAgents)
++            for id in season.clubs.indices {
++                XCTAssertEqual(unchanged.clubs[id].players.sorted { $0.id < $1.id },
++                               moved.clubs[id].players.sorted { $0.id < $1.id })
++            }
++        }
++    }
++
+     func testAVeteransRetirementDependsOnPositionAndTimeBetweenJobs() throws {
+         let game = Career(seed: 622)
+         var qb = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
+-- 
+2.51.0.windows.1
+

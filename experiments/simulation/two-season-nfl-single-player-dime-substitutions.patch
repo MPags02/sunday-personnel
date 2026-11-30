@@ -1,0 +1,461 @@
+From c3cb033f7af7b9815b0b7afb57aeccea2a1165e3 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 15:01:16 -0600
+Subject: [PATCH] Measure which defensive back entered NFL six-back units and
+ who left
+
+---
+ .../DefensiveAssignments/README.md            |  12 +
+ .../DefensiveAssignments/entering_back.py     | 106 ++++++
+ ...ho-enters-as-the-sixth-defensive-back.json | 306 ++++++++++++++++++
+ 3 files changed, 424 insertions(+)
+ create mode 100644 Tools/Experiments/DefensiveAssignments/entering_back.py
+ create mode 100644 docs/playtests/who-enters-as-the-sixth-defensive-back.json
+
+diff --git a/Tools/Experiments/DefensiveAssignments/README.md b/Tools/Experiments/DefensiveAssignments/README.md
+index 4eeec08..c3f2eac 100644
+--- a/Tools/Experiments/DefensiveAssignments/README.md
++++ b/Tools/Experiments/DefensiveAssignments/README.md
+@@ -20,3 +20,15 @@ python nfl.py play_by_play_2024.csv.gz pbp_participation_2024.parquet
+ ```
+ 
+ The four/five-DB trial can demonstrate substitutions and the resulting player work. A six-DB unit needs a sixth player and his actual assignment. [Dime personnel finding](https://github.com/MPags02/sunday-personnel/issues/92)
++
++## Who enters as the sixth defensive back?
++
++The 2023 and 2024 regular seasons had 6,908 matched scrimmage plays with exactly six listed defensive backs. Three corners and three safeties played together on 4,104 of them. Four corners and two safeties played together on 1,932. A club trying to reproduce these lineups needs a place for both a reserve safety and a reserve corner.
++
++On 3,280 occasions, a five-back unit played the preceding eligible scrimmage snap on the same drive in the same quarter. On 530 of those occasions exactly one defender left and one defensive back entered. The entering player was a listed safety 301 times and a corner 227 times. The source identified the other two only as defensive backs. A listed linebacker left 374 times and a defensive lineman 156 times. Miami used a corner on 18 of its 21 single-player entries in 2023. Washington used a safety on 16 of 17 in 2024. The roster listings describe personnel. Film would be needed to identify each player's coverage or rush assignment. [Counts by season and team](../../../docs/playtests/who-enters-as-the-sixth-defensive-back.json) · [Participation fields](https://nflreadr.nflverse.com/articles/dictionary_participation.html)
++
++The replay requires eleven distinct named defenders with positions on both snaps for an exchange. A missing unit, a kicking play or a change in drive or quarter breaks the pair. Multi-player substitutions still contribute to the composition totals and are excluded from the one-for-one counts. Inputs come from the public [play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) and [participation](https://github.com/nflverse/nflverse-data/releases/tag/pbp_participation) releases.
++
++```sh
++python entering_back.py play_by_play_2024.csv.gz pbp_participation_2024.csv
++```
+diff --git a/Tools/Experiments/DefensiveAssignments/entering_back.py b/Tools/Experiments/DefensiveAssignments/entering_back.py
+new file mode 100644
+index 0000000..0fa0238
+--- /dev/null
++++ b/Tools/Experiments/DefensiveAssignments/entering_back.py
+@@ -0,0 +1,106 @@
++"""Which defensive player entered when a five-DB NFL unit became a six-DB unit?"""
++import argparse
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++
++CORNERS = {"CB", "NB"}
++SAFETIES = {"S", "SAF", "FS", "SS"}
++BACKS = CORNERS | SAFETIES | {"DB"}
++LINEBACKERS = {"LB", "ILB", "OLB", "MLB"}
++LINEMEN = {"DL", "DT", "DE", "NT"}
++
++def role(position):
++    if position in CORNERS:
++        return "corner"
++    if position in SAFETIES:
++        return "safety"
++    if position in LINEBACKERS:
++        return "linebacker"
++    if position in LINEMEN:
++        return "defensiveLine"
++    return position
++
++def observe(pbp, participation):
++    units = {}
++    with participation.open(encoding="utf8", newline="") as file:
++        for row in csv.DictReader(file):
++            ids = (row["defense_players"] or "").split(";")
++            positions = (row["defense_positions"] or "").split(";")
++            if len(ids) != 11 or len(positions) != 11 or len(set(ids)) != 11:
++                continue
++            if any(not pid.startswith("00-") for pid in ids) or any(p in ("", "NA") for p in positions):
++                continue
++            key = (row["nflverse_game_id"], int(row["play_id"]))
++            assert key not in units
++            units[key] = dict(zip(ids, positions))
++
++    filters = Counter()
++    mix = Counter()
++    incoming = Counter()
++    exchanges = Counter()
++    teams = defaultdict(Counter)
++    down_distance = Counter()
++    file_opener = gzip.open if pbp.suffix == ".gz" else open
++    with file_opener(pbp, "rt", encoding="utf8", newline="") as file:
++        previous = {}
++        for row in csv.DictReader(file):
++            game = row["game_id"]
++            if row["season_type"] != "REG" or row["qtr"] not in ("1", "2", "3", "4"):
++                continue
++            if row["play_type"] not in ("pass", "run"):
++                if row["play_type"] in ("punt", "kickoff", "field_goal", "extra_point"):
++                    previous.pop(game, None)
++                continue
++            if row["down"] not in ("1", "2", "3", "4") or any(row[k] == "1" for k in ("two_point_attempt","qb_spike","qb_kneel")):
++                previous.pop(game, None)
++                continue
++            key = (game, int(row["play_id"]))
++            unit = units.get(key)
++            if not unit or not row["defteam"] or row["fixed_drive"] in ("", "NA"):
++                previous.pop(game, None)
++                continue
++            filters["matchedElevenDefenders"] += 1
++            context = (row["defteam"], row["fixed_drive"], row["qtr"])
++            old_context, prior, old_count = previous.get(game, (None, {}, 0))
++            positions = Counter(unit.values())
++            count = sum(positions[p] for p in BACKS)
++            previous[game] = (context, unit, count)
++            if count != 6:
++                continue
++            filters["exactSix"] += 1
++            corners = sum(positions[p] for p in CORNERS)
++            safeties = sum(positions[p] for p in SAFETIES)
++            mix[f"{corners} corners, {safeties} safeties, {positions['DB']} unclassified DBs"] += 1
++            if context != old_context or old_count != 5:
++                continue
++            filters["adjacentFiveToSix"] += 1
++            arrived = unit.keys() - prior.keys()
++            departed = prior.keys() - unit.keys()
++            if len(arrived) != 1 or len(departed) != 1:
++                continue
++            arrival, departure = unit[next(iter(arrived))], prior[next(iter(departed))]
++            if arrival not in BACKS or departure in BACKS:
++                continue
++            filters["oneNamedBackForOneNonBack"] += 1
++            incoming[role(arrival)] += 1
++            exchanges[role(departure)] += 1
++            teams[row["defteam"]][role(arrival)] += 1
++            if row["ydstogo"] not in ("", "NA"):
++                long = int(float(row["ydstogo"])) >= 7
++                day = "late" if int(row["down"]) >= 3 else "early"
++                down_distance[day + ("7plus" if long else "under7")] += 1
++
++    assert sum(mix.values()) == filters["exactSix"]
++    assert sum(incoming.values()) == sum(exchanges.values()) == filters["oneNamedBackForOneNonBack"]
++    return dict(sample=filters, composition=mix, entering=incoming, leaving=exchanges, teamEntries=teams, situationAtEntry=down_distance)
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("pbp", type=Path)
++    parser.add_argument("participation", type=Path, help="nflverse participation CSV with individual positions")
++    args = parser.parse_args()
++    print(json.dumps(observe(args.pbp, args.participation), indent=2, sort_keys=True))
++
+diff --git a/docs/playtests/who-enters-as-the-sixth-defensive-back.json b/docs/playtests/who-enters-as-the-sixth-defensive-back.json
+new file mode 100644
+index 0000000..538ef7f
+--- /dev/null
++++ b/docs/playtests/who-enters-as-the-sixth-defensive-back.json
+@@ -0,0 +1,306 @@
++{
++  "combined": {
++    "composition": {
++      "1 corners, 3 safeties, 2 unclassified DBs": 3,
++      "1 corners, 5 safeties, 0 unclassified DBs": 76,
++      "2 corners, 2 safeties, 2 unclassified DBs": 5,
++      "2 corners, 3 safeties, 1 unclassified DBs": 21,
++      "2 corners, 4 safeties, 0 unclassified DBs": 753,
++      "3 corners, 2 safeties, 1 unclassified DBs": 8,
++      "3 corners, 3 safeties, 0 unclassified DBs": 4104,
++      "4 corners, 2 safeties, 0 unclassified DBs": 1932,
++      "5 corners, 1 safeties, 0 unclassified DBs": 6
++    },
++    "entering": {
++      "DB": 2,
++      "corner": 227,
++      "safety": 301
++    },
++    "leaving": {
++      "defensiveLine": 156,
++      "linebacker": 374
++    },
++    "sample": {
++      "adjacentFiveToSix": 3280,
++      "exactSix": 6908,
++      "matchedElevenDefenders": 66793,
++      "oneNamedBackForOneNonBack": 530
++    },
++    "situationAtEntry": {
++      "early7plus": 83,
++      "earlyunder7": 12,
++      "late7plus": 318,
++      "lateunder7": 117
++    }
++  },
++  "dataset": "nflverse regular-season play-by-play and individual participation",
++  "seasons": {
++    "2023": {
++      "composition": {
++        "1 corners, 5 safeties, 0 unclassified DBs": 14,
++        "2 corners, 4 safeties, 0 unclassified DBs": 285,
++        "3 corners, 3 safeties, 0 unclassified DBs": 2207,
++        "4 corners, 2 safeties, 0 unclassified DBs": 1180,
++        "5 corners, 1 safeties, 0 unclassified DBs": 2
++      },
++      "entering": {
++        "corner": 137,
++        "safety": 158
++      },
++      "leaving": {
++        "defensiveLine": 87,
++        "linebacker": 208
++      },
++      "sample": {
++        "adjacentFiveToSix": 1692,
++        "exactSix": 3688,
++        "matchedElevenDefenders": 33657,
++        "oneNamedBackForOneNonBack": 295
++      },
++      "situationAtEntry": {
++        "early7plus": 35,
++        "earlyunder7": 6,
++        "late7plus": 187,
++        "lateunder7": 67
++      },
++      "teamEntries": {
++        "ATL": {
++          "safety": 5
++        },
++        "BAL": {
++          "corner": 1,
++          "safety": 2
++        },
++        "BUF": {
++          "corner": 12,
++          "safety": 13
++        },
++        "CAR": {
++          "corner": 4,
++          "safety": 5
++        },
++        "CHI": {
++          "corner": 3
++        },
++        "CIN": {
++          "corner": 6,
++          "safety": 9
++        },
++        "CLE": {
++          "corner": 4,
++          "safety": 7
++        },
++        "DAL": {
++          "corner": 1,
++          "safety": 8
++        },
++        "DEN": {
++          "corner": 12,
++          "safety": 1
++        },
++        "GB": {
++          "safety": 9
++        },
++        "HOU": {
++          "safety": 1
++        },
++        "IND": {
++          "safety": 4
++        },
++        "JAX": {
++          "safety": 3
++        },
++        "KC": {
++          "safety": 5
++        },
++        "LA": {
++          "corner": 1,
++          "safety": 17
++        },
++        "LAC": {
++          "safety": 4
++        },
++        "LV": {
++          "corner": 3,
++          "safety": 1
++        },
++        "MIA": {
++          "corner": 18,
++          "safety": 3
++        },
++        "MIN": {
++          "corner": 5
++        },
++        "NE": {
++          "corner": 2,
++          "safety": 7
++        },
++        "NO": {
++          "corner": 11,
++          "safety": 7
++        },
++        "NYG": {
++          "corner": 2,
++          "safety": 3
++        },
++        "NYJ": {
++          "safety": 1
++        },
++        "PHI": {
++          "safety": 4
++        },
++        "PIT": {
++          "corner": 6,
++          "safety": 9
++        },
++        "SEA": {
++          "corner": 17,
++          "safety": 4
++        },
++        "TB": {
++          "corner": 2,
++          "safety": 3
++        },
++        "TEN": {
++          "corner": 4,
++          "safety": 9
++        },
++        "WAS": {
++          "corner": 23,
++          "safety": 14
++        }
++      }
++    },
++    "2024": {
++      "composition": {
++        "1 corners, 3 safeties, 2 unclassified DBs": 3,
++        "1 corners, 5 safeties, 0 unclassified DBs": 62,
++        "2 corners, 2 safeties, 2 unclassified DBs": 5,
++        "2 corners, 3 safeties, 1 unclassified DBs": 21,
++        "2 corners, 4 safeties, 0 unclassified DBs": 468,
++        "3 corners, 2 safeties, 1 unclassified DBs": 8,
++        "3 corners, 3 safeties, 0 unclassified DBs": 1897,
++        "4 corners, 2 safeties, 0 unclassified DBs": 752,
++        "5 corners, 1 safeties, 0 unclassified DBs": 4
++      },
++      "entering": {
++        "DB": 2,
++        "corner": 90,
++        "safety": 143
++      },
++      "leaving": {
++        "defensiveLine": 69,
++        "linebacker": 166
++      },
++      "sample": {
++        "adjacentFiveToSix": 1588,
++        "exactSix": 3220,
++        "matchedElevenDefenders": 33136,
++        "oneNamedBackForOneNonBack": 235
++      },
++      "situationAtEntry": {
++        "early7plus": 48,
++        "earlyunder7": 6,
++        "late7plus": 131,
++        "lateunder7": 50
++      },
++      "teamEntries": {
++        "ARI": {
++          "safety": 2
++        },
++        "ATL": {
++          "corner": 7,
++          "safety": 2
++        },
++        "BAL": {
++          "corner": 14,
++          "safety": 13
++        },
++        "BUF": {
++          "corner": 5,
++          "safety": 2
++        },
++        "CAR": {
++          "corner": 3,
++          "safety": 1
++        },
++        "CHI": {
++          "corner": 3
++        },
++        "CIN": {
++          "safety": 2
++        },
++        "CLE": {
++          "corner": 3,
++          "safety": 11
++        },
++        "DAL": {
++          "safety": 13
++        },
++        "DEN": {
++          "corner": 12,
++          "safety": 1
++        },
++        "DET": {
++          "safety": 1
++        },
++        "GB": {
++          "safety": 1
++        },
++        "HOU": {
++          "corner": 1,
++          "safety": 4
++        },
++        "IND": {
++          "safety": 4
++        },
++        "KC": {
++          "corner": 7,
++          "safety": 9
++        },
++        "LA": {
++          "DB": 2,
++          "safety": 8
++        },
++        "LAC": {
++          "corner": 9,
++          "safety": 5
++        },
++        "LV": {
++          "safety": 13
++        },
++        "MIN": {
++          "corner": 6
++        },
++        "NO": {
++          "corner": 1,
++          "safety": 7
++        },
++        "NYG": {
++          "safety": 1
++        },
++        "NYJ": {
++          "safety": 1
++        },
++        "PHI": {
++          "corner": 13
++        },
++        "PIT": {
++          "safety": 8
++        },
++        "SEA": {
++          "corner": 4,
++          "safety": 13
++        },
++        "TB": {
++          "corner": 1,
++          "safety": 5
++        },
++        "WAS": {
++          "corner": 1,
++          "safety": 16
++        }
++      }
++    }
++  }
++}
+-- 
+2.51.0.windows.1
+
