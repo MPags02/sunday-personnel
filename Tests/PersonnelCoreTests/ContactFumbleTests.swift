@@ -45,7 +45,7 @@ final class ContactFumbleTests: XCTestCase {
 
     func testLiveStripsPreservePossessionSpotAndTheOriginalStatThroughGames() throws {
         let clubs = Career(seed: 64513).clubs
-        var kinds = Set<String>(), own = false, lost = false
+        var kinds = Set<String>(), own = false, lost = false, firstScrambleContact = false
         for seed in UInt64(1)...320 {
             var game = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
             let book = game.finish()
@@ -58,6 +58,7 @@ final class ContactFumbleTests: XCTestCase {
                 XCTAssertEqual(play.points, 0)
                 XCTAssertNotEqual(play.ranOutOfBounds, true)
                 XCTAssertEqual(play.turnoverLostBy, loose.lost ? play.offenseID : nil)
+                if play.kind == .scramble && play.pass?.scrambleTacklerID == nil { firstScrambleContact = true }
                 kinds.insert(play.kind.rawValue)
                 own = own || !loose.lost
                 lost = lost || loose.lost
@@ -71,9 +72,10 @@ final class ContactFumbleTests: XCTestCase {
                     }
                 }
             }
-            if kinds.count == 3 && own && lost { break }
+            if kinds.count == 3 && own && lost && firstScrambleContact { break }
         }
         XCTAssertEqual(kinds, ["completion", "sack", "scramble"])
         XCTAssertTrue(own && lost)
+        XCTAssertTrue(firstScrambleContact)
     }
 }

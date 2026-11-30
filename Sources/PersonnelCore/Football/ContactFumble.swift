@@ -23,7 +23,9 @@ public struct ContactFumble: Equatable, Codable {
             risk = 0.12
         case .scramble:
             ball = event.carrierID
-            first = event.pass?.scrambleTacklerID
+            // A safety arriving in pursuit and a defender stopping the first cut
+            // are recorded by separate paths in QuarterbackEscape.gain.
+            first = event.pass?.scrambleTacklerID ?? event.tackle?.playerID
             partner = nil
             risk = 0.015
         default: return nil
