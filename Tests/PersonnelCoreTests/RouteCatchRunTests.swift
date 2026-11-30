@@ -65,6 +65,8 @@ final class RouteCatchRunTests: XCTestCase {
         var targets = Set<String>()
         for seed in 1...32 {
             var game = try FootballGame(home: career.clubs[seed % 32], away: career.clubs[(seed + 1) % 32], seed: UInt64(seed))
+            var assignments = [Int: PassMatchup]()
+            game.observePass = { _, snap, matchup, _ in assignments[snap] = matchup }
             for event in game.finish().events {
                 if let pass = event.pass, let depth = pass.targetAirYards, depth >= 100 - event.spot {
                     XCTAssertNil(pass.catchPursuit)
@@ -85,7 +87,15 @@ final class RouteCatchRunTests: XCTestCase {
                     XCTAssertNotEqual(stopped, pass.catchPointDefenderID ?? event.targetDefender)
                     XCTAssertNotEqual(stopped, pass.blitz?.rusherID)
                     XCTAssertTrue(event.defensiveUnit.contains(stopped))
-                    if pass.target != .outlet { XCTAssertNotEqual(stopped, event.runSupportID) }
+                    let backLeavingTheBackfield = pass.backReadAlignment == .backfield && !pass.lookedDeep && pass.secondRead?.targeted != true
+                    if pass.target == .outlet || backLeavingTheBackfield {
+                        let duties = try XCTUnwrap(assignments[event.id]?.duties)
+                        let cover = try XCTUnwrap(event.targetDefender)
+                        let helper = [duties.short, duties.outlet, duties.deep].first { $0.id != cover }
+                        XCTAssertEqual(stopped, helper?.id)
+                    } else {
+                        XCTAssertNotEqual(stopped, event.runSupportID)
+                    }
                     XCTAssertLessThan(event.yards, 100 - event.spot)
                     XCTAssertTrue(chart.contains(FilmFact(label: "Pursuit tackle", value: "Player \(stopped)")))
                     pursuitStops += 1
