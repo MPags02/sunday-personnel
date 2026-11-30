@@ -472,7 +472,7 @@ struct PlayerReports: Encodable {
             notes += review.findings(for: season, at: player.position, observer: observer)
             if let filed = pick?.selectionProjection?.summary ?? pick?.filedBoardRole { notes.append(filed) }
             if let takeaway = pick?.selectionProjection?.takeaway { notes.append(takeaway) }
-            if let sample = pick?.professionalRoleSample(in: season.line) { notes.append(sample) }
+            if let sample = pick?.professionalRoleSample(in: season) { notes.append(sample) }
             notes += review.evidence(for: season, at: player.position, observer: observer)
             development = notes
         }
@@ -520,7 +520,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let canExtend = !market && m.canExtend(a.id)
         let v = g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
         let line = g.statistics[a.id] ?? m.lastSeason[a.id] ?? PlayerLine()
-        var contract = d.map { "\($0.years) yr · \(money($0.current))" } ?? "Unsigned"
+        var contract = d.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned"
         if m.rights[a.id] == t.id { contract = "Expiring" }
         let role = PlayerRole.preferred(at: a.position, in: t.plan)
         let estimateLabel = canExtend ? "Club extension estimate" : "Club estimate"

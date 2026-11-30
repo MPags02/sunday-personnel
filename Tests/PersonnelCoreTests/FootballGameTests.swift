@@ -238,8 +238,9 @@ final class FootballGameTests: XCTestCase {
             XCTAssertEqual(backfieldHandoffs.count, game.events.filter { $0.runRead != nil }.count)
             for run in backfieldHandoffs {
                 let read = try XCTUnwrap(run.runRead)
+                let concept = try XCTUnwrap(run.handoffConcept)
                 let facts = run.film(name: { String($0) }).chart
-                XCTAssertTrue(facts.contains(FilmFact(label: "Blocking", value: read.lane.label)))
+                XCTAssertTrue(facts.contains(FilmFact(label: "Blocking", value: concept.rawValue + " · " + read.lane.label)))
                 XCTAssertTrue(facts.contains(FilmFact(label: "Runner's read", value: read.decision)))
                 if let contact = read.firstContact {
                     XCTAssertTrue(run.defensiveUnit.contains(contact.defenderID))
@@ -324,7 +325,8 @@ final class FootballGameTests: XCTestCase {
             XCTAssertEqual(work.reduce(0) { $0 + $1.carries }, runs.count)
             XCTAssertEqual(work.reduce(0) { $0 + $1.blocks }, runs.count * 5)
             XCTAssertEqual(work.reduce(0) { $0 + $1.runsFaced }, runs.count * 11)
-            XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, runs.filter { $0.offenseID == home.id && $0.sneak == nil }.count * 17)
+            let wideZoneHandoffs = backfieldHandoffs.filter { $0.handoffConcept == .wideZone }
+            XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, wideZoneHandoffs.count * 17)
             let blockedBlitzes = passes.filter { $0.pass?.blitz?.blockerID != nil }.count
             let aided = passes.filter { $0.extraBlocker == true && $0.pass?.blitz?.helperPicksUp != true }.count
             XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, 2 * passes.count + blockedBlitzes - aided)

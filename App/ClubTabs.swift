@@ -432,7 +432,7 @@ struct AthleteCard: View {
                                     Section("College scouting") { Text(filed) }
                                 }
                                 Section("Evidence") {
-                                    if let sample = prospect?.professionalRoleSample(in: recent.line) { Text(sample) }
+                                    if let sample = prospect?.professionalRoleSample(in: recent) { Text(sample) }
                                     ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
                                 }
                             }.navigationTitle("Development")

@@ -215,6 +215,8 @@ public extension Prospect {
         brief.concern = risk?.text
         if studied == nil {
             brief.question = roleQuestion
+        } else if role.chartsRunFits, unmeasured != nil {
+            brief.question = "Can he wrap up the runner when he fills the gap?"
         } else if let unmeasured {
             brief.question = "How does his \(unmeasured.lowercased()) hold up in this role?"
         } else if [.ot, .og, .c].contains(athlete.position), role.name == "Pass protector" {

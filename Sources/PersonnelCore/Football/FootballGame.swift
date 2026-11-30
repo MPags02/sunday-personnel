@@ -153,7 +153,7 @@ public struct FootballGame {
             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
                                                                 margin: margin, down: down, distance: distance, spot: spot)
-            let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+            var group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
                                   defensiveWear: wear, selectedOffense: offense)
             event.personnel = group.personnel
@@ -168,6 +168,8 @@ public struct FootballGame {
             }
             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
             var lookDraw = RandomSource(seed: random.state ^ 0xa9c510d2ef13a647)
+            var runDraw = RandomSource(seed: random.state ^ 0x8376ae0c0c5189f3)
+            group.runConcept = HandoffConcept.call(for: strength, in: group, front: shortFront, draw: runDraw.unit())
             let shortCall = shortFront.flatMap {
                 let hurry = ShortYardageCall.hurry(quarter: quarter, seconds: seconds, margin: margin,
                                                    timeouts: timeouts[side], withinKickRange: withinRange)
@@ -203,7 +205,7 @@ public struct FootballGame {
             } else {
                 event.attack = strength.offense
                 event.shortYardage = shortFront
-                resolveRun(group, zone: strength.offense == .zone, safetyDown: safetyDown, event: &event)
+                resolveRun(group, safetyDown: safetyDown, event: &event)
             }
             if !enforceLiveFoul(group, event: &event) {
                 if safetyDown {
@@ -542,11 +544,13 @@ public struct FootballGame {
         return false
     }
 
-    private mutating func resolveRun(_ group: Formation, zone: Bool, safetyDown: Bool, event: inout PlayEvent) {
+    private mutating func resolveRun(_ group: Formation, safetyDown: Bool, event: inout PlayEvent) {
+        let zone = group.runConcept == .wideZone
         let back = group.back
         var jointFinish: (spot: Double, credit: TackleCredit)?
         let offense = rosters[side].club.plan
         if chooseSneak(group, front: event.shortYardage, inPlaceOfPass: false, event: &event) { return }
+        event.handoffConcept = group.runConcept
         let share = ReadOption.callShare(quarterback: group.passer, back: back, plan: offense, edge: group.edge)
         var mesh = RandomSource(seed: random.state ^ 0xd38d8ad4bcf7ec11)
         var track = RandomSource(seed: random.state ^ 0x452821e638d01377)
@@ -667,11 +671,16 @@ public struct FootballGame {
                                                         soloTravel: wrap.gained, runner: back, tired: tired) {
                         jointFinish = (stopped, TackleCredit(playerID: support.player.id, assistID: arrival.defender.id))
                     }
-                } else if event.readOption == nil, event.shortYardage == nil,
-                          let support = arrival.closingSupport(in: group, at: fittedDepth, soloTravel: wrap.gained,
-                              shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed,
-                              tired: tired, seed: random.state) {
-                    jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id))
+                } else if event.readOption == nil, event.shortYardage == nil {
+                    if Int(fittedDepth.rounded()) < 100 - spot {
+                        wrap.gained = arrival.travelInPursuit(at: fittedDepth, ordinary: wrap.gained, runner: back,
+                                                            tired: tired, pressed: read.pressed, seed: random.state)
+                    }
+                    if let support = arrival.closingSupport(in: group, at: fittedDepth, soloTravel: wrap.gained,
+                            shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed,
+                            tired: tired, seed: random.state) {
+                        jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id))
+                    }
                 }
             }
             yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
@@ -762,6 +771,7 @@ public struct FootballGame {
         event.pressureResponse = nil
         event.extraBlocker = nil
         event.runRead = nil
+        event.handoffConcept = nil
         event.readOption = nil
         event.shortYardage = nil
         event.personnel?.underCenter = nil

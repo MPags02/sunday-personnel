@@ -64,7 +64,8 @@ final class QuarterbackSneakTests: XCTestCase {
                 XCTAssertEqual(line.rushUsage?.runs[.sneak]?.contacts ?? 0, plays.filter { $0.firstRunContact != nil }.count)
                 if !plays.isEmpty {
                     let zoneCarries = game.events.filter {
-                        $0.carrierID == id && $0.sneak == nil && $0.attack == .zone && ($0.kind == .run || $0.kind == .fumble)
+                        $0.carrierID == id && $0.runRead != nil && $0.handoffConcept == .wideZone
+                            && ($0.kind == .run || $0.kind == .fumble)
                     }
                     XCTAssertEqual(line.film?.assignments?.wideZone ?? 0, zoneCarries.count)
                     if line.film?.assignments?.carries == plays.count {

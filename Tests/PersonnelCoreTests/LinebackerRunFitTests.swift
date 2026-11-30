@@ -23,6 +23,8 @@ final class LinebackerRunFitTests: XCTestCase {
             let oldMan = p.scoutingEstimate(observer: 23, role: PlayerRole.options(at: .lb)[0])
             try game.scout(p.id, method: .film, roleName: role.name)
             let seen = try XCTUnwrap(game.draft?.board.first { $0.id == p.id })
+            XCTAssertEqual(seen.scoutingBrief(for: role, observer: 23).question,
+                           "Can he wrap up the runner when he fills the gap?")
             XCTAssertEqual(oldMan, seen.scoutingEstimate(observer: 23, role: PlayerRole.options(at: .lb)[0]))
             let measured = seen.individualRatings(observer: 23).filter { $0.low != nil }
             XCTAssertEqual(measured.map(\.label), ["Play recognition"])

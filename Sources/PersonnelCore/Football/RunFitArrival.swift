@@ -7,6 +7,7 @@ struct RunFitArrival {
     enum Track: String, Codable { case inside = "Inside", outside = "Outside", cutback = "Cutback" }
     let track: Track
     let defender: Athlete
+    let linebackerAssignment: Bool
     let trackWidth: Double
     let fitWidth, fitDepth: Double
 
@@ -65,6 +66,7 @@ struct RunFitArrival {
         }
         if safetyDown { fit(group.defense[9], width: -5.4, depth: 4.8) }
         defender = winner
+        linebackerAssignment = !safetyDown || winner.id != group.defense[9].id
         fitWidth = chosenWidth
         fitDepth = chosenDepth
     }

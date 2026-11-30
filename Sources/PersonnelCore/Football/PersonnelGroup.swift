@@ -261,7 +261,10 @@ struct Formation {
     let passer, back, edge, tackle: Athlete
     private(set) var target, corner: Athlete
     private(set) var backReadAlignment: BackReadAlignment?
-    let protection, rush, runBlock, pursuit: Double
+    let protection, rush, pursuit: Double
+    let wideZoneBlock, downhillBlock: Double
+    var runConcept: HandoffConcept
+    var runBlock: Double { runConcept == .wideZone ? wideZoneBlock : downhillBlock }
 
     static func passProtection(tackleTechnique: Double, tacklePower: Double, interior: Double) -> Double {
         tackleTechnique * 0.47 + tacklePower * 0.25 + interior * 0.28
@@ -369,9 +372,10 @@ struct Formation {
         protection = Self.passProtection(tackleTechnique: tackle.technique, tacklePower: tackle.power, interior: interior)
         let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
         rush = edge.skills.technique * 0.38 + edge.skills.speed * 0.34 + insideRush * 0.28
-        let zone = attackers.club.plan.offense == .zone
         let playsideGuard = offense[leftEdge ? 3 : 5]
-        runBlock = zone ? (playsideGuard.skills.speed + tackle.technique + interior) / 3 : (tackle.power + interior * 2) / 3
+        wideZoneBlock = (playsideGuard.skills.speed + tackle.technique + interior) / 3
+        downhillBlock = (tackle.power + interior * 2) / 3
+        runConcept = attackers.club.plan.offense == .zone ? .wideZone : .downhill
         pursuit = (insideRush + defense[4].skills.awareness + defense[5].skills.speed) / 3
     }
 }

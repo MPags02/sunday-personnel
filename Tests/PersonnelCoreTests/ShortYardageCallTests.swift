@@ -60,9 +60,16 @@ final class ShortYardageCallTests: XCTestCase {
                 if p.sneak != nil { XCTAssertTrue(under); XCTAssertEqual(p.toGo, 1); seen.insert("sneak") }
                 if p.pass != nil { seen.insert(under ? "under-center pass" : "shotgun pass") }
                 if p.runRead != nil && !under { seen.insert("shotgun handoff") }
-                let facts = p.film(name: String.init).chart.filter { $0.label == "Offense" }
+                let call = p.runRead == nil ? nil : p.handoffConcept
+                let facts = p.film(name: String.init).chart.filter { ["Offense", "Offensive scheme", "Alignment"].contains($0.label) }
                 XCTAssertEqual(facts.count, 1)
-                XCTAssertTrue(facts[0].value.hasSuffix(under ? "under center" : "shotgun"))
+                let fact = try XCTUnwrap(facts.first)
+                if let call {
+                    XCTAssertEqual(fact.label, call.rawValue == p.attack?.rawValue ? "Alignment" : "Offensive scheme")
+                } else {
+                    XCTAssertEqual(fact.label, "Offense")
+                }
+                XCTAssertTrue(fact.value.lowercased().hasSuffix(under ? "under center" : "shotgun"))
                 let saved = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(p))
                 XCTAssertEqual(saved.personnel?.underCenter, under)
             }

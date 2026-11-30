@@ -49,16 +49,21 @@ public struct DevelopmentReview: Equatable, Codable {
         return findings
     }
 
+    private func assignmentEvidence(for season: PlayerSeason, at position: Position) -> String? {
+        if position == .lb, role == PlayerRole.runFit.name { return season.line.linebackerContactEvidence }
+        if [.ot, .og, .c].contains(position), role == "Movement blocker" { return season.line.movementBlockingEvidence }
+        let reps = DevelopmentWork.assignment(position, season.line)
+        return reps.count > 0 ? "\(reps.count) \(reps.description) on season film." : nil
+    }
+
     public func findings(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
         let findings = observations(at: position, observer: observer)
         if !findings.isEmpty { return findings }
-        let reps = DevelopmentWork.assignment(position, season.line)
-        return reps.count > 0 ? ["\(reps.count) \(reps.description) on season film."] : ["\(season.line.snaps) regular-season snaps."]
+        return [assignmentEvidence(for: season, at: position) ?? "\(season.line.snaps) regular-season snaps."]
     }
 
     public func evidence(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
         let line = season.line
-        let reps = DevelopmentWork.assignment(position, line)
         var notes: [String] = []
         if observer == club {
             notes.append("\(coach) · \(role.lowercased())")
@@ -67,14 +72,15 @@ public struct DevelopmentReview: Equatable, Codable {
             }
             if recovering { notes.append("Rehab · Limited practice at season’s end") }
             else if clubReps == 0 && ![.k, .p].contains(position) { notes.append("Evaluation · Practice and meetings") }
-            if reps.count > 0 { notes.append("\(reps.count) \(reps.description) on season film.") }
+            if let sample = assignmentEvidence(for: season, at: position) { notes.append(sample) }
         }
         if let teams = line.specialSnaps, teams > 0 {
             notes.append("\(teams) of \(line.snaps) snaps came on special teams.")
         } else if line.snaps == 0 && practiceSquad {
             notes.append("Practice squad · No regular-season snaps")
         }
-        notes += line.film?.assignments?.summary ?? []
+        let roleSample = role == "Movement blocker" ? line.movementBlockingEvidence : nil
+        notes += (line.film?.assignments?.summary ?? []).filter { $0 != roleSample }
         return notes
     }
 

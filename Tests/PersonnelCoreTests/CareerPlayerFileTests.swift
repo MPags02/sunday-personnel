@@ -120,6 +120,66 @@ final class CareerPlayerFileTests: XCTestCase {
         XCTAssertEqual(receiver.professionalRoleSample(in: line), "Field stretcher · 1/2 charted targets at 20+ air yards")
     }
 
+    func testRunFitReviewsCiteThePlayersOwnContactAndKeepOtherClubObservationsPrivate() throws {
+        var game = Career(seed: 95614)
+        try game.acceptJob(game.openings[0])
+        var prospect = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .lb })
+        prospect.boardRole = PlayerRole.runFit.name
+        let coach = DevelopmentReview(club: 2, coach: "Coach", role: PlayerRole.runFit.name,
+                                      practiceSquad: false, recovering: false, gain: .awareness, loss: nil, clubReps: 50)
+        var line = PlayerLine()
+        line.snaps = 60
+        line.specialSnaps = 10
+        var work = ProAssignments()
+        work.runsFaced = 24
+        line.film = FilmCounts()
+        line.film?.coverageReads = 3
+        line.film?.assignments = work
+        var season = PlayerSeason(year: 2027, club: 2, line: line, development: coach)
+        XCTAssertEqual(coach.findings(for: season, at: .lb, observer: 1), ["No first contacts recorded against the run · 50 defensive snaps"])
+        XCTAssertFalse(coach.findings(for: season, at: .lb, observer: 1).joined().contains("Improved"))
+        line.runContacts = RunContactLine(contacts: 6, stops: 4)
+        season = PlayerSeason(year: 2027, club: 2, line: line, development: coach)
+        let contact = "4/6 first-contact stops against the run"
+        XCTAssertEqual(coach.findings(for: season, at: .lb, observer: 1), [contact])
+        XCTAssertTrue(coach.evidence(for: season, at: .lb, observer: 2).contains(contact))
+        XCTAssertEqual(prospect.professionalRoleSample(in: line), "Run-fit linebacker · " + contact)
+        XCTAssertNil(prospect.professionalRoleSample(in: season))
+        let coverage = DevelopmentReview(club: 2, coach: "Coach", role: "Man coverage",
+                                         practiceSquad: false, recovering: false, gain: nil, loss: nil, clubReps: 50)
+        season.development = coverage
+        XCTAssertEqual(coverage.findings(for: season, at: .lb, observer: 1), ["3 charted coverage assignments on season film."])
+        XCTAssertEqual(prospect.professionalRoleSample(in: season), "Run-fit linebacker · " + contact)
+        line.runContacts = nil
+        line.specialSnaps = 60
+        XCTAssertEqual(prospect.professionalRoleSample(in: line), "Run-fit linebacker · No defensive snaps")
+    }
+    func testMovementBlockerReviewUsesActualRunAssignmentsAndLeavesMixedWideZoneTotalsUnallocated() {
+        var line = PlayerLine()
+        line.snaps = 35
+        line.specialSnaps = 2
+        XCTAssertEqual(line.movementBlockingEvidence, "Run-blocking assignments uncharted")
+        var work = ProAssignments()
+        work.blocks = 15
+        work.wideZone = 7
+        var film = FilmCounts()
+        film.assignments = work
+        line.film = film
+        let coach = DevelopmentReview(club: 2, coach: "Coach", role: "Movement blocker", practiceSquad: false,
+                                      recovering: false, gain: nil, loss: nil, clubReps: 33)
+        let season = PlayerSeason(year: 2027, club: 2, line: line, development: coach)
+        let fact = "15 run-blocking snaps (7 wide zone)"
+        XCTAssertEqual(coach.findings(for: season, at: .og, observer: 1), [fact])
+        XCTAssertEqual(coach.notes(for: season, at: .og, observer: 1).filter { $0 == fact }.count, 1)
+        XCTAssertEqual(coach.notes(for: season, at: .og, observer: 2).filter { $0 == fact }.count, 1)
+        work.runsFaced = 2
+        line.film?.assignments = work
+        XCTAssertEqual(line.movementBlockingEvidence, "15 run-blocking snaps")
+        line.film = nil
+        line.specialSnaps = line.snaps
+        XCTAssertEqual(line.movementBlockingEvidence, "No offensive snaps")
+    }
+
     func testDirectoryKeepsOrdinaryPlayersAndUnknownLastClub() throws {
         var game = Career(seed: 523965)
         let first = try XCTUnwrap(game.clubs[1].players.first)

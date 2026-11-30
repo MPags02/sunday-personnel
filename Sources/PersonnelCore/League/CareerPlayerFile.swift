@@ -39,7 +39,34 @@ extension Career {
     }
 }
 
+extension PlayerLine {
+    var movementBlockingEvidence: String? {
+        if let sample = film?.assignments?.movementBlockingSample { return sample }
+        guard snaps > 0 else { return nil }
+        if let specialSnaps, specialSnaps == snaps { return "No offensive snaps" }
+        return film?.assignments == nil ? "Run-blocking assignments uncharted" : "No run-blocking assignments recorded"
+    }
+
+    var linebackerContactEvidence: String? {
+        if let contact = runContacts, contact.contacts > 0 {
+            return "\(contact.stops)/\(contact.contacts) first-contact stops against the run"
+        }
+        guard snaps > 0 else { return nil }
+        guard specialSnaps != nil else { return "No first contacts recorded against the run" }
+        let defense = positionSnaps(at: .lb)
+        guard defense > 0 else { return "No defensive snaps" }
+        return "No first contacts recorded against the run · \(defense) defensive \(defense == 1 ? "snap" : "snaps")"
+    }
+}
+
 public extension Prospect {
+    /// The coach's review cites the same evidence when he trained at this filed role.
+    func professionalRoleSample(in season: PlayerSeason) -> String? {
+        if let role = selectionProjection?.role ?? boardRole, role == season.development?.role,
+           (role == PlayerRole.runFit.name || role == "Movement blocker") { return nil }
+        return professionalRoleSample(in: season.line)
+    }
+
     /// Cite the work actually charted for the role. Exposure alone is not an individual win.
     func professionalRoleSample(in line: PlayerLine) -> String? {
         guard let role = selectionProjection?.role ?? boardRole else { return nil }
@@ -67,6 +94,9 @@ public extension Prospect {
             let deep = role == "Field stretcher"
             let count = deep ? depth.deepTargets : depth.targets - depth.deepTargets
             sample = "\(count)/\(depth.targets) charted targets \(deep ? "at 20+ air yards" : "under 20 air yards")"
+        case (.lb, "Run-fit linebacker"):
+            guard let contact = line.linebackerContactEvidence else { return nil }
+            sample = contact
         case (.cb, "Man coverage"), (.s, "Man coverage"), (.lb, "Man coverage"),
              (.cb, "Zone coverage"), (.s, "Zone coverage"), (.lb, "Zone coverage"):
             guard let duties else { return nil }
@@ -74,6 +104,9 @@ public extension Prospect {
             let total = duties.manReads + duties.zoneReads
             sample = total > 0 ? "\(man ? duties.manReads : duties.zoneReads)/\(total) charted first reads in \(man ? "man" : "zone")"
                                : "No first-read coverage charted"
+        case (.ot, "Movement blocker"), (.og, "Movement blocker"), (.c, "Movement blocker"):
+            guard let movement = line.movementBlockingEvidence else { return nil }
+            sample = movement
         case (.ot, "Pass protector"), (.og, "Pass protector"), (.c, "Pass protector"):
             guard let duties else { return nil }
             sample = duties.passSetHelp ?? "No pass sets charted"

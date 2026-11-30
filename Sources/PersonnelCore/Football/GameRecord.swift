@@ -43,6 +43,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var tryBlockerID: Int?
     public var defensiveTryReturn: DefensiveTryReturn?
     public var runRead: RunRead?
+    var handoffConcept: HandoffConcept?
     public var readOption: ReadOption?
     public var shortYardage: ShortYardageFront?
     public var sneak: QuarterbackSneak?
@@ -327,12 +328,24 @@ public struct ProAssignments: Codable, Equatable {
 
     public var summary: [String] { summary(includingCarries: true) }
 
-    func summary(includingCarries: Bool) -> [String] {
-        var runs: [String] = [], notes: [String] = []
+    /// The wide-zone total may also include carries or defensive exposure on a two-way player.
+    var movementBlockingSample: String? {
+        guard blocks > 0 else { return nil }
+        if carries == 0, runsFaced == 0, wideZone <= blocks { return runSummary(includingCarries: false) }
+        return "\(blocks) run-blocking snaps"
+    }
+
+    private func runSummary(includingCarries: Bool) -> String? {
+        var runs: [String] = []
         if includingCarries && carries > 0 { runs.append("\(carries) designed carries") }
         if blocks > 0 { runs.append("\(blocks) run-blocking snaps") }
         if runsFaced > 0 { runs.append("on defense for \(runsFaced) designed runs") }
-        if !runs.isEmpty { notes.append(runs.joined(separator: ", ") + " (\(wideZone) wide zone)") }
+        return runs.isEmpty ? nil : runs.joined(separator: ", ") + " (\(wideZone) wide zone)"
+    }
+
+    func summary(includingCarries: Bool) -> [String] {
+        var notes: [String] = []
+        if let runs = runSummary(includingCarries: includingCarries) { notes.append(runs) }
         if let passSetHelp { notes.append(passSetHelp) }
         if let secondRoutes { notes.append(secondRoutes.receiving) }
         if let secondCoverage { notes.append(secondCoverage.defending) }
@@ -563,7 +576,9 @@ public struct GameRecord: Codable, Equatable {
         }
         if let attack = event.attack, event.kind == .run || event.kind == .fumble,
            event.pass == nil, let runner = event.carrierID, event.offensiveUnit.count == 11 {
-            let zone = attack == .zone && event.sneak == nil ? 1 : 0
+            let wideZone = event.handoffConcept.map { $0 == .wideZone && event.readOption?.kept != true }
+                ?? (attack == .zone && event.sneak == nil)
+            let zone = wideZone ? 1 : 0
             chart(runner) { $0.carries += 1; $0.wideZone += zone }
             // Both tackles, both guards and the center occupy slots 2...6 in Formation.
             for id in event.offensiveUnit[2...6] { chart(id) { $0.blocks += 1; $0.wideZone += zone } }

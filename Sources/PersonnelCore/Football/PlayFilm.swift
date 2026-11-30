@@ -191,7 +191,8 @@ public extension PlayEvent {
                     }
                 }
                 if let read = runRead {
-                    film.chart.append(FilmFact(label: "Blocking", value: read.lane.label))
+                    let block = handoffConcept.map { $0.rawValue + " · " + read.lane.label } ?? read.lane.label
+                    film.chart.append(FilmFact(label: "Blocking", value: block))
                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
                 }
                 if let contact = firstRunContact {
@@ -312,8 +313,16 @@ public extension PlayEvent {
             }
         }
         if let attack {
-            let snap = personnel?.underCenter.map { $0 ? " · under center" : " · shotgun" } ?? ""
-            film.chart.append(FilmFact(label: "Offense", value: attack.rawValue + snap))
+            let underCenter = personnel?.underCenter
+            let call = runRead == nil ? nil : handoffConcept
+            if call?.rawValue == attack.rawValue {
+                if let underCenter {
+                    film.chart.append(FilmFact(label: "Alignment", value: underCenter ? "Under center" : "Shotgun"))
+                }
+            } else {
+                let snap = underCenter.map { $0 ? " · under center" : " · shotgun" } ?? ""
+                film.chart.append(FilmFact(label: call == nil ? "Offense" : "Offensive scheme", value: attack.rawValue + snap))
+            }
         }
         if let coverage { film.chart.append(FilmFact(label: "Coverage", value: coverage.rawValue)) }
         if let emergency = personnel?.emergencyPlayers {

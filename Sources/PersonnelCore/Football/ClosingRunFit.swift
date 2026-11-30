@@ -31,6 +31,24 @@ extension RunFitArrival {
     private var slope: Double { trackWidth * (track == .outside ? 0.045 : 0.019) }
     private var fitterSide: Double { fitWidth - trackWidth - slope * fitDepth }
 
+    /// A linebacker who catches the back beyond his original depth is running
+    /// downfield with him. Their motion at the wrap determines how far they carry.
+    func travelInPursuit(at contact: Double, ordinary: Double, runner: Athlete, tired: Double,
+                         pressed: Bool, seed: UInt64) -> Double {
+        let pastAlignment = contact - fitDepth
+        guard linebackerAssignment, pastAlignment > 0 else { return ordinary }
+        let path = RunSupportTrack(fit: self, runner: runner, pressed: pressed, seed: seed)
+        let runnerForward = path.runnerSpeed / hypot(1, path.slope)
+        var balance = RandomSource(seed: seed ^ 0x86b5d094d24b103f)
+        let footing = balance.unit() + balance.unit() + balance.unit() - 1.5
+        let resistance = (defender.skills.power + defender.skills.technique) / 2
+        let stopTime = max(0, 1 + footing + (runner.skills.power - resistance) * 0.008 - tired * 0.12)
+        let travel = 0.5 * runnerForward * stopTime
+        // The contact mark describes the ball. The players' shoulders can
+        // still be level as he first draws alongside his original landmark.
+        return ordinary + (travel - ordinary) * min(1, pastAlignment / 0.75)
+    }
+
     func closingFit(after first: SupportRunContact, fittedDepth: Double, soloTravel: Double,
                     runner: Athlete, tired: Double) -> Double? {
         let gap = fittedDepth - first.depth, side = fitterSide
