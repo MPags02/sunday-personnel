@@ -234,13 +234,21 @@ public struct ProtectionDuel {
 
 extension StaffPlan {
     func nickelRate(against offense: [Athlete], quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int, spot: Int) -> Double {
-        let base = baseNickelRate + (distance >= 8 && down >= 2 ? 0.15 : 0)
-        guard quarter <= 3, quarter != 2 || seconds > 120, abs(margin) <= 8,
-              down <= 2, distance >= 3, spot < 80 else { return base }
+        let longPassingDown = down >= 2 && distance >= 8
+        let latePassingDrive = (quarter == 2 || quarter >= 4) && seconds <= 120 && margin <= 0
+        let shortYardage = distance <= 2 || spot >= 95
+        let base = min(0.98, baseNickelRate + (longPassingDown || latePassingDrive ? 0.15 : 0))
         let adjust = defensiveAdaptation ?? 0.5
         let eligibles = offense.suffix(4)
-        if eligibles.filter({ $0.position == .te }).count >= 2 { return base * (0.79 - 0.15 * adjust) }
-        if eligibles.filter({ $0.position == .wr }).count >= 3 { return base + (1 - base) * (0.68 + 0.26 * adjust) }
+        if eligibles.filter({ $0.position == .te }).count >= 2 {
+            let matchHeavy = 0.79 - 0.15 * adjust
+            return base * (shortYardage ? matchHeavy * 0.8 : matchHeavy)
+        }
+        if eligibles.filter({ $0.position == .wr }).count >= 3 {
+            // A compressed field gives the third linebacker a role even when the slot stays out.
+            let matchWide = (0.68 + 0.26 * adjust) * (shortYardage ? 0.65 : 1)
+            return base + (1 - base) * matchWide
+        }
         return base
     }
 }
