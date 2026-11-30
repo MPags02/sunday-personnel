@@ -61,6 +61,50 @@ def check_corner_profiles(rows, lines, year):
     return displayed
 
 
+def check_linebacker_and_safety_profiles(rows, lines, year):
+    displayed = 0
+    for row in rows:
+        if row["card"]["position"] not in ("LB", "S"):
+            continue
+        stats = lines.get(row["key"], {})
+        report = row["reports"]
+        headline = report.get("profileHeadline", "")
+        if not stats.get("snaps"):
+            assert not headline
+            continue
+        assert headline.startswith(f"{year} regular season · ")
+        assert report.get("contractEvidence") and report.get("seasonStats")
+        assert "open windows expected against an average defender" not in row["detail"]
+        teams = stats.get("specialSnaps", 0)
+        defense = stats["snaps"] - teams
+        film = stats.get("film", {})
+        calls = film.get("assignments", {})
+        reads = film.get("coverageReads", 0)
+        covered = reads + calls.get("secondCoverage", {}).get("reads", 0) + calls.get("checkdowns", {}).get("targets", 0)
+        rushes = film.get("rushOpportunities", 0)
+        run = stats.get("runContacts", {})
+        contacts = run.get("contacts", 0)
+        if teams > defense:
+            assert f"{teams} special teams" in headline and f"{defense} on defense" in headline
+            assert "Special teams · " not in row["detail"]
+        elif contacts > max(rushes, covered):
+            assert f'{run["stops"]}/{contacts} first-contact stops' in headline
+        elif rushes > max(contacts, covered):
+            assert f'{rushes} charted pass rush' in headline
+            assert f'{stats["pressures"]} pressure' in headline
+        elif covered > max(contacts, rushes):
+            interceptions = stats.get("interceptionsMade", 0)
+            defended = interceptions + stats.get("passBreakups", 0)
+            if stats.get("coverageCharted") and defended:
+                assert f"{interceptions} INT · {defended} PD" in headline
+            assert any(label in headline + row["detail"] for label in
+                       ("First read", "Second-read coverage", "Checkdown targets"))
+        if reads > 1:
+            assert any("first-read windows allowed" in fact for fact in report["seasonStats"])
+        displayed += 1
+    return displayed
+
+
 def test_free_agent_grades_after_hiring_a_scout(send):
     career = send("new", seed=67304)
     send("job", key=career["rows"][0]["key"])
@@ -247,7 +291,9 @@ def test(engine, saves):
         assert page["phase"] == "Season"
         for room in ("Roster", "Free agents"):
             assert check_skill_production(send("view", screen=room)["rows"], {}, page["year"]) == 0
-        assert check_corner_profiles(send("view", screen="Roster")["rows"], {}, page["year"]) == 0
+        opening_roster = send("view", screen="Roster")["rows"]
+        assert check_corner_profiles(opening_roster, {}, page["year"]) == 0
+        assert check_linebacker_and_safety_profiles(opening_roster, {}, page["year"]) == 0
         matchup_link = next(a for row in page["rows"] for a in row["actions"] if a["title"] == "Open matchup brief")
         matchup = send("view", screen=matchup_link["option"])
         assert matchup["subtitle"].endswith(page["subtitle"].split(" · ")[-1].strip())
@@ -409,6 +455,7 @@ def test(engine, saves):
             played = saved_game["latestGame"]
         assert check_skill_production(roster_film, saved_game["statistics"], saved_game["year"]) > 0
         assert check_corner_profiles(roster_film, saved_game["statistics"], saved_game["year"]) > 0
+        assert check_linebacker_and_safety_profiles(roster_film, saved_game["statistics"], saved_game["year"]) > 0
         receivers = [row for row in roster_film if row["cells"][1].startswith("WR")]
         assert receivers and any("Catches/targets" in row["detail"] for row in receivers)
         for row in receivers:
@@ -864,7 +911,9 @@ def test(engine, saves):
         assert page.get("notice") is None
         prior = plistlib.loads(save_path.read_bytes())["career"]["market"]["lastSeason"]
         assert check_skill_production(send("view", screen="Roster")["rows"], prior, year - 1) > 0
-        assert check_corner_profiles(send("view", screen="Roster")["rows"], prior, year - 1) > 0
+        reopened_roster = send("view", screen="Roster")["rows"]
+        assert check_corner_profiles(reopened_roster, prior, year - 1) > 0
+        assert check_linebacker_and_safety_profiles(reopened_roster, prior, year - 1) > 0
         check_skill_production(send("view", screen="Free agents")["rows"], prior, year - 1)
         assert send("view", screen=playoff_route)["rows"] == record["rows"]
         assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]
