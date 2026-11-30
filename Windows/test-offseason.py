@@ -390,6 +390,10 @@ def test(engine, saves):
         assert not no_exit["offerCheck"]["canSubmit"] and "Choose a player to release" in no_exit["offerCheck"]["summary"]
         assert preview["offerCheck"]["canSubmit"] and "Choose a player" not in preview["offerCheck"]["summary"]
         assert "Projected QB · " + backup_name in preview["context"]
+        assignment = next(line.removeprefix("Projected assignment · ") for line in receiver["detail"].splitlines()
+                          if line.startswith("Projected assignment · "))
+        assert "Projected role · " + assignment in preview["context"].splitlines()
+        assert any(" · HC " in line or " · OC " in line for line in preview["context"].splitlines())
         for term in ("Per 100 base plays", "first read on every pass", "open route", "five blockers vs. four rushers", "Agent priority"):
             assert term in preview["context"], (term, preview["context"])
         reserve = options["rows"][1]
