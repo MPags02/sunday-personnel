@@ -213,6 +213,13 @@ try {
     $beforeOffer = $owner.Current.BoundingRectangle
     ResizeDesktop 760 545
     Click 'room-Free agents'
+    $marketGrid = (WaitControl Entries).GetCurrentPattern([System.Windows.Automation.GridPattern]::Pattern)
+    $wholeMarket = $marketGrid.Current.RowCount
+    ChooseBoardOption MarketPosition 'S'
+    $atSafety = $marketGrid.Current.RowCount
+    if ($atSafety -lt 1 -or $atSafety -ge $wholeMarket) { throw "Expected only safeties in the free-agent list." }
+    ChooseBoardOption MarketPosition 'All positions'
+    if ($marketGrid.Current.RowCount -ne $wholeMarket) { throw "Clearing the position filter lost available free agents." }
     Click offer
     $impact = WaitControl 'offer-cap-impact'
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
