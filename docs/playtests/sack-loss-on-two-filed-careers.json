@@ -1,0 +1,547 @@
+{
+  "paired": {
+    "bayou": {
+      "passSnaps": 10007,
+      "groups": {
+        "all_8_calendars": {
+          "before": {
+            "n": 967,
+            "yards": 5711,
+            "mean": 5.91,
+            "short": 4,
+            "long": 0,
+            "maximum": 9
+          },
+          "after": {
+            "n": 967,
+            "yards": 7132,
+            "mean": 7.38,
+            "short": 45,
+            "long": 165,
+            "maximum": 20
+          },
+          "differentFinisher": 23
+        },
+        "filed_qb": {
+          "before": {
+            "n": 101,
+            "yards": 592,
+            "mean": 5.86,
+            "short": 1,
+            "long": 0,
+            "maximum": 9
+          },
+          "after": {
+            "n": 101,
+            "yards": 774,
+            "mean": 7.66,
+            "short": 4,
+            "long": 24,
+            "maximum": 15
+          },
+          "differentFinisher": 0
+        },
+        "filed_other_passers": {
+          "before": {
+            "n": 30,
+            "yards": 162,
+            "mean": 5.4,
+            "short": 0,
+            "long": 0,
+            "maximum": 9
+          },
+          "after": {
+            "n": 30,
+            "yards": 228,
+            "mean": 7.6,
+            "short": 2,
+            "long": 6,
+            "maximum": 15
+          },
+          "differentFinisher": 2
+        }
+      }
+    },
+    "independent": {
+      "passSnaps": 10651,
+      "groups": {
+        "all_8_calendars": {
+          "before": {
+            "n": 462,
+            "yards": 2828,
+            "mean": 6.12,
+            "short": 0,
+            "long": 0,
+            "maximum": 9
+          },
+          "after": {
+            "n": 462,
+            "yards": 3379,
+            "mean": 7.31,
+            "short": 28,
+            "long": 90,
+            "maximum": 18
+          },
+          "differentFinisher": 36
+        },
+        "filed_qb": {
+          "before": {
+            "n": 23,
+            "yards": 143,
+            "mean": 6.22,
+            "short": 0,
+            "long": 0,
+            "maximum": 9
+          },
+          "after": {
+            "n": 23,
+            "yards": 161,
+            "mean": 7,
+            "short": 0,
+            "long": 4,
+            "maximum": 12
+          },
+          "differentFinisher": 2
+        },
+        "filed_other_passers": {
+          "before": {
+            "n": 29,
+            "yards": 193,
+            "mean": 6.66,
+            "short": 0,
+            "long": 0,
+            "maximum": 9
+          },
+          "after": {
+            "n": 29,
+            "yards": 175,
+            "mean": 6.03,
+            "short": 5,
+            "long": 3,
+            "maximum": 13
+          },
+          "differentFinisher": 0
+        }
+      }
+    }
+  },
+  "bothCalendars": {
+    "passSnaps": 20658,
+    "before": {
+      "n": 1429,
+      "yards": 8539,
+      "mean": 5.98,
+      "short": 4,
+      "long": 0,
+      "maximum": 9
+    },
+    "after": {
+      "n": 1429,
+      "yards": 10511,
+      "mean": 7.36,
+      "short": 73,
+      "long": 255,
+      "maximum": 20
+    },
+    "goalCrossingsByRounding": 23,
+    "falseSafeties": [
+      {
+        "originalContact": 2.600790906179245,
+        "deep": true,
+        "rep": 3,
+        "qb": "Leandro Bishop",
+        "snap": 73,
+        "down": 2,
+        "rusher": "Isaiah Hale",
+        "finisher": "Isaiah Hale",
+        "field": 3,
+        "blocker": "Sebastian Andrade",
+        "revisedFinisher": "Isaiah Hale",
+        "before": 3,
+        "pressure": 2.287753744133339,
+        "finish": 2.620424049423281,
+        "distance": 16,
+        "week": 1,
+        "after": 3,
+        "plannedSet": 8.164093701664122,
+        "revisedContact": 2.7134507108652204,
+        "league": "bayou"
+      },
+      {
+        "before": 6,
+        "originalContact": 2.2164289410949003,
+        "distance": 10,
+        "revisedFinisher": "Liam Marín",
+        "down": 1,
+        "pressure": 1.903391779048994,
+        "qb": "Leandro Bishop",
+        "plannedSet": 7.650689688872075,
+        "blocker": "Sebastian Andrade",
+        "rep": 4,
+        "snap": 44,
+        "week": 9,
+        "rusher": "Liam Marín",
+        "finish": 7.630540303857605,
+        "field": 8,
+        "deep": true,
+        "after": 8,
+        "finisher": "Liam Marín",
+        "revisedContact": 2.2115084015396334,
+        "league": "bayou"
+      }
+    ]
+  },
+  "tracked": {
+    "short": {
+      "n": 35,
+      "namedFinisher": 31,
+      "initialRusherCredited": 8,
+      "medians": {
+        "at": 2.4,
+        "stop": 5.3,
+        "pressure": 6.34,
+        "finish": 0.92,
+        "after": -5.15
+      }
+    },
+    "other": {
+      "n": 284,
+      "namedFinisher": 279,
+      "initialRusherCredited": 167,
+      "medians": {
+        "at": 2.4,
+        "stop": 4.35,
+        "pressure": 7.5,
+        "finish": 7.0,
+        "after": -0.29
+      }
+    },
+    "long": {
+      "n": 102,
+      "namedFinisher": 102,
+      "initialRusherCredited": 71,
+      "medians": {
+        "at": 2.5,
+        "stop": 4.3,
+        "pressure": 8.84,
+        "finish": 11.35,
+        "after": 2.7
+      }
+    }
+  },
+  "trackedExamples": [
+    {
+      "game": "2021091200",
+      "play": "4346",
+      "qb": "M.Ryan",
+      "shotgun": true,
+      "credited": true,
+      "firstRusher": "Javon Hargrave",
+      "finishers": [
+        "Javon Hargrave"
+      ],
+      "field": 41,
+      "loss": 10,
+      "at": 2.2,
+      "stop": 3.7,
+      "initial": 3.09,
+      "pressure": 7.73,
+      "deepestBefore": 7.73,
+      "peak": 11.27,
+      "finish": 11.27,
+      "after": 3.54
+    },
+    {
+      "game": "2021091203",
+      "play": "601",
+      "qb": "J.Burrow",
+      "shotgun": true,
+      "credited": true,
+      "firstRusher": "Nick Vigil",
+      "finishers": [
+        "Nick Vigil"
+      ],
+      "field": 48,
+      "loss": 12,
+      "at": 1.8,
+      "stop": 4.1,
+      "initial": 3.13,
+      "pressure": 5.14,
+      "deepestBefore": 5.14,
+      "peak": 10.62,
+      "finish": 10.62,
+      "after": 5.48
+    },
+    {
+      "game": "2021092613",
+      "play": "3182",
+      "qb": "J.Garoppolo",
+      "shotgun": true,
+      "credited": false,
+      "firstRusher": "Rashan Gary",
+      "finishers": [
+        "Preston Smith"
+      ],
+      "field": 19,
+      "loss": 0,
+      "at": 1.5,
+      "stop": 5.3,
+      "initial": 3.92,
+      "pressure": 4.28,
+      "deepestBefore": 4.28,
+      "peak": 4.64,
+      "finish": -0.33,
+      "after": -4.61
+    },
+    {
+      "game": "2021100311",
+      "play": "3887",
+      "qb": "D.Lock",
+      "shotgun": true,
+      "credited": false,
+      "firstRusher": "Odafe Oweh",
+      "finishers": [
+        "Justin Houston"
+      ],
+      "field": 25,
+      "loss": 1,
+      "at": 2.2,
+      "stop": 3.8,
+      "initial": 4.64,
+      "pressure": 5.44,
+      "deepestBefore": 5.71,
+      "peak": 5.71,
+      "finish": 0.29,
+      "after": -5.15
+    }
+  ],
+  "windows": {
+    "control": {
+      "bayou-career": {
+        "year": 2028,
+        "week": 19,
+        "savedPlayer": 3027210,
+        "line": {
+          "attempts": 442,
+          "completions": 248,
+          "passYards": 2819,
+          "passTD": 13,
+          "interceptions": 10,
+          "sacksTaken": 81
+        },
+        "observations": {
+          "sacks": 52,
+          "yards": 303,
+          "short": 0,
+          "long": 0,
+          "safety": 2
+        },
+        "examples": [],
+        "reopenedFilm": [
+          {
+            "key": "13",
+            "cells": [
+              "Q1 8:33",
+              "Lake City Herons",
+              "Sack · loss of 8 yards",
+              "-8"
+            ],
+            "snapChart": [
+              "Deep safety: Charles Richardson",
+              "Pickup: Avery Conley vs. Desmond Hale · missed",
+              "First read: Jonah Reynolds",
+              "QB decision: 1.98 s",
+              "Route ready: 3.11 s",
+              "Rush lane: Interior",
+              "Pressure arrival: 1.98 s",
+              "Offense: Max protection",
+              "Coverage: Disguised zone"
+            ]
+          }
+        ]
+      },
+      "independent-league": {
+        "year": 2026,
+        "week": 19,
+        "savedPlayer": 1,
+        "line": {
+          "attempts": 691,
+          "completions": 397,
+          "passYards": 4563,
+          "passTD": 23,
+          "interceptions": 29,
+          "sacksTaken": 28
+        },
+        "observations": {
+          "sacks": 61,
+          "yards": 367,
+          "short": 1,
+          "long": 0,
+          "safety": 2
+        },
+        "examples": [],
+        "reopenedFilm": [
+          {
+            "key": "49",
+            "cells": [
+              "Q2 10:54",
+              "Fox River Pilots",
+              "Sack · loss of 8 yards",
+              "-8"
+            ],
+            "snapChart": [
+              "First read: Omar Harlan · Backfield",
+              "QB decision: 1.54 s",
+              "Route ready: 1.78 s",
+              "Rush lane: Interior",
+              "Pressure arrival: 1.54 s",
+              "Offense: Quick game",
+              "Coverage: Disguised zone"
+            ]
+          }
+        ]
+      }
+    },
+    "spot": {
+      "bayou-career": {
+        "year": 2028,
+        "week": 19,
+        "savedPlayer": 3027210,
+        "line": {
+          "attempts": 468,
+          "completions": 266,
+          "passYards": 2992,
+          "passTD": 11,
+          "interceptions": 3,
+          "sacksTaken": 96
+        },
+        "observations": {
+          "sacks": 52,
+          "yards": 387,
+          "short": 3,
+          "long": 12,
+          "charted": 52,
+          "outside_safeties": 0,
+          "safety": 1
+        },
+        "examples": [
+          {
+            "week": 4,
+            "down": 3,
+            "field": 73,
+            "loss": 10,
+            "scored": 0,
+            "finish": 9.69,
+            "play": "Reuben Avery sacked Tyler Williams. The rush got home while the quarterback waited on the deep route."
+          },
+          {
+            "week": 6,
+            "down": 1,
+            "field": 60,
+            "loss": 11,
+            "scored": 0,
+            "finish": 10.61,
+            "play": "Amir Butler sacked Tyler Williams. The rush got home while the quarterback waited on the deep route. The corner drove on the early break and lost leverage on the vertical route. Jonah Reynolds stayed in and got a hand on Gabriel Butler."
+          },
+          {
+            "week": 14,
+            "down": 3,
+            "field": 2,
+            "loss": 2,
+            "scored": 2,
+            "finish": 8.95,
+            "play": "Amari Hayes sacked Tyler Williams. The rush beat the release on the short concept. Safety."
+          }
+        ],
+        "reopenedFilm": [
+          {
+            "key": "100",
+            "cells": [
+              "Q3 8:25",
+              "Lake City Herons",
+              "Sack · loss of 10 yards",
+              "-10"
+            ],
+            "snapChart": [
+              "Pickup: Jonah Reynolds vs. Keane Beck · contact",
+              "First read: Malik Gates · Break at 17 yd",
+              "QB decision: 1.49 s",
+              "Route ready: 2.41 s",
+              "Rush lane: Interior",
+              "Pressure arrival: 1.49 s",
+              "QB set: 6.0 yd behind line",
+              "Sack spot: 9.8 yd behind line",
+              "Offense: Max protection",
+              "Coverage: Disguised zone"
+            ]
+          }
+        ]
+      },
+      "independent-league": {
+        "year": 2026,
+        "week": 19,
+        "savedPlayer": 1,
+        "line": {
+          "attempts": 634,
+          "completions": 386,
+          "passYards": 4523,
+          "passTD": 33,
+          "interceptions": 16,
+          "sacksTaken": 23
+        },
+        "observations": {
+          "sacks": 64,
+          "yards": 443,
+          "short": 6,
+          "long": 11,
+          "charted": 64,
+          "outside_safeties": 0,
+          "safety": 0
+        },
+        "examples": [
+          {
+            "week": 1,
+            "down": 2,
+            "field": 77,
+            "loss": 10,
+            "scored": 0,
+            "finish": 10.13,
+            "play": "Asher Beck sacked Amari Bernard. The rush got home while the quarterback waited on the deep route. The corner drove on the early break and lost leverage on the vertical route."
+          },
+          {
+            "week": 2,
+            "down": 1,
+            "field": 25,
+            "loss": 10,
+            "scored": 0,
+            "finish": 9.55,
+            "play": "Pedro Nash sacked Amari Bernard. The rush got home while the quarterback waited on the deep route. Jesse Holland took the deep assignment on Leo Felton."
+          }
+        ],
+        "reopenedFilm": [
+          {
+            "key": "48",
+            "cells": [
+              "Q2 9:42",
+              "Lake City Herons",
+              "Sack · loss of 11 yards",
+              "-11"
+            ],
+            "snapChart": [
+              "Also pressured: Finn Washington",
+              "First read: Bennett Gilbert · Corner",
+              "QB decision: 1.90 s",
+              "Route ready: 2.88 s",
+              "Rush lane: Interior",
+              "Pressure arrival: 1.90 s",
+              "QB set: 8.9 yd behind line",
+              "Sack spot: 10.9 yd behind line",
+              "Offense: Spread vertical",
+              "Coverage: Disguised zone"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

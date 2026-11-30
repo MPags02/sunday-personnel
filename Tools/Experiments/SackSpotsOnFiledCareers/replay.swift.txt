@@ -1,0 +1,57 @@
+import Foundation
+@testable import PersonnelCore
+
+struct Fixture: Decodable {
+    let home, away: GameClub
+    let seed: UInt64
+    let week: Int
+    let expectedHome, expectedAway, expectedPlays: Int?
+}
+
+// MATCHED_RESOLVER
+
+struct Sack: Encodable {
+    let week, rep, snap, field, down, distance, before, after: Int
+    let qb, blocker, rusher, finisher, revisedFinisher: String
+    let pressure, originalContact, revisedContact, plannedSet, finish: Double
+    let deep: Bool
+}
+
+let inputs = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8)
+let fixtures = try inputs.split(whereSeparator: { $0.isNewline }).map { try JSONDecoder().decode(Fixture.self, from: Data($0.utf8)) }
+let repetitions = Int(CommandLine.arguments[2])!
+var rows: [Sack] = []
+var passSnaps = 0
+for f in fixtures {
+    let names = Dictionary(uniqueKeysWithValues: (f.home.players + f.away.players).map { ($0.id, $0.name) })
+    func name(_ id: Int?) -> String { id.flatMap { names[$0] } ?? "Unassigned" }
+    for rep in 0..<repetitions {
+        var game = try FootballGame(home: f.home, away: f.away, seed: f.seed &+ UInt64(rep) &* 0x9e3779b97f4a7c15)
+        var calls: [Int: (PassMatchup, UInt64)] = [:]
+        game.observePass = { _, snap, box, seed in calls[snap] = (box, seed) }
+        let book = game.finish()
+        if rep == 0, let home = f.expectedHome, let away = f.expectedAway, let n = f.expectedPlays {
+            precondition(book.homePoints == home && book.awayPoints == away && book.events.count == n)
+        }
+        for e in book.events {
+            guard let original = e.pass, let (box, seed) = calls[e.id] else { continue }
+            passSnaps += 1
+            var movement: SackSpot?
+            let variant = SpotPassing.resolve(box, seed: seed, onTackle: { _ in }, observeSpot: { movement = $0 })
+            precondition(original.result == variant.result && original.pressured == variant.pressured)
+            guard let movement else {
+                precondition(original.result != .sacked && original.yards == variant.yards)
+                continue
+            }
+            precondition(original.result == .sacked)
+            rows.append(Sack(week: f.week, rep: rep, snap: e.id, field: e.spot, down: e.down, distance: e.toGo,
+                before: -e.yards, after: min(e.spot, -variant.yards), qb: box.quarterback.name,
+                blocker: name(e.blockerID), rusher: name(e.rusherID), finisher: name(original.sackFinish?.firstID),
+                revisedFinisher: name(variant.sackFinish?.firstID), pressure: original.pressureTime,
+                originalContact: original.actionTime, revisedContact: variant.actionTime,
+                plannedSet: movement.setDepth, finish: movement.finishDepth, deep: original.lookedDeep))
+        }
+    }
+}
+struct Report: Encodable { let passSnaps: Int; let sacks: [Sack] }
+FileHandle.standardOutput.write(try JSONEncoder().encode(Report(passSnaps: passSnaps, sacks: rows)))
