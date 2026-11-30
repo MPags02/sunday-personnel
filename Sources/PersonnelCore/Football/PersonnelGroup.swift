@@ -417,9 +417,32 @@ struct Formation {
         return draw < min(0.90, max(0.08, share)) ? end : back
     }
 
+    /// In a two-end protection call, keeping a player in also removes his route.
+    func protectorInTwoEndSet(for attack: Attack, protectInside: Bool, draw: Double) -> Athlete? {
+        guard personnel.twoTightEnds, back.position == .rb,
+              offense[9].position == .te, offense[10].position == .te else { return nil }
+        if protectInside { return back }
+        let danger = min(1, max(0, (edgeMatchup.advantage + 10) / 30))
+        let speedWeight = attack == .spread || attack == .protected ? 0.36 : 0.20
+        let jobs = [back, offense[9], offense[10]]
+        let values = jobs.map { player in
+            let skills = player.skills
+            let route = skills.hands * 0.38 + skills.speed * speedWeight + skills.technique * (0.62 - speedWeight)
+            return (0.85 + 0.35 * danger) * player.passProtectionHelp - route
+        }
+        let best = values.max()!
+        let weights = values.map { exp(max(-4, ($0 - best) / 12)) }
+        var choice = draw * weights.reduce(0,+)
+        for (player, weight) in zip(jobs, weights) {
+            choice -= weight
+            if choice <= 0 { return player }
+        }
+        return jobs[2]
+    }
+
     /// The coordinator chooses the progression before seeing the coverage rotation.
     /// Only receivers already in the formation can be the first read.
-    mutating func callFirstRoute(for attack: Attack) {
+    mutating func callFirstRoute(for attack: Attack, reserving protector: Int? = nil) {
         let speedWeight: Double
         switch attack {
         case .protected: speedWeight = 0.42
@@ -432,6 +455,12 @@ struct Formation {
         // The depth chart also supplies the assigned alignment for an emergency replacement.
         guard let originalSlot = offense.firstIndex(where: { $0.id == target.id }) else { return }
         let attached = personnel.offenseSlots[originalSlot] == .te
+        if attached, personnel.twoTightEnds, let protector, let slot = (9...10).first(where: { offense[$0].id == protector }) {
+            let releasing = slot == 9 ? 10 : 9
+            target = offense[releasing]
+            corner = defense[personnel.coverSlot(forReceiver: releasing)]
+            return
+        }
         var previous = 0.0, ticket = 0.0, share = 0.0
         var choices = [(slot: Int, weight: Double)]()
         for (slot, frequency) in alignments {

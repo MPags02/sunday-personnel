@@ -390,14 +390,17 @@ public struct FootballGame {
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
         var group = formation
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
-        group.callFirstRoute(for: attack)
-        group.callBackfieldRoute(for: attack, draw: &concept)
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
+        let helperDraw = assignment.unit()
+        let protector = help ? group.protectorInTwoEndSet(for: attack,
+            protectInside: event.pressureResponse == .protectInside, draw: helperDraw) : nil
+        group.callFirstRoute(for: attack, reserving: protector?.id)
+        if protector?.id != group.back.id { group.callBackfieldRoute(for: attack, draw: &concept) }
         // With everyone released, the coordinator installs both reads before choosing the safety valve.
         // In protection calls the back or end who stays in has to be reserved first.
         let pattern = help ? nil : group.complementaryPattern(for: attack, excluding: nil, draw: &concept)
         let reserved = pattern.map { group.offense[$0.slot].id }
-        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit(), reserved: reserved)
+        let usualOutlet = protector ?? group.secondaryReceiver(keptIn: help, draw: helperDraw, reserved: reserved)
         let backCanStay = group.back.position == .rb && group.back.id != group.target.id
         let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)

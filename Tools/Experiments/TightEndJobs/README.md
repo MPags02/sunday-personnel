@@ -23,3 +23,9 @@ Compile this observer against a testing-enabled PersonnelCore from the recorded 
 ```
 
 [First-offer careers](eight-club-seasons.json) · [Coverage across schemes](twelve-clubs-four-offenses.json)
+
+## Two-end protection trial
+
+On calls that reserve an extra protector and put two actual tight ends and a back on the field, the coach weighs all three before naming the primary receiver. His choice reflects the exposed edge, the player's protection ability and the receiving opportunity the offense would surrender. On an attached-end primary route the other end can release. An interior protection adjustment can still reserve the back. The QB and receivers play out the same protection, progression, contact and outlet rules using the chosen assignments.
+
+The trial observer counts individual pickup assignments and first reads alongside team dropbacks, pressures and sacks. It also counts targets for a primary end who releases while a teammate protects, and targets after a helper makes contact. Reuse the same seed and interview selections as the released observer. [Open offensive playtest](https://github.com/MPags02/sunday-personnel/issues/104)

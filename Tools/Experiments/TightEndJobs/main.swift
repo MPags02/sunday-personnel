@@ -8,6 +8,9 @@ struct ClubSeason: Codable {
     let club: String, seed: UInt64, coordinator: String
     let interview: Int
     var games = 0, snaps = 0, usable = 0, receivingPairs = 0, lowTargetPairs = 0
+    var teamDropbacks = 0, pressures = 0, sacks = 0, pointsFor = 0, pointsAgainst = 0
+    var twoEndProtection = 0, backProtected = 0, endProtected = 0
+    var afterContactTargets = 0, releasingPrimaryTargets = 0
     var players = [String: Jobs]()
 }
 func offers() -> [(seed: UInt64, interview: Int)] {
@@ -52,11 +55,26 @@ for (seed, index) in offers() {
             }
         }
         report.games += 1
+        report.pointsFor += game.homeID == id ? game.homePoints : game.awayPoints
+        report.pointsAgainst += game.homeID == id ? game.awayPoints : game.homePoints
         for snap in game.events where snap.offenseID == id && snap.quarter <= 4 && snap.spike != true {
             guard snap.offensiveUnit.count == 11, snap.defensiveUnit.count == 11, snap.personnel != nil,
                   [.run,.completion,.incompletion,.scramble,.interception,.fumble,.sack].contains(snap.kind) else { continue }
             let ends = snap.offensiveUnit.filter(tightEnds.contains)
-            if snap.pass != nil {
+            if let pass = snap.pass {
+                report.teamDropbacks += 1
+                if pass.pressured { report.pressures += 1 }
+                if snap.kind == .sack { report.sacks += 1 }
+                if ends.count == 2, let pickup = pass.pickup {
+                    report.twoEndProtection += 1
+                    if who[pickup.playerID]?.position == .rb { report.backProtected += 1 }
+                    if ends.contains(pickup.playerID) { report.endProtected += 1 }
+                    precondition(pickup.playerID != snap.firstReadID && pickup.playerID != pass.secondRead?.receiverID)
+                    if pickup.madeContact && snap.targetID == pickup.playerID { report.afterContactTargets += 1 }
+                    if let target = snap.targetID, target == snap.firstReadID && ends.contains(target) {
+                        report.releasingPrimaryTargets += 1
+                    }
+                }
                 for player in ends {
                     totals[player,default:Jobs()].dropbacks += 1
                     if snap.targetID == player { totals[player]!.targets += 1 }
