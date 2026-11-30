@@ -94,6 +94,10 @@ public extension PlayEvent {
                 if intervention == targetDefender { film.chart.append(fact) } else { film.credits.append(fact) }
             }
             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
+            if let extensionRead = pass.extendedThrow {
+                let spot = String(format: "%.1f yd behind line", extensionRead.yardsBehindLine)
+                film.chart.append(FilmFact(label: "After escaping", value: spot))
+            }
             if let air = pass.targetAirYards, targetID != nil {
                 film.chart.append(FilmFact(label: "Target depth", value: "\(air) air yd"))
                 if kind == .completion, yards > air { film.chart.append(FilmFact(label: "After catch", value: "\(yards - air) yd")) }

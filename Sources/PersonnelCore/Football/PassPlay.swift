@@ -123,6 +123,7 @@ public struct PassEvidence: Codable, Equatable {
     public var releasedUnderPressure: Bool?
     public var scrambleLane: RushLane?
     public var scrambleTacklerID: Int?
+    public var extendedThrow: ExtendedThrow?
     public var catchable: Bool?
     public var drop: Bool?
     public var matchupNote: String?
@@ -141,12 +142,14 @@ public struct PassEvidence: Codable, Equatable {
 
     var targetOpen: Bool? {
         guard let target else { return nil }
+        if let extendedThrow { return extendedThrow.receiverOpen }
         if target == .outlet { return outletCoverage?.open }
         if let secondRead, secondRead.targeted { return secondRead.open }
         return separated
     }
 
     public var observation: String {
+        if extendedThrow != nil { return "The quarterback escaped the first rush and found a receiver." }
         if let read = secondRead {
             if read.open == nil { return "The rush interrupted the move to the second receiver." }
             if read.targeted { return read.open == true ? "The quarterback found space on his second read." : "The quarterback challenged coverage on his second read." }
@@ -207,6 +210,7 @@ public struct PassMatchup {
     var interiorShade: Bool?
     var rushPersonnel: (edge: Athlete, inside: Athlete)?
     var scrambleSupport: (edge: Athlete, middle: Athlete)?
+    var escapeAssignments: (toGo: Int, primary: Bool, secondary: Bool)?
     var highSafeties: [Athlete] = []
     var blitz: Blitz?
     var duties: CoverageDuties?
@@ -384,6 +388,7 @@ public enum Passing {
         var targetAirYards: Int?
         var scrambleLane: RushLane?
         var scrambleTackler: Int?
+        var extensionRead: ScrambleDrill?
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
@@ -391,6 +396,7 @@ public enum Passing {
             play.targetAirYards = targetAirYards
             play.scrambleLane = scrambleLane
             play.scrambleTacklerID = scrambleTackler
+            play.extendedThrow = extensionRead?.chart
             play.backReadAlignment = matchup.backReadAlignment
             if pressured && target != nil && actionTime > pressure { play.releasedUnderPressure = true }
             if result == .sacked { play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay }
@@ -401,6 +407,11 @@ public enum Passing {
             }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
             play.secondRead = next?.read
+            if let read = extensionRead, read.secondary {
+                play.secondRead = SecondRead(receiverID: read.receiver.id, defenderID: read.defender.id, deep: read.deep,
+                                             readyTime: read.release, open: read.chart.receiverOpen,
+                                             expectedOpenHundredths: Int((read.expectedOpen * 100).rounded()))
+            }
             play.secondRead?.targeted = secondTarget != nil
             play.outletCoverage = outletChart
             if assigned != nil {
@@ -449,14 +460,21 @@ public enum Passing {
             let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (maxProtect ? 0.14 : 0)
                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
             let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
-            if sawPressure && !runsOnSight {
+            let escaped = path.clearsRush(qb: qb, sawPressure: sawPressure, draw: escape)
+            if escaped, let read = ScrambleDrill.read(matchup, path: path, pressure: pressure, window: window,
+                                                      primaryDeep: deep, depthDraw: gain, runsOnSight: runsOnSight, seed: seed) {
+                extensionRead = read
+                secondTarget = read.secondary ? matchup.secondRoute : nil
+                target = read.deep ? .downfield : .underneath
+                actionTime = read.release
+            } else if sawPressure && !runsOnSight {
                 if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
                     target = .outlet
                 } else {
                     target = nil
                     return outcome(.thrownAway, 0)
                 }
-            } else if path.clearsRush(qb: qb, sawPressure: sawPressure, draw: escape) {
+            } else if escaped {
                 target = nil
                 scrambleLane = path.lane
                 actionTime = pressure + path.crossing
@@ -495,13 +513,15 @@ public enum Passing {
         let longThrow = target == .downfield
         let backRelease = matchup.backReadAlignment == .backfield && !outlet && !longThrow && secondTarget == nil
         let routeYards: Int
-        if let screenDepth { routeYards = screenDepth }
+        if let extensionRead { routeYards = extensionRead.air }
+        else if let screenDepth { routeYards = screenDepth }
         else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
         let air = min(routeYards, matchup.yardsToGoal)
         targetAirYards = air
         let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
+        if let extensionRead { catchWindow = extensionRead.chart.receiverOpen }
         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
         if outlet, let duties = matchup.duties {
             let chart = duties.outletRead(receiver: catcher, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed)
@@ -510,7 +530,7 @@ public enum Passing {
             windowEffect = catchWindow ? 0.035 : -0.14
         }
         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air)
-        let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
+        let penalty = (pressured ? 0.14 : 0) + congestion * 0.09 + (extensionRead?.placementCost ?? 0)
         let completion = chance(base + windowEffect - penalty)
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)

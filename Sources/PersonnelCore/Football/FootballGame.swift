@@ -340,6 +340,12 @@ public struct FootballGame {
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
                                             draw: &assignment, rushing: blitzer?.rusher.id)
+        let escapingLeft = group.tackle.id == group.offense[2].id
+        func nearEscapeSide(_ receiver: Athlete) -> Bool {
+            let onLeft = group.offense[7].id == receiver.id || group.offense[9].id == receiver.id
+            return onLeft == escapingLeft
+        }
+        matchup.escapeAssignments = (event.toGo, nearEscapeSide(group.target), nearEscapeSide(second.receiver))
         matchup.secondRoute = second
         matchup.duties = duties
         matchup.coverageLearning = defensiveLearning * 9
