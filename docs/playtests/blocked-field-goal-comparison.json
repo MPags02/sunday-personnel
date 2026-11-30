@@ -1,0 +1,196 @@
+{
+  "source": "48db45b2f5b4afcc5c112d22e052353fce6a53f4",
+  "seed": 84793,
+  "simulation": {
+    "games": 272,
+    "kickerGameLines": 468,
+    "kicksByDistance": {
+      "40to49": {
+        "creditedFieldGoalBlocks": 0,
+        "made": 241,
+        "missed": 58
+      },
+      "50plus": {
+        "creditedFieldGoalBlocks": 0,
+        "made": 118,
+        "missed": 78
+      },
+      "under40": {
+        "creditedFieldGoalBlocks": 0,
+        "made": 499,
+        "missed": 29
+      }
+    }
+  },
+  "nflverseRegularSeasons": {
+    "2021": {
+      "results": {
+        "made": 874,
+        "missed": 138,
+        "blocked": 15
+      },
+      "distance": {
+        "under40": {
+          "made": 518,
+          "missed": 18,
+          "blocked": 5
+        },
+        "40to49": {
+          "missed": 60,
+          "made": 236,
+          "blocked": 8
+        },
+        "50plus": {
+          "made": 120,
+          "missed": 60,
+          "blocked": 2
+        }
+      },
+      "blockedWithTouchdown": []
+    },
+    "2022": {
+      "results": {
+        "made": 903,
+        "missed": 131,
+        "blocked": 28
+      },
+      "distance": {
+        "under40": {
+          "made": 502,
+          "missed": 22,
+          "blocked": 7
+        },
+        "40to49": {
+          "missed": 53,
+          "made": 247,
+          "blocked": 7
+        },
+        "50plus": {
+          "made": 154,
+          "missed": 56,
+          "blocked": 14
+        }
+      },
+      "blockedWithTouchdown": [
+        {
+          "game": "2022_02_SEA_SF",
+          "play": 2467,
+          "scoringTeam": "SEA"
+        }
+      ]
+    },
+    "2023": {
+      "results": {
+        "made": 911,
+        "missed": 132,
+        "blocked": 17
+      },
+      "distance": {
+        "under40": {
+          "made": 534,
+          "missed": 16,
+          "blocked": 5
+        },
+        "50plus": {
+          "made": 158,
+          "missed": 65,
+          "blocked": 7
+        },
+        "40to49": {
+          "made": 219,
+          "blocked": 5,
+          "missed": 51
+        }
+      },
+      "blockedWithTouchdown": [
+        {
+          "game": "2023_01_DAL_NYG",
+          "play": 330,
+          "scoringTeam": "DAL"
+        }
+      ]
+    },
+    "2024": {
+      "results": {
+        "made": 937,
+        "missed": 160,
+        "blocked": 18
+      },
+      "distance": {
+        "under40": {
+          "made": 511,
+          "missed": 18,
+          "blocked": 6
+        },
+        "50plus": {
+          "missed": 79,
+          "made": 195,
+          "blocked": 5
+        },
+        "40to49": {
+          "made": 231,
+          "missed": 63,
+          "blocked": 7
+        }
+      },
+      "blockedWithTouchdown": [
+        {
+          "game": "2024_05_ARI_SF",
+          "play": 1740,
+          "scoringTeam": "SF"
+        },
+        {
+          "game": "2024_05_NYG_SEA",
+          "play": 4076,
+          "scoringTeam": "NYG"
+        },
+        {
+          "game": "2024_06_CLE_PHI",
+          "play": 2089,
+          "scoringTeam": "CLE"
+        }
+      ]
+    },
+    "2025": {
+      "results": {
+        "made": 931,
+        "missed": 134,
+        "blocked": 23
+      },
+      "distance": {
+        "40to49": {
+          "made": 264,
+          "blocked": 8,
+          "missed": 41
+        },
+        "under40": {
+          "made": 484,
+          "missed": 18,
+          "blocked": 7
+        },
+        "50plus": {
+          "made": 183,
+          "missed": 75,
+          "blocked": 8
+        }
+      },
+      "blockedWithTouchdown": [
+        {
+          "game": "2025_03_LA_PHI",
+          "play": 4358,
+          "scoringTeam": "PHI"
+        },
+        {
+          "game": "2025_03_NYJ_TB",
+          "play": 4634,
+          "scoringTeam": "NYJ"
+        },
+        {
+          "game": "2025_17_LA_ATL",
+          "play": 2666,
+          "scoringTeam": "LA"
+        }
+      ]
+    }
+  }
+}
