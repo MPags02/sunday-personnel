@@ -205,8 +205,8 @@ extension Career {
                 guard let pool = available[pos], let first = pool.first, first.grade + 8 >= incumbent + 6 else { continue }
                 let same = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
                 let positionalSavings = same.flatMap { ledger.contracts[$0.id] }.map { $0.current - ($0.releaseCharges.first ?? 0) } ?? 0
-                var exits = same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0)] } ?? []
-                exits += spares.filter { $0.player.position != pos && $0.savings > positionalSavings }
+                var exits = same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0, samePositionCost: 0)] } ?? []
+                exits += spares.filter { $0.savings > positionalSavings }
                 guard !exits.isEmpty else { continue }
                 // A move in another room also has to improve on an available teammate who could take this job.
                 let internalCandidates = healthy.map { currentAssessment($0).projectedGrade }.sorted(by: >)
@@ -216,9 +216,14 @@ extension Career {
                     guard let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.player.id) else { continue }
                     let funds = annualOfferRoom(offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears))
                     guard funds[0] >= 750 else { continue }
-                    let inHouse = exit.player.position == pos ? Double(incumbent) : max(Double(incumbent), internalStarter)
-                    let adjustedIncumbent = inHouse + exit.cost / sqrt(Double(pos.starterSalary) / 14_500)
-                    let requiredRole = exit.player.position == pos ? 0.6 : 0.8
+                    let standardExit = exit.player.id == same?.id
+                    let inHouse = standardExit ? Double(incumbent) : max(Double(incumbent), internalStarter)
+                    let cost = exit.player.position == pos ? exit.samePositionCost : exit.cost
+                    var adjustedIncumbent = inHouse + cost / sqrt(Double(pos.starterSalary) / 14_500)
+                    if !standardExit && exit.player.position == pos {
+                        adjustedIncumbent = max(adjustedIncumbent, currentAssessment(exit.player).projectedGrade)
+                    }
+                    let requiredRole = standardExit ? 0.6 : 0.8
                     for player in pool.prefix(while: { $0.grade + 8 >= incumbent + 6 }) where !fundedAtPosition.contains(player.id) {
                         // A receiving forecast includes the rest of the offense. Other positions price the
                         // same job when the roster opening comes from a different position.
@@ -236,7 +241,7 @@ extension Career {
                             gradeOfIncumbent: adjustedIncumbent, value: value,
                             funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
                         guard proposal.priority > 0 else { continue }
-                        if exit.player.position == pos { fundedAtPosition.insert(player.id) }
+                        if standardExit { fundedAtPosition.insert(player.id) }
                         let score = proposal.priority
                         if let best, score < best.score || (score == best.score && player.id >= best.offer.playerID) { continue }
                         best = (score, pos, MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,

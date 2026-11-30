@@ -4,7 +4,7 @@ struct UpgradeReserve {
     let player: Athlete
     let savings: Int
     /// Grade points of expected work lost, scaled to the position's starting salary.
-    let cost: Double
+    let cost, samePositionCost: Double
 }
 
 extension Career {
@@ -29,6 +29,7 @@ extension Career {
             let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
             let starters = pos.startingJobs(in: club.plan)
             guard healthy.count > max(pos.minimumRosterDepth, starters + 1) else { continue }
+            let displacedStarter = healthy.prefix(starters).map { assessment($0).projectedGrade }.min() ?? 0
             let depth = Array(healthy.dropFirst(starters))
             for (rank, p) in depth.enumerated() where !returners.contains(p.id) {
                 guard canReleaseReserve(p, club: club, ledger: ledger), let deal = ledger.contracts[p.id],
@@ -36,15 +37,21 @@ extension Career {
                 let savings = deal.current - (deal.releaseCharges.first ?? 0)
                 guard savings > 0 else { continue }
                 let value = assessment(p)
-                let gap = max(0, value.projectedGrade - assessment(cover).projectedGrade)
+                let coverGrade = assessment(cover).projectedGrade
+                let gap = max(0, value.projectedGrade - coverGrade)
                 // Losing the first backup requires a credible next player for an injury at this position.
                 if rank == 0 && gap >= 6 { continue }
                 let duty = work[p.id]!, next = work[cover.id]!
                 let contribution = max(value.expectedRole, min(1, (duty.unit + duty.special) / starterWork))
                 let teamsGap = max(0, duty.special - next.special) / starterWork
                 let youngControl = p.age <= 25 ? min(3, deal.years - 1) : 0
-                let cost = (gap * contribution + 6 * teamsGap + Double(youngControl)) * sqrt(Double(pos.starterSalary) / 14_500)
-                reserves.append(UpgradeReserve(player: p, savings: savings, cost: cost))
+                let scale = sqrt(Double(pos.starterSalary) / 14_500)
+                let otherWork = 6 * teamsGap + Double(youngControl)
+                let cost = (gap * contribution + otherWork) * scale
+                // When the signing plays here, today's starter can also cover this reserve's snaps.
+                let sameGap = max(0, value.projectedGrade - max(coverGrade, displacedStarter))
+                let samePositionCost = (sameGap * contribution + otherWork) * scale
+                reserves.append(UpgradeReserve(player: p, savings: savings, cost: cost, samePositionCost: samePositionCost))
             }
         }
         return reserves.sorted { $0.cost == $1.cost ? $0.player.id < $1.player.id : $0.cost < $1.cost }
