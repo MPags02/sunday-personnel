@@ -862,8 +862,8 @@ public struct FootballGame {
     private mutating func resolvePunt(_ event: inout PlayEvent) {
         let punter = rosters[side].specialist(.p), receiver = 1 - side
         let runner = rosters[receiver].returner(for: .punt, wear: wear, nearGoal: spot >= 45)
-        let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
-        let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
+        let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter, wear: wear)
+        let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner, wear: wear)
         let directional = rosters[side].club.plan.directionalPunts == true
         let flight = rosters[side].club.plan.puntFlight(for: punter, toGoal: 100 - spot)
         let aimsToPin = random.unit() < flight.placementChance
@@ -1027,8 +1027,8 @@ public struct FootballGame {
         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
                               kind: .kickoff, yards: 0)
-        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist, partner: deep.partner)
-        let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker)
+        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist, partner: deep.partner, wear: wear)
+        let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker, wear: wear)
         event.offensiveUnit = returning.map(\.id)
         event.defensiveUnit = coverage.map(\.id)
         if OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds, deficit: lead, timeouts: timeouts[1 - side],
