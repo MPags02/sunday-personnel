@@ -2,6 +2,43 @@ import XCTest
 @testable import PersonnelCore
 
 final class StaffHirePreviewTests: XCTestCase {
+    func testDefensiveHireShowsTheActualInstallAndBaseCallsThroughReload() throws {
+        var original = Career(seed: 76_121)
+        let club = original.openings[2]
+        try original.acceptJob(club)
+        let incumbent = try XCTUnwrap(original.staffMember(.defense, club: club))
+        XCTAssertEqual(incumbent.defense, .press)
+        original.clubs[club].plan.defensiveFamiliarity = nil
+        original.clubs[club].plan.blitzRate = nil
+        original.clubs[club].plan.nickelRate = nil
+        XCTAssertEqual(original.staffProfile(for: incumbent, at: club),
+                       "Pressure man · Base blitz 54%, nickel 53% · Teaching 59 · 100% familiar")
+
+        let options = try XCTUnwrap(original.staffOffice?.candidates)
+        let matching = try XCTUnwrap(options.first { $0.name == "Axel Curtis" })
+        let different = try XCTUnwrap(options.first { $0.name == "Isaiah Akins" })
+        for (hire, changed, expectedCalls) in [(matching, false, "Base blitz 50%, nickel 49%"),
+                                              (different, true, "Base blitz 31%, nickel 68%")] {
+            var game = original
+            game.clubs[club].plan.defensiveFamiliarity = 0.68
+            let preview = try XCTUnwrap(game.previewStaffHire(.available(hire.id, as: .defense)))
+            let expectedInstall = changed ? "new scheme, 40% familiar" : "same scheme, 68% familiar"
+            XCTAssertTrue(preview.summary.contains { $0.contains(expectedInstall) && $0.contains(hire.name) })
+            XCTAssertTrue(hire.jobProfile.contains(expectedCalls))
+            XCTAssertFalse(hire.jobProfile.contains("familiar"))
+            try game.hire(hire.id, for: .defense)
+            XCTAssertEqual(game.clubs[club].plan.defensiveFamiliarity, changed ? 0.4 : 0.68)
+            XCTAssertEqual(game.clubs[club].plan.blitzRate, hire.baseBlitzRate)
+            XCTAssertEqual(game.clubs[club].plan.nickelRate, hire.baseNickelRate)
+            XCTAssertTrue(game.staffProfile(for: hire, at: club).contains(expectedCalls))
+            XCTAssertFalse(game.staffProfile(for: incumbent, at: club).contains("familiar"))
+            try game.advanceWeek()
+            let loaded = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
+            let status = changed ? "47% familiar" : "75% familiar"
+            XCTAssertTrue(loaded.staffProfile(for: hire, at: club).hasSuffix(status))
+        }
+    }
+
     func testRegularSeasonStaffResultsFollowThePeopleWorkingEachGame() throws {
         var career = Career(seed: 891)
         let club = career.openings[0]
@@ -71,10 +108,13 @@ final class StaffHirePreviewTests: XCTestCase {
             XCTAssertEqual(game, before)
             XCTAssertNil(preview.replacement)
             XCTAssertEqual(preview.caller.role, calls ? .head : .offense)
+            let status = calls ? "same scheme" : "new scheme, 40% familiar"
+            XCTAssertTrue(preview.summary.contains { $0.contains("calls plays") && $0.contains(status) })
             XCTAssertEqual(preview.hire.salary, candidate.salary)
             try game.hire(candidate.id, for: .offense)
             XCTAssertEqual(game.clubs[club].plan.offense, preview.caller.attack)
             XCTAssertEqual(game.staffOffice?.offensiveCaller(at: club), preview.caller)
+            XCTAssertEqual(game.staffProfile(for: candidate, at: club).contains("familiar"), !calls)
             XCTAssertEqual(game.staffOffice?.payroll(at: club), preview.payroll)
             XCTAssertEqual(game.clubs[club].players, before.clubs[club].players)
         }

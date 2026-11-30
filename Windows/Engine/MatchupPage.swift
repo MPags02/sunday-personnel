@@ -50,7 +50,7 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
         page.rows.append(Entry(key: "read-option", cells: ["Run package", "Read option"], detail: note))
     }
     let extra = offense.baseProtectionShare
-    let blitz = defense.blitzRate ?? (defense.defense == .press ? 0.54 : 0.20)
+    let blitz = defense.baseBlitzRate
     page.rows.append(Entry(key: "offense", cells: ["Our offense", offense.offense.rawValue],
                            detail: "Planned extra protection · \(Int((extra * 100).rounded()))%\n\(own.protectionNote)"))
     page.rows.append(Entry(key: "opponent-defense", cells: ["Their defense", defense.defense.rawValue],

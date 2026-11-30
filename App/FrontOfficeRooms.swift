@@ -35,7 +35,7 @@ private struct StaffSearch: View {
                let incumbent = career.staffMember(role, club: club) {
                 Section("Under contract") {
                     Text(incumbent.name).font(.title2.bold())
-                    Text(incumbent.jobProfile)
+                    Text(career.staffProfile(for: incumbent, at: club))
                     Text(incumbent.recordSummary).font(.caption).foregroundStyle(.secondary)
                     LabeledContent("Salary", value: money(incumbent.salary))
                     if let mentor = incumbent.mentor { Text("Previously worked under \(mentor).") }
