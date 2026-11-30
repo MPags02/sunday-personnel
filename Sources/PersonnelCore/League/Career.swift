@@ -222,7 +222,7 @@ public struct Career: Codable, Equatable, Identifiable {
             if fixture.includes(userClub) { latestGame = game }
             fileGame(game, fixture: fixture)
             if week <= 18 {
-                staffOffice?.creditRegularSeasonGame(schedule[index])
+                staffOffice?.creditRegularSeasonGame(schedule[index], year: year, game: game)
                 let home = Set(clubs[fixture.home].players.map(\.id))
                 if let record = LeagueGameStats(game, year: year, fixture: fixture, homeRoster: home) {
                     if leagueGameStats == nil { leagueGameStats = [] }

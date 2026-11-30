@@ -658,8 +658,10 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         }
         let teaching = person.role == .defense ? "" : "Teaching \(person.teaching) · "
         detail.append("\(teaching)Adaptation \(person.adaptation) · Evaluation \(person.evaluation)")
+        let calls = g.recordedDefense(for: person)
         return Entry(key: String(person.id), cells: [person.name, person.role.rawValue, employer, money(person.salary)],
-                     detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [])
+                     detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [],
+                     additionalStats: calls.isEmpty ? nil : calls)
     }
     let coordinators: [StaffRole] = [.offense, .defense, .special]
     for member in office.staffs[t.id] {
