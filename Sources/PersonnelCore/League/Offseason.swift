@@ -328,5 +328,6 @@ public extension Career {
         market?.newsWeek = 1
         market?.offers = []
         market?.round = 0
+        finishRivalQuarterbackCompetitions()
     }
 }

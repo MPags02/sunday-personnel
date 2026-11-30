@@ -256,8 +256,8 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
                                       grade: grade, gradeLabel: "Your staff grade", context: deal.map { money($0.current) } ?? "Unsigned", contextLabel: "Cap hit")
             let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : "Available"
             let role = PlayerRole.preferred(at: pos, in: club.plan)
-            let detail = (["\(rank) · \(role.name)", role.assignment, deal.map(offerText) ?? "Unsigned"] +
-                          g.openingDepthFile(for: p, club: club.id)).joined(separator: "\n\n")
+            let context = ["\(rank) · \(role.name)", role.assignment, deal.map(offerText) ?? "Unsigned"]
+            let detail = g.openingDepthFile(for: p, club: club.id, with: context).joined(separator: "\n\n")
             let seasons = g.priorSeasons(p.id).reversed().map { season in
                 (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
             }
@@ -522,7 +522,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.insert("Emergency kicker · \(cover.report)", at: 0)
         } else if let kicking = a.placekickReport { detail.append("Placekicking · \(kicking)") }
         if market { detail.insert(agentView(a, value: v), at: 1) }
-        if !market { detail += g.openingDepthFile(for: a, club: t.id) }
+        if !market { detail = g.openingDepthFile(for: a, club: t.id, with: detail) }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
         if let snaps = line.specialSnaps, snaps > 0 {

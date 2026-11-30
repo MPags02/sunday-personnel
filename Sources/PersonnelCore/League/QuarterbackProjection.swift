@@ -29,6 +29,22 @@ public struct PassingProjection: Equatable {
     }
 }
 
+extension PassingProjection {
+    /// Net passing gain already includes sacks. Put scrambles back on the dropback denominator
+    /// and value lost possessions on the same yard scale as the club's quarterback film evaluation.
+    var practiceYardsPerDropback: Double {
+        let runShare = scrambleRate / 100
+        return (1 - runShare) * netYards + runShare * (yardsPerScramble ?? 0)
+    }
+
+    var turnoverAdjustedPracticeYards: Double { practiceYardsPerDropback - 40 * pickRate / 100 }
+
+    func campComparison(with other: Self) -> String {
+        String(format: "%.1f vs %.1f yards/dropback · %.1f vs %.1f INT per 100 dropbacks.",
+               practiceYardsPerDropback, other.practiceYardsPerDropback, pickRate, other.pickRate)
+    }
+}
+
 private struct PracticeCall {
     let matchup: PassMatchup
     let seed: UInt64
@@ -54,7 +70,8 @@ public struct PassingEnvironment {
     public fileprivate(set) var notes: [String] = []
     public fileprivate(set) var opponents: [String] = []
     fileprivate var calls: [PracticeCall] = []
-    fileprivate var starter: Athlete?
+    fileprivate var healthyPassers: [Athlete] = []
+    fileprivate var starter: Athlete? { healthyPassers.first }
     public var callCount: Int { calls.count }
     public var starterName: String? { starter?.name }
     public static let method = "Both passers get the same routes, protection and coverages. Net yards includes sack losses and excludes scrambles. The span uses the low and high skill reads in today's file. It describes scouting uncertainty under these calls."
@@ -134,9 +151,15 @@ public struct PassingEnvironment {
     }
 
     public func startingProjection() -> PassingProjection? {
-        guard let starter, !calls.isEmpty else { return nil }
-        let result = rates(starter)
-        return PassingProjection(name: starter.name, scouting: "Current QB1 · staff practice estimate. " + result.protection, netYards: result.yards,
+        guard let starter else { return nil }
+        return rosterProjection(for: starter.id)
+    }
+
+    func rosterProjection(for id: Int) -> PassingProjection? {
+        guard let passer = healthyPassers.first(where: { $0.id == id }), !calls.isEmpty else { return nil }
+        let result = rates(passer)
+        let label = passer.id == starter?.id ? "Current QB1" : "Challenger"
+        return PassingProjection(name: passer.name, scouting: "\(label) · staff practice estimate. " + result.protection, netYards: result.yards,
                                  deepRate: result.deep, sackRate: result.sacks, pickRate: result.picks,
                                  scrambleRate: result.scrambleRate, yardsPerScramble: result.yardsPerScramble,
                                  lowYards: result.yards, highYards: result.yards,
@@ -226,7 +249,7 @@ public extension Career {
                 practice.clubs[id].players[i] = player
             }
         }
-        result.starter = practice.clubs[club].depth(at: .qb).first { $0.weeksOut == 0 }
+        result.healthyPassers = practice.clubs[club].depth(at: .qb).filter { $0.weeksOut == 0 }
         if result.starter == nil {
             let neutral = Skills(power: 65, speed: 65, technique: 65, awareness: 65, hands: 65, stamina: 65)
             practice.clubs[club].players.append(Athlete(id: -1, name: "Practice passer", position: .qb, age: 25,

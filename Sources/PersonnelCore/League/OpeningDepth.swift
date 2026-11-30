@@ -1,6 +1,6 @@
 import Foundation
 
-public enum OpeningDepthBasis: String, Codable { case role, season, preseason }
+public enum OpeningDepthBasis: String, Codable { case role, season, preseason, practice }
 
 public struct OpeningDepthDecision: Codable, Equatable {
     public let year, starter, reserve: Int
@@ -35,37 +35,51 @@ public extension Career {
         return shown
     }
 
-    func openingDepthFile(for player: Athlete, club: Int) -> [String] {
-        guard let decision = openingDepthReports?[club]?.first(where: { $0.starter == player.id || $0.reserve == player.id }) else { return [] }
+    func openingWeekQuarterbackDecision(for player: Athlete, club: Int) -> String? {
+        guard week == 1, market?.phase == .season, player.position == .qb else { return nil }
+        return openingDepthReports?[club]?.first {
+            $0.year == year && $0.basis == .practice && ($0.starter == player.id || $0.reserve == player.id)
+        }?.detail
+    }
+
+    func openingDepthFile(for player: Athlete, club: Int, with context: [String] = []) -> [String] {
+        guard let decision = openingDepthReports?[club]?.first(where: { $0.starter == player.id || $0.reserve == player.id }) else { return context }
+        let leadsFile = openingWeekQuarterbackDecision(for: player, club: club) != nil
+        let notes = leadsFile ? [decision.detail] + context : context + [decision.detail]
         guard year == decision.year, let statistics = teamStatistics?[club],
-              market?.phase == .season || market?.phase == .review else { return [decision.detail] }
+              market?.phase == .season || market?.phase == .review else { return notes }
         let line = statistics[player.id] ?? PlayerLine()
         var usage = "\(year) with \(clubs[club].name) · \(line.snaps) snaps, \(line.specialSnaps ?? 0) on special teams."
         if player.position == .qb {
             usage += " \(line.completions) completions on \(line.attempts) attempts for \(line.passYards) yards."
         }
-        return [decision.detail, usage]
+        return notes + [usage]
     }
 }
 
 extension Career {
-    func setRivalOpeningDepth(_ team: inout GameClub, previousSeason: [Int: PlayerLine]) -> [OpeningDepthDecision] {
+    private func openingCandidates(in team: GameClub, at position: Position,
+                                   previousSeason: [Int: PlayerLine]) -> [OpeningCandidate] {
         let evaluator = staffMember(.scouting, club: team.id)
+        let quality = (evaluator?.evaluation ?? 65) + (evaluator?.specialty == position ? 8 : 0)
+        let role = PlayerRole.preferred(at: position, in: team.plan)
+        return team.depth(at: position).enumerated().map { rank, player in
+            let last = previousSeason[player.id], camp = preseasonStatistics?[player.id]
+            let evidence = positionReps(last, at: position) + positionReps(camp, at: position)
+            let baseline = Evaluation.grade(player, observer: team.id, evidence: evidence, scoutQuality: quality)
+            return OpeningCandidate(player: player, previousRank: rank, fit: role.estimate(player, baseline: baseline),
+                                    seasonFilm: CampDepth.positionFilm(last) * 0.8, campFilm: CampDepth.positionFilm(camp) * 0.55)
+        }
+    }
+
+    func setRivalOpeningDepth(_ team: inout GameClub, previousSeason: [Int: PlayerLine]) -> [OpeningDepthDecision] {
         var reports: [(margin: Double, decision: OpeningDepthDecision)] = []
         for pos in Position.allCases {
             let slots = team.players.indices.filter { team.players[$0].position == pos }
             let seats = pos.startingJobs(in: team.plan)
             guard slots.count >= 2 else { continue }
             let role = PlayerRole.preferred(at: pos, in: team.plan)
-            let quality = (evaluator?.evaluation ?? 65) + (evaluator?.specialty == pos ? 8 : 0)
-            var ranked: [OpeningCandidate] = []
-            for (rank, index) in slots.enumerated() {
-                let player = team.players[index], last = previousSeason[player.id], camp = preseasonStatistics?[player.id]
-                let evidence = positionReps(last, at: pos) + positionReps(camp, at: pos)
-                let baseline = Evaluation.grade(player, observer: team.id, evidence: evidence, scoutQuality: quality)
-                ranked.append(OpeningCandidate(player: player, previousRank: rank, fit: role.estimate(player, baseline: baseline),
-                    seasonFilm: CampDepth.positionFilm(last) * 0.8, campFilm: CampDepth.positionFilm(camp) * 0.55))
-            }
+            var ranked = openingCandidates(in: team, at: pos, previousSeason: previousSeason)
             ranked.sort { $0.score == $1.score ? $0.previousRank < $1.previousRank : $0.score > $1.score }
             for (index, candidate) in zip(slots, ranked) { team.players[index] = candidate.player }
             let available = ranked.filter { $0.player.weeksOut == 0 }
@@ -104,5 +118,50 @@ extension Career {
         return reports.sorted {
             $0.margin == $1.margin ? $0.decision.starter < $1.decision.starter : $0.margin > $1.margin
         }.map(\.decision)
+    }
+}
+
+extension Career {
+    /// Evaluate close QB competitions after every club has its opening protection and receivers in place.
+    mutating func finishRivalQuarterbackCompetitions() {
+        let opening = self
+        for team in opening.clubs where team.id != opening.userClub {
+            guard let decision = opening.quarterbackPracticeDecision(for: team) else { continue }
+            let seats = team.players.indices.filter { team.players[$0].position == .qb && team.players[$0].weeksOut == 0 }
+            var passers = seats.map { team.players[$0] }
+            guard let index = passers.firstIndex(where: { $0.id == decision.starter }) else { continue }
+            let selected = passers.remove(at: index)
+            passers.insert(selected, at: 0)
+            for (seat, player) in zip(seats, passers) { clubs[team.id].players[seat] = player }
+
+            // There can be only one final explanation for this club's opening quarterback.
+            let passersOnRoster = Set(team.depth(at: .qb).map(\.id))
+            let rest = (openingDepthReports?[team.id] ?? []).filter { !passersOnRoster.contains($0.starter) }
+            if openingDepthReports == nil { openingDepthReports = [:] }
+            openingDepthReports?[team.id] = [decision] + rest
+        }
+    }
+
+    private func quarterbackPracticeDecision(for team: GameClub) -> OpeningDepthDecision? {
+        let healthy = openingCandidates(in: team, at: .qb, previousSeason: market?.lastSeason ?? [:])
+            .filter { $0.player.weeksOut == 0 }
+        guard let incumbent = healthy.first else { return nil }
+        // Spend first-team practice reps on candidates within one broad scouting grade of QB1.
+        let challengers = healthy.dropFirst().filter { incumbent.score - $0.score <= 8 }
+        guard !challengers.isEmpty else { return nil }
+        let practice = passingEnvironment(for: team.id)
+        guard let initial = practice.rosterProjection(for: incumbent.player.id) else { return nil }
+        var winner: (Athlete, PassingProjection)?
+        for candidate in challengers {
+            guard let read = practice.rosterProjection(for: candidate.player.id),
+                  read.turnoverAdjustedPracticeYards - initial.turnoverAdjustedPracticeYards >= 0.75 else { continue }
+            if read.turnoverAdjustedPracticeYards > (winner?.1.turnoverAdjustedPracticeYards ?? -.infinity) {
+                winner = (candidate.player, read)
+            }
+        }
+        guard let (passer, reading) = winner else { return nil }
+        let report = "\(year) · \(passer.name) won QB1 over \(incumbent.player.name). Same practice calls · " +
+                     reading.campComparison(with: initial)
+        return OpeningDepthDecision(year: year, starter: passer.id, reserve: incumbent.player.id, detail: report, basis: .practice)
     }
 }

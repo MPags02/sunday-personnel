@@ -366,6 +366,9 @@ struct AthleteCard: View {
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
                         gradeLabel: file.retired ? "Last filed grade" : "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
+                    if let team = file.club, let decision = career.openingWeekQuarterbackDecision(for: athlete, club: team) {
+                        Text(decision)
+                    }
                     if let season = career.latestStatSeason(for: athlete.id) {
                         let splits = career.statClubSplits(for: athlete.id, year: season.year, at: athlete.position)
                         NavigationLink {
@@ -447,7 +450,8 @@ struct AthleteCard: View {
                game.players[athlete.id] != nil {
                 NavigationLink("Watch this player's film") { GameRoom(game: game, career: career, playerID: athlete.id) }
             }
-            if let career = store.career, let team = career.playerAffiliation(athlete.id).club {
+            if let career = store.career, let team = career.playerAffiliation(athlete.id).club,
+               career.openingWeekQuarterbackDecision(for: athlete, club: team) == nil {
                 let depth = career.openingDepthFile(for: athlete, club: team)
                 if !depth.isEmpty { DisclosureGroup("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
             }
