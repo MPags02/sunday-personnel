@@ -1,0 +1,170 @@
+{
+  "source": "7e00ffa797d0f6e367ace617a2dc05ab210ab23c",
+  "priorSource": "be24b391aceb284107118ba105c94a88afd53588",
+  "windowsZipSha256": "8a426c84c8847f72a5590e8a56d8afb230cd33b15cb148a942fc3b1a49d4fcb6",
+  "branches": {
+    "funded": {
+      "seedSaveSha256": "6f1c242c6651497747e911f22102c2bf9f4e5c1c3f3ece2cba397db4e9640e75",
+      "commonFootballAndMarketStateAfterReload": true,
+      "versions": {
+        "released": {
+          "club": "Prairie City Bison",
+          "player": "Julián Ellington",
+          "signed": "Julián Ellington",
+          "offeredTagAction": true,
+          "rejection": null,
+          "contract": {
+            "salaries": [
+              17460
+            ],
+            "guaranteed": 17460,
+            "originalAnnual": 17460
+          },
+          "capThousands": 255000,
+          "phaseAfterReload": "Free agency",
+          "deadlineEnforcedAfterFreeAgencyOpened": true
+        },
+        "candidate": {
+          "club": "Prairie City Bison",
+          "player": "Julián Ellington",
+          "signed": "Julián Ellington",
+          "offeredTagAction": true,
+          "rejection": null,
+          "contract": {
+            "salaries": [
+              17460
+            ],
+            "guaranteed": 17460,
+            "originalAnnual": 17460
+          },
+          "capThousands": 255000,
+          "phaseAfterReload": "Free agency",
+          "deadlineEnforcedAfterFreeAgencyOpened": true,
+          "offer": [
+            "Franchise tag · 1 year · $17,460,000 guaranteed",
+            "$5,200,000 signing room left"
+          ]
+        }
+      }
+    },
+    "short": {
+      "seedSaveSha256": "f55fdfa44266c54890c7d5a18a536c66b7fa4283942bf1c73017e9e0bbc35f76",
+      "commonFootballAndMarketStateAfterReload": true,
+      "versions": {
+        "released": {
+          "club": "Prairie City Bison",
+          "player": "Julián Ellington",
+          "signed": "DeAndre Morris",
+          "offeredTagAction": true,
+          "rejection": "This offer exceeds the club's available cap.",
+          "contract": {
+            "salaries": [
+              14470
+            ],
+            "guaranteed": 14470,
+            "originalAnnual": 14470
+          },
+          "capThousands": 255000,
+          "phaseAfterReload": "Free agency",
+          "deadlineEnforcedAfterFreeAgencyOpened": true
+        },
+        "candidate": {
+          "club": "Prairie City Bison",
+          "player": "Julián Ellington",
+          "signed": "DeAndre Morris",
+          "offeredTagAction": false,
+          "rejection": "This offer exceeds the club's available cap.",
+          "contract": {
+            "salaries": [
+              14470
+            ],
+            "guaranteed": 14470,
+            "originalAnnual": 14470
+          },
+          "capThousands": 255000,
+          "phaseAfterReload": "Free agency",
+          "deadlineEnforcedAfterFreeAgencyOpened": true,
+          "offer": [
+            "Franchise tag · 1 year · $17,460,000 guaranteed",
+            "$650,000 short"
+          ]
+        }
+      }
+    },
+    "historical": {
+      "seedSaveSha256": "8c31efc2c1c1f660980e93514f9f89a070939955de2d19a352e4c09271f13a13",
+      "commonFootballAndMarketStateAfterReload": true,
+      "versions": {
+        "released": {
+          "club": "Pacific Point Terns",
+          "player": "Jalen Serrano",
+          "signed": "Jalen Serrano",
+          "offeredTagAction": true,
+          "rejection": null,
+          "contract": {
+            "salaries": [
+              16170
+            ],
+            "guaranteed": 16170,
+            "originalAnnual": 16170
+          },
+          "capThousands": 265200,
+          "phaseAfterReload": "Free agency",
+          "deadlineEnforcedAfterFreeAgencyOpened": true
+        },
+        "candidate": {
+          "club": "Pacific Point Terns",
+          "player": "Jalen Serrano",
+          "signed": "Jalen Serrano",
+          "offeredTagAction": true,
+          "rejection": null,
+          "contract": {
+            "salaries": [
+              16170
+            ],
+            "guaranteed": 16170,
+            "originalAnnual": 16170
+          },
+          "capThousands": 265200,
+          "phaseAfterReload": "Free agency",
+          "deadlineEnforcedAfterFreeAgencyOpened": true,
+          "offer": [
+            "Franchise tag · 1 year · $16,170,000 guaranteed",
+            "$91,927,000 signing room left"
+          ]
+        }
+      }
+    }
+  },
+  "desktopCard": {
+    "private-followup-funded": {
+      "price": [
+        "Player Julián Ellington landed on Player profile",
+        "Window 760 × 545. Viewport 0,0,268.678899082569,228.956666666667, offset 0; 1 year · $17,460,000 guaranteed first and last character bounds 92.4366666666667,86.8566666666667,0,18.62, 62.5866666666667,105.476666666667,0,18.62"
+      ],
+      "budget": [
+        "Player Julián Ellington landed on Player profile",
+        "Window 760 × 545. Viewport 0,0,268.678899082569,228.956666666667, offset 0; $5,200,000 signing room left first and last character bounds 0,124.096666666667,0,18.62, 171.426666666667,124.096666666667,0,18.62"
+      ]
+    },
+    "before-unfunded-ellington": {
+      "price": [
+        "Player Julián Ellington landed on Player profile",
+        "Window 760 × 545. Viewport 0,0,268.678899082569,228.956666666667, offset 0; 1 year · $17,460,000 guaranteed first and last character bounds 92.4366666666667,86.8566666666667,0,18.62, 62.5866666666667,105.476666666667,0,18.62"
+      ],
+      "budget": [
+        "Player Julián Ellington landed on Player profile",
+        "Window 760 × 545. Viewport 0,0,268.678899082569,228.956666666667, offset 0; $650,000 short first and last character bounds 0,124.096666666667,0,18.62, 86.63,124.096666666667,0,18.62"
+      ]
+    }
+  },
+  "verification": {
+    "focusedNativeTests": 53,
+    "historicalSave": true,
+    "allAppAndUITestSwiftFilesParsed": 24,
+    "previousReleaseFullNativeTests": 528,
+    "normalWindowsEngineDraftPicks": 6,
+    "nativeDesktopDraftPicks": 7,
+    "nativeDesktopRelaunchAndRetirement": true
+  }
+}
