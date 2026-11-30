@@ -32,12 +32,14 @@ final class PersonnelGroupingTests: XCTestCase {
         XCTAssertEqual(replacement[10].position, .wr)
         XCTAssertEqual(rate(replacement), rate(wide))
         XCTAssertEqual(Set(replacement.map(\.id)).count, 11)
-        XCTAssertEqual(rate(wide, quarter: 4), 0.6)
-        XCTAssertEqual(rate(wide, quarter: 2, seconds: 120), 0.6)
-        XCTAssertEqual(rate(wide, margin: 14), 0.6)
-        XCTAssertEqual(rate(wide, down: 3), 0.75)
-        XCTAssertEqual(rate(wide, distance: 2), 0.6)
-        XCTAssertEqual(rate(wide, spot: 80), 0.6)
+        XCTAssertEqual(rate(wide, quarter: 4), initialWide)
+        XCTAssertEqual(rate(ends, margin: 14), initialEnds)
+        XCTAssertGreaterThan(rate(wide, down: 3), rate(ends, down: 3))
+        XCTAssertGreaterThan(rate(ends, down: 3), initialEnds)
+        XCTAssertGreaterThan(rate(wide, quarter: 2, seconds: 120), initialWide)
+        XCTAssertEqual(rate(wide, quarter: 4, seconds: 90, margin: 14), initialWide)
+        XCTAssertLessThan(rate(wide, distance: 2), initialWide)
+        XCTAssertLessThan(rate(ends, spot: 96), initialEnds)
     }
 
     func testDefensiveSubstitutionChangesWhoFacesThreeWideAndTwoTightEnds() throws {
