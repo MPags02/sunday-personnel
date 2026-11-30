@@ -15,8 +15,39 @@ public struct ReserveLists: Equatable, Codable {
     public var practice: [Int: [Athlete]] = [:]
     public var injured: [Int: [Athlete]] = [:]
     public var depthBeforeInjury: [Int: Int]?
+    /// Peers ahead on the full chart, including teammates also on IR.
+    var peersAheadOnReturn: [Int: [Int]]?
     var openingPriority: [Int]?
     public var waivers: [WaiverPlayer] = []
+
+    func returnRank(for id: Int, among active: [Athlete]) -> Int? {
+        guard let peers = peersAheadOnReturn?[id] else { return depthBeforeInjury?[id] }
+        return active.filter { peers.contains($0.id) }.count
+    }
+
+    mutating func rememberReturnOrder(_ depth: [Athlete], returning: [Athlete]) {
+        let ids = Set(returning.map(\.id))
+        if peersAheadOnReturn == nil { peersAheadOnReturn = [:] }
+        for (rank, player) in depth.enumerated() where ids.contains(player.id) {
+            peersAheadOnReturn?[player.id] = depth.prefix(rank).map(\.id)
+        }
+    }
+}
+
+extension Career {
+    mutating func restoreInjuredDepthOrder() {
+        guard var lists = market?.reserves else { return }
+        var changed = false
+        for (club, group) in lists.injured where clubs.indices.contains(club) {
+            let missing = group.filter { lists.depthBeforeInjury?[$0.id] != nil && lists.peersAheadOnReturn?[$0.id] == nil }
+            for (position, players) in Dictionary(grouping: missing, by: \.position) {
+                let depth = clubs[club].depthIncludingReserves(at: position, reserves: lists)
+                lists.rememberReturnOrder(depth, returning: players)
+                changed = true
+            }
+        }
+        if changed { market?.reserves = lists }
+    }
 }
 
 extension LeagueMarket {
@@ -42,6 +73,7 @@ public struct InjuryReturnReview {
     public let active, limit: Int
     public let priorRank: Int?
     public let currentDepth: String
+    public let openSlot: String?
     public let options: [Exit]
     public var full: Bool { active >= limit }
 
@@ -69,6 +101,27 @@ private extension GameClub {
 }
 
 public extension Career {
+    /// A deliberate roster move sets the corresponding place on the chart after clearance too.
+    mutating func moveOnDepthChart(_ id: Int, to requestedRank: Int, for club: Int) {
+        let team = clubs[club]
+        guard let player = team.players.first(where: { $0.id == id }) else { return }
+        let active = team.depth(at: player.position)
+        let rank = min(max(requestedRank, 0), active.count - 1)
+        guard active[rank].id != id else { return }
+        if let reserves = market?.reserves, let injured = reserves.injured[club] {
+            let returning = injured.filter { $0.position == player.position && reserves.depthBeforeInjury?[$0.id] != nil }
+            if !returning.isEmpty {
+                var depth = team.depthIncludingReserves(at: player.position, reserves: reserves)
+                depth.removeAll { $0.id == id }
+                let others = active.filter { $0.id != id }
+                let after = rank > 0 ? depth.firstIndex { $0.id == others[rank - 1].id }.map { $0 + 1 } : nil
+                depth.insert(player, at: after ?? 0)
+                market?.reserves?.rememberReturnOrder(depth, returning: returning)
+            }
+        }
+        clubs[club].move(id, to: rank)
+    }
+
     func clearedFromIR(for club: Int) -> [Athlete] {
         (market?.reserves?.injured[club] ?? []).filter { $0.weeksOut == 0 }
     }
@@ -77,13 +130,17 @@ public extension Career {
         guard clubs.indices.contains(club), let ledger = market,
               let player = clearedFromIR(for: club).first(where: { $0.id == id }) else { return nil }
         let team = clubs[club], limit = ledger.phase == .season ? 53 : 90
-        let rank = ledger.reserves?.depthBeforeInjury?[id]
+        let priorRank = ledger.reserves?.depthBeforeInjury?[id]
+        let activeDepth = team.depth(at: player.position)
+        let projected = ledger.reserves?.returnRank(for: id, among: activeDepth) ?? activeDepth.count
+        let openSlot = team.players.count < limit ? "\(player.position.rawValue)\(min(activeDepth.count, max(0, projected)) + 1)" : nil
         let exits = team.players.count == limit ? releaseOptions(for: player, club: club) : []
         let options = exits.map { release in
             var after = team
             after.players.removeAll { $0.id == release.id }
             // The returning player's contract already counts on IR.
             let room = ledger.cap - ledger.committed(after) - (release.charges.first ?? 0)
+            let rank = ledger.reserves?.returnRank(for: id, among: after.depth(at: player.position))
             after.activate(player, restoring: rank)
             let slot = after.depth(at: player.position).firstIndex { $0.id == id }!
             return InjuryReturnReview.Exit(release: release, returnSlot: "\(player.position.rawValue)\(slot + 1)",
@@ -96,8 +153,8 @@ public extension Career {
             }
             return a.release.rank > b.release.rank
         }
-        return InjuryReturnReview(player: player, active: team.players.count, limit: limit, priorRank: rank.map { $0 + 1 },
-                                  currentDepth: team.returnDepth(at: player.position), options: options)
+        return InjuryReturnReview(player: player, active: team.players.count, limit: limit, priorRank: priorRank.map { $0 + 1 },
+                                  currentDepth: team.returnDepth(at: player.position), openSlot: openSlot, options: options)
     }
 
     func considersPracticeJob(_ player: Athlete, club: Int) -> Bool {
@@ -133,8 +190,10 @@ public extension Career {
               market?.phase == .season else { throw DealError.notEligible }
         let position = clubs[club].players[index].position
         let rank = clubs[club].players[..<index].filter { $0.position == position }.count
-        let player = clubs[club].players.remove(at: index)
         var lists = market?.reserves ?? ReserveLists()
+        let fullDepth = clubs[club].depthIncludingReserves(at: position, reserves: lists)
+        let player = clubs[club].players.remove(at: index)
+        lists.rememberReturnOrder(fullDepth, returning: [player])
         if lists.depthBeforeInjury == nil { lists.depthBeforeInjury = [:] }
         lists.depthBeforeInjury?[id] = rank
         lists.injured[club, default: []].append(player)
@@ -177,7 +236,10 @@ public extension Career {
             }
             player = lists.practice[club]!.remove(at: index)
         } else { throw DealError.notEligible }
-        clubs[club].activate(player, restoring: lists.depthBeforeInjury?.removeValue(forKey: id))
+        let rank = lists.returnRank(for: id, among: clubs[club].depth(at: player.position))
+        clubs[club].activate(player, restoring: rank)
+        lists.depthBeforeInjury?.removeValue(forKey: id)
+        lists.peersAheadOnReturn?.removeValue(forKey: id)
         m.reserves = lists
         m.appendNews("\(clubs[club].name) activated \(player.name).", clubs: [club], players: [id])
         market = m

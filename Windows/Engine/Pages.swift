@@ -90,8 +90,10 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
         for (label, group) in [("Injured reserve", injuries), ("Practice squad", m.reserves?.practice[t.id] ?? [])] {
             for a in group {
                 let fullReturn = label == "Injured reserve" && a.weeksOut == 0 && t.players.count >= (m.phase == .season ? 53 : 90)
+                let slot = label == "Injured reserve" && a.weeksOut == 0 && !fullReturn
+                    ? g.injuryReturn(for: a.id, club: t.id)?.openSlot : nil
                 let activate = fullReturn ? Choice("navigate", "Choose a roster spot", option: "IR return/\(a.id)")
-                                          : Choice("activate", "Activate player")
+                                          : Choice("activate", slot.map { "Activate at \($0)" } ?? "Activate player")
                 var detail = a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : (fullReturn ? "Medically cleared · Active roster full" : "Available for activation.")
                 var actions = a.weeksOut > 0 ? [] : [activate]
                 if label == "Practice squad" {

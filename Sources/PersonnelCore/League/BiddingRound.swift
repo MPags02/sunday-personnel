@@ -185,6 +185,6 @@ public extension Career {
     mutating func placeSigning(_ playerID: Int, placementKey: String) throws {
         guard let club = userClub, let placement = signingDepth(for: playerID)?.placement,
               placement.key == placementKey else { throw DealError.notEligible }
-        clubs[club].move(playerID, to: placement.rank)
+        moveOnDepthChart(playerID, to: placement.rank, for: club)
     }
 }

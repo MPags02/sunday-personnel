@@ -21,7 +21,10 @@ struct ReserveRoom: View {
                             if career.clubs[club].players.count >= (m.phase == .season ? 53 : 90) {
                                 NavigationLink("Choose a roster spot for \(p.name)") { InjuryReturnRoom(playerID: p.id, club: club) }
                             } else {
-                                Button("Activate \(p.name)") { store.edit { try $0.activateReserve(p.id) } }
+                                let slot = career.injuryReturn(for: p.id, club: club)?.openSlot
+                                Button(slot.map { "Activate \(p.name) at \($0)" } ?? "Activate \(p.name)") {
+                                    store.edit { try $0.activateReserve(p.id) }
+                                }
                             }
                         }
                     }
@@ -129,7 +132,9 @@ struct InjuryReturnRoom: View {
                             if review.options.isEmpty { Text("No eligible roster spot.").foregroundStyle(.secondary) }
                         }
                     } else {
-                        Button("Activate \(review.player.name)") { store.edit { try $0.activateReserve(playerID) } }
+                        Button(review.openSlot.map { "Activate \(review.player.name) at \($0)" } ?? "Activate \(review.player.name)") {
+                            store.edit { try $0.activateReserve(playerID) }
+                        }
                             .disabled(store.busy)
                     }
                 }

@@ -2,20 +2,28 @@ import Foundation
 
 /// Competition over the first season of the job. A player's depth rank survives time on injured reserve.
 extension GameClub {
+    func depthIncludingReserves(at position: Position, reserves: ReserveLists, estimateMissing: Bool = false) -> [Athlete] {
+        let group = (reserves.injured[id] ?? []).filter { $0.position == position }
+        var order = depth(at: position)
+        // Historic saves kept each rank at removal. Undo removals in reverse to recover the full chart.
+        for player in group.reversed() {
+            guard let rank = reserves.returnRank(for: player.id, among: order) else { continue }
+            order.insert(player, at: min(order.count, max(0, rank)))
+        }
+        for player in group.filter({ reserves.depthBeforeInjury?[$0.id] == nil }).sorted(by: { $0.id < $1.id }) {
+            let slot = estimateMissing ? order.filter { $0.grade >= player.grade }.count : order.count
+            order.insert(player, at: slot)
+        }
+        return order
+    }
+
     func includingInjuredReserve(_ reserves: ReserveLists?) -> GameClub {
-        guard let injured = reserves?.injured[id], !injured.isEmpty else { return self }
-        let ranks = reserves?.depthBeforeInjury ?? [:]
-        let returning = Dictionary(grouping: injured, by: \.position)
+        guard let reserves, let injured = reserves.injured[id], !injured.isEmpty else { return self }
+        let positions = Set(injured.map(\.position))
         var projection = self
-        projection.players.removeAll { returning[$0.position] != nil }
-        for position in Position.allCases {
-            guard let group = returning[position] else { continue }
-            var depth = depth(at: position)
-            for player in group.sorted(by: { (ranks[$0.id] ?? Int.max, $0.id) < (ranks[$1.id] ?? Int.max, $1.id) }) {
-                let rank = ranks[player.id] ?? depth.filter { $0.grade >= player.grade }.count
-                depth.insert(player, at: min(depth.count, max(0, rank)))
-            }
-            projection.players.append(contentsOf: depth)
+        projection.players.removeAll { positions.contains($0.position) }
+        for position in Position.allCases where positions.contains(position) {
+            projection.players.append(contentsOf: depthIncludingReserves(at: position, reserves: reserves, estimateMissing: true))
         }
         return projection
     }

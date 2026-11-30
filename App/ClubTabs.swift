@@ -343,7 +343,7 @@ struct DepthChart: View {
     }
 
     private func move(_ id: Int, to rank: Int) {
-        store.edit { $0.clubs[club].move(id, to: rank) }
+        store.edit { $0.moveOnDepthChart(id, to: rank, for: club) }
     }
 }
 
@@ -415,7 +415,7 @@ struct AthleteCard: View {
                    let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
                     LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
                     if rank > 0 {
-                        Button("Move to first on the depth chart") { store.edit { $0.clubs[club].move(athlete.id, to: 0) } }
+                        Button("Move to first on the depth chart") { store.edit { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
                     }
                 }
             }

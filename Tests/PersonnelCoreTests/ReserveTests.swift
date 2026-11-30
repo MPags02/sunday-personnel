@@ -2,6 +2,98 @@ import XCTest
 @testable import PersonnelCore
 
 final class ReserveTests: XCTestCase {
+    func testBothReturnOrdersRestoreReceiversAcrossOldSavesAndGMDepthDecisions() throws {
+        var career = Career(seed: 90654)
+        let club = try XCTUnwrap(career.openings.first)
+        try career.acceptJob(club)
+        let original = career.clubs[club].depth(at: .wr)
+        let first = original[1], second = original[3], healthy = original[2]
+        for player in [first, second] {
+            let index = try XCTUnwrap(career.clubs[club].players.firstIndex { $0.id == player.id })
+            career.clubs[club].players[index].weeksOut = 3
+            try career.placeOnIR(player.id)
+        }
+        for index in 0..<2 { career.market?.reserves?.injured[club]?[index].weeksOut = 0 }
+        // This is the schema on the original, already-filed Redwood City save.
+        career.market?.reserves?.peersAheadOnReturn = nil
+        let bytes = try PropertyListEncoder().encode(career)
+        for promoted in [false, true] {
+            for order in [[first, second], [second, first]] {
+                var replay = try PropertyListDecoder().decode(Career.self, from: bytes)
+                replay.restoreInjuredDepthOrder()
+                var expected = original.map(\.id)
+                if promoted {
+                    replay.moveOnDepthChart(healthy.id, to: 0, for: club)
+                    expected.removeAll { $0 == healthy.id }
+                    expected.insert(healthy.id, at: 0)
+                }
+                let projection = replay.clubs[club].includingInjuredReserve(replay.market?.reserves)
+                XCTAssertEqual(projection.depth(at: .wr).map(\.id), expected)
+                for player in order {
+                    try replay.activateReserve(player.id)
+                    let encoded = try PropertyListEncoder().encode(replay)
+                    replay = try PropertyListDecoder().decode(Career.self, from: encoded)
+                    replay.restoreInjuredDepthOrder()
+                }
+                XCTAssertEqual(replay.clubs[club].depth(at: .wr).map(\.id), expected)
+            }
+        }
+    }
+
+    func testReleasingAnotherReceiverChangesBothThePreviewAndTheRestoredSlot() throws {
+        var game = Career(seed: 90654)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        let original = game.clubs[club].depth(at: .wr)
+        let first = original[1], second = original[3], released = original[2]
+        for player in [first, second] {
+            let i = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == player.id })
+            game.clubs[club].players[i].weeksOut = 3
+            try game.placeOnIR(player.id)
+        }
+        for i in 0..<2 { game.market?.reserves?.injured[club]?[i].weeksOut = 0 }
+        let additions = try XCTUnwrap(game.market?.freeAgents.filter { $0.age <= 25 && $0.grade < 65 }.prefix(2))
+        XCTAssertEqual(additions.count, 2)
+        for rookie in additions {
+            try game.signPracticePlayer(rookie.id)
+            try game.activateReserve(rookie.id)
+        }
+        let review = try XCTUnwrap(game.injuryReturn(for: second.id, club: club))
+        let exit = try XCTUnwrap(review.options.first { $0.id == released.id })
+        XCTAssertEqual(exit.returnSlot, "WR2")
+        try game.activateReserve(second.id, releasing: released.id)
+        let temp = try XCTUnwrap(additions.first)
+        try game.activateReserve(first.id, releasing: temp.id)
+        let originalIDs = Set(original.map(\.id))
+        XCTAssertEqual(game.clubs[club].depth(at: .wr).filter { originalIDs.contains($0.id) }.map(\.id),
+                       original.filter { $0.id != released.id }.map(\.id))
+    }
+
+    func testDepthPromotionWhileStartingTackleIsOutSurvivesHisReturn() throws {
+        var game = Career(seed: 90652)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        let before = game.clubs[club].depth(at: .ot)
+        let starter = before[0], promoted = before[2]
+        let i = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == starter.id })
+        game.clubs[club].players[i].weeksOut = 2
+        try game.placeOnIR(starter.id)
+        game.moveOnDepthChart(promoted.id, to: 0, for: club)
+        game.market?.reserves?.injured[club]?[0].weeksOut = 0
+        var unrecorded = game
+        unrecorded.market?.reserves?.depthBeforeInjury = nil
+        unrecorded.market?.reserves?.peersAheadOnReturn = nil
+        unrecorded.restoreInjuredDepthOrder()
+        XCTAssertNil(unrecorded.injuryReturn(for: starter.id, club: club)?.priorRank)
+        try unrecorded.activateReserve(starter.id)
+        XCTAssertEqual(unrecorded.clubs[club].depth(at: .ot).last?.id, starter.id)
+        let review = try XCTUnwrap(game.injuryReturn(for: starter.id, club: club))
+        XCTAssertEqual(review.priorRank, 1)
+        XCTAssertEqual(review.openSlot, "OT2")
+        try game.activateReserve(starter.id)
+        XCTAssertEqual(Array(game.clubs[club].depth(at: .ot).prefix(2).map(\.id)), [promoted.id, starter.id])
+    }
+
     func testRecoveryFollowsACutPlayerThroughWaiversFreeAgencyAndThePracticeSquad() throws {
         var game = Career(seed: 733)
         let user = game.openings[0]
