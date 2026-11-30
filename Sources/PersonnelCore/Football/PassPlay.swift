@@ -145,6 +145,7 @@ public struct PassEvidence: Codable, Equatable {
     public var rushLane: RushLane?
     public var sackTiming: SackTiming?
     public var otherRush: RushAssignment?
+    var interiorSupport: InteriorSupportContact?
     public var additionalPressures: [RushPressure]?
     public var blitz: BlitzChart?
     public var secondRead: SecondRead?
@@ -222,6 +223,7 @@ public struct PassMatchup {
     var secondRoute: SecondRoute?
     var screen: ScreenPass?
     var interiorRush: (protection: Double, rush: Double)?
+    var lineSupport: InteriorLineSupport?
     var frontHelpLane: RushLane = .edge
     var interiorShade: Bool?
     var rushPersonnel: (edge: Athlete, inside: Athlete)?
@@ -286,8 +288,11 @@ public enum Passing {
     static func rushArrival(protection: Double, rush: Double, draw: Double) -> Double {
         // Even a clean win has a path to the pocket. Technique changes how long contact lasts.
         let approach = 1.39 - (rush - 65) * 0.004
-        let engagement = 3.52 * draw * exp((protection - rush) * 0.013)
-        return approach + engagement
+        return approach + rushEngagement(protection: protection, rush: rush, draw: draw)
+    }
+
+    static func rushEngagement(protection: Double, rush: Double, draw: Double) -> Double {
+        3.52 * draw * exp((protection - rush) * 0.013)
     }
 
     static func placement(_ qb: Athlete, deep: Bool, outlet: Bool, airYards: Int? = nil) -> Double {
@@ -400,6 +405,7 @@ public enum Passing {
             - overload - (matchup.edgeWidth - 0.5) * 0.40
         var edge = edgeTime
         var inside = Double.infinity
+        var lineContact: InteriorSupportContact?
         if let lane = matchup.interiorRush {
             var leverage = RandomSource(seed: seed ^ 0x812405a45b17892b)
             let insideTime = rushArrival(protection: lane.protection, rush: lane.rush, draw: protectionDraw) - overload
@@ -411,6 +417,13 @@ public enum Passing {
             let clocks = RushClocks(edge: edgeTime, inside: insideTime, leverage: path)
             edge = clocks.edge
             inside = clocks.inside
+            if let help = matchup.lineSupport {
+                let duration = rushEngagement(protection: lane.protection, rush: lane.rush, draw: protectionDraw)
+                if let contact = help.engage(duration: duration, seed: seed) {
+                    lineContact = contact.fact
+                    inside += contact.delay
+                }
+            }
         }
         let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed).depthBehindLine
         if let front = matchup.rushPersonnel {
@@ -477,6 +490,7 @@ public enum Passing {
             }
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: finish?.firstContact ?? actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+            if let lineContact, lineContact.arrival <= play.decisionTime { play.interiorSupport = lineContact }
             play.screen = matchup.screen?.kind
             play.firstVerticalPattern = primary?.pattern
             play.firstBreakAtMarker = marker?.depth
