@@ -94,17 +94,19 @@ def career_leader_seasons(career, seasons, totals):
 
 
 def receiving_leaders(lines):
-    """Follow every tied leader and every 2,000-yard season."""
+    """Follow receiving yardage and reception leaders, ties, and other 2,000-yard seasons."""
     high = max((line.get("receivingYards", 0) for line in lines.values()), default=0)
-    if high <= 0:
-        return {}
+    most_catches = max((line.get("catches", 0) for line in lines.values()), default=0)
     leaders = {}
     for player, line in lines.items():
         yards = line.get("receivingYards", 0)
-        if yards != high and yards < 2_000:
-            continue
         targets, catches = line.get("targets", 0), line.get("catches", 0)
-        leaders[player] = {"yards": yards, "season_leader": yards == high, "targets": targets, "catches": catches,
+        leads_yards = yards == high and high > 0
+        leads_catches = catches == most_catches and most_catches > 0
+        if not (leads_yards or leads_catches or yards >= 2_000):
+            continue
+        leaders[player] = {"yards": yards, "season_leader": leads_yards, "receptions_leader": leads_catches,
+                           "targets": targets, "catches": catches,
                            "yards_per_target": round(yards / targets, 2) if targets else None,
                            "yards_per_catch": round(yards / catches, 2) if catches else None,
                            "catch_pct": round(100 * catches / targets, 1) if targets else None}
@@ -666,7 +668,7 @@ def audit(career):
             receiver_seasons[year] = leaders
         for player, row in leaders.items():
             row["name"], row["position"] = identities.get((year, player), (None, None))
-        weekly_yards = defaultdict(list)
+        receiver_games = defaultdict(list)
         club_attempts = Counter()
         player_targets = defaultdict(Counter)
         by_player = defaultdict(Counter)
@@ -722,8 +724,14 @@ def audit(career):
                     })
                 club_attempts[club] += attempts
                 for player in leaders.keys() & players:
-                    weekly_yards[player].append(box.get("receiving", {}).get(player, 0))
-                    player_targets[player][club] += box.get("targets", {}).get(player, 0)
+                    targets = box.get("targets", {}).get(player, 0)
+                    receiver_games[player].append({
+                        "week": game["week"], "fixture": game["fixture"], "club": club,
+                        "opponent": game["away"] if side == "home" else game["home"],
+                        "targets": targets, "catches": box.get("catches", {}).get(player, 0),
+                        "yards": box.get("receiving", {}).get(player, 0), "club_attempts": attempts,
+                    })
+                    player_targets[player][club] += targets
                 team_games["carries"].append(total("carries"))
                 team_games["defensive_sacks"].append(total("sacks"))
                 check("pass yards / receiving yards", total("passing"), total("receiving"), where + [side])
@@ -744,9 +752,11 @@ def audit(career):
             weekly_workloads[year] = {player: (row["passAttempts"], row["carries"], row["passing"], row["rushing"])
                                       for player, row in by_player.items() if row["passAttempts"] or row["carries"]}
             for player, row in leaders.items():
-                yards = weekly_yards[player]
-                row["highest_game_yards"] = max(yards, default=None)
-                row["games_with_100_yards"] = sum(value >= 100 for value in yards)
+                log = sorted(receiver_games[player], key=lambda game: (game["week"], game["fixture"]))
+                row["game_log"] = log
+                row["highest_game_yards"] = max((game["yards"] for game in log), default=None)
+                row["games_with_100_yards"] = sum(game["yards"] >= 100 for game in log)
+                row["games_with_10_catches"] = sum(game["catches"] >= 10 for game in log)
                 row["by_club"] = {club: {"targets": targets, "full_season_team_attempts": club_attempts[club],
                                          "pct_of_team_attempts": round(100 * targets / club_attempts[club], 1)
                                          if club_attempts[club] else None}

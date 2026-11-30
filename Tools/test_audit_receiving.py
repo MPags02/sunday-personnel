@@ -10,6 +10,7 @@ class ReceivingLeaderTests(unittest.TestCase):
             return {"receivingYards": yards, "targets": 160, "catches": 120}
 
         lines = {str(i): line(yards) for i, yards in enumerate([2100, 2100, 2000, 1999])}
+        lines["3"]["catches"] = 119
         lines["1"]["film"] = {"receivingDepth": {"targets": 100, "deepTargets": 24, "deepCatches": 9}}
         report = receiving_leaders(lines)
         self.assertEqual(set(report), {"0", "1", "2"})
@@ -22,6 +23,15 @@ class ReceivingLeaderTests(unittest.TestCase):
         self.assertNotIn("charted_targets", report["0"])
         self.assertEqual(report["1"]["charted_targets"], 100)
         self.assertEqual(receiving_leaders({"0": {"receivingYards": 0}}), {})
+
+    def test_tied_reception_leaders_are_followed_even_without_the_yardage_title(self):
+        report = receiving_leaders({"11": {"catches": 91, "receivingYards": 1505},
+                                    "14": {"catches": 153, "receivingYards": 1234},
+                                    "88": {"catches": 153, "receivingYards": 1408}})
+        self.assertFalse(report["11"]["receptions_leader"])
+        for player in ("14", "88"):
+            self.assertTrue(report[player]["receptions_leader"])
+            self.assertFalse(report[player]["season_leader"])
 
     def test_underneath_windows_and_checkdowns_have_distinct_denominators(self):
         line = {"receivingYards": 1555, "targets": 179, "catches": 163, "film": {
@@ -45,7 +55,7 @@ class ReceivingLeaderTests(unittest.TestCase):
             away_players = [2, 3] if index == 1 else [2]
             counts = {"passAttempts": {"1": 20, "2": 30}}
             if index in (0, 1):
-                counts.update({"targets": {"3": index + 2}, "receiving": {"3": 80 + index * 20}})
+                counts.update({"targets": {"3": index + 2}, "catches": {"3": 1}, "receiving": {"3": 80 + index * 20}})
             games.append({"year": 2030, "fixture": index, "week": 1 + index % 18, "home": 0, "away": 1,
                           "homePlayers": home_players, "awayPlayers": away_players, "homePoints": 0, "awayPoints": 0,
                           "counts": plistlib.dumps(counts)})
@@ -60,5 +70,9 @@ class ReceivingLeaderTests(unittest.TestCase):
         self.assertEqual(row["by_club"][1]["full_season_team_attempts"], 30 * 272)
         self.assertEqual([row["by_club"][club]["targets"] for club in (0, 1)], [2, 3])
         self.assertEqual((row["highest_game_yards"], row["games_with_100_yards"]), (100, 1))
+        self.assertEqual([(game["club"], game["opponent"], game["catches"], game["club_attempts"])
+                          for game in row["game_log"]], [(0, 1, 1, 20), (1, 0, 1, 30)])
+        self.assertEqual(row["games_with_10_catches"], 0)
         games.pop()
         self.assertNotIn("by_club", leader())
+        self.assertNotIn("game_log", leader())
