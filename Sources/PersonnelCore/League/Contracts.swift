@@ -458,14 +458,11 @@ public enum Evaluation {
             evidence = "No targets. Open on \(openings) of \(reads) charted reads."
         } else if player.position == .qb {
             let scramble = film.rushUsage?.runs[.scramble]
-            let dropbacks = film.attempts + film.sacksTaken + (scramble?.carries ?? 0)
-            guard dropbacks > 0 else {
+            guard let adjusted = film.quarterbackProduction(over: 5.5, running: quarterbackRuns) else {
                 return (0, 0, film.snaps > 0 ? "No recorded pass attempts." : "Limited professional evidence.")
             }
-            let net = Double(film.passYards + (scramble?.yards ?? 0) - film.sacksTaken * 6 - film.interceptions * 40)
             sample = min(1, Double(max(film.attempts + (scramble?.carries ?? 0), 1)) / 180)
-            let keeps = film.rushUsage.flatMap { quarterbackRuns?.designedKeepCredit($0, dropbacks: dropbacks) } ?? 0
-            performance = min(8, max(-8, net / Double(dropbacks) - 5.5 + keeps))
+            performance = min(8, max(-8, adjusted))
             let interceptions = film.interceptions == 1 ? "interception" : "interceptions"
             let sacks = film.sacksTaken == 1 ? "sack" : "sacks"
             let passing = "\(film.passYards) yards, \(film.interceptions) \(interceptions) and \(film.sacksTaken) \(sacks)."

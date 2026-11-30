@@ -1,5 +1,18 @@
 import Foundation
 
+extension PlayerLine {
+    /// Net yards relative to the alternative available in the same offense. A scramble
+    /// completes a dropback; a designed keep competes with the coach's handoff.
+    func quarterbackProduction(over alternative: Double, running: QuarterbackRunContext?) -> Double? {
+        let scramble = rushUsage?.runs[.scramble]
+        let dropbacks = attempts + sacksTaken + (scramble?.carries ?? 0)
+        guard dropbacks > 0 else { return nil }
+        let net = Double(passYards + (scramble?.yards ?? 0) - 6 * sacksTaken - 40 * interceptions)
+        let keeps = rushUsage.flatMap { running?.designedKeepCredit($0, dropbacks: dropbacks) } ?? 0
+        return net / Double(dropbacks) - alternative + keeps
+    }
+}
+
 /// A buyer's alternatives on a called run. Scrambles stay on the dropback ledger.
 public struct QuarterbackRunContext {
     let handoffs: Int
