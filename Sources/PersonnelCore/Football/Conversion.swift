@@ -85,8 +85,9 @@ enum Conversion {
         init(scoring: AvailableRoster, defending: AvailableRoster, quarter: Int, seconds: Int,
              margin: Int, wear: [Int: Double], draw: inout RandomSource) {
             let plan = scoring.club.plan
-            let heavy = draw.unit() < (plan.offense == .protected ? 0.66 : 0.19)
-            let offense = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
+            let heavy = draw.unit() < plan.twoTightEndRate
+            let personnel = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
+            let offense = heavy ? personnel : scoring.alignReceivers(personnel, against: defending, seed: draw.state)
             let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: quarter,
                 seconds: seconds, margin: margin, down: 1, distance: 2, spot: 98)
             let group = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,
