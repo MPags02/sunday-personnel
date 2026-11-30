@@ -10,7 +10,10 @@ enum ReceivingPlay {
         // A back starts behind the QB. An attached end can turn upfield sooner.
         let start = receiver.position == .rb ? -5.0 : -2.0
         let pace = 1.8 + max(0, receiver.skills.speed - 45) * 0.018
-        return Int((start + max(0, release - 1.25) * pace + draw * 6 - 1.5).rounded())
+        let travelTime = max(0.0, release - 1.25)
+        let depthAtRelease = start + travelTime * pace
+        let targetDepth = depthAtRelease + draw * 6.0 - 1.5
+        return Int(targetDepth.rounded())
     }
 
     /// Measured from the offense's goal line so a defender catching the ball there has already scored.
