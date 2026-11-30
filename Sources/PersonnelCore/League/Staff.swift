@@ -219,6 +219,7 @@ public extension Career {
         }
         if vacancies.contains(user) {
             front.jobs.append(dismissalEvent(club: user, record: finish.standings[user].label, season: finish.year))
+            changeScoutingOffice(to: nil, previous: user)
             userClub = nil
             let available = vacancies.filter { $0 != user }
             openings = Array(available.prefix(3))

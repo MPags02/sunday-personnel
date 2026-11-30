@@ -315,6 +315,7 @@ public extension Career {
         schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(finish.standings))
         latestGame = nil
         draft = DraftOffice(year: year + 1, random: &random)
+        changeScoutingOffice(to: user, previous: nil)
         pickRights?.removeAll { $0.year <= year }
         let future = year + 3
         for r in 1...7 { for id in clubs.indices {
