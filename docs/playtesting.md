@@ -41,6 +41,7 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 
 | Shipped change | Evidence in the repository |
 | --- | --- |
+| A coordinator can match three-receiver or two-tight-end personnel and send a fourth corner or third safety onto the field in dime. In the Golden Gate save Leandro Berry earned 97 snaps in that job. | [Two full league schedules, individual assignments and three saved staff files](playtests/coordinator-dime-assignments-and-week-nine-update.json) · [NFL personnel research](https://github.com/MPags02/sunday-personnel/issues/92) |
 | The draft card shows current position depth and contract coverage. Rivals weigh scouting uncertainty and the players already under contract when considering another quarterback. | [Ten paired drafts and three-year careers for both decisions](playtests/rival-quarterback-drafts-and-the-on-clock-depth-chart.json) |
 | A lightly used player’s active file keeps the club’s healthy practice evidence after a promotion. | [760 × 545 active file and draft controls](playtests/rival-quarterback-drafts-and-the-on-clock-depth-chart.json) |
 | A scout range follows a player through camp signing or a waiver claim. Healthy practice gives the observing club evidence. Isaiah Rivera went from 63–71 to 64–70 after 14 weeks without game snaps. | [37 camp arrivals, a claim, roster and trade screens, and two spring markets](playtests/camp-signings-claims-and-private-practice.json) |

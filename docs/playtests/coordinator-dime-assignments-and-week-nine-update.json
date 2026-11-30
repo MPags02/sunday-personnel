@@ -1,0 +1,2916 @@
+{
+  "reopenedCareers": {
+    "new": {
+      "club": "Golden Gate Seals",
+      "coach": {
+        "coach": "Jackson Gao",
+        "text": "2026 · Golden Gate Seals · W1–18 · 17 charted games\nBlitz 258/657 dropbacks · Nickel 759/1117 snaps · Dime 115/1117"
+      },
+      "defensiveBackPositionSnapsInObservedWeeks": 5637,
+      "oldCoachSnaps": 0,
+      "season": 2026,
+      "sixthBackAssignments": {
+        "2843": {
+          "blitzes": 2,
+          "catches": 0,
+          "firstReads": 0,
+          "name": "Spencer Durán",
+          "position": "CB",
+          "runContacts": 0,
+          "snaps": 11,
+          "targets": 0,
+          "weeks": [
+            5,
+            9,
+            13,
+            14
+          ]
+        },
+        "2845": {
+          "blitzes": 0,
+          "catches": 0,
+          "firstReads": 0,
+          "name": "Jack Baker",
+          "position": "CB",
+          "runContacts": 0,
+          "snaps": 2,
+          "targets": 0,
+          "weeks": [
+            10,
+            14
+          ]
+        },
+        "2846": {
+          "blitzes": 10,
+          "catches": 2,
+          "firstReads": 5,
+          "name": "Leandro Berry",
+          "position": "CB",
+          "runContacts": 10,
+          "snaps": 97,
+          "targets": 3,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            9,
+            10,
+            11,
+            12,
+            13,
+            15,
+            16,
+            17,
+            18
+          ]
+        },
+        "2847": {
+          "blitzes": 0,
+          "catches": 0,
+          "firstReads": 0,
+          "name": "James Blackwell",
+          "position": "CB",
+          "runContacts": 0,
+          "snaps": 1,
+          "targets": 0,
+          "weeks": [
+            13
+          ]
+        },
+        "2849": {
+          "blitzes": 0,
+          "catches": 0,
+          "firstReads": 0,
+          "name": "Isaac Barnes",
+          "position": "S",
+          "runContacts": 1,
+          "snaps": 4,
+          "targets": 0,
+          "weeks": [
+            2,
+            10
+          ]
+        }
+      },
+      "verifiedIndividualGameLines": 170,
+      "weeks": [
+        {
+          "coach": "Jackson Gao",
+          "dime": 8,
+          "injuries": [
+            "Arthur Washington"
+          ],
+          "nickel": 42,
+          "onField": {
+            "Leandro Berry": 8
+          },
+          "opponent": "Pacific Point Terns",
+          "snaps": 57,
+          "week": 1
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 10,
+          "injuries": [
+            "Desmond Chang",
+            "William Washington"
+          ],
+          "nickel": 41,
+          "onField": {
+            "Isaac Barnes": 2,
+            "Leandro Berry": 8
+          },
+          "opponent": "Redwood City Lynx",
+          "snaps": 67,
+          "week": 2
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 7,
+          "injuries": [
+            "Darius Beasley",
+            "Carter Rollins"
+          ],
+          "nickel": 36,
+          "onField": {
+            "Leandro Berry": 7
+          },
+          "opponent": "Channel Bay Otters",
+          "snaps": 60,
+          "week": 3
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 7,
+          "injuries": [
+            "Tomas Hayward",
+            "Dorian Smith"
+          ],
+          "nickel": 47,
+          "onField": {
+            "Leandro Berry": 7
+          },
+          "opponent": "Prairie City Bison",
+          "snaps": 61,
+          "week": 4
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 4,
+          "injuries": [
+            "Liam Cooper"
+          ],
+          "nickel": 56,
+          "onField": {
+            "Leandro Berry": 3,
+            "Spencer Durán": 1
+          },
+          "opponent": "Mill Creek Foundry",
+          "snaps": 74,
+          "week": 5
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 5,
+          "injuries": [],
+          "nickel": 58,
+          "onField": {
+            "Leandro Berry": 5
+          },
+          "opponent": "Big Bend Rooks",
+          "snaps": 73,
+          "week": 6
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 6,
+          "injuries": [],
+          "nickel": 53,
+          "onField": {
+            "Leandro Berry": 6
+          },
+          "opponent": "Flint Hills Copperheads",
+          "snaps": 76,
+          "week": 7
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 9,
+          "injuries": [
+            "Chase Bryant"
+          ],
+          "nickel": 48,
+          "onField": {
+            "Leandro Berry": 8,
+            "Spencer Durán": 1
+          },
+          "opponent": "Atlantic Reach Sailors",
+          "snaps": 67,
+          "week": 9
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 13,
+          "injuries": [],
+          "nickel": 55,
+          "onField": {
+            "Isaac Barnes": 2,
+            "Jack Baker": 1,
+            "Leandro Berry": 10
+          },
+          "opponent": "Granite Coast Breakers",
+          "snaps": 76,
+          "week": 10
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 8,
+          "injuries": [
+            "Warren Marshall"
+          ],
+          "nickel": 36,
+          "onField": {
+            "Leandro Berry": 8
+          },
+          "opponent": "Eastgate Foxes",
+          "snaps": 61,
+          "week": 11
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 3,
+          "injuries": [
+            "Clifton Lowe"
+          ],
+          "nickel": 42,
+          "onField": {
+            "Leandro Berry": 3
+          },
+          "opponent": "Port Union Beacons",
+          "snaps": 75,
+          "week": 12
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 7,
+          "injuries": [
+            "Quentin Ross",
+            "Leandro Berry",
+            "Clayton Douglas",
+            "Clayton McBride"
+          ],
+          "nickel": 27,
+          "onField": {
+            "James Blackwell": 1,
+            "Leandro Berry": 3,
+            "Spencer Durán": 3
+          },
+          "opponent": "Blue Ridge Lanterns",
+          "snaps": 55,
+          "week": 13
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 7,
+          "injuries": [
+            "Cecil Fisher"
+          ],
+          "nickel": 41,
+          "onField": {
+            "Jack Baker": 1,
+            "Spencer Durán": 6
+          },
+          "opponent": "Columbia Narrows",
+          "snaps": 57,
+          "week": 14
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 10,
+          "injuries": [],
+          "nickel": 41,
+          "onField": {
+            "Leandro Berry": 10
+          },
+          "opponent": "Iron Harbor Riveters",
+          "snaps": 62,
+          "week": 15
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 2,
+          "injuries": [],
+          "nickel": 54,
+          "onField": {
+            "Leandro Berry": 2
+          },
+          "opponent": "Pacific Point Terns",
+          "snaps": 68,
+          "week": 16
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 5,
+          "injuries": [
+            "Clifton Lowe",
+            "Cyrus Lindsey"
+          ],
+          "nickel": 52,
+          "onField": {
+            "Leandro Berry": 5
+          },
+          "opponent": "Redwood City Lynx",
+          "snaps": 71,
+          "week": 17
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 4,
+          "injuries": [],
+          "nickel": 30,
+          "onField": {
+            "Leandro Berry": 4
+          },
+          "opponent": "Channel Bay Otters",
+          "snaps": 57,
+          "week": 18
+        }
+      ]
+    },
+    "update": {
+      "club": "Golden Gate Seals",
+      "coach": {
+        "coach": "Jackson Gao",
+        "text": "2026 · Golden Gate Seals · W1–18 · 17 charted games\nBlitz 270/633 dropbacks · Nickel 734/1111 snaps · Dime 67/646"
+      },
+      "defensiveBackPositionSnapsInObservedWeeks": 3267,
+      "oldCoachSnaps": 465,
+      "season": 2026,
+      "sixthBackAssignments": {
+        "2843": {
+          "blitzes": 1,
+          "catches": 1,
+          "firstReads": 1,
+          "name": "Spencer Durán",
+          "position": "CB",
+          "runContacts": 3,
+          "snaps": 20,
+          "targets": 1,
+          "weeks": [
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        "2844": {
+          "blitzes": 0,
+          "catches": 1,
+          "firstReads": 1,
+          "name": "Luca Anderson",
+          "position": "CB",
+          "runContacts": 0,
+          "snaps": 2,
+          "targets": 1,
+          "weeks": [
+            13,
+            14
+          ]
+        },
+        "2846": {
+          "blitzes": 6,
+          "catches": 5,
+          "firstReads": 5,
+          "name": "Leandro Berry",
+          "position": "CB",
+          "runContacts": 10,
+          "snaps": 43,
+          "targets": 5,
+          "weeks": [
+            9,
+            10,
+            11,
+            15,
+            16,
+            17,
+            18
+          ]
+        },
+        "2847": {
+          "blitzes": 0,
+          "catches": 0,
+          "firstReads": 0,
+          "name": "James Blackwell",
+          "position": "CB",
+          "runContacts": 0,
+          "snaps": 1,
+          "targets": 0,
+          "weeks": [
+            11
+          ]
+        },
+        "2849": {
+          "blitzes": 0,
+          "catches": 0,
+          "firstReads": 0,
+          "name": "Isaac Barnes",
+          "position": "S",
+          "runContacts": 0,
+          "snaps": 1,
+          "targets": 0,
+          "weeks": [
+            15
+          ]
+        }
+      },
+      "verifiedIndividualGameLines": 100,
+      "weeks": [
+        {
+          "coach": "Jackson Gao",
+          "dime": 5,
+          "injuries": [
+            "Alec Jordan"
+          ],
+          "nickel": 39,
+          "onField": {
+            "Leandro Berry": 5
+          },
+          "opponent": "Atlantic Reach Sailors",
+          "snaps": 56,
+          "week": 9
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 7,
+          "injuries": [
+            "Russell Price",
+            "Keane Duarte",
+            "Kofi Carroll",
+            "Keane Burke"
+          ],
+          "nickel": 49,
+          "onField": {
+            "Leandro Berry": 7
+          },
+          "opponent": "Granite Coast Breakers",
+          "snaps": 77,
+          "week": 10
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 10,
+          "injuries": [
+            "Jack Baker"
+          ],
+          "nickel": 42,
+          "onField": {
+            "James Blackwell": 1,
+            "Leandro Berry": 5,
+            "Spencer Durán": 4
+          },
+          "opponent": "Eastgate Foxes",
+          "snaps": 64,
+          "week": 11
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 5,
+          "injuries": [
+            "Carter Rollins",
+            "Ian Stokes",
+            "Ryan Gibbs",
+            "David Richardson"
+          ],
+          "nickel": 31,
+          "onField": {
+            "Spencer Durán": 5
+          },
+          "opponent": "Port Union Beacons",
+          "snaps": 63,
+          "week": 12
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 5,
+          "injuries": [
+            "Mario Malone",
+            "Silas Hayward"
+          ],
+          "nickel": 39,
+          "onField": {
+            "Luca Anderson": 1,
+            "Spencer Durán": 4
+          },
+          "opponent": "Blue Ridge Lanterns",
+          "snaps": 62,
+          "week": 13
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 7,
+          "injuries": [
+            "Alexander Allen"
+          ],
+          "nickel": 39,
+          "onField": {
+            "Luca Anderson": 1,
+            "Spencer Durán": 6
+          },
+          "opponent": "Columbia Narrows",
+          "snaps": 61,
+          "week": 14
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 8,
+          "injuries": [
+            "Malachi Baker"
+          ],
+          "nickel": 42,
+          "onField": {
+            "Isaac Barnes": 1,
+            "Leandro Berry": 6,
+            "Spencer Durán": 1
+          },
+          "opponent": "Iron Harbor Riveters",
+          "snaps": 62,
+          "week": 15
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 8,
+          "injuries": [
+            "Theo Clemons"
+          ],
+          "nickel": 50,
+          "onField": {
+            "Leandro Berry": 8
+          },
+          "opponent": "Pacific Point Terns",
+          "snaps": 69,
+          "week": 16
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 4,
+          "injuries": [],
+          "nickel": 55,
+          "onField": {
+            "Leandro Berry": 4
+          },
+          "opponent": "Redwood City Lynx",
+          "snaps": 68,
+          "week": 17
+        },
+        {
+          "coach": "Jackson Gao",
+          "dime": 8,
+          "injuries": [
+            "Kofi Irving"
+          ],
+          "nickel": 41,
+          "onField": {
+            "Leandro Berry": 8
+          },
+          "opponent": "Channel Bay Otters",
+          "snaps": 64,
+          "week": 18
+        }
+      ]
+    },
+    "veteran": {
+      "club": "Cedar Falls Elk",
+      "coach": {
+        "coach": "Hugo Rivera",
+        "text": "2029 · Cedar Falls Elk · W1–18 · 17 charted games\nBlitz 405/584 dropbacks · Nickel 686/962 snaps · Dime 93/962"
+      },
+      "defensiveBackPositionSnapsInObservedWeeks": 4879,
+      "oldCoachSnaps": 0,
+      "season": 2029,
+      "sixthBackAssignments": {
+        "1348": {
+          "blitzes": 4,
+          "catches": 3,
+          "firstReads": 5,
+          "name": "Dallas Norris",
+          "position": "S",
+          "runContacts": 1,
+          "snaps": 34,
+          "targets": 3,
+          "weeks": [
+            3,
+            4,
+            7,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        "1846": {
+          "blitzes": 0,
+          "catches": 1,
+          "firstReads": 1,
+          "name": "Patrick Choi",
+          "position": "CB",
+          "runContacts": 0,
+          "snaps": 2,
+          "targets": 1,
+          "weeks": [
+            6,
+            18
+          ]
+        },
+        "3028039": {
+          "blitzes": 13,
+          "catches": 1,
+          "firstReads": 2,
+          "name": "Beau Jefferson",
+          "position": "CB",
+          "runContacts": 0,
+          "snaps": 57,
+          "targets": 2,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            9,
+            10,
+            11,
+            13,
+            16,
+            17,
+            18
+          ]
+        }
+      },
+      "verifiedIndividualGameLines": 170,
+      "weeks": [
+        {
+          "coach": "Hugo Rivera",
+          "dime": 7,
+          "injuries": [
+            "Lance Dixon"
+          ],
+          "nickel": 47,
+          "onField": {
+            "Beau Jefferson": 7
+          },
+          "opponent": "Fox River Pilots",
+          "snaps": 58,
+          "week": 1
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 2,
+          "injuries": [
+            "Morgan Sanders",
+            "Mitchell Hart"
+          ],
+          "nickel": 21,
+          "onField": {
+            "Beau Jefferson": 2
+          },
+          "opponent": "Lake City Herons",
+          "snaps": 41,
+          "week": 2
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 7,
+          "injuries": [
+            "Dante Price",
+            "Dallas Collins"
+          ],
+          "nickel": 37,
+          "onField": {
+            "Beau Jefferson": 5,
+            "Dallas Norris": 2
+          },
+          "opponent": "Iron Harbor Riveters",
+          "snaps": 52,
+          "week": 3
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 4,
+          "injuries": [
+            "Russell Holmes",
+            "Barrett Bellamy"
+          ],
+          "nickel": 52,
+          "onField": {
+            "Beau Jefferson": 2,
+            "Dallas Norris": 2
+          },
+          "opponent": "Gulf Landing Skippers",
+          "snaps": 64,
+          "week": 4
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 4,
+          "injuries": [
+            "Quentin Buchanan",
+            "Beau Jefferson",
+            "Thomas Jefferson",
+            "Clifton Durán"
+          ],
+          "nickel": 42,
+          "onField": {
+            "Beau Jefferson": 4
+          },
+          "opponent": "Magnolia Forge",
+          "snaps": 54,
+          "week": 5
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 8,
+          "injuries": [
+            "Wes Thompson",
+            "Simon O'Neill",
+            "Daniel Lindsey",
+            "Walter Gao"
+          ],
+          "nickel": 27,
+          "onField": {
+            "Beau Jefferson": 7,
+            "Patrick Choi": 1
+          },
+          "opponent": "Bayou Port Egrets",
+          "snaps": 57,
+          "week": 6
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 5,
+          "injuries": [
+            "Curtis Armstrong"
+          ],
+          "nickel": 49,
+          "onField": {
+            "Beau Jefferson": 4,
+            "Dallas Norris": 1
+          },
+          "opponent": "Cypress City Kings",
+          "snaps": 60,
+          "week": 7
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 4,
+          "injuries": [
+            "Eric Archer"
+          ],
+          "nickel": 45,
+          "onField": {
+            "Beau Jefferson": 4
+          },
+          "opponent": "Big Bend Rooks",
+          "snaps": 58,
+          "week": 9
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 4,
+          "injuries": [],
+          "nickel": 37,
+          "onField": {
+            "Beau Jefferson": 4
+          },
+          "opponent": "Mill Creek Foundry",
+          "snaps": 49,
+          "week": 10
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 4,
+          "injuries": [
+            "Axel King",
+            "Russell Holmes"
+          ],
+          "nickel": 38,
+          "onField": {
+            "Beau Jefferson": 3,
+            "Dallas Norris": 1
+          },
+          "opponent": "Prairie City Bison",
+          "snaps": 62,
+          "week": 11
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 7,
+          "injuries": [
+            "Tomas Harlan",
+            "Pedro Knight",
+            "Kwame Holt"
+          ],
+          "nickel": 48,
+          "onField": {
+            "Dallas Norris": 7
+          },
+          "opponent": "Flint Hills Copperheads",
+          "snaps": 60,
+          "week": 12
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 12,
+          "injuries": [
+            "Cole Grant",
+            "Kendall Kim"
+          ],
+          "nickel": 33,
+          "onField": {
+            "Beau Jefferson": 1,
+            "Dallas Norris": 11
+          },
+          "opponent": "Port Union Beacons",
+          "snaps": 49,
+          "week": 13
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 6,
+          "injuries": [
+            "Edgar Rhodes",
+            "Amir Fitzgerald",
+            "Nolan Hart",
+            "Kelvin Torres"
+          ],
+          "nickel": 40,
+          "onField": {
+            "Dallas Norris": 6
+          },
+          "opponent": "Silver Basin Comets",
+          "snaps": 57,
+          "week": 14
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 3,
+          "injuries": [],
+          "nickel": 43,
+          "onField": {
+            "Dallas Norris": 3
+          },
+          "opponent": "Laurel City Swifts",
+          "snaps": 52,
+          "week": 15
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 5,
+          "injuries": [
+            "Taylor Frost",
+            "Garrett Rollins"
+          ],
+          "nickel": 47,
+          "onField": {
+            "Beau Jefferson": 4,
+            "Dallas Norris": 1
+          },
+          "opponent": "Fox River Pilots",
+          "snaps": 64,
+          "week": 16
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 2,
+          "injuries": [],
+          "nickel": 25,
+          "onField": {
+            "Beau Jefferson": 2
+          },
+          "opponent": "Lake City Herons",
+          "snaps": 53,
+          "week": 17
+        },
+        {
+          "coach": "Hugo Rivera",
+          "dime": 9,
+          "injuries": [
+            "Louis Bryant",
+            "Jay Byrd",
+            "Taylor Frost"
+          ],
+          "nickel": 55,
+          "onField": {
+            "Beau Jefferson": 8,
+            "Patrick Choi": 1
+          },
+          "opponent": "Iron Harbor Riveters",
+          "snaps": 72,
+          "week": 18
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "76214": {
+      "before": {
+        "defensiveBackGameLines": 5440,
+        "fourCorners": 0,
+        "games": 272,
+        "individualSixthBackWork": {},
+        "pointsPerTeamGame": 22.51,
+        "situations": {
+          "threeWR-early": {
+            "attempts": 8414,
+            "catches": 5231,
+            "designedRuns": 6890,
+            "five": 13097,
+            "interceptions": 181,
+            "passes": 9224,
+            "plays": 16114,
+            "runYards": 34159,
+            "sacks": 488,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 91582
+          },
+          "threeWR-thirdFourthLong": {
+            "attempts": 1451,
+            "catches": 860,
+            "designedRuns": 362,
+            "five": 1552,
+            "interceptions": 43,
+            "passes": 1649,
+            "plays": 2011,
+            "runYards": 1660,
+            "sacks": 117,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 11702
+          },
+          "threeWR-thirdFourthShortOrMedium": {
+            "attempts": 1514,
+            "catches": 957,
+            "designedRuns": 949,
+            "five": 1753,
+            "interceptions": 32,
+            "passes": 1647,
+            "plays": 2596,
+            "runYards": 3482,
+            "sacks": 80,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 13152
+          },
+          "twoTEOrOther-early": {
+            "attempts": 5053,
+            "catches": 2982,
+            "designedRuns": 4739,
+            "five": 6307,
+            "interceptions": 123,
+            "passes": 5636,
+            "plays": 10375,
+            "runYards": 22422,
+            "sacks": 318,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 58433
+          },
+          "twoTEOrOther-thirdFourthLong": {
+            "attempts": 961,
+            "catches": 572,
+            "designedRuns": 280,
+            "five": 1084,
+            "interceptions": 13,
+            "passes": 1105,
+            "plays": 1385,
+            "runYards": 1404,
+            "sacks": 83,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 8643
+          },
+          "twoTEOrOther-thirdFourthShortOrMedium": {
+            "attempts": 870,
+            "catches": 522,
+            "designedRuns": 671,
+            "five": 1094,
+            "interceptions": 21,
+            "passes": 971,
+            "plays": 1642,
+            "runYards": 2424,
+            "sacks": 58,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 8285
+          }
+        },
+        "sixBackScrimmagePlays": 0,
+        "threeSafeties": 0
+      },
+      "current": {
+        "defensiveBackGameLines": 5440,
+        "fourCorners": 1458,
+        "games": 272,
+        "individualSixthBackWork": {
+          "1145": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 11,
+            "firstRead": 0,
+            "name": "Mateo Marín",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1147": {
+            "blitzes": 1,
+            "catches": 4,
+            "club": 11,
+            "firstRead": 6,
+            "name": "Cyrus Johnson",
+            "position": "CB",
+            "runContacts": 2,
+            "snaps": 59,
+            "targets": 6
+          },
+          "1244": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 12,
+            "firstRead": 0,
+            "name": "Charles Singh",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 2,
+            "targets": 0
+          },
+          "1245": {
+            "blitzes": 26,
+            "catches": 4,
+            "club": 12,
+            "firstRead": 7,
+            "name": "Miles Kaur",
+            "position": "CB",
+            "runContacts": 3,
+            "snaps": 97,
+            "targets": 5
+          },
+          "1347": {
+            "blitzes": 16,
+            "catches": 5,
+            "club": 13,
+            "firstRead": 7,
+            "name": "Nelson Cooper",
+            "position": "CB",
+            "runContacts": 7,
+            "snaps": 85,
+            "targets": 6
+          },
+          "1446": {
+            "blitzes": 15,
+            "catches": 5,
+            "club": 14,
+            "firstRead": 10,
+            "name": "Lance Cobb",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 80,
+            "targets": 7
+          },
+          "1448": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 14,
+            "firstRead": 1,
+            "name": "Diego Archer",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 4,
+            "targets": 1
+          },
+          "145": {
+            "blitzes": 2,
+            "catches": 3,
+            "club": 1,
+            "firstRead": 5,
+            "name": "Hayden Austin",
+            "position": "CB",
+            "runContacts": 4,
+            "snaps": 69,
+            "targets": 3
+          },
+          "1450": {
+            "blitzes": 1,
+            "catches": 1,
+            "club": 14,
+            "firstRead": 1,
+            "name": "Paul Sawyer",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 4,
+            "targets": 1
+          },
+          "146": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 1,
+            "firstRead": 0,
+            "name": "Hunter Burns",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "149": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 1,
+            "firstRead": 0,
+            "name": "Emmanuel Blackwell",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "151": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 1,
+            "firstRead": 0,
+            "name": "Laurence Cooper",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1545": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 15,
+            "firstRead": 0,
+            "name": "Abraham Okafor",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1642": {
+            "blitzes": 13,
+            "catches": 8,
+            "club": 16,
+            "firstRead": 13,
+            "name": "Jordan Bellamy",
+            "position": "CB",
+            "runContacts": 10,
+            "snaps": 116,
+            "targets": 10
+          },
+          "1644": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 16,
+            "firstRead": 0,
+            "name": "Victor Kelley",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 5,
+            "targets": 0
+          },
+          "1743": {
+            "blitzes": 4,
+            "catches": 4,
+            "club": 17,
+            "firstRead": 4,
+            "name": "Drew Corbett",
+            "position": "CB",
+            "runContacts": 9,
+            "snaps": 74,
+            "targets": 4
+          },
+          "1744": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 17,
+            "firstRead": 0,
+            "name": "Pedro Cameron",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 4,
+            "targets": 0
+          },
+          "1747": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 17,
+            "firstRead": 0,
+            "name": "Rashad Nguyen",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1749": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 17,
+            "firstRead": 0,
+            "name": "Barrett Owens",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 2,
+            "targets": 0
+          },
+          "1843": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 18,
+            "firstRead": 1,
+            "name": "Benjamin Clarke",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 8,
+            "targets": 1
+          },
+          "1944": {
+            "blitzes": 2,
+            "catches": 1,
+            "club": 19,
+            "firstRead": 1,
+            "name": "Landon Gates",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 4,
+            "targets": 1
+          },
+          "1949": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 19,
+            "firstRead": 0,
+            "name": "Logan Johnson",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1950": {
+            "blitzes": 19,
+            "catches": 4,
+            "club": 19,
+            "firstRead": 7,
+            "name": "Nelson Briggs",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 87,
+            "targets": 6
+          },
+          "2047": {
+            "blitzes": 19,
+            "catches": 3,
+            "club": 20,
+            "firstRead": 8,
+            "name": "Avery Abbott",
+            "position": "CB",
+            "runContacts": 3,
+            "snaps": 86,
+            "targets": 5
+          },
+          "2051": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 20,
+            "firstRead": 0,
+            "name": "Raymond Ford",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2143": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 21,
+            "firstRead": 0,
+            "name": "Mohamed Ward",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 13,
+            "targets": 0
+          },
+          "2144": {
+            "blitzes": 7,
+            "catches": 7,
+            "club": 21,
+            "firstRead": 12,
+            "name": "Daniel Craig",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 89,
+            "targets": 10
+          },
+          "2147": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 21,
+            "firstRead": 1,
+            "name": "Abraham Blackwell",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 1
+          },
+          "2251": {
+            "blitzes": 14,
+            "catches": 2,
+            "club": 22,
+            "firstRead": 7,
+            "name": "Terrence Fox",
+            "position": "S",
+            "runContacts": 7,
+            "snaps": 120,
+            "targets": 7
+          },
+          "2348": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 23,
+            "firstRead": 0,
+            "name": "Asa James",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2349": {
+            "blitzes": 11,
+            "catches": 4,
+            "club": 23,
+            "firstRead": 7,
+            "name": "Jesse Bryant",
+            "position": "S",
+            "runContacts": 6,
+            "snaps": 83,
+            "targets": 4
+          },
+          "2351": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 23,
+            "firstRead": 0,
+            "name": "Austin Andrade",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 8,
+            "targets": 0
+          },
+          "244": {
+            "blitzes": 10,
+            "catches": 15,
+            "club": 2,
+            "firstRead": 18,
+            "name": "Kenneth Little",
+            "position": "CB",
+            "runContacts": 13,
+            "snaps": 140,
+            "targets": 15
+          },
+          "2448": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 24,
+            "firstRead": 0,
+            "name": "Rafael Maxwell",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 2,
+            "targets": 0
+          },
+          "2449": {
+            "blitzes": 5,
+            "catches": 8,
+            "club": 24,
+            "firstRead": 12,
+            "name": "Emerson Hines",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 79,
+            "targets": 10
+          },
+          "245": {
+            "blitzes": 1,
+            "catches": 3,
+            "club": 2,
+            "firstRead": 5,
+            "name": "Owen Fields",
+            "position": "CB",
+            "runContacts": 3,
+            "snaps": 21,
+            "targets": 5
+          },
+          "247": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 2,
+            "firstRead": 0,
+            "name": "Anthony Little",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2549": {
+            "blitzes": 2,
+            "catches": 6,
+            "club": 25,
+            "firstRead": 13,
+            "name": "Harold Johnson",
+            "position": "S",
+            "runContacts": 8,
+            "snaps": 107,
+            "targets": 7
+          },
+          "2551": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 25,
+            "firstRead": 0,
+            "name": "Drew Hansen",
+            "position": "S",
+            "runContacts": 2,
+            "snaps": 9,
+            "targets": 0
+          },
+          "2648": {
+            "blitzes": 14,
+            "catches": 4,
+            "club": 26,
+            "firstRead": 8,
+            "name": "Gregory Price",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 104,
+            "targets": 8
+          },
+          "2649": {
+            "blitzes": 1,
+            "catches": 1,
+            "club": 26,
+            "firstRead": 1,
+            "name": "Cameron Hamilton",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 1
+          },
+          "2650": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 26,
+            "firstRead": 0,
+            "name": "Orlando Evans",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 2,
+            "targets": 0
+          },
+          "2748": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 27,
+            "firstRead": 0,
+            "name": "Diego Collins",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2750": {
+            "blitzes": 5,
+            "catches": 1,
+            "club": 27,
+            "firstRead": 6,
+            "name": "Samuel Fox",
+            "position": "S",
+            "runContacts": 3,
+            "snaps": 97,
+            "targets": 3
+          },
+          "2751": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 27,
+            "firstRead": 0,
+            "name": "Blake Park",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 11,
+            "targets": 0
+          },
+          "2843": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 28,
+            "firstRead": 0,
+            "name": "Spencer Durán",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 11,
+            "targets": 0
+          },
+          "2846": {
+            "blitzes": 14,
+            "catches": 3,
+            "club": 28,
+            "firstRead": 8,
+            "name": "Leandro Berry",
+            "position": "CB",
+            "runContacts": 8,
+            "snaps": 100,
+            "targets": 7
+          },
+          "2849": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 28,
+            "firstRead": 1,
+            "name": "Isaac Barnes",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 2,
+            "targets": 1
+          },
+          "2950": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 29,
+            "firstRead": 1,
+            "name": "Parker Blair",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 7,
+            "targets": 1
+          },
+          "3044": {
+            "blitzes": 28,
+            "catches": 2,
+            "club": 30,
+            "firstRead": 10,
+            "name": "Jamal Brooks",
+            "position": "CB",
+            "runContacts": 10,
+            "snaps": 108,
+            "targets": 4
+          },
+          "3046": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 30,
+            "firstRead": 1,
+            "name": "Wes Cortez",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "3047": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 30,
+            "firstRead": 0,
+            "name": "Leandro Freeman",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "3142": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 31,
+            "firstRead": 0,
+            "name": "Marcus Buchanan",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "348": {
+            "blitzes": 7,
+            "catches": 1,
+            "club": 3,
+            "firstRead": 3,
+            "name": "Kelvin Salazar",
+            "position": "S",
+            "runContacts": 2,
+            "snaps": 96,
+            "targets": 2
+          },
+          "349": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 3,
+            "firstRead": 0,
+            "name": "Garrett Hayes",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "351": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 3,
+            "firstRead": 0,
+            "name": "Brennan Curtis",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "44": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 0,
+            "firstRead": 0,
+            "name": "Osman Ellington",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "448": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 4,
+            "firstRead": 0,
+            "name": "Ian Cortez",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "450": {
+            "blitzes": 12,
+            "catches": 1,
+            "club": 4,
+            "firstRead": 7,
+            "name": "Devon Aldridge",
+            "position": "S",
+            "runContacts": 4,
+            "snaps": 121,
+            "targets": 2
+          },
+          "451": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 4,
+            "firstRead": 0,
+            "name": "Ellis Nash",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "47": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 0,
+            "firstRead": 0,
+            "name": "Hugo O'Neill",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "49": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 0,
+            "firstRead": 0,
+            "name": "Trevor Barnes",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 2,
+            "targets": 0
+          },
+          "50": {
+            "blitzes": 2,
+            "catches": 0,
+            "club": 0,
+            "firstRead": 0,
+            "name": "Dallas Wynn",
+            "position": "S",
+            "runContacts": 2,
+            "snaps": 10,
+            "targets": 0
+          },
+          "51": {
+            "blitzes": 24,
+            "catches": 4,
+            "club": 0,
+            "firstRead": 5,
+            "name": "Connor Barker",
+            "position": "S",
+            "runContacts": 8,
+            "snaps": 89,
+            "targets": 5
+          },
+          "544": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 5,
+            "firstRead": 1,
+            "name": "Tristan Blackwell",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 1
+          },
+          "546": {
+            "blitzes": 13,
+            "catches": 3,
+            "club": 5,
+            "firstRead": 5,
+            "name": "Griffin Cross",
+            "position": "CB",
+            "runContacts": 3,
+            "snaps": 76,
+            "targets": 5
+          },
+          "643": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 6,
+            "firstRead": 1,
+            "name": "Luca Foster",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 6,
+            "targets": 1
+          },
+          "645": {
+            "blitzes": 15,
+            "catches": 2,
+            "club": 6,
+            "firstRead": 7,
+            "name": "Easton Austin",
+            "position": "CB",
+            "runContacts": 7,
+            "snaps": 94,
+            "targets": 3
+          },
+          "647": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 6,
+            "firstRead": 0,
+            "name": "Sebastian Ellington",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "749": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 7,
+            "firstRead": 0,
+            "name": "Keane Duarte",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 2,
+            "targets": 0
+          },
+          "750": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 7,
+            "firstRead": 0,
+            "name": "Damian Conley",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "751": {
+            "blitzes": 16,
+            "catches": 3,
+            "club": 7,
+            "firstRead": 7,
+            "name": "Lance Palmer",
+            "position": "S",
+            "runContacts": 4,
+            "snaps": 123,
+            "targets": 4
+          },
+          "843": {
+            "blitzes": 7,
+            "catches": 3,
+            "club": 8,
+            "firstRead": 6,
+            "name": "Harold Perry",
+            "position": "CB",
+            "runContacts": 4,
+            "snaps": 83,
+            "targets": 6
+          },
+          "847": {
+            "blitzes": 2,
+            "catches": 0,
+            "club": 8,
+            "firstRead": 1,
+            "name": "Silas Choi",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 7,
+            "targets": 0
+          },
+          "849": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 8,
+            "firstRead": 0,
+            "name": "Brett Little",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "851": {
+            "blitzes": 2,
+            "catches": 0,
+            "club": 8,
+            "firstRead": 0,
+            "name": "Xavier Hamilton",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 9,
+            "targets": 0
+          },
+          "950": {
+            "blitzes": 3,
+            "catches": 1,
+            "club": 9,
+            "firstRead": 1,
+            "name": "Grant Hernández",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 8,
+            "targets": 1
+          }
+        },
+        "pointsPerTeamGame": 22.76,
+        "situations": {
+          "threeWR-early": {
+            "attempts": 8696,
+            "catches": 5360,
+            "designedRuns": 6867,
+            "five": 14531,
+            "interceptions": 202,
+            "passes": 9489,
+            "plays": 16356,
+            "runYards": 33466,
+            "sacks": 476,
+            "six": 1032,
+            "sixWithFourthCorner": 553,
+            "sixWithThirdSafety": 479,
+            "totalYards": 92854
+          },
+          "threeWR-thirdFourthLong": {
+            "attempts": 1463,
+            "catches": 873,
+            "designedRuns": 350,
+            "five": 1286,
+            "interceptions": 37,
+            "passes": 1660,
+            "plays": 2010,
+            "runYards": 1472,
+            "sacks": 123,
+            "six": 650,
+            "sixWithFourthCorner": 375,
+            "sixWithThirdSafety": 275,
+            "totalYards": 11346
+          },
+          "threeWR-thirdFourthShortOrMedium": {
+            "attempts": 1454,
+            "catches": 924,
+            "designedRuns": 932,
+            "five": 1995,
+            "interceptions": 34,
+            "passes": 1591,
+            "plays": 2523,
+            "runYards": 3472,
+            "sacks": 95,
+            "six": 319,
+            "sixWithFourthCorner": 180,
+            "sixWithThirdSafety": 139,
+            "totalYards": 12837
+          },
+          "twoTEOrOther-early": {
+            "attempts": 5111,
+            "catches": 3020,
+            "designedRuns": 4702,
+            "five": 4742,
+            "interceptions": 133,
+            "passes": 5670,
+            "plays": 10372,
+            "runYards": 22497,
+            "sacks": 306,
+            "six": 161,
+            "sixWithFourthCorner": 83,
+            "sixWithThirdSafety": 78,
+            "totalYards": 59835
+          },
+          "twoTEOrOther-thirdFourthLong": {
+            "attempts": 952,
+            "catches": 564,
+            "designedRuns": 297,
+            "five": 329,
+            "interceptions": 14,
+            "passes": 1084,
+            "plays": 1381,
+            "runYards": 1490,
+            "sacks": 86,
+            "six": 396,
+            "sixWithFourthCorner": 212,
+            "sixWithThirdSafety": 184,
+            "totalYards": 8612
+          },
+          "twoTEOrOther-thirdFourthShortOrMedium": {
+            "attempts": 903,
+            "catches": 535,
+            "designedRuns": 633,
+            "five": 540,
+            "interceptions": 24,
+            "passes": 1006,
+            "plays": 1639,
+            "runYards": 2168,
+            "sacks": 63,
+            "six": 109,
+            "sixWithFourthCorner": 55,
+            "sixWithThirdSafety": 54,
+            "totalYards": 8231
+          }
+        },
+        "sixBackScrimmagePlays": 2667,
+        "threeSafeties": 1209
+      }
+    },
+    "80856": {
+      "before": {
+        "defensiveBackGameLines": 5440,
+        "fourCorners": 0,
+        "games": 272,
+        "individualSixthBackWork": {},
+        "pointsPerTeamGame": 19.19,
+        "situations": {
+          "threeWR-early": {
+            "attempts": 9511,
+            "catches": 6085,
+            "designedRuns": 8103,
+            "five": 14076,
+            "interceptions": 204,
+            "passes": 10543,
+            "plays": 18646,
+            "runYards": 34907,
+            "sacks": 681,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 96985
+          },
+          "threeWR-thirdFourthLong": {
+            "attempts": 1814,
+            "catches": 1125,
+            "designedRuns": 509,
+            "five": 1872,
+            "interceptions": 50,
+            "passes": 2072,
+            "plays": 2581,
+            "runYards": 2288,
+            "sacks": 174,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 14233
+          },
+          "threeWR-thirdFourthShortOrMedium": {
+            "attempts": 1700,
+            "catches": 1104,
+            "designedRuns": 1107,
+            "five": 1771,
+            "interceptions": 35,
+            "passes": 1866,
+            "plays": 2973,
+            "runYards": 3738,
+            "sacks": 105,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 14981
+          },
+          "twoTEOrOther-early": {
+            "attempts": 3552,
+            "catches": 2216,
+            "designedRuns": 3140,
+            "five": 3900,
+            "interceptions": 68,
+            "passes": 3952,
+            "plays": 7092,
+            "runYards": 14143,
+            "sacks": 278,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 38722
+          },
+          "twoTEOrOther-thirdFourthLong": {
+            "attempts": 734,
+            "catches": 414,
+            "designedRuns": 226,
+            "five": 788,
+            "interceptions": 20,
+            "passes": 842,
+            "plays": 1068,
+            "runYards": 1040,
+            "sacks": 72,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 5813
+          },
+          "twoTEOrOther-thirdFourthShortOrMedium": {
+            "attempts": 621,
+            "catches": 386,
+            "designedRuns": 439,
+            "five": 660,
+            "interceptions": 15,
+            "passes": 676,
+            "plays": 1115,
+            "runYards": 1411,
+            "sacks": 36,
+            "six": 0,
+            "sixWithFourthCorner": 0,
+            "sixWithThirdSafety": 0,
+            "totalYards": 5213
+          }
+        },
+        "sixBackScrimmagePlays": 0,
+        "threeSafeties": 0
+      },
+      "current": {
+        "defensiveBackGameLines": 5440,
+        "fourCorners": 1265,
+        "games": 272,
+        "individualSixthBackWork": {
+          "1049": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 10,
+            "firstRead": 2,
+            "name": "Levi Burton",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 7,
+            "targets": 1
+          },
+          "1050": {
+            "blitzes": 9,
+            "catches": 3,
+            "club": 10,
+            "firstRead": 5,
+            "name": "Osman Mensah",
+            "position": "S",
+            "runContacts": 16,
+            "snaps": 99,
+            "targets": 5
+          },
+          "1144": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 11,
+            "firstRead": 0,
+            "name": "Jeremiah Reed",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1145": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 11,
+            "firstRead": 0,
+            "name": "Samir Bryant",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 8,
+            "targets": 0
+          },
+          "1146": {
+            "blitzes": 7,
+            "catches": 7,
+            "club": 11,
+            "firstRead": 9,
+            "name": "Curtis Booker",
+            "position": "CB",
+            "runContacts": 5,
+            "snaps": 110,
+            "targets": 8
+          },
+          "1249": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 12,
+            "firstRead": 0,
+            "name": "Isaiah Acosta",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 2,
+            "targets": 0
+          },
+          "1250": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 12,
+            "firstRead": 2,
+            "name": "Cecil Harris",
+            "position": "S",
+            "runContacts": 2,
+            "snaps": 6,
+            "targets": 2
+          },
+          "1251": {
+            "blitzes": 6,
+            "catches": 4,
+            "club": 12,
+            "firstRead": 11,
+            "name": "Dallas James",
+            "position": "S",
+            "runContacts": 9,
+            "snaps": 135,
+            "targets": 8
+          },
+          "1346": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 13,
+            "firstRead": 0,
+            "name": "Owen Jones",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1443": {
+            "blitzes": 1,
+            "catches": 1,
+            "club": 14,
+            "firstRead": 2,
+            "name": "Rory Roberts",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 12,
+            "targets": 2
+          },
+          "1444": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 14,
+            "firstRead": 0,
+            "name": "Barrett Lindsey",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1446": {
+            "blitzes": 11,
+            "catches": 3,
+            "club": 14,
+            "firstRead": 10,
+            "name": "Louis Williams",
+            "position": "CB",
+            "runContacts": 11,
+            "snaps": 100,
+            "targets": 7
+          },
+          "1448": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 14,
+            "firstRead": 0,
+            "name": "Levi Banks",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "150": {
+            "blitzes": 11,
+            "catches": 5,
+            "club": 1,
+            "firstRead": 5,
+            "name": "Jeremy Hines",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 67,
+            "targets": 5
+          },
+          "151": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 1,
+            "firstRead": 1,
+            "name": "Colby James",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 2,
+            "targets": 1
+          },
+          "1644": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 16,
+            "firstRead": 0,
+            "name": "Nelson Owusu",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 16,
+            "targets": 0
+          },
+          "1646": {
+            "blitzes": 4,
+            "catches": 3,
+            "club": 16,
+            "firstRead": 8,
+            "name": "Victor Okoro",
+            "position": "CB",
+            "runContacts": 5,
+            "snaps": 110,
+            "targets": 5
+          },
+          "1744": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 17,
+            "firstRead": 0,
+            "name": "Ezra Bowen",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1749": {
+            "blitzes": 17,
+            "catches": 4,
+            "club": 17,
+            "firstRead": 4,
+            "name": "Trevor Taylor",
+            "position": "S",
+            "runContacts": 5,
+            "snaps": 91,
+            "targets": 4
+          },
+          "1750": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 17,
+            "firstRead": 0,
+            "name": "Hayden Hayward",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1848": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 18,
+            "firstRead": 0,
+            "name": "Morgan Martin",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "1850": {
+            "blitzes": 18,
+            "catches": 5,
+            "club": 18,
+            "firstRead": 7,
+            "name": "Eli Daniels",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 89,
+            "targets": 5
+          },
+          "1948": {
+            "blitzes": 9,
+            "catches": 4,
+            "club": 19,
+            "firstRead": 11,
+            "name": "Jesse Dalton",
+            "position": "S",
+            "runContacts": 9,
+            "snaps": 109,
+            "targets": 6
+          },
+          "1950": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 19,
+            "firstRead": 0,
+            "name": "Devon Irving",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "2050": {
+            "blitzes": 18,
+            "catches": 1,
+            "club": 20,
+            "firstRead": 5,
+            "name": "Grant Coleman",
+            "position": "S",
+            "runContacts": 8,
+            "snaps": 95,
+            "targets": 3
+          },
+          "2244": {
+            "blitzes": 30,
+            "catches": 3,
+            "club": 22,
+            "firstRead": 9,
+            "name": "Jared Fisher",
+            "position": "CB",
+            "runContacts": 7,
+            "snaps": 119,
+            "targets": 5
+          },
+          "2246": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 22,
+            "firstRead": 0,
+            "name": "Jacob Gilbert",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2344": {
+            "blitzes": 13,
+            "catches": 6,
+            "club": 23,
+            "firstRead": 12,
+            "name": "Spencer Phillips",
+            "position": "CB",
+            "runContacts": 4,
+            "snaps": 128,
+            "targets": 8
+          },
+          "2345": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 23,
+            "firstRead": 0,
+            "name": "Spencer Morales",
+            "position": "CB",
+            "runContacts": 2,
+            "snaps": 7,
+            "targets": 0
+          },
+          "2445": {
+            "blitzes": 3,
+            "catches": 4,
+            "club": 24,
+            "firstRead": 15,
+            "name": "Fernando Blackwell",
+            "position": "CB",
+            "runContacts": 11,
+            "snaps": 111,
+            "targets": 9
+          },
+          "2446": {
+            "blitzes": 2,
+            "catches": 0,
+            "club": 24,
+            "firstRead": 0,
+            "name": "Darnell Castillo",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 14,
+            "targets": 0
+          },
+          "2448": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 24,
+            "firstRead": 0,
+            "name": "Griffin Salazar",
+            "position": "S",
+            "runContacts": 2,
+            "snaps": 2,
+            "targets": 0
+          },
+          "2450": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 24,
+            "firstRead": 0,
+            "name": "Bryce McCall",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 2,
+            "targets": 0
+          },
+          "2548": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 25,
+            "firstRead": 0,
+            "name": "Carson Sawyer",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2549": {
+            "blitzes": 3,
+            "catches": 3,
+            "club": 25,
+            "firstRead": 5,
+            "name": "Keane James",
+            "position": "S",
+            "runContacts": 3,
+            "snaps": 53,
+            "targets": 3
+          },
+          "2650": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 26,
+            "firstRead": 1,
+            "name": "Warren Fernández",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2747": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 27,
+            "firstRead": 0,
+            "name": "Sterling Coleman",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2750": {
+            "blitzes": 3,
+            "catches": 7,
+            "club": 27,
+            "firstRead": 12,
+            "name": "Tyler Carey",
+            "position": "S",
+            "runContacts": 4,
+            "snaps": 98,
+            "targets": 8
+          },
+          "2751": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 27,
+            "firstRead": 1,
+            "name": "Ethan Maxwell",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 4,
+            "targets": 1
+          },
+          "2845": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 28,
+            "firstRead": 0,
+            "name": "Adrian Hart",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2851": {
+            "blitzes": 3,
+            "catches": 1,
+            "club": 28,
+            "firstRead": 1,
+            "name": "Heath Gaines",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 19,
+            "targets": 1
+          },
+          "2944": {
+            "blitzes": 5,
+            "catches": 5,
+            "club": 29,
+            "firstRead": 9,
+            "name": "Luis Craig",
+            "position": "CB",
+            "runContacts": 6,
+            "snaps": 105,
+            "targets": 7
+          },
+          "2945": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 29,
+            "firstRead": 0,
+            "name": "Amari Collins",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "2946": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 29,
+            "firstRead": 0,
+            "name": "Benjamin Kim",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "3042": {
+            "blitzes": 12,
+            "catches": 6,
+            "club": 30,
+            "firstRead": 6,
+            "name": "Cody Duncan",
+            "position": "CB",
+            "runContacts": 4,
+            "snaps": 77,
+            "targets": 6
+          },
+          "3150": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 31,
+            "firstRead": 2,
+            "name": "Alonzo Farley",
+            "position": "S",
+            "runContacts": 1,
+            "snaps": 23,
+            "targets": 1
+          },
+          "3151": {
+            "blitzes": 8,
+            "catches": 5,
+            "club": 31,
+            "firstRead": 11,
+            "name": "Micah Delgado",
+            "position": "S",
+            "runContacts": 7,
+            "snaps": 100,
+            "targets": 7
+          },
+          "344": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 3,
+            "firstRead": 0,
+            "name": "Clayton Cortez",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "347": {
+            "blitzes": 1,
+            "catches": 1,
+            "club": 3,
+            "firstRead": 1,
+            "name": "Drew Griffin",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 7,
+            "targets": 1
+          },
+          "350": {
+            "blitzes": 14,
+            "catches": 2,
+            "club": 3,
+            "firstRead": 9,
+            "name": "Clayton Nguyen",
+            "position": "S",
+            "runContacts": 5,
+            "snaps": 139,
+            "targets": 4
+          },
+          "351": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 3,
+            "firstRead": 0,
+            "name": "Damon Bradford",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "42": {
+            "blitzes": 10,
+            "catches": 3,
+            "club": 0,
+            "firstRead": 9,
+            "name": "Anton Bradford",
+            "position": "CB",
+            "runContacts": 4,
+            "snaps": 92,
+            "targets": 5
+          },
+          "445": {
+            "blitzes": 0,
+            "catches": 2,
+            "club": 4,
+            "firstRead": 2,
+            "name": "Ahmad Okafor",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 16,
+            "targets": 2
+          },
+          "446": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 4,
+            "firstRead": 0,
+            "name": "Kwame Owens",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "450": {
+            "blitzes": 7,
+            "catches": 5,
+            "club": 4,
+            "firstRead": 8,
+            "name": "Garrett King",
+            "position": "S",
+            "runContacts": 5,
+            "snaps": 95,
+            "targets": 6
+          },
+          "46": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 0,
+            "firstRead": 0,
+            "name": "Reuben Cook",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 10,
+            "targets": 0
+          },
+          "546": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 5,
+            "firstRead": 1,
+            "name": "Lorenzo Vega",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 1
+          },
+          "645": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 6,
+            "firstRead": 0,
+            "name": "Jack Joseph",
+            "position": "CB",
+            "runContacts": 1,
+            "snaps": 3,
+            "targets": 0
+          },
+          "750": {
+            "blitzes": 12,
+            "catches": 4,
+            "club": 7,
+            "firstRead": 9,
+            "name": "Cole Reese",
+            "position": "S",
+            "runContacts": 6,
+            "snaps": 117,
+            "targets": 8
+          },
+          "751": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 7,
+            "firstRead": 1,
+            "name": "Emerson Alexander",
+            "position": "S",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 1
+          },
+          "843": {
+            "blitzes": 0,
+            "catches": 1,
+            "club": 8,
+            "firstRead": 2,
+            "name": "Louis Chang",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 2
+          },
+          "847": {
+            "blitzes": 24,
+            "catches": 6,
+            "club": 8,
+            "firstRead": 8,
+            "name": "Kareem Norris",
+            "position": "CB",
+            "runContacts": 2,
+            "snaps": 94,
+            "targets": 8
+          },
+          "944": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 9,
+            "firstRead": 0,
+            "name": "Remy Morris",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          },
+          "945": {
+            "blitzes": 11,
+            "catches": 1,
+            "club": 9,
+            "firstRead": 5,
+            "name": "Connor Boyd",
+            "position": "CB",
+            "runContacts": 8,
+            "snaps": 102,
+            "targets": 1
+          },
+          "946": {
+            "blitzes": 1,
+            "catches": 0,
+            "club": 9,
+            "firstRead": 0,
+            "name": "Jacob Fox",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 3,
+            "targets": 0
+          },
+          "947": {
+            "blitzes": 0,
+            "catches": 0,
+            "club": 9,
+            "firstRead": 0,
+            "name": "Nico Lee",
+            "position": "CB",
+            "runContacts": 0,
+            "snaps": 1,
+            "targets": 0
+          }
+        },
+        "pointsPerTeamGame": 19.06,
+        "situations": {
+          "threeWR-early": {
+            "attempts": 9451,
+            "catches": 6002,
+            "designedRuns": 8134,
+            "five": 16473,
+            "interceptions": 238,
+            "passes": 10475,
+            "plays": 18609,
+            "runYards": 35120,
+            "sacks": 664,
+            "six": 1064,
+            "sixWithFourthCorner": 489,
+            "sixWithThirdSafety": 575,
+            "totalYards": 96224
+          },
+          "threeWR-thirdFourthLong": {
+            "attempts": 1767,
+            "catches": 1094,
+            "designedRuns": 498,
+            "five": 1673,
+            "interceptions": 40,
+            "passes": 2021,
+            "plays": 2519,
+            "runYards": 2228,
+            "sacks": 178,
+            "six": 759,
+            "sixWithFourthCorner": 381,
+            "sixWithThirdSafety": 378,
+            "totalYards": 13973
+          },
+          "threeWR-thirdFourthShortOrMedium": {
+            "attempts": 1756,
+            "catches": 1132,
+            "designedRuns": 1111,
+            "five": 2434,
+            "interceptions": 36,
+            "passes": 1936,
+            "plays": 3047,
+            "runYards": 3920,
+            "sacks": 116,
+            "six": 345,
+            "sixWithFourthCorner": 159,
+            "sixWithThirdSafety": 186,
+            "totalYards": 15109
+          },
+          "twoTEOrOther-early": {
+            "attempts": 3556,
+            "catches": 2205,
+            "designedRuns": 3085,
+            "five": 2903,
+            "interceptions": 67,
+            "passes": 3967,
+            "plays": 7052,
+            "runYards": 13785,
+            "sacks": 284,
+            "six": 105,
+            "sixWithFourthCorner": 47,
+            "sixWithThirdSafety": 58,
+            "totalYards": 37169
+          },
+          "twoTEOrOther-thirdFourthLong": {
+            "attempts": 734,
+            "catches": 425,
+            "designedRuns": 229,
+            "five": 247,
+            "interceptions": 17,
+            "passes": 838,
+            "plays": 1067,
+            "runYards": 1010,
+            "sacks": 77,
+            "six": 290,
+            "sixWithFourthCorner": 155,
+            "sixWithThirdSafety": 135,
+            "totalYards": 5814
+          },
+          "twoTEOrOther-thirdFourthShortOrMedium": {
+            "attempts": 600,
+            "catches": 382,
+            "designedRuns": 426,
+            "five": 363,
+            "interceptions": 14,
+            "passes": 665,
+            "plays": 1091,
+            "runYards": 1266,
+            "sacks": 45,
+            "six": 68,
+            "sixWithFourthCorner": 34,
+            "sixWithThirdSafety": 34,
+            "totalYards": 5128
+          }
+        },
+        "sixBackScrimmagePlays": 2631,
+        "threeSafeties": 1366
+      }
+    }
+  },
+  "source": "48831049b1bec7bcacfe448ea9ddfdd3e32c757b",
+  "verification": {
+    "desktopPicks": 7,
+    "fullNativeTests": 525,
+    "reopenedCareerAndRetirement": true,
+    "skipped": 0,
+    "windowsOffseasonPicks": 6
+  },
+  "windowsZipSha256": "03a460e298f80d1d3621091c3d7084da2e3b1b831d4e3900446b627cd0d7b510"
+}
