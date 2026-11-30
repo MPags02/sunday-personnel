@@ -65,6 +65,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var retirees: [RetiredPlayer]?
     public var emergencyID: Int?
     public var tradeInbox: [TradeProposal]?
+    var lastTradeArrival: TradeArrivalRecord?
     public var staffOffice: StaffOffice?
     public var playerHistory: [Int: [PlayerSeason]]?
     public var honors: [LeagueHonors]?
@@ -148,6 +149,7 @@ public struct Career: Codable, Equatable, Identifiable {
         guard userClub == nil, openings.contains(id) else { throw CareerError.noVacancy }
         changeScoutingOffice(to: id, previous: draft.flatMap { previousScoutingClub(for: $0.year) })
         userClub = id
+        lastTradeArrival = nil
         latestGame = nil
         openings = []
         let appointment = "\(personnelYear) · Hired by \(clubs[id].name)."

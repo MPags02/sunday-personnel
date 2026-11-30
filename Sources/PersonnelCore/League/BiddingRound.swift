@@ -118,15 +118,19 @@ public struct SigningDepth {
     public struct Placement {
         public let action: String
         public let key: String
-        fileprivate let rank: Int
+        let rank: Int
     }
 }
 
 extension GameClub {
     /// Keep incumbents ahead on tied staff grades and preserve their relative order.
     func preferredSigningRank(for player: Athlete, aheadOf depth: ArraySlice<Athlete>) -> Int? {
-        let grade = Evaluation.grade(player, observer: id)
-        return depth.firstIndex { Evaluation.grade($0, observer: id) < grade }
+        preferredNewcomerRank(for: player, aheadOf: depth) { Evaluation.grade($0, observer: id) }
+    }
+
+    func preferredNewcomerRank(for player: Athlete, aheadOf depth: ArraySlice<Athlete>, grade: (Athlete) -> Int) -> Int? {
+        let arrivalGrade = grade(player)
+        return depth.firstIndex { grade($0) < arrivalGrade }
     }
 }
 
@@ -137,20 +141,26 @@ public extension Career {
               round.managedClub == club,
               let entry = round.entries.first(where: { $0.id == playerID }),
               entry.bid?.outcome == .signed, entry.signing?.club == club else { return nil }
-        let team = clubs[club]
-        let depth = team.depth(at: entry.player.position)
-        guard let current = depth.firstIndex(where: { $0.id == playerID }) else { return nil }
+        return newcomerDepth(for: entry.player, at: club, context: "\(round.year)/\(round.number)") {
+            Evaluation.grade($0, observer: club)
+        }
+    }
+
+    internal func newcomerDepth(for arrival: Athlete, at club: Int, context: String,
+                                grade: (Athlete) -> Int) -> SigningDepth? {
+        let depth = clubs[club].depth(at: arrival.position)
+        guard let current = depth.firstIndex(where: { $0.id == arrival.id }) else { return nil }
         let player = depth[current]
         let position = player.position.rawValue
         let health = player.weeksOut > 0 ? " · Out \(player.weeksOut) wk" : ""
         let slot = "Current depth · \(position)\(current + 1)" + health
-        guard player.weeksOut == 0, let target = team.preferredSigningRank(for: player, aheadOf: depth[..<current]) else {
+        guard player.weeksOut == 0, let target = clubs[club].preferredNewcomerRank(for: player, aheadOf: depth[..<current], grade: grade) else {
             return SigningDepth(current: slot, placement: nil)
         }
         let incumbent = depth[target]
         let title = "Move to \(position)\(target + 1) ahead of \(incumbent.name)"
         let priorOrder = depth[target...current].map { String($0.id) }.joined(separator: ",")
-        let key = "\(id)/\(club)/\(round.year)/\(round.number)/\(target)/\(priorOrder)"
+        let key = "\(id)/\(club)/\(context)/\(target)/\(priorOrder)"
         return SigningDepth(current: slot, placement: .init(action: title, key: key, rank: target))
     }
 

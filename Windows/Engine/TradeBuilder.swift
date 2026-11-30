@@ -65,12 +65,16 @@ struct DesktopTradeBuilder {
         page.actions = [fromDraftBoard ? Choice("navigate", "Back to trade partners", option: "Draft trade")
                                       : Choice("navigate", "Back to trade calls", option: "Trade calls")]
         var summaries: [String] = []
+        let slots = game.tradeArrivalSlots(proposal, for: proposal.buyer)
         for owner in [proposal.buyer, proposal.seller] {
             let club = game.clubs[owner], assets = owner == proposal.buyer ? proposal.offered : proposal.wanted
             let side = owner == proposal.buyer ? "Send" : "Receive"
             var names: [String] = []
             func row(_ kind: String, _ id: Int, _ label: String, _ detail: String, selected: Bool) -> Entry {
-                if selected { names.append(label) }
+                if selected {
+                    let slot = kind == "player" ? slots[id] : nil
+                    names.append(label + (slot.map { " (enters at \($0))" } ?? ""))
+                }
                 return Entry(key: "\(owner)/\(kind)/\(id)", cells: [label,club.name,selected ? side : "—"], detail: detail,
                              actions: [Choice(selected ? "removeTradeAsset" : "addTradeAsset", selected ? "Remove from proposal" : "Add to proposal")], clubID: owner)
             }

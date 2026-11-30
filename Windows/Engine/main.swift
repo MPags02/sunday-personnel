@@ -274,6 +274,7 @@ func respond(_ r: Request) throws -> Page {
             try disk.save(game)
             current = game
             tradeBuilder = nil
+            if !game.recentTradeArrivals.isEmpty { return desktopPage(game, "Trade calls") }
             if builder.phase == .draft { return desktopPage(game, game.market?.phase == .camp ? "Office" : "Scouting") }
             return desktopPage(game, "Club/\(seller)")
         default: throw DesktopError("Unknown trade action.")
@@ -321,6 +322,7 @@ func respond(_ r: Request) throws -> Page {
         try game.resolveMarketRound()
         if destination == "Pending offers" { destination = game.market?.phase == .freeAgency ? "Bidding results" : "Free agents" }
     case "placeSigning": try game.placeSigning(id, placementKey: r.option ?? "")
+    case "placeTradeArrival": try game.placeTradeArrival(id, placementKey: r.option ?? "")
     case "draft": try game.beginDraft(); destination = "Scouting"
     case "pick":
         try game.chooseProspect(id, rationale: r.rationale, openQuestion: r.openQuestion)
