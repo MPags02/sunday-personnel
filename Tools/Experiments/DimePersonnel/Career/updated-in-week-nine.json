@@ -1,0 +1,205 @@
+{
+  "club" : "Golden Gate Seals",
+  "coachReport" : [
+    "2026 · Golden Gate Seals · W1–18 · 17 charted games\nBlitz 278\/649 dropbacks · Nickel 731\/1115 snaps · Dime 66\/650"
+  ],
+  "earlierCoachSnaps" : 465,
+  "earlierDimeObserved" : 0,
+  "jobs" : {
+    "2843" : {
+      "blitzes" : 0,
+      "catches" : 0,
+      "firstReads" : 0,
+      "name" : "Spencer Durán",
+      "position" : "CB",
+      "runContacts" : 0,
+      "snaps" : 7,
+      "targets" : 0,
+      "weeks" : [
+        18
+      ]
+    },
+    "2846" : {
+      "blitzes" : 13,
+      "catches" : 2,
+      "firstReads" : 4,
+      "name" : "Leandro Berry",
+      "position" : "CB",
+      "runContacts" : 4,
+      "snaps" : 59,
+      "targets" : 3,
+      "weeks" : [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    }
+  },
+  "oldCoordinatorRows" : 1,
+  "seasonBackSnaps" : 3339,
+  "totalSnapLines" : 100,
+  "weeks" : [
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 6,
+      "injuries" : [
+        "Alec Jordan",
+        "Finn Banks"
+      ],
+      "nickel" : 46,
+      "onField" : {
+        "Leandro Berry" : 6
+      },
+      "opponent" : "Atlantic Reach Sailors",
+      "snaps" : 62,
+      "week" : 9
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 5,
+      "injuries" : [
+        "Russell Price",
+        "Silas Hayward",
+        "Quincy Delgado"
+      ],
+      "nickel" : 48,
+      "onField" : {
+        "Leandro Berry" : 5
+      },
+      "opponent" : "Granite Coast Breakers",
+      "snaps" : 70,
+      "week" : 10
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 10,
+      "injuries" : [
+
+      ],
+      "nickel" : 37,
+      "onField" : {
+        "Leandro Berry" : 10
+      },
+      "opponent" : "Eastgate Foxes",
+      "snaps" : 57,
+      "week" : 11
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 5,
+      "injuries" : [
+        "Carter Rollins",
+        "DeAndre Buckley",
+        "Gavin Alston",
+        "José Gordon",
+        "Griffin Stokes"
+      ],
+      "nickel" : 36,
+      "onField" : {
+        "Leandro Berry" : 5
+      },
+      "opponent" : "Port Union Beacons",
+      "snaps" : 72,
+      "week" : 12
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 3,
+      "injuries" : [
+        "Brennan Acosta",
+        "Victor Gallagher"
+      ],
+      "nickel" : 31,
+      "onField" : {
+        "Leandro Berry" : 3
+      },
+      "opponent" : "Blue Ridge Lanterns",
+      "snaps" : 59,
+      "week" : 13
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 9,
+      "injuries" : [
+        "Kofi Carroll",
+        "David Richardson"
+      ],
+      "nickel" : 51,
+      "onField" : {
+        "Leandro Berry" : 9
+      },
+      "opponent" : "Columbia Narrows",
+      "snaps" : 78,
+      "week" : 14
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 9,
+      "injuries" : [
+        "José Gordon",
+        "Jacob Foster",
+        "Elijah Fox"
+      ],
+      "nickel" : 58,
+      "onField" : {
+        "Leandro Berry" : 9
+      },
+      "opponent" : "Iron Harbor Riveters",
+      "snaps" : 75,
+      "week" : 15
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 3,
+      "injuries" : [
+        "Xavier Dennis",
+        "Walter Hall"
+      ],
+      "nickel" : 39,
+      "onField" : {
+        "Leandro Berry" : 3
+      },
+      "opponent" : "Pacific Point Terns",
+      "snaps" : 50,
+      "week" : 16
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 6,
+      "injuries" : [
+        "Austin Lowe",
+        "Mason Ibrahim"
+      ],
+      "nickel" : 46,
+      "onField" : {
+        "Leandro Berry" : 6
+      },
+      "opponent" : "Redwood City Lynx",
+      "snaps" : 61,
+      "week" : 17
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 10,
+      "injuries" : [
+        "Luca Anderson"
+      ],
+      "nickel" : 32,
+      "onField" : {
+        "Leandro Berry" : 3,
+        "Spencer Durán" : 7
+      },
+      "opponent" : "Channel Bay Otters",
+      "snaps" : 66,
+      "week" : 18
+    }
+  ],
+  "year" : 2026
+}

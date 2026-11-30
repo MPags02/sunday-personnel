@@ -1,0 +1,9 @@
+# A reserve's role through a saved season
+
+Golden Gate used Leandro Berry as the sixth defensive back on 65 snaps in 2026. He saw four first-read targets and made first contact on seven runs. Cedar Falls split the job in 2029 between corner Beau Jefferson (44 snaps), safety Dallas Norris (30) and three other players. The gamebooks and season lines matched for 5,244 and 5,470 total position snaps by those clubs’ defensive backs. Both saves went through four ordinary save-and-reopen cycles. [Golden Gate season](new-2026.json) · [Cedar Falls season](imported-2029.json)
+
+A third career played its first eight weeks on the previous release. The coach had 465 defensive snaps on file when the updated engine opened Week 9. At season's end the same coach had 1,115 defensive snaps in 17 games. The 66 dime snaps had a denominator of 650, the plays the updated engine actually charted. All 100 defensive-back game lines after the update also reconciled with the season file. [Midseason update](updated-in-week-nine.json)
+
+Use the parent study's Swift compilation command with this directory's main file. Supply a scratch career directory and a result JSON path. An empty directory creates Golden Gate's 2026 career. The other two observations started with disposable copies of an ordinary Year 4 opening save and a Week 9 pre-update save. The observer advances and saves the career it receives. It expects the same defensive coordinator throughout the measured regular season. Injury entries cover all participants in the game. The sixth-back assignments and player-line checks are for the selected club.
+
+The first scheduled game in each week uses the career's own random state. Trades, weekly staff decisions, injuries and replacements proceed normally. For each user game the observer counts defensive-back position snaps on scrimmage plays and conversion tries, compares each count with the game box, then compares the entire run with the recorded season lines.

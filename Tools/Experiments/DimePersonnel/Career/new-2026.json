@@ -1,0 +1,366 @@
+{
+  "club" : "Golden Gate Seals",
+  "coachReport" : [
+    "2026 · Golden Gate Seals · W1–18 · 17 charted games\nBlitz 272\/616 dropbacks · Nickel 702\/1040 snaps · Dime 106\/1040"
+  ],
+  "earlierCoachSnaps" : 0,
+  "earlierDimeObserved" : 0,
+  "jobs" : {
+    "2843" : {
+      "blitzes" : 4,
+      "catches" : 3,
+      "firstReads" : 3,
+      "name" : "Spencer Durán",
+      "position" : "CB",
+      "runContacts" : 3,
+      "snaps" : 33,
+      "targets" : 3,
+      "weeks" : [
+        3,
+        4,
+        7,
+        9,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    "2845" : {
+      "blitzes" : 0,
+      "catches" : 1,
+      "firstReads" : 1,
+      "name" : "Jack Baker",
+      "position" : "CB",
+      "runContacts" : 2,
+      "snaps" : 3,
+      "targets" : 1,
+      "weeks" : [
+        11,
+        14,
+        16
+      ]
+    },
+    "2846" : {
+      "blitzes" : 11,
+      "catches" : 3,
+      "firstReads" : 4,
+      "name" : "Leandro Berry",
+      "position" : "CB",
+      "runContacts" : 7,
+      "snaps" : 65,
+      "targets" : 4,
+      "weeks" : [
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11,
+        12,
+        13,
+        17,
+        18
+      ]
+    },
+    "2847" : {
+      "blitzes" : 0,
+      "catches" : 0,
+      "firstReads" : 0,
+      "name" : "James Blackwell",
+      "position" : "CB",
+      "runContacts" : 0,
+      "snaps" : 2,
+      "targets" : 0,
+      "weeks" : [
+        16
+      ]
+    },
+    "2849" : {
+      "blitzes" : 0,
+      "catches" : 0,
+      "firstReads" : 0,
+      "name" : "Isaac Barnes",
+      "position" : "S",
+      "runContacts" : 2,
+      "snaps" : 3,
+      "targets" : 0,
+      "weeks" : [
+        2,
+        7,
+        14
+      ]
+    }
+  },
+  "oldCoordinatorRows" : 0,
+  "seasonBackSnaps" : 5244,
+  "totalSnapLines" : 170,
+  "weeks" : [
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 4,
+      "injuries" : [
+        "Griffin Stokes",
+        "Ethan Cortez"
+      ],
+      "nickel" : 34,
+      "onField" : {
+        "Leandro Berry" : 4
+      },
+      "opponent" : "Pacific Point Terns",
+      "snaps" : 48,
+      "week" : 1
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 6,
+      "injuries" : [
+        "Amir Felton",
+        "Keane Knight"
+      ],
+      "nickel" : 44,
+      "onField" : {
+        "Isaac Barnes" : 1,
+        "Leandro Berry" : 5
+      },
+      "opponent" : "Redwood City Lynx",
+      "snaps" : 66,
+      "week" : 2
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 8,
+      "injuries" : [
+        "Paul Foster",
+        "Clifton Lowe"
+      ],
+      "nickel" : 44,
+      "onField" : {
+        "Leandro Berry" : 7,
+        "Spencer Durán" : 1
+      },
+      "opponent" : "Channel Bay Otters",
+      "snaps" : 71,
+      "week" : 3
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 9,
+      "injuries" : [
+        "Luca Anderson",
+        "Miles Clarke"
+      ],
+      "nickel" : 49,
+      "onField" : {
+        "Spencer Durán" : 9
+      },
+      "opponent" : "Prairie City Bison",
+      "snaps" : 65,
+      "week" : 4
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 6,
+      "injuries" : [
+        "Harold Blake",
+        "David Richardson",
+        "Silas Hayward"
+      ],
+      "nickel" : 36,
+      "onField" : {
+        "Leandro Berry" : 6
+      },
+      "opponent" : "Mill Creek Foundry",
+      "snaps" : 55,
+      "week" : 5
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 2,
+      "injuries" : [
+        "Everett Brown"
+      ],
+      "nickel" : 40,
+      "onField" : {
+        "Leandro Berry" : 2
+      },
+      "opponent" : "Big Bend Rooks",
+      "snaps" : 50,
+      "week" : 6
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 6,
+      "injuries" : [
+
+      ],
+      "nickel" : 48,
+      "onField" : {
+        "Isaac Barnes" : 1,
+        "Leandro Berry" : 4,
+        "Spencer Durán" : 1
+      },
+      "opponent" : "Flint Hills Copperheads",
+      "snaps" : 67,
+      "week" : 7
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 10,
+      "injuries" : [
+        "Jack Baker",
+        "Casey Morales"
+      ],
+      "nickel" : 35,
+      "onField" : {
+        "Leandro Berry" : 3,
+        "Spencer Durán" : 7
+      },
+      "opponent" : "Atlantic Reach Sailors",
+      "snaps" : 55,
+      "week" : 9
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 7,
+      "injuries" : [
+
+      ],
+      "nickel" : 46,
+      "onField" : {
+        "Leandro Berry" : 7
+      },
+      "opponent" : "Granite Coast Breakers",
+      "snaps" : 56,
+      "week" : 10
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 8,
+      "injuries" : [
+        "Walter Jackson",
+        "Ryan Gibbs"
+      ],
+      "nickel" : 57,
+      "onField" : {
+        "Jack Baker" : 1,
+        "Leandro Berry" : 7
+      },
+      "opponent" : "Eastgate Foxes",
+      "snaps" : 79,
+      "week" : 11
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 4,
+      "injuries" : [
+        "Austin Davis",
+        "Remy Carter"
+      ],
+      "nickel" : 31,
+      "onField" : {
+        "Leandro Berry" : 4
+      },
+      "opponent" : "Port Union Beacons",
+      "snaps" : 57,
+      "week" : 12
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 5,
+      "injuries" : [
+        "Luca Anderson"
+      ],
+      "nickel" : 23,
+      "onField" : {
+        "Leandro Berry" : 5
+      },
+      "opponent" : "Blue Ridge Lanterns",
+      "snaps" : 56,
+      "week" : 13
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 5,
+      "injuries" : [
+        "Ronan Briggs",
+        "Kofi Irving"
+      ],
+      "nickel" : 49,
+      "onField" : {
+        "Isaac Barnes" : 1,
+        "Jack Baker" : 1,
+        "Spencer Durán" : 3
+      },
+      "opponent" : "Columbia Narrows",
+      "snaps" : 64,
+      "week" : 14
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 5,
+      "injuries" : [
+
+      ],
+      "nickel" : 38,
+      "onField" : {
+        "Spencer Durán" : 5
+      },
+      "opponent" : "Iron Harbor Riveters",
+      "snaps" : 54,
+      "week" : 15
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 9,
+      "injuries" : [
+        "Harold Reid",
+        "Drew Mercer",
+        "Tristan Emery"
+      ],
+      "nickel" : 51,
+      "onField" : {
+        "Jack Baker" : 1,
+        "James Blackwell" : 2,
+        "Spencer Durán" : 6
+      },
+      "opponent" : "Pacific Point Terns",
+      "snaps" : 67,
+      "week" : 16
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 8,
+      "injuries" : [
+        "Victor Gallagher"
+      ],
+      "nickel" : 54,
+      "onField" : {
+        "Leandro Berry" : 7,
+        "Spencer Durán" : 1
+      },
+      "opponent" : "Redwood City Lynx",
+      "snaps" : 77,
+      "week" : 17
+    },
+    {
+      "coach" : "Jackson Gao",
+      "dime" : 4,
+      "injuries" : [
+        "Isaac Kim",
+        "Clayton Gibson"
+      ],
+      "nickel" : 23,
+      "onField" : {
+        "Leandro Berry" : 4
+      },
+      "opponent" : "Channel Bay Otters",
+      "snaps" : 53,
+      "week" : 18
+    }
+  ],
+  "year" : 2026
+}

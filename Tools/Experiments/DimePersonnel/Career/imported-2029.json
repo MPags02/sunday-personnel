@@ -1,0 +1,371 @@
+{
+  "club" : "Cedar Falls Elk",
+  "coachReport" : [
+    "2029 · Cedar Falls Elk · W1–18 · 17 charted games\nBlitz 394\/596 dropbacks · Nickel 775\/1081 snaps · Dime 86\/1081"
+  ],
+  "earlierCoachSnaps" : 0,
+  "earlierDimeObserved" : 0,
+  "jobs" : {
+    "1348" : {
+      "blitzes" : 9,
+      "catches" : 2,
+      "firstReads" : 2,
+      "name" : "Dallas Norris",
+      "position" : "S",
+      "runContacts" : 2,
+      "snaps" : 30,
+      "targets" : 2,
+      "weeks" : [
+        4,
+        7,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        18
+      ]
+    },
+    "1846" : {
+      "blitzes" : 2,
+      "catches" : 0,
+      "firstReads" : 0,
+      "name" : "Patrick Choi",
+      "position" : "CB",
+      "runContacts" : 1,
+      "snaps" : 10,
+      "targets" : 0,
+      "weeks" : [
+        7,
+        17,
+        18
+      ]
+    },
+    "242" : {
+      "blitzes" : 0,
+      "catches" : 0,
+      "firstReads" : 0,
+      "name" : "Gabriel Baptiste",
+      "position" : "CB",
+      "runContacts" : 0,
+      "snaps" : 1,
+      "targets" : 0,
+      "weeks" : [
+        7
+      ]
+    },
+    "3028030" : {
+      "blitzes" : 1,
+      "catches" : 0,
+      "firstReads" : 0,
+      "name" : "Julián Liu",
+      "position" : "CB",
+      "runContacts" : 0,
+      "snaps" : 1,
+      "targets" : 0,
+      "weeks" : [
+        7
+      ]
+    },
+    "3028039" : {
+      "blitzes" : 14,
+      "catches" : 2,
+      "firstReads" : 2,
+      "name" : "Beau Jefferson",
+      "position" : "CB",
+      "runContacts" : 1,
+      "snaps" : 44,
+      "targets" : 2,
+      "weeks" : [
+        1,
+        2,
+        3,
+        4,
+        6,
+        9,
+        10,
+        11,
+        12,
+        15,
+        16,
+        17
+      ]
+    }
+  },
+  "oldCoordinatorRows" : 0,
+  "seasonBackSnaps" : 5470,
+  "totalSnapLines" : 170,
+  "weeks" : [
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 5,
+      "injuries" : [
+        "Finn Chapman",
+        "Barrett Bellamy"
+      ],
+      "nickel" : 43,
+      "onField" : {
+        "Beau Jefferson" : 5
+      },
+      "opponent" : "Fox River Pilots",
+      "snaps" : 56,
+      "week" : 1
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 2,
+      "injuries" : [
+        "Kendall Kim",
+        "Curtis Gibbs",
+        "Jay Byrd"
+      ],
+      "nickel" : 36,
+      "onField" : {
+        "Beau Jefferson" : 2
+      },
+      "opponent" : "Lake City Herons",
+      "snaps" : 55,
+      "week" : 2
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 3,
+      "injuries" : [
+        "Blake Gibson"
+      ],
+      "nickel" : 49,
+      "onField" : {
+        "Beau Jefferson" : 3
+      },
+      "opponent" : "Iron Harbor Riveters",
+      "snaps" : 61,
+      "week" : 3
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 6,
+      "injuries" : [
+        "Lorenzo Price"
+      ],
+      "nickel" : 53,
+      "onField" : {
+        "Beau Jefferson" : 4,
+        "Dallas Norris" : 2
+      },
+      "opponent" : "Gulf Landing Skippers",
+      "snaps" : 68,
+      "week" : 4
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 0,
+      "injuries" : [
+
+      ],
+      "nickel" : 54,
+      "onField" : {
+
+      },
+      "opponent" : "Magnolia Forge",
+      "snaps" : 63,
+      "week" : 5
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 1,
+      "injuries" : [
+        "Barrett Andrade"
+      ],
+      "nickel" : 37,
+      "onField" : {
+        "Beau Jefferson" : 1
+      },
+      "opponent" : "Bayou Port Egrets",
+      "snaps" : 77,
+      "week" : 6
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 12,
+      "injuries" : [
+        "Axel Abbott",
+        "Malcolm Conley",
+        "Russell Holmes"
+      ],
+      "nickel" : 49,
+      "onField" : {
+        "Dallas Norris" : 5,
+        "Gabriel Baptiste" : 1,
+        "Julián Liu" : 1,
+        "Patrick Choi" : 5
+      },
+      "opponent" : "Cypress City Kings",
+      "snaps" : 75,
+      "week" : 7
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 7,
+      "injuries" : [
+        "Fernando Williams",
+        "Dorian Holt"
+      ],
+      "nickel" : 65,
+      "onField" : {
+        "Beau Jefferson" : 3,
+        "Dallas Norris" : 4
+      },
+      "opponent" : "Big Bend Rooks",
+      "snaps" : 78,
+      "week" : 9
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 7,
+      "injuries" : [
+        "Manuel Berry"
+      ],
+      "nickel" : 50,
+      "onField" : {
+        "Beau Jefferson" : 6,
+        "Dallas Norris" : 1
+      },
+      "opponent" : "Mill Creek Foundry",
+      "snaps" : 74,
+      "week" : 10
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 9,
+      "injuries" : [
+        "Garrett Cameron",
+        "Dallas Collins",
+        "Lance Mack"
+      ],
+      "nickel" : 32,
+      "onField" : {
+        "Beau Jefferson" : 7,
+        "Dallas Norris" : 2
+      },
+      "opponent" : "Prairie City Bison",
+      "snaps" : 59,
+      "week" : 11
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 9,
+      "injuries" : [
+        "Morgan Sanders",
+        "Barrett Andrade"
+      ],
+      "nickel" : 46,
+      "onField" : {
+        "Beau Jefferson" : 2,
+        "Dallas Norris" : 7
+      },
+      "opponent" : "Flint Hills Copperheads",
+      "snaps" : 63,
+      "week" : 12
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 2,
+      "injuries" : [
+        "Colby Little"
+      ],
+      "nickel" : 39,
+      "onField" : {
+        "Dallas Norris" : 2
+      },
+      "opponent" : "Port Union Beacons",
+      "snaps" : 50,
+      "week" : 13
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 4,
+      "injuries" : [
+        "Lincoln Taylor"
+      ],
+      "nickel" : 57,
+      "onField" : {
+        "Dallas Norris" : 4
+      },
+      "opponent" : "Silver Basin Comets",
+      "snaps" : 69,
+      "week" : 14
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 6,
+      "injuries" : [
+        "Kelvin Brooks",
+        "Curtis Armstrong",
+        "Simon O'Neill",
+        "Alonzo Lane"
+      ],
+      "nickel" : 42,
+      "onField" : {
+        "Beau Jefferson" : 5,
+        "Dallas Norris" : 1
+      },
+      "opponent" : "Laurel City Swifts",
+      "snaps" : 58,
+      "week" : 15
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 6,
+      "injuries" : [
+        "Jackson Reese",
+        "Malachi Mack"
+      ],
+      "nickel" : 44,
+      "onField" : {
+        "Beau Jefferson" : 5,
+        "Dallas Norris" : 1
+      },
+      "opponent" : "Fox River Pilots",
+      "snaps" : 61,
+      "week" : 16
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 4,
+      "injuries" : [
+        "Rafael Jefferson",
+        "Jay Byrd",
+        "Paul Finch",
+        "Rory Daniels",
+        "Axel King"
+      ],
+      "nickel" : 30,
+      "onField" : {
+        "Beau Jefferson" : 1,
+        "Patrick Choi" : 3
+      },
+      "opponent" : "Lake City Herons",
+      "snaps" : 53,
+      "week" : 17
+    },
+    {
+      "coach" : "Hugo Rivera",
+      "dime" : 3,
+      "injuries" : [
+        "Louis Briggs"
+      ],
+      "nickel" : 49,
+      "onField" : {
+        "Dallas Norris" : 1,
+        "Patrick Choi" : 2
+      },
+      "opponent" : "Iron Harbor Riveters",
+      "snaps" : 61,
+      "week" : 18
+    }
+  ],
+  "year" : 2029
+}
