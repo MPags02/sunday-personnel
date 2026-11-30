@@ -304,6 +304,44 @@ def running_back_age_report(career, seasons, completed):
     return {"seasons": result, "1000_yard_seasons_at_33_or_older": veteran_seasons}
 
 
+def offensive_return_workloads(seasons, completed, identities):
+    """Follow offensive touches alongside kickoff and punt returns for the same player-season."""
+    report = {}
+    for year in sorted(completed):
+        lines = seasons.get(year, {})
+        charted_year = any(line.get("returnBreakdown") is not None for line in lines.values())
+        heavy_rushers, dual_roles = [], []
+        for player, line in lines.items():
+            carries, catches = line.get("rushes", 0), line.get("catches", 0)
+            if not (carries or catches):
+                continue
+            splits = line.get("returnBreakdown") or {}
+            kickoffs, punts = splits.get("kickoffs", {}), splits.get("punts", {})
+            charted = sum(part.get("attempts", 0) for part in splits.values())
+            unknown = max(0, (line.get("returns") or 0) - charted)
+            kr, pr = kickoffs.get("attempts", 0), punts.get("attempts", 0)
+            known_roles = bool(splits) or (charted_year and unknown == 0)
+            if carries < 300 and not (kr or pr):
+                continue
+            name, position = identities.get((year, player), (None, None))
+            row = {"player_id": player, "name": name, "position": position, "carries": carries, "catches": catches,
+                   "scrimmage_touches": carries + catches, "unclassified_returns": unknown,
+                   "charted_kickoff_returns": kr if known_roles else None,
+                   "charted_punt_returns": pr if known_roles else None,
+                   "charted_kickoff_yards": kickoffs.get("yards", 0) if known_roles else None,
+                   "charted_punt_yards": punts.get("yards", 0) if known_roles else None}
+            if carries >= 300:
+                heavy_rushers.append(row)
+            if kr or pr:
+                dual_roles.append(row)
+        heavy_rushers.sort(key=lambda row: (-row["carries"], row["player_id"]))
+        dual_roles.sort(key=lambda row: (-row["scrimmage_touches"],
+                                        -row["charted_kickoff_returns"] - row["charted_punt_returns"], row["player_id"]))
+        report[year] = {"has_charted_returns": charted_year, "300_carry_players": heavy_rushers,
+                        "busiest_offensive_players_with_charted_returns": dual_roles[:5]}
+    return report
+
+
 def team_sack_history(seasons):
     """A club's opponents supply its sack total, including sacks without a blocker charge."""
     changes = []
@@ -476,6 +514,7 @@ def audit(career):
         "completed_seasons": len(completed), "coverage": dict(coverage),
         "team_game": {k: distribution(v) for k, v in team_games.items()},
         "running_back_usage_by_age": running_back_age_report(career, seasons, completed),
+        "offensive_and_return_workloads": offensive_return_workloads(seasons, completed, identities),
         "points_per_team_by_quarter_featured_games": {k: distribution(v) for k, v in quarters.items()},
         "single_game_individual_leader": {k: distribution(v) for k, v in single_game_highs.items()},
         "regular_season_leader": {k: distribution(v) for k, v in season_highs.items()},
