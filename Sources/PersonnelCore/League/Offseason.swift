@@ -188,6 +188,13 @@ public extension Career {
                         retained = true
                     }
                 }
+                if !retained, id != userClub,
+                   let bridge = startingQuarterbackBridge(p, for: id, in: m, value: value, room: room) {
+                    m.contracts[p.id] = bridge
+                    m.appendNews("\(clubs[id].name) retained \(p.name) · \(bridge.marketSummary). The staff favored him over its returning passers.",
+                                 clubs: [id], players: [p.id])
+                    retained = true
+                }
                 if !retained && id != userClub && p.grade >= 86 && !m.tagged.contains(id) {
                     let tag = m.tagPrice(p, clubs: clubs)
                     let urgency = Double(max(0, min(5, offices[id].targetWins - 6))) * 0.03
