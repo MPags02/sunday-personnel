@@ -1,0 +1,180 @@
+From 8495d654fac7a02ef8b2fd6f61fbc5b523a4e63a Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 10:18:03 -0600
+Subject: [PATCH] Judge rookie coverage on first reads the quarterback could
+ reach
+
+---
+ .../Football/CoverageWindowSample.swift       | 32 +++++++++++
+ .../PersonnelCore/Football/GameRecord.swift   | 17 +++++-
+ .../League/CareerPlayerFile.swift             |  8 ++-
+ .../CoverageWindowSampleTests.swift           | 57 +++++++++++++++++++
+ 4 files changed, 112 insertions(+), 2 deletions(-)
+ create mode 100644 Sources/PersonnelCore/Football/CoverageWindowSample.swift
+ create mode 100644 Tests/PersonnelCoreTests/CoverageWindowSampleTests.swift
+
+diff --git a/Sources/PersonnelCore/Football/CoverageWindowSample.swift b/Sources/PersonnelCore/Football/CoverageWindowSample.swift
+new file mode 100644
+index 0000000..d001c37
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/CoverageWindowSample.swift
+@@ -0,0 +1,32 @@
++import Foundation
++
++/// A named first-read defender can be evaluated when the quarterback sees the route before abandoning it.
++struct CoverageWindowSample: Codable, Equatable {
++    var assignments = 0
++    var evaluated = 0
++    var covered = 0
++
++    mutating func record(_ pass: PassEvidence, receiver: Int) {
++        assignments += 1
++        guard pass.screen == nil, pass.routeTime <= pass.decisionTime,
++              pass.bracket?.receiverID != receiver else { return }
++        evaluated += 1
++        if !pass.separated { covered += 1 }
++    }
++
++    mutating func add(_ other: Self) {
++        assignments += other.assignments
++        evaluated += other.evaluated
++        covered += other.covered
++    }
++
++    func report(role: String, totalAssignments: Int) -> String {
++        let result: String
++        switch evaluated {
++        case 0: result = "No \(role) first read could be graded"
++        case 1: result = "One \(role) first read · receiver \(covered == 1 ? "stayed covered" : "came open")"
++        default: result = "\(role.capitalized) first reads · \(covered) of \(evaluated) stayed covered"
++        }
++        return totalAssignments > assignments ? result + " · Some assignments ungraded" : result
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 2834325..561f09e 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -292,6 +292,7 @@ public struct ProAssignments: Codable, Equatable {
+     public var secondRoutes, secondCoverage: SecondRouteWork?
+     public var progressions: ProgressionWork?
+     public var coverageReference: CoverageReference?
++    var manWindows, zoneWindows: CoverageWindowSample?
+ 
+     mutating func add(_ other: Self) {
+         carries += other.carries; blocks += other.blocks; runsFaced += other.runsFaced; wideZone += other.wideZone
+@@ -302,6 +303,8 @@ public struct ProAssignments: Codable, Equatable {
+         if let work = other.secondRoutes { secondRoutes = secondRoutes ?? SecondRouteWork(); secondRoutes?.add(work) }
+         if let work = other.secondCoverage { secondCoverage = secondCoverage ?? SecondRouteWork(); secondCoverage?.add(work) }
+         if let work = other.progressions { progressions = progressions ?? ProgressionWork(); progressions?.add(work) }
++        if let work = other.manWindows { manWindows = manWindows ?? CoverageWindowSample(); manWindows?.add(work) }
++        if let work = other.zoneWindows { zoneWindows = zoneWindows ?? CoverageWindowSample(); zoneWindows?.add(work) }
+         if let sample = other.coverageReference {
+             var pooled = coverageReference ?? CoverageReference()
+             pooled.reads += sample.reads
+@@ -721,7 +724,19 @@ public struct GameRecord: Codable, Equatable {
+             if let id = event.coverID {
+                 if let shell = event.coverage {
+                     chart(id) { duties in
+-                        if shell == .press { duties.manReads += 1 } else { duties.zoneReads += 1 }
++                        if shell == .press {
++                            duties.manReads += 1
++                            if let receiver = event.firstReadID {
++                                duties.manWindows = duties.manWindows ?? CoverageWindowSample()
++                                duties.manWindows?.record(pass, receiver: receiver)
++                            }
++                        } else {
++                            duties.zoneReads += 1
++                            if let receiver = event.firstReadID {
++                                duties.zoneWindows = duties.zoneWindows ?? CoverageWindowSample()
++                                duties.zoneWindows?.record(pass, receiver: receiver)
++                            }
++                        }
+                         if let expected = pass.expectedFirstReadHundredths {
+                             var sample = duties.coverageReference ?? CoverageReference()
+                             sample.reads += 1
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+index 4aae0ce..d818bce 100644
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -102,7 +102,13 @@ public extension Prospect {
+             let man = role == "Man coverage"
+             if let duties, duties.manReads + duties.zoneReads > 0 {
+                 let total = duties.manReads + duties.zoneReads
+-                sample = "\(man ? duties.manReads : duties.zoneReads)/\(total) charted first reads in \(man ? "man" : "zone")"
++                let count = man ? duties.manReads : duties.zoneReads
++                let name = man ? "man" : "zone"
++                if let windows = man ? duties.manWindows : duties.zoneWindows {
++                    sample = windows.report(role: name, totalAssignments: count)
++                } else {
++                    sample = "\(count)/\(total) charted first reads in \(name)"
++                }
+             } else if line.snaps > 0, line.specialSnaps == line.snaps {
+                 sample = "No defensive snaps"
+             } else {
+diff --git a/Tests/PersonnelCoreTests/CoverageWindowSampleTests.swift b/Tests/PersonnelCoreTests/CoverageWindowSampleTests.swift
+new file mode 100644
+index 0000000..bdf5a94
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CoverageWindowSampleTests.swift
+@@ -0,0 +1,57 @@
++import XCTest
++@testable import PersonnelCore
++
++final class CoverageWindowSampleTests: XCTestCase {
++    func testTheReadCanBeOpenOnADropOrCoveredOnACatch() throws {
++        let defender = 42, receiver = 7
++        var book = GameRecord(homeID: 1, awayID: 2)
++        func file(_ result: PassResult, open: Bool, shell: Coverage = .quarters,
++                  time: Double = 2.2, bracket: Int? = nil, screen: Bool = false) {
++            var pass = PassEvidence(lookedDeep: false, target: result == .sacked ? nil : .underneath, routeTime: 2, pressureTime: time,
++                                    actionTime: 2.2, separated: open, pressured: time < 2.2, result: result, yards: 0)
++            pass.drop = result == .incomplete && open
++            if let bracket { pass.bracket = BracketAssignment(receiverID: bracket, safetyID: 38) }
++            if screen { pass.screen = .perimeter }
++            let kind: PlayKind = result == .caught ? .completion : (result == .sacked ? .sack : .incompletion)
++            var event = PlayEvent(id: book.events.count, quarter: 1, seconds: 450, offenseID: 1,
++                                  down: 2, toGo: 6, spot: 45, kind: kind, yards: 0)
++            event.offensiveUnit = Array(1...11)
++            event.defensiveUnit = Array(36...46)
++            event.passerID = 1
++            event.targetID = result == .sacked ? nil : receiver
++            event.firstReadID = receiver
++            event.coverID = defender
++            event.coverage = shell
++            event.pass = pass
++            book.append(event)
++        }
++        file(.incomplete, open: true)
++        file(.caught, open: false, bracket: 8)
++        file(.sacked, open: false, time: 1.3)
++        file(.incomplete, open: false, bracket: receiver)
++        file(.incomplete, open: false, screen: true)
++        file(.incomplete, open: false, shell: .press)
++        let duties = try XCTUnwrap(book.players[defender]?.film?.assignments)
++        XCTAssertEqual(duties.zoneReads, 5)
++        XCTAssertEqual(duties.zoneWindows, CoverageWindowSample(assignments: 5, evaluated: 2, covered: 1))
++        XCTAssertEqual(duties.manWindows?.report(role: "man", totalAssignments: 1), "One man first read · receiver stayed covered")
++        XCTAssertEqual(book.players[defender]?.film?.assignments?.manReads, 1)
++    }
++
++    func testPoolingAndOpeningAnOlderSeasonPreservesUnmeasuredAssignments() throws {
++        var old = ProAssignments()
++        old.zoneReads = 19
++        let saved = try PropertyListEncoder().encode(old)
++        var mixed = try PropertyListDecoder().decode(ProAssignments.self, from: saved)
++        XCTAssertNil(mixed.zoneWindows)
++        var later = ProAssignments()
++        later.zoneReads = 4
++        later.zoneWindows = CoverageWindowSample(assignments: 4, evaluated: 3, covered: 1)
++        mixed.add(later)
++        XCTAssertEqual(mixed.zoneWindows?.report(role: "zone", totalAssignments: mixed.zoneReads),
++                       "Zone first reads · 1 of 3 stayed covered · Some assignments ungraded")
++        XCTAssertNil(mixed.manWindows)
++        later.zoneWindows = CoverageWindowSample(assignments: 4, evaluated: 0, covered: 0)
++        XCTAssertEqual(later.zoneWindows?.report(role: "zone", totalAssignments: 4), "No zone first read could be graded")
++    }
++}
+-- 
+2.51.0.windows.1
+
