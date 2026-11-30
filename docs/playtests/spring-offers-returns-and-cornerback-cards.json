@@ -1,0 +1,200 @@
+{
+  "source": "2d90f380567f25c75a925af864ac310800706506",
+  "windowsZipSha256": "9d3da6081a3bbed391ea04ab6513c00f21d97e1f3a94119416b05507034ffd8b",
+  "windowsPackageFiles": 27,
+  "windowsChecks": {
+    "completeOffseasonEngineDraftSelections": 6,
+    "completeDesktopDraftSelections": 7,
+    "savedRelaunch": true,
+    "retirementAndArchive": true,
+    "targetedNativeTests": 56
+  },
+  "bidding": {
+    "spring2028ContractsChangedByRejectedMinimum": {
+      "before": 12,
+      "after": 0
+    },
+    "spring2029ContractsChangedByRejectedMinimum": {
+      "before": 7,
+      "after": 0
+    },
+    "fundedWinningOneYearOfferMillions": 21.274,
+    "matchedNegotiationCases": [
+      "Wes Thompson Signed elsewhere · Your offer was 3 years at $5.10M per year, $15.00M guaranteed. | Prairie City Bison signed him for 2 years at $8.31M per year, $11.47M guaranteed. | 7 clubs bid this round. Against your offer · The timing and expected pay per season made this his preferred offer.",
+      "Wes Thompson Signed elsewhere · Your offer was 2 years at $7.80M per year, $13.50M guaranteed. | Prairie City Bison signed him for 2 years at $8.31M per year, $11.47M guaranteed. | 7 clubs bid this round. Against your offer · The receiving opportunity with Jeremiah Reed tipped the decision. His focus was early-window routes.",
+      "Marcel Kelley Your earlier offer fell short · 2 years at $1.50M per year, $2.80M guaranteed | Cypress City Kings signed him for 2 years at $2.75M per year, $1.87M guaranteed. | 3 clubs bid this round · 2 at signing. Final offers · The $1.87M guarantee gave this offer its strongest advantage. Cypress City Kings turned to Marcel Kelley after Wes Thompson signed with Prairie City Bison.",
+      "Wes Thompson Current depth · WR6 | Signed with your club · Your offer was one year at $8.31M per year, $8.31M guaranteed. | 7 clubs bid this round. The timing and expected pay per season made this his preferred offer.",
+      "Wes Thompson Signed elsewhere · Your offer was one year at $0.75M per year, $0.00M guaranteed. | Prairie City Bison signed him for 2 years at $8.31M per year, $11.47M guaranteed. | 6 clubs bid this round. Your offer fell short of his terms for this job."
+    ]
+  },
+  "injuredTeammateActivation": {
+    "unchanged": {
+      "testedOrders": [
+        [
+          "3012",
+          "3008"
+        ],
+        [
+          "3008",
+          "3012"
+        ]
+      ],
+      "sameDepth": [
+        "WR1 Alexander Walker",
+        "WR2 Pablo McBride",
+        "WR3 Mario Beasley",
+        "WR4 Devon Tanner",
+        "WR5 Russell Dixon",
+        "WR6 Sebastian Clemons"
+      ],
+      "sameScore": [
+        20,
+        27
+      ],
+      "sameReceiverGameLines": true
+    },
+    "promote": {
+      "testedOrders": [
+        [
+          "3012",
+          "3008"
+        ],
+        [
+          "3008",
+          "3012"
+        ]
+      ],
+      "sameDepth": [
+        "WR1 Mario Beasley",
+        "WR2 Alexander Walker",
+        "WR3 Pablo McBride",
+        "WR4 Devon Tanner",
+        "WR5 Russell Dixon",
+        "WR6 Sebastian Clemons"
+      ],
+      "sameScore": [
+        10,
+        31
+      ],
+      "sameReceiverGameLines": true
+    },
+    "release": {
+      "testedOrders": [
+        [
+          "3012",
+          "3008"
+        ],
+        [
+          "3008",
+          "3012"
+        ]
+      ],
+      "sameDepth": [
+        "WR1 Alexander Walker",
+        "WR2 Pablo McBride",
+        "WR3 Devon Tanner",
+        "WR4 Russell Dixon",
+        "WR5 Sebastian Clemons"
+      ],
+      "sameScore": [
+        17,
+        33
+      ],
+      "sameReceiverGameLines": true
+    }
+  },
+  "springAutomaticReturn": {
+    "QB": {
+      "oldAutomatic": [
+        [
+          "Cole Khan",
+          "QB1"
+        ],
+        [
+          "Victor Blair",
+          "QB2"
+        ],
+        [
+          "Jamal Fitzgerald",
+          "QB3"
+        ]
+      ],
+      "newAutomaticAndManual": [
+        [
+          "Jamal Fitzgerald",
+          "QB1"
+        ],
+        [
+          "Cole Khan",
+          "QB2"
+        ],
+        [
+          "Victor Blair",
+          "QB3"
+        ]
+      ],
+      "openerSnaps": 54
+    },
+    "OG": {
+      "oldAutomatic": [
+        [
+          "Leo Dixon",
+          "OG1"
+        ],
+        [
+          "Theo Owusu",
+          "OG2"
+        ],
+        [
+          "Benjamin Lowe",
+          "OG3"
+        ],
+        [
+          "Louis Buckley",
+          "OG4"
+        ]
+      ],
+      "newAutomaticAndManual": [
+        [
+          "Louis Buckley",
+          "OG1"
+        ],
+        [
+          "Leo Dixon",
+          "OG2"
+        ],
+        [
+          "Theo Owusu",
+          "OG3"
+        ],
+        [
+          "Benjamin Lowe",
+          "OG4"
+        ]
+      ],
+      "openerSnaps": 64
+    }
+  },
+  "windowsCornerbackCard": {
+    "actualAndLegacyChecks": [
+      "actual passed",
+      "empty passed",
+      "single passed",
+      "partial passed",
+      "secondary passed",
+      "two_years passed"
+    ],
+    "760x545": {
+      "detailHeightBefore": 714,
+      "detailHeightAfter": 420,
+      "visibleBeforePercent": 29.9,
+      "visibleAfterPercent": 44.9
+    },
+    "1280x720": {
+      "detailHeightBefore": 504,
+      "detailHeightAfter": 294,
+      "visibleBeforePercent": 58.5,
+      "visibleAfterPercent": 81.1
+    }
+  }
+}
