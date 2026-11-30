@@ -39,6 +39,38 @@ extension Deal {
 }
 
 extension RivalMarketSearch {
+    /// A concrete reserve search uses the same club evaluation and agent response as an offer from the GM.
+    static func reserveOffer(_ initial: Deal, player: Athlete, club: GameClub, value: Valuation,
+                             market: LeagueMarket, funding: [Int], budget: Int) -> (terms: Deal, priority: Double, note: String?)? {
+        guard let room = funding.first, initial.fits(room: funding) else { return nil }
+        let target = market.acceptanceTarget(for: value)
+        let ceiling = min(market.cap, budget, value.estimate)
+        func acceptable(_ terms: Deal) -> Bool {
+            Evaluation.appeal(of: terms, to: player, club: club, value: value) >= target
+        }
+        let deal: Deal
+        let note: String?
+        if acceptable(initial) {
+            deal = initial
+            note = nil
+        } else if let counter = Evaluation.counter(to: initial, player: player, club: club, value: value, target: target, cap: ceiling),
+                  counter.terms.fits(room: funding),
+                  acceptable(counter.terms) {
+            deal = counter.terms
+            note = "The club met his agent's counter. " + counter.reason
+        } else { return nil }
+        let grade = CampDepth.recruitingGrade(player, for: club, camp: nil, lastSeason: market.lastSeason[player.id])
+        // If he misses the roster, the club pays the guarantees and still needs a minimum-salary replacement.
+        let charges = deal.releaseCharges
+        let openingCost = max(deal.current, 750 + (charges.first ?? 0))
+        let currentShare = Double(openingCost - 750) / Double(room + 750)
+        let futureShare = zip(charges.dropFirst(), funding.dropFirst()).reduce(0.0) { sum, year in
+            sum + Double(year.0) / Double(year.1 + 750)
+        }
+        let priority = max(0.15, (grade - 50) / 30) * value.expectedRole / (1 + currentShare + futureShare)
+        return (deal, priority, note)
+    }
+
     static func startingOffer(_ initial: Deal, player: Athlete, club: GameClub, gradeOfIncumbent: Double,
                               value: Valuation, funding: [Int], market: LeagueMarket) -> (deal: Deal, priority: Double, note: String?) {
         let upgrade = value.projectedGrade - gradeOfIncumbent
@@ -67,6 +99,44 @@ extension RivalMarketSearch {
         let budgetShare = Double(deal.salaries[0]) / Double(room)
         let priority = min(2.5, upgrade / 15) * sqrt(Double(player.position.starterSalary) / 14_500) / (1 + budgetShare)
         return (deal, priority, note)
+    }
+}
+
+struct SpringReserveCandidate {
+    let player: Athlete
+    let value: Valuation
+    let budget: Int
+    let preference: Double
+}
+
+extension RivalMarketSearch {
+    static func alternatives(_ offers: [MarketOffer], for club: GameClub, reserves: [Int: SpringReserveCandidate],
+                             market: LeagueMarket, funding: [Int], openings: Int) -> [MarketOffer] {
+        let limit = openings * 6
+        guard openings == 1, let first = offers.first, reserves[first.playerID] != nil else {
+            return Array(offers.prefix(limit))
+        }
+        var funded: [(priority: Double, offer: MarketOffer)] = []
+        for var offer in offers {
+            guard let candidate = reserves[offer.playerID],
+                  let result = reserveOffer(offer.deal, player: candidate.player, club: club, value: candidate.value,
+                                            market: market, funding: funding, budget: candidate.budget) else { continue }
+            offer.deal = result.terms
+            offer.negotiationNote = result.note
+            funded.append((result.priority * (0.85 + candidate.preference * 0.20), offer))
+        }
+        funded.sort { lhs, rhs in
+            lhs.priority == rhs.priority ? lhs.offer.playerID < rhs.offer.playerID : lhs.priority > rhs.priority
+        }
+        var nextReserve = funded.makeIterator()
+        var alternatives: [MarketOffer] = []
+        // Starting candidates keep their place. An unaffordable reserve does not use one of the club's six calls.
+        for offer in offers {
+            if reserves[offer.playerID] == nil { alternatives.append(offer) }
+            else if let next = nextReserve.next() { alternatives.append(next.offer) }
+            if alternatives.count == limit { break }
+        }
+        return alternatives
     }
 }
 
@@ -110,6 +180,7 @@ extension Career {
                 }
             }
             var bids: [(score: Double, position: Position, offer: MarketOffer, starterUpgrade: Bool)] = []
+            var reserves: [Int: SpringReserveCandidate] = [:]
             for p in priority where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
                 guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
                 let value = evaluation(of: p, for: id)
@@ -149,6 +220,9 @@ extension Career {
                 let fraction = min(1, Double(deal.originalAnnual) / Double(value.estimate))
                 let score: Double
                 if spring {
+                    if value.expectedRole < 0.60, let depth = incumbents[p.position], depth.count >= seats {
+                        reserves[p.id] = SpringReserveCandidate(player: p, value: value, budget: spending, preference: preference)
+                    }
                     // Two men may both start here. Their ability, fit and repeatable production still distinguish them.
                     let contribution = max(0.15, (value.projectedGrade - 50) / 30)
                     score = (contribution * value.expectedRole * fraction + priorityGain) * (0.85 + preference * 0.20)
@@ -179,8 +253,9 @@ extension Career {
                     }
                 }
                 if let count = selected[pos] {
-                    let alternatives = candidates.prefix(count * 6).map(\.offer)
-                    plan.searches.append(RivalMarketSearch(club: id, position: pos, candidates: Array(alternatives), openings: count))
+                    let alternatives = RivalMarketSearch.alternatives(Array(candidates.map(\.offer)), for: club, reserves: reserves,
+                                                                     market: m, funding: funding[pos] ?? [], openings: count)
+                    plan.searches.append(RivalMarketSearch(club: id, position: pos, candidates: alternatives, openings: count))
                 }
             }
         }

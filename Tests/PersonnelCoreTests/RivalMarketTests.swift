@@ -2,6 +2,103 @@ import XCTest
 @testable import PersonnelCore
 
 final class RivalMarketTests: XCTestCase {
+
+    func testReserveShortlistKeepsStartingSearchesAndReplacesAnUnfundedCall() throws {
+        var game = Career(seed: 339)
+        let id = game.openings[0]
+        try game.acceptJob(id)
+        let club = game.clubs[id]
+        var market = try XCTUnwrap(game.market)
+        market.phase = .freeAgency
+        market.round = 6
+        let players = Array(market.freeAgents.filter { $0.position == .rb }.prefix(3))
+        XCTAssertEqual(players.count, 3)
+        guard players.count == 3 else { return }
+        let pay = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
+        let bids = players.map { MarketOffer(playerID: $0.id, clubID: id, deal: pay) }
+        func reserve(_ player: Athlete, estimate: Int) -> SpringReserveCandidate {
+            let value = Valuation(estimate: estimate, projectedGrade: 67, expectedRole: 0.40, fit: "", evidence: "")
+            return SpringReserveCandidate(player: player, value: value, budget: 750, preference: 0.5)
+        }
+        let reserves = [players[0].id: reserve(players[0], estimate: 9_000), players[2].id: reserve(players[2], estimate: 750)]
+        func ranked(_ offers: [MarketOffer], openings: Int = 1) -> [MarketOffer] {
+            RivalMarketSearch.alternatives(offers, for: club, reserves: reserves, market: market, funding: [750], openings: openings)
+        }
+        XCTAssertEqual(ranked(bids).map(\.playerID), [players[2].id, players[1].id])
+        let startingSearch = [bids[1], bids[0], bids[2]]
+        XCTAssertEqual(ranked(startingSearch), startingSearch)
+        XCTAssertEqual(ranked(bids, openings: 2), bids)
+    }
+
+    func testReserveSearchCanMeetAnAgentsCounterWithinTheClubsActualFunding() throws {
+        var game = Career(seed: 339)
+        let id = game.openings[0]
+        try game.acceptJob(id)
+        let club = game.clubs[id]
+        var market = try XCTUnwrap(game.market)
+        market.phase = .freeAgency
+        market.round = 1
+        let player = try XCTUnwrap(market.freeAgents.first { $0.position == .rb })
+        let value = Valuation(estimate: 1_100, projectedGrade: 67, expectedRole: 0.40, fit: "", evidence: "")
+        let initial = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        let target = market.acceptanceTarget(for: value)
+        XCTAssertLessThan(Evaluation.appeal(of: initial, to: player, club: club, value: value), target)
+        let counter = try XCTUnwrap(Evaluation.counter(to: initial, player: player, club: club, value: value,
+                                                      target: target, cap: market.cap))
+        func offered(budget: Int, funding: [Int]) -> Deal? {
+            RivalMarketSearch.reserveOffer(initial, player: player, club: club, value: value, market: market,
+                                           funding: funding, budget: budget)?.terms
+        }
+        let rooms = Array(repeating: 1_200, count: 3)
+        XCTAssertEqual(offered(budget: 1_200, funding: rooms), counter.terms)
+        XCTAssertNil(offered(budget: 750, funding: rooms))
+        XCTAssertNil(offered(budget: 1_200, funding: [1_200, 750, 1_200]))
+    }
+
+    func testReserveBidValuesTheStaffsFilmAndRealAcceptedPay() throws {
+        var game = Career(seed: 339)
+        let id = game.openings[0]
+        try game.acceptJob(id)
+        let club = game.clubs[id]
+        var market = try XCTUnwrap(game.market)
+        market.phase = .freeAgency
+        market.round = 6
+        var player = try XCTUnwrap(market.freeAgents.first { $0.position == .rb })
+        player.skills = Skills(power: 65, speed: 65, technique: 65, awareness: 65, hands: 65, stamina: 65)
+        let value = Valuation(estimate: 1_100, projectedGrade: 67, expectedRole: 0.40, fit: "", evidence: "")
+        let cheap = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
+        let higher = try Deal(annual: 1_100, years: 1, guaranteed: 1_100, shape: .even)
+        for terms in [cheap, higher] {
+            XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: terms, to: player, club: club, value: value),
+                                        market.acceptanceTarget(for: value))
+        }
+        func priority(_ terms: Deal) throws -> Double {
+            try XCTUnwrap(RivalMarketSearch.reserveOffer(terms, player: player, club: club, value: value, market: market,
+                                                        funding: [1_200, 1_200, 1_200], budget: 1_200)).priority
+        }
+        let lowerGuarantee = try Deal(annual: 750, years: 1, guaranteed: 187, shape: .even)
+        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: lowerGuarantee, to: player, club: club, value: value),
+                                    market.acceptanceTarget(for: value))
+        XCTAssertGreaterThan(try priority(lowerGuarantee), try priority(cheap))
+        XCTAssertGreaterThan(try priority(cheap), try priority(higher))
+        let beforeFilm = try priority(cheap)
+        var film = PlayerLine()
+        film.snaps = 180
+        film.specialSnaps = 100
+        film.puntStops = 2
+        film.targets = 12
+        film.catches = 11
+        film.receivingYards = 115
+        market.lastSeason[player.id] = film
+        XCTAssertGreaterThan(try priority(cheap), beforeFilm)
+        let futureGuarantees = try Deal(annual: 750, years: 3, guaranteed: 2_250, shape: .even)
+        XCTAssertLessThan(try priority(futureGuarantees), try priority(cheap))
+        let expensive = Valuation(estimate: 9_000, projectedGrade: 80, expectedRole: 0.40, fit: "", evidence: "")
+        XCTAssertNil(RivalMarketSearch.reserveOffer(cheap, player: player, club: club, value: expensive, market: market,
+                                                    funding: [750], budget: 750))
+        XCTAssertNil(RivalMarketSearch.reserveOffer(futureGuarantees, player: player, club: club, value: value, market: market,
+                                                    funding: [1_200, 600, 1_200], budget: 1_200))
+    }
     func testSigningPlacementRechecksInjuryIncumbentsAndClubControl() throws {
         var game = Career(seed: 803)
         let club = game.openings[0]

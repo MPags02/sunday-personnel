@@ -102,6 +102,10 @@ struct CampDepth {
         return kept
     }
 
+    static func recruitingGrade(_ player: Athlete, for club: GameClub, camp: PlayerLine?, lastSeason: PlayerLine?) -> Double {
+        score(player, club: club, film: camp) + 0.8 * filmAdjustment(lastSeason)
+    }
+
     static func filmAdjustment(_ line: PlayerLine?) -> Double {
         guard let line else { return 0 }
         let teams = min(3, Double(line.specialSnaps ?? 0) / 8) + min(4, Double(line.puntStops ?? 0) * 1.5)
@@ -149,9 +153,8 @@ extension Career {
         let ranked = pool.indices.compactMap { index -> (index: Int, merit: Double)? in
             let player = pool[index]
             guard player.position == position, player.weeksOut == 0, !released.contains(player.id) else { return nil }
-            let camp = CampDepth.score(player, club: club, film: preseasonStatistics?[player.id])
-            let prior = CampDepth.filmAdjustment(ledger.lastSeason[player.id])
-            return (index, camp + 0.8 * prior)
+            return (index, CampDepth.recruitingGrade(player, for: club, camp: preseasonStatistics?[player.id],
+                                                     lastSeason: ledger.lastSeason[player.id]))
         }.sorted { left, right in
             if left.merit != right.merit { return left.merit > right.merit }
             let a = pool[left.index], b = pool[right.index]
