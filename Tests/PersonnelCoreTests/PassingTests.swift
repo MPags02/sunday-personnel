@@ -16,6 +16,31 @@ final class PassingTests: XCTestCase {
         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
     }
 
+    func testSackSpotFollowsTheMovingQuarterbackAndSurvivesReopen() throws {
+        var pass = matchup()
+        pass.protection = 54
+        pass.rush = 86
+        let plays = series(pass)
+        let sacks = plays.filter { $0.result == .sacked }
+        let spots = try sacks.map { try XCTUnwrap($0.sackSpot) }
+        XCTAssertTrue(plays.filter { $0.result != .sacked }.allSatisfy { $0.sackSpot == nil })
+        XCTAssertTrue(spots.contains { $0.setDepth - $0.finishDepth >= 3 })
+        XCTAssertTrue(spots.contains { $0.finishDepth - $0.setDepth >= 3 })
+        for (play, spot) in zip(sacks, spots) {
+            XCTAssertEqual(play.yards, -Int(spot.finishDepth.rounded()))
+            XCTAssertGreaterThanOrEqual(spot.finishDepth, 0)
+        }
+        let sack = try XCTUnwrap(sacks.first)
+        let encoded = try JSONEncoder().encode(sack)
+        XCTAssertEqual(try JSONDecoder().decode(PassEvidence.self, from: encoded), sack)
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        old.removeValue(forKey: "sackSpot")
+        let saved = try JSONSerialization.data(withJSONObject: old)
+        let decoded = try JSONDecoder().decode(PassEvidence.self, from: saved)
+        XCTAssertNil(decoded.sackSpot)
+        XCTAssertEqual(decoded.yards, sack.yards)
+    }
+
     func testSecondRushCanCloseEscapeAndScrambleCanBeatTheFirstTenYards() throws {
         var pass = matchup()
         pass.quarterback.skills.speed = 92
