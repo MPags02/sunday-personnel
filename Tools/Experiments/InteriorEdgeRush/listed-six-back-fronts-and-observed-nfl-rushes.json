@@ -1,0 +1,2263 @@
+{
+  "2023": {
+    "byListedEdgeAndInsidePlayers": {
+      "0DL-5LB": {
+        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 13,
+        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 7,
+        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 7,
+        "3 listed DE/OLB, 2 ILB/MLB, 6 rushers": 2,
+        "4 listed DE/OLB, 1 ILB/MLB, 2 rushers": 1,
+        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 9,
+        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 54,
+        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 17,
+        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 4,
+        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 8
+      },
+      "1DL-4LB": {
+        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 14,
+        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 25,
+        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 15,
+        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 4,
+        "2 listed DE/OLB, 3 ILB/MLB, 4 rushers": 1,
+        "2 listed DE/OLB, 3 ILB/MLB, 5 rushers": 2,
+        "2 listed DE/OLB, 3 ILB/MLB, 6 rushers": 2,
+        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 1,
+        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 12,
+        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 33,
+        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 20,
+        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 7,
+        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
+        "3 listed DE/OLB, 2 ILB/MLB, 2 rushers": 1,
+        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 32,
+        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 43,
+        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 13,
+        "3 listed DE/OLB, 2 ILB/MLB, 6 rushers": 4,
+        "3 listed DE/OLB, 2 ILB/MLB, 7 rushers": 1,
+        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 3,
+        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 41,
+        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 4,
+        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 3,
+        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 2
+      },
+      "2DL-3LB": {
+        "1 listed DE/OLB, 2 ILB/MLB, 3 rushers": 7,
+        "1 listed DE/OLB, 2 ILB/MLB, 4 rushers": 4,
+        "1 listed DE/OLB, 2 ILB/MLB, 6 rushers": 1,
+        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 6,
+        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 285,
+        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 74,
+        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 12,
+        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 15,
+        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 93,
+        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 24,
+        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 5,
+        "2 listed DE/OLB, 2 ILB/MLB, 7 rushers": 1,
+        "2 listed DE/OLB, 3 ILB/MLB, 3 rushers": 1,
+        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 26,
+        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 5,
+        "3 listed DE/OLB, 0 ILB/MLB, 7 rushers": 1,
+        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 2,
+        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 23,
+        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 358,
+        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 79,
+        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 17,
+        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 4,
+        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 1,
+        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 1,
+        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 1,
+        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 18,
+        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 2,
+        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 5,
+        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 89,
+        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 21,
+        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 6,
+        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
+        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 3,
+        "5 listed DE/OLB, 0 ILB/MLB, 5 rushers": 3
+      },
+      "3DL-2LB": {
+        "1 listed DE/OLB, 1 ILB/MLB, 4 rushers": 4,
+        "1 listed DE/OLB, 1 ILB/MLB, 5 rushers": 3,
+        "1 listed DE/OLB, 1 ILB/MLB, 6 rushers": 1,
+        "2 listed DE/OLB, 0 ILB/MLB, 3 rushers": 1,
+        "2 listed DE/OLB, 0 ILB/MLB, 4 rushers": 4,
+        "2 listed DE/OLB, 0 ILB/MLB, 5 rushers": 4,
+        "2 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1,
+        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 12,
+        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 251,
+        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 72,
+        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 8,
+        "2 listed DE/OLB, 1 ILB/MLB, 7 rushers": 2,
+        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 5,
+        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 17,
+        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 12,
+        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 2,
+        "3 listed DE/OLB, 0 ILB/MLB, 3 rushers": 1,
+        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 25,
+        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 2,
+        "3 listed DE/OLB, 1 ILB/MLB, 1 rushers": 2,
+        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 1,
+        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 55,
+        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 230,
+        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 50,
+        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 17,
+        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 3,
+        "3 listed DE/OLB, 2 ILB/MLB, 1 rushers": 1,
+        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 1,
+        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 1,
+        "3 listed DE/OLB, 2 ILB/MLB, 6 rushers": 1,
+        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 3,
+        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 22,
+        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 6,
+        "4 listed DE/OLB, 0 ILB/MLB, 6 rushers": 2,
+        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 6,
+        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 42,
+        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 11,
+        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 4,
+        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 5
+      },
+      "4DL-1LB": {
+        "1 listed DE/OLB, 1 ILB/MLB, 4 rushers": 2,
+        "1 listed DE/OLB, 1 ILB/MLB, 5 rushers": 1,
+        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 3,
+        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 154,
+        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 36,
+        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 8,
+        "2 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
+        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 38,
+        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 16,
+        "3 listed DE/OLB, 0 ILB/MLB, 6 rushers": 5,
+        "3 listed DE/OLB, 0 ILB/MLB, 7 rushers": 2,
+        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 3,
+        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 235,
+        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 67,
+        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 10,
+        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 3,
+        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 48,
+        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 16,
+        "4 listed DE/OLB, 0 ILB/MLB, 6 rushers": 2,
+        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 8,
+        "5 listed DE/OLB, 0 ILB/MLB, 5 rushers": 3,
+        "5 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1
+      },
+      "5DL-0LB": {
+        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 1,
+        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 1,
+        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 1
+      }
+    },
+    "filters": {
+      "allEligibleSixDB": 3688,
+      "threeDLWithListedOLBExactlyFourRushers": 583,
+      "threeDLWithListedOLBKnownRushes": 850
+    },
+    "fourRushersByListedEndAndTackleCount": {
+      "1 DE/OLB, 2 DT/NT": 4,
+      "1 DE/OLB, 3 DT/NT": 6,
+      "2 DE/OLB, 0 DT/NT": 1,
+      "2 DE/OLB, 1 DT/NT": 135,
+      "2 DE/OLB, 2 DT/NT": 690,
+      "2 DE/OLB, 3 DT/NT": 4,
+      "3 DE/OLB, 0 DT/NT": 51,
+      "3 DE/OLB, 1 DT/NT": 856,
+      "3 DE/OLB, 2 DT/NT": 90,
+      "4 DE/OLB, 0 DT/NT": 226,
+      "4 DE/OLB, 1 DT/NT": 88,
+      "5 DE/OLB, 0 DT/NT": 16
+    },
+    "groups": {
+      "0DL-5LB": {
+        "dropbacks": 123,
+        "knownPassRushes": 122,
+        "plays": 130,
+        "pressures": 37,
+        "rushed2": 1,
+        "rushed3": 22,
+        "rushed4": 61,
+        "rushed5": 24,
+        "rushed6": 6,
+        "rushed7": 8,
+        "sacksOnKnownRushes": 7,
+        "withPressureFlag": 122,
+        "zeroOrMissingRushCount": 1
+      },
+      "1DL-4LB": {
+        "dropbacks": 287,
+        "knownPassRushes": 284,
+        "plays": 312,
+        "pressures": 100,
+        "rushed2": 2,
+        "rushed3": 61,
+        "rushed4": 143,
+        "rushed5": 54,
+        "rushed6": 20,
+        "rushed7": 4,
+        "sacksOnKnownRushes": 20,
+        "withPressureFlag": 284,
+        "zeroOrMissingRushCount": 3
+      },
+      "2DL-3LB": {
+        "dropbacks": 1201,
+        "knownPassRushes": 1194,
+        "plays": 1329,
+        "pressures": 443,
+        "rushed2": 2,
+        "rushed3": 58,
+        "rushed4": 877,
+        "rushed5": 209,
+        "rushed6": 41,
+        "rushed7": 7,
+        "sacksOnKnownRushes": 113,
+        "withPressureFlag": 1194,
+        "zeroOrMissingRushCount": 7
+      },
+      "3DL-2LB": {
+        "dropbacks": 892,
+        "knownPassRushes": 890,
+        "plays": 1141,
+        "pressures": 291,
+        "rushed1": 3,
+        "rushed2": 1,
+        "rushed3": 84,
+        "rushed4": 600,
+        "rushed5": 161,
+        "rushed6": 36,
+        "rushed7": 5,
+        "sacksOnKnownRushes": 70,
+        "withPressureFlag": 890,
+        "zeroOrMissingRushCount": 2
+      },
+      "4DL-1LB": {
+        "dropbacks": 663,
+        "knownPassRushes": 662,
+        "plays": 772,
+        "pressures": 221,
+        "rushed3": 9,
+        "rushed4": 485,
+        "rushed5": 139,
+        "rushed6": 26,
+        "rushed7": 3,
+        "sacksOnKnownRushes": 72,
+        "withPressureFlag": 662,
+        "zeroOrMissingRushCount": 1
+      },
+      "5DL-0LB": {
+        "dropbacks": 3,
+        "knownPassRushes": 3,
+        "plays": 4,
+        "pressures": 1,
+        "rushed4": 1,
+        "rushed5": 2,
+        "sacksOnKnownRushes": 1,
+        "withPressureFlag": 3
+      }
+    },
+    "teams": {
+      "ARI": {
+        "0DL-5LB": {
+          "dropbacks": 28,
+          "knownPassRushes": 27,
+          "plays": 29,
+          "pressures": 8,
+          "rushed3": 11,
+          "rushed4": 14,
+          "rushed5": 2,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 27,
+          "zeroOrMissingRushCount": 1
+        },
+        "1DL-4LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "pressures": 1,
+          "rushed4": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 1
+        }
+      },
+      "ATL": {
+        "1DL-4LB": {
+          "dropbacks": 49,
+          "knownPassRushes": 49,
+          "plays": 55,
+          "pressures": 19,
+          "rushed3": 4,
+          "rushed4": 25,
+          "rushed5": 13,
+          "rushed6": 6,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 4,
+          "withPressureFlag": 49
+        },
+        "2DL-3LB": {
+          "dropbacks": 126,
+          "knownPassRushes": 126,
+          "plays": 135,
+          "pressures": 50,
+          "rushed3": 12,
+          "rushed4": 85,
+          "rushed5": 24,
+          "rushed6": 5,
+          "sacksOnKnownRushes": 15,
+          "withPressureFlag": 126
+        }
+      },
+      "BAL": {
+        "1DL-4LB": {
+          "dropbacks": 10,
+          "knownPassRushes": 10,
+          "plays": 10,
+          "pressures": 4,
+          "rushed3": 4,
+          "rushed4": 1,
+          "rushed5": 5,
+          "withPressureFlag": 10
+        }
+      },
+      "BUF": {
+        "2DL-3LB": {
+          "dropbacks": 5,
+          "knownPassRushes": 5,
+          "plays": 5,
+          "pressures": 1,
+          "rushed4": 3,
+          "rushed5": 2,
+          "withPressureFlag": 5
+        },
+        "3DL-2LB": {
+          "dropbacks": 97,
+          "knownPassRushes": 97,
+          "plays": 102,
+          "pressures": 32,
+          "rushed3": 2,
+          "rushed4": 80,
+          "rushed5": 12,
+          "rushed6": 3,
+          "sacksOnKnownRushes": 8,
+          "withPressureFlag": 97
+        },
+        "4DL-1LB": {
+          "dropbacks": 50,
+          "knownPassRushes": 50,
+          "plays": 55,
+          "pressures": 16,
+          "rushed3": 1,
+          "rushed4": 38,
+          "rushed5": 7,
+          "rushed6": 4,
+          "sacksOnKnownRushes": 5,
+          "withPressureFlag": 50
+        }
+      },
+      "CAR": {
+        "1DL-4LB": {
+          "dropbacks": 41,
+          "knownPassRushes": 41,
+          "plays": 42,
+          "pressures": 12,
+          "rushed3": 1,
+          "rushed4": 27,
+          "rushed5": 10,
+          "rushed6": 3,
+          "sacksOnKnownRushes": 4,
+          "withPressureFlag": 41
+        },
+        "2DL-3LB": {
+          "dropbacks": 17,
+          "knownPassRushes": 17,
+          "plays": 21,
+          "pressures": 4,
+          "rushed4": 14,
+          "rushed5": 2,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 17
+        }
+      },
+      "CHI": {
+        "3DL-2LB": {
+          "dropbacks": 6,
+          "knownPassRushes": 6,
+          "plays": 6,
+          "pressures": 2,
+          "rushed1": 1,
+          "rushed3": 3,
+          "rushed5": 1,
+          "rushed6": 1,
+          "withPressureFlag": 6
+        },
+        "4DL-1LB": {
+          "dropbacks": 23,
+          "knownPassRushes": 23,
+          "plays": 24,
+          "pressures": 4,
+          "rushed4": 14,
+          "rushed5": 8,
+          "rushed6": 1,
+          "withPressureFlag": 23
+        }
+      },
+      "CIN": {
+        "3DL-2LB": {
+          "dropbacks": 30,
+          "knownPassRushes": 30,
+          "plays": 32,
+          "pressures": 9,
+          "rushed3": 19,
+          "rushed4": 3,
+          "rushed5": 2,
+          "rushed6": 4,
+          "rushed7": 2,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 30
+        },
+        "4DL-1LB": {
+          "dropbacks": 59,
+          "knownPassRushes": 59,
+          "plays": 61,
+          "pressures": 20,
+          "rushed3": 1,
+          "rushed4": 38,
+          "rushed5": 19,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 6,
+          "withPressureFlag": 59
+        },
+        "5DL-0LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "rushed5": 1,
+          "withPressureFlag": 1
+        }
+      },
+      "CLE": {
+        "3DL-2LB": {
+          "dropbacks": 5,
+          "knownPassRushes": 5,
+          "plays": 6,
+          "pressures": 2,
+          "rushed4": 2,
+          "rushed5": 3,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 5
+        },
+        "4DL-1LB": {
+          "dropbacks": 81,
+          "knownPassRushes": 81,
+          "plays": 86,
+          "pressures": 25,
+          "rushed4": 61,
+          "rushed5": 18,
+          "rushed6": 1,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 9,
+          "withPressureFlag": 81
+        }
+      },
+      "DAL": {
+        "2DL-3LB": {
+          "dropbacks": 9,
+          "knownPassRushes": 9,
+          "plays": 9,
+          "pressures": 8,
+          "rushed4": 5,
+          "rushed5": 4,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 9
+        },
+        "3DL-2LB": {
+          "dropbacks": 280,
+          "knownPassRushes": 279,
+          "plays": 466,
+          "pressures": 94,
+          "rushed3": 9,
+          "rushed4": 197,
+          "rushed5": 66,
+          "rushed6": 7,
+          "sacksOnKnownRushes": 17,
+          "withPressureFlag": 279,
+          "zeroOrMissingRushCount": 1
+        },
+        "4DL-1LB": {
+          "dropbacks": 72,
+          "knownPassRushes": 72,
+          "plays": 130,
+          "pressures": 19,
+          "rushed3": 2,
+          "rushed4": 50,
+          "rushed5": 17,
+          "rushed6": 2,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 7,
+          "withPressureFlag": 72
+        },
+        "5DL-0LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 3,
+          "pressures": 1,
+          "rushed4": 1,
+          "rushed5": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 2
+        }
+      },
+      "DEN": {
+        "1DL-4LB": {
+          "dropbacks": 35,
+          "knownPassRushes": 35,
+          "plays": 35,
+          "pressures": 16,
+          "rushed3": 6,
+          "rushed4": 21,
+          "rushed5": 6,
+          "rushed6": 2,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 35
+        },
+        "2DL-3LB": {
+          "dropbacks": 28,
+          "knownPassRushes": 28,
+          "plays": 29,
+          "pressures": 12,
+          "rushed3": 1,
+          "rushed4": 25,
+          "rushed5": 2,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 28
+        },
+        "3DL-2LB": {
+          "dropbacks": 4,
+          "knownPassRushes": 4,
+          "plays": 4,
+          "pressures": 1,
+          "rushed4": 4,
+          "withPressureFlag": 4
+        }
+      },
+      "DET": {
+        "3DL-2LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "pressures": 1,
+          "rushed4": 1,
+          "withPressureFlag": 1
+        }
+      },
+      "GB": {
+        "1DL-4LB": {
+          "dropbacks": 20,
+          "knownPassRushes": 20,
+          "plays": 23,
+          "pressures": 3,
+          "rushed3": 17,
+          "rushed4": 3,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 20
+        },
+        "2DL-3LB": {
+          "dropbacks": 33,
+          "knownPassRushes": 33,
+          "plays": 34,
+          "pressures": 14,
+          "rushed4": 30,
+          "rushed5": 3,
+          "sacksOnKnownRushes": 6,
+          "withPressureFlag": 33
+        }
+      },
+      "HOU": {
+        "2DL-3LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "rushed3": 1,
+          "withPressureFlag": 1
+        },
+        "3DL-2LB": {
+          "dropbacks": 7,
+          "knownPassRushes": 7,
+          "plays": 8,
+          "pressures": 1,
+          "rushed3": 2,
+          "rushed4": 5,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 7
+        },
+        "4DL-1LB": {
+          "dropbacks": 4,
+          "knownPassRushes": 4,
+          "plays": 6,
+          "pressures": 1,
+          "rushed4": 3,
+          "rushed5": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 4
+        }
+      },
+      "IND": {
+        "3DL-2LB": {
+          "dropbacks": 12,
+          "knownPassRushes": 11,
+          "plays": 13,
+          "pressures": 3,
+          "rushed1": 2,
+          "rushed3": 4,
+          "rushed4": 3,
+          "rushed6": 2,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 11,
+          "zeroOrMissingRushCount": 1
+        },
+        "4DL-1LB": {
+          "dropbacks": 7,
+          "knownPassRushes": 7,
+          "plays": 8,
+          "pressures": 2,
+          "rushed3": 1,
+          "rushed4": 6,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 7
+        }
+      },
+      "JAX": {
+        "1DL-4LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "rushed3": 1,
+          "withPressureFlag": 1
+        },
+        "2DL-3LB": {
+          "dropbacks": 9,
+          "knownPassRushes": 9,
+          "plays": 11,
+          "pressures": 1,
+          "rushed4": 7,
+          "rushed5": 1,
+          "rushed6": 1,
+          "withPressureFlag": 9
+        }
+      },
+      "KC": {
+        "3DL-2LB": {
+          "dropbacks": 41,
+          "knownPassRushes": 41,
+          "plays": 46,
+          "pressures": 20,
+          "rushed3": 13,
+          "rushed4": 16,
+          "rushed5": 12,
+          "sacksOnKnownRushes": 6,
+          "withPressureFlag": 41
+        },
+        "4DL-1LB": {
+          "dropbacks": 163,
+          "knownPassRushes": 163,
+          "plays": 181,
+          "pressures": 64,
+          "rushed3": 2,
+          "rushed4": 125,
+          "rushed5": 30,
+          "rushed6": 6,
+          "sacksOnKnownRushes": 26,
+          "withPressureFlag": 163
+        }
+      },
+      "LA": {
+        "2DL-3LB": {
+          "dropbacks": 149,
+          "knownPassRushes": 149,
+          "plays": 159,
+          "pressures": 55,
+          "rushed3": 1,
+          "rushed4": 100,
+          "rushed5": 43,
+          "rushed6": 5,
+          "sacksOnKnownRushes": 10,
+          "withPressureFlag": 149
+        },
+        "3DL-2LB": {
+          "dropbacks": 17,
+          "knownPassRushes": 17,
+          "plays": 20,
+          "pressures": 5,
+          "rushed3": 1,
+          "rushed4": 8,
+          "rushed5": 6,
+          "rushed6": 2,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 17
+        }
+      },
+      "LAC": {
+        "1DL-4LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 2,
+          "pressures": 1,
+          "rushed3": 2,
+          "withPressureFlag": 2
+        },
+        "2DL-3LB": {
+          "dropbacks": 3,
+          "knownPassRushes": 3,
+          "plays": 3,
+          "pressures": 2,
+          "rushed4": 1,
+          "rushed5": 2,
+          "withPressureFlag": 3
+        },
+        "3DL-2LB": {
+          "dropbacks": 10,
+          "knownPassRushes": 10,
+          "plays": 10,
+          "pressures": 4,
+          "rushed4": 6,
+          "rushed5": 4,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 10
+        },
+        "4DL-1LB": {
+          "dropbacks": 23,
+          "knownPassRushes": 23,
+          "plays": 25,
+          "pressures": 11,
+          "rushed4": 16,
+          "rushed5": 6,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 6,
+          "withPressureFlag": 23
+        }
+      },
+      "LV": {
+        "2DL-3LB": {
+          "plays": 1
+        },
+        "3DL-2LB": {
+          "dropbacks": 10,
+          "knownPassRushes": 10,
+          "plays": 11,
+          "pressures": 5,
+          "rushed3": 1,
+          "rushed4": 7,
+          "rushed5": 1,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 10
+        },
+        "4DL-1LB": {
+          "dropbacks": 29,
+          "knownPassRushes": 28,
+          "plays": 30,
+          "pressures": 13,
+          "rushed3": 2,
+          "rushed4": 18,
+          "rushed5": 8,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 28,
+          "zeroOrMissingRushCount": 1
+        }
+      },
+      "MIA": {
+        "1DL-4LB": {
+          "dropbacks": 6,
+          "knownPassRushes": 6,
+          "plays": 6,
+          "pressures": 1,
+          "rushed3": 1,
+          "rushed4": 3,
+          "rushed5": 1,
+          "rushed7": 1,
+          "withPressureFlag": 6
+        },
+        "2DL-3LB": {
+          "dropbacks": 60,
+          "knownPassRushes": 60,
+          "plays": 61,
+          "pressures": 32,
+          "rushed3": 2,
+          "rushed4": 40,
+          "rushed5": 17,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 7,
+          "withPressureFlag": 60
+        },
+        "3DL-2LB": {
+          "dropbacks": 6,
+          "knownPassRushes": 6,
+          "plays": 8,
+          "pressures": 2,
+          "rushed4": 4,
+          "rushed5": 2,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 6
+        }
+      },
+      "MIN": {
+        "0DL-5LB": {
+          "dropbacks": 95,
+          "knownPassRushes": 95,
+          "plays": 101,
+          "pressures": 29,
+          "rushed2": 1,
+          "rushed3": 11,
+          "rushed4": 47,
+          "rushed5": 22,
+          "rushed6": 6,
+          "rushed7": 8,
+          "sacksOnKnownRushes": 5,
+          "withPressureFlag": 95
+        },
+        "1DL-4LB": {
+          "dropbacks": 73,
+          "knownPassRushes": 72,
+          "plays": 83,
+          "pressures": 29,
+          "rushed2": 1,
+          "rushed3": 15,
+          "rushed4": 30,
+          "rushed5": 16,
+          "rushed6": 8,
+          "rushed7": 2,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 72,
+          "zeroOrMissingRushCount": 1
+        },
+        "2DL-3LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "rushed4": 1,
+          "withPressureFlag": 1
+        }
+      },
+      "NE": {
+        "2DL-3LB": {
+          "dropbacks": 146,
+          "knownPassRushes": 145,
+          "plays": 159,
+          "pressures": 64,
+          "rushed3": 2,
+          "rushed4": 100,
+          "rushed5": 34,
+          "rushed6": 8,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 17,
+          "withPressureFlag": 145,
+          "zeroOrMissingRushCount": 1
+        },
+        "3DL-2LB": {
+          "dropbacks": 86,
+          "knownPassRushes": 86,
+          "plays": 108,
+          "pressures": 23,
+          "rushed3": 2,
+          "rushed4": 63,
+          "rushed5": 11,
+          "rushed6": 9,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 5,
+          "withPressureFlag": 86
+        },
+        "4DL-1LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 2,
+          "rushed4": 1,
+          "withPressureFlag": 1
+        }
+      },
+      "NO": {
+        "2DL-3LB": {
+          "dropbacks": 30,
+          "knownPassRushes": 30,
+          "plays": 34,
+          "pressures": 10,
+          "rushed3": 2,
+          "rushed4": 18,
+          "rushed5": 8,
+          "rushed6": 1,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 30
+        },
+        "3DL-2LB": {
+          "dropbacks": 143,
+          "knownPassRushes": 143,
+          "plays": 157,
+          "pressures": 44,
+          "rushed3": 19,
+          "rushed4": 98,
+          "rushed5": 23,
+          "rushed6": 3,
+          "sacksOnKnownRushes": 12,
+          "withPressureFlag": 143
+        },
+        "4DL-1LB": {
+          "dropbacks": 33,
+          "knownPassRushes": 33,
+          "plays": 35,
+          "pressures": 11,
+          "rushed4": 31,
+          "rushed5": 1,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 33
+        }
+      },
+      "NYG": {
+        "1DL-4LB": {
+          "dropbacks": 3,
+          "knownPassRushes": 3,
+          "plays": 3,
+          "pressures": 1,
+          "rushed3": 2,
+          "rushed4": 1,
+          "withPressureFlag": 3
+        },
+        "2DL-3LB": {
+          "dropbacks": 41,
+          "knownPassRushes": 41,
+          "plays": 51,
+          "pressures": 10,
+          "rushed3": 16,
+          "rushed4": 18,
+          "rushed5": 3,
+          "rushed6": 4,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 41
+        },
+        "3DL-2LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 2,
+          "pressures": 1,
+          "rushed5": 2,
+          "withPressureFlag": 2
+        }
+      },
+      "NYJ": {
+        "1DL-4LB": {
+          "dropbacks": 5,
+          "knownPassRushes": 3,
+          "plays": 5,
+          "pressures": 1,
+          "rushed2": 1,
+          "rushed3": 2,
+          "withPressureFlag": 3,
+          "zeroOrMissingRushCount": 2
+        },
+        "2DL-3LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 1,
+          "plays": 3,
+          "pressures": 1,
+          "rushed3": 1,
+          "withPressureFlag": 1,
+          "zeroOrMissingRushCount": 1
+        },
+        "3DL-2LB": {
+          "dropbacks": 14,
+          "knownPassRushes": 14,
+          "plays": 15,
+          "pressures": 4,
+          "rushed4": 12,
+          "rushed5": 2,
+          "withPressureFlag": 14
+        },
+        "4DL-1LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "pressures": 1,
+          "rushed5": 1,
+          "withPressureFlag": 1
+        }
+      },
+      "PHI": {
+        "2DL-3LB": {
+          "dropbacks": 3,
+          "knownPassRushes": 3,
+          "plays": 3,
+          "rushed3": 2,
+          "rushed5": 1,
+          "withPressureFlag": 3
+        },
+        "3DL-2LB": {
+          "dropbacks": 88,
+          "knownPassRushes": 88,
+          "plays": 92,
+          "pressures": 28,
+          "rushed3": 2,
+          "rushed4": 74,
+          "rushed5": 9,
+          "rushed6": 1,
+          "rushed7": 2,
+          "sacksOnKnownRushes": 5,
+          "withPressureFlag": 88
+        },
+        "4DL-1LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 2,
+          "pressures": 1,
+          "rushed4": 1,
+          "rushed5": 1,
+          "withPressureFlag": 2
+        }
+      },
+      "PIT": {
+        "1DL-4LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "rushed3": 1,
+          "withPressureFlag": 1
+        },
+        "2DL-3LB": {
+          "dropbacks": 222,
+          "knownPassRushes": 219,
+          "plays": 244,
+          "pressures": 79,
+          "rushed3": 2,
+          "rushed4": 190,
+          "rushed5": 22,
+          "rushed6": 4,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 21,
+          "withPressureFlag": 219,
+          "zeroOrMissingRushCount": 3
+        }
+      },
+      "SEA": {
+        "2DL-3LB": {
+          "dropbacks": 102,
+          "knownPassRushes": 101,
+          "plays": 114,
+          "pressures": 26,
+          "rushed2": 1,
+          "rushed3": 6,
+          "rushed4": 81,
+          "rushed5": 12,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 9,
+          "withPressureFlag": 101,
+          "zeroOrMissingRushCount": 1
+        },
+        "3DL-2LB": {
+          "dropbacks": 21,
+          "knownPassRushes": 21,
+          "plays": 22,
+          "pressures": 8,
+          "rushed3": 3,
+          "rushed4": 12,
+          "rushed5": 3,
+          "rushed6": 3,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 21
+        }
+      },
+      "TB": {
+        "1DL-4LB": {
+          "dropbacks": 11,
+          "knownPassRushes": 11,
+          "plays": 11,
+          "pressures": 3,
+          "rushed3": 5,
+          "rushed4": 3,
+          "rushed5": 3,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 11
+        },
+        "2DL-3LB": {
+          "dropbacks": 21,
+          "knownPassRushes": 21,
+          "plays": 43,
+          "pressures": 11,
+          "rushed2": 1,
+          "rushed4": 8,
+          "rushed5": 7,
+          "rushed6": 5,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 21
+        }
+      },
+      "TEN": {
+        "1DL-4LB": {
+          "dropbacks": 29,
+          "knownPassRushes": 29,
+          "plays": 34,
+          "pressures": 9,
+          "rushed4": 28,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 29
+        },
+        "2DL-3LB": {
+          "dropbacks": 193,
+          "knownPassRushes": 192,
+          "plays": 208,
+          "pressures": 63,
+          "rushed3": 10,
+          "rushed4": 151,
+          "rushed5": 22,
+          "rushed6": 6,
+          "rushed7": 3,
+          "sacksOnKnownRushes": 17,
+          "withPressureFlag": 192,
+          "zeroOrMissingRushCount": 1
+        },
+        "3DL-2LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 2,
+          "rushed4": 2,
+          "withPressureFlag": 2
+        }
+      },
+      "WAS": {
+        "3DL-2LB": {
+          "dropbacks": 10,
+          "knownPassRushes": 10,
+          "plays": 10,
+          "pressures": 2,
+          "rushed2": 1,
+          "rushed3": 4,
+          "rushed4": 3,
+          "rushed5": 2,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 10
+        },
+        "4DL-1LB": {
+          "dropbacks": 115,
+          "knownPassRushes": 115,
+          "plays": 126,
+          "pressures": 33,
+          "rushed4": 83,
+          "rushed5": 22,
+          "rushed6": 9,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 7,
+          "withPressureFlag": 115
+        }
+      }
+    }
+  },
+  "2024": {
+    "byListedEdgeAndInsidePlayers": {
+      "0DL-5LB": {
+        "3 listed DE/OLB, 2 ILB/MLB, 1 rushers": 1,
+        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 9,
+        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 2,
+        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 19,
+        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 137,
+        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 43,
+        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 14,
+        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 8,
+        "4 listed DE/OLB, 1 ILB/MLB, 8 rushers": 1
+      },
+      "1DL-4LB": {
+        "2 listed DE/OLB, 2 ILB/MLB, 2 rushers": 1,
+        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 31,
+        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 25,
+        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 10,
+        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 1,
+        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 5,
+        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 42,
+        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 12,
+        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 2,
+        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 2,
+        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 1,
+        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 17,
+        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 11,
+        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 4,
+        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
+        "4 listed DE/OLB, 1 ILB/MLB, 9 rushers": 1,
+        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 1
+      },
+      "2DL-3LB": {
+        "1 listed DE/OLB, 2 ILB/MLB, 4 rushers": 7,
+        "1 listed DE/OLB, 2 ILB/MLB, 5 rushers": 2,
+        "1 listed DE/OLB, 3 ILB/MLB, 1 rushers": 1,
+        "1 listed DE/OLB, 3 ILB/MLB, 3 rushers": 1,
+        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 8,
+        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 332,
+        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 65,
+        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 11,
+        "2 listed DE/OLB, 1 ILB/MLB, 7 rushers": 2,
+        "2 listed DE/OLB, 2 ILB/MLB, 1 rushers": 1,
+        "2 listed DE/OLB, 2 ILB/MLB, 2 rushers": 1,
+        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 3,
+        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 69,
+        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 13,
+        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 3,
+        "2 listed DE/OLB, 3 ILB/MLB, 2 rushers": 1,
+        "3 listed DE/OLB, 0 ILB/MLB, 3 rushers": 1,
+        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 53,
+        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 31,
+        "3 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1,
+        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 9,
+        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 134,
+        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 29,
+        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 5,
+        "3 listed DE/OLB, 2 ILB/MLB, 2 rushers": 1,
+        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 2,
+        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 2,
+        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 1,
+        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 13,
+        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 1,
+        "4 listed DE/OLB, 1 ILB/MLB, 2 rushers": 2,
+        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 4,
+        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 90,
+        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 6,
+        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1
+      },
+      "3DL-2LB": {
+        "1 listed DE/OLB, 2 ILB/MLB, 3 rushers": 5,
+        "2 listed DE/OLB, 0 ILB/MLB, 5 rushers": 1,
+        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 13,
+        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 102,
+        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 22,
+        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 4,
+        "2 listed DE/OLB, 1 ILB/MLB, 7 rushers": 5,
+        "2 listed DE/OLB, 2 ILB/MLB, 1 rushers": 2,
+        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 26,
+        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 40,
+        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 26,
+        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 5,
+        "2 listed DE/OLB, 2 ILB/MLB, 7 rushers": 3,
+        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 26,
+        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 11,
+        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 1,
+        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 23,
+        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 167,
+        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 55,
+        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 12,
+        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 3,
+        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 3,
+        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 7,
+        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 3,
+        "4 listed DE/OLB, 0 ILB/MLB, 1 rushers": 2,
+        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 13,
+        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 49,
+        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 12,
+        "4 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1,
+        "4 listed DE/OLB, 0 ILB/MLB, 7 rushers": 2,
+        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 7,
+        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 94,
+        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 23,
+        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 5,
+        "5 listed DE/OLB, 0 ILB/MLB, 3 rushers": 4,
+        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 1
+      },
+      "4DL-1LB": {
+        "1 listed DE/OLB, 1 ILB/MLB, 4 rushers": 1,
+        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 7,
+        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 120,
+        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 46,
+        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 15,
+        "2 listed DE/OLB, 1 ILB/MLB, 8 rushers": 1,
+        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 19,
+        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 3,
+        "3 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1,
+        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 2,
+        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 23,
+        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 395,
+        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 96,
+        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 17,
+        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
+        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 2,
+        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 44,
+        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 10,
+        "4 listed DE/OLB, 0 ILB/MLB, 6 rushers": 3,
+        "4 listed DE/OLB, 0 ILB/MLB, 7 rushers": 1,
+        "4 listed DE/OLB, 0 ILB/MLB, 8 rushers": 2,
+        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 2,
+        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 23,
+        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 4,
+        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 2,
+        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 9,
+        "5 listed DE/OLB, 0 ILB/MLB, 5 rushers": 3
+      },
+      "otherListedPositions": {
+        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 1,
+        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 1
+      }
+    },
+    "filters": {
+      "allEligibleSixDB": 3220,
+      "threeDLWithListedOLBExactlyFourRushers": 439,
+      "threeDLWithListedOLBKnownRushes": 658
+    },
+    "fourRushersByListedEndAndTackleCount": {
+      "1 DE/OLB, 2 DT/NT": 7,
+      "1 DE/OLB, 3 DT/NT": 1,
+      "2 DE/OLB, 1 DT/NT": 138,
+      "2 DE/OLB, 2 DT/NT": 551,
+      "3 DE/OLB, 0 DT/NT": 23,
+      "3 DE/OLB, 1 DT/NT": 730,
+      "3 DE/OLB, 2 DT/NT": 93,
+      "4 DE/OLB, 0 DT/NT": 362,
+      "4 DE/OLB, 1 DT/NT": 105,
+      "5 DE/OLB, 0 DT/NT": 11
+    },
+    "groups": {
+      "0DL-5LB": {
+        "dropbacks": 234,
+        "knownPassRushes": 234,
+        "plays": 259,
+        "pressures": 81,
+        "rushed1": 1,
+        "rushed3": 28,
+        "rushed4": 137,
+        "rushed5": 45,
+        "rushed6": 14,
+        "rushed7": 8,
+        "rushed8": 1,
+        "sacksOnKnownRushes": 20,
+        "withPressureFlag": 234
+      },
+      "1DL-4LB": {
+        "dropbacks": 173,
+        "knownPassRushes": 167,
+        "plays": 182,
+        "pressures": 51,
+        "rushed2": 1,
+        "rushed3": 39,
+        "rushed4": 85,
+        "rushed5": 35,
+        "rushed6": 5,
+        "rushed7": 1,
+        "rushed9": 1,
+        "sacksOnKnownRushes": 12,
+        "withPressureFlag": 167,
+        "zeroOrMissingRushCount": 6
+      },
+      "2DL-3LB": {
+        "dropbacks": 919,
+        "knownPassRushes": 906,
+        "plays": 1023,
+        "pressures": 299,
+        "rushed1": 2,
+        "rushed2": 5,
+        "rushed3": 28,
+        "rushed4": 700,
+        "rushed5": 148,
+        "rushed6": 20,
+        "rushed7": 3,
+        "sacksOnKnownRushes": 80,
+        "withPressureFlag": 906,
+        "zeroOrMissingRushCount": 13
+      },
+      "3DL-2LB": {
+        "dropbacks": 789,
+        "knownPassRushes": 778,
+        "plays": 847,
+        "pressures": 264,
+        "rushed1": 4,
+        "rushed2": 1,
+        "rushed3": 94,
+        "rushed4": 486,
+        "rushed5": 153,
+        "rushed6": 27,
+        "rushed7": 13,
+        "sacksOnKnownRushes": 62,
+        "withPressureFlag": 778,
+        "zeroOrMissingRushCount": 11
+      },
+      "4DL-1LB": {
+        "dropbacks": 852,
+        "knownPassRushes": 852,
+        "plays": 906,
+        "pressures": 328,
+        "rushed2": 2,
+        "rushed3": 34,
+        "rushed4": 611,
+        "rushed5": 162,
+        "rushed6": 38,
+        "rushed7": 2,
+        "rushed8": 3,
+        "sacksOnKnownRushes": 66,
+        "withPressureFlag": 852
+      },
+      "otherListedPositions": {
+        "dropbacks": 2,
+        "knownPassRushes": 2,
+        "plays": 3,
+        "rushed4": 2,
+        "withPressureFlag": 2
+      }
+    },
+    "teams": {
+      "ARI": {
+        "0DL-5LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 4,
+          "pressures": 1,
+          "rushed1": 1,
+          "rushed3": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 2
+        },
+        "1DL-4LB": {
+          "dropbacks": 37,
+          "knownPassRushes": 35,
+          "plays": 38,
+          "pressures": 12,
+          "rushed2": 1,
+          "rushed3": 2,
+          "rushed4": 29,
+          "rushed5": 3,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 35,
+          "zeroOrMissingRushCount": 2
+        },
+        "2DL-3LB": {
+          "dropbacks": 41,
+          "knownPassRushes": 41,
+          "plays": 56,
+          "pressures": 6,
+          "rushed3": 1,
+          "rushed4": 34,
+          "rushed5": 5,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 41
+        }
+      },
+      "ATL": {
+        "1DL-4LB": {
+          "dropbacks": 56,
+          "knownPassRushes": 56,
+          "plays": 59,
+          "pressures": 15,
+          "rushed3": 23,
+          "rushed4": 22,
+          "rushed5": 11,
+          "sacksOnKnownRushes": 4,
+          "withPressureFlag": 56
+        },
+        "2DL-3LB": {
+          "dropbacks": 12,
+          "knownPassRushes": 12,
+          "plays": 12,
+          "pressures": 5,
+          "rushed3": 3,
+          "rushed4": 5,
+          "rushed5": 3,
+          "rushed6": 1,
+          "withPressureFlag": 12
+        },
+        "3DL-2LB": {
+          "dropbacks": 3,
+          "knownPassRushes": 1,
+          "plays": 3,
+          "pressures": 1,
+          "rushed5": 1,
+          "withPressureFlag": 1,
+          "zeroOrMissingRushCount": 2
+        }
+      },
+      "BAL": {
+        "1DL-4LB": {
+          "dropbacks": 5,
+          "knownPassRushes": 1,
+          "plays": 5,
+          "rushed5": 1,
+          "withPressureFlag": 1,
+          "zeroOrMissingRushCount": 4
+        },
+        "2DL-3LB": {
+          "dropbacks": 156,
+          "knownPassRushes": 144,
+          "plays": 166,
+          "pressures": 41,
+          "rushed3": 1,
+          "rushed4": 116,
+          "rushed5": 26,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 10,
+          "withPressureFlag": 144,
+          "zeroOrMissingRushCount": 12
+        },
+        "3DL-2LB": {
+          "dropbacks": 20,
+          "knownPassRushes": 12,
+          "plays": 20,
+          "pressures": 5,
+          "rushed3": 1,
+          "rushed4": 11,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 12,
+          "zeroOrMissingRushCount": 8
+        }
+      },
+      "BUF": {
+        "3DL-2LB": {
+          "dropbacks": 10,
+          "knownPassRushes": 10,
+          "plays": 10,
+          "pressures": 6,
+          "rushed3": 7,
+          "rushed4": 1,
+          "rushed5": 2,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 10
+        },
+        "4DL-1LB": {
+          "dropbacks": 136,
+          "knownPassRushes": 136,
+          "plays": 142,
+          "pressures": 46,
+          "rushed2": 2,
+          "rushed3": 4,
+          "rushed4": 107,
+          "rushed5": 17,
+          "rushed6": 6,
+          "sacksOnKnownRushes": 14,
+          "withPressureFlag": 136
+        }
+      },
+      "CAR": {
+        "1DL-4LB": {
+          "dropbacks": 23,
+          "knownPassRushes": 23,
+          "plays": 25,
+          "pressures": 6,
+          "rushed3": 1,
+          "rushed4": 14,
+          "rushed5": 6,
+          "rushed6": 1,
+          "rushed7": 1,
+          "withPressureFlag": 23
+        },
+        "2DL-3LB": {
+          "dropbacks": 41,
+          "knownPassRushes": 41,
+          "plays": 45,
+          "pressures": 8,
+          "rushed4": 33,
+          "rushed5": 8,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 41
+        },
+        "3DL-2LB": {
+          "dropbacks": 39,
+          "knownPassRushes": 39,
+          "plays": 43,
+          "pressures": 9,
+          "rushed3": 2,
+          "rushed4": 27,
+          "rushed5": 10,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 39
+        }
+      },
+      "CHI": {
+        "3DL-2LB": {
+          "dropbacks": 4,
+          "knownPassRushes": 4,
+          "plays": 5,
+          "pressures": 1,
+          "rushed1": 2,
+          "rushed3": 2,
+          "withPressureFlag": 4
+        },
+        "4DL-1LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "rushed4": 1,
+          "withPressureFlag": 1
+        }
+      },
+      "CIN": {
+        "3DL-2LB": {
+          "dropbacks": 19,
+          "knownPassRushes": 19,
+          "plays": 19,
+          "pressures": 5,
+          "rushed3": 11,
+          "rushed4": 5,
+          "rushed5": 3,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 19
+        },
+        "4DL-1LB": {
+          "dropbacks": 42,
+          "knownPassRushes": 42,
+          "plays": 45,
+          "pressures": 16,
+          "rushed4": 27,
+          "rushed5": 12,
+          "rushed6": 1,
+          "rushed7": 1,
+          "rushed8": 1,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 42
+        }
+      },
+      "CLE": {
+        "3DL-2LB": {
+          "dropbacks": 25,
+          "knownPassRushes": 25,
+          "plays": 27,
+          "pressures": 13,
+          "rushed4": 18,
+          "rushed5": 3,
+          "rushed6": 4,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 25
+        },
+        "4DL-1LB": {
+          "dropbacks": 80,
+          "knownPassRushes": 80,
+          "plays": 85,
+          "pressures": 45,
+          "rushed4": 63,
+          "rushed5": 12,
+          "rushed6": 5,
+          "sacksOnKnownRushes": 5,
+          "withPressureFlag": 80
+        }
+      },
+      "DAL": {
+        "3DL-2LB": {
+          "dropbacks": 29,
+          "knownPassRushes": 29,
+          "plays": 32,
+          "pressures": 16,
+          "rushed3": 7,
+          "rushed4": 14,
+          "rushed5": 3,
+          "rushed6": 2,
+          "rushed7": 3,
+          "sacksOnKnownRushes": 4,
+          "withPressureFlag": 29
+        }
+      },
+      "DEN": {
+        "1DL-4LB": {
+          "dropbacks": 4,
+          "knownPassRushes": 4,
+          "plays": 4,
+          "pressures": 2,
+          "rushed4": 1,
+          "rushed6": 2,
+          "rushed9": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 4
+        },
+        "2DL-3LB": {
+          "dropbacks": 67,
+          "knownPassRushes": 67,
+          "plays": 70,
+          "pressures": 32,
+          "rushed2": 2,
+          "rushed3": 2,
+          "rushed4": 60,
+          "rushed5": 2,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 6,
+          "withPressureFlag": 67
+        }
+      },
+      "DET": {
+        "2DL-3LB": {
+          "dropbacks": 3,
+          "knownPassRushes": 2,
+          "plays": 3,
+          "rushed1": 1,
+          "rushed3": 1,
+          "withPressureFlag": 2,
+          "zeroOrMissingRushCount": 1
+        },
+        "4DL-1LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "pressures": 1,
+          "rushed6": 1,
+          "withPressureFlag": 1
+        }
+      },
+      "GB": {
+        "3DL-2LB": {
+          "dropbacks": 12,
+          "knownPassRushes": 12,
+          "plays": 12,
+          "pressures": 5,
+          "rushed3": 6,
+          "rushed4": 1,
+          "rushed5": 5,
+          "withPressureFlag": 12
+        },
+        "4DL-1LB": {
+          "dropbacks": 8,
+          "knownPassRushes": 8,
+          "plays": 8,
+          "pressures": 3,
+          "rushed4": 4,
+          "rushed5": 4,
+          "withPressureFlag": 8
+        }
+      },
+      "HOU": {
+        "2DL-3LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "rushed2": 1,
+          "withPressureFlag": 1
+        },
+        "3DL-2LB": {
+          "dropbacks": 4,
+          "knownPassRushes": 4,
+          "plays": 4,
+          "pressures": 1,
+          "rushed3": 2,
+          "rushed4": 1,
+          "rushed5": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 4
+        },
+        "4DL-1LB": {
+          "dropbacks": 47,
+          "knownPassRushes": 47,
+          "plays": 47,
+          "pressures": 20,
+          "rushed4": 30,
+          "rushed5": 12,
+          "rushed6": 5,
+          "sacksOnKnownRushes": 7,
+          "withPressureFlag": 47
+        }
+      },
+      "IND": {
+        "3DL-2LB": {
+          "dropbacks": 11,
+          "knownPassRushes": 11,
+          "plays": 12,
+          "pressures": 1,
+          "rushed1": 2,
+          "rushed2": 1,
+          "rushed3": 7,
+          "rushed4": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 11
+        },
+        "4DL-1LB": {
+          "dropbacks": 10,
+          "knownPassRushes": 10,
+          "plays": 10,
+          "pressures": 4,
+          "rushed3": 2,
+          "rushed4": 7,
+          "rushed5": 1,
+          "withPressureFlag": 10
+        }
+      },
+      "JAX": {
+        "3DL-2LB": {
+          "dropbacks": 67,
+          "knownPassRushes": 67,
+          "plays": 69,
+          "pressures": 20,
+          "rushed3": 3,
+          "rushed4": 55,
+          "rushed5": 8,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 67
+        },
+        "4DL-1LB": {
+          "dropbacks": 85,
+          "knownPassRushes": 85,
+          "plays": 92,
+          "pressures": 33,
+          "rushed3": 3,
+          "rushed4": 67,
+          "rushed5": 13,
+          "rushed6": 1,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 8,
+          "withPressureFlag": 85
+        }
+      },
+      "KC": {
+        "2DL-3LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 2,
+          "rushed2": 2,
+          "withPressureFlag": 2
+        },
+        "3DL-2LB": {
+          "dropbacks": 77,
+          "knownPassRushes": 77,
+          "plays": 86,
+          "pressures": 26,
+          "rushed3": 16,
+          "rushed4": 37,
+          "rushed5": 18,
+          "rushed6": 1,
+          "rushed7": 5,
+          "withPressureFlag": 77
+        },
+        "4DL-1LB": {
+          "dropbacks": 129,
+          "knownPassRushes": 129,
+          "plays": 139,
+          "pressures": 58,
+          "rushed3": 6,
+          "rushed4": 68,
+          "rushed5": 44,
+          "rushed6": 10,
+          "rushed8": 1,
+          "sacksOnKnownRushes": 11,
+          "withPressureFlag": 129
+        }
+      },
+      "LA": {
+        "2DL-3LB": {
+          "dropbacks": 211,
+          "knownPassRushes": 211,
+          "plays": 255,
+          "pressures": 82,
+          "rushed3": 4,
+          "rushed4": 160,
+          "rushed5": 43,
+          "rushed6": 3,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 24,
+          "withPressureFlag": 211
+        },
+        "3DL-2LB": {
+          "dropbacks": 3,
+          "knownPassRushes": 3,
+          "plays": 4,
+          "rushed4": 3,
+          "withPressureFlag": 3
+        }
+      },
+      "LAC": {
+        "2DL-3LB": {
+          "dropbacks": 4,
+          "knownPassRushes": 4,
+          "plays": 4,
+          "pressures": 1,
+          "rushed3": 2,
+          "rushed4": 2,
+          "withPressureFlag": 4
+        },
+        "3DL-2LB": {
+          "dropbacks": 86,
+          "knownPassRushes": 85,
+          "plays": 97,
+          "pressures": 29,
+          "rushed3": 6,
+          "rushed4": 59,
+          "rushed5": 14,
+          "rushed6": 5,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 11,
+          "withPressureFlag": 85,
+          "zeroOrMissingRushCount": 1
+        },
+        "4DL-1LB": {
+          "dropbacks": 121,
+          "knownPassRushes": 121,
+          "plays": 130,
+          "pressures": 47,
+          "rushed3": 10,
+          "rushed4": 90,
+          "rushed5": 17,
+          "rushed6": 4,
+          "sacksOnKnownRushes": 9,
+          "withPressureFlag": 121
+        },
+        "otherListedPositions": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 3,
+          "rushed4": 2,
+          "withPressureFlag": 2
+        }
+      },
+      "LV": {
+        "3DL-2LB": {
+          "dropbacks": 82,
+          "knownPassRushes": 82,
+          "plays": 87,
+          "pressures": 24,
+          "rushed3": 7,
+          "rushed4": 59,
+          "rushed5": 13,
+          "rushed6": 1,
+          "rushed7": 2,
+          "sacksOnKnownRushes": 4,
+          "withPressureFlag": 82
+        },
+        "4DL-1LB": {
+          "dropbacks": 30,
+          "knownPassRushes": 30,
+          "plays": 30,
+          "pressures": 8,
+          "rushed4": 25,
+          "rushed5": 3,
+          "rushed6": 2,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 30
+        }
+      },
+      "MIA": {
+        "1DL-4LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "rushed3": 1,
+          "withPressureFlag": 1
+        },
+        "2DL-3LB": {
+          "dropbacks": 4,
+          "knownPassRushes": 4,
+          "plays": 4,
+          "rushed3": 2,
+          "rushed4": 2,
+          "withPressureFlag": 4
+        },
+        "3DL-2LB": {
+          "dropbacks": 4,
+          "knownPassRushes": 4,
+          "plays": 5,
+          "pressures": 2,
+          "rushed4": 4,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 4
+        }
+      },
+      "MIN": {
+        "0DL-5LB": {
+          "dropbacks": 232,
+          "knownPassRushes": 232,
+          "plays": 255,
+          "pressures": 80,
+          "rushed3": 27,
+          "rushed4": 137,
+          "rushed5": 45,
+          "rushed6": 14,
+          "rushed7": 8,
+          "rushed8": 1,
+          "sacksOnKnownRushes": 19,
+          "withPressureFlag": 232
+        },
+        "1DL-4LB": {
+          "dropbacks": 19,
+          "knownPassRushes": 19,
+          "plays": 20,
+          "pressures": 4,
+          "rushed3": 6,
+          "rushed4": 4,
+          "rushed5": 8,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 19
+        },
+        "2DL-3LB": {
+          "dropbacks": 32,
+          "knownPassRushes": 32,
+          "plays": 32,
+          "pressures": 12,
+          "rushed3": 3,
+          "rushed4": 22,
+          "rushed5": 3,
+          "rushed6": 4,
+          "sacksOnKnownRushes": 4,
+          "withPressureFlag": 32
+        }
+      },
+      "NE": {
+        "2DL-3LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 2,
+          "rushed4": 2,
+          "withPressureFlag": 2
+        },
+        "3DL-2LB": {
+          "dropbacks": 151,
+          "knownPassRushes": 151,
+          "plays": 162,
+          "pressures": 54,
+          "rushed3": 2,
+          "rushed4": 102,
+          "rushed5": 38,
+          "rushed6": 8,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 13,
+          "withPressureFlag": 151
+        },
+        "4DL-1LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 2,
+          "rushed4": 2,
+          "withPressureFlag": 2
+        }
+      },
+      "NO": {
+        "3DL-2LB": {
+          "dropbacks": 52,
+          "knownPassRushes": 52,
+          "plays": 54,
+          "pressures": 13,
+          "rushed3": 9,
+          "rushed4": 23,
+          "rushed5": 16,
+          "rushed6": 3,
+          "rushed7": 1,
+          "sacksOnKnownRushes": 7,
+          "withPressureFlag": 52
+        },
+        "4DL-1LB": {
+          "dropbacks": 157,
+          "knownPassRushes": 157,
+          "plays": 171,
+          "pressures": 47,
+          "rushed3": 9,
+          "rushed4": 118,
+          "rushed5": 26,
+          "rushed6": 3,
+          "rushed8": 1,
+          "sacksOnKnownRushes": 9,
+          "withPressureFlag": 157
+        }
+      },
+      "NYG": {
+        "1DL-4LB": {
+          "dropbacks": 13,
+          "knownPassRushes": 13,
+          "plays": 15,
+          "pressures": 6,
+          "rushed3": 3,
+          "rushed4": 4,
+          "rushed5": 5,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 13
+        },
+        "2DL-3LB": {
+          "dropbacks": 53,
+          "knownPassRushes": 53,
+          "plays": 55,
+          "pressures": 17,
+          "rushed3": 2,
+          "rushed4": 38,
+          "rushed5": 10,
+          "rushed6": 3,
+          "sacksOnKnownRushes": 7,
+          "withPressureFlag": 53
+        },
+        "3DL-2LB": {
+          "dropbacks": 13,
+          "knownPassRushes": 13,
+          "plays": 13,
+          "pressures": 6,
+          "rushed4": 10,
+          "rushed5": 3,
+          "sacksOnKnownRushes": 4,
+          "withPressureFlag": 13
+        }
+      },
+      "NYJ": {
+        "2DL-3LB": {
+          "dropbacks": 13,
+          "knownPassRushes": 13,
+          "plays": 13,
+          "pressures": 4,
+          "rushed1": 1,
+          "rushed3": 2,
+          "rushed4": 8,
+          "rushed5": 2,
+          "withPressureFlag": 13
+        },
+        "3DL-2LB": {
+          "dropbacks": 5,
+          "knownPassRushes": 5,
+          "plays": 5,
+          "pressures": 2,
+          "rushed3": 1,
+          "rushed4": 3,
+          "rushed6": 1,
+          "withPressureFlag": 5
+        }
+      },
+      "PHI": {
+        "1DL-4LB": {
+          "dropbacks": 1,
+          "knownPassRushes": 1,
+          "plays": 1,
+          "pressures": 1,
+          "rushed4": 1,
+          "withPressureFlag": 1
+        },
+        "2DL-3LB": {
+          "dropbacks": 24,
+          "knownPassRushes": 24,
+          "plays": 25,
+          "pressures": 6,
+          "rushed4": 16,
+          "rushed5": 8,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 24
+        },
+        "3DL-2LB": {
+          "dropbacks": 14,
+          "knownPassRushes": 14,
+          "plays": 15,
+          "pressures": 8,
+          "rushed4": 7,
+          "rushed5": 7,
+          "sacksOnKnownRushes": 3,
+          "withPressureFlag": 14
+        }
+      },
+      "PIT": {
+        "1DL-4LB": {
+          "dropbacks": 12,
+          "knownPassRushes": 12,
+          "plays": 12,
+          "pressures": 5,
+          "rushed3": 1,
+          "rushed4": 10,
+          "rushed5": 1,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 12
+        },
+        "2DL-3LB": {
+          "dropbacks": 95,
+          "knownPassRushes": 95,
+          "plays": 102,
+          "pressures": 29,
+          "rushed4": 80,
+          "rushed5": 10,
+          "rushed6": 5,
+          "sacksOnKnownRushes": 6,
+          "withPressureFlag": 95
+        },
+        "3DL-2LB": {
+          "dropbacks": 7,
+          "knownPassRushes": 7,
+          "plays": 9,
+          "pressures": 1,
+          "rushed4": 5,
+          "rushed5": 2,
+          "withPressureFlag": 7
+        }
+      },
+      "SEA": {
+        "2DL-3LB": {
+          "dropbacks": 50,
+          "knownPassRushes": 50,
+          "plays": 54,
+          "pressures": 18,
+          "rushed3": 4,
+          "rushed4": 36,
+          "rushed5": 9,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 9,
+          "withPressureFlag": 50
+        },
+        "3DL-2LB": {
+          "dropbacks": 35,
+          "knownPassRushes": 35,
+          "plays": 37,
+          "pressures": 9,
+          "rushed3": 2,
+          "rushed4": 30,
+          "rushed5": 2,
+          "rushed6": 1,
+          "sacksOnKnownRushes": 2,
+          "withPressureFlag": 35
+        }
+      },
+      "SF": {
+        "3DL-2LB": {
+          "dropbacks": 5,
+          "knownPassRushes": 5,
+          "plays": 5,
+          "pressures": 2,
+          "rushed4": 1,
+          "rushed5": 4,
+          "withPressureFlag": 5
+        },
+        "4DL-1LB": {
+          "dropbacks": 3,
+          "knownPassRushes": 3,
+          "plays": 3,
+          "rushed4": 2,
+          "rushed5": 1,
+          "withPressureFlag": 3
+        }
+      },
+      "TB": {
+        "1DL-4LB": {
+          "dropbacks": 2,
+          "knownPassRushes": 2,
+          "plays": 2,
+          "rushed3": 2,
+          "withPressureFlag": 2
+        },
+        "2DL-3LB": {
+          "dropbacks": 22,
+          "knownPassRushes": 22,
+          "plays": 24,
+          "pressures": 10,
+          "rushed3": 1,
+          "rushed4": 16,
+          "rushed5": 5,
+          "sacksOnKnownRushes": 1,
+          "withPressureFlag": 22
+        }
+      },
+      "TEN": {
+        "2DL-3LB": {
+          "dropbacks": 3,
+          "knownPassRushes": 3,
+          "plays": 3,
+          "pressures": 1,
+          "rushed4": 2,
+          "rushed5": 1,
+          "withPressureFlag": 3
+        }
+      },
+      "WAS": {
+        "2DL-3LB": {
+          "dropbacks": 83,
+          "knownPassRushes": 83,
+          "plays": 95,
+          "pressures": 27,
+          "rushed4": 68,
+          "rushed5": 13,
+          "rushed6": 2,
+          "sacksOnKnownRushes": 9,
+          "withPressureFlag": 83
+        },
+        "3DL-2LB": {
+          "dropbacks": 12,
+          "knownPassRushes": 12,
+          "plays": 12,
+          "pressures": 5,
+          "rushed3": 3,
+          "rushed4": 9,
+          "withPressureFlag": 12
+        }
+      }
+    }
+  }
+}
