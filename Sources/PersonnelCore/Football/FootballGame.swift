@@ -46,15 +46,17 @@ public struct FootballGame {
 
     /// Start a fourth-quarter series with the home offense in possession.
     init(home: GameClub, away: GameClub, seed: UInt64, fourthQuarterSeconds: Int, homeDriveAt yard: Int,
-         homeTimeouts: Int, homeDeficit: Int = 0) throws {
+         homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1, yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
         try self.init(home: home, away: away, seed: seed)
         quarter = 4
         seconds = fourthQuarterSeconds
         side = 0
-        timeouts[0] = homeTimeouts
+        timeouts = [homeTimeouts, awayTimeouts]
         record.awayPoints = homeDeficit
         pendingKickoff = false
         resetSeries(at: yard)
+        down = homeDown
+        if let yardsToGo { lineToGain = min(100, yard + yardsToGo) }
     }
 
     public mutating func finish() -> GameRecord {
@@ -270,20 +272,24 @@ public struct FootballGame {
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
+                let atWhistle = max(0, seconds - elapsed)
                 let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
                     && event.injuredID == nil && [.run, .scramble, .sack, .completion].contains(event.kind)
-                if puntingBeforeHalf {
-                    let atWhistle = max(0, seconds - elapsed)
-                    let start = strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart
-                    if timeouts[1 - side] > 0 && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
-                        expectedStart: start, kicker: Placekicking(defenders.placekicker), margin: -margin, opponentTimeouts: timeouts[side]) {
-                        timeouts[1 - side] -= 1
-                        event.timeoutTeam = defenders.club.id
-                        event.receivingTimeoutAt = atWhistle
-                    } else {
-                        elapsed += min(39, atWhistle)
-                        clockRunning = true
-                    }
+                // The defense can buy a reply when the offense is settling for a go-ahead kick.
+                let finalFieldGoal = quarter == 4 && margin == 0 && down == 4 && lineToGain - spot >= 3
+                    && (5...60).contains(atWhistle) && 117 - spot <= kickRange && event.injuredID == nil
+                    && timeouts[side] > 0 && timeouts[1 - side] > 0
+                let stopBeforePunt = puntingBeforeHalf && timeouts[1 - side] > 0
+                    && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
+                        expectedStart: strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart,
+                        kicker: Placekicking(defenders.placekicker), margin: -margin, opponentTimeouts: timeouts[side])
+                if finalFieldGoal || stopBeforePunt {
+                    timeouts[1 - side] -= 1
+                    event.timeoutTeam = defenders.club.id
+                    event.receivingTimeoutAt = atWhistle
+                } else if puntingBeforeHalf {
+                    elapsed += min(39, atWhistle)
+                    clockRunning = true
                 } else if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
                                                       atWhistle: seconds - elapsed, distance: 117 - spot,
                                                       range: event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker).range : kickRange) {
