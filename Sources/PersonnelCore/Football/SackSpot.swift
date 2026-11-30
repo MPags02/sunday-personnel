@@ -6,9 +6,10 @@ public struct SackSpot: Codable, Equatable {
 
     var yards: Int { -Int(finishDepth.rounded()) }
 
-    func officialYards(from field: Int) -> Int {
-        guard field > 0 else { return yards }
-        if finishDepth >= Double(field) { return -field }
+    func playYards(from field: Int) -> Int {
+        // Preserve the physical loss for the normal live-foul and safety paths.
+        // The field judge caps the statistical loss at the goal line.
+        guard field > 0, finishDepth < Double(field) else { return yards }
         // The ball is still in the field. The one-yard line is the closest
         // positive spot represented on this field's whole-yard grid.
         return max(1 - field, yards)
