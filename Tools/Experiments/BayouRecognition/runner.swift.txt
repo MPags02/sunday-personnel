@@ -1,0 +1,43 @@
+import Foundation
+@testable import PersonnelCore
+struct Fixture: Decodable {
+    let home, away: GameClub
+    let seed: UInt64
+    let week: Int
+}
+
+// GENERATED_RESOLVER
+let fixtures = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8).split(whereSeparator: { $0.isNewline }).map { try JSONDecoder().decode(Fixture.self, from: Data($0.utf8)) }
+var counts: [String:[String:Int]] = [:]
+var witnesses: [[String:String]] = []
+for fixture in fixtures {
+    for rep in 0..<8 {
+        var game = try FootballGame(home: fixture.home, away: fixture.away, seed: fixture.seed &+ UInt64(rep) &* 0x9e3779b97f4a7c15)
+        var calls: [Int:(Int, PassMatchup, UInt64)] = [:]
+        game.observePass = { club, snap, box, seed in calls[snap] = (club, box, seed) }
+        let book = game.finish()
+        for event in book.events {
+            guard let official = event.pass, let (club, box, seed) = calls[event.id] else { continue }
+            let snap = event.id
+            let original = Passing.resolve(box, seed: seed)
+            precondition(original.result == official.result)
+            var facts: [String] = []
+            let observed = ObservedPassing.resolve(box, seed: seed, onTackle: { _ in }, inspect: { facts = $0 })
+            precondition(observed.yards == original.yards && observed.result == original.result)
+            let side = club != 8 ? "opponent" : box.quarterback.id == 3_027_210 ? "bishop" : "backup"
+            let group = side + (rep == 0 ? "-original" : "-additional")
+            for fact in facts {
+                counts[group, default: [:]][fact + " / " + observed.result.rawValue, default: 0] += 1
+            }
+            if observed.result == .sacked {
+                counts[group, default: [:]]["sacks", default: 0] += 1
+                if rep == 0 && side == "bishop" && facts.contains("deep first plus guaranteed timed short second"), let route = box.secondRoute {
+                    witnesses.append(["week":String(fixture.week),"snap":String(snap),"first":box.receiver.name,"secondary":route.receiver.name,"assignedDefender":route.defender.name,"firstWindow":String(observed.routeTime),"rush":String(observed.pressureTime),"contact":String(observed.actionTime)])
+                }
+            }
+        }
+
+    }
+}
+let object: [String: Any] = ["counts":counts,"witnesses":witnesses]
+FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted,.sortedKeys]))

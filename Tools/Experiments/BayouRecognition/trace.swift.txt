@@ -1,0 +1,15 @@
+            var facts = [sawPressure ? "recognized" : "did not recognize", runsOnSight ? "chose tuck" : "kept passing", path.isOpen ? "clear escape lane" : "closed lane", maxProtect ? "outlet held" : "outlet released"]
+            if deep { facts.append("deep first") }
+            if !extraFirst || matchup.blitz?.blocker != nil { facts.append("assigned first rusher") }
+            if sawPressure && runsOnSight { facts.append("recognized and tucked") }
+            if !sawPressure && !path.isOpen { facts.append("unrecognized, blocked retreat") }
+            if !sawPressure && path.isOpen { facts.append("unrecognized, lane available") }
+            if let route = matchup.secondRoute, !route.deep {
+                facts.append("assigned short second")
+                let minTime = releaseTime(qb, window: routeWindow(route.receiver, deep: false, timing: 0) + 0.14)
+                let maxTime = releaseTime(qb, window: routeWindow(route.receiver, deep: false, timing: 1) + 0.14)
+                if minTime < pressure + closingTime { facts.append("short second could reach break by contact") }
+                if maxTime < pressure + closingTime { facts.append("short second reaches break even at slowest timing") }
+                if deep && maxTime < pressure + closingTime { facts.append("deep first plus guaranteed timed short second") }
+            }
+            inspect(facts)
