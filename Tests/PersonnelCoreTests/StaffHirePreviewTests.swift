@@ -2,6 +2,34 @@ import XCTest
 @testable import PersonnelCore
 
 final class StaffHirePreviewTests: XCTestCase {
+    func testReceivingJobUsesTheInstalledRoleAndNamesTheStaffMemberWhoCallsPlays() throws {
+        var game = Career(seed: 19674)
+        let club = game.openings[1]
+        try game.acceptJob(club)
+        let staff = try XCTUnwrap(game.staffOffice?.staffs[club])
+        let head = try XCTUnwrap(staff.firstIndex { $0.role == .head })
+        let coordinator = try XCTUnwrap(staff.first { $0.role == .offense })
+        game.staffOffice?.staffs[club][head].callsOffense = false
+        game.clubs[club].plan.offense = .spread
+        let spread = try XCTUnwrap(game.receivingJob(for: .wr, at: club))
+        XCTAssertEqual(spread.role, "Field stretcher")
+        XCTAssertEqual(spread.offense, "Spread vertical · OC " + coordinator.name)
+
+        game.staffOffice?.staffs[club][head].callsOffense = true
+        game.clubs[club].plan.offense = .quick
+        let quick = try XCTUnwrap(game.receivingJob(for: .wr, at: club))
+        XCTAssertEqual(quick.role, "Possession receiver")
+        XCTAssertEqual(quick.offense, "Quick game · HC " + staff[head].name)
+        game.clubs[club].plan.offense = .protected
+        game.clubs[club].plan.extraProtection = 0.85
+        game.staffOffice = nil
+        let old = try XCTUnwrap(game.receivingJob(for: .te, at: club))
+        XCTAssertEqual(old.role, "In-line blocker")
+        XCTAssertEqual(old.offense, "Max protection")
+        XCTAssertNil(game.receivingJob(for: .qb, at: club))
+        XCTAssertNil(game.receivingJob(for: .wr, at: game.clubs.endIndex))
+    }
+
     func testDefensiveHireShowsTheActualInstallAndBaseCallsThroughReload() throws {
         var original = Career(seed: 76_121)
         let club = original.openings[2]

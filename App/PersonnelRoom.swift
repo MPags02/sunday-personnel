@@ -364,13 +364,14 @@ struct DealEditor: View {
                     Section("Agent’s view") {
                         if extending { LabeledContent("Projected job", value: value.job) }
                         else { LabeledContent("Agent priority", value: value.agentFocus(for: player)) }
-                        if let outlook = value.receiving {
+                        if let outlook = value.receiving, let job = career.receivingJob(for: player.position, at: club) {
                             LabeledContent("Projected QB", value: outlook.quarterbacks)
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel("Projected quarterback")
                                 .accessibilityValue(outlook.quarterbacks)
                                 .accessibilityIdentifier("receiving-qb")
-                            DisclosureGroup(outlook.work) {
+                            DisclosureGroup("Projected role · \(job.role)") {
+                                Text(job.offense)
                                 Text(outlook.practice).font(.headline)
                                 Text(ReceivingOutlook.method).font(.caption).foregroundStyle(.secondary)
                             }
