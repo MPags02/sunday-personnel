@@ -213,6 +213,55 @@ def quarterback_pressure_by_experience(career, seasons, completed, identities):
     return dict(groups)
 
 
+def record_yardage_opportunities(weekly, players, box, year, identities):
+    for position, opportunities, yardage in (("RB", "carries", "rushing"), ("WR", "targets", "receiving"),
+                                             ("TE", "targets", "receiving")):
+        chances, yards = box.get(opportunities, {}), box.get(yardage, {})
+        for player in players.intersection(chances.keys() | yards.keys()):
+            if identities.get((year, player), (None, None))[1] == position:
+                weekly[position][player].append((chances.get(player, 0), yards.get(player, 0)))
+
+
+def yardage_by_position(weekly_years):
+    results = {}
+    last_thousand = {}
+    for year, weekly in sorted(weekly_years.items()):
+        annual = {}
+        for position, players in sorted(weekly.items()):
+            appearances = [entry for games in players.values() for entry in games]
+            lower_bounds = (1, 10, 15, 20, 25) if position == "RB" else (1, 5, 8, 10, 13)
+            by_workload = {}
+            for index, low in enumerate(lower_bounds):
+                high = lower_bounds[index + 1] if index + 1 < len(lower_bounds) else None
+                label = f"{low}-{high - 1}" if high is not None else f"{low}+"
+                games = [(uses, yards) for uses, yards in appearances if uses >= low and (high is None or uses < high)]
+                by_workload[label] = {"games": len(games), "opportunities": sum(uses for uses, _ in games),
+                                      "yards": sum(yards for _, yards in games),
+                                      "100_yard_games": sum(yards >= 100 for _, yards in games)}
+            totals = {player: sum(yards for _, yards in games) for player, games in players.items()}
+            thousand = {player for player, yards in totals.items() if yards >= 1000}
+            star_games = [(uses, yards) for player in thousand for uses, yards in players[player] if uses > 0]
+            row = {
+                "100_yard_games": sum(yards >= 100 for _, yards in appearances),
+                "150_yard_games": sum(yards >= 150 for _, yards in appearances),
+                ("by_carries" if position == "RB" else "by_targets"): by_workload,
+                "1000_yard_players": len(thousand),
+                "1500_yard_players": sum(yards >= 1500 for yards in totals.values()),
+                "1000_yard_players_games_with_a_carry_or_target": len(star_games),
+                "under_40_yards_in_those_games": sum(yards < 40 for _, yards in star_games),
+                "100_plus_yards_in_those_games": sum(yards >= 100 for _, yards in star_games),
+            }
+            previous = last_thousand.get((year - 1, position))
+            if previous is not None:
+                row["previous_1000_yard_players"] = len(previous)
+                row["consecutive_1000_yard_players"] = len(thousand & previous)
+            last_thousand[year, position] = thousand
+            annual[position] = row
+        if annual:
+            results[year] = annual
+    return results
+
+
 def passing_work_by_final_margin(appearances):
     """Count each passer's own throws in complete regular seasons, including games after a trade."""
     cohorts = {}
@@ -756,6 +805,7 @@ def audit(career):
     weekly_workloads = {}
     passer_opponents = {}
     passer_work_by_result = {}
+    position_game_years = {}
     passer_volume = defaultdict(lambda: defaultdict(Counter))
     big_passing_games = []
     regular_fixtures = {row["id"]: row for row in career["schedule"] if 1 <= row["week"] <= 18}
@@ -789,6 +839,7 @@ def audit(career):
         club_attempts = Counter()
         passing_by_defense = defaultdict(lambda: defaultdict(Counter))
         passer_appearances = defaultdict(list)
+        position_games = defaultdict(lambda: defaultdict(list))
         player_targets = defaultdict(Counter)
         by_player = defaultdict(Counter)
         club_sack_games = defaultdict(list)
@@ -835,6 +886,7 @@ def audit(career):
                 opponents = sides[1 - index]
                 if year in completed:
                     margin = points - game[other_side + "Points"]
+                    record_yardage_opportunities(position_games, players, box, year, identities)
                     for player in players.intersection(box.get("passAttempts", {})):
                         throws = box["passAttempts"][player]
                         yards = box.get("passing", {}).get(player, 0)
@@ -885,6 +937,7 @@ def audit(career):
         coverage["seasons_with_all_weekly_records"] += 1
         if year in completed:
             rusher_game_years[year] = rusher_games
+            position_game_years[year] = position_games
             passer_opponents[year] = passer_schedule_context(year, passing_by_defense, identities)
             passer_work_by_result[year] = passing_work_by_final_margin(passer_appearances)
             team_sack_totals.update({(year, club): sum(game["sacks_taken"] for game in log)
@@ -950,6 +1003,7 @@ def audit(career):
         "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
         "passer_work_by_final_margin_200_attempts": passer_work_by_result,
+        "rushing_and_receiving_yardage_by_position": yardage_by_position(position_game_years),
         "returning_passer_year_changes": passer_year_changes(weekly_workloads, identities),
         "regular_passers_against_their_opponents": passer_opponents,
         "lead_passer_games_by_official_attempts": dict(passer_volume),
