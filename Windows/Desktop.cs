@@ -397,7 +397,10 @@ namespace SundayPersonnel {
             chart.IsExpanded = false;
             var facts = row == null ? null : row.additionalStats ?? row.snapChart;
             chart.Header = row != null && row.additionalStats != null ? "More statistics" : "Snap chart";
-            if (page.screen == "Staff" && row != null && row.additionalStats != null) chart.Header = "Defensive calls";
+            bool staffCalls = page.screen == "Staff" && row != null && row.additionalStats != null;
+            if (staffCalls) chart.Header = "Defensive calls";
+            Grid.SetRow(chart, staffCalls ? 0 : 1);
+            Grid.SetRow(Control<TextBlock>("Detail"), staffCalls ? 1 : 0);
             chart.Visibility = facts != null && facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             Control<TextBlock>("SnapChartFacts").Text = facts == null ? "" : String.Join("\n", facts);
             ShowCard(row == null ? null : row.card);
