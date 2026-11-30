@@ -295,10 +295,14 @@ struct Formation {
     }
 
     var edgeMatchup: ProtectionDuel {
-        ProtectionDuel(lane: .edge, blocker: tackle, rusher: edge,
-                       protection: tackle.skills.edgeProtection(width: edge.style.vertical,
-                                                                 speedAdvantage: edge.skills.speed - edge.skills.power),
-                       rush: edge.skills.technique * 0.53 + edge.skills.speed * 0.47)
+        edgeDuel(blocker: tackle, rusher: edge)
+    }
+
+    func edgeDuel(blocker: Athlete, rusher: Athlete) -> ProtectionDuel {
+        ProtectionDuel(lane: .edge, blocker: blocker, rusher: rusher,
+                       protection: blocker.skills.edgeProtection(width: rusher.style.vertical,
+                                                                speedAdvantage: rusher.skills.speed - rusher.skills.power),
+                       rush: rusher.skills.technique * 0.53 + rusher.skills.speed * 0.47)
     }
 
     func interiorMatchup(overCenter: Bool) -> ProtectionDuel {

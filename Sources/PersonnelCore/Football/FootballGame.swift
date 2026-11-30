@@ -402,6 +402,7 @@ public struct FootballGame {
                                           blitz: blitzer, draw: &screenCall)
         }
         if matchup.screen == nil {
+            matchup.edgeFront = group.edgeFront(blitzer: blitzer)
             var slide = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
             let interior = group.interiorFront(overCenter: overCenter, blitzer: blitzer, staffHelp: event.pressureResponse == .protectInside, draw: &slide)
             matchup.interiorFront = interior
@@ -450,8 +451,11 @@ public struct FootballGame {
         if let pair = matchup.interiorFront {
             playedInside = pass.otherInterior?.rusherID == pair.near.rusher.id ? pair.far : pair.near
         } else { playedInside = inside }
-        let firstDuel = pass.rushLane == .interior ? playedInside : outside
-        let opposite = pass.rushLane == .interior ? outside : playedInside
+        let playedEdge: ProtectionDuel
+        if let edges = matchup.edgeFront, pass.otherEdge?.rusherID == outside.rusher.id { playedEdge = edges.far }
+        else { playedEdge = outside }
+        let firstDuel = pass.rushLane == .interior ? playedInside : playedEdge
+        let opposite = pass.rushLane == .interior ? playedEdge : playedInside
         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)
         let firstRusher: Athlete
         if pass.blitz?.arrivedFirst == true, let blitzer {

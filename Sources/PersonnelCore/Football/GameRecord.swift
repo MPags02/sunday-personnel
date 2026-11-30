@@ -676,6 +676,11 @@ public struct GameRecord: Codable, Equatable {
                            helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
             }
+            if let other = pass.otherEdge {
+                recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: .edge, deep: pass.lookedDeep,
+                           helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
+                           additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
+            }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
