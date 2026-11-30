@@ -1,0 +1,71 @@
+import Foundation
+@testable import PersonnelCore
+struct Fixture: Decodable {
+    let home, away: GameClub
+    let seed: UInt64
+    let week: Int
+}
+
+// GENERATED_RESOLVER
+let fixtures = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8).split(whereSeparator: { $0.isNewline }).map { try JSONDecoder().decode(Fixture.self, from: Data($0.utf8)) }
+var counts: [String:[String:Int]] = [:]
+var witnesses: [[String:String]] = []
+for fixture in fixtures {
+    for rep in 0..<8 {
+        var game = try FootballGame(home: fixture.home, away: fixture.away, seed: fixture.seed &+ UInt64(rep) &* 0x9e3779b97f4a7c15)
+        var calls: [Int:(Int, PassMatchup, UInt64)] = [:]
+        game.observePass = { club, snap, box, seed in calls[snap] = (club, box, seed) }
+        let book = game.finish()
+        var recent: [Int:[(Int?,Int?,Bool)]] = [:]
+        for event in book.events {
+            guard let official = event.pass, let (club, box, seed) = calls[event.id] else { continue }
+            let snap = event.id
+            let original = Passing.resolve(box, seed: seed)
+            precondition(original.result == official.result)
+            var facts: [String] = []
+            let observed = ObservedPassing.resolve(box, seed: seed, onTackle: { _ in }, inspect: { facts = $0 })
+            precondition(observed.yards == original.yards && observed.result == original.result)
+            let side = club != 8 ? "opponent" : box.quarterback.id == 3_027_210 ? "bishop" : "backup"
+            let group = side + (rep == 0 ? "-original" : "-additional")
+            let previous = recent[club, default: []].suffix(8)
+            let sameLoss = previous.contains { $0.0 == event.rusherID && $0.1 == event.blockerID && $0.2 }
+            recent[club, default: []].append((event.rusherID, event.blockerID, official.pressured))
+            if sameLoss && facts.contains("400 ms earlier / named second open") { facts.append("same pair threatened recently + physically open secondary") }
+            if facts.contains("before-snap / named second open") || facts.contains("400 ms earlier / named second covered") {
+                if let route = box.secondRoute {
+                    let receiverSide: (Int) -> Int? = { id in
+                        guard let index = event.offensiveUnit.firstIndex(of: id) else { return nil }
+                        if index == 7 || index == 9 { return 0 }
+                        if index == 8 || index == 10 { return 1 }
+                        return nil
+                    }
+                    if let sideA = receiverSide(box.receiver.id), let sideB = receiverSide(route.receiver.id), sideA == sideB,
+                       facts.contains("400 ms earlier / named second open") { facts.append("routes on same side and early glance open") }
+                }
+            }
+            let knownLoss = previous.suffix(5).contains { $0.0 == event.rusherID && $0.1 == event.blockerID && $0.2 }
+            let outletEarly = facts.contains("earlier outlet / open")
+            let secondEarly = facts.contains("400 ms earlier / named second open")
+            let earlyOption = outletEarly || secondEarly
+            if earlyOption { facts.append("physically open alternative") }
+            if earlyOption && knownLoss { facts.append("same protection loss in five and earlier option") }
+            if earlyOption && event.pressureResponse == .quickRelease { facts.append("staff expedited call and earlier option") }
+            if earlyOption && (knownLoss || event.pressureResponse == .quickRelease) { facts.append("either existing cue and earlier option") }
+            if !earlyOption && original.result == .sacked { facts.append("original sack with no open earlier alternative") }
+            for fact in facts {
+                counts[group, default: [:]][fact + " / " + observed.result.rawValue, default: 0] += 1
+            }
+            if observed.result == .sacked {
+                counts[group, default: [:]]["sacks", default: 0] += 1
+                if rep == 0 && side == "bishop" && facts.contains("deep-short pair; pressure before primary"), let route = box.secondRoute {
+                    witnesses.append(["week":String(fixture.week),"snap":String(snap),"first":box.receiver.name,"secondary":route.receiver.name,"assignedDefender":route.defender.name,
+                                      "rusher":String(event.rusherID ?? -1),"blocker":String(event.blockerID ?? -1),"firstWindow":String(observed.routeTime),"rush":String(observed.pressureTime),"contact":String(observed.actionTime),
+                                      "samePairPressuredInPreviousEight":String(sameLoss),"shortObservation":facts.filter{$0.contains(" / ")}.joined(separator:"; ")])
+                }
+            }
+        }
+
+    }
+}
+let object: [String: Any] = ["counts":counts,"witnesses":witnesses]
+FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted,.sortedKeys]))

@@ -1,0 +1,64 @@
+        // A signalled release or a recently beaten assignment identifies one potential short read.
+        // Receiver and defender are selected before checking what their route eventually does.
+        let cueTime = max(0,pressure - leadTime)
+        let eyeShift = max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
+        let arm = releaseTime(qb, window: 0)
+        var prepare = RandomSource(seed: seed ^ 0x5193a8c6b740de62)
+        let willPrepare = chance(0.48 + (staffAlert ? 0.18 : 0) + (qb.skills.awareness - 65) * 0.007
+                                 - (qb.style.patience - 0.5) * 0.38)
+        var usedAlert = false
+        if (staffAlert || knownLoss) && matchup.screen == nil && !matchup.finalPassingChance
+            && cueTime < window && prepare.unit() < willPrepare, let duties = matchup.duties {
+            let readSecondary = !staffAlert && knownLoss && deep && matchup.secondRoute?.deep == false
+            let receiver = readSecondary ? matchup.secondRoute!.receiver : matchup.outlet
+            if readSecondary || !maxProtect {
+                var routeDraw = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
+                _ = routeDraw.unit()
+                let breakTime = readSecondary ? routeWindow(receiver, deep: false, timing: routeDraw.unit()) + 0.14 : 1.35
+                let seen = max(breakTime, cueTime + eyeShift)
+                let release = seen + arm
+                if release <= pressure + closingTime {
+                    let marker = readSecondary ? matchup.secondRoute!.defender : duties.outlet
+                    let air: Int, lead: Double, expected: Int
+                    if readSecondary {
+                        let neutral = 0.59 + (receiver.skills.technique - 70) * 0.013 + (receiver.skills.speed - 70) * 0.004
+                            - max(0, Double(20 - matchup.yardsToGoal) / 20) * 0.21
+                        let separation = chance(neutral + (70 - marker.skills.technique) * 0.013 + (70 - marker.skills.speed) * 0.004
+                                                + matchup.coverageLearning * 0.009)
+                        lead = separation - routeDraw.unit()
+                        expected = Int((chance(neutral)*100).rounded())
+                        air = ReceivingPlay.targetDepth(qb: qb, deep: false, backRelease: false, draw: gain)
+                    } else {
+                        let outlet = duties.outletRead(receiver: receiver, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed)
+                        lead = outlet.lead
+                        expected = outlet.chart.expectedOpenHundredths
+                        air = ReceivingPlay.outletDepth(receiver: receiver, release: release, draw: gain)
+                    }
+                    let actualAir = ReceivingPlay.inboundsTarget(air, goal: matchup.yardsToGoal, seed: seed)
+                    let help = matchup.bracket?.inThrowingLane(for: receiver, airYards: actualAir, readTime: seen, seed: seed) == true
+                    let winner = lead > 0 && !help
+                    var label = readSecondary ? "short complement" : "released outlet"
+                    usedAlert = true
+                    actionTime = release
+                    pressured = pressure <= release
+                    if readSecondary, let route = matchup.secondRoute {
+                        let chart = SecondRead(receiverID: receiver.id, defenderID: marker.id, deep: false, readyTime: seen,
+                                               open: winner, expectedOpenHundredths: expected)
+                        next = (chart,release,lead); secondTarget = route; target = .underneath
+                    } else { target = .outlet; next = nil }
+                    if !winner && force > qb.style.risk {
+                        label += ", thrown low by eligible receiver"
+                        targetAirYards = actualAir
+                        if !readSecondary { outletChart = OutletCoverage(defenderID: marker.id, open: false, expectedOpenHundredths: expected) }
+                        onAlert(label,receiver.id,marker.id,winner)
+                        var discard = outcome(.incomplete, 0)
+                        discard.catchable = false
+                        return discard
+                    }
+                    onAlert(label,receiver.id,marker.id,winner)
+                }
+            }
+        }
+        if usedAlert {
+            // Continue with the normal throw, placement, target marker and catch-point simulation.
+        } else if pressured && !inMotion {

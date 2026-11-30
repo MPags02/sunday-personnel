@@ -1,0 +1,56 @@
+            var facts = [sawPressure ? "recognized" : "did not recognize", runsOnSight ? "chose tuck" : "kept passing", path.isOpen ? "clear escape lane" : "closed lane", maxProtect ? "outlet held" : "outlet released"]
+            if deep { facts.append("deep first") }
+            if !extraFirst || matchup.blitz?.blocker != nil { facts.append("assigned first rusher") }
+            if sawPressure && runsOnSight { facts.append("recognized and tucked") }
+            if !sawPressure && !path.isOpen { facts.append("unrecognized, blocked retreat") }
+            if !sawPressure && path.isOpen { facts.append("unrecognized, lane available") }
+            if let route = matchup.secondRoute, !route.deep {
+                facts.append("assigned short second")
+                let minTime = releaseTime(qb, window: routeWindow(route.receiver, deep: false, timing: 0) + 0.14)
+                let maxTime = releaseTime(qb, window: routeWindow(route.receiver, deep: false, timing: 1) + 0.14)
+                if minTime < pressure + closingTime { facts.append("short second could reach break by contact") }
+                if maxTime < pressure + closingTime { facts.append("short second reaches break even at slowest timing") }
+                if deep && maxTime < pressure + closingTime { facts.append("deep first plus guaranteed timed short second") }
+            }
+            if deep, let route = matchup.secondRoute, !route.deep, matchup.screen == nil, pressure < firstRelease {
+                var routeDraw = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
+                _ = routeDraw.unit() // ordinary progression willingness
+                let shortBreak = routeWindow(route.receiver, deep: false, timing: routeDraw.unit()) + 0.14
+                let contact = pressure + closingTime
+                let arm = releaseTime(qb, window: 0)
+                let scan = max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
+                let neutral = 0.59 + (route.receiver.skills.technique - 70) * 0.013 + (route.receiver.skills.speed - 70) * 0.004
+                    - max(0, Double(20 - matchup.yardsToGoal) / 20) * 0.21
+                let separation = chance(neutral + (70 - route.defender.skills.technique) * 0.013
+                                     + (70 - route.defender.skills.speed) * 0.004 + matchup.coverageLearning * 0.009)
+                let lead = separation - routeDraw.unit()
+                let depth = ReceivingPlay.targetDepth(qb: qb, deep: false, backRelease: false, draw: gain)
+                let target = ReceivingPlay.inboundsTarget(depth, goal: matchup.yardsToGoal, seed: seed)
+                facts.append("deep-short pair; pressure before primary")
+                for (label, cueTime) in [("before-snap", 0.0), ("400 ms earlier", max(0, pressure - 0.4)), ("threat", pressure)] {
+                    let seen = max(shortBreak, cueTime + scan)
+                    let released = seen + arm
+                    guard released <= contact else {
+                        facts.append(label + " / unthrowable before contact")
+                        continue
+                    }
+                    let trapped = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: target, readTime: seen, seed: seed) == true
+                    facts.append(label + (lead > 0 && !trapped ? " / named second open" : " / named second covered"))
+                }
+            }
+            if !maxProtect, matchup.screen == nil, let duties = matchup.duties {
+                let arm = releaseTime(qb, window: 0)
+                let scan = max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
+                let mark = duties.outletRead(receiver: matchup.outlet, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed)
+                for (label, cue) in [("presnap outlet",0.0),("earlier outlet",max(0,pressure-0.4)),("threat outlet",pressure)] {
+                    let release = max(1.35,cue+scan)+arm
+                    guard release <= pressure+closingTime else {
+                        facts.append(label + " / too late"); continue
+                    }
+                    let route = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: release, draw: gain)
+                    let air = ReceivingPlay.inboundsTarget(route, goal: matchup.yardsToGoal, seed: seed)
+                    let trap = matchup.bracket?.inThrowingLane(for: matchup.outlet, airYards: air, readTime: release, seed: seed) == true
+                    facts.append(label + (mark.chart.open && !trap ? " / open" : " / covered"))
+                }
+            }
+            inspect(facts)

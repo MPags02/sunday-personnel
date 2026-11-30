@@ -1,0 +1,100 @@
+import Foundation
+@testable import PersonnelCore
+struct Fixture: Decodable {
+    let home, away: GameClub
+    let seed: UInt64
+    let week: Int
+    let expectedHome, expectedAway, expectedPlays: Int?
+}
+
+let leadTime = Double(CommandLine.arguments[2])!
+let focus = CommandLine.arguments.count > 3 ? Int(CommandLine.arguments[3])! : 3_027_210
+// GENERATED_RESOLVER
+let fixtures = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8).split(whereSeparator: { $0.isNewline }).map { try JSONDecoder().decode(Fixture.self, from: Data($0.utf8)) }
+
+var counts: [String:[String:Int]] = [:]
+var witnesses: [[String:String]] = []
+for fixture in fixtures {
+    for rep in 0..<8 {
+        var game = try FootballGame(home:fixture.home, away:fixture.away, seed: fixture.seed &+ UInt64(rep) &* 0x9e3779b97f4a7c15)
+        var calls: [Int:(Int, PassMatchup, UInt64)] = [:]
+        game.observePass = { club, snap, box, seed in calls[snap] = (club, box, seed) }
+        let book = game.finish()
+        if rep == 0, let home = fixture.expectedHome, let away = fixture.expectedAway, let plays = fixture.expectedPlays {
+            precondition(book.homePoints == home && book.awayPoints == away && book.events.count == plays)
+        }
+        var recent: [Int:[(Int?,Int?,Bool)]] = [:]
+        for event in book.events {
+            guard let original = event.pass, let (club, box, seed) = calls[event.id] else { continue }
+            let previous=recent[club,default:[]].suffix(5)
+            let known=previous.contains{$0.0==event.rusherID && $0.1==event.blockerID && $0.2 && $0.0 != nil && $0.1 != nil}
+            recent[club,default:[]].append((event.rusherID,event.blockerID,original.pressured))
+            let side = club != 8 ? "opponent" : box.quarterback.id == focus ? "focus" : "backup"
+            let group = side+(rep==0 ? "-original" : "-additional")
+            var label: String?, to: Int?, marked: Int?, won = false
+            let trial = AlertPassing.resolve(box, seed:seed, onTackle:{_ in}, staffAlert:event.pressureResponse == .quickRelease,
+                                             knownLoss:known, onAlert:{label=$0;to=$1;marked=$2;won=$3})
+            let originalResult = original.result.rawValue, trialResult = trial.result.rawValue
+            counts[group,default:[:]]["count",default:0] += 1
+            counts[group,default:[:]]["before "+originalResult,default:0] += 1
+            counts[group,default:[:]]["after "+trialResult,default:0] += 1
+            if original.result == .sacked { counts[group,default:[:]]["sack yards before",default:0] -= event.yards }
+            if trial.result == .sacked { counts[group,default:[:]]["sack yards after",default:0] -= event.yards }
+            counts[group,default:[:]]["pressures before",default:0] += original.pressured ? 1 : 0
+            counts[group,default:[:]]["pressures after",default:0] += trial.pressured ? 1 : 0
+            if original.result == .caught { counts[group,default:[:]]["passing yards before",default:0] += original.yards }
+            if trial.result == .caught { counts[group,default:[:]]["passing yards after",default:0] += trial.yards }
+            if let label {
+                counts[group,default:[:]][label,default:0]+=1
+                counts[group,default:[:]][originalResult+" -> "+trialResult,default:0]+=1
+                counts[group,default:[:]][won ? "alert open" : "alert covered",default:0]+=1
+                if !original.pressured { counts[group,default:[:]]["alert before originally clean ball",default:0]+=1 }
+                for amount in [-15.0, 15.0] {
+                    var test = box
+                    func change(_ player: Athlete) -> Athlete {
+                        var player = player
+                        player.skills.technique = max(25,min(99,player.skills.technique+amount))
+                        player.skills.speed = max(25,min(99,player.skills.speed+amount))
+                        player.skills.awareness = max(25,min(99,player.skills.awareness+amount))
+                        return player
+                    }
+                    if test.duties?.outlet.id == marked {
+                        test.duties!.outlet = change(test.duties!.outlet)
+                    } else if let route = test.secondRoute, route.defender.id == marked {
+                        test.secondRoute = SecondRoute(receiver: route.receiver, defender: change(route.defender), deep: route.deep)
+                    } else { fatalError("Chosen marker did not own either assignment") }
+                    var wins: Bool?
+                    let changed=AlertPassing.resolve(test,seed:seed,onTackle:{_ in}, staffAlert:event.pressureResponse == .quickRelease,
+                        knownLoss:known,onAlert:{_,receiver,defender,isOpen in
+                            precondition(receiver == to && defender == marked);wins=isOpen
+                        })
+                    precondition(wins != nil)
+                    let stem = amount < 0 ? "worse marker" : "better marker"
+                    counts[group,default:[:]][stem+" "+(wins! ? "open" : "covered"),default:0]+=1
+                    counts[group,default:[:]][stem+" "+changed.result.rawValue,default:0]+=1
+                }
+                if let lane=original.rushLane, original.blitz?.arrivedFirst != true {
+                    var protected=box
+                    if lane == .edge { protected.protection += 8 }
+                    else if let inside = protected.interiorRush { protected.interiorRush = (inside.protection+8,inside.rush) }
+                    var stillAlerted = false
+                    let protectedPlay=AlertPassing.resolve(protected,seed:seed,onTackle:{_ in},staffAlert:event.pressureResponse == .quickRelease,knownLoss:known,onAlert:{_,_,_,_ in stillAlerted=true})
+                    counts[group,default:[:]]["stronger winning-lane blocker",default:0]+=1
+                    counts[group,default:[:]]["stronger blocker "+(stillAlerted ? "still early look" : "original read"),default:0]+=1
+                    counts[group,default:[:]]["stronger blocker "+(protectedPlay.pressured ? "pressured" : "clean"),default:0]+=1
+                }
+                if rep==0 && side=="focus" {
+                    let names=Dictionary(uniqueKeysWithValues:(fixture.home.players+fixture.away.players).map{($0.id,$0.name)})
+                    witnesses.append(["week":String(fixture.week),"snap":String(event.id),"decision":label,"target":names[to!]!,"marker":names[marked!]!,
+                        "blocker":event.blockerID.flatMap{names[$0]} ?? "free", "rusher":event.rusherID.flatMap{names[$0]} ?? "unknown",
+                        "before":originalResult,"after":trialResult,"yardsBefore":String(original.yards),"yardsAfter":String(trial.yards),
+                        "pressure":String(trial.pressureTime),"release":String(trial.actionTime),"shortOpen":String(won)])
+                }
+            } else {
+                precondition(original.result == trial.result && original.yards == trial.yards)
+            }
+        }
+    }
+}
+let records: [String:Any] = ["counts":counts,"witnesses":witnesses]
+FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:records,options:[.prettyPrinted,.sortedKeys]))
