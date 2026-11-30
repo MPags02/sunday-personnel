@@ -1,0 +1,102 @@
+diff --git a/App/BoxScoreRoom.swift b/App/BoxScoreRoom.swift
+index ef58da1..25a4b23 100644
+--- a/App/BoxScoreRoom.swift
++++ b/App/BoxScoreRoom.swift
+@@ -152,7 +152,7 @@ struct FilmRow: View {
+     }
+ 
+     private var summary: some View {
+-        let situation = !play.showsOffensiveDown ? play.filmClock : "\(play.filmClock) · \(play.down) & \(play.toGo)"
++        let situation = play.filmSituation
+         return VStack(alignment: .leading, spacing: 3) {
+             Text("\(situation) · \(club)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+             Text(film.result).font(.headline).foregroundStyle(.primary)
+diff --git a/App/BroadcastRoom.swift b/App/BroadcastRoom.swift
+index 52170c2..f47a9d3 100644
+--- a/App/BroadcastRoom.swift
++++ b/App/BroadcastRoom.swift
+@@ -27,8 +27,8 @@ struct BroadcastRoom: View {
+                     let next = game.events[cursor]
+                     Section("On the field") {
+                         Text(career.clubs[next.onside?.kickingClub ?? next.offenseID].name).font(.headline)
+-                        let situation = next.kind == .kickoff ? (next.onside == nil ? "Receiving the kickoff" : "Declared onside kick") : "\(next.down) & \(next.toGo) at the \(next.spot)"
+-                        Text("Q\(next.quarter) · \(next.seconds / 60):\(String(format: "%02d",next.seconds % 60)) · \(situation)")
++                        let situation = next.kind == .kickoff ? (next.onside == nil ? "Receiving the kickoff" : "Declared onside kick") : next.downAndSpot
++                        Text("\(next.filmClock) · \(situation)")
+                         Button("Next snap") { cursor += 1 }
+                         Button("End of drive") {
+                             cursor = game.events[cursor...].firstIndex { $0.offenseID != next.offenseID } ?? game.events.count
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 005afe3..1976b26 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -42,12 +42,20 @@ public extension PlayEvent {
+ 
+     var filmClock: String { String(format: "%@ %d:%02d", quarter > 4 ? "OT\(quarter - 4)" : "Q\(quarter)", seconds / 60, seconds % 60) }
+ 
++    private func yardLine(_ spot: Int) -> String {
++        spot == 50 ? "Midfield" : (spot < 50 ? "Own \(spot)" : "Opponent \(100 - spot)")
++    }
++
++    var downAndSpot: String {
++        let distance = spot + toGo >= 100 ? "Goal" : String(toGo)
++        return "\(down) & \(distance) · \(yardLine(spot))"
++    }
++
++    var filmSituation: String { showsOffensiveDown ? "\(filmClock) · \(downAndSpot)" : filmClock }
++
+     func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil, clubName: ((Int) -> String)? = nil) -> PlayFilm {
+         var film = PlayFilm(result: "")
+         func player(_ label: String, _ id: Int?) -> FilmFact? { id.map { FilmFact(label: label, value: name($0)) } }
+-        func yardLine(_ spot: Int) -> String {
+-            spot == 50 ? "Midfield" : (spot < 50 ? "Own \(spot)" : "Opponent \(100 - spot)")
+-        }
+         let distance = "\(abs(yards)) \(abs(yards) == 1 ? "yard" : "yards")"
+         if spike == true {
+             film.result = "Spike · clock stopped"
+diff --git a/Tests/PersonnelCoreTests/FieldPositionFilmTests.swift b/Tests/PersonnelCoreTests/FieldPositionFilmTests.swift
+new file mode 100644
+index 0000000..126a721
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/FieldPositionFilmTests.swift
+@@ -0,0 +1,25 @@
++import XCTest
++@testable import PersonnelCore
++
++final class FieldPositionFilmTests: XCTestCase {
++    func testTheLineToGainAndPossessionSetTheCompactFieldLabel() throws {
++        func snap(at spot: Int, toGo: Int, kind: PlayKind = .run) -> PlayEvent {
++            PlayEvent(id: 1, quarter: 2, seconds: 4, offenseID: 3, down: 2, toGo: toGo, spot: spot, kind: kind, yards: 0)
++        }
++        let goal = snap(at: 98, toGo: 2)
++        XCTAssertEqual(goal.filmSituation, "Q2 0:04 · 2 & Goal · Opponent 2")
++        XCTAssertEqual(snap(at: 95, toGo: 2).downAndSpot, "2 & 2 · Opponent 5")
++        XCTAssertEqual(snap(at: 88, toGo: 12).downAndSpot, "2 & Goal · Opponent 12")
++        XCTAssertEqual(snap(at: 24, toGo: 3).downAndSpot, "2 & 3 · Own 24")
++        XCTAssertEqual(snap(at: 50, toGo: 4).downAndSpot, "2 & 4 · Midfield")
++        XCTAssertEqual(snap(at: 25, toGo: 10, kind: .kickoff).filmSituation, "Q2 0:04")
++        var pickSix = snap(at: 42, toGo: 6, kind: .interception)
++        pickSix.points = 6
++        pickSix.scoringTeam = 4
++        XCTAssertEqual(pickSix.filmSituation, "Q2 0:04")
++        // Broadcast previews the down from the original offense's perspective.
++        XCTAssertEqual(pickSix.downAndSpot, "2 & 6 · Own 42")
++        let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(goal))
++        XCTAssertEqual(saved.filmSituation, goal.filmSituation)
++    }
++}
+diff --git a/Windows/Engine/BoxScorePage.swift b/Windows/Engine/BoxScorePage.swift
+index c5346b7..92a74b1 100644
+--- a/Windows/Engine/BoxScorePage.swift
++++ b/Windows/Engine/BoxScorePage.swift
+@@ -33,9 +33,8 @@ func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
+                  focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
+     let film = play.film(name: name, focus: focus, staffReview: staffReview, clubName: { career.clubs[$0].name })
+     let club = career.clubs[play.filmClubID].name
+-    let situation = !play.showsOffensiveDown ? "" : " · \(play.down) & \(play.toGo)"
+     let result = staffReview == nil ? film.result : "Staff film · " + film.result
+-    let detail = ["\(play.filmClock)\(situation) · \(club)"] + film.credits.map(\.line)
++    let detail = ["\(play.filmSituation) · \(club)"] + film.credits.map(\.line)
+     var cells = [play.filmClock, club, result, play.filmYards]
+     if let columns = MatchupColumns(focus) {
+         let (first, second) = columns.players(play)

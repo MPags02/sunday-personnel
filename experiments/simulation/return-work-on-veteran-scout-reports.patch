@@ -1,0 +1,177 @@
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index 9d3814c12a92ffcac3a9ed8cd9603b4099b74c63..50708f898a7f1a51196215cbc9371cc2bad5f904 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -13,53 +13,32 @@ public struct ProScoutingReport {
+         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
+         if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
+         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
+-        return parts.isEmpty ? "No pro position snaps on file" : parts.joined(separator: " · ")
++        return parts.isEmpty ? "No position snaps recorded" : parts.joined(separator: " · ")
+     }
+ }
+ 
+ public extension Career {
+     /// One dated assignment on the card. Missing charting in old saves stays unknown.
+     func proAssignmentFilm(for player: Athlete) -> String? {
+-        let priorYear = personnelYear - 1
+-        let source: (year: Int, line: PlayerLine)
+-        if let current = statistics[player.id], current.positionSnaps(at: player.position) > 0 {
+-            source = (year, current)
+-        } else if let prior = market?.lastSeason[player.id], prior.positionSnaps(at: player.position) > 0 {
+-            source = (priorYear, prior)
+-        } else if let season = priorSeasons(player.id).last(where: {
+-            ($0.position == nil || $0.position == player.position) && $0.line.positionSnaps(at: player.position) > 0
+-        }) {
+-            source = (season.year, season.line)
+-        } else { return nil }
+-        let line = source.line, fact: String
+-        switch player.position {
+-        case .wr, .te:
+-            guard let depth = line.film?.receivingDepth, depth.targets > 0 else { return nil }
+-            fact = depth.deepTargets == 0 ? "No deep targets on \(depth.targets) charted throws"
+-                : "\(depth.deepCatches)/\(depth.deepTargets) on targets of 20+ air yards"
+-        case .qb:
+-            guard let reads = line.film?.quarterbackReads, reads.deep + reads.short > 0 else { return nil }
+-            fact = "\(reads.deep) deep first reads · pressured on \(reads.deepPressures)"
+-        case .c, .og, .ot:
+-            guard let protection = line.protectionHeadline else { return nil }
+-            fact = protection
+-        case .rb:
+-            guard let pickups = line.film?.assignments?.pickups, pickups.sets > 0 else { return nil }
+-            fact = "Made contact on \(pickups.contacts)/\(pickups.sets) pass pickups"
+-        case .edge, .dt:
+-            guard let rushes = line.film?.rushOpportunities, rushes > 0 else { return nil }
+-            fact = "\(line.pressures) pressures on \(rushes) rushes"
+-        case .lb, .cb, .s:
+-            guard let reads = line.film?.coverageReads, reads > 0, let open = line.film?.openWindowsAllowed else { return nil }
+-            fact = "\(open) open windows on \(reads) coverage assignments"
+-        case .k:
+-            guard line.fieldGoalAttempts > 0 else { return nil }
+-            fact = "\(line.fieldGoals)/\(line.fieldGoalAttempts) field goals"
+-        case .p:
+-            guard let punting = line.punting, punting.punts > 0 else { return nil }
+-            fact = "\(punting.insideTwenty) inside the 20 on \(punting.punts) punts"
++        func fact(_ line: PlayerLine?, year: Int) -> String? {
++            guard let line else { return nil }
++            let positionWork = line.positionSnaps(at: player.position)
++            let returns = line.returnBreakdown
++            let kick = returns?.kickoffs ?? ReturnLine()
++            let punt = returns?.punts ?? ReturnLine()
++            let returnFact = kick.attempts >= punt.attempts ? kick.summary("Kick returns") : punt.summary("Punt returns")
++            // On a return specialist's tape, the ball in his hands is often his best-documented job.
++            // Interception returns never establish a kicking-game role.
++            let primary = line.proAssignment(at: player.position)
++            let best = kick.attempts + punt.attempts > positionWork ? returnFact : (primary ?? returnFact)
++            return best.map { "\(year) film · \($0)" }
+         }
+-        return "\(source.year) film · \(fact)"
++        if let current = fact(statistics[player.id], year: year) { return current }
++        if let previous = fact(market?.lastSeason[player.id], year: personnelYear - 1) { return previous }
++        for season in priorSeasons(player.id).reversed() where season.position == nil || season.position == player.position {
++            if let observed = fact(season.line, year: season.year) { return observed }
++        }
++        return nil
+     }
+ 
+     func proScoutingReport(for player: Athlete, observer: Int) -> ProScoutingReport {
+@@ -111,3 +90,35 @@ public extension Career {
+         return (String(report.assessment), "Staff grade")
+     }
+ }
++
++private extension PlayerLine {
++    func proAssignment(at position: Position) -> String? {
++        switch position {
++        case .wr, .te:
++            guard let depth = film?.receivingDepth, depth.targets > 0 else { return nil }
++            return depth.deepTargets == 0 ? "No deep targets on \(depth.targets) charted throws"
++                : "\(depth.deepCatches)/\(depth.deepTargets) on targets of 20+ air yards"
++        case .qb:
++            guard let reads = film?.quarterbackReads, reads.deep + reads.short > 0 else { return nil }
++            return "\(reads.deep) deep first reads · pressured on \(reads.deepPressures)"
++        case .c, .og, .ot:
++            guard let protection = protectionHeadline else { return nil }
++            return protection
++        case .rb:
++            guard let pickups = film?.assignments?.pickups, pickups.sets > 0 else { return nil }
++            return "Made contact on \(pickups.contacts)/\(pickups.sets) pass pickups"
++        case .edge, .dt:
++            guard let rushes = film?.rushOpportunities, rushes > 0 else { return nil }
++            return "\(pressures) pressures on \(rushes) rushes"
++        case .lb, .cb, .s:
++            guard let reads = film?.coverageReads, reads > 0, let open = film?.openWindowsAllowed else { return nil }
++            return "\(open) open windows on \(reads) coverage assignments"
++        case .k:
++            guard fieldGoalAttempts > 0 else { return nil }
++            return "\(fieldGoals)/\(fieldGoalAttempts) field goals"
++        case .p:
++            guard let punting, punting.punts > 0 else { return nil }
++            return "\(punting.insideTwenty) inside the 20 on \(punting.punts) punts"
++        }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+index 47d8be5d021cb8158e468e728d3133be4cea21f3..8f522c22af2a24cfa98964b8954bfbd8bb13e822 100644
+--- a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
++++ b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+@@ -50,7 +50,7 @@ final class ProStaffGradeTests: XCTestCase {
+         let lastYear = game.personnelYear - 1
+         func report() -> ProScoutingReport { game.proScoutingReport(for: player, observer: club) }
+         let empty = report()
+-        XCTAssertEqual(empty.film, "No pro position snaps on file")
++        XCTAssertEqual(empty.film, "No position snaps recorded")
+         var line = PlayerLine()
+         line.snaps = 1_050
+         line.specialSnaps = 50
+@@ -88,7 +88,7 @@ final class ProStaffGradeTests: XCTestCase {
+         game.preseasonStatistics = [player.id: returns]
+         game.playerHistory = [player.id: [PlayerSeason(year: game.year - 3, club: club, line: returns, position: .cb)]]
+         let unknown = game.proScoutingReport(for: player, observer: club)
+-        XCTAssertEqual(unknown.film, "No pro position snaps on file")
++        XCTAssertEqual(unknown.film, "No position snaps recorded")
+         returns.specialSnaps = 5
+         game.preseasonStatistics?[player.id] = returns
+         let observed = game.proScoutingReport(for: player, observer: club)
+@@ -100,6 +100,41 @@ final class ProStaffGradeTests: XCTestCase {
+         XCTAssertEqual(game.displayedProGrade(player, observer: club).grade, observed.range)
+     }
+ 
++    func testReturnerReportNamesTheRecordedAssignmentAndKeepsThePositionRange() throws {
++        var game = Career(seed: 74123)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let player = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .cb })
++        let original = game.proScoutingReport(for: player, observer: club).range
++        let previous = game.personnelYear - 1
++        var earlier = PlayerLine()
++        earlier.snaps = 40
++        earlier.specialSnaps = 40
++        var split = ReturnBreakdown()
++        split.punts = ReturnLine(attempts: 12, yards: 165, touchdowns: 1)
++        split.kickoffs = ReturnLine(attempts: 2, yards: 44, touchdowns: 0)
++        earlier.returnBreakdown = split
++        game.playerHistory = [player.id: [PlayerSeason(year: previous - 1, club: club, line: earlier, position: .cb)]]
++        var recent = PlayerLine()
++        recent.returns = 7
++        recent.returnYards = 102
++        game.market?.lastSeason[player.id] = recent
++        XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous - 1) film · Punt returns · 12 for 165 yd · 1 TD")
++        XCTAssertEqual(game.proScoutingReport(for: player, observer: club).range, original)
++        recent.returnBreakdown = ReturnBreakdown()
++        recent.returnBreakdown?.interceptions = ReturnLine(attempts: 7, yards: 102, touchdowns: 1)
++        game.market?.lastSeason[player.id] = recent
++        XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous - 1) film · Punt returns · 12 for 165 yd · 1 TD")
++        recent.snaps = 500
++        var defense = FilmCounts()
++        defense.coverageReads = 40
++        defense.openWindowsAllowed = 8
++        recent.film = defense
++        recent.returnBreakdown?.kickoffs = ReturnLine(attempts: 2, yards: 35, touchdowns: 0)
++        game.market?.lastSeason[player.id] = recent
++        XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous) film · 8 open windows on 40 coverage assignments")
++    }
++
+     func testBiddingFileKeepsOnlyTheSubmittingClubsDatedOpinion() throws {
+         var game = Career(seed: 21184)
+         let club = game.openings[0], other = (club + 1) % 32

@@ -1,0 +1,210 @@
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 765cf45..df3c7d3 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -458,14 +458,11 @@ public enum Evaluation {
+             evidence = "No targets. Open on \(openings) of \(reads) charted reads."
+         } else if player.position == .qb {
+             let scramble = film.rushUsage?.runs[.scramble]
+-            let dropbacks = film.attempts + film.sacksTaken + (scramble?.carries ?? 0)
+-            guard dropbacks > 0 else {
++            guard let adjusted = film.quarterbackProduction(over: 5.5, running: quarterbackRuns) else {
+                 return (0, 0, film.snaps > 0 ? "No recorded pass attempts." : "Limited professional evidence.")
+             }
+-            let net = Double(film.passYards + (scramble?.yards ?? 0) - film.sacksTaken * 6 - film.interceptions * 40)
+             sample = min(1, Double(max(film.attempts + (scramble?.carries ?? 0), 1)) / 180)
+-            let keeps = film.rushUsage.flatMap { quarterbackRuns?.designedKeepCredit($0, dropbacks: dropbacks) } ?? 0
+-            performance = min(8, max(-8, net / Double(dropbacks) - 5.5 + keeps))
++            performance = min(8, max(-8, adjusted))
+             let interceptions = film.interceptions == 1 ? "interception" : "interceptions"
+             let sacks = film.sacksTaken == 1 ? "sack" : "sacks"
+             let passing = "\(film.passYards) yards, \(film.interceptions) \(interceptions) and \(film.sacksTaken) \(sacks)."
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 0891097..423afc5 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -188,6 +188,13 @@ public extension Career {
+                         retained = true
+                     }
+                 }
++                if !retained, id != userClub,
++                   let bridge = startingQuarterbackBridge(p, for: id, in: m, value: value, room: room) {
++                    m.contracts[p.id] = bridge
++                    m.appendNews("\(clubs[id].name) retained \(p.name) · \(bridge.marketSummary). The staff favored him over its returning passers.",
++                                 clubs: [id], players: [p.id])
++                    retained = true
++                }
+                 if !retained && id != userClub && p.grade >= 86 && !m.tagged.contains(id) {
+                     let tag = m.tagPrice(p, clubs: clubs)
+                     let urgency = Double(max(0, min(5, offices[id].targetWins - 6))) * 0.03
+diff --git a/Sources/PersonnelCore/League/QuarterbackRunningValue.swift b/Sources/PersonnelCore/League/QuarterbackRunningValue.swift
+index 6b5b63a..460e8d9 100644
+--- a/Sources/PersonnelCore/League/QuarterbackRunningValue.swift
++++ b/Sources/PersonnelCore/League/QuarterbackRunningValue.swift
+@@ -1,5 +1,18 @@
+ import Foundation
+ 
++extension PlayerLine {
++    /// Net yards relative to the alternative available in the same offense. A scramble
++    /// completes a dropback; a designed keep competes with the coach's handoff.
++    func quarterbackProduction(over alternative: Double, running: QuarterbackRunContext?) -> Double? {
++        let scramble = rushUsage?.runs[.scramble]
++        let dropbacks = attempts + sacksTaken + (scramble?.carries ?? 0)
++        guard dropbacks > 0 else { return nil }
++        let net = Double(passYards + (scramble?.yards ?? 0) - 6 * sacksTaken - 40 * interceptions)
++        let keeps = rushUsage.flatMap { running?.designedKeepCredit($0, dropbacks: dropbacks) } ?? 0
++        return net / Double(dropbacks) - alternative + keeps
++    }
++}
++
+ /// A buyer's alternatives on a called run. Scrambles stay on the dropback ledger.
+ public struct QuarterbackRunContext {
+     let handoffs: Int
+diff --git a/Sources/PersonnelCore/League/StartingQuarterbackBridge.swift b/Sources/PersonnelCore/League/StartingQuarterbackBridge.swift
+new file mode 100644
+index 0000000..0443c28
+--- /dev/null
++++ b/Sources/PersonnelCore/League/StartingQuarterbackBridge.swift
+@@ -0,0 +1,42 @@
++import Foundation
++
++extension Career {
++    /// Price a short contract before moving on from an established starter. The same
++    /// healthy supporting cast is used to compare every passer under team control.
++    func startingQuarterbackBridge(_ player: Athlete, for club: Int, in ledger: LeagueMarket,
++                                   value: Valuation, room: Int) -> Deal? {
++        guard ledger.phase == .retention, club != userClub, player.position == .qb,
++              value.expectedRole >= 0.8, room >= 750,
++              clubs[club].depth(at: .qb).first?.id == player.id,
++              let film = ledger.lastSeason[player.id], film.attempts >= 140 else { return nil }
++        let recovery = MedicalCalendar.beforeContract(phase: .retention, week: week, played: completedPreseasonGames, offset: 0)
++        guard player.weeksOut <= recovery else { return nil }
++        let target = Double(value.estimate) * 1.02
++        var maximum = min(room, value.estimate)
++        if player.grade >= 86, !ledger.tagged.contains(club) {
++            maximum = min(maximum, ledger.tagPrice(player, clubs: clubs))
++        }
++        guard let terms = Evaluation.leastExpensiveTerms(upTo: maximum, terms: { salary in
++            try! Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
++        }, accepted: { Evaluation.appeal(of: $0, to: player, club: clubs[club], value: value) >= target }) else { return nil }
++
++        let roster = clubs[club].includingInjuredReserve(ledger.reserves)
++        let available = roster.depth(at: .qb).filter { passer in
++            passer.weeksOut <= recovery && (passer.id == player.id || (ledger.contracts[passer.id]?.years ?? 0) > 0)
++        }
++        var practiceRoster = self
++        practiceRoster.clubs[club].players.removeAll { $0.position == .qb }
++        for var passer in available {
++            passer.weeksOut = 0
++            practiceRoster.clubs[club].players.append(passer)
++        }
++        let practice = practiceRoster.passingEnvironment(for: club)
++        guard let incumbent = practice.rosterProjection(for: player.id) else { return nil }
++        let next = available.filter { $0.id != player.id }.compactMap { practice.rosterProjection(for: $0.id)?.turnoverAdjustedPracticeYards }.max()
++        let replacement = next ?? 5.5
++        let runs = QuarterbackRunContext(passer: player, club: roster) { ledger.lastSeason[$0] ?? PlayerLine() }
++        guard incumbent.turnoverAdjustedPracticeYards > replacement,
++              let margin = film.quarterbackProduction(over: replacement, running: runs), margin > 0 else { return nil }
++        return terms
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/StartingQuarterbackBridgeTests.swift b/Tests/PersonnelCoreTests/StartingQuarterbackBridgeTests.swift
+new file mode 100644
+index 0000000..ef47636
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/StartingQuarterbackBridgeTests.swift
+@@ -0,0 +1,94 @@
++import XCTest
++@testable import PersonnelCore
++
++final class StartingQuarterbackBridgeTests: XCTestCase {
++    private let club = 8
++
++    private func skills(_ grade: Double) -> Skills {
++        Skills(power: grade, speed: grade, technique: grade, awareness: grade, hands: grade, stamina: grade)
++    }
++
++    private func spring() throws -> (Career, LeagueMarket, Athlete) {
++        var game = Career(seed: 41827)
++        var ledger = try XCTUnwrap(game.market)
++        ledger.phase = .retention
++        ledger.frozenTagPrices = ["QB": 95_000]
++        let starter = try XCTUnwrap(game.clubs[club].depth(at: .qb).first)
++        for index in game.clubs[club].players.indices where game.clubs[club].players[index].position == .qb {
++            let id = game.clubs[club].players[index].id
++            game.clubs[club].players[index].skills = skills(id == starter.id ? 87 : 48)
++            ledger.contracts[id] = try Deal(annual: 950, years: 1, guaranteed: 0, shape: .even)
++            game.clubs[club].players[index].weeksOut = 0
++        }
++        ledger.contracts[starter.id]?.payYear()
++        var film = PlayerLine()
++        film.attempts = 544
++        film.passYards = 4_450
++        film.interceptions = 8
++        film.sacksTaken = 20
++        ledger.lastSeason[starter.id] = film
++        return (game, ledger, try XCTUnwrap(game.clubs[club].depth(at: .qb).first))
++    }
++
++    private func terms(_ game: Career, _ ledger: LeagueMarket, _ starter: Athlete,
++                       room: Int = 90_000) -> Deal? {
++        let value = game.evaluation(of: starter, for: club, extensionMarket: ledger)
++        return game.startingQuarterbackBridge(starter, for: club, in: ledger, value: value, room: room)
++    }
++
++    func testAgentAndBudgetMustAgreeOnARealShortContract() throws {
++        let (game, ledger, starter) = try spring()
++        let deal = try XCTUnwrap(terms(game, ledger, starter))
++        XCTAssertEqual(deal.years, 1)
++        XCTAssertEqual(deal.guaranteed, deal.current)
++        let value = game.evaluation(of: starter, for: club, extensionMarket: ledger)
++        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: deal, to: starter, club: game.clubs[club], value: value),
++                                    Double(value.estimate) * 1.02)
++        XCTAssertEqual(terms(game, ledger, starter, room: deal.current), deal)
++        XCTAssertNil(terms(game, ledger, starter, room: deal.current - 50))
++
++        var cheapTender = ledger
++        cheapTender.frozenTagPrices = ["QB": 2_000]
++        XCTAssertNil(terms(game, cheapTender, starter))
++        cheapTender.tagged.insert(club)
++        XCTAssertEqual(terms(game, cheapTender, starter), deal)
++    }
++
++    func testPastAttemptsAloneDoNotDisplaceAQualifiedSuccessor() throws {
++        var (game, ledger, starter) = try spring()
++        var successor = try XCTUnwrap(game.clubs[club].depth(at: .qb).dropFirst().first)
++        let starterIndex = try XCTUnwrap(game.clubs[club].players.firstIndex(where: { $0.id == starter.id }))
++        starter.skills = skills(75)
++        game.clubs[club].players[starterIndex] = starter
++        successor.skills = skills(98)
++        game.clubs[club].players.removeAll { $0.id == successor.id }
++        successor.weeksOut = 2
++        ledger.reserves = ReserveLists()
++        ledger.reserves?.injured[club] = [successor]
++        let savedOrder = game.clubs[club].players.map(\.id)
++        XCTAssertNil(terms(game, ledger, starter))
++        XCTAssertEqual(game.clubs[club].players.map(\.id), savedOrder)
++        XCTAssertEqual(ledger.reserves?.injured[club], [successor])
++
++        ledger.reserves?.injured[club] = []
++        XCTAssertNotNil(terms(game, ledger, starter))
++        ledger.lastSeason[starter.id]?.passYards = 1_250
++        XCTAssertNil(terms(game, ledger, starter))
++    }
++
++    func testShortSamplesInjuredIncumbentsAndHumanClubsKeepTheirNormalChoices() throws {
++        var (game, ledger, starter) = try spring()
++        let line = ledger.lastSeason[starter.id]
++        ledger.lastSeason[starter.id]?.attempts = 20
++        XCTAssertNil(terms(game, ledger, starter))
++        ledger.lastSeason[starter.id] = line
++        game.userClub = club
++        XCTAssertNil(terms(game, ledger, starter))
++        game.userClub = nil
++        starter.weeksOut = 80
++        XCTAssertNil(terms(game, ledger, starter))
++        starter.weeksOut = 0
++        ledger.phase = .freeAgency
++        XCTAssertNil(terms(game, ledger, starter))
++    }
++}

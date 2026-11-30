@@ -131,6 +131,7 @@ roster-and-market/camp-recruitment.patch	70c0668469d61348c6ca4a70ca5f460ae8b4013
 roster-and-market/catchable-college-throws-final.patch	c6b6f142e5994931649be36a939eb162751f9322ba9eccd8ec2f9a30f8bb6f09	7
 roster-and-market/catchable-college-throws.patch	251821ad1d27edfd3540d715828de68378df8e7b50c9b19d4adc23bcc2c6d9d9	7
 roster-and-market/charted-passes-exclude-clock-spikes.patch	734b6f1de6d6b8804a41a3319f14784c5e86f4548f0d116dea2509242d0c2834	1
+roster-and-market/combined-c4f9f76-against-4034550.patch	6817227ab9e6a270c3b26d648f13a32cfc75f3c7656da7680da78049a9d8e6fd	5
 roster-and-market/conditional-receiver-forecast.patch	9143831dc498bd20df5238252c99178e9228399154e96604d771de8a5229c30a	2
 roster-and-market/credible-prove-it-pay-and-reason-final.patch	fd144e6ef17c753705b2ab73c179b9c5d72eaf3345aed71b126d44eceb834268	2
 roster-and-market/credible-prove-it-pay-and-reason.patch	0f109e0ea6e7d3b5dceb5d77ff4849b6083f4b2e82e214cca7e4e9310997afed	2
@@ -229,6 +230,7 @@ season-and-defense/forced-out-audit.patch	dfe922ed19fc65e666bc846e01a116b4557c79
 season-and-defense/gm-retirement-year.patch	4cc58754e253f761e805bf479584d27728dbf60db25ddac817170b078c0dbbb4	3
 season-and-defense/gm-tenure-records.patch	86fbfd22973bc0a8e9eaf6a25e1eeb1da51e14bba32d6789594a661bf6bb89b7	5
 season-and-defense/goal-sneak.patch	336478220106aae4630a65cd86a18636f779cdefdd990e617d7f1b0b70e2732b	16
+season-and-defense/goal-to-go-film.patch	d8ef423bca245999264994bb6c2ac023aa341192f6580f1277157abdc9bcd6bd	5
 season-and-defense/halftime-kick-setup.patch	246d726a3f0124f0036f581332e4c13373e0075e397155d2e4a3e1f8b521fbcd	2
 season-and-defense/halftime-kick-trial.patch	d45ae07832747616a538bd37ffbdde660078ecb3c4a62b8e5d12d45356cba505	1
 season-and-defense/halftime-punt-timeouts.patch	882c960f4b67e94b37165f265d639e2481b7a22f389410b3b5fbe147690b36d1	5
@@ -420,6 +422,7 @@ simulation/reconcile-complete-careers-from-draft-to-retirement.patch	d559224765c
 simulation/record-season-rush-leaders.patch	21e2d97b73c2a32e9108bc1a428dfbd9dd5be29bb3c25ca7008b1ae63aed0721	2
 simulation/recovery-dialog-wait.patch	730c2b597eb0670cc0854f1a758de9e2f06bbc9a9d802f684fac02ecdae36952	1
 simulation/replay-red-zone-coaching-on-generated-teams.patch	3de3cae0c7d2a567b7684255a98bf2bdb0cffb8c8b5ea1c8327f3d0f161ffdf7	1
+simulation/return-work-on-veteran-scout-reports.patch	1c811fb60e7e45e76487918e23298fa5e2484716531dc1c78b9eabe2671c2220	2
 simulation/returning-quarterbacks-from-game-books.patch	5b9d327ec4def642b39f388ad2d39108f58d6e0728b10d1d12b2742b3996b5bd	2
 simulation/route-and-set-monotone.patch	03cbc01489c5abed91d21abc608c173b05cb7190f44225d9378702000d22d768	6
 simulation/route-assignments-and-qb-market-on-coached-ground-game.patch	b16315422aab84806b0b64b7c2332b072a974f495f993704deb0d13f70105d32	9
