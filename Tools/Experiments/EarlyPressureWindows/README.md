@@ -51,3 +51,17 @@ Use the tracking directory containing per-game CSV archives, games.csv.gz and sc
 
     python nfl_rush_path.py 2 /path/to/tracking play_by_play_2021.csv.gz roster_2021.csv
     python nfl_rush_path.py 2.5 /path/to/tracking play_by_play_2021.csv.gz roster_2021.csv
+# A rusher clearing his assigned blocker before the throw
+
+The separate shoulder study uses 7,540 measured 2021 regular-season dropbacks with a recorded snap and a throw or sack. It includes ordinary completions and incompletions, removes spikes and scrambles, and requires no eventual pressure grade to detect the warning. The defender must first get within 1.35 yards of an assigned blocker. Within 2.2 seconds of the snap he must then pass a blocker's shoulder along the line toward the quarterback, close by at least a quarter-yard in two tenths, and have that lane free of every pass blocker on two successive tracking frames. A quarterback 2.5 to 5.5 yards away has a potential warning. A short option is a route runner within 13 yards of the passer and between four yards behind and six yards beyond the line. Nearest coverage at least two yards away marks separation. A route can still be unavailable because of body position, another player in the passing lane or the quarterback's progression. These center-point thresholds are study assumptions. [NFL Big Data Bowl](https://operations.nfl.com/gameday/analytics/big-data-bowl/)
+
+The shoulder cue fired on 642 plays. On 457 the same rusher subsequently reached the 2.5-yard radius before or at the throw or sack. On 181 he never reached it during the play. On four he had entered earlier. On the 241 plays with at least 0.4 seconds of warning, 158 had a separated short option, 17 had a covered short option, and 66 had no eligible short option. Forty of the 158 still ended in sacks. The 642 cue plays included 287 completions and 124 sacks. The named rusher received a pressure grade on 435. [Recorded counts and named plays](../../../docs/playtests/early-assigned-blocker-shoulder.json)
+
+Matt Ryan faced the same Javon Hargrave–Jalen Mayfield matchup in game 2021091200. On play 231 the cue occurred 1.4 seconds after the snap and preceded the initial threat by 0.5 seconds. Ryan completed the ball to Calvin Ridley with Russell Gage also separated nearby. On play 4112 the same rusher cleared the same blocker with the same warning time. Kyle Pitts was separated from Eric Wilson and Ryan took the sack. In game 2021091212 play 421, Von Miller cleared Nate Solder at 2.2 seconds and Daniel Jones had no short route in the measured area. In game 2021091201 play 63, Josh Allen hit Cole Beasley before T.J. Watt could close. [Named controls](../../../docs/playtests/early-assigned-blocker-shoulder.json)
+
+The current simulation records the named matchup, blocking help, starting rusher width and time to first pressure. Blocker hip position, the lane after initial engagement, and the passer's line of sight remain uncharted. Using the time of eventual pressure to issue a warning would misrepresent all three. This study makes no changes to normal game resolution.
+
+```text
+python shoulder.py TRACKING_DIRECTORY play_by_play_2021.csv.gz roster_2021.csv
+```
+
