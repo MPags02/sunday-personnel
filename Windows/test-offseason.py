@@ -28,6 +28,39 @@ def check_skill_production(rows, lines, year):
     return displayed
 
 
+def check_corner_profiles(rows, lines, year):
+    displayed = 0
+    for row in rows:
+        if row["card"]["position"] != "CB":
+            continue
+        film = lines.get(row["key"], {}).get("film", {})
+        duties = film.get("assignments", {})
+        reads = film.get("coverageReads", 0)
+        second = duties.get("secondCoverage", {}).get("reads", 0)
+        outlets = duties.get("checkdowns", {}).get("targets", 0)
+        profile = row["detail"]
+        if not (reads or second or outlets):
+            assert "contractEvidence" not in row["reports"]
+            assert "First-read targets ·" not in profile
+            continue
+        displayed += 1
+        assert (f"{year} · First read" in profile or f"{year} · Second-read coverage" in profile
+                or f"{year} · Checkdown coverage" in profile) and row["reports"]["contractEvidence"]
+        assert "open windows expected against an average defender" not in profile and "1 takeaways" not in profile
+        assert profile.count("Second-read coverage ·") == int(second > 0)
+        assert profile.count("First-read targets ·") == int(reads > 0)
+        first = [part for part in profile.splitlines() if part.startswith((f"{year} · First reads ·", f"{year} · First read ·"))]
+        assert sum(part.count(" expected") for part in first) == int(duties.get("coverageReference", {}).get("reads", 0) > 1 and reads > 0)
+        if reads > 1:
+            assert f'First reads · {film.get("openWindowsAllowed", 0)}/{reads} open' in profile
+        elif reads == 1:
+            assert "First read · " in profile and "1/1 open" not in profile
+        targets = film.get("timesTargeted", 0)
+        if targets and reads:
+            assert f'First-read targets · {film.get("catchesAllowed", 0)}/{targets} caught' in profile
+    return displayed
+
+
 def test_free_agent_grades_after_hiring_a_scout(send):
     career = send("new", seed=67304)
     send("job", key=career["rows"][0]["key"])
@@ -214,6 +247,7 @@ def test(engine, saves):
         assert page["phase"] == "Season"
         for room in ("Roster", "Free agents"):
             assert check_skill_production(send("view", screen=room)["rows"], {}, page["year"]) == 0
+        assert check_corner_profiles(send("view", screen="Roster")["rows"], {}, page["year"]) == 0
         matchup_link = next(a for row in page["rows"] for a in row["actions"] if a["title"] == "Open matchup brief")
         matchup = send("view", screen=matchup_link["option"])
         assert matchup["subtitle"].endswith(page["subtitle"].split(" · ")[-1].strip())
@@ -374,6 +408,7 @@ def test(engine, saves):
             saved_game = plistlib.load(file)["career"]
             played = saved_game["latestGame"]
         assert check_skill_production(roster_film, saved_game["statistics"], saved_game["year"]) > 0
+        assert check_corner_profiles(roster_film, saved_game["statistics"], saved_game["year"]) > 0
         receivers = [row for row in roster_film if row["cells"][1].startswith("WR")]
         assert receivers and any("Catches/targets" in row["detail"] for row in receivers)
         for row in receivers:
@@ -829,6 +864,7 @@ def test(engine, saves):
         assert page.get("notice") is None
         prior = plistlib.loads(save_path.read_bytes())["career"]["market"]["lastSeason"]
         assert check_skill_production(send("view", screen="Roster")["rows"], prior, year - 1) > 0
+        assert check_corner_profiles(send("view", screen="Roster")["rows"], prior, year - 1) > 0
         check_skill_production(send("view", screen="Free agents")["rows"], prior, year - 1)
         assert send("view", screen=playoff_route)["rows"] == record["rows"]
         assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]
