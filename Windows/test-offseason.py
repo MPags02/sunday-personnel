@@ -916,7 +916,8 @@ def test(engine, saves):
             college, pro = signed[row["key"]], row["card"]
             assert college["name"] == pro["name"] and college["affiliation"] != pro["affiliation"]
             assert identity(college["portrait"]) == identity(pro["portrait"])
-            assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Overall estimate"
+            assert pro["gradeLabel"] == "Scout range" and college["gradeLabel"] == "Overall estimate"
+            assert pro["grade"] == row["cells"][2] and "–" in pro["grade"]
             assert any(college["affiliation"] in note for note in row["reports"]["draft"])
             assert any("draft-night projection" in note for note in row["reports"]["draft"])
             if row["key"] == next(iter(signed)):
@@ -940,10 +941,14 @@ def test(engine, saves):
         send("load", key=career)
         def opening_roster(page):
             return {r["key"] for r in page["rows"] if r["cells"][2] != "Release"}
-        displayed = opening_roster(send("view", screen="Cutdown"))
+        final_plan = send("view", screen="Cutdown")
+        displayed = opening_roster(final_plan)
+        planned_ranges = {r["key"]: r["card"]["grade"] for r in final_plan["rows"] if r["key"] in displayed}
         assert len(displayed) == 53 and displayed == opening_roster(updated)
         send("camp")
-        assert {r["key"] for r in send("view", screen="Roster")["rows"]} == displayed
+        active = send("view", screen="Roster")["rows"]
+        assert {r["key"] for r in active} == displayed
+        assert {r["key"]: r["card"]["grade"] for r in active} == planned_ranges
         page = send("next")
         year = page["year"]
         assert year == 2027 and page["title"] == "Week 1"

@@ -541,7 +541,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         Position.allCases.flatMap { t.depth(at: $0) }
     var p = Page(screen: market ? "Free agents" : "Roster", title: market ? "Free agency" : "Depth chart & contracts",
                  subtitle: market ? "Compare the player's evidence and projected role before making an offer." : "Players appear in depth order within each position. Select a player to review film and contract terms.",
-                 columns: ["Player", market ? "Pos" : "Depth", market ? "Range" : "Grade", market ? "Role" : "Age", market ? "Estimate / yr" : "Contract"])
+                 columns: ["Player", market ? "Pos" : "Depth", "Range", market ? "Role" : "Age", market ? "Estimate / yr" : "Contract"])
     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
     if !market && m.phase == .retention { p.actions.append(Choice("navigate", "Review expiring contracts", option: "Expiring contracts")) }
     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]

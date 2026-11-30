@@ -83,17 +83,10 @@ public extension Career {
                                  recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year)
     }
 
-    /// Bidding and subsequent roster screens share the report even immediately after signing.
-    func displayedProGrade(_ player: Athlete, observer: Int, onMarket: Bool = false) -> (grade: String, label: String) {
-        let report = proScoutingReport(for: player, observer: observer)
-        if onMarket || market?.signings?[player.id] != nil || market?.contracts[player.id]?.developmentalPay != nil {
-            return (report.range, "Scout range")
-        }
-        // Earlier practice contracts used standard salary terms. Membership still identifies the practice job.
-        if market?.reserves?.practice.values.contains(where: { $0.contains { $0.id == player.id } }) == true {
-            return (report.range, "Scout range")
-        }
-        return (String(report.assessment), "Staff grade")
+    /// The same evidence gives the same interval on every live professional player file.
+    /// Existing callers may still pass their market state.
+    func displayedProGrade(_ player: Athlete, observer: Int, onMarket _: Bool = false) -> (grade: String, label: String) {
+        (proScoutingReport(for: player, observer: observer).range, "Scout range")
     }
 }
 
