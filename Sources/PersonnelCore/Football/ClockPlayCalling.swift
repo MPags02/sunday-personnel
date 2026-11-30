@@ -1,6 +1,45 @@
 import Foundation
 
 extension StaffPlan {
+    /// Down nine through eleven, either scoring order can still tie or win the game.
+    func kickBeforeLastPossession(quarter: Int, seconds: Int, margin: Int, down: Int, toGo: Int, spot: Int,
+                                  timeouts: Int, kicker: Athlete, draw: Double) -> Bool? {
+        guard quarter == 4, (-11 ... -9).contains(margin), (9...180).contains(seconds) else { return nil }
+        let distance = 117 - spot
+        let reserve = 49 + Int(kicker.skills.power / 6.5) - distance
+        guard reserve >= 0 else { return down == 4 && spot >= 50 ? false : nil }
+
+        let toGoal = 100 - spot
+        let fringe = Double(max(0, 6 - reserve))
+        let confidence = (kicker.skills.technique - 65) * 0.003 - fringe * 0.055
+        // Allow time for the kick, a recovery and another scoring drive. Timeouts let
+        // the coach spend more of the remaining clock trying for this touchdown.
+        let timeBudget = 16 + Double(toGoal) * 0.68 + Double(min(18, toGo)) * 0.7
+            + 12 * (1 - aggression) - 4 * Double(timeouts) + 12 * confidence
+        if down < 4 {
+            guard toGoal > 3 || seconds < 16 else { return false }
+            if Double(seconds) < timeBudget {
+                // One quick end-zone throw is attractive when the next kick still leaves time.
+                let useAnotherSnap = toGoal <= 16 || toGo <= 4 ? 0.35 : 0.14
+                return seconds <= 18 || draw >= useAnotherSnap + (aggression - 0.5) * 0.16
+            }
+            let postKickMargin = -margin - 3
+            let canKickDeep = !OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds - 5,
+                deficit: postKickMargin, timeouts: timeouts, aggression: aggression)
+            let nextKickNeedsRecovery = OnsideKick.shouldDeclare(quarter: quarter, seconds: max(1, seconds - 28),
+                deficit: postKickMargin, timeouts: timeouts, aggression: aggression)
+            let longSeries = toGo >= 8 && toGoal >= 16
+            guard canKickDeep && longSeries else { return false }
+            let stall = 0.025 + Double(down - 1) * 0.035 + confidence * 0.10
+            return draw < stall * (nextKickNeedsRecovery ? 2.0 : 0.30)
+        }
+        // With time and a short conversion, a staff may keep a promising drive alive.
+        let shortYardage = max(0, 4 - toGo)
+        let keepDrive = Double(shortYardage) * 0.18 + max(0, Double(14 - toGoal)) * 0.032
+            + (aggression - 0.5) * 0.34 - confidence
+        return Double(seconds) < timeBudget || draw >= max(0, min(0.94, keepDrive))
+    }
+
     func passCallRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int,
                       trailingTimeouts: Int) -> Double {
         let base = offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0) - (distance <= 2 ? 0.18 : 0)

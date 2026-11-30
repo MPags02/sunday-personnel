@@ -3,6 +3,34 @@ import XCTest
 @testable import PersonnelCore
 
 final class FieldGoalClockTests: XCTestCase {
+    func testStaffCanTakeThreeFirstAndStillLeaveTimeForAnotherPossession() throws {
+        let club = Career(seed: 8701).clubs[0]
+        var coach = club.plan, kicker = try XCTUnwrap(club.depth(at: .k).first)
+        coach.aggression = 0.5
+        kicker.skills.technique = 65
+        kicker.skills.power = 85
+        func call(_ time: Int, _ margin: Int, _ down: Int, _ toGo: Int, _ spot: Int,
+                  timeouts: Int = 0, quarter: Int = 4, draw: Double = 0.5) -> Bool? {
+            coach.kickBeforeLastPossession(quarter: quarter, seconds: time, margin: margin, down: down,
+                toGo: toGo, spot: spot, timeouts: timeouts, kicker: kicker, draw: draw)
+        }
+        XCTAssertEqual(call(40, -10, 2, 10, 75), true)
+        XCTAssertEqual(call(40, -10, 2, 10, 75, timeouts: 3), false)
+        XCTAssertEqual(call(95, -11, 4, 8, 75), true)
+        XCTAssertEqual(call(95, -9, 4, 1, 98, draw: 0.1), false)
+        XCTAssertEqual(call(98, -10, 3, 13, 73, timeouts: 2, draw: 0.05), true)
+        XCTAssertEqual(call(98, -10, 3, 13, 73, timeouts: 2, draw: 0.95), false)
+        XCTAssertNil(call(2, -10, 3, 7, 67))
+        XCTAssertNil(call(30, -14, 4, 6, 80))
+        XCTAssertNil(call(30, -7, 4, 6, 80))
+        XCTAssertNil(call(45, -10, 4, 6, 80, quarter: 5))
+        XCTAssertEqual(call(18, -9, 2, 6, 61), true)
+        kicker.skills.power = 38
+        XCTAssertNil(call(18, -9, 2, 6, 61))
+        XCTAssertEqual(call(145, -10, 4, 7, 51), false)
+        XCTAssertNil(call(145, -10, 4, 7, 18))
+    }
+
     func testOffenseCanUseOnlyTimeLeftAtTheWhistleInItsKickersRange() {
         func stop(clock: Int = 35, distance: Int = 57, range: Int = 57, timeouts: Int = 1,
                   quarter: Int = 4, margin: Int = 0, playoff: Bool = false) -> Int? {

@@ -72,16 +72,19 @@ public struct FootballGame {
         let kickDistance = 117 - spot
         let kickRange = 49 + Int(kicker.skills.power / 6.5)
         let withinRange = kickDistance <= kickRange
+        let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
+            down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
         let mustScoreTD = late && margin < -3 && margin >= -8 && seconds <= 70
         // A punt or an insufficient field goal on the overtime reply ends the game.
         let replyNeedsOffense = quarter >= 5 && trailing && (!withinRange || margin < -3)
-        let chaseFourth = replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
+        let chaseFourth = firstOfTwo == false || replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
             && (quarter == 2 || (margin <= 0 && margin >= -3))
         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
-        if !kneel && (endOfHalfKick || (down == 4 && withinRange && !chaseFourth)) {
+        let kick = firstOfTwo ?? (down == 4 && withinRange && !chaseFourth)
+        if !kneel && (endOfHalfKick || kick) {
             event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
             event.defensiveUnit = defenders.specialTeams(.kickRush).map(\.id)
             let accuracy = chance(1.04 - max(0, Double(kickDistance - 28)) * 0.013
