@@ -1,0 +1,39 @@
+{
+  "source": "a3f61e78f1c2286b7ace5c2cc7d4885011da9ef6",
+  "windowsZipSha256": "6531881e959d31be99862f7baffc2fd880d2bf89c0527af8220c827d78b05db7",
+  "packageFiles": 27,
+  "verification": {
+    "targetedNativeCasesOnThisSource": 24,
+    "priorIntegratedSourceFullNativeCases": 512,
+    "historicalSaveThroughNextSeason": true,
+    "windowsEngineDraftSelections": 6,
+    "windowsDesktopDraftSelections": 7,
+    "savedRelaunchAndRetirement": true
+  },
+  "IsaiahRivera": {
+    "club": "Cedar Falls",
+    "position": "EDGE",
+    "recentPositionSnaps": 12,
+    "positionSnapsIn2027": 852,
+    "beforePracticeSigning": "63–71",
+    "immediatelyAfterSigning": "63–71",
+    "afterFourteenWeeksWithoutGames": "63–71",
+    "afterRelease": "63–71",
+    "windowsMinimumWindow": [
+      760,
+      545
+    ]
+  },
+  "HassanMason": {
+    "stage": "Released after his team had finished playing",
+    "formerCoach": "Leon Nelson",
+    "role": "pass rusher",
+    "defensiveSnaps": 49,
+    "specialTeamsSnaps": 35,
+    "chartedPassRushes": 12,
+    "matchedPlayers": 1756,
+    "changedPlayers": 0,
+    "changedRetirements": 0,
+    "changedArchivedIndividualSeasons": 0
+  }
+}

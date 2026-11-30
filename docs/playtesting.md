@@ -32,11 +32,15 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 | Veteran scouting | [Keep the staff’s range when a player joins the practice squad](https://github.com/MPags02/sunday-personnel/issues/94) |
 | Punt coverage | [Vary the positions of the two gunners](https://github.com/MPags02/sunday-personnel/issues/95) · [NFL position pairs and matched game punts](https://github.com/MPags02/sunday-personnel/tree/75a2547107b51da339ea428e5335a9fcbcaec4c3) |
 | Field-goal personnel | [How often starting corners play on the field-goal and extra-point rush](https://github.com/MPags02/sunday-personnel/issues/96) |
+| Player acquisition | [A camp signing or waiver claim should keep the receiving club’s scouting uncertainty](https://github.com/MPags02/sunday-personnel/issues/97) |
+| Draft strategy | [Account for recently drafted quarterbacks when filling the same room](https://github.com/MPags02/sunday-personnel/issues/98) |
 
 ## What has reached the game
 
 | Shipped change | Evidence in the repository |
 | --- | --- |
+| A developmental contract retains the hiring club’s scout range through signing and promotion. Isaiah Rivera’s reserve card kept his 63–71 range after 14 weeks without game snaps. | [Reopened practice contracts and former-team history](playtests/developmental-signing-scout-ranges-and-former-coach-history.json) · [Free-agent board, signed-player and trade controls](https://github.com/MPags02/sunday-personnel/issues/94) |
+| A player who leaves before spring keeps the completed season’s assessment from the staff who taught him. Hassan Mason’s archived assignment follows him into free agency. | [Reopened practice contracts and former-team history](playtests/developmental-signing-scout-ranges-and-former-coach-history.json) · [Former-club and waived-player playtests](https://github.com/MPags02/sunday-personnel/issues/93) |
 | The year-end review follows each player’s season. Changing the depth chart after the last game preserves unrelated players’ development and retirement decisions. Actual playing time still changes what a player learns. | [Matched careers and integrated Windows checks](playtests/individual-season-reviews-defensive-roles-and-contested-jobs.json) · [Eight seasons of retirement outcomes by age](https://github.com/MPags02/sunday-personnel/issues/90#issuecomment-7291875539) |
 | Before submitting an offer you can see which incumbent the coach prefers, including how a proposed release changes the job. | [Matched careers and integrated Windows checks](playtests/individual-season-reviews-defensive-roles-and-contested-jobs.json) |
 | Linebacker and safety profiles put the player’s recorded run defense, coverage or special-teams workload first. Contract evidence and complete stats open separately. | [Matched careers and integrated Windows checks](playtests/individual-season-reviews-defensive-roles-and-contested-jobs.json) |
