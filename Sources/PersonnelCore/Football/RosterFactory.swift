@@ -91,6 +91,24 @@ public enum RosterFactory {
         return player
     }
 
+    // Active Week 1 NFL running backs and fullbacks, 2014–25, by age on September 1.
+    // One draw per player keeps unrelated ratings and teammates stable for a given seed.
+    private static let openingBackAgeCounts = [
+        3, 51, 159, 212, 241, 215, 169, 137, 105, 72, 51, 35, 19, 12, 7, 4, 2, 1
+    ]
+    private static let openingBackCount = openingBackAgeCounts.reduce(0, +)
+
+    private static func openingAge(for position: Position, random: inout RandomSource) -> Int {
+        guard position == .rb else { return random.integer(21...34) }
+        var draw = random.integer(0...(openingBackCount - 1))
+        let youngest = 20
+        for (offset, count) in openingBackAgeCounts.enumerated() {
+            if draw < count { return youngest + offset }
+            draw -= count
+        }
+        preconditionFailure("The running back age sample must cover every draw")
+    }
+
     public static func club(id: Int, name: String, firstPlayerID: Int, random: inout RandomSource) -> GameClub {
         var usedNames = Set<String>()
         return club(id: id, name: name, firstPlayerID: firstPlayerID, random: &random, usedNames: &usedNames)
@@ -102,7 +120,7 @@ public enum RosterFactory {
             let strength = Double(random.integer(60...87))
             var group: [Athlete] = []
             for rank in 0..<position.rosterSize {
-                let age = random.integer(21...34)
+                let age = openingAge(for: position, random: &random)
                 let level = strength - Double(rank * 3) + Double(random.integer(-8...8))
                 group.append(athlete(id: firstPlayerID + players.count + rank, position: position,
                                      age: age, level: level, random: &random, usedNames: &usedNames))
