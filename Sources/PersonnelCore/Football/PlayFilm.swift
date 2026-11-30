@@ -306,9 +306,11 @@ public extension PlayEvent {
             // Run contact, pursuit stops, sacks and punt coverage already name their finisher.
             if kind == .completion && tackle.playerID != pass?.catchPursuit?.supportTacklerID
                 || kind == .scramble && tackle.playerID != pass?.scrambleTacklerID {
-                film.chart.append(FilmFact(label: "Tackle", value: name(tackle.playerID)))
+                let first = name(tackle.playerID)
+                let value = kind == .completion ? tackle.assistID.map { "\(first) · assist \(name($0))" } ?? first : first
+                film.chart.append(FilmFact(label: "Tackle", value: value))
             }
-            if let assist = tackle.assistID, kind != .run, assist != pass?.sackFinish?.sharedID {
+            if let assist = tackle.assistID, kind != .run, kind != .completion, assist != pass?.sackFinish?.sharedID {
                 film.chart.append(FilmFact(label: "Tackle assist", value: name(assist)))
             }
         }

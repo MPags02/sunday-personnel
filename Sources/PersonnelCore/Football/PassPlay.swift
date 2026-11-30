@@ -228,6 +228,7 @@ public struct PassMatchup {
     var blitz: Blitz?
     var duties: CoverageDuties?
     var routeSupport: RouteSupportAssignments?
+    var catchSupport: ReceptionPursuitAssignments?
     var bracket: ReceiverBracket?
     var finalPassingChance = false
     var verticalCall: VerticalPlayCall?
@@ -332,7 +333,7 @@ public enum Passing {
         resolve(matchup, seed: seed, onTackle: { _ in })
     }
 
-    static func resolve(_ matchup: PassMatchup, seed: UInt64, onTackle: (Int) -> Void) -> PassEvidence {
+    static func resolve(_ matchup: PassMatchup, seed: UInt64, onTackle: (TackleCredit) -> Void) -> PassEvidence {
         var random = RandomSource(seed: seed)
         let preference = random.unit()
         let protectionDraw = random.unit()
@@ -563,7 +564,7 @@ public enum Passing {
                 let high = matchup.highSafeties.first {
                     $0.id != matchup.duties?.short.id && $0.id != matchup.duties?.outlet.id && $0.id != matchup.blitz?.rusher.id
                 }
-                let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell, distanceToGoal: matchup.yardsToGoal, seed: seed, onFirstTackle: onTackle)
+                let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell, distanceToGoal: matchup.yardsToGoal, seed: seed, onFirstTackle: { onTackle(TackleCredit(playerID: $0)) })
                 scrambleTackler = run.tackler
                 return outcome(.scrambled, run.yards)
             } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
@@ -688,15 +689,18 @@ public enum Passing {
         } else if let screen = matchup.screen, let block {
             let gain = screen.runAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
             afterCatch = gain.yards
-            if let tackler = gain.tackler { onTackle(tackler) }
+            if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler)) }
         } else if (backRelease || outlet), let marker = targetMarker, let duties = matchup.duties {
             // The nearest other underneath assignment has the first pursuit angle to the flat.
             let defender = targetBracket == nil ? marker : (catchDefender ?? marker)
             let help = defender.id == marker.id ? [duties.short, duties.outlet, duties.deep].first { $0.id != marker.id } : marker
             let gain = ReceivingPlay.flatGain(receiver: catcher, defender: defender, help: help, air: air, room: matchup.yardsToGoal - air,
                 open: catchWindow, shell: matchup.shell, rotating: duties.rotatingID == defender.id, seed: seed)
-            afterCatch = gain.yards
-            if let tackler = gain.tackler { onTackle(tackler) }
+            let joint = gain.tackler == defender.id && gain.pursuit == nil ? matchup.catchSupport?.finish(
+                receiver: catcher, primary: defender, geometry: geometry, flight: geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035),
+                soloYards: gain.yards, seed: seed) : nil
+            afterCatch = joint?.yards ?? gain.yards
+            if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler, assistID: joint?.helper)) }
             catchPursuit = gain.pursuit
         } else if !outlet, !backRelease, air > 0, let assignedDefender = targetMarker {
             let firstTackler = catchDefender ?? assignedDefender
@@ -713,9 +717,24 @@ public enum Passing {
             let run = RouteCatchRun.resolve(receiver: catcher, defender: firstTackler, support: safety, air: air,
                                             vertical: longThrow, open: catchWindow && catchDefender == nil,
                                             releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, approach: approach, seed: seed)
-            if let tackler = run.tackler { onTackle(tackler) }
+            var joint: (yards: Int, helper: Int)?
+            if run.tackler == firstTackler.id, run.pursuit == nil, let assignments = matchup.catchSupport {
+                let left = assignments.leftReceivers.contains(catcher.id)
+                let sign = left ? -1.0 : 1.0
+                let nearby: ReceptionPursuer?
+                if let safety, targetBracket == nil, !longThrow, air < 20 {
+                    var path = FieldCatchPoint.highSupport(safety, alignment: routeAlignment,
+                                                           shell: matchup.shell, release: actionTime, seed: seed)
+                    path = path.atReceiver(width: geometry.lateralDistance, sign: sign)
+                    nearby = path
+                } else { nearby = nil }
+                let flight = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
+                joint = assignments.finish(receiver: catcher, primary: firstTackler, geometry: geometry,
+                                            flight: flight, soloYards: run.yards, safety: nearby, seed: seed)
+            }
+            if let tackler = run.tackler { onTackle(TackleCredit(playerID: tackler, assistID: joint?.helper)) }
             catchLeverage = approach?.leverage
-            afterCatch = run.yards
+            afterCatch = joint?.yards ?? run.yards
             catchPursuit = run.pursuit
         } else {
             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: targetMarker?.skills.speed ?? cover,

@@ -2,15 +2,19 @@ import Foundation
 
 /// The first tackler has already secured the runner. This describes the existing
 /// forward drive through his grip, ending at the original unassisted spot.
-private struct HeldRunDrive {
+struct HeldRunDrive {
     let pace, drag, untilDown, soloTravel: Double
     let runner: Athlete
+
+    static func grip(runner: Athlete, tackler: Athlete, tired: Double) -> Double {
+        max(0.56, min(0.90, 0.72 + (runner.skills.power - tackler.skills.power) * 0.004 - tired * 0.02))
+    }
 
     init?(soloTravel: Double, entrySpeed: Double, runner: Athlete, tackler: Athlete, tired: Double) {
         guard soloTravel > 0.4 else { return nil }
         self.runner = runner
         self.soloTravel = soloTravel
-        pace = entrySpeed * max(0.56, min(0.90, 0.72 + (runner.skills.power - tackler.skills.power) * 0.004 - tired * 0.02))
+        pace = entrySpeed * Self.grip(runner: runner, tackler: tackler, tired: tired)
         drag = pace * pace / (2 * soloTravel)
         untilDown = pace / drag
     }

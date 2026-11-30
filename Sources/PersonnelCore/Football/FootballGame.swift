@@ -252,7 +252,7 @@ public struct FootballGame {
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
             let outOfBounds = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
-                && !(event.kind == .run && event.tackle?.assistID != nil)
+                && !([.run, .completion].contains(event.kind) && event.tackle?.assistID != nil)
             if outOfBounds { event.ranOutOfBounds = true }
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
@@ -407,6 +407,8 @@ public struct FootballGame {
         let bracket = group.bracketReceiver(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id,
                                             shell: shell, plan: rosters[1 - side].club.plan, recent: recentDropbacks[side], seed: random.state)
         matchup.bracket = bracket
+        matchup.catchSupport = group.receptionPursuit(shell: shell, duties: duties, second: second, rushing: blitzer?.rusher.id,
+                                                bracket: bracket, seed: random.state)
         let margin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         matchup.finalPassingChance = down == 4 || (quarter >= 4 && seconds <= 6 && margin <= 0)
         matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown,
@@ -423,8 +425,8 @@ public struct FootballGame {
         event.extraBlocker = help
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
-        var pass = Passing.resolve(matchup, seed: draw) { player in
-            event.tackle = TackleCredit(playerID: player)
+        var pass = Passing.resolve(matchup, seed: draw) { credit in
+            event.tackle = credit
         }
         let firstDuel = pass.rushLane == .interior ? inside : outside
         let opposite = pass.rushLane == .interior ? outside : inside
