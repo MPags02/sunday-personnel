@@ -96,6 +96,8 @@ public extension PlayEvent {
             if let fact = player("In coverage", targetDefender) {
                 if intervention == targetDefender { film.chart.append(fact) } else { film.credits.append(fact) }
             }
+            if let atBall = pass.catchPointDefenderID, atBall != intervention, atBall != targetDefender,
+               let fact = player("Closest defender", atBall) { film.chart.append(fact) }
             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
             if let air = pass.targetAirYards, targetID != nil {
                 film.chart.append(FilmFact(label: "Target depth", value: "\(air) air yd"))

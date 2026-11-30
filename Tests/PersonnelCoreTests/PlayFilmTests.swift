@@ -77,16 +77,16 @@ final class PlayFilmTests: XCTestCase {
                 let defender = pass.target == .outlet ? pass.outletCoverage?.defenderID : (pass.target == nil ? nil : (pass.secondRead?.targeted == true ? pass.secondRead?.defenderID : play.coverID))
                 XCTAssertEqual(rows["In coverage"] ?? chart["In coverage"], defender.map(name))
                 if play.kind == .interception {
-                    XCTAssertEqual(defender, play.defenderID)
-                    XCTAssertEqual(rows["Interception"], defender.map(name))
+                    XCTAssertEqual(pass.catchPointDefenderID ?? defender, play.defenderID)
+                    XCTAssertEqual(rows["Interception"], play.defenderID.map(name))
                     XCTAssertEqual(BoxStat.passesDefended.contribution(play, for: defense), 1)
                     if pass.pressured { seen.insert("pressured interception") }
                 }
                 if pass.target == .outlet && defender != play.coverID { seen.insert("switch to outlet defender") }
                 if pass.breakupByID != nil {
-                    XCTAssertEqual(pass.breakupByID, defender)
-                    XCTAssertEqual(rows["Breakup"], defender.map(name))
-                    XCTAssertNil(rows["In coverage"])
+                    XCTAssertEqual(pass.breakupByID, pass.catchPointDefenderID ?? defender)
+                    XCTAssertEqual(rows["Breakup"], pass.breakupByID.map(name))
+                    XCTAssertEqual(rows["In coverage"], pass.breakupByID == defender ? nil : defender.map(name))
                     XCTAssertNotNil(pass.breakupContact)
                     XCTAssertEqual(pass.result, .incomplete)
                     XCTAssertNotEqual(pass.drop, true)

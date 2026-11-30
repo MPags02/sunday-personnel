@@ -361,6 +361,9 @@ public struct FootballGame {
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
                                             draw: &assignment, rushing: blitzer?.rusher.id)
+        matchup.primaryAlignment = group.routeAlignment(for: group.target)
+        matchup.secondAlignment = group.routeAlignment(for: second.receiver)
+        matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id)
         matchup.secondRoute = second
         matchup.duties = duties
         matchup.coverageLearning = defensiveLearning * 9
@@ -413,8 +416,9 @@ public struct FootballGame {
             else { description = "The pass to \(receiver.name) fell incomplete" }
         case .intercepted:
             event.kind = .interception
-            event.defenderID = coveringTarget.id
-            description = "\(coveringTarget.name) intercepted \(group.passer.name)"
+            let interceptor = pass.catchPointDefenderID.flatMap { id in group.defense.first { $0.id == id } } ?? coveringTarget
+            event.defenderID = interceptor.id
+            description = "\(interceptor.name) intercepted \(group.passer.name)"
         case .sacked:
             event.kind = .sack
             description = "\(firstRusher.name) sacked \(group.passer.name)"
