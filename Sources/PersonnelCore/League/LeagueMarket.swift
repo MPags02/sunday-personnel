@@ -321,9 +321,14 @@ public extension Career {
         let scout = staffMember(.scouting, club: club)
         let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
+        let priorFilm = priorSeasons(p.id)
+        let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
+            priorFilm.suffix(3).contains { $0.line.rushUsage?.runs[.optionKeep] != nil })
+        let running = hasDesignedRuns ? QuarterbackRunContext(passer: atStart, club: team, film: recentContractFilm) : nil
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
                                      scoutQuality: quality,
-                                     priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason, weeksRemaining: weeks)
+                                     priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
+                                     quarterbackRuns: running)
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,

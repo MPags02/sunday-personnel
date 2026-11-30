@@ -260,6 +260,7 @@ struct Formation {
     let offense, defense: [Athlete]
     let passer, back, edge, tackle: Athlete
     private(set) var target, corner: Athlete
+    private let receiverDraw: Double
     private(set) var backReadAlignment: BackReadAlignment?
     let protection, rush, pursuit: Double
     let wideZoneBlock, downhillBlock: Double
@@ -325,6 +326,50 @@ struct Formation {
         return draw < min(0.90, max(0.08, share)) ? end : back
     }
 
+    /// The coordinator chooses the progression before seeing the coverage rotation.
+    /// Only receivers already in the formation can be the first read.
+    mutating func callFirstRoute(for attack: Attack) {
+        let speedWeight: Double
+        switch attack {
+        case .protected: speedWeight = 0.42
+        case .spread: speedWeight = 0.34
+        case .zone: speedWeight = 0.26
+        case .quick: speedWeight = 0.17
+        }
+        let alignments = [(7, 0.31), (8, 0.25), (9, 0.20), (10, 0.24)]
+        // The original call specifies a detached route or a release from the line.
+        // The depth chart also supplies the assigned alignment for an emergency replacement.
+        guard let originalSlot = offense.firstIndex(where: { $0.id == target.id }) else { return }
+        let attached = personnel.offenseSlots[originalSlot] == .te
+        var previous = 0.0, ticket = 0.0, share = 0.0
+        var choices = [(slot: Int, weight: Double)]()
+        for (slot, frequency) in alignments {
+            let start = previous
+            previous += frequency
+            guard (personnel.offenseSlots[slot] == .te) == attached else { continue }
+            ticket += max(0, min(frequency, receiverDraw - start))
+            share += frequency
+            let marker = defense[slot >= 9 ? 6 : slot]
+            let receiver = offense[slot]
+            let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
+                + receiver.skills.technique * (0.72 - speedWeight)
+            let coverage = marker.skills.speed * speedWeight + marker.skills.awareness * 0.28
+                + marker.skills.technique * (0.72 - speedWeight)
+            let weight = frequency * exp(min(1.1, max(-1.1, (route - coverage) / 21)))
+            choices.append((slot, weight))
+        }
+        guard choices.count > 1 else { return }
+        var point = ticket / share * choices.reduce(0) { $0 + $1.weight }
+        for (slot, weight) in choices {
+            point -= weight
+            if point <= 0 || slot == choices.last?.slot {
+                target = offense[slot]
+                corner = defense[slot >= 9 ? 6 : slot]
+                return
+            }
+        }
+    }
+
     mutating func callBackfieldRoute(for attack: Attack, draw: inout RandomSource) {
         let base: Double, slotShare: Double
         switch attack {
@@ -354,6 +399,7 @@ struct Formation {
         self.personnel = personnel
         self.offense = offense
         self.defense = defense
+        receiverDraw = targetDraw
         passer = offense[0]
         back = offense[1]
         let outside = targetDraw < 0.31 ? 7 : 8

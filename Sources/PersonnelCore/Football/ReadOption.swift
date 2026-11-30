@@ -12,7 +12,7 @@ public struct ReadOption: Codable, Equatable {
     public internal(set) var slid = false
     public var correct: Bool { kept == (edge == .crash) }
 
-    static func callShare(quarterback: Athlete, back: Athlete, plan: StaffPlan, edge: Athlete) -> Double {
+    static func callShare(quarterback: Athlete, back: Athlete, plan: StaffPlan, edge: Athlete? = nil) -> Double {
         guard quarterback.position == .qb, back.position == .rb else { return 0 }
         let mobility = min(1, max(0, (quarterback.skills.speed - 62) / 30))
         let scheme: Double
@@ -23,7 +23,9 @@ public struct ReadOption: Codable, Equatable {
         case .protected: scheme = 0.14
         }
         let backFit = min(1.12, max(0.65, 0.90 + (back.skills.awareness + back.skills.speed - 140) / 190))
-        let fit = backFit * (1.12 - edge.style.vertical * 0.26) * (0.85 + 0.15 * (plan.offensiveFamiliarity ?? 1))
+        // An unscouted opponent uses a neutral tendency in season-long projections.
+        let edgeTendency = edge?.style.vertical ?? 0.5
+        let fit = backFit * (1.12 - edgeTendency * 0.26) * (0.85 + 0.15 * (plan.offensiveFamiliarity ?? 1))
         return scheme * mobility * mobility * fit
     }
 

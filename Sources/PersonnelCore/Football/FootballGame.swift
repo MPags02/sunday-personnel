@@ -343,6 +343,7 @@ public struct FootballGame {
                                       learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
         var group = formation
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
+        group.callFirstRoute(for: attack)
         group.callBackfieldRoute(for: attack, draw: &concept)
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
         // With everyone released, the coordinator installs both reads before choosing the safety valve.

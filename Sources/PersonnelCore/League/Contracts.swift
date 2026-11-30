@@ -299,7 +299,8 @@ public enum Evaluation {
 
     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
-                             lastFullSeason: Int? = nil, weeksRemaining: Int = 18) -> Valuation {
+                             lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
+                             quarterbackRuns: QuarterbackRunContext? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let observed = Double(grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
         let seats = player.position.startingJobs(in: club.plan)
@@ -363,7 +364,7 @@ public enum Evaluation {
             fit = (player.skills.technique - 70) * 0.07
             description = "Individual execution matters in this role."
         }
-        let recent = production(player, film: film, protectionShare: protectionShare)
+        let recent = production(player, film: film, protectionShare: protectionShare, quarterbackRuns: quarterbackRuns)
         var performance = recent.change * recent.share
         var notes = recent.evidence
         var earlierFilmYear: Int?
@@ -374,7 +375,7 @@ public enum Evaluation {
                 let age = lastFullSeason - season.year
                 if age > 3 { break }
                 guard age > 0, season.line.snaps > 0 else { continue }
-                let prior = production(player, film: season.line, protectionShare: protectionShare)
+                let prior = production(player, film: season.line, protectionShare: protectionShare, quarterbackRuns: quarterbackRuns)
                 let weight = (1 - recent.share) * prior.share * pow(0.5, Double(age))
                 if weight > bestWeight {
                     bestWeight = weight
@@ -401,7 +402,8 @@ public enum Evaluation {
                          earlierFilmYear: earlierFilmYear, receiving: receiving)
     }
 
-    private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double) -> (change: Double, share: Double, evidence: String) {
+    private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double,
+                                   quarterbackRuns: QuarterbackRunContext?) -> (change: Double, share: Double, evidence: String) {
         let performance, sample: Double
         let evidence: String
         if [.wr,.te].contains(player.position) && film.targets > 0 {
@@ -450,16 +452,31 @@ public enum Evaluation {
             performance = (Double(openings) / Double(reads) - 0.52) * 8
             evidence = "No targets. Open on \(openings) of \(reads) charted reads."
         } else if player.position == .qb {
-            let dropbacks = film.attempts + film.sacksTaken
+            let scramble = film.rushUsage?.runs[.scramble]
+            let dropbacks = film.attempts + film.sacksTaken + (scramble?.carries ?? 0)
             guard dropbacks > 0 else {
                 return (0, 0, film.snaps > 0 ? "No recorded pass attempts." : "Limited professional evidence.")
             }
-            let net = Double(film.passYards - film.sacksTaken * 6 - film.interceptions * 40)
-            sample = min(1, Double(max(film.attempts, 1)) / 180)
-            performance = min(8, max(-8, net / Double(dropbacks) - 5.5))
+            let net = Double(film.passYards + (scramble?.yards ?? 0) - film.sacksTaken * 6 - film.interceptions * 40)
+            sample = min(1, Double(max(film.attempts + (scramble?.carries ?? 0), 1)) / 180)
+            let keeps = film.rushUsage.flatMap { quarterbackRuns?.designedKeepCredit($0, dropbacks: dropbacks) } ?? 0
+            performance = min(8, max(-8, net / Double(dropbacks) - 5.5 + keeps))
             let interceptions = film.interceptions == 1 ? "interception" : "interceptions"
             let sacks = film.sacksTaken == 1 ? "sack" : "sacks"
-            evidence = "\(film.passYards) yards, \(film.interceptions) \(interceptions) and \(film.sacksTaken) \(sacks)."
+            let passing = "\(film.passYards) yards, \(film.interceptions) \(interceptions) and \(film.sacksTaken) \(sacks)."
+            var running = [String]()
+            if let scramble, scramble.carries > 0 { running.append("Scrambles \(scramble.carries) for \(scramble.yards) yd") }
+            if let kept = film.rushUsage?.runs[.optionKeep], kept.carries > 0 {
+                running.append("Designed keeps \(kept.carries) for \(kept.yards) yd")
+                if let context = quarterbackRuns {
+                    running.append(String(format: "available backs %.1f yd/handoff (%d charted)", context.observedHandoffYards, context.handoffs))
+                }
+            }
+            let charted = film.rushUsage?.runs.values.reduce(into: RushProduction()) { $0.add($1) } ?? RushProduction()
+            if film.rushes > charted.carries, !running.isEmpty || film.rushes >= 12 {
+                running.append("Uncharted carries \(film.rushes - charted.carries) for \(film.rushYards - charted.yards) yd")
+            }
+            evidence = running.isEmpty ? passing : passing + "\n" + running.joined(separator: " · ")
         } else if player.position == .rb && film.rushes > 0 {
             sample = min(1, Double(film.rushes) / 100)
             performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2))
