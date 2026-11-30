@@ -31,6 +31,8 @@ Two ordinary Windows saves used Golden Gate, seed 84681. Keeping Darnell Carter 
 
 ## Why the experiment is held
 
+Twelve focused native tests passed, including legal edge assignments, chip identity, sack responsibility and older film. The broad native run executed 472 cases. Six cases failed with 890 assertions. The chip/first-pressure opponent case accounted for 815, live assignment reconciliation for 36, coach response for 13, the physical rush-approach bound for 13, catch-pursuit angle for 11 and the archived edge pickup for 2. The trial retains all six failures for review.
+
 The all-four calendar charged 129 sacks to left tackles and 262 to right tackles, despite both tackles receiving an assignment on every eligible four-rusher snap. PFF charged 77 to left tackles and 82 to right tackles on 519 official sacks in 122 actual games. A sack can have multiple or no graded blockers. The actual NFL had a median of 17 players with ten sacks during 2021–25.
 
 Across the first eight weeks, among players with at least 80 named opponent-tackle matchups, 43 of 73 game ends faced both tackle slots. The median share against their less frequent opponent slot was 5.9%. The real chart identified 66 of 66 ends facing both slots, with a median share of 23.5%. The game also has very few pressures by both ends before the throw. On 8,705 four-rusher, five-blocker calls, there were 14 by both ends. The 2021 comparison found 69 in 2,859 matched calls. PFF's pressure grade, tracking proximity, and the game's arrived-before-release rule have distinct definitions.

@@ -1,5 +1,6 @@
 """Run a frozen protection study with SwiftPM and its fictional fixtures."""
 import argparse
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import shutil
@@ -10,6 +11,22 @@ import tempfile
 from protection_fixtures import expand
 
 
+@contextmanager
+def build_folder():
+    root = Path(tempfile.gettempdir()).resolve()
+    package = Path(tempfile.mkdtemp(dir=root, prefix="sunday-protection-")).resolve()
+    if package.parent != root:
+        raise ValueError("Unexpected temporary build location")
+    try:
+        yield package
+    finally:
+        path = str(package)
+        if os.name == "nt":
+            # Swift module metadata can exceed Win32's ordinary path length.
+            path = "\\\\?\\UNC\\" + path[2:] if path.startswith("\\\\") else "\\\\?\\" + path
+        shutil.rmtree(path)
+
+
 def main():
     here = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
@@ -18,8 +35,7 @@ def main():
                         help="repository root providing the PersonnelCore source")
     parser.add_argument("--fixture-directory", type=Path, help="override the frozen 272-game calendar")
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="sunday-protection-") as scratch:
-        package = Path(scratch)
+    with build_folder() as package:
         fixtures = args.fixture_directory
         if fixtures is None:
             fixtures = package / "fixtures"
