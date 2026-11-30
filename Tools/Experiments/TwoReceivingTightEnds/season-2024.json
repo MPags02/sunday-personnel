@@ -1,0 +1,446 @@
+{
+  "0.08/0.12": {
+    "byDownDistance": {
+      "earlyLong": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 363,
+          "exactFive": 355,
+          "offensiveDropbacks": 391,
+          "plays": 779,
+          "sixOrMore": 8
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 726,
+          "exactFive": 688,
+          "offensiveDropbacks": 720,
+          "plays": 1216,
+          "sixOrMore": 38
+        }
+      },
+      "earlyMedium": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 53,
+          "exactFive": 52,
+          "offensiveDropbacks": 55,
+          "plays": 125,
+          "sixOrMore": 1
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 116,
+          "exactFive": 114,
+          "offensiveDropbacks": 116,
+          "plays": 199,
+          "sixOrMore": 2
+        }
+      },
+      "earlyShort": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 35,
+          "exactFive": 35,
+          "offensiveDropbacks": 19,
+          "plays": 93,
+          "sixOrMore": 0
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 66,
+          "exactFive": 65,
+          "offensiveDropbacks": 45,
+          "plays": 112,
+          "sixOrMore": 1
+        }
+      },
+      "lateLong": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 15,
+          "exactFive": 7,
+          "offensiveDropbacks": 14,
+          "plays": 16,
+          "sixOrMore": 8
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 80,
+          "exactFive": 47,
+          "offensiveDropbacks": 76,
+          "plays": 80,
+          "sixOrMore": 33
+        }
+      },
+      "lateMedium": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 16,
+          "exactFive": 11,
+          "offensiveDropbacks": 17,
+          "plays": 21,
+          "sixOrMore": 5
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 72,
+          "exactFive": 46,
+          "offensiveDropbacks": 69,
+          "plays": 74,
+          "sixOrMore": 26
+        }
+      },
+      "lateShort": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 28,
+          "exactFive": 27,
+          "offensiveDropbacks": 35,
+          "plays": 76,
+          "sixOrMore": 1
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 67,
+          "exactFive": 62,
+          "offensiveDropbacks": 56,
+          "plays": 101,
+          "sixOrMore": 5
+        }
+      }
+    },
+    "coverage": {
+      "bothWithFortyPriorDropbacks": 4077,
+      "twoTEWithNamedUnits": 7315
+    },
+    "sameDefenseDownFieldAndClock": {
+      "percentagePointDifference": {
+        "atLeastFive": 9.923,
+        "exactFive": 9.718,
+        "offensiveDropbacks": 4.433,
+        "sixOrMore": 0.206
+      },
+      "playsInComparableStrata": {
+        "atLeastOneRarelyTargeted": 1014,
+        "bothFrequentlyTargeted": 1445
+      },
+      "strata": 183,
+      "weight": 848
+    },
+    "sameOffenseDefenseDownFieldAndClock": {
+      "percentagePointDifference": {
+        "atLeastFive": 20.367,
+        "exactFive": 19.455,
+        "offensiveDropbacks": 0.099,
+        "sixOrMore": 0.912
+      },
+      "playsInComparableStrata": {
+        "atLeastOneRarelyTargeted": 223,
+        "bothFrequentlyTargeted": 162
+      },
+      "strata": 54,
+      "weight": 124
+    },
+    "totals": {
+      "atLeastOneRarelyTargeted": {
+        "atLeastFive": 510,
+        "exactFive": 487,
+        "offensiveDropbacks": 531,
+        "plays": 1110,
+        "sixOrMore": 23
+      },
+      "bothFrequentlyTargeted": {
+        "atLeastFive": 1127,
+        "exactFive": 1022,
+        "offensiveDropbacks": 1082,
+        "plays": 1782,
+        "sixOrMore": 105
+      }
+    }
+  },
+  "0.08/0.15": {
+    "byDownDistance": {
+      "earlyLong": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 363,
+          "exactFive": 355,
+          "offensiveDropbacks": 391,
+          "plays": 779,
+          "sixOrMore": 8
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 346,
+          "exactFive": 328,
+          "offensiveDropbacks": 377,
+          "plays": 603,
+          "sixOrMore": 18
+        }
+      },
+      "earlyMedium": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 53,
+          "exactFive": 52,
+          "offensiveDropbacks": 55,
+          "plays": 125,
+          "sixOrMore": 1
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 58,
+          "exactFive": 57,
+          "offensiveDropbacks": 62,
+          "plays": 101,
+          "sixOrMore": 1
+        }
+      },
+      "earlyShort": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 35,
+          "exactFive": 35,
+          "offensiveDropbacks": 19,
+          "plays": 93,
+          "sixOrMore": 0
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 31,
+          "exactFive": 31,
+          "offensiveDropbacks": 18,
+          "plays": 47,
+          "sixOrMore": 0
+        }
+      },
+      "lateLong": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 15,
+          "exactFive": 7,
+          "offensiveDropbacks": 14,
+          "plays": 16,
+          "sixOrMore": 8
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 49,
+          "exactFive": 29,
+          "offensiveDropbacks": 47,
+          "plays": 49,
+          "sixOrMore": 20
+        }
+      },
+      "lateMedium": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 16,
+          "exactFive": 11,
+          "offensiveDropbacks": 17,
+          "plays": 21,
+          "sixOrMore": 5
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 35,
+          "exactFive": 23,
+          "offensiveDropbacks": 34,
+          "plays": 35,
+          "sixOrMore": 12
+        }
+      },
+      "lateShort": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 28,
+          "exactFive": 27,
+          "offensiveDropbacks": 35,
+          "plays": 76,
+          "sixOrMore": 1
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 38,
+          "exactFive": 36,
+          "offensiveDropbacks": 30,
+          "plays": 51,
+          "sixOrMore": 2
+        }
+      }
+    },
+    "coverage": {
+      "bothWithFortyPriorDropbacks": 4077,
+      "twoTEWithNamedUnits": 7315
+    },
+    "sameDefenseDownFieldAndClock": {
+      "percentagePointDifference": {
+        "atLeastFive": 8.192,
+        "exactFive": 7.278,
+        "offensiveDropbacks": 8.387,
+        "sixOrMore": 0.914
+      },
+      "playsInComparableStrata": {
+        "atLeastOneRarelyTargeted": 866,
+        "bothFrequentlyTargeted": 693
+      },
+      "strata": 135,
+      "weight": 530
+    },
+    "sameOffenseDefenseDownFieldAndClock": {
+      "percentagePointDifference": {
+        "atLeastFive": 11.35,
+        "exactFive": 9.758,
+        "offensiveDropbacks": 0.29,
+        "sixOrMore": 1.593
+      },
+      "playsInComparableStrata": {
+        "atLeastOneRarelyTargeted": 139,
+        "bothFrequentlyTargeted": 82
+      },
+      "strata": 32,
+      "weight": 71
+    },
+    "totals": {
+      "atLeastOneRarelyTargeted": {
+        "atLeastFive": 510,
+        "exactFive": 487,
+        "offensiveDropbacks": 531,
+        "plays": 1110,
+        "sixOrMore": 23
+      },
+      "bothFrequentlyTargeted": {
+        "atLeastFive": 557,
+        "exactFive": 504,
+        "offensiveDropbacks": 568,
+        "plays": 886,
+        "sixOrMore": 53
+      }
+    }
+  },
+  "0.10/0.15": {
+    "byDownDistance": {
+      "earlyLong": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 525,
+          "exactFive": 515,
+          "offensiveDropbacks": 572,
+          "plays": 1147,
+          "sixOrMore": 10
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 346,
+          "exactFive": 328,
+          "offensiveDropbacks": 377,
+          "plays": 603,
+          "sixOrMore": 18
+        }
+      },
+      "earlyMedium": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 73,
+          "exactFive": 72,
+          "offensiveDropbacks": 76,
+          "plays": 173,
+          "sixOrMore": 1
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 58,
+          "exactFive": 57,
+          "offensiveDropbacks": 62,
+          "plays": 101,
+          "sixOrMore": 1
+        }
+      },
+      "earlyShort": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 46,
+          "exactFive": 46,
+          "offensiveDropbacks": 28,
+          "plays": 133,
+          "sixOrMore": 0
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 31,
+          "exactFive": 31,
+          "offensiveDropbacks": 18,
+          "plays": 47,
+          "sixOrMore": 0
+        }
+      },
+      "lateLong": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 27,
+          "exactFive": 10,
+          "offensiveDropbacks": 26,
+          "plays": 29,
+          "sixOrMore": 17
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 49,
+          "exactFive": 29,
+          "offensiveDropbacks": 47,
+          "plays": 49,
+          "sixOrMore": 20
+        }
+      },
+      "lateMedium": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 30,
+          "exactFive": 25,
+          "offensiveDropbacks": 28,
+          "plays": 35,
+          "sixOrMore": 5
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 35,
+          "exactFive": 23,
+          "offensiveDropbacks": 34,
+          "plays": 35,
+          "sixOrMore": 12
+        }
+      },
+      "lateShort": {
+        "atLeastOneRarelyTargeted": {
+          "atLeastFive": 45,
+          "exactFive": 43,
+          "offensiveDropbacks": 45,
+          "plays": 104,
+          "sixOrMore": 2
+        },
+        "bothFrequentlyTargeted": {
+          "atLeastFive": 38,
+          "exactFive": 36,
+          "offensiveDropbacks": 30,
+          "plays": 51,
+          "sixOrMore": 2
+        }
+      }
+    },
+    "coverage": {
+      "bothWithFortyPriorDropbacks": 4077,
+      "twoTEWithNamedUnits": 7315
+    },
+    "sameDefenseDownFieldAndClock": {
+      "percentagePointDifference": {
+        "atLeastFive": 10.119,
+        "exactFive": 9.559,
+        "offensiveDropbacks": 8.96,
+        "sixOrMore": 0.56
+      },
+      "playsInComparableStrata": {
+        "atLeastOneRarelyTargeted": 1276,
+        "bothFrequentlyTargeted": 722
+      },
+      "strata": 155,
+      "weight": 630
+    },
+    "sameOffenseDefenseDownFieldAndClock": {
+      "percentagePointDifference": {
+        "atLeastFive": 12.716,
+        "exactFive": 11.023,
+        "offensiveDropbacks": 1.239,
+        "sixOrMore": 1.693
+      },
+      "playsInComparableStrata": {
+        "atLeastOneRarelyTargeted": 168,
+        "bothFrequentlyTargeted": 86
+      },
+      "strata": 33,
+      "weight": 75
+    },
+    "totals": {
+      "atLeastOneRarelyTargeted": {
+        "atLeastFive": 746,
+        "exactFive": 711,
+        "offensiveDropbacks": 775,
+        "plays": 1621,
+        "sixOrMore": 35
+      },
+      "bothFrequentlyTargeted": {
+        "atLeastFive": 557,
+        "exactFive": 504,
+        "offensiveDropbacks": 568,
+        "plays": 886,
+        "sixOrMore": 53
+      }
+    }
+  }
+}
