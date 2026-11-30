@@ -1,0 +1,374 @@
+From 32a49f7f0e2ff27257ad9ccfd80c628f7ce340e4 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:13:47 -0600
+Subject: [PATCH] Reconcile all field-goal attempts and compare recorded blocks
+ with five NFL seasons
+
+---
+ .../Experiments/FieldGoalBlocks/Package.swift |  17 ++
+ Tools/Experiments/FieldGoalBlocks/README.md   |  17 ++
+ Tools/Experiments/FieldGoalBlocks/main.swift  |  54 +++++
+ .../FieldGoalBlocks/nfl_field_goals.py        |  38 ++++
+ .../blocked-field-goal-comparison.json        | 196 ++++++++++++++++++
+ 5 files changed, 322 insertions(+)
+ create mode 100644 Tools/Experiments/FieldGoalBlocks/Package.swift
+ create mode 100644 Tools/Experiments/FieldGoalBlocks/README.md
+ create mode 100644 Tools/Experiments/FieldGoalBlocks/main.swift
+ create mode 100644 Tools/Experiments/FieldGoalBlocks/nfl_field_goals.py
+ create mode 100644 docs/playtests/blocked-field-goal-comparison.json
+
+diff --git a/Tools/Experiments/FieldGoalBlocks/Package.swift b/Tools/Experiments/FieldGoalBlocks/Package.swift
+new file mode 100644
+index 0000000..db664c8
+--- /dev/null
++++ b/Tools/Experiments/FieldGoalBlocks/Package.swift
+@@ -0,0 +1,17 @@
++// swift-tools-version: 5.9
++import PackageDescription
++
++let package = Package(
++    name: "FieldGoalBlocks",
++    platforms: [.macOS(.v13)],
++    dependencies: [.package(name: "SundayPersonnel", path: "../../..")],
++    targets: [
++        .executableTarget(
++            name: "FieldGoalBlocks",
++            dependencies: [.product(name: "PersonnelCore", package: "SundayPersonnel")],
++            path: ".",
++            exclude: ["README.md", "nfl_field_goals.py"],
++            sources: ["main.swift"]
++        )
++    ]
++)
+diff --git a/Tools/Experiments/FieldGoalBlocks/README.md b/Tools/Experiments/FieldGoalBlocks/README.md
+new file mode 100644
+index 0000000..b775f29
+--- /dev/null
++++ b/Tools/Experiments/FieldGoalBlocks/README.md
+@@ -0,0 +1,17 @@
++# Who gets credit for a blocked field goal?
++
++Run the game sample from the repository root with a Swift toolchain.
++
++```shell
++swift run -c release --package-path Tools/Experiments/FieldGoalBlocks FieldGoalBlocks
++```
++
++The sample plays 272 complete matchups from the seed 84793 regular-season schedule. Each matchup starts with the opening roster for both clubs. It counts every attempt by distance, looks for a block in the film description and reconciles each kicker's makes and attempts with his game box. It excludes extra points.
++
++For the comparison, download the 2021–25 regular-season play-by-play files in CSV.GZ format into a directory. The same files include postseason rows. The script selects regular-season field-goal attempts. A touchdown on a blocked attempt means the play resulted in a touchdown, regardless of which player recovered. [nflverse play-by-play releases](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
++
++```shell
++python Tools/Experiments/FieldGoalBlocks/nfl_field_goals.py path/to/data
++```
++
++The game recorded 858 makes and 165 misses, with no field-goal blocks. The five NFL seasons contained 101 blocked field goals in 5,352 attempts, eight on plays with a touchdown. The status of the ball depends in part on where it was touched and recovered relative to the line of scrimmage. [Simulation finding](https://github.com/MPags02/sunday-personnel/issues/79) · [NFL playing rules](https://operations.nfl.com/rules-officiating/2026-nfl-rulebook/)
+diff --git a/Tools/Experiments/FieldGoalBlocks/main.swift b/Tools/Experiments/FieldGoalBlocks/main.swift
+new file mode 100644
+index 0000000..5cab36a
+--- /dev/null
++++ b/Tools/Experiments/FieldGoalBlocks/main.swift
+@@ -0,0 +1,54 @@
++import Foundation
++import PersonnelCore
++
++struct Results: Encodable {
++    var made = 0
++    var missed = 0
++    var creditedFieldGoalBlocks = 0
++}
++
++struct Sample: Encodable {
++    var games = 0
++    var kicksByDistance: [String: Results] = [:]
++    var kickerGameLines = 0
++}
++
++// Reproduce all regular-season matchups. Every club uses its opening-day roster.
++// Reconcile each kicker's attempts against the official box in each full game.
++let seed: UInt64 = 84793
++let league = Career(seed: seed)
++var sample = Sample()
++for fixture in league.schedule {
++    var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
++                                seed: seed * 1_000 + UInt64(fixture.id))
++    let record = game.finish()
++    var kicks = [Int: Results]()
++    for event in record.events where event.kind == .fieldGoal || event.kind == .missedKick {
++        guard let kicker = event.carrierID else { fatalError("Field-goal kicker missing") }
++        let distance = 117 - event.spot
++        let band = distance < 40 ? "under40" : (distance < 50 ? "40to49" : "50plus")
++        if event.kind == .fieldGoal {
++            kicks[kicker, default: Results()].made += 1
++            sample.kicksByDistance[band, default: Results()].made += 1
++        } else {
++            kicks[kicker, default: Results()].missed += 1
++            sample.kicksByDistance[band, default: Results()].missed += 1
++            if event.detail.localizedCaseInsensitiveContains("blocked") {
++                sample.kicksByDistance[band, default: Results()].creditedFieldGoalBlocks += 1
++            }
++        }
++    }
++    let boxScores = record.players.filter { $0.value.fieldGoalAttempts > 0 }
++    precondition(Set(boxScores.keys) == Set(kicks.keys))
++    for (player, line) in boxScores {
++        let observations = kicks[player]!
++        precondition(line.fieldGoals == observations.made)
++        precondition(line.fieldGoalAttempts == observations.made + observations.missed)
++    }
++    sample.games += 1
++    sample.kickerGameLines += kicks.count
++}
++precondition(sample.games == 272)
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++print(String(decoding: try encoder.encode(sample), as: UTF8.self))
+diff --git a/Tools/Experiments/FieldGoalBlocks/nfl_field_goals.py b/Tools/Experiments/FieldGoalBlocks/nfl_field_goals.py
+new file mode 100644
+index 0000000..b54bb20
+--- /dev/null
++++ b/Tools/Experiments/FieldGoalBlocks/nfl_field_goals.py
+@@ -0,0 +1,38 @@
++"""Count official field-goal outcomes in nflverse regular-season play-by-play CSV files."""
++import argparse
++import collections
++import csv
++import gzip
++import json
++from pathlib import Path
++
++def main():
++    parser = argparse.ArgumentParser()
++    parser.add_argument('data', type=Path)
++    args = parser.parse_args()
++    report = {}
++    for path in sorted(args.data.glob('play_by_play_*.csv.gz')):
++        year = path.name.split('_')[-1].split('.')[0]
++        if not year.isdigit():
++            continue
++        outcomes = collections.Counter()
++        bands = {}
++        touchdowns = []
++        with gzip.open(path, 'rt', encoding='utf-8-sig', newline='') as source:
++            for row in csv.DictReader(source):
++                if row['season_type'] != 'REG' or row['field_goal_attempt'] != '1':
++                    continue
++                outcome = row['field_goal_result']
++                assert outcome in ('made', 'missed', 'blocked'), (row['game_id'], row['play_id'], outcome)
++                distance = int(float(row['kick_distance']))
++                band = 'under40' if distance < 40 else '40to49' if distance < 50 else '50plus'
++                outcomes[outcome] += 1
++                bands.setdefault(band, collections.Counter())[outcome] += 1
++                if outcome == 'blocked' and row['touchdown'] == '1':
++                    touchdowns.append({'game': row['game_id'], 'play': int(row['play_id']), 'scoringTeam': row['td_team']})
++        report[year] = {'results': outcomes, 'distance': bands, 'blockedWithTouchdown': touchdowns}
++    assert report
++    print(json.dumps(report, indent=2))
++
++if __name__ == '__main__':
++    main()
+diff --git a/docs/playtests/blocked-field-goal-comparison.json b/docs/playtests/blocked-field-goal-comparison.json
+new file mode 100644
+index 0000000..8c52e70
+--- /dev/null
++++ b/docs/playtests/blocked-field-goal-comparison.json
+@@ -0,0 +1,196 @@
++{
++  "source": "48db45b2f5b4afcc5c112d22e052353fce6a53f4",
++  "seed": 84793,
++  "simulation": {
++    "games": 272,
++    "kickerGameLines": 468,
++    "kicksByDistance": {
++      "40to49": {
++        "creditedFieldGoalBlocks": 0,
++        "made": 241,
++        "missed": 58
++      },
++      "50plus": {
++        "creditedFieldGoalBlocks": 0,
++        "made": 118,
++        "missed": 78
++      },
++      "under40": {
++        "creditedFieldGoalBlocks": 0,
++        "made": 499,
++        "missed": 29
++      }
++    }
++  },
++  "nflverseRegularSeasons": {
++    "2021": {
++      "results": {
++        "made": 874,
++        "missed": 138,
++        "blocked": 15
++      },
++      "distance": {
++        "under40": {
++          "made": 518,
++          "missed": 18,
++          "blocked": 5
++        },
++        "40to49": {
++          "missed": 60,
++          "made": 236,
++          "blocked": 8
++        },
++        "50plus": {
++          "made": 120,
++          "missed": 60,
++          "blocked": 2
++        }
++      },
++      "blockedWithTouchdown": []
++    },
++    "2022": {
++      "results": {
++        "made": 903,
++        "missed": 131,
++        "blocked": 28
++      },
++      "distance": {
++        "under40": {
++          "made": 502,
++          "missed": 22,
++          "blocked": 7
++        },
++        "40to49": {
++          "missed": 53,
++          "made": 247,
++          "blocked": 7
++        },
++        "50plus": {
++          "made": 154,
++          "missed": 56,
++          "blocked": 14
++        }
++      },
++      "blockedWithTouchdown": [
++        {
++          "game": "2022_02_SEA_SF",
++          "play": 2467,
++          "scoringTeam": "SEA"
++        }
++      ]
++    },
++    "2023": {
++      "results": {
++        "made": 911,
++        "missed": 132,
++        "blocked": 17
++      },
++      "distance": {
++        "under40": {
++          "made": 534,
++          "missed": 16,
++          "blocked": 5
++        },
++        "50plus": {
++          "made": 158,
++          "missed": 65,
++          "blocked": 7
++        },
++        "40to49": {
++          "made": 219,
++          "blocked": 5,
++          "missed": 51
++        }
++      },
++      "blockedWithTouchdown": [
++        {
++          "game": "2023_01_DAL_NYG",
++          "play": 330,
++          "scoringTeam": "DAL"
++        }
++      ]
++    },
++    "2024": {
++      "results": {
++        "made": 937,
++        "missed": 160,
++        "blocked": 18
++      },
++      "distance": {
++        "under40": {
++          "made": 511,
++          "missed": 18,
++          "blocked": 6
++        },
++        "50plus": {
++          "missed": 79,
++          "made": 195,
++          "blocked": 5
++        },
++        "40to49": {
++          "made": 231,
++          "missed": 63,
++          "blocked": 7
++        }
++      },
++      "blockedWithTouchdown": [
++        {
++          "game": "2024_05_ARI_SF",
++          "play": 1740,
++          "scoringTeam": "SF"
++        },
++        {
++          "game": "2024_05_NYG_SEA",
++          "play": 4076,
++          "scoringTeam": "NYG"
++        },
++        {
++          "game": "2024_06_CLE_PHI",
++          "play": 2089,
++          "scoringTeam": "CLE"
++        }
++      ]
++    },
++    "2025": {
++      "results": {
++        "made": 931,
++        "missed": 134,
++        "blocked": 23
++      },
++      "distance": {
++        "40to49": {
++          "made": 264,
++          "blocked": 8,
++          "missed": 41
++        },
++        "under40": {
++          "made": 484,
++          "missed": 18,
++          "blocked": 7
++        },
++        "50plus": {
++          "made": 183,
++          "missed": 75,
++          "blocked": 8
++        }
++      },
++      "blockedWithTouchdown": [
++        {
++          "game": "2025_03_LA_PHI",
++          "play": 4358,
++          "scoringTeam": "PHI"
++        },
++        {
++          "game": "2025_03_NYJ_TB",
++          "play": 4634,
++          "scoringTeam": "NYJ"
++        },
++        {
++          "game": "2025_17_LA_ATL",
++          "play": 2666,
++          "scoringTeam": "LA"
++        }
++      ]
++    }
++  }
++}
+-- 
+2.51.0.windows.1
+
