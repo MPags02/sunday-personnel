@@ -5,15 +5,25 @@ public struct ProScoutingReport {
     public let low, high: Int
     let recentSnaps, exhibitionSnaps, olderSnaps: Int
     let olderYear: Int?
+    let practiceWeeks, priorPracticeWeeks: Int
 
     public var range: String { "\(low)–\(high)" }
+
+    public var privatePractice: String? {
+        var periods: [String] = []
+        if practiceWeeks > 0 { periods.append("\(practiceWeeks) wk this season") }
+        if priorPracticeWeeks > 0 { periods.append("\(priorPracticeWeeks) wk last season") }
+        return periods.isEmpty ? nil : "Your practices · " + periods.joined(separator: " · ")
+    }
 
     public var film: String {
         var parts: [String] = []
         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
         if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
-        return parts.isEmpty ? "No position snaps recorded" : parts.joined(separator: " · ")
+        if parts.isEmpty { parts.append("No position snaps recorded") }
+        if recentSnaps < 100, let privatePractice { parts.append(privatePractice) }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -66,7 +76,12 @@ public extension Career {
                 olderWeight = weight
             }
         }
-        let currentWeight = recent + preseason / 2
+        let practice = market?.trainingThisSeason?.healthyWeeksByClub?[observer]?[player.id] ?? 0
+        let priorPractice = market?.lastTrainingSeason?.healthyWeeksByClub?[observer]?[player.id] ?? 0
+        // Repeated work in the same coaching environment offers less evidence than playing full games.
+        // Last year's practice predates the latest development review and receives half the weight.
+        let privateWeight = min(96, practice * 8 + priorPractice * 4)
+        let currentWeight = recent + preseason / 2 + privateWeight
         let effective = currentWeight + Int(olderWeight.rounded())
         let margin = Evaluation.observationMargin(evidence: effective, scoutQuality: quality)
         var baseline = Double(player.grade)
@@ -80,7 +95,8 @@ public extension Career {
         let estimate = Evaluation.scoutEstimate(baseline, player: player.id, observer: observer, margin: margin)
         let radius = max(1, Int((0.85 * margin + disagreement).rounded()))
         return ProScoutingReport(assessment: estimate, low: max(30, estimate - radius), high: min(99, estimate + radius),
-                                 recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year)
+                                 recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year,
+                                 practiceWeeks: practice, priorPracticeWeeks: priorPractice)
     }
 
     /// Bidding and subsequent roster screens share the report even immediately after signing.

@@ -100,6 +100,9 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                     let full = t.players.count >= (m.phase == .season ? 53 : 90)
                     let status = a.weeksOut > 0 ? " · Out \(a.weeksOut) wk" : (full ? " · Active roster full" : "")
                     detail = g.practicePromotionLabel(a.id) + status
+                    if let practice = g.proScoutingReport(for: a, observer: t.id).privatePractice {
+                        detail += "\n" + practice
+                    }
                     actions = a.weeksOut > 0 ? [] : (full ? [Choice("navigate", "Open roster", option: "Roster")] : [Choice("activate", "Promote to active roster")])
                     actions.append(Choice("releasePractice", "Release from practice squad", confirm: "Release \(a.name) from the practice squad?"))
                 }
