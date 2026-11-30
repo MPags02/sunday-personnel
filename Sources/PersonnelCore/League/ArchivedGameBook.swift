@@ -1,5 +1,18 @@
 import Foundation
 
+/// The result attached to a saved box, whether or not highlight film was retained.
+public protocol GameBookFixture {
+    var year: Int { get }
+    var week: Int { get }
+    var fixture: Int { get }
+    var home: Int { get }
+    var away: Int { get }
+    var homePoints: Int { get }
+    var awayPoints: Int { get }
+}
+
+extension FilmEntry: GameBookFixture {}
+
 public struct GameBook: Codable, Equatable {
     public struct Total: Codable, Equatable, Identifiable {
         public let label: String

@@ -1,0 +1,141 @@
+{
+  "seasons": {
+    "career-31967-0": {
+      "before": 3,
+      "after": 13,
+      "playerLines": 1163,
+      "teamStats": 197,
+      "rounds": [
+        6,
+        4,
+        2,
+        1
+      ],
+      "champion": "Cypress City Kings"
+    },
+    "career-38370-2": {
+      "before": 3,
+      "after": 13,
+      "playerLines": 1134,
+      "teamStats": 199,
+      "rounds": [
+        6,
+        4,
+        2,
+        1
+      ],
+      "champion": "Golden Gate Seals"
+    },
+    "career-40823-1": {
+      "before": 4,
+      "after": 13,
+      "playerLines": 1131,
+      "teamStats": 197,
+      "rounds": [
+        6,
+        4,
+        2,
+        1
+      ],
+      "champion": "Channel Bay Otters"
+    },
+    "career-45173-0": {
+      "before": 1,
+      "after": 13,
+      "playerLines": 1147,
+      "teamStats": 195,
+      "rounds": [
+        6,
+        4,
+        2,
+        1
+      ],
+      "champion": "Silver Basin Comets"
+    },
+    "career-51832-0": {
+      "before": 2,
+      "after": 13,
+      "playerLines": 1163,
+      "teamStats": 197,
+      "rounds": [
+        6,
+        4,
+        2,
+        1
+      ],
+      "champion": "Iron Harbor Riveters"
+    },
+    "career-91327-0": {
+      "before": 1,
+      "after": 13,
+      "playerLines": 1153,
+      "teamStats": 196,
+      "rounds": [
+        6,
+        4,
+        2,
+        1
+      ],
+      "champion": "Columbia Narrows"
+    }
+  },
+  "PortUnion": {
+    "before": {
+      "week": 19,
+      "fixture": 272,
+      "matchup": [
+        "#7 Port Union Beacons",
+        "#2 Atlantic Reach Sailors",
+        "8\u201320 \u00b7 Final"
+      ],
+      "canOpen": false,
+      "actions": [
+        "Port Union Beacons",
+        "Atlantic Reach Sailors"
+      ],
+      "firstVisitor": "Jackson Evans",
+      "passerLine": {
+        "attempts": 35,
+        "completions": 22,
+        "passYards": 239,
+        "passTD": 0
+      },
+      "teamTotals": 15,
+      "playerLines": 90
+    },
+    "after": {
+      "week": 19,
+      "fixture": 272,
+      "matchup": [
+        "#7 Port Union Beacons",
+        "#2 Atlantic Reach Sailors",
+        "8\u201320 \u00b7 Final"
+      ],
+      "canOpen": true,
+      "actions": [
+        "Box score",
+        "Port Union Beacons",
+        "Atlantic Reach Sailors"
+      ],
+      "firstVisitor": "Jackson Evans",
+      "passerLine": {
+        "attempts": 35,
+        "completions": 22,
+        "passYards": 239,
+        "passTD": 0
+      },
+      "teamTotals": 15,
+      "playerLines": 90
+    }
+  },
+  "legacy": {
+    "upcoming": 0,
+    "unrecorded": 11,
+    "featured": 2
+  },
+  "upcoming": {
+    "upcoming": 6,
+    "unrecorded": 0,
+    "featured": 0
+  }
+}

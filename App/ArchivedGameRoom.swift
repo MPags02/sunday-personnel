@@ -70,15 +70,15 @@ struct ArchivedGameRoom: View {
     }
 }
 
-private struct ArchivedBoxRoom: View {
+struct ArchivedBoxRoom: View {
     let game: Career
-    let entry: FilmEntry
+    let entry: any GameBookFixture
     let book: GameBook
     @State private var away: Bool
     @State private var showPlayers = false
     @State private var position: Position?
 
-    init(game: Career, entry: FilmEntry, book: GameBook) {
+    init(game: Career, entry: any GameBookFixture, book: GameBook) {
         self.game = game
         self.entry = entry
         self.book = book
@@ -89,7 +89,7 @@ private struct ArchivedBoxRoom: View {
         let team = game.clubs[away ? entry.away : entry.home].name
         let players = away ? book.away : book.home
         List {
-            ScoringSummaryLink(career: game, archive: entry)
+            if let film = entry as? FilmEntry { ScoringSummaryLink(career: game, archive: film) }
             Picker("Club", selection: $away) {
                 Text(game.clubs[entry.away].name).tag(true)
                 Text(game.clubs[entry.home].name).tag(false)
@@ -127,7 +127,7 @@ private struct ArchivedBoxRoom: View {
 
 struct ArchivedPlayerGameRoom: View {
     let game: Career
-    let entry: FilmEntry
+    let entry: any GameBookFixture
     let book: GameBook
     let player: GameBook.Player
     let away: Bool

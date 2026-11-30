@@ -752,6 +752,15 @@ private struct SeasonScheduleRoom: View {
                     LabeledContent(scheduleName(fixture.home, fields), value: fixture.homeScore.map(String.init) ?? "Home")
                     if let film = career.archivedGame(for: fixture) {
                         NavigationLink("Open game film") { ArchivedGameRoom(game: career, entry: film) }
+                    } else if fixture.week > 18, fixture.played,
+                              let saved = career.opposingPlayoffBook(year: career.year, fixture: fixture.id) {
+                        NavigationLink("Box score") {
+                            if let book = saved.book.read() {
+                                ArchivedBoxRoom(game: career, entry: saved, book: book)
+                            } else {
+                                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
+                            }
+                        }
                     }
                 }
             }
