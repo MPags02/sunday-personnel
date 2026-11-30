@@ -107,6 +107,11 @@ struct LeagueGameStats: Codable, Equatable {
         let tackles = TackleLine(solo: count("soloStops"), withAssist: count("primaryStopsWithHelp"),
                                  assists: count("tackleAssists"), puntReturnStops: count("recordedPuntStops"))
         game.facts += tackles.statFacts
+        if stat == nil, let position {
+            game.boxHeadline = tackles.gameLogHeadline(at: position, sacks: recorded(.sacks) ?? 0,
+                interceptions: count(LeaderStat.defensiveInterceptions.rawValue), passesDefended: count(LeaderStat.passesDefended.rawValue),
+                takeaways: count(LeaderStat.takeaways.rawValue))
+        }
         if stat == nil, let sets {
             let sacks = count(LeaderStat.sacksAllowed.rawValue)
             game.facts.append(("Pass protection", LeaderGameLine.protectionLine(sacks: sacks, sets: sets, snaps: game.linePassSnaps)))
@@ -125,7 +130,7 @@ struct LeagueGameStats: Codable, Equatable {
             case .rb: first = "Rushing"
             case .wr, .te: first = "Receiving"
             case .dt, .edge: first = LeaderStat.sacks.label
-            case .cb, .s, .lb: first = LeaderStat.passesDefended.label
+            case .cb, .s, .lb: first = game.boxHeadline == nil ? LeaderStat.passesDefended.label : "Recorded tackles"
             case .k: first = "Field goals"
             case .p: first = "Punting"
             }
@@ -295,10 +300,30 @@ public extension Career {
                 let role = saved.position ?? position
                 if [.ot, .og, .c].contains(role), let snaps = line.linePassSnaps, let sets, let sacks = line.sacksAllowed {
                     appearance.boxHeadline = LeaderGameLine.protectionLine(sacks: sacks, sets: sets, snaps: snaps)
-                } else { appearance.boxHeadline = line.headline(at: role) }
+                } else {
+                    let tackles = line.recordedTackles?.gameLogHeadline(at: role, sacks: line.defensiveSacks,
+                        interceptions: line.interceptionsMade ?? 0, passesDefended: line.passesDefended ?? line.passBreakups ?? 0,
+                        takeaways: line.takeaways)
+                    appearance.boxHeadline = tackles ?? line.headline(at: role)
+                }
             }
             rows[entry.id] = appearance
         }
         return rows.values.sorted { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
+    }
+}
+
+
+private extension TackleLine {
+    /// A positive defensive stop belongs in the player’s game log even when he
+    /// had no interception, deflection or sack. The drill-down retains each fact.
+    func gameLogHeadline(at position: Position, sacks: Double, interceptions: Int, passesDefended: Int, takeaways: Int) -> String? {
+        let total = solo + withAssist + assists
+        guard [.lb, .s, .cb].contains(position), total > 0, sacks == 0, interceptions == 0,
+              passesDefended == 0, takeaways == 0 else { return nil }
+        var parts = ["\(total) recorded \(total == 1 ? "tackle" : "tackles")"]
+        if withAssist > 0 { parts.append("\(withAssist) with help") }
+        if assists > 0 { parts.append("\(assists) \(assists == 1 ? "assist" : "assists")") }
+        return parts.joined(separator: " · ")
     }
 }
