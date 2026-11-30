@@ -1,0 +1,276 @@
+From 505e6956485073ec8e8ce6dbdf4a69c1522ccb03 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 13:31:26 -0600
+Subject: [PATCH] File workout and interview findings from the coach's observed
+ ratings
+
+---
+ Sources/PersonnelCore/League/Draft.swift      | 67 +++++++------------
+ .../League/ScoutingExercise.swift             | 67 +++++++++++++++++++
+ .../ScoutExerciseFindingTests.swift           | 63 +++++++++++++++++
+ 3 files changed, 155 insertions(+), 42 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/ScoutingExercise.swift
+ create mode 100644 Tests/PersonnelCoreTests/ScoutExerciseFindingTests.swift
+
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index 6bbe4d1..953dc12 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -7,11 +7,13 @@ public enum ScoutMethod: String, Codable, CaseIterable {
+ enum ScoutInterviewResponse: String {
+     case recognized = "Explained the disguise and identified where his responsibility changed."
+     case prompted = "Recalled the assignment, then needed a prompt when the look changed."
++    case unresolved = "His answer left the adjustment unclear."
+ 
+     var takeaway: String {
+         switch self {
+         case .recognized: return "Explained how his assignment changed."
+         case .prompted: return "Needed a hint to explain the new assignment."
++        case .unresolved: return rawValue
+         }
+     }
+ }
+@@ -20,7 +22,8 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
+     public var id: String { method.rawValue + "/" + (roleName ?? "") }
+     public let method: ScoutMethod
+     public let year, week: Int
+-    public let source, finding: String
++    public let source: String
++    public internal(set) var finding: String
+     public var weight: Int?
+     public var gradeAdjustment: Int?
+     public var roleName: String?
+@@ -134,28 +137,11 @@ public struct Prospect: Identifiable, Codable, Equatable {
+     }
+ 
+     public func observation(from method: ScoutMethod) -> String {
+-        let s = athlete.skills
++        if let visit = visits.last(where: { $0.method == method }) { return visit.displayFinding }
+         switch method {
+-        case .film:
+-            switch athlete.position {
+-            case .qb:
+-                let look = athlete.style.vertical > 0.55 ? "Held for the vertical break" : "Took the early window"
+-                return look + (s.awareness >= 73 ? " and usually identified the free rusher." : ". Late pressure reads appeared on the tape.")
+-            case .wr,.te:
+-                return s.technique >= 72 ? "Beat press with his release and showed a second way to win." : "Cleaner releases came when aligned off the line."
+-            case .rb: return athlete.style.patience > 0.5 ? "Waited for the cutback. Penetration disrupted his timing." : "Hit the first available crease with conviction."
+-            case .cb,.s,.lb: return s.awareness >= 70 ? "Passed routes between zones and closed on the late read." : "Looked most comfortable tracking one assignment."
+-            default: return s.technique >= 70 ? "Repeated his hand placement against strong opponents." : "Technique varied when the initial plan broke down."
+-            }
+-        case .workout:
+-            switch athlete.position {
+-            case .qb: return s.power >= 72 ? "Reached the far sideline without stepping into the throw." : "Needed a firm base to reach the far sideline."
+-            case .k: return s.power >= 72 ? "Had the range for long field goals." : "Longer field goals tested his range."
+-            case .p: return s.power >= 72 ? "Drove punts deep." : "Distance was a concern on his punts."
+-            default: return s.speed >= s.power ? "Change of direction stood out more than his strength work." : "Power held up across repeated drills."
+-            }
+-        case .interview:
+-            return (s.awareness >= 71 ? ScoutInterviewResponse.recognized : .prompted).rawValue
++        case .film: return "No film study yet."
++        case .workout: return "No workout filed."
++        case .interview: return "No interview filed."
+         }
+     }
+ }
+@@ -409,38 +395,35 @@ public extension Career {
+         let localFile = scout?.scoutingRegion == board.board[i].region
+         let weight = (scout?.evaluation ?? 65) * 2 + (specialist ? 90 : 0) + (localFile ? 45 : 0)
+         let signal: Double
+-        let finding: String
+-        var filmReading: CollegeAssignment.Reading?
+-        var runTiming: RunningBackTape?
+-        var contactEvidence: [String]?
++        var visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
++                               finding: "", weight: weight, roleName: focus?.name,
++                               filedOn: "\(personnelYear) · \(calendarPeriod)", observingClub: club)
+         if let focus, let file = prospect.assignment(for: focus) {
+             guard file.reps > 0 else { throw DraftError.noFilm }
+             let read = file.reading(role: focus, staff: weight, observer: club, playerID: id)
+-            filmReading = read
++            visit.filmReading = read
+             signal = read.center
+-            finding = file.finding(role: focus, position: p.position)
+-            contactEvidence = file.linebackerRuns?.evidence
++            visit.finding = file.finding(role: focus, position: p.position)
++            visit.contactEvidence = file.linebackerRuns?.evidence
+             if p.position == .rb {
+-                runTiming = RunningBackTape(prospect: prospect, assignment: file,
+-                                            zone: focus.name == PlayerRole.options(at: .rb)[0].name)
++                visit.runTiming = RunningBackTape(prospect: prospect, assignment: file,
++                                                  zone: focus.name == PlayerRole.options(at: .rb)[0].name)
+             }
+         } else if let focus {
+             guard !focus.chartsRunFits else { throw DraftError.noFilm }
+             let observed = Evaluation.grade(p, observer: club, evidence: weight, scoutQuality: scout?.evaluation ?? 65)
+             signal = focus.execution(on: p) + Double(observed - p.grade)
+-            finding = focus.filmFinding(observed: signal)
++            visit.finding = focus.filmFinding(observed: signal)
+         } else {
+-            if method == .interview { signal = p.skills.awareness }
+-            else if p.position == .k || p.position == .p { signal = p.skills.power }
+-            else { signal = max(p.skills.power, p.skills.speed) }
+-            finding = prospect.observation(from: method)
++            let ratings = prospect.individualRatings(observer: club, using: [visit])
++            guard let exercise = ScoutingExercise.finding(method: method, position: p.position, ratings: ratings) else {
++                throw DraftError.unavailable
++            }
++            signal = exercise.signal
++            visit.finding = exercise.finding
+         }
+-        let reference = filmReading == nil ? p.grade : Evaluation.grade(p, observer: club)
+-        let adjustment = min(5, max(-5, (Int(signal) - reference) / 4))
+-        let visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
+-                               finding: finding, weight: weight, gradeAdjustment: adjustment, roleName: focus?.name,
+-                               filedOn: "\(personnelYear) · \(calendarPeriod)",
+-                               filmReading: filmReading, observingClub: club, runTiming: runTiming, contactEvidence: contactEvidence)
++        let reference = focus != nil && visit.filmReading == nil ? p.grade : Evaluation.grade(p, observer: club)
++        visit.gradeAdjustment = min(5, max(-5, (Int(signal) - reference) / 4))
+         board.board[i].workingClub = club
+         board.board[i].visits.append(visit)
+         board.remainingVisits -= 1
+diff --git a/Sources/PersonnelCore/League/ScoutingExercise.swift b/Sources/PersonnelCore/League/ScoutingExercise.swift
+new file mode 100644
+index 0000000..51aa8ef
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ScoutingExercise.swift
+@@ -0,0 +1,67 @@
++import Foundation
++
++/// One filed exercise. Its takeaway and grade use the same observed ranges as the player's card.
++enum ScoutingExercise {
++    static func finding(method: ScoutMethod, position: Position,
++                        ratings: [ScoutedRating]) -> (finding: String, signal: Double)? {
++        func reading(_ skill: PersonnelSkill) -> (range: ClosedRange<Int>, label: String)? {
++            guard let rating = ratings.first(where: { $0.id == skill.rawValue }),
++                  let low = rating.low, let high = rating.high else { return nil }
++            return (low...high, rating.label)
++        }
++        func midpoint(_ range: ClosedRange<Int>) -> Double {
++            Double(range.lowerBound + range.upperBound) / 2
++        }
++        if method == .interview {
++            guard let awareness = reading(.awareness)?.range else { return nil }
++            let answer: ScoutInterviewResponse
++            if awareness.lowerBound >= 71 { answer = .recognized }
++            else if awareness.upperBound < 71 { answer = .prompted }
++            else { answer = .unresolved }
++            return (answer.rawValue, midpoint(awareness))
++        }
++        guard method == .workout, let power = reading(.power) else { return nil }
++        let strength = power.range
++        if [.qb, .k, .p].contains(position) {
++            let result: String
++            switch position {
++            case .qb:
++                if strength.lowerBound >= 72 { result = "Showed the arm to reach the far sideline." }
++                else if strength.upperBound < 72 { result = "Arm strength may limit throws to the far sideline." }
++                else { result = "His range to the far sideline is still unclear." }
++            case .k:
++                if strength.lowerBound >= 72 { result = "Showed the leg for long field goals." }
++                else if strength.upperBound < 72 { result = "Leg strength may limit longer field goals." }
++                else { result = "Range on long field goals is still unclear." }
++            default:
++                if strength.lowerBound >= 72 { result = "Showed the leg to drive punts deep." }
++                else if strength.upperBound < 72 { result = "Leg strength may limit the distance on his punts." }
++                else { result = "Distance on his punts is still unclear." }
++            }
++            return (result, midpoint(strength))
++        }
++        guard let speed = reading(.speed) else { return nil }
++        let movement = speed.range
++        let result: String
++        if movement.lowerBound > strength.upperBound {
++            result = speed.label + " stood out more than strength."
++        } else if strength.lowerBound > movement.upperBound {
++            result = power.label + " stood out more than speed."
++        } else if movement.lowerBound > 66 && strength.lowerBound > 66 {
++            result = "Showed both speed and strength."
++        } else if movement.upperBound < 66 && strength.upperBound < 66 {
++            result = "Speed and strength were both concerns."
++        } else if movement.lowerBound > 66 {
++            result = speed.label + " stood out."
++        } else if strength.lowerBound > 66 {
++            result = power.label + " stood out."
++        } else if movement.upperBound < 66 {
++            result = speed.label + " was a concern."
++        } else if strength.upperBound < 66 {
++            result = power.label + " was a concern."
++        } else {
++            result = "Speed and strength are still uncertain."
++        }
++        return (result, max(midpoint(movement), midpoint(strength)))
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ScoutExerciseFindingTests.swift b/Tests/PersonnelCoreTests/ScoutExerciseFindingTests.swift
+new file mode 100644
+index 0000000..ff76c6e
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ScoutExerciseFindingTests.swift
+@@ -0,0 +1,63 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ScoutExerciseFindingTests: XCTestCase {
++    func testOverlappingRecognitionAndWorkoutsDoNotDiscloseHiddenTraitOrdering() throws {
++        var career = Career(seed: 69347)
++        let club = try XCTUnwrap(career.openings.first)
++        try career.acceptJob(club)
++        for (name, method, expected) in [
++            ("Mitchell Reese", ScoutMethod.interview, "His answer left the adjustment unclear."),
++            ("Marcel Norris", .interview, "His answer left the adjustment unclear."),
++            ("Sebastian Avery", .workout, "Showed both speed and strength."),
++            ("Jason Avery", .workout, "Speed and strength were both concerns.")
++        ] {
++            var game = career
++            let prospect = try XCTUnwrap(game.draft?.board.first { $0.athlete.name == name })
++            XCTAssertFalse(prospect.observation(from: method).contains(expected))
++            try game.scout(prospect.id, method: method)
++            let result = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
++            let visit = try XCTUnwrap(result.visits.first)
++            XCTAssertEqual(visit.finding, expected, name)
++            XCTAssertEqual(result.observation(from: method), expected)
++            XCTAssertEqual(result.observation(from: .film), "No film study yet.")
++            let archived = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(result))
++            XCTAssertEqual(archived.visits, result.visits)
++            XCTAssertEqual(archived.observation(from: method), expected)
++        }
++    }
++
++    func testTheSameFiledRangesHaveTheSameMeaningForEverySource() throws {
++        func skill(_ id: PersonnelSkill, _ label: String, _ low: Int, _ high: Int) -> ScoutedRating {
++            .init(id: id.rawValue, label: label, low: low, high: high, evidence: "Position workout")
++        }
++        let speed = skill(.speed, "Closing speed", 80, 88)
++        let strength = skill(.power, "Play strength", 50, 60)
++        let edge = try XCTUnwrap(ScoutingExercise.finding(method: .workout, position: .edge, ratings: [speed, strength]))
++        XCTAssertEqual(edge.finding, "Closing speed stood out more than strength.")
++        XCTAssertEqual(edge.signal, 84)
++        for position: Position in [.qb, .k, .p] {
++            let uncertain = skill(.power, "Strength", 62, 82)
++            let exercise = try XCTUnwrap(ScoutingExercise.finding(method: .workout, position: position, ratings: [uncertain]))
++            XCTAssertTrue(exercise.finding.contains("unclear"))
++        }
++        for (low, high, expected) in [(72, 90, ScoutInterviewResponse.recognized), (36, 60, .prompted), (64, 84, .unresolved)] {
++            let awareness = skill(.awareness, "Play recognition", low, high)
++            let answer = try XCTUnwrap(ScoutingExercise.finding(method: .interview, position: .lb, ratings: [awareness]))
++            XCTAssertEqual(answer.finding, expected.rawValue)
++        }
++        XCTAssertNil(ScoutingExercise.finding(method: .workout, position: .k, ratings: []))
++    }
++
++    func testHistoricVisitWordsAreNotRewrittenAfterLoading() throws {
++        var career = Career(seed: 69347)
++        try career.acceptJob(XCTUnwrap(career.openings.first))
++        var prospect = try XCTUnwrap(career.draft?.board.first)
++        let historic = ScoutVisit(method: .workout, year: 2026, week: 1, source: "Original scout",
++                                  finding: "Power held up across repeated drills.", weight: 140, gradeAdjustment: 3)
++        prospect.visits = [historic]
++        let restored = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(prospect))
++        XCTAssertEqual(restored.observation(from: .workout), historic.finding)
++        XCTAssertEqual(restored.visits.first, historic)
++    }
++}
+-- 
+2.51.0.windows.1
+

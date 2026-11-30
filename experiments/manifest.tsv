@@ -2,6 +2,7 @@ file	sha256	files_in_diff
 draft-and-special-teams/0001-Compare-rookie-pass-protectors-on-charged-sacks-and-.patch	69524cbbdb03278a4f4eb0e7571245a0dd40f26761913a62ca5a67e3c821df79	5
 draft-and-special-teams/0001-Compare-shared-interior-pass-assignments-with-actual.patch	83b5f2a4cc19de4d847f66b63062bb5117dae7931db4b674b6f2a4fad63f9995	1
 draft-and-special-teams/0001-Compare-tackles-on-actual-pre-contact-route-and-prot.patch	5d945e739a9a1b1f11a1c3ecbeb9fd75e41cbbdd5d723cdb6682bced1574d87b	5
+draft-and-special-teams/0001-File-workout-and-interview-findings-from-the-coach-s.patch	71ad08559485bafe981616809b3f2e9e87ac80747a74dacabf197fa5a7f5d37d	3
 draft-and-special-teams/0001-Isolate-edge-side-deployment-and-the-changed-pressur.patch	dec895b5937274c952902eec1539082b03636cadb4613653725974d71567ba06	5
 draft-and-special-teams/0001-Judge-rookie-coverage-on-first-reads-the-quarterback.patch	7be4ca5d429eea7fc9b364546728418af708c85e59fad5068513ca79d7ac3087	4
 draft-and-special-teams/0001-Keep-both-inside-rushes-on-the-same-pocket-path-and-.patch	ea732a55b2facb680bdcc955ce87d08c75aa5166785367cdf828609f9c262e54	2
@@ -14,6 +15,7 @@ draft-and-special-teams/0001-Preserve-the-rejected-interior-pass-calendar-and-sa
 draft-and-special-teams/0001-Record-held-broad-failures-and-clean-long-Windows-re.patch	72ebf50d7b12f9cd53ddb5e3ee95d8729d2c20b9c88bd205e84b7112ca3ea36f	2
 draft-and-special-teams/0001-Replay-existing-interior-line-help-against-matched-p.patch	d2f68077ed3ebe1cde99b97abe29e12bae82e766cba137e251177f1ed0ac2b2a	6
 draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
+draft-and-special-teams/0001-Show-how-certain-the-scout-is-about-each-compared-ro.patch	bf1906a7857410aa3a08ed993efeb63fa9b7d82bd664e0455c4c65a76b7a223f	4
 draft-and-special-teams/0001-Trial-two-interior-rushes-with-a-timed-adjacent-line.patch	b4468836c074967ffea665bbe27cebf39c543f1b3ff024d10369a12632e1b37c	6
 draft-and-special-teams/0002-Date-joint-protection-from-contact-by-both-linemen.patch	f44b4718288bceca22a9512ca032071ae442470d16efe124b0bb2a24b7788584	3
 draft-and-special-teams/adjacent-interior-line-help-on-0c44d4a.patch	421b218582f5507a691ff0fd9c53f27a34998de1321b7a137a15a01106d338ad	6
@@ -182,6 +184,7 @@ roster-and-market/quarterback-film-above-market-prose.patch	17ffecb05d87ebb5b163
 roster-and-market/receiver-read.patch	83160770894d5946810b1698f3e7b3022346c6a739432adff9874ecf2ccd853f	6
 roster-and-market/receiving-alignment-history.patch	61291f74d47599e3b1707fa3f4f9e01cb71daf463dc64edfcb4e04125be6aba1	9
 roster-and-market/rephase-a-funded-rival-starter-spring-9140b5b.patch	7f67af9ce4167f8684b41ddcddab2e99a012de563c813f539e37801aa5eb51d9	3
+roster-and-market/reproduce-the-port-union-positions-0c2f79d.patch	5d23de21c63acea03453f59c53e363a7bdc2c72602ad020af6270409761ab507	3
 roster-and-market/reserve-the-actual-settled-draft-slots.patch	7542e286f6daff64f4ebb15b6496511dfe57f82b606f3eabd03a440310e0267c	4
 roster-and-market/retired-medical-record.patch	5627d5bfa1b9c524840bf82a9bcc3ac8261e30157094d6e2a6fd41c9325058e4	2
 roster-and-market/return-to-vacant-starter.patch	bf220d1f0064a807097c4ab92f7d417ef9d54451fb55767a9a38295520d75493	4
@@ -240,6 +243,7 @@ season-and-defense/halftime-punt-timeouts.patch	882c960f4b67e94b37165f265d639e24
 season-and-defense/held-receptions-and-pursuit.patch	38e41b9e61adf485e4b52468c2eb8150d9bd86a2ad420ddd28e23197a367ba17	7
 season-and-defense/held-run-film-regression-4605b64.patch	25a20a2ba35956281ef95c5c1ace0171a64114bc224d1ea2ee9802a865b095b7	1
 season-and-defense/held-runs-finished-by-two-defenders-4605b64.patch	bf9c34003e14fb981cec9ae5ba81c273145ae1bd84f22571a89213f6544acf62	9
+season-and-defense/hire-visibility.patch	5b7f184b071866e798dec4b0b93c19dcfeb340399f14d3913f3df12b32d68a2b	8
 season-and-defense/initial-adjusted.patch	63777bf2f4f7d231e6e880534da4625e83da3d8f8b48623a76782999b30dd5e0	6
 season-and-defense/marked-receiver-pursuit-angle.patch	33b1c308ce7b1834bfc0dec729f390878f9d165e586ff7744b4712701b3c03f2	4
 season-and-defense/marked-receiver-pursuit-current.patch	560ee7b703e64dc413e63513d28674ab6c9307e1db1e202fb2910a0bf6303533	4
@@ -448,6 +452,7 @@ simulation/snap-time-audit.patch	8dedd69c708ac09b0e421111dce34a5b1753146f2f1f805
 simulation/snap-units-audit.patch	40dbe3ca93eac5ff8c2d7b3b9be6d94b2e1141b514859d778315726254c26107	1
 simulation/sound-underneath-reads-and-actual-cover-position.patch	2cfa4a809399affeaff8a600ef2b2050ce50e3394ac63ce8c69ab99a7680f1ad	10
 simulation/split-coverage-and-man-can-vary-cushion.patch	503901db65610a343d716d01457d0ae29af4d7ee94a362bb745eb7fa018c5cc6	2
+simulation/spring-coach-position-competition.patch	814415adae053f8b8efb0f20f4722dc58151f5ff2d8e2235d89106ec44cb113f	6
 simulation/spring-job-forecasts-and-actual-signed-season.patch	6c1f4988db9811b750f29140dcfdd456181e7048c4ec30cf4e76e4e4fb207a2c	3
 simulation/standalone-player-protection-and-shared-run-stops.patch	e522e74160c7df50bcd029abcaca8ebb4556a0d230190b31fe499d6e763425e1	17
 simulation/targets-audit.patch	1e944b5ed9a849bced1b8d753d64b51fb876c2a2329c26eca7020aef87d58b44	1

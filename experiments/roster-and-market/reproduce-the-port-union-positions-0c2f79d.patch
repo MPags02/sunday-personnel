@@ -1,0 +1,308 @@
+From 0c2f79d29dcf558b84acd9fafd60506bad3a0fb1 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 13:26:46 -0600
+Subject: [PATCH] Reproduce two competing starter offers on their actual weekly
+ schedule
+
+---
+ Tools/CompetingStarterJobs.swift         |  88 ++++++++++++++++
+ Tools/compare_competing_starter_field.py |  62 ++++++++++++
+ Tools/replay_competing_starter_jobs.py   | 122 +++++++++++++++++++++++
+ 3 files changed, 272 insertions(+)
+ create mode 100644 Tools/CompetingStarterJobs.swift
+ create mode 100644 Tools/compare_competing_starter_field.py
+ create mode 100644 Tools/replay_competing_starter_jobs.py
+
+diff --git a/Tools/CompetingStarterJobs.swift b/Tools/CompetingStarterJobs.swift
+new file mode 100644
+index 0000000..cd51d9f
+--- /dev/null
++++ b/Tools/CompetingStarterJobs.swift
+@@ -0,0 +1,88 @@
++import Foundation
++@testable import PersonnelCore
++
++// Use each branch's real weekly health and depth. Compare both branches against the same opponent.
++func previousGame(_ path: String) throws -> Career {
++    let disk = CareerDisk(directory: URL(fileURLWithPath: path))
++    return try disk.load(disk.ids()[0])
++}
++
++func beforeKickoff(_ calendar: Career) throws -> Career {
++    var week = calendar
++    week.settleWaivers()
++    let invitations = week.openingPracticeRecruitment ? try week.fillRivalPracticeSquads() : []
++    let hasOpening = try week.prepareRivalRosters()
++    if week.week.isMultiple(of: 2) && week.week <= 9 { week.runTradeDesk() }
++    if hasOpening || week.dueForUpgradeReview || week.market?.offers.isEmpty == false {
++        try week.resolveMarketRound(settlingWaivers: false)
++    }
++    try week.finishPracticeInvitations(invitations)
++    if week.week == 9 { week.reviewRivalQuarterbackRooms() }
++    return week
++}
++
++func replaceRoom(in original: GameClub, from alternative: GameClub, positions: Set<Position>) -> GameClub {
++    var team = original
++    let openings = original.players.filter { positions.contains($0.position) }.count
++    team.players.removeAll { positions.contains($0.position) }
++    let rooms = Position.allCases.filter { positions.contains($0) }
++    let shared = rooms.flatMap { position in
++        alternative.depth(at: position).prefix(original.depth(at: position).count)
++    }
++    team.players += shared
++    if shared.count < openings {
++        let extras = rooms.flatMap { position in
++            alternative.depth(at: position).dropFirst(original.depth(at: position).count)
++        }
++        team.players += extras.prefix(openings - shared.count)
++    }
++    precondition(team.players.count <= original.players.count)
++    precondition(Set(team.players.map(\.id)).count == team.players.count)
++    return team
++}
++
++let args = CommandLine.arguments
++guard args.count == 4, let sampleCount = Int(args[3]), sampleCount > 0 else {
++    fatalError("Pass two post-Week-1 save directories and a positive paired seed count")
++}
++var original = try previousGame(args[1])
++var alternative = try previousGame(args[2])
++precondition(original.year == 2043 && original.week == 2 && alternative.year == original.year && alternative.week == original.week)
++let clubID = 5
++while original.year == 2043 && original.week <= 18 {
++    if let fixture = original.matchup(for: clubID) {
++        let home = fixture.home == clubID
++        let opponentID = home ? fixture.away : fixture.home
++        let baseline = try beforeKickoff(original)
++        let changed = try beforeKickoff(alternative)
++        let team = baseline.weeklyPlan(for: clubID, against: opponentID).team
++        let opponent = baseline.weeklyPlan(for: opponentID, against: clubID).team
++        var next = changed.weeklyPlan(for: clubID, against: opponentID).team
++        next.plan = team.plan
++        let branches = [
++            ("original", team),
++            ("safety", replaceRoom(in: team, from: next, positions: [.s])),
++            ("linebacker", replaceRoom(in: team, from: next, positions: [.lb])),
++            ("both", replaceRoom(in: team, from: next, positions: [.s, .lb])),
++            ("whole", next)
++        ]
++        let opposingIDs = Set(opponent.players.map(\.id))
++        for (label, trial) in branches {
++            guard trial.players.allSatisfy({ !opposingIDs.contains($0.id) }) else {
++                print("Excluded", fixture.week, label, "a player appears for both clubs", separator: "\t")
++                continue
++            }
++            var margin = 0
++            for i in 0..<sampleCount {
++                let seed = UInt64(fixture.id + 1) &* 0x37de4cbcd9bb40e1 ^ (UInt64(i + 1) &* 0x94d049bb133111eb)
++                var game = try FootballGame(home: home ? trial : opponent, away: home ? opponent : trial, seed: seed)
++                let book = game.finish()
++                let difference = book.homePoints - book.awayPoints
++                margin += home ? difference : -difference
++            }
++            print("Fixture", fixture.week, label, sampleCount, margin, trial.players.count, separator: "\t")
++        }
++    }
++    try original.advanceWeek()
++    try alternative.advanceWeek()
++}
+diff --git a/Tools/compare_competing_starter_field.py b/Tools/compare_competing_starter_field.py
+new file mode 100644
+index 0000000..900e35e
+--- /dev/null
++++ b/Tools/compare_competing_starter_field.py
+@@ -0,0 +1,62 @@
++"""Run the Port Union field comparison against an optimized, testable Windows build.
++
++First run replay_competing_starter_jobs.py with --out. In a Swift developer
++PowerShell use: python Tools/compare_competing_starter_field.py SAVES PRODUCTS
++where PRODUCTS contains PersonnelCore.swiftmodule and PersonnelCore.objlib.
++"""
++import argparse
++from collections import defaultdict
++import json
++from pathlib import Path
++import random
++from statistics import mean
++import subprocess
++from tempfile import TemporaryDirectory
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("saves", type=Path)
++    parser.add_argument("products", type=Path)
++    parser.add_argument("--seeds", type=int, default=48)
++    args = parser.parse_args()
++    if args.seeds <= 0:
++        parser.error("--seeds must be positive")
++    objects = sorted((args.products / "PersonnelCore.objlib").glob("*.o"))
++    if not objects or not (args.products / "PersonnelCore.swiftmodule").exists():
++        parser.error("Use the Release-windows-x86_64 directory from a testable SwiftPM build")
++
++    source = Path(__file__).with_name("CompetingStarterJobs.swift")
++    with TemporaryDirectory() as directory:
++        runner = Path(directory) / "compare.exe"
++        subprocess.run(["swiftc", "-O", "-I", args.products, source, *objects, "-o", runner], check=True)
++        result = subprocess.run([runner, args.saves / "original/after-week-one",
++                                 args.saves / "second-offer/after-week-one", str(args.seeds)],
++                                stdout=subprocess.PIPE, encoding="utf-8", check=True,
++                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
++
++    margins = defaultdict(dict)
++    excluded = []
++    for row in result.stdout.splitlines():
++        fields = row.split("\t")
++        if fields[0] == "Excluded":
++            excluded.append(row)
++        elif fields[0] == "Fixture":
++            _, week, branch, count, total, _ = fields
++            margins[branch][int(week)] = int(total) / int(count)
++    if not margins["original"]:
++        raise ValueError("No eligible game was played")
++    summary = {}
++    for branch in ("safety", "linebacker", "both", "whole"):
++        weeks = sorted(margins["original"].keys() & margins[branch].keys())
++        differences = [margins[branch][w] - margins["original"][w] for w in weeks]
++        rng = random.Random(41827)
++        draws = sorted(mean(rng.choices(differences, k=len(weeks))) for _ in range(7000))
++        summary[branch] = {"fixtures": len(weeks), "difference": round(mean(differences),2),
++                           "fixture_interval_95": [round(draws[175],2),round(draws[-176],2)]}
++    print(json.dumps({"paired_seeds_per_fixture": args.seeds, "margin_per_game": summary,
++                      "excluded": excluded}, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Tools/replay_competing_starter_jobs.py b/Tools/replay_competing_starter_jobs.py
+new file mode 100644
+index 0000000..94d5aff
+--- /dev/null
++++ b/Tools/replay_competing_starter_jobs.py
+@@ -0,0 +1,122 @@
++"""Replay Port Union's funded linebacker and safety alternatives from issue 70.
++
++Supply the two Windows engines and either the historical Week 1 .career file
++or the seed-generation engine from revision 4034550. The optional output
++directory must be new. Its two Week 2 saves can also be used for matched games.
++"""
++import argparse
++from contextlib import contextmanager
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++from tempfile import TemporaryDirectory
++
++from audit_simulation import advance_offseason, read_career
++
++
++@contextmanager
++def engine(executable, saves):
++    process = subprocess.Popen(
++        [str(executable.resolve())], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++        encoding="utf-8", env=dict(os.environ, SUNDAY_PERSONNEL_SAVES=str(saves.resolve())),
++        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
++    )
++    def play(action, **params):
++        process.stdin.write(json.dumps({"action": action, **params}) + "\n")
++        process.stdin.flush()
++        message = json.loads(process.stdout.readline())
++        if message.get("error"):
++            raise RuntimeError(f"{action} failed: {message['error']}")
++        return message
++    try:
++        yield play
++    finally:
++        process.stdin.close()
++        process.wait()
++
++
++def generate(executable, directory):
++    with engine(executable, directory) as play:
++        jobs = play("new", seed=41827)
++        season = play("job", key=jobs["rows"][0]["key"])
++        career_id = jobs["careerID"]
++        for year in range(season["year"], 2043):
++            for _ in range(18):
++                play("week")
++            play("seasonEnd")
++            advance_offseason(play, career_id, year)
++    return directory / (career_id + ".career")
++
++
++def summarize(game, targets):
++    market = game["market"]
++    result = {}
++    for name, player_id in targets.items():
++        key = str(player_id)
++        club = next((c["name"] for c in game["clubs"] if any(p["id"] == player_id for p in c["players"])), None)
++        signed = market["signings"].get(key, {})
++        if signed.get("year") != game["year"]:
++            signed = {}
++        terms = signed.get("terms", {})
++        line = game.get("teamStatistics", {}).get("5", {}).get(key, {})
++        result[name] = {"id": player_id, "active_club": club, "signed_week": signed.get("week"),
++                        "annual_thousands": terms.get("originalAnnual"),
++                        "guaranteed_thousands": terms.get("guaranteed"),
++                        "released_player_id": signed.get("releasedPlayerID"),
++                        "club_snaps": line.get("snaps", 0), "special_snaps": line.get("specialSnaps", 0)}
++    return result
++
++
++def replay(executable, source, root, label, targets, career_id):
++    live = root / label
++    live.mkdir()
++    path = live / (career_id + ".career")
++    shutil.copyfile(source, path)
++    with engine(executable, live) as play:
++        play("load", key=path.stem)
++        play("week")
++    first = live / "after-week-one"
++    first.mkdir()
++    shutil.copyfile(path, first / path.name)
++    out = {"week_one": summarize(read_career(path, include_history=False), targets)}
++    with engine(executable, live) as play:
++        play("load", key=path.stem)
++        play("seasonEnd")
++    out["season_end"] = summarize(read_career(path, include_history=False), targets)
++    return out
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("original_engine", type=Path)
++    parser.add_argument("second_offer_engine", type=Path)
++    choose = parser.add_mutually_exclusive_group(required=True)
++    choose.add_argument("--source", type=Path, help="Port Union's original 2043 Week 1 .career file")
++    choose.add_argument("--generate-with", type=Path, help="Historical seed-generation engine at 4034550")
++    parser.add_argument("--out", type=Path, help="Keep the Week 2 and completed season .career files")
++    args = parser.parse_args()
++    with TemporaryDirectory() as temp:
++        root = args.out or Path(temp)
++        if args.out:
++            root.mkdir(parents=True, exist_ok=False)
++        source = args.source
++        if args.generate_with:
++            initial = root / "initial"
++            initial.mkdir()
++            source = generate(args.generate_with, initial)
++        initial = read_career(source, include_history=False)
++        if (initial["year"], initial["week"]) != (2043, 1):
++            raise ValueError("Expected the untouched start of the 2043 regular season")
++        names = {"Nathan Banks", "Kareem Lee", "Rafael Burns"}
++        players = initial["market"]["freeAgents"] + initial["clubs"][5]["players"]
++        targets = {p["name"]: p["id"] for p in players if p["name"] in names}
++        if targets.keys() != names:
++            raise ValueError(f"This save has different players: {targets}")
++        for label, executable in [("original", args.original_engine), ("second-offer", args.second_offer_engine)]:
++            print(json.dumps({label: replay(executable, source, root, label, targets, initial["id"])}), flush=True)
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.51.0.windows.1
+

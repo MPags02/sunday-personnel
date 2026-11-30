@@ -1,0 +1,265 @@
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index 52a8971..bee4a8c 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -35,7 +35,7 @@ private struct StaffSearch: View {
+                let incumbent = career.staffMember(role, club: club) {
+                 Section("Under contract") {
+                     Text(incumbent.name).font(.title2.bold())
+-                    Text(incumbent.jobProfile)
++                    Text(career.staffProfile(for: incumbent, at: club))
+                     Text(incumbent.recordSummary).font(.caption).foregroundStyle(.secondary)
+                     LabeledContent("Salary", value: money(incumbent.salary))
+                     if let mentor = incumbent.mentor { Text("Previously worked under \(mentor).") }
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index a708dbe..28e833e 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -204,7 +204,7 @@ public struct FootballGame {
+                     let response = adjusts ? group.protectionResponse(to: pressures, scheme: strength.offense) : nil
+                     event.pressureResponse = response
+                     let attack = response == .quickRelease ? Attack.quick : strength.offense
+-                    let pressureRate = defensivePlan.blitzRate ?? (defensivePlan.defense == .press ? 0.54 : 0.20)
++                    let pressureRate = defensivePlan.baseBlitzRate
+                     let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
+                     let shell: Coverage = blitz ? .press : (defensivePlan.defense == .press ? .disguise : defensivePlan.defense)
+                     let usualHelp = random.unit() < strength.protectionShare(for: attack)
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index ed1ba2e..22b7aac 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -99,6 +99,7 @@ public enum Coverage: String, Codable, CaseIterable {
+ }
+ 
+ public struct StaffPlan: Equatable, Codable {
++    var baseBlitzRate: Double { blitzRate ?? (defense == .press ? 0.54 : 0.20) }
+     var baseNickelRate: Double { nickelRate ?? (defense == .quarters ? 0.76 : 0.53) }
+     public var baseProtectionShare: Double { protectionShare(for: offense) }
+ 
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 0d48ff6..9833072 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -1,5 +1,9 @@
+ import Foundation
+ 
++extension StaffPlan {
++    static let newSchemeFamiliarity = 0.4
++}
++
+ public enum StaffRole: String, Codable, CaseIterable, Identifiable {
+     case head = "Head coach", offense = "Offensive coordinator", defense = "Defensive coordinator"
+     case special = "Special teams", development = "Player development", scouting = "Scouting director", medical = "Medical director"
+@@ -199,8 +203,8 @@ public extension Career {
+     mutating func refreshScheme(_ id: Int) {
+         guard let head = staffMember(.head, club: id), let caller = staffOffice?.offensiveCaller(at: id),
+               let dc = staffMember(.defense, club: id) else { return }
+-        if clubs[id].plan.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = 0.4 }
+-        if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = 0.4 }
++        if clubs[id].plan.offense != caller.attack { clubs[id].plan.offensiveFamiliarity = StaffPlan.newSchemeFamiliarity }
++        if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = StaffPlan.newSchemeFamiliarity }
+         clubs[id].plan.offense = caller.attack
+         clubs[id].plan.sneakPreference = caller.sneakPreference
+         clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
+@@ -210,8 +214,8 @@ public extension Career {
+         clubs[id].plan.directionalPunts = staffMember(.special, club: id)?.directionalPunts
+         clubs[id].plan.recovery = Double(staffMember(.medical, club: id)?.evaluation ?? 65) / 100
+         clubs[id].plan.extraProtection = min(0.93, (caller.attack == .protected ? 0.66 : 0.16) + Double(caller.teaching - 60) / 180)
+-        clubs[id].plan.blitzRate = (dc.defense == .press ? 0.49 : 0.16) + Double(dc.adaptation - 65) / 180
+-        clubs[id].plan.nickelRate = (dc.defense == .quarters ? 0.73 : 0.51) + Double(dc.teaching - 65) / 200
++        clubs[id].plan.blitzRate = dc.baseBlitzRate
++        clubs[id].plan.nickelRate = dc.baseNickelRate
+         offices[id].coach = head.name
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/StaffHiring.swift b/Sources/PersonnelCore/League/StaffHiring.swift
+index 8e2f2f6..f7eff3e 100644
+--- a/Sources/PersonnelCore/League/StaffHiring.swift
++++ b/Sources/PersonnelCore/League/StaffHiring.swift
+@@ -1,5 +1,21 @@
+ import Foundation
+ 
++private func percent(_ share: Double) -> String { "\(Int((share * 100).rounded()))%" }
++
++extension StaffMember {
++    var baseBlitzRate: Double {
++        (defense == .press ? 0.49 : 0.16) + Double(adaptation - 65) / 180
++    }
++
++    var baseNickelRate: Double {
++        (defense == .quarters ? 0.73 : 0.51) + Double(teaching - 65) / 200
++    }
++
++    fileprivate func defensiveProfile(scheme: Coverage, blitz: Double, nickel: Double) -> String {
++        "\(scheme.rawValue) · Base blitz \(percent(blitz)), nickel \(percent(nickel)) · Teaching \(teaching)"
++    }
++}
++
+ public extension StaffMember {
+     private var sneakProfile: String {
+         if sneakPreference < 0.22 { return " · Prefers the back in short yardage" }
+@@ -15,7 +31,7 @@ public extension StaffMember {
+             if fourthDownWillingness < 0.22 { return calls + " · Cautious on short fourth downs" }
+             return calls + (callsOffense && !sneakProfile.isEmpty ? "" : ".")
+         case .offense: return "\(attack.rawValue) · Adaptability \(adaptation)" + sneakProfile
+-        case .defense: return "\(defense.rawValue) · Teaching \(teaching)"
++        case .defense: return defensiveProfile(scheme: defense, blitz: baseBlitzRate, nickel: baseNickelRate)
+         case .special: return directionalPunts ? "Directional punts and boundary coverage" : "Distance punts and open-field coverage"
+         case .development: return "Teaching \(teaching) · \(specialty.rawValue) background"
+         case .scouting: return "\(scoutingRegion) region · \(specialty.rawValue) specialist · Evaluation \(evaluation)"
+@@ -93,6 +109,7 @@ public struct StaffHirePreview {
+     public let replacement: StaffMember?
+     public let replacementClub, blockedClub: String?
+     public let payroll, change, budget: Int
++    let installedPlan: StaffPlan
+     public var canHire: Bool { blockedClub == nil }
+ 
+     public var summary: [String] {
+@@ -102,19 +119,41 @@ public struct StaffHirePreview {
+         if let blockedClub { lines.append("Over budget · \(blockedClub)") }
+         if hire.role == .head || hire.role == .offense {
+             let role = caller.role == .head ? "HC" : "OC"
+-            lines.append("Offense · \(caller.attack.rawValue) · \(role) \(caller.name) calls plays")
++            let change = installedPlan.offense != caller.attack
++            let install = schemeRead(changing: change, familiarity: installedPlan.offensiveFamiliarity)
++            lines.append("Offense · \(caller.attack.rawValue) (\(install)) · \(role) \(caller.name) calls plays")
+         }
+         if hire.role == .head || hire.role == .defense {
+-            lines.append("Defense · \(defensiveCoordinator.defense.rawValue) · DC \(defensiveCoordinator.name)")
++            let change = installedPlan.defense != defensiveCoordinator.defense
++            let install = schemeRead(changing: change, familiarity: installedPlan.defensiveFamiliarity)
++            lines.append("Defense · \(defensiveCoordinator.defense.rawValue) (\(install)) · DC \(defensiveCoordinator.name)")
+         }
+         if let replacement, let replacementClub {
+             lines.append("\(replacement.role.rawValue) · \(replacement.name) at \(replacementClub)")
+         }
+         return lines
+     }
++
++    private func schemeRead(changing: Bool, familiarity: Double?) -> String {
++        let start = changing ? StaffPlan.newSchemeFamiliarity : familiarity ?? 1
++        return "\(changing ? "new scheme" : "same scheme"), \(percent(start)) familiar"
++    }
+ }
+ 
+ extension Career {
++    public func staffProfile(for coach: StaffMember, at club: Int) -> String {
++        guard clubs.indices.contains(club), let front = staffOffice else { return coach.jobProfile }
++        let plan = clubs[club].plan
++        if staffMember(.defense, club: club)?.id == coach.id {
++            let base = coach.defensiveProfile(scheme: plan.defense, blitz: plan.baseBlitzRate, nickel: plan.baseNickelRate)
++            return "\(base) · \(percent(plan.defensiveFamiliarity ?? 1)) familiar"
++        }
++        if front.offensiveCaller(at: club)?.id == coach.id {
++            return "\(coach.jobProfile) · \(percent(plan.offensiveFamiliarity ?? 1)) familiar"
++        }
++        return coach.jobProfile
++    }
++
+     private func plannedStaffJob(_ route: StaffHireRoute) throws -> PlannedStaffAppointment {
+         guard let club = userClub, let front = staffOffice else { throw StaffError.unavailable }
+         if let source = route.source {
+@@ -134,7 +173,7 @@ extension Career {
+         let payroll = plan.office.payroll(at: club)
+         return StaffHirePreview(hire: plan.hire, caller: caller, defensiveCoordinator: dc, replacement: plan.replacement,
+             replacementClub: route.source.map { clubs[$0].name }, blockedClub: plan.blockedClub.map { clubs[$0].name },
+-            payroll: payroll, change: payroll - front.payroll(at: club), budget: front.budgets[club])
++            payroll: payroll, change: payroll - front.payroll(at: club), budget: front.budgets[club], installedPlan: clubs[club].plan)
+     }
+ 
+     public mutating func fillStaffJob(_ route: StaffHireRoute) throws {
+diff --git a/Tests/PersonnelCoreTests/StaffHirePreviewTests.swift b/Tests/PersonnelCoreTests/StaffHirePreviewTests.swift
+index 106b03f..bea137d 100644
+--- a/Tests/PersonnelCoreTests/StaffHirePreviewTests.swift
++++ b/Tests/PersonnelCoreTests/StaffHirePreviewTests.swift
+@@ -2,6 +2,43 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class StaffHirePreviewTests: XCTestCase {
++    func testDefensiveHireShowsTheActualInstallAndBaseCallsThroughReload() throws {
++        var original = Career(seed: 76_121)
++        let club = original.openings[2]
++        try original.acceptJob(club)
++        let incumbent = try XCTUnwrap(original.staffMember(.defense, club: club))
++        XCTAssertEqual(incumbent.defense, .press)
++        original.clubs[club].plan.defensiveFamiliarity = nil
++        original.clubs[club].plan.blitzRate = nil
++        original.clubs[club].plan.nickelRate = nil
++        XCTAssertEqual(original.staffProfile(for: incumbent, at: club),
++                       "Pressure man · Base blitz 54%, nickel 53% · Teaching 59 · 100% familiar")
++
++        let options = try XCTUnwrap(original.staffOffice?.candidates)
++        let matching = try XCTUnwrap(options.first { $0.name == "Axel Curtis" })
++        let different = try XCTUnwrap(options.first { $0.name == "Isaiah Akins" })
++        for (hire, changed, expectedCalls) in [(matching, false, "Base blitz 50%, nickel 49%"),
++                                              (different, true, "Base blitz 31%, nickel 68%")] {
++            var game = original
++            game.clubs[club].plan.defensiveFamiliarity = 0.68
++            let preview = try XCTUnwrap(game.previewStaffHire(.available(hire.id, as: .defense)))
++            let expectedInstall = changed ? "new scheme, 40% familiar" : "same scheme, 68% familiar"
++            XCTAssertTrue(preview.summary.contains { $0.contains(expectedInstall) && $0.contains(hire.name) })
++            XCTAssertTrue(hire.jobProfile.contains(expectedCalls))
++            XCTAssertFalse(hire.jobProfile.contains("familiar"))
++            try game.hire(hire.id, for: .defense)
++            XCTAssertEqual(game.clubs[club].plan.defensiveFamiliarity, changed ? 0.4 : 0.68)
++            XCTAssertEqual(game.clubs[club].plan.blitzRate, hire.baseBlitzRate)
++            XCTAssertEqual(game.clubs[club].plan.nickelRate, hire.baseNickelRate)
++            XCTAssertTrue(game.staffProfile(for: hire, at: club).contains(expectedCalls))
++            XCTAssertFalse(game.staffProfile(for: incumbent, at: club).contains("familiar"))
++            try game.advanceWeek()
++            let loaded = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
++            let status = changed ? "47% familiar" : "75% familiar"
++            XCTAssertTrue(loaded.staffProfile(for: hire, at: club).hasSuffix(status))
++        }
++    }
++
+     func testRegularSeasonStaffResultsFollowThePeopleWorkingEachGame() throws {
+         var career = Career(seed: 891)
+         let club = career.openings[0]
+@@ -71,10 +108,13 @@ final class StaffHirePreviewTests: XCTestCase {
+             XCTAssertEqual(game, before)
+             XCTAssertNil(preview.replacement)
+             XCTAssertEqual(preview.caller.role, calls ? .head : .offense)
++            let status = calls ? "same scheme" : "new scheme, 40% familiar"
++            XCTAssertTrue(preview.summary.contains { $0.contains("calls plays") && $0.contains(status) })
+             XCTAssertEqual(preview.hire.salary, candidate.salary)
+             try game.hire(candidate.id, for: .offense)
+             XCTAssertEqual(game.clubs[club].plan.offense, preview.caller.attack)
+             XCTAssertEqual(game.staffOffice?.offensiveCaller(at: club), preview.caller)
++            XCTAssertEqual(game.staffProfile(for: candidate, at: club).contains("familiar"), !calls)
+             XCTAssertEqual(game.staffOffice?.payroll(at: club), preview.payroll)
+             XCTAssertEqual(game.clubs[club].players, before.clubs[club].players)
+         }
+diff --git a/Windows/Engine/MatchupPage.swift b/Windows/Engine/MatchupPage.swift
+index 1842d4b..9549542 100644
+--- a/Windows/Engine/MatchupPage.swift
++++ b/Windows/Engine/MatchupPage.swift
+@@ -50,7 +50,7 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
+         page.rows.append(Entry(key: "read-option", cells: ["Run package", "Read option"], detail: note))
+     }
+     let extra = offense.baseProtectionShare
+-    let blitz = defense.blitzRate ?? (defense.defense == .press ? 0.54 : 0.20)
++    let blitz = defense.baseBlitzRate
+     page.rows.append(Entry(key: "offense", cells: ["Our offense", offense.offense.rawValue],
+                            detail: "Planned extra protection · \(Int((extra * 100).rounded()))%\n\(own.protectionNote)"))
+     page.rows.append(Entry(key: "opponent-defense", cells: ["Their defense", defense.defense.rawValue],
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 1418661..4c1a773 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -651,12 +651,13 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+     p.subtitle = "\(money(office.staffs[t.id].reduce(0) { $0 + $1.salary })) in staff salaries  ·  \(money(office.budgets[t.id])) owner budget."
+     func entry(_ person: StaffMember, employer: String, route: StaffHireRoute? = nil, action: Choice? = nil) -> Entry {
+         let preview = route.flatMap { g.previewStaffHire($0) }
+-        var detail = [person.jobProfile, person.recordSummary]
++        var detail = [g.staffProfile(for: person, at: t.id), person.recordSummary]
+         if let preview {
+             let title = preview.hire.role == person.role ? "If hired" : "If appointed head coach"
+             detail += [title] + preview.summary
+         }
+-        detail.append("Teaching \(person.teaching) · Adaptation \(person.adaptation) · Evaluation \(person.evaluation)")
++        let teaching = person.role == .defense ? "" : "Teaching \(person.teaching) · "
++        detail.append("\(teaching)Adaptation \(person.adaptation) · Evaluation \(person.evaluation)")
+         return Entry(key: String(person.id), cells: [person.name, person.role.rawValue, employer, money(person.salary)],
+                      detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [])
+     }

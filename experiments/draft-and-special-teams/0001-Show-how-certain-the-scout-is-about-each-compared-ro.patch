@@ -1,0 +1,88 @@
+From d6c703400586059e812f42dd0ec6f27f1eba066c Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 13:28:26 -0600
+Subject: [PATCH] Show how certain the scout is about each compared role
+
+---
+ App/DraftComparisonRoom.swift | 7 +++++--
+ UITests/CareerFlowTests.swift | 5 +++++
+ Windows/Scouting.cs           | 4 ++++
+ Windows/test-desktop.ps1      | 7 +++++++
+ 4 files changed, 21 insertions(+), 2 deletions(-)
+
+diff --git a/App/DraftComparisonRoom.swift b/App/DraftComparisonRoom.swift
+index 80c33af..4986b22 100644
+--- a/App/DraftComparisonRoom.swift
++++ b/App/DraftComparisonRoom.swift
+@@ -112,14 +112,17 @@ struct DraftComparisonRoom: View {
+                         }
+                     }.accessibilityIdentifier("draft-comparator")
+                     ForEach([prospect, rival]) { p in
++                        let role = p.evaluationRole(in: career.clubs[club].plan)
++                        let grade = p.scoutingEstimate(observer: club, role: role)
+                         HStack {
+                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
+                             VStack(alignment: .leading) {
+                                 Text(p.athlete.name).font(.headline)
+-                                Text(p.scoutingBrief(for: p.evaluationRole(in: career.clubs[club].plan), observer: club).takeaway)
++                                Text(p.scoutingBrief(for: role, observer: club).takeaway)
+                                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
++                                Text("\(role.name) · \(grade.confidence)").font(.caption).foregroundStyle(.secondary)
++                                    .accessibilityIdentifier("comparison-role-confidence-\(p.id)")
+                                 Text("\(p.school) · \(p.projectedRound)").font(.subheadline).foregroundStyle(.secondary)
+-                                if let role = p.boardRole { Text("Our board role · \(role)").font(.caption) }
+                             }
+                         }
+                     }
+diff --git a/UITests/CareerFlowTests.swift b/UITests/CareerFlowTests.swift
+index 9051004..5042fc8 100644
+--- a/UITests/CareerFlowTests.swift
++++ b/UITests/CareerFlowTests.swift
+@@ -495,6 +495,11 @@ final class CareerFlowTests: XCTestCase {
+         app.navigationBars.buttons.element(boundBy: 0).tap()
+         tap(app.buttons["compare-prospects"], app: app)
+         XCTAssertTrue(app.buttons["draft-comparator"].waitForExistence(timeout: 10))
++        let certainty = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'comparison-role-confidence-'"))
++        XCTAssertEqual(certainty.count, 2)
++        for reading in certainty.allElementsBoundByIndex {
++            assertVisibleWithoutScrolling(reading, in: app)
++        }
+         let comparisonTape = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' on film'")).firstMatch
+         for _ in 0..<4 where !comparisonTape.isHittable { app.swipeUp() }
+         XCTAssertTrue(comparisonTape.isHittable)
+diff --git a/Windows/Scouting.cs b/Windows/Scouting.cs
+index a2106e9..f1fdc78 100644
+--- a/Windows/Scouting.cs
++++ b/Windows/Scouting.cs
+@@ -384,6 +384,10 @@ namespace SundayPersonnel {
+                 identity.Children.Add(name);
+                 profile.Children.Add(identity);
+                 if (player.brief != null) profile.Children.Add(Copy(player.brief.takeaway,14,"Ink",false));
++                var role = player.BoardFit;
++                var confidence = Copy(role.name + " · " + role.confidence,12,"Muted",false);
++                AutomationProperties.SetAutomationId(confidence,side + "-role-confidence");
++                profile.Children.Add(confidence);
+                 Grid.SetColumn(profile,column++);
+                 overviewGrid.Children.Add(profile);
+             }
+diff --git a/Windows/test-desktop.ps1 b/Windows/test-desktop.ps1
+index 9e7c98d..4ff2bce 100644
+--- a/Windows/test-desktop.ps1
++++ b/Windows/test-desktop.ps1
+@@ -286,6 +286,13 @@ try {
+     if ($second -eq $first -or (WaitControl 'comparison-reference-name').Current.Name -ne $first -or
+         (WaitControl 'comparison-reference-portrait').Current.Name -ne "$first portrait" -or
+         (WaitControl 'comparison-selected-portrait').Current.Name -ne "$second portrait") { throw 'Comparison did not show the two selected player cards.' }
++    foreach ($side in 'reference','selected') {
++        $certainty = WaitControl ('comparison-' + $side + '-role-confidence')
++        if ($certainty.Current.Name -notmatch ' · (Limited evidence|Developing|Well supported)$' -or
++            !(WaitControl ReportScroll).Current.BoundingRectangle.Contains($certainty.Current.BoundingRectangle)) {
++            throw 'Both role-confidence readings must fit on the first comparison screen.'
++        }
++    }
+     Click project-passer
+     $caption = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Passing outlook')
+     $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,178 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 05f4c465308bf26b1172d2919f9c908714877c5c..0c3ff2d59ff9787d1221cf532b90088f9f6d3c0b 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -234,7 +234,7 @@ struct FreeAgentsRoom: View {
+                             VStack(alignment: .leading) {
+                                 Text(p.name).font(.headline)
+                                 let report = career.proScoutingReport(for: p, observer: club)
+-                                Text("\(report.range) OVR · \(career.evaluation(of: p, for: club).job)")
++                                Text("\(report.range) OVR · \(career.scoutedContractValue(of: p, for: club).job)")
+                                     .font(.subheadline).foregroundStyle(.secondary)
+                             }
+                         }
+@@ -262,7 +262,7 @@ struct DealEditor: View {
+     var body: some View {
+         Group {
+             if let career = store.career, let market = career.market {
+-                let value = career.evaluation(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
++                let value = career.scoutedContractValue(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
+                 let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
+                                      guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
+                 let preview = deal.map { terms in
+@@ -287,6 +287,7 @@ struct DealEditor: View {
+                             LabeledContent("Agent priority", value: value.agentFocus(for: player))
+                         } else {
+                             DisclosureGroup {
++                                if let incumbent = value.coachPrefers { Text("Coach leans toward " + incumbent) }
+                                 Text(career.proScoutingReport(for: player, observer: club).film)
+                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
+                             } label: {
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 4e6bc291ca89cc1f4a59615b8a3c672f471edf5e..296f7af04ad50d60d733e56c03c6d37d11864cc3 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -142,12 +142,14 @@ public struct Valuation: Equatable {
+     public internal(set) var receiving: ReceivingOutlook?
+     public internal(set) var undraftedOffer: Deal?
+     var unsignedSpringRound: Int?
++    public internal(set) var coachPrefers: String?
+     public var unsignedMarketNote: String? {
+         unsignedSpringRound == nil ? nil : "Unsigned since spring · still considering late-market terms"
+     }
+ 
+     public var job: String {
+-        expectedRole >= 0.80 ? "Starter workload" : expectedRole >= 0.60 ? "Competing to start" : "Reserve workload"
++        if coachPrefers != nil { return "Competing to start" }
++        return expectedRole >= 0.80 ? "Starter workload" : expectedRole >= 0.60 ? "Competing to start" : "Reserve workload"
+     }
+ 
+     public func agentFocus(for player: Athlete) -> String {
+diff --git a/Sources/PersonnelCore/League/OpeningDepth.swift b/Sources/PersonnelCore/League/OpeningDepth.swift
+index 4d56f32c6474fc8fa790f2e933d7d63ebce3f351..3ec958549cde2ad43189a9b6a0e9c60766d9a12f 100644
+--- a/Sources/PersonnelCore/League/OpeningDepth.swift
++++ b/Sources/PersonnelCore/League/OpeningDepth.swift
+@@ -58,6 +58,36 @@ public extension Career {
+ }
+ 
+ extension Career {
++    /// The GM can use the coach's view of current competition before making a spring offer.
++    public func scoutedContractValue(of player: Athlete, for club: Int, releasing: Int? = nil,
++                                     extensionMarket: LeagueMarket? = nil) -> Valuation {
++        var value = evaluation(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket)
++        guard extensionMarket == nil, let market, market.phase == .freeAgency, value.expectedRole >= 0.80,
++              player.position != .k, player.position != .p,
++              market.freeAgents.contains(where: { $0.id == player.id }) else { return value }
++        var team = clubs[club].includingInjuredReserve(market.reserves)
++        team.players.removeAll { $0.position != player.position || $0.id == releasing || $0.id == player.id }
++        team.players.append(player)
++        let recovery = MedicalCalendar.beforeContract(phase: .freeAgency, week: week, played: completedPreseasonGames, offset: 0)
++        for i in team.players.indices where team.players[i].weeksOut > 0 {
++            team.players[i].weeksOut = max(0, team.players[i].weeksOut - recovery)
++        }
++        let ranked = rankedOpeningCandidates(in: team, at: player.position, previousSeason: market.lastSeason)
++            .filter { $0.player.weeksOut == 0 }
++        let seats = player.position.startingJobs(in: team.plan)
++        guard let rank = ranked.firstIndex(where: { $0.player.id == player.id }), rank >= seats,
++              let incumbent = ranked.prefix(seats).last else { return value }
++        value.coachPrefers = incumbent.player.name
++        return value
++    }
++
++    private func rankedOpeningCandidates(in team: GameClub, at position: Position,
++                                         previousSeason: [Int: PlayerLine]) -> [OpeningCandidate] {
++        openingCandidates(in: team, at: position, previousSeason: previousSeason).sorted {
++            $0.score == $1.score ? $0.previousRank < $1.previousRank : $0.score > $1.score
++        }
++    }
++
+     private func openingCandidates(in team: GameClub, at position: Position,
+                                    previousSeason: [Int: PlayerLine]) -> [OpeningCandidate] {
+         let evaluator = staffMember(.scouting, club: team.id)
+@@ -79,8 +109,7 @@ extension Career {
+             let seats = pos.startingJobs(in: team.plan)
+             guard slots.count >= 2 else { continue }
+             let role = PlayerRole.preferred(at: pos, in: team.plan)
+-            var ranked = openingCandidates(in: team, at: pos, previousSeason: previousSeason)
+-            ranked.sort { $0.score == $1.score ? $0.previousRank < $1.previousRank : $0.score > $1.score }
++            let ranked = rankedOpeningCandidates(in: team, at: pos, previousSeason: previousSeason)
+             for (index, candidate) in zip(slots, ranked) { team.players[index] = candidate.player }
+             let available = ranked.filter { $0.player.weeksOut == 0 }
+             let previous = Set(available.sorted { $0.previousRank < $1.previousRank }.prefix(seats).map(\.player.id))
+diff --git a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+index 8f522c22af2a24cfa98964b8954bfbd8bb13e822..52e70ce75f54098f228db7b37d17f8b20c1fbf58 100644
+--- a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
++++ b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+@@ -2,6 +2,38 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ProStaffGradeTests: XCTestCase {
++    func testSpringScoutNamesTheCoachPreferredIncumbentWithoutMovingTheDepthChart() throws {
++        var game = Career(seed: 41827)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let style = try XCTUnwrap(game.clubs[club].depth(at: .c).first).style
++        func center(_ id: Int, _ name: String, _ skill: Double) -> Athlete {
++            Athlete(id: id, name: name, position: .c, age: 28,
++                    skills: Skills(power: skill, speed: skill, technique: skill, awareness: skill,
++                                   hands: skill, stamina: skill), style: style)
++        }
++        let first = center(900_001, "Current starter", 43)
++        let second = center(900_002, "Returning reserve", 94)
++        let candidate = center(900_003, "Incoming center", 72)
++        game.clubs[club].players.removeAll { $0.position == .c }
++        game.clubs[club].players += [first, second]
++        game.market?.phase = .freeAgency
++        game.market?.freeAgents.append(candidate)
++        let price = game.evaluation(of: candidate, for: club)
++        let card = game.scoutedContractValue(of: candidate, for: club)
++        XCTAssertEqual(price.job, "Starter workload")
++        XCTAssertEqual(card.job, "Competing to start")
++        XCTAssertEqual(card.coachPrefers, second.name)
++        XCTAssertEqual(card.estimate, price.estimate)
++        XCTAssertEqual(card.expectedRole, price.expectedRole)
++        XCTAssertEqual(game.clubs[club].depth(at: .c).map(\.id), [first.id, second.id])
++        XCTAssertEqual(game.scoutedContractValue(of: candidate, for: club, releasing: second.id).job, price.job)
++        XCTAssertNil(game.scoutedContractValue(of: candidate, for: club, extensionMarket: game.market).coachPrefers)
++        let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == second.id })
++        game.clubs[club].players[index].weeksOut = 50
++        XCTAssertNil(game.scoutedContractValue(of: candidate, for: club).coachPrefers)
++    }
++
+     func testMarketUsesTheObservingDirectorAndAvailablePositionFilm() throws {
+         var game = Career(seed: 67304)
+         let club = game.openings[0]
+diff --git a/Windows/Engine/ContractPreview.swift b/Windows/Engine/ContractPreview.swift
+index aa14f01f3f45a6618e395571510afd3168265baf..1ed1fb9e12bf1cdd1ef161726eaf5c62bf0de627 100644
+--- a/Windows/Engine/ContractPreview.swift
++++ b/Windows/Engine/ContractPreview.swift
+@@ -2,6 +2,7 @@ import Foundation
+ 
+ func agentView(_ player: Athlete, value: Valuation, includePractice: Bool = false) -> String {
+     var lines = ["Agent priority · " + value.agentFocus(for: player), "Projected job · " + value.job]
++    if let incumbent = value.coachPrefers { lines.append("Coach leans toward " + incumbent) }
+     if let note = value.unsignedMarketNote { lines.append(note) }
+     if let room = value.receiving {
+         lines.append("Projected QB · " + room.quarterbacks)
+@@ -49,6 +50,6 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal,
+     page.subtitle = over.isEmpty ? "These terms fit the club's signing budget in every season." :
+         "The offer exceeds the club's signing budget in " + over.joined(separator: ", ") + "."
+     if outlook.needsRosterSpot { page.subtitle += " Choose a player to release if the offer wins." }
+-    page.context = agentView(player, value: game.evaluation(of: player, for: id, releasing: releasing, extensionMarket: extending ? game.market : nil), includePractice: true)
++    page.context = agentView(player, value: game.scoutedContractValue(of: player, for: id, releasing: releasing, extensionMarket: extending ? game.market : nil), includePractice: true)
+     return page
+ }
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 14186619e8414efc6104afbe30dc29a575fe32c8..1857a9c7950216b547f86081391ba970029a24b8 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -531,7 +531,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         let rank = depth.firstIndex(where: { $0.id == a.id }) ?? 0
+         let d = m.contracts[a.id]
+         let canExtend = !market && m.canExtend(a.id)
+-        let v = g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
++        let v = market ? g.scoutedContractValue(of: a, for: t.id) :
++            g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
+         let line = g.statistics[a.id] ?? m.lastSeason[a.id] ?? PlayerLine()
+         var contract = d.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned"
+         if m.rights[a.id] == t.id { contract = "Expiring" }
