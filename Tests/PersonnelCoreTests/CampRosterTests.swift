@@ -2,6 +2,35 @@ import XCTest
 @testable import PersonnelCore
 
 final class CampRosterTests: XCTestCase {
+    func testProposedSigningShowsHisActualSlotAndMostRecentDatedProduction() throws {
+        var game = Career(seed: 741)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        var kicker = try XCTUnwrap(game.clubs[club].depth(at: .k).first)
+        game.clubs[club].players.removeAll { $0.position == .k }
+        kicker.skills = Skills(power: 48, speed: 48, technique: 48, awareness: 48, hands: 48, stamina: 48)
+        game.market?.phase = .camp
+        game.market?.contracts[kicker.id] = nil
+        game.market?.freeAgents = [kicker]
+        func projected(_ career: Career) throws -> CampPlayer {
+            try XCTUnwrap(career.campProjection(for: club).players.first { $0.id == kicker.id })
+        }
+        let blank = try projected(game)
+        XCTAssertEqual(blank.positionLabel, "K1")
+        XCTAssertEqual(blank.decision, .sign)
+        XCTAssertTrue(blank.evidence.contains("No preseason snaps"))
+        var past = PlayerLine()
+        past.snaps = 115
+        past.fieldGoals = 24
+        past.fieldGoalAttempts = 27
+        game.market?.lastSeason[kicker.id] = past
+        let signing = try projected(game)
+        XCTAssertTrue(signing.evidence.contains("\(game.year) regular season"))
+        XCTAssertTrue(signing.evidence.contains(past.headline(at: .k)))
+        XCTAssertEqual(signing.projectedRank, 1)
+        XCTAssertFalse(game.clubs[club].players.contains { $0.id == kicker.id })
+    }
+
     func testCutdownComparesRealAgentTermsForTheSpecificReserveJob() throws {
         var game = Career(seed: 741)
         let id = game.openings[0]

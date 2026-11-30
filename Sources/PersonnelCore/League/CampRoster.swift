@@ -190,7 +190,12 @@ public struct CampPlayer: Identifiable {
     public let rosterNote: String
     public let evidence: String
     public let capHit, releaseCharge: Int
+    public let projectedRank: Int?
     public var id: Int { athlete.id }
+    public var positionLabel: String {
+        guard decision == .sign, let projectedRank else { return athlete.position.rawValue }
+        return "\(athlete.position.rawValue)\(projectedRank)"
+    }
 }
 
 public struct CampProjection {
@@ -222,11 +227,12 @@ public extension Career {
             let decision: CampPlayer.Decision = !old.contains(p.id) ? .sign : kept.contains(p.id) ? .keep : .release
             let deal = decision == .release ? market?.contracts[p.id] : ledger.contracts[p.id]
             let role = PlayerRole.preferred(at: p.position, in: team.plan).name
-            let evidence = campEvidence(for: p)
+            let evidence = campEvidence(for: p, signing: decision == .sign)
             let depth = team.depth(at: p.position)
+            let rank = depth.firstIndex(where: { $0.id == p.id }).map { $0 + 1 }
             let note: String
-            if let rank = depth.firstIndex(where: { $0.id == p.id }) {
-                note = "Projects as \(p.position.rawValue)\(rank + 1) on a depth chart carrying \(depth.count) at the position."
+            if let rank {
+                note = "Projects as \(p.position.rawValue)\(rank) on a depth chart carrying \(depth.count) at the position."
             } else {
                 let available = depth.filter { $0.weeksOut == 0 }
                 let cover = available.last.map { "\($0.name) would be the last healthy \(p.position.rawValue) on the chart." }
@@ -235,14 +241,23 @@ public extension Career {
                 note = "\(cover) \(destination)"
             }
             return CampPlayer(athlete: p, decision: decision, protected: campProtected?.contains(p.id) == true && club == userClub,
-                              role: role, rosterNote: note, evidence: evidence, capHit: deal?.current ?? 0, releaseCharge: deal?.releaseCharges.first ?? 0)
+                              role: role, rosterNote: note, evidence: evidence, capHit: deal?.current ?? 0,
+                              releaseCharge: deal?.releaseCharges.first ?? 0, projectedRank: rank)
         }
         return CampProjection(players: rows, capRoom: ledger.cap - ledger.committed(team))
     }
 
-    private func campEvidence(for player: Athlete) -> String {
+    private func campEvidence(for player: Athlete, signing: Bool) -> String {
         var notes = [player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Healthy"]
-        guard let line = preseasonStatistics?[player.id], line.snaps > 0 else { return (notes + ["No preseason snaps"]).joined(separator: " · ") }
+        guard let line = preseasonStatistics?[player.id], line.snaps > 0 else {
+            if signing, let season = latestStatSeason(for: player.id), season.line.snaps > 0 {
+                notes.append("\(season.year) regular season")
+                notes.append(season.line.headline(at: player.position))
+            } else {
+                notes.append("No preseason snaps")
+            }
+            return notes.joined(separator: " · ")
+        }
         if [.ot, .og, .c].contains(player.position), let headline = line.protectionHeadline {
             return ([headline] + notes + line.supportingFacts(at: player.position)).joined(separator: " · ")
         }

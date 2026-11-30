@@ -37,7 +37,7 @@ struct CutdownRoom: View {
                                             PlayerHeadshot(athlete: item.athlete, career: career, affiliation: career.clubs[club].name)
                                             VStack(alignment: .leading) {
                                                 Text(item.athlete.name).font(.headline)
-                                                Text("\(item.athlete.position.rawValue) · \(item.protected ? "Protected" : item.role)").font(.caption)
+                                                Text("\(item.positionLabel) · \(item.protected ? "Protected" : item.role)").font(.caption)
                                             }
                                         }
                                     }
