@@ -35,11 +35,10 @@ enum DraftCapital {
     /// Only one quarterback plays on a normal snap. Consider which funded reserve job this prospect can actually win.
     static func quarterbackReserveCompetition(_ estimate: ScoutingEstimate, rankedRoom: [Int]) -> Double {
         guard rankedRoom.count >= 2 else { return 0 }
-        let backup = rankedRoom[1]
-        // An overlapping report leaves a chance to win the backup job. A clearly superior player has a clear path.
-        let backupMargin = Double(max(0, backup - estimate.low) + max(0, backup - estimate.high)) / 2
-        let emergencyMargin = rankedRoom.count >= 3 ? max(0, rankedRoom[2] - estimate.midpoint) : 0
-        return backupMargin + Double(emergencyMargin)
+        // The same uncertain report applies to winning the backup and emergency jobs.
+        return rankedRoom.dropFirst().prefix(2).reduce(0) { cost, incumbent in
+            cost + Double(max(0, incumbent - estimate.low) + max(0, incumbent - estimate.high)) / 2
+        }
     }
 }
 
