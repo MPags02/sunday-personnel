@@ -146,6 +146,7 @@ roster-and-market/camp-recruitment.patch	70c0668469d61348c6ca4a70ca5f460ae8b4013
 roster-and-market/catchable-college-throws-final.patch	c6b6f142e5994931649be36a939eb162751f9322ba9eccd8ec2f9a30f8bb6f09	7
 roster-and-market/catchable-college-throws.patch	251821ad1d27edfd3540d715828de68378df8e7b50c9b19d4adc23bcc2c6d9d9	7
 roster-and-market/charted-passes-exclude-clock-spikes.patch	734b6f1de6d6b8804a41a3319f14784c5e86f4548f0d116dea2509242d0c2834	1
+roster-and-market/club-private-healthy-practice-evidence.patch	2946dd68a6697d41a3e310caca7ac73ddaaab900f896a5375b54289f99ab7236	7
 roster-and-market/combined-c4f9f76-against-4034550.patch	6817227ab9e6a270c3b26d648f13a32cfc75f3c7656da7680da78049a9d8e6fd	5
 roster-and-market/conditional-receiver-forecast.patch	9143831dc498bd20df5238252c99178e9228399154e96604d771de8a5229c30a	2
 roster-and-market/consider-another-paid-reserve-7ef0cdb.patch	7ce6593104beef6f4a39c87564c2a40d7ede4cb9d78a7c6871118f83080342f5	3
@@ -331,6 +332,7 @@ season-and-defense/use-intervening-defender-skills.patch	d09d5f77ed214a6beebbdd0
 season-and-defense/verified-reception-finish-regressions.patch	7bad702114c3acc90648f49a9fa0483faf606a800507d9d9c4f6cec029c7334c	2
 simulation/actual-rusher-and-underneath-coverage-recovery-approaches.patch	3c838e2b623c08a33966524f0ae1822856ab2250f92cbb2f134cdf1cb50d8a26	2
 simulation/actual-rushing-recoverer-and-forced-fumble-tackles.patch	77676afa2f96c539af677f51b677db6d48ccac1598c62481f424f23efc3fe7cc	15
+simulation/actual-seventeen-match-quarterback-patience-and-protection-controls.patch	689a28e6513ca2a4bf1af9e9490e4e99c5398c8ad3a70099d575ba63a85317e0	5
 simulation/age-and-workload-audit.patch	9a11d863b1a75e86d2e64ee8c7c4fd6be2e3350467cc43754cba5826940ff7e0	3
 simulation/all-three-staff-ground-and-route-and-qb-market.patch	4f2f09111a84220f1a66d56b267ec09b194bbbe8655fff8e1af2f84d2323d6ef	25
 simulation/allow-the-original-screen-marker-to-arrive-later.patch	d665ed9307a14a6e86a5176edefb5ad1c674afc4b3b23d6e06ae0443f61de539	1

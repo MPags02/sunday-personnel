@@ -1,0 +1,201 @@
+From 47c981ff0ce61a063430f00c4870cde7514875ff Mon Sep 17 00:00:00 2001
+From: Sunday Personnel playtests <playtests@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 15:26:05 -0600
+Subject: [PATCH] Track firsthand healthy practice with the observing
+ professional club
+
+---
+ App/ClubTabs.swift                            |  4 +++
+ Sources/PersonnelCore/League/Career.swift     |  2 +-
+ .../PersonnelCore/League/Development.swift    | 11 ++++++++
+ .../PersonnelCore/League/LeagueMarket.swift   |  5 +++-
+ .../League/ProScoutingReport.swift            | 22 ++++++++++++---
+ .../ProStaffGradeTests.swift                  | 27 +++++++++++++++++++
+ Windows/Engine/Pages.swift                    |  3 +++
+ 7 files changed, 69 insertions(+), 5 deletions(-)
+
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index cfde212..43a49ff 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -367,6 +367,10 @@ struct AthleteCard: View {
+                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
+                         gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                         contextLabel: file.status == nil ? "Contract" : "Status"))
++                    if file.status == "Practice squad", let observer = career.userClub,
++                       let practice = career.proScoutingReport(for: athlete, observer: observer).privatePractice {
++                        Text(practice).font(.caption).foregroundStyle(.secondary)
++                    }
+                     if let team = file.club, let observer = career.userClub,
+                        let fit = career.backfieldAssessment(for: athlete, observer: observer) {
+                         LabeledContent("Staff view", value: fit)
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 132fe6a..0abd56b 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -197,7 +197,7 @@ public struct Career: Codable, Equatable, Identifiable {
+         try finishPracticeInvitations(practice)
+         if week == 9 { reviewRivalQuarterbackRooms() }
+         if week <= 18 {
+-            market?.recordTrainingWeek(year: year)
++            market?.recordTrainingWeek(year: year, clubs: clubs)
+             recordInstructionWeek()
+         }
+         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index 75c3e97..5af9305 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -4,6 +4,8 @@ struct TrainingAttendance: Equatable, Codable {
+     let year: Int
+     var observedWeeks = 0
+     var unsignedWeeks: [Int: Int] = [:]
++    // Each club keeps its own observations. Earlier saves did not chart healthy practice attendance.
++    var healthyWeeksByClub: [Int: [Int: Int]]?
+ 
+     mutating func record(_ freeAgents: [Athlete], waivers: [WaiverPlayer]) {
+         observedWeeks += 1
+@@ -11,6 +13,15 @@ struct TrainingAttendance: Equatable, Codable {
+         for player in waivers { unsignedWeeks[player.id, default: 0] += 1 }
+     }
+ 
++    mutating func recordPractices(for club: GameClub, practiceSquad: [Athlete]) {
++        if healthyWeeksByClub == nil { healthyWeeksByClub = [:] }
++        for group in [club.players, practiceSquad] {
++            for player in group where player.weeksOut == 0 {
++                healthyWeeksByClub?[club.id, default: [:]][player.id, default: 0] += 1
++            }
++        }
++    }
++
+     func note(for player: Int) -> String? {
+         guard let away = unsignedWeeks[player] else { return nil }
+         return "Spent \(away) of \(observedWeeks) recorded regular-season \(observedWeeks == 1 ? "week" : "weeks") between teams in \(year)."
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 8d0b1b8..380065a 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -115,9 +115,12 @@ public struct LeagueMarket: Codable, Equatable {
+     public var counters: [Int: AgentCounter]?
+     var lastUpgradeReviewYear, lastUpgradeReviewWeek: Int?
+ 
+-    mutating func recordTrainingWeek(year: Int) {
++    mutating func recordTrainingWeek(year: Int, clubs: [GameClub]) {
+         if trainingThisSeason?.year != year { trainingThisSeason = TrainingAttendance(year: year) }
+         trainingThisSeason?.record(freeAgents, waivers: reserves?.waivers ?? [])
++        for club in clubs {
++            trainingThisSeason?.recordPractices(for: club, practiceSquad: reserves?.practice[club.id] ?? [])
++        }
+     }
+ 
+     init(clubs: [GameClub], random: inout RandomSource) {
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index 50708f8..f1c1b2a 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -5,15 +5,25 @@ public struct ProScoutingReport {
+     public let low, high: Int
+     let recentSnaps, exhibitionSnaps, olderSnaps: Int
+     let olderYear: Int?
++    let practiceWeeks, priorPracticeWeeks: Int
+ 
+     public var range: String { "\(low)–\(high)" }
+ 
++    public var privatePractice: String? {
++        var periods: [String] = []
++        if practiceWeeks > 0 { periods.append("\(practiceWeeks) wk this season") }
++        if priorPracticeWeeks > 0 { periods.append("\(priorPracticeWeeks) wk last season") }
++        return periods.isEmpty ? nil : "Your practices · " + periods.joined(separator: " · ")
++    }
++
+     public var film: String {
+         var parts: [String] = []
+         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
+         if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
+         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
+-        return parts.isEmpty ? "No position snaps recorded" : parts.joined(separator: " · ")
++        if parts.isEmpty { parts.append("No position snaps recorded") }
++        if recentSnaps < 100, let privatePractice { parts.append(privatePractice) }
++        return parts.joined(separator: " · ")
+     }
+ }
+ 
+@@ -66,7 +76,12 @@ public extension Career {
+                 olderWeight = weight
+             }
+         }
+-        let currentWeight = recent + preseason / 2
++        let practice = market?.trainingThisSeason?.healthyWeeksByClub?[observer]?[player.id] ?? 0
++        let priorPractice = market?.lastTrainingSeason?.healthyWeeksByClub?[observer]?[player.id] ?? 0
++        // Repeated work in the same coaching environment offers less evidence than playing full games.
++        // Last year's practice predates the latest development review and receives half the weight.
++        let privateWeight = min(96, practice * 8 + priorPractice * 4)
++        let currentWeight = recent + preseason / 2 + privateWeight
+         let effective = currentWeight + Int(olderWeight.rounded())
+         let margin = Evaluation.observationMargin(evidence: effective, scoutQuality: quality)
+         var baseline = Double(player.grade)
+@@ -80,7 +95,8 @@ public extension Career {
+         let estimate = Evaluation.scoutEstimate(baseline, player: player.id, observer: observer, margin: margin)
+         let radius = max(1, Int((0.85 * margin + disagreement).rounded()))
+         return ProScoutingReport(assessment: estimate, low: max(30, estimate - radius), high: min(99, estimate + radius),
+-                                 recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year)
++                                 recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year,
++                                 practiceWeeks: practice, priorPracticeWeeks: priorPractice)
+     }
+ 
+     /// Bidding and subsequent roster screens share the report even immediately after signing.
+diff --git a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+index 52e70ce..20fb40c 100644
+--- a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
++++ b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+@@ -2,6 +2,33 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ProStaffGradeTests: XCTestCase {
++    func testOnlyTheClubThatSawHealthyPracticeAddsItToItsFilmEstimate() throws {
++        var game = Career(seed: 74123)
++        let club = game.openings[0], rival = (club + 1) % game.clubs.count
++        try game.acceptJob(club)
++        let player = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .cb })
++        let before = game.proScoutingReport(for: player, observer: club)
++        let otherBefore = game.proScoutingReport(for: player, observer: rival)
++        var attendance = TrainingAttendance(year: game.year)
++        var injured = player
++        injured.weeksOut = 2
++        attendance.recordPractices(for: game.clubs[club], practiceSquad: [injured])
++        game.market?.trainingThisSeason = attendance
++        XCTAssertNil(game.proScoutingReport(for: player, observer: club).privatePractice)
++        for _ in 0..<14 { attendance.recordPractices(for: game.clubs[club], practiceSquad: [player]) }
++        game.market?.trainingThisSeason = attendance
++        let practiced = game.proScoutingReport(for: player, observer: club)
++        XCTAssertEqual(practiced.film, "No position snaps recorded · Your practices · 14 wk this season")
++        XCTAssertLessThan(practiced.high - practiced.low, before.high - before.low)
++        XCTAssertEqual(game.proScoutingReport(for: player, observer: rival).range, otherBefore.range)
++        XCTAssertNil(game.proScoutingReport(for: player, observer: rival).privatePractice)
++        game.market?.trainingThisSeason = nil
++        game.market?.lastTrainingSeason = attendance
++        let following = game.proScoutingReport(for: player, observer: club)
++        XCTAssertEqual(following.privatePractice, "Your practices · 14 wk last season")
++        XCTAssertGreaterThanOrEqual(following.high - following.low, practiced.high - practiced.low)
++    }
++
+     func testSpringScoutNamesTheCoachPreferredIncumbentWithoutMovingTheDepthChart() throws {
+         var game = Career(seed: 41827)
+         let club = game.openings[0]
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index dd9253b..1ee0a85 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -100,6 +100,9 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+                     let full = t.players.count >= (m.phase == .season ? 53 : 90)
+                     let status = a.weeksOut > 0 ? " · Out \(a.weeksOut) wk" : (full ? " · Active roster full" : "")
+                     detail = g.practicePromotionLabel(a.id) + status
++                    if let practice = g.proScoutingReport(for: a, observer: t.id).privatePractice {
++                        detail += "\n" + practice
++                    }
+                     actions = a.weeksOut > 0 ? [] : (full ? [Choice("navigate", "Open roster", option: "Roster")] : [Choice("activate", "Promote to active roster")])
+                     actions.append(Choice("releasePractice", "Release from practice squad", confirm: "Release \(a.name) from the practice squad?"))
+                 }
+-- 
+2.51.0.windows.1
+
