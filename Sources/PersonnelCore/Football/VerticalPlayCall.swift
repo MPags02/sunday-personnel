@@ -1,3 +1,5 @@
+import Foundation
+
 public enum VerticalPattern: String, Codable, Equatable {
     case go = "Go"
     case fade = "Fade"
@@ -5,11 +7,33 @@ public enum VerticalPattern: String, Codable, Equatable {
     case corner = "Corner"
 }
 
+public enum PassBoundaryMiss: String, Codable {
+    case sideline = "Beyond the sideline"
+    case endLine = "Beyond the end line"
+}
+
 struct VerticalLandmark {
     let pattern: VerticalPattern
     let depth: Int
     let window: Double
     var widthFromCenter: Double?
+
+    func missedBoundary(geometry: ThrowGeometry, goal: Int, passer: Athlete, receiver: Athlete,
+                        open: Bool, pressured: Bool, placement: Double, seed: UInt64) -> PassBoundaryMiss? {
+        guard let widthFromCenter else { return nil }
+        // Use the same placement draw as the ordinary throw. A well-placed pass has little scatter.
+        let spread = geometry.length * max(0.025, 0.050 - (passer.skills.technique - 70) * 0.00023)
+        let radius = spread * sqrt(-2 * log(max(0.000001, 1 - placement))) * (pressured ? 1.24 : 1)
+        var direction = RandomSource(seed: seed ^ 0xf3707c9d4fe2bb71)
+        let angle = direction.unit() * 2 * Double.pi
+        let outsideShoulder = !open && (pattern == .fade || pattern == .corner)
+            ? 0.35 + (1 - passer.style.risk) * 0.90 : 0
+        // A receiver can extend over the chalk as long as both feet can still land inbounds.
+        let reach = max(0.30, min(0.78, 0.49 + (receiver.skills.hands - 65) * 0.004))
+        if widthFromCenter + outsideShoulder + radius * cos(angle) > 80.0 / 3.0 + reach { return .sideline }
+        if Double(depth - goal) + radius * sin(angle) > 10 + reach { return .endLine }
+        return nil
+    }
 }
 
 /// The coordinator calls the vertical stem before learning who wins the block or coverage.

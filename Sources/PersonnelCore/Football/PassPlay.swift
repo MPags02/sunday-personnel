@@ -124,6 +124,7 @@ public struct PassEvidence: Codable, Equatable {
     public var targetAirYards: Int?
     /// Earlier tape capped the measured depth at the goal line.
     public var chartedEndZoneDepth: Bool?
+    public var boundaryMiss: PassBoundaryMiss?
     /// A designed first read for the back. Older tape does not record his alignment.
     public var backReadAlignment: BackReadAlignment?
     public var firstVerticalPattern: VerticalPattern?
@@ -305,7 +306,8 @@ public enum Passing {
         let deep = planned != nil || (route.deep && matchup.yardsToGoal >= 12)
         var draw = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
         // He knows the called route and the time it usually takes, before learning whether it wins.
-        let longWait = deep && !firstDeep ? 0.55 : 0
+        let extraTime = planned.flatMap { $0.widthFromCenter == nil ? nil : $0.window - firstRelease }
+        let longWait = deep && !firstDeep ? max(0, min(0.95, extraTime ?? 0.55)) : 0
         let patience = chance(0.24 + qb.style.patience * 0.64 + (qb.skills.awareness - 65) * 0.005
                               - longWait * 0.26 - (qb.style.risk - 0.5) * 0.24)
         guard draw.unit() < patience else { return nil }
@@ -631,6 +633,14 @@ public enum Passing {
         let support = targetBracket.map { RouteSupport(defender: $0.safety, acrossField: false) } ?? (outlet ? nil : routeHelp)
         let outletRead = outlet ? matchup.duties?.outletRead(receiver: catcher, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed) : nil
         let lead = outletRead?.lead ?? (secondTarget == nil ? separation - separationDraw : next?.lead ?? 0)
+        let openAtRelease = secondTarget == nil ? open : next?.read.open == true
+        if let targetedRoute, let miss = targetedRoute.missedBoundary(geometry: geometry, goal: matchup.yardsToGoal,
+                passer: qb, receiver: catcher, open: openAtRelease, pressured: pressured, placement: ball, seed: seed) {
+            var play = outcome(.incomplete, 0)
+            play.boundaryMiss = miss
+            play.catchable = false
+            return play
+        }
         let targetMarker = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
         if (!outlet || targetBracket != nil) && matchup.screen == nil, let defender = targetMarker {
             let travel = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
@@ -638,7 +648,7 @@ public enum Passing {
                 shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
                 lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket)
         }
-        var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
+        var catchWindow = openAtRelease
         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
         if let chart = outletRead?.chart {
             let helperInLane = matchup.bracket?.inThrowingLane(for: catcher, airYards: air, readTime: actionTime, seed: seed) == true

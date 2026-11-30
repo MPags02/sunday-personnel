@@ -24,7 +24,8 @@ struct RedZoneRoutes {
         // On third-and-short outside goal-to-go, the nearer sticks are also an attractive read.
         let situation = down >= 3 && distance <= 3 && distance < goal ? 0.77 : 1.0
         var choice = RandomSource(seed: seed ^ 0x47d0951c372a9e67)
-        return choice.unit() < scheme * receiverFit * passerFit * available * situation
+        let option = receiver.position == .rb ? 0.57 : 1.0
+        return choice.unit() < scheme * receiverFit * passerFit * available * situation * option
     }
 
     func landmark(for receiver: Athlete, at split: ReceiverAlignment, seed: UInt64) -> VerticalLandmark {
@@ -77,7 +78,9 @@ struct RedZoneRoutes {
         let depth = Int(desired.rounded())
         let feet = (receiver.skills.technique - 70) * 0.004
         let pace = (receiver.skills.speed - 70) * Double(depth) * 0.00029
-        let release = timing + (call.unit() - 0.5) * 0.70 - feet - pace
+        let startingWidth = outside ? 15.5 : (split == .slot ? 10.0 : 5.5)
+        let breakTravel = hypot(desired, width - startingWidth) - desired
+        let release = timing + breakTravel * 0.040 + (call.unit() - 0.5) * 0.70 - feet - pace
         return VerticalLandmark(pattern: pattern, depth: depth, window: max(1.15, release), widthFromCenter: width)
     }
 }

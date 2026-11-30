@@ -410,10 +410,12 @@ public struct FootballGame {
             matchup.conversionDistance = event.toGo
         }
         let firstSplit = group.routeAlignment(for: group.target)
+        let flexedInRedZone = matchup.backReadAlignment == .slot && matchup.yardsToGoal <= 21
+        let calledSplit: ReceiverAlignment? = flexedInRedZone ? .slot : (matchup.backReadAlignment == nil ? firstSplit : nil)
         let secondSplit = group.routeAlignment(for: second.receiver)
         matchup.verticalCall = VerticalPlayCall(down: event.down, distance: event.toGo, goal: matchup.yardsToGoal,
             expedited: event.pressureResponse == .quickRelease, screen: matchup.screen != nil,
-            primary: matchup.backReadAlignment == nil ? firstSplit : nil, secondary: secondSplit,
+            primary: calledSplit, secondary: secondSplit,
             shell: shell, safetyDown: safetyDown)
         matchup.primaryAlignment = firstSplit ?? .attached
         matchup.secondAlignment = secondSplit ?? .attached

@@ -41,7 +41,8 @@ final class VerticalPlayCallTests: XCTestCase {
                     XCTAssertEqual(family, planned.pattern)
                     families.insert(family)
                     let facts = play.film(name: String.init).chart
-                    XCTAssertTrue(facts.contains { $0.label == "First read" && $0.value.hasSuffix(family.rawValue) })
+                    let route = [family.rawValue, pass.backReadAlignment?.rawValue].compactMap { $0 }.joined(separator: " · ")
+                    XCTAssertTrue(facts.contains { $0.label == "First read" && $0.value.hasSuffix(route) })
                     if pass.target == .downfield && pass.secondRead?.targeted != true {
                         XCTAssertEqual(pass.targetAirYards, planned.depth)
                         first += 1
@@ -54,7 +55,8 @@ final class VerticalPlayCallTests: XCTestCase {
                         old.pass?.secondRead?.verticalPattern = nil
                         let decoded = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(old))
                         XCTAssertNil(decoded.pass?.firstVerticalPattern)
-                        XCTAssertTrue(decoded.film(name: String.init).chart.contains { $0.label == "First read" && $0.value == String(matchup.receiver.id) })
+                        let filed = [String(matchup.receiver.id), decoded.pass?.backReadAlignment?.rawValue].compactMap { $0 }.joined(separator: " · ")
+                        XCTAssertTrue(decoded.film(name: String.init).chart.contains { $0.label == "First read" && $0.value == filed })
                         olderFile = true
                     }
                 }

@@ -115,6 +115,7 @@ public extension PlayEvent {
             }
             if let atBall = pass.catchPointDefenderID, atBall != intervention, atBall != targetDefender,
                let fact = player("Closest defender", atBall) { film.chart.append(fact) }
+            if let miss = pass.boundaryMiss { film.chart.append(FilmFact(label: "Throw", value: miss.rawValue)) }
             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
             if let air = pass.targetAirYards, targetID != nil {
                 let goal = 100 - spot
@@ -142,7 +143,8 @@ public extension PlayEvent {
             }
             let firstRead = firstReadID.map { id in
                 let breakPoint = pass.firstBreakAtMarker.map { "Break at " + String($0) + " yd" }
-                let assignment = pass.backReadAlignment?.rawValue ?? pass.firstVerticalPattern?.rawValue ?? breakPoint
+                let route = [pass.firstVerticalPattern?.rawValue, pass.backReadAlignment?.rawValue].compactMap { $0 }
+                let assignment = route.isEmpty ? breakPoint : route.joined(separator: " · ")
                 return FilmFact(label: "First read", value: name(id) + (assignment.map { " · " + $0 } ?? ""))
             }
             film.chart += [player("Quarterback", targetID == nil || receivingTD ? nil : passerID), firstRead,

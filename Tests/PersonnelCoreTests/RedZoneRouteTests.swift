@@ -36,10 +36,37 @@ final class RedZoneRouteTests: XCTestCase {
         XCTAssertGreaterThan(corners.reduce(0, +) / Double(corners.count), averageFade + 0.25)
     }
 
+    func testTheIntendedLaneAndPlacementCanCarryABallBeyondTheBoundary() throws {
+        let club = Career(seed: 64_511).clubs[0]
+        let qb = club.depth(at: .qb)[0], wr = club.depth(at: .wr)[0]
+        let fade = VerticalLandmark(pattern: .fade, depth: 15, window: 2.1, widthFromCenter: 25.6)
+        let post = VerticalLandmark(pattern: .post, depth: 15, window: 2.6, widthFromCenter: 6)
+        let uncharted = VerticalLandmark(pattern: .go, depth: 15, window: 2.1)
+        var outside = 0, endLine = 0
+        for seed in UInt64(1)...128 {
+            let wide = ThrowGeometry.pocket(airYards: 15, alignment: .outside, releaseTime: 2.1, seed: seed, widthFromCenter: 25.6)
+            let inside = ThrowGeometry.pocket(airYards: 15, alignment: .outside, releaseTime: 2.1, seed: seed, widthFromCenter: 6)
+            XCTAssertEqual(wide.depthBehindLine, inside.depthBehindLine)
+            XCTAssertGreaterThan(wide.length, inside.length)
+            XCTAssertNil(fade.missedBoundary(geometry: wide, goal: 8, passer: qb, receiver: wr, open: true,
+                                              pressured: false, placement: 0, seed: seed))
+            XCTAssertNil(uncharted.missedBoundary(geometry: wide, goal: 8, passer: qb, receiver: wr, open: false,
+                                                   pressured: true, placement: 0.999, seed: seed))
+            let miss = fade.missedBoundary(geometry: wide, goal: 8, passer: qb, receiver: wr, open: false,
+                                           pressured: true, placement: 0.98, seed: seed)
+            if miss == .sideline { outside += 1 }
+            if miss == .endLine { endLine += 1 }
+            XCTAssertNotEqual(post.missedBoundary(geometry: inside, goal: 8, passer: qb, receiver: wr, open: false,
+                                                   pressured: true, placement: 0.98, seed: seed), .sideline)
+        }
+        XCTAssertGreaterThan(outside, 0)
+        XCTAssertGreaterThan(endLine, 0)
+    }
+
     func testTheCalledRouteCanLoseToCoverageOrPressureBeforeTheQuarterbackThrows() throws {
         let clubs = Career(seed: 64_513).clubs
         var callingFirst = Set<VerticalPattern>(), otherOptions = Set<PassResult>()
-        var endZoneCatch = false, secondTarget = false
+        var endZoneCatch = false, secondTarget = false, boundaryMiss = false
         for seed in 1...96 {
             var game = try FootballGame(home: clubs[seed % 32], away: clubs[(seed + 7) % 32], seed: UInt64(66_000 + seed))
             var looks = [Int: (PassMatchup, UInt64)]()
@@ -47,6 +74,16 @@ final class RedZoneRouteTests: XCTestCase {
             for play in game.finish().events {
                 guard let (look, draw) = looks[play.id], (6...20).contains(look.yardsToGoal),
                       let call = look.verticalCall, let p = play.pass else { continue }
+                if let miss = p.boundaryMiss {
+                    XCTAssertEqual(p.result, .incomplete)
+                    XCTAssertNotNil(play.targetID)
+                    XCTAssertEqual(play.yards, 0)
+                    XCTAssertNil(p.breakupByID)
+                    XCTAssertNil(p.catchPointDefenderID)
+                    XCTAssertEqual(p.catchable, false)
+                    XCTAssertTrue(play.film(name: String.init).chart.contains { $0.label == "Throw" && $0.value == miss.rawValue })
+                    boundaryMiss = true
+                }
                 if let family = p.firstVerticalPattern {
                     let first = try XCTUnwrap(call.landmark(for: look.receiver, at: call.primary, goal: look.yardsToGoal, seed: draw))
                     XCTAssertEqual(family, first.pattern)
@@ -71,10 +108,10 @@ final class RedZoneRouteTests: XCTestCase {
                     secondTarget = true
                 }
             }
-            if callingFirst.count == 4, endZoneCatch, secondTarget, otherOptions.contains(.sacked), otherOptions.contains(.caught) { break }
+            if callingFirst.count == 4, endZoneCatch, secondTarget, boundaryMiss, otherOptions.contains(.sacked), otherOptions.contains(.caught) { break }
         }
         XCTAssertEqual(callingFirst, [.fade, .go, .post, .corner])
-        XCTAssertTrue(endZoneCatch && secondTarget)
+        XCTAssertTrue(endZoneCatch && secondTarget && boundaryMiss)
         XCTAssertTrue(otherOptions.contains(.sacked) && otherOptions.contains(.caught))
     }
 }
