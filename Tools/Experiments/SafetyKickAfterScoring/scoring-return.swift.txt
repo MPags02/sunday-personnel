@@ -1,0 +1,25 @@
+import Foundation
+@testable import PersonnelCore
+
+let league = Career(seed: 81802)
+var safeties = 0, returns = 0
+for trial in UInt64(1)...80_000 {
+    let home = league.clubs[Int(trial % 32)], away = league.clubs[Int((trial + 1) % 32)]
+    var game = try FootballGame(home: home, away: away, seed: trial, fourthQuarterSeconds: 480,
+                               homeDriveAt: 1, homeTimeouts: 3, homeDeficit: 1)
+    guard let score = game.advance(), score.points == 2, let kick = game.advance(), let restart = kick.safetyKick else { continue }
+    safeties += 1
+    if kick.returnerID != nil { returns += 1 }
+    guard kick.points >= 6 else { continue }
+    let before = game.record.awayPoints
+    let next = game.advance()!
+    let names = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id,$0.name) })
+    precondition(kick.scoringTeam == away.id && next.kind == .kickoff && next.safetyKick == nil)
+    precondition(game.record.players[kick.returnerID!]?.returnBreakdown?.kickoffs.touchdowns == 1)
+    let report:[String:Any] = ["seed":trial,"safeties":safeties,"returned":returns,"safety":score.detail,
+        "atSafety":score.scoringSeconds!,"kick":kick.detail,"restartClock":kick.seconds,"returnScoredAt":kick.scoringSeconds!,
+        "kicker":names[restart.kickerID]!,"returner":names[kick.returnerID!]!,"returnYards":kick.returnYards!,"scoreAfterReturn":before,
+        "nextKick":next.detail,"nextReceivingClub":next.offenseID,"nextKickQuarter":next.quarter]
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys]))
+    break
+}

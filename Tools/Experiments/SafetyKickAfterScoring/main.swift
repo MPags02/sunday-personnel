@@ -8,7 +8,7 @@ struct Summary: Encodable {
     let schedule, fixture, play, quarter, scoringSeconds, offense, scoringClub: Int
     let score, next, outcome: String
     let nextQuarter, start, returnYards, afterSpot, afterClub: Int?
-    let specialist, returner: String?
+    let specialist, specialistPosition, returner: String?
 }
 
 let seasons = Int(CommandLine.arguments[1])!
@@ -18,6 +18,7 @@ for calendar in 0..<seasons {
     let universe = UInt64(31628 + calendar * 113)
     let league = Career(seed: universe)
     let names = Dictionary(uniqueKeysWithValues: league.clubs.flatMap(\.players).map { ($0.id,$0.name) })
+    let positions = Dictionary(uniqueKeysWithValues: league.clubs.flatMap(\.players).map { ($0.id,$0.position.rawValue) })
     for f in league.schedule {
         let seed = universe &* 0x9e3779b97f4a7c15 &+ UInt64(f.id)
         var game = try FootballGame(home: league.clubs[f.home], away: league.clubs[f.away], seed: seed)
@@ -46,7 +47,8 @@ for calendar in 0..<seasons {
                 scoringSeconds: s.scoringSeconds ?? s.seconds, offense: s.offenseID, scoringClub: s.scoringTeam ?? -1,
                 score: s.detail, next: kick?.detail ?? "Final", outcome: outcome, nextQuarter: kick?.quarter,
                 start: kick?.spot, returnYards: kick?.returnYards, afterSpot: next?.spot, afterClub: next?.offenseID,
-                specialist: name, returner: kick?.returnerID.flatMap { names[$0] }))
+                specialist: name, specialistPosition: chart.flatMap { positions[$0.kickerID] },
+                returner: kick?.returnerID.flatMap { names[$0] }))
         }
     }
 }
