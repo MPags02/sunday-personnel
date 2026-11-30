@@ -2,6 +2,9 @@ extension PlayerLine {
     var passingStatLine: String {
         let passing = "\(completions)/\(attempts) comp/att · \(passYards) pass yd · \(passTD) TD · \(interceptions) INT"
         let sacks = "\(sacksTaken) \(sacksTaken == 1 ? "sack" : "sacks") taken"
+        if let loss = sackLoss, loss.count == sacksTaken, sacksTaken > 0 {
+            return passing + " · " + sacks + " (−\(loss.yards) yd)"
+        }
         return passing + " · " + sacks
     }
 

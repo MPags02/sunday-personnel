@@ -3,6 +3,36 @@ import XCTest
 @testable import PersonnelCore
 
 final class SackProtectionTests: XCTestCase {
+    func testSackYardageFollowsTheOfficialSpotThroughWeekSeasonAndMixedCareer() throws {
+        var game = GameRecord(homeID: 1, awayID: 2)
+        for (index, yards) in [0, -1, -15].enumerated() {
+            var play = snap()
+            play.yards = yards
+            if index == 2 { play.defenderID = nil }
+            game.append(play)
+        }
+        let qb = try XCTUnwrap(game.players[10])
+        XCTAssertEqual(qb.sackLoss, SackLoss(count: 3, yards: 16))
+        XCTAssertEqual(qb.attempts, 0)
+        XCTAssertEqual(qb.passYards, 0)
+        XCTAssertEqual(qb.rushYards, 0)
+        XCTAssertTrue(qb.headline(at: .qb).contains("3 sacks taken (−16 yd)"))
+        let fixture = Fixture(id: 1, week: 2, home: 1, away: 2)
+        let weekly = try XCTUnwrap(LeagueGameStats(game, year: 2030, fixture: fixture, homeRoster: Set(10...20)))
+        let stored = try PropertyListDecoder().decode(LeagueGameStats.self, from: PropertyListEncoder().encode(weekly))
+        let work = try XCTUnwrap(stored.quarterbackWork().first { $0.club == 1 })
+        XCTAssertEqual(work.plays, 3)
+        XCTAssertEqual(work.yards, -16)
+        var career = PlayerLine()
+        career.sacksTaken = 2
+        career.add(qb)
+        XCTAssertEqual(career.sacksTaken, 5)
+        XCTAssertEqual(career.sackLoss, qb.sackLoss)
+        XCTAssertEqual(career.sackLoss?.evaluationYards(totalSacks: career.sacksTaken), 28)
+        XCTAssertFalse(career.headline(at: .qb).contains("−16 yd"))
+        XCTAssertEqual(try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(career)), career)
+    }
+
     private func snap(_ lane: RushLane = .edge, timing: SackTiming? = .beforeFirstRelease,
                       result: PassResult = .sacked, helped: Bool = false) -> PlayEvent {
         var play = PlayEvent(id: 1, quarter: 2, seconds: 89, offenseID: 1, down: 3, toGo: 8, spot: 50,

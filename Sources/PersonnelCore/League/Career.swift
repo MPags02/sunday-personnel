@@ -310,6 +310,12 @@ extension PlayerLine {
         passYards += game.passYards
         interceptions += game.interceptions
         sacksTaken += game.sacksTaken
+        if let recorded = game.sackLoss {
+            var combined = sackLoss ?? SackLoss()
+            combined.count += recorded.count
+            combined.yards += recorded.yards
+            sackLoss = combined
+        }
         passTD += game.passTD
         rushes += game.rushes
         rushYards += game.rushYards

@@ -38,6 +38,10 @@ struct LeagueGameStats: Codable, Equatable {
             if let snaps = line.linePassSnaps, snaps > 0 {
                 totals["linePassSnaps", default: [:]][id] = snaps
             }
+            if let loss = line.sackLoss {
+                totals["measuredSacksTaken", default: [:]][id] = loss.count
+                totals["sackYardsLost", default: [:]][id] = loss.yards
+            }
             for (key, value) in [("passAttempts", line.attempts), ("completions", line.completions),
                                  ("carries", line.rushes), ("catches", line.catches), ("targets", line.targets),
                                  ("fgAttempts", line.fieldGoalAttempts), ("punts", line.punting?.punts ?? 0)] where value > 0 {
@@ -58,19 +62,21 @@ struct LeagueGameStats: Codable, Equatable {
         guard let counts = read() else { return [] }
         func offense(_ players: [Int], defenders: [Int], club: Int, opponent: Int) -> QuarterbackOpponentWork? {
             let passing = counts["passAttempts"] ?? [:]
-            let passers = players.filter { passing[$0, default: 0] > 0 }
+            let measured = counts["measuredSacksTaken"] ?? [:]
+            let passers = players.filter { passing[$0, default: 0] > 0 || measured[$0, default: 0] > 0 }
             let attempts = passers.reduce(0) { $0 + passing[$1, default: 0] }
-            guard attempts > 0 else { return nil }
+            guard !passers.isEmpty else { return nil }
             func sum(_ stat: String) -> Int { passers.reduce(0) { $0 + (counts[stat]?[$1] ?? 0) } }
             let sacks = defenders.reduce(0.0) { total, player in
                 if let halves = counts["halfSackUnits"]?[player] { return total + Double(halves) / 2 }
                 return total + Double(counts["sacks"]?[player] ?? 0)
             }
-            // Use the club's existing film scale for sack losses and lost possessions.
+            let loss = SackLoss(count: sum("measuredSacksTaken"), yards: sum("sackYardsLost"))
+            let totalSacks = max(Int(sacks.rounded()), loss.count)
             let interceptions = defenders.reduce(0) { $0 + (counts["defensiveInterceptions"]?[$1] ?? 0) }
             return QuarterbackOpponentWork(club: club, opponent: opponent,
-                plays: Double(attempts + sum("carries")) + sacks,
-                yards: Double(sum("passing") + sum("rushing") - 40 * interceptions) - 6 * sacks)
+                plays: Double(attempts + sum("carries") + totalSacks),
+                yards: Double(sum("passing") + sum("rushing") - 40 * interceptions - loss.evaluationYards(totalSacks: totalSacks)))
         }
         return [offense(homePlayers, defenders: awayPlayers, club: home, opponent: away),
                 offense(awayPlayers, defenders: homePlayers, club: away, opponent: home)].compactMap { $0 }
