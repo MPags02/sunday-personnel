@@ -46,6 +46,20 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertLessThanOrEqual(element.frame.maxY, app.tabBars.firstMatch.frame.minY, file: file, line: line)
     }
 
+    private func selectTab(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let matches = app.tabBars.buttons.matching(NSPredicate(format: "label == %@", label))
+        // A tab transition can expose two accessibility buttons for the same destination.
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            matches.allElementsBoundByIndex.contains { $0.isHittable }
+        }, object: nil)
+        guard XCTWaiter.wait(for: [ready], timeout: 20) == .completed,
+              let button = matches.allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+            XCTFail("Could not find the visible \(label) tab", file: file, line: line)
+            return
+        }
+        button.tap()
+    }
+
     private func firstJob(in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job-offer-'")).firstMatch
     }
@@ -57,7 +71,7 @@ final class CareerFlowTests: XCTestCase {
         app.buttons["Start a career"].tap()
         tap(firstJob(in: app), app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
-        tap(app.tabBars.buttons["Personnel"], app: app)
+        selectTab("Personnel", in: app)
         tap(app.buttons["College scouting and draft"], app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Board filters'")).firstMatch, app: app)
         tap(app.buttons["board-position"], app: app)
@@ -83,7 +97,7 @@ final class CareerFlowTests: XCTestCase {
         app.buttons["Start a career"].tap()
         tap(firstJob(in: app), app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
-        app.tabBars.buttons["Personnel"].tap()
+        selectTab("Personnel", in: app)
         tap(app.buttons["College scouting and draft"], app: app)
         let search = app.buttons["search-draft-board"]
         let field = app.textFields["prospect-query"]
@@ -136,7 +150,7 @@ final class CareerFlowTests: XCTestCase {
         app.buttons["Start a career"].tap()
         tap(firstJob(in: app), app: app)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accept '")).firstMatch, app: app)
-        tap(app.tabBars.buttons["Personnel"], app: app)
+        selectTab("Personnel", in: app)
         tap(app.buttons["Free agents"], app: app)
         let player = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'free-agent-'")).firstMatch
         tap(player, app: app)
@@ -259,7 +273,7 @@ final class CareerFlowTests: XCTestCase {
         tap(retain, app: app)
         awaitIdle(app)
         if jobs.exists { tap(jobs, app: app); awaitIdle(app) }
-        app.tabBars.buttons["Team"].tap()
+        selectTab("Team", in: app)
         let passer = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'depth-[0-9]+' AND label BEGINSWITH 'QB1'")).firstMatch
         tap(passer, app: app)
         let development = app.buttons["Development · 2026"]
@@ -267,7 +281,7 @@ final class CareerFlowTests: XCTestCase {
         development.tap()
         XCTAssertTrue(app.navigationBars["Development"].waitForExistence(timeout: 10))
         capture("Player development", in: app)
-        app.tabBars.buttons["Office"].tap()
+        selectTab("Office", in: app)
         tap(app.buttons["Review expiring contracts"], app: app)
         XCTAssertTrue(app.navigationBars["Expiring contracts"].waitForExistence(timeout: 10))
         capture("Expiring contracts", in: app)
@@ -394,7 +408,7 @@ final class CareerFlowTests: XCTestCase {
         // Approving the roster immediately after the draft leaves three exhibitions to simulate.
         tap(app.buttons["Sim to opening day"], app: app)
         XCTAssertTrue(app.buttons["Advance week 1"].waitForExistence(timeout: 90))
-        app.tabBars.buttons["League"].tap()
+        selectTab("League", in: app)
         tap(app.buttons["standings-club-1"], app: app)
         let decision = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'earned a starting job ahead of'")).firstMatch
         for _ in 0..<3 where !decision.exists || !decision.isHittable { app.swipeUp() }
@@ -459,7 +473,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Front office"].waitForExistence(timeout: 30))
         capture("Front office", in: app)
 
-        app.tabBars.buttons["Team"].tap()
+        selectTab("Team", in: app)
         XCTAssertTrue(app.navigationBars["Depth chart"].exists)
         app.buttons["Edit"].tap()
         XCTAssertTrue(app.buttons["Done"].exists)
@@ -473,7 +487,7 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
 
-        app.tabBars.buttons["Personnel"].tap()
+        selectTab("Personnel", in: app)
         tap(app.buttons["College scouting and draft"], app: app)
         XCTAssertTrue(app.navigationBars["Draft board"].exists)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType])
@@ -569,10 +583,10 @@ final class CareerFlowTests: XCTestCase {
         }
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["Back to board"], app: app)
-        app.tabBars.buttons["Office"].tap()
+        selectTab("Office", in: app)
         tap(advance, app: app)
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 45))
-        app.tabBars.buttons["Game day"].tap()
+        selectTab("Game day", in: app)
         XCTAssertTrue(app.navigationBars["Game film"].exists)
         tap(app.buttons["All plays"], app: app)
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Q1'")).firstMatch.exists)
@@ -613,7 +627,7 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 30))
         saved.tap()
         XCTAssertTrue(app.buttons["Advance week 2"].waitForExistence(timeout: 30))
-        app.tabBars.buttons["Team"].tap()
+        selectTab("Team", in: app)
         XCTAssertTrue(app.buttons[promotedID].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
         tap(app.buttons["depth-position"], app: app)
@@ -677,7 +691,7 @@ final class CareerFlowTests: XCTestCase {
             XCTAssertTrue((cap.value as? String)?.contains(" / ") == true)
             let capHeight = cap.frame.height
             try app.performAccessibilityAudit(for: .sufficientElementDescription)
-            tap(app.tabBars.buttons["Personnel"], app: app)
+            selectTab("Personnel", in: app)
             tap(app.buttons["College scouting and draft"], app: app)
             tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Board filters'")).firstMatch, app: app)
             let order = app.buttons["board-order"]
