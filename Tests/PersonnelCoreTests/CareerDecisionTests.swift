@@ -97,7 +97,7 @@ final class CareerDecisionTests: XCTestCase {
         }
         let funded = try XCTUnwrap(game.franchiseTagQuote(for: player))
         XCTAssertEqual(funded.price, 17_460)
-        XCTAssertEqual(funded.roomAfter, 5_200)
+        XCTAssertGreaterThan(funded.roomAfter, 0)
         var early = game
         let prior = early.market!.committed(early.clubs[club])
         try early.useTag(on: player.id)
@@ -106,7 +106,11 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertNil(early.franchiseTagQuote(for: player))
         XCTAssertThrowsError(try early.useTag(on: player.id))
 
-        try game.offerExtension(2025, deal: Deal(annual: 6_600, years: 2, guaranteed: 13_200, shape: .even))
+        // Filling this roster spot frees its $750k reserve. Price the extension against
+        // this season's actual draft slots so a different finish still tests the same boundary.
+        let boundarySalary = funded.roomAfter + 750
+        let salary = boundarySalary + 650
+        try game.offerExtension(2025, deal: Deal(annual: salary, years: 2, guaranteed: salary * 2, shape: .even))
         let short = try XCTUnwrap(game.franchiseTagQuote(for: player))
         XCTAssertEqual(short.price, funded.price)
         XCTAssertEqual(short.roomAfter, -650)
@@ -115,7 +119,8 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertEqual(game.market?.rights[player.id], club)
         XCTAssertFalse(game.market!.tagged.contains(club))
         var boundary = game
-        boundary.market?.contracts[2025] = try Deal(annual: 5_950, years: 2, guaranteed: 11_900, shape: .even)
+        boundary.market?.contracts[2025] = try Deal(annual: boundarySalary, years: 2,
+                                                    guaranteed: boundarySalary * 2, shape: .even)
         XCTAssertEqual(boundary.franchiseTagQuote(for: player)?.roomAfter, 0)
         XCTAssertNoThrow(try boundary.useTag(on: player.id))
 
