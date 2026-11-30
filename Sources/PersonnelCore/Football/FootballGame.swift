@@ -127,7 +127,7 @@ public struct FootballGame {
             }
         } else if down == 4 && !chaseFourth {
             resolvePunt(&event)
-        } else if draw < 0.035 && !kneel {
+        } else if Self.preSnapFoul(down: down, decisionDraw: draw, randomState: random.state) && !kneel {
             let offensive = random.unit() < 0.57
             event.kind = offensive ? .offensivePenalty : .defensivePenalty
             event.yards = offensive ? -min(5, max(0, spot / 2)) : min(5, max(0, (100 - spot) / 2))
@@ -465,6 +465,12 @@ public struct FootballGame {
                 event.detail += " \(outlet.name) gave up his outlet route but missed the pickup on \(helpOpponent.name)."
             }
         }
+    }
+
+    static func preSnapFoul(down: Int, decisionDraw: Double, randomState: UInt64) -> Bool {
+        // A coach's low-probability fourth-down attempt must still be able to get a legal snap.
+        var whistle = RandomSource(seed: randomState ^ 0x7d2d7144a12eb909)
+        return (down == 4 ? whistle.unit() : decisionDraw) < 0.035
     }
 
     private mutating func chooseSneak(_ group: Formation, front: ShortYardageFront?, inPlaceOfPass: Bool,
