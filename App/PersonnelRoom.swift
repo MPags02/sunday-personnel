@@ -576,7 +576,7 @@ struct DraftRoom: View {
                     Button("Trade this pick") { tradingPick = pick }
                 }
             } else if !board.order.isEmpty {
-                Text(career.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+                Text(store.career?.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
             } else {
                 Text(assignments).font(.body).fixedSize(horizontal: false, vertical: true)
             }
