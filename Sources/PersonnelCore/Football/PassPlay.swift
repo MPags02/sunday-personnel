@@ -83,6 +83,7 @@ public struct PassEvidence: Codable, Equatable {
     public var backReadAlignment: BackReadAlignment?
     public var screen: ScreenKind?
     public var screenBlock: ScreenBlock?
+    public var catchPursuit: CatchPursuit?
     public var releasedUnderPressure: Bool?
     public var catchable: Bool?
     public var drop: Bool?
@@ -469,14 +470,23 @@ public enum Passing {
         let pursuit = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
         let block = matchup.screen?.block(receiver: catcher, seed: seed)
         let afterCatch: Int
+        var catchPursuit: CatchPursuit?
         if let screen = matchup.screen, let block {
             afterCatch = screen.yardsAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
+        } else if (backRelease || outlet), let defender = pursuit, let duties = matchup.duties {
+            // The nearest other underneath assignment has the first pursuit angle to the flat.
+            let help = [duties.short, duties.outlet, duties.deep].first { $0.id != defender.id }
+            let gain = ReceivingPlay.flatGain(receiver: catcher, defender: defender, help: help, air: air, room: matchup.yardsToGoal - air,
+                open: catchWindow, shell: matchup.shell, rotating: duties.rotatingID == defender.id, seed: seed)
+            afterCatch = gain.yards
+            catchPursuit = gain.pursuit
         } else {
             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: pursuit?.skills.speed ?? cover,
                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
         }
         var reception = outcome(.caught, min(routeYards + afterCatch, matchup.yardsToGoal))
         reception.screenBlock = block
+        reception.catchPursuit = catchPursuit
         reception.catchable = true
         return reception
     }

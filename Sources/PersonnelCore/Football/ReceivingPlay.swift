@@ -1,3 +1,10 @@
+import Foundation
+
+public struct CatchPursuit: Codable, Equatable {
+    public let beatenDefenderID: Int?
+    public let supportTacklerID: Int?
+}
+
 enum ReceivingPlay {
     static func outletDepth(receiver: Athlete, release: Double, draw: Double) -> Int {
         // A back starts behind the QB. An attached end can turn upfield sooner.
@@ -17,6 +24,41 @@ enum ReceivingPlay {
         if draw <= 0.91 { return 13 + Int(draw * 20) }
         let reach = 12 + max(0, qb.skills.power - 40) * 0.40
         return 31 + Int((draw - 0.91) / 0.09 * reach)
+    }
+
+    static func flatGain(receiver: Athlete, defender: Athlete, help: Athlete?, air: Int, room: Int,
+                         open: Bool, shell: Coverage, rotating: Bool, seed: UInt64) -> (yards: Int, pursuit: CatchPursuit?) {
+        var ball = RandomSource(seed: seed ^ 0xc5bd83b1ee6e7903)
+        let pace = (receiver.skills.speed - defender.skills.speed) * 0.055
+        let diagnose = chance(0.55 + (defender.skills.awareness - receiver.skills.technique) * 0.010)
+        let meetsAtCatch = !open && !rotating && ball.unit() < diagnose
+        let meeting: Int
+        if meetsAtCatch {
+            meeting = ball.integer(0...2)
+        } else {
+            // A defender coming downhill must cross the line to meet a back who catches behind it.
+            let cushion = open ? (shell == .press ? 3.3 : 5.0) : 1.5
+            let downhill = max(0, cushion + ball.unit() * 4 - Double(air))
+            let lateral = (open ? 1.2 : 0.3) + ball.unit() * (open ? 3.5 : 1.8)
+            let rotation = rotating ? 1.5 : 0
+            // A defender with eyes on the passer can break while the ball travels into the flat.
+            let anticipation = max(0, min(1, 0.52 + (defender.skills.awareness - receiver.skills.technique) * 0.009))
+            let breaksEarly = !rotating && ball.unit() < anticipation
+            let closedBeforeCatch = breaksEarly ? 2.0 + ball.unit() * 5.0 : ball.unit()
+            meeting = max(0, Int((downhill * 0.80 + lateral + pace + rotation - closedBeforeCatch).rounded()))
+        }
+        guard meeting < room else { return (max(0, room), nil) }
+        let balance = receiver.skills.power * 0.40 + receiver.skills.technique * 0.35 + receiver.skills.speed * 0.25
+        let tackle = defender.skills.technique * 0.50 + defender.skills.power * 0.30 + defender.skills.awareness * 0.20
+        let escape = chance((open ? 0.17 : 0.09) + (balance - tackle) * 0.005)
+        guard ball.unit() < escape else { return (meeting, nil) }
+        let next = help ?? defender
+        let closing = (receiver.skills.speed - next.skills.speed) * 0.08
+        let openField = 3 + 17 * pow(ball.unit(), 1.7) + closing
+        let breakaway = ball.unit() < chance(0.095 + (receiver.skills.speed - next.skills.speed) * 0.004)
+        let yards = meeting + max(1, Int(openField)) + (breakaway ? ball.integer(10...42) : 0)
+        let supportTackler = !breakaway && yards < room ? help?.id : nil
+        return (yards, CatchPursuit(beatenDefenderID: defender.id, supportTacklerID: supportTackler))
     }
 
     static func afterCatch(speed: Double, pursuit: Double, open: Bool, nearLine: Bool, seed: UInt64) -> Int {

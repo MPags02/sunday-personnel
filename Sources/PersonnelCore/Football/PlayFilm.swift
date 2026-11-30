@@ -61,6 +61,8 @@ public extension PlayEvent {
             if pass.target == .downfield {
                 film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
             } else if pass.target == .outlet { film.result += " · checkdown" }
+            if let beaten = player("Missed tackle", pass.catchPursuit?.beatenDefenderID) { film.chart.append(beaten) }
+            if let stop = player("Pursuit tackle", pass.catchPursuit?.supportTacklerID) { film.chart.append(stop) }
             let receivingTD = points >= 6 && kind == .completion
             let pickSix = points >= 6 && kind == .interception
             if receivingTD {

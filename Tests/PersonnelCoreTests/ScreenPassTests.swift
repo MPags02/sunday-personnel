@@ -2,6 +2,57 @@ import XCTest
 @testable import PersonnelCore
 
 final class ScreenPassTests: XCTestCase {
+    func testBrokenFlatTackleNamesOnlyDefendersOnThatPlayAndSurvivesReload() throws {
+        let league = Career(seed: 64511)
+        var misses = 0
+        for seed in 1...12 {
+            var game = try FootballGame(home: league.clubs[0], away: league.clubs[1], seed: UInt64(seed))
+            for play in game.finish().events {
+                guard let pass = play.pass, pass.target == .outlet || (pass.backReadAlignment == .backfield && pass.target == .underneath && pass.secondRead?.targeted != true),
+                      let pursuit = pass.catchPursuit, let missed = pursuit.beatenDefenderID else { continue }
+                misses += 1
+                XCTAssertEqual(play.kind, .completion)
+                XCTAssertNil(play.pass?.screen)
+                XCTAssertTrue(play.defensiveUnit.contains(missed))
+                if let support = pursuit.supportTacklerID {
+                    XCTAssertNotEqual(support, missed)
+                    XCTAssertTrue(play.defensiveUnit.contains(support))
+                    XCTAssertLessThan(play.points, 6)
+                }
+                XCTAssertEqual(play.targetDefender, missed)
+                let saved = try JSONEncoder().encode(play)
+                let reopened = try JSONDecoder().decode(PlayEvent.self, from: saved)
+                let chart = reopened.film(name: String.init).chart
+                XCTAssertTrue(chart.contains(FilmFact(label: "Missed tackle", value: String(missed))))
+                if let support = pursuit.supportTacklerID {
+                    XCTAssertTrue(chart.contains(FilmFact(label: "Pursuit tackle", value: String(support))))
+                }
+            }
+        }
+        XCTAssertGreaterThan(misses, 0)
+    }
+
+    func testUnblockedFlatDependsOnReceiverLocationAndTheAssignedDefender() {
+        let clubs = Career(seed: 9043).clubs
+        let back = clubs[0].depth(at: .rb)[0], linebacker = clubs[1].depth(at: .lb)[0]
+        let safety = clubs[1].depth(at: .s)[0]
+        var behind = 0, downfield = 0, squat = 0, losses = 0
+        for draw in UInt64(1)...2048 {
+            func gain(_ air: Int, open: Bool) -> Int {
+                ReceivingPlay.flatGain(receiver: back, defender: linebacker, help: safety, air: air, room: 80, open: open,
+                                       shell: .quarters, rotating: false, seed: draw).yards
+            }
+            behind += gain(-4, open: true)
+            downfield += gain(4, open: true)
+            let closed = gain(-4, open: false)
+            squat += closed
+            if closed < 4 { losses += 1 }
+        }
+        XCTAssertGreaterThan(behind, downfield)
+        XCTAssertGreaterThan(behind, squat)
+        XCTAssertGreaterThan(losses, 0)
+    }
+
     func testTheLeadBlockerChangesTheResultOnTheSameScreenCalls() {
         let club = Career(seed: 97).clubs[0]
         let receiver = club.depth(at: .rb)[0]
