@@ -1,7 +1,8 @@
 import unittest
 from collections import Counter, defaultdict
 
-from audit_simulation import audit, audit_plays, quarterback_read_history, record_passing_depth
+from audit_simulation import (audit, audit_plays, defensive_sack_seasons, quarterback_pressure_by_experience,
+                              quarterback_read_history, record_passing_depth)
 
 
 class QuarterbackFilmTests(unittest.TestCase):
@@ -80,6 +81,30 @@ class QuarterbackFilmTests(unittest.TestCase):
         self.assertEqual(audit(career)["accounting_errors"], {
             "pressures within deep reads": 1, "charted QB attempts within official attempts": 1,
             "charted QB attempts within reads": 1})
+
+    def test_pressure_by_experience_preserves_legacy_and_unqualified_season_boundaries(self):
+        career = {"draftArchive": {"9": {"collegeClassYear": 2027}, "22": {"collegeClassYear": 2026}}}
+        reads = {"deep": 58, "short": 157, "deepPressures": 12, "shortPressures": 38, "attempts": 199}
+        full = {"attempts": 200, "spikes": 1, "sacksTaken": 14, "rushes": 5, "film": {"quarterbackReads": reads},
+                "rushUsage": {"runs": ["Scrambles", {"carries": 2}, "Kneels", {"carries": 2}], "sneaks": {"carries": 1}}}
+        seasons = {2027: {"9": full, "22": dict(full, rushes=6), "44": {"attempts": 220, "sacksTaken": 6}},
+                   2028: {"9": dict(full, attempts=199), "22": dict(full, sacksTaken=13)},
+                   2029: {"9": full}}
+        ids = {(year, key): ("QB", "QB") for year, rows in seasons.items() for key in rows}
+        report = quarterback_pressure_by_experience(career, seasons, {2027, 2028}, ids)
+        self.assertEqual(report["rookies"]["pressures_ending_in_sacks_pct"], 28)
+        self.assertEqual(report["rookies"]["pressure_pct"], 23.3)
+        for label in ("second season", "third season or later", "entry year unknown"):
+            self.assertEqual(report[label]["qualified_player_seasons"], 1)
+            self.assertNotIn("pressures_ending_in_sacks_pct", report[label])
+        self.assertEqual(report["entry year unknown"]["official_sacks_taken"], 6)
+
+    def test_individual_sack_totals_follow_all_players_and_only_completed_seasons(self):
+        seasons = {2027: {str(i): {"defensiveSacks": n} for i, n in enumerate([1, 9, 10, 14, 15, 19, 20])},
+                   2028: {"1": {"defensiveSacks": 3}}}
+        self.assertEqual(defensive_sack_seasons(seasons, {2026, 2027}),
+                         {2027: {"total_credited": 88, "leader": 20, "players_with_10_plus": 5,
+                                 "players_with_15_plus": 3, "players_with_20_plus": 1}})
 
     def test_public_career_report_keeps_legacy_counts_and_partial_denominators(self):
         reads = {"deep": 60, "short": 180, "deepPressures": 30, "shortPressures": 20, "attempts": 210}

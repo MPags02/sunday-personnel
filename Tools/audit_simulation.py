@@ -155,6 +155,71 @@ def quarterback_read_history(seasons, completed, identities):
     return dict(history)
 
 
+def quarterback_pressure_by_experience(career, seasons, completed, identities):
+    """Count a sack against a pressure only when the full season's dropbacks have film."""
+    groups = defaultdict(Counter)
+    archive = career.get("draftArchive", {})
+    for year in sorted(completed):
+        for player, line in seasons.get(year, {}).items():
+            attempts = line.get("attempts", 0)
+            if attempts < 200 or identities.get((year, player), (None, None))[1] != "QB":
+                continue
+            draft_year = (archive.get(player) or {}).get("collegeClassYear")
+            if draft_year is None or year < draft_year:
+                experience = "entry year unknown"
+            elif year == draft_year:
+                experience = "rookies"
+            elif year == draft_year + 1:
+                experience = "second season"
+            else:
+                experience = "third season or later"
+            group = groups[experience]
+            group["qualified_player_seasons"] += 1
+            group["official_attempts"] += attempts
+            sacks = line.get("sacksTaken", 0)
+            group["official_sacks_taken"] += sacks
+            film = (line.get("film") or {}).get("quarterbackReads")
+            if film is None or film["attempts"] != attempts - line.get("spikes", 0):
+                continue
+            usage = line.get("rushUsage") or {}
+            runs = usage.get("runs", [])
+            carries = dict(zip(runs[::2], runs[1::2]))
+            # The save keeps sneaks outside its older dictionary of rushing types.
+            if "sneaks" in usage:
+                carries["QB sneaks"] = usage["sneaks"]
+            if sum(row.get("carries", 0) for row in carries.values()) != line.get("rushes", 0):
+                continue
+            scrambles = carries.get("Scrambles", {}).get("carries", 0)
+            dropbacks = film["deep"] + film["short"]
+            pressures = film["deepPressures"] + film["shortPressures"]
+            if dropbacks != film["attempts"] + sacks + scrambles or not sacks <= pressures <= dropbacks:
+                continue
+            group["fully_charted_player_seasons"] += 1
+            group["charted_dropbacks"] += dropbacks
+            group["charted_pressures"] += pressures
+            group["charted_sacks_taken"] += sacks
+    for group in groups.values():
+        if group["charted_dropbacks"]:
+            group["pressure_pct"] = round(100 * group["charted_pressures"] / group["charted_dropbacks"], 1)
+        if group["charted_pressures"]:
+            group["pressures_ending_in_sacks_pct"] = round(100 * group["charted_sacks_taken"] / group["charted_pressures"], 1)
+    return dict(groups)
+
+
+def defensive_sack_seasons(seasons, completed):
+    rows = {}
+    for year in sorted(completed):
+        lines = seasons.get(year, {})
+        if not lines:
+            continue
+        sacks = [line.get("defensiveSacks", 0) for line in lines.values()]
+        rows[year] = {"total_credited": sum(sacks), "leader": max(sacks),
+                      "players_with_10_plus": sum(n >= 10 for n in sacks),
+                      "players_with_15_plus": sum(n >= 15 for n in sacks),
+                      "players_with_20_plus": sum(n >= 20 for n in sacks)}
+    return rows
+
+
 def season_profiles(career, seasons, completed):
     """Keep production by opportunity and position, including low-output regulars."""
     positions = {(row["year"], str(player)): row["position"]
@@ -522,6 +587,8 @@ def audit(career):
         "completed_season_passing_and_usage": rates, "individual_player_seasons_by_opportunity": cohorts,
         "quarterbacks_by_scramble_frequency_250_dropbacks": scrambling,
         "quarterback_read_history_200_attempts": quarterback_read_history(seasons, completed, identities),
+        "quarterback_pressure_by_experience_200_attempts": quarterback_pressure_by_experience(career, seasons, completed, identities),
+        "individual_sack_totals_by_year": defensive_sack_seasons(seasons, completed),
         "team_sack_history": team_sack_history(team_sack_totals),
         "career_highs_in_observed_seasons": {stat: max((line[stat] for line in career_totals.values()), default=0) for stat in LEADERS},
         "season_lines_of_career_leaders": career_leader_seasons(career, seasons, career_totals),
