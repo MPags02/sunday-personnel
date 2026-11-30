@@ -13,6 +13,8 @@ public struct SpringBid: Codable, Equatable {
     public let counter: Deal?
     public let interestedClub: Int?
     public var earlierResponse: BidOutcome?
+    /// The signing player's comparison with this club, available only on new, simultaneous final bids.
+    var personalResponse: String?
 }
 
 public struct SpringMarketEntry: Codable, Equatable, Identifiable {
@@ -54,7 +56,13 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
             if !showBid || bid?.outcome != .signed || bid?.terms != signing.terms {
                 lines.append("\(clubs[signing.club].name) signed him for \(signing.terms.marketSummary).")
             }
-            lines.append(signing.bidderSummary + ". " + signing.reason)
+            let reason: String
+            if showBid, let bid, bid.outcome != .signed {
+                reason = bid.personalResponse ?? "Final offers · " + signing.reason
+            } else {
+                reason = signing.reason
+            }
+            lines.append(signing.bidderSummary + ". " + reason)
         }
         return lines
     }
@@ -91,7 +99,8 @@ public struct SpringBiddingRound: Codable, Equatable {
 
     static func capture(_ market: LeagueMarket, year: Int, user: Int, agents: [Int: Athlete],
                         signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:],
-                        earlierResponses: [Int: BidOutcome] = [:], scoutRange: (Athlete) -> String) -> Self {
+                        earlierResponses: [Int: BidOutcome] = [:], personalResponses: [Int: String] = [:],
+                        scoutRange: (Athlete) -> String) -> Self {
         let own: [SpringMarketEntry] = market.offers.compactMap { offer in
             let id = offer.playerID
             guard offer.clubID == user, let player = agents[id], let outcome = outcomes[id] else { return nil }
@@ -99,7 +108,7 @@ public struct SpringBiddingRound: Codable, Equatable {
             return SpringMarketEntry(player: player, signing: signed.contains(id) ? market.signings?[id] : nil,
                 bid: SpringBid(terms: offer.deal, outcome: outcome, counter: counter,
                                interestedClub: outcome == .waiting ? interestedClubs[id] : nil,
-                               earlierResponse: earlierResponses[id]))
+                               earlierResponse: earlierResponses[id], personalResponse: personalResponses[id]))
         }
         let others = signed.subtracting(own.map(\.id)).compactMap { id -> SpringMarketEntry? in
             guard let player = agents[id], let signing = market.signings?[id] else { return nil }
