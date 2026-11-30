@@ -23,7 +23,7 @@ func playerGamesPage(_ game: Career, room: String) -> Page {
         return page
     }
     let rows = game.appearances(for: player, season: year)
-    var subtitle = "\(year) regular season"
+    var subtitle = game.playerGameLogHeading(for: id, season: year)
     if let coverage = game.gameLogCoverage(years: [year], games: rows) { subtitle += " · " + coverage }
     var actions = [back]
     if years.count > 1 { actions.append(Choice("navigate", "Season", option: base + "/seasons" + suffix)) }

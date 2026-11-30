@@ -612,6 +612,20 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons[promotedID].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons[promotedID].label.hasPrefix("QB1"))
         tap(app.buttons["depth-position"], app: app)
+        tap(app.buttons["OT"], app: app)
+        let starter = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'OT1'")).firstMatch
+        tap(starter, app: app)
+        let season = app.buttons["player-season-headline"]
+        XCTAssertTrue(season.waitForExistence(timeout: 10))
+        let firstWeek = season.label
+        tap(app.buttons["Career history"], app: app)
+        let total = app.staticTexts["career-protection-total"]
+        assertVisibleWithoutScrolling(total, in: app)
+        let counts = total.label.replacingOccurrences(of: "Career regular season · ", with: "")
+        XCTAssertTrue(counts.contains("sack") && counts.contains("charted pass block") && firstWeek.contains(counts), firstWeek)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["depth-position"], app: app)
         tap(app.buttons["WR"], app: app)
         let receiver = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'depth-' AND label BEGINSWITH 'WR1'")).firstMatch
         tap(receiver, app: app)

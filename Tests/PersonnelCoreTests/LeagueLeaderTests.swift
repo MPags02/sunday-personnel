@@ -29,6 +29,32 @@ final class LeagueLeaderTests: XCTestCase {
         XCTAssertTrue(career.leagueLeaders(in: career.year, for: .sacksAllowed).isEmpty)
     }
 
+    func testPersonalGameLogShowsTheSelectedYearsRecordedDefensiveTackles() throws {
+        var game = Career(seed: 39457)
+        try game.acceptJob(game.openings[0])
+        let id = game.clubs[0].depth(at: .lb)[0].id
+        let year = game.year
+        var current = PlayerLine(), prior = PlayerLine(), special = PlayerLine()
+        current.recordedTackles = TackleLine(solo: 86, withAssist: 3)
+        prior.recordedTackles = TackleLine(solo: 102, withAssist: 2, assists: 1, puntReturnStops: 4)
+        special.recordedTackles = TackleLine(puntReturnStops: 3)
+        game.statistics[id] = current
+        game.playerHistory = [id: [PlayerSeason(year: year - 2, club: 6, line: special),
+                                   PlayerSeason(year: year - 1, club: 12, line: prior)]]
+        game.market?.lastSeason[id] = current
+        game.leagueGameStats = nil
+        XCTAssertEqual(game.playerGameLogHeading(for: id, season: year),
+                       "\(year) regular season · Recorded tackles · 89 · 86 solo · 3 with help")
+        XCTAssertEqual(game.playerGameLogHeading(for: id, season: year - 1),
+                       "\(year - 1) regular season · Recorded tackles · 105 · 102 solo · 2 with help · 1 assist")
+        XCTAssertEqual(game.playerGameLogHeading(for: id, season: year - 2), "\(year - 2) regular season")
+        game.playerHistory = nil
+        XCTAssertEqual(game.playerGameLogHeading(for: id, season: year - 1),
+                       "\(year - 1) regular season · Recorded tackles · 89 · 86 solo · 3 with help")
+        game.market?.lastSeason[id] = PlayerLine()
+        XCTAssertEqual(game.playerGameLogHeading(for: id, season: year - 1), "\(year - 1) regular season")
+    }
+
     func testLeagueGameLogReopensWithTrueZeroNegativeYardsAndClubAtTheTime() throws {
         var league = Career(seed: 39457)
         let player = league.clubs[1].players[0].id

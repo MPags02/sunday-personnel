@@ -1,4 +1,30 @@
 extension Career {
+    /// The current review can already be archived. Club splits describe the same snaps.
+    public func careerProtectionHeadline(for player: Athlete) -> String? {
+        guard [.ot, .og, .c].contains(player.position) else { return nil }
+        var film = FilmCounts(), chart = SackProtection()
+        var lacksFilm = false
+        func include(_ line: PlayerLine) {
+            guard let work = line.film else {
+                if line.positionSnaps(at: player.position) > 0 { lacksFilm = true }
+                return
+            }
+            film.passBlocks += work.passBlocks
+            if let sample = work.sackProtection { chart.add(sample) }
+        }
+        let history = priorSeasons(player.id)
+        for season in history { include(season.line) }
+        if let latest = latestStatSeason(for: player.id), history.last?.year != latest.year { include(latest.line) }
+
+        guard film.passBlocks > 0 else { return lacksFilm ? "Career regular season · Sacks allowed uncharted" : nil }
+        film.sackProtection = chart
+        var total = PlayerLine()
+        total.film = film
+        return total.protectionHeadline.map {
+            "Career regular season · " + $0 + (lacksFilm ? " · Some snaps lack blocking film" : "")
+        }
+    }
+
     /// Stored retirements include players who never qualified for a leaderboard.
     public var retirementDirectory: [RetiredPlayer] {
         (retirees ?? []).sorted {

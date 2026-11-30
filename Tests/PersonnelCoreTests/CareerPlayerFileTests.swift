@@ -2,6 +2,58 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerPlayerFileTests: XCTestCase {
+    func testCareerProtectionUsesKnownSetsOnceAcrossTheLiveYearAndTrades() throws {
+        var game = Career(seed: 95351)
+        let tackle = try XCTUnwrap(game.clubs[0].players.first { $0.position == .ot })
+        let receiver = try XCTUnwrap(game.clubs[0].players.first { $0.position == .wr })
+        let id = tackle.id
+        func blocks(_ total: Int, charged: Int) -> PlayerLine {
+            var line = PlayerLine(), film = FilmCounts(), sample = SackProtection()
+            for index in 0..<total { sample.record(sack: index < charged) }
+            film.passBlocks = total
+            film.sackProtection = sample
+            line.film = film
+            line.snaps = total
+            return line
+        }
+        let first = blocks(20, charged: 1), second = blocks(15, charged: 2)
+        var traded = first
+        traded.add(second)
+        let lastYear = PlayerSeason(year: game.year - 1, club: 1, line: traded, splits: [0: first, 1: second])
+        game.playerHistory = [id: [lastYear]]
+        game.statistics[id] = blocks(12, charged: 0)
+        XCTAssertEqual(game.careerProtectionHeadline(for: tackle), "Career regular season · 3 sacks allowed · 47 charted pass blocks")
+        game.playerHistory?[id]?.append(PlayerSeason(year: game.year, club: 1, line: game.statistics[id]!))
+        XCTAssertEqual(game.careerProtectionHeadline(for: tackle), "Career regular season · 3 sacks allowed · 47 charted pass blocks")
+        XCTAssertNil(game.careerProtectionHeadline(for: receiver))
+    }
+
+    func testCareerProtectionSeparatesLegacyUnchartedBlocksAndSpecialTeamsOnlySnaps() throws {
+        var game = Career(seed: 95351)
+        let guardPlayer = try XCTUnwrap(game.clubs[0].players.first { $0.position == .og })
+        let id = guardPlayer.id
+        var line = PlayerLine()
+        line.snaps = 12
+        line.specialSnaps = 12
+        game.statistics[id] = line
+        XCTAssertNil(game.careerProtectionHeadline(for: guardPlayer))
+        line.specialSnaps = 2
+        game.playerHistory = [id: [PlayerSeason(year: game.year - 2, club: 0, line: line)]]
+        XCTAssertEqual(game.careerProtectionHeadline(for: guardPlayer), "Career regular season · Sacks allowed uncharted")
+        var old = FilmCounts()
+        old.passBlocks = 7
+        line.film = old
+        game.playerHistory?[id]?.append(PlayerSeason(year: game.year - 1, club: 0, line: line))
+        var sample = SackProtection()
+        sample.record(sack: false)
+        var current = FilmCounts()
+        current.sackProtection = sample
+        current.passBlocks = 1
+        line.film = current
+        game.statistics[id] = line
+        XCTAssertEqual(game.careerProtectionHeadline(for: guardPlayer),
+                       "Career regular season · 0 sacks allowed · 1 charted pass block · 7 uncharted · Some snaps lack blocking film")
+    }
     func testReceivingTightEndComparisonUsesOnlyFiledOutletEvidence() throws {
         var game = Career(seed: 69218)
         try game.acceptJob(game.openings[1])

@@ -47,6 +47,7 @@ namespace SundayPersonnel {
         public ImageSource ClubMark { get { return ClubMarks.Get(clubID); } }
     }
     public class PlayerReports {
+        public string careerProtection { get; set; }
         public string gameLog { get; set; }
         public string playoffLog { get; set; }
         public string[] development { get; set; }
@@ -421,7 +422,10 @@ namespace SundayPersonnel {
             if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
             if (row.reports != null && row.reports.draft != null) sections.Add("Original scouting file", row.reports.draft);
-            sections.Add("Career history", row.careerNotes);
+            var history = row.careerNotes;
+            if (row.reports != null && row.reports.careerProtection != null)
+                history = new[] { row.reports.careerProtection }.Concat(history).ToArray();
+            sections.Add("Career history", history);
             if (!sections.ContainsKey(selectedFile)) selectedFile = "Player profile";
             var picker = new ComboBox { ItemsSource = sections.Keys.ToArray(), SelectedItem = selectedFile,
                 Margin = new Thickness(2, 3, 2, 3), VerticalContentAlignment = VerticalAlignment.Center };

@@ -441,7 +441,7 @@ struct AthleteCard: View {
                     if let prospect {
                         NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                     }
-                    if !seasons.isEmpty || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
+                    if !seasons.isEmpty || career.careerProtectionHeadline(for: athlete) != nil || !career.awardHistory(for: athlete.id).isEmpty || !career.playerMoves(athlete.id).isEmpty || !career.medicalHistory(for: athlete.id).isEmpty {
                         NavigationLink("Career history") { careerHistory }
                     }
                 }
@@ -506,13 +506,16 @@ struct AthleteCard: View {
         NavigationLink("Game log") {
             let rows = career.appearances(for: athlete, season: year)
             PlayerGameLogRoom(game: career, playerID: athlete.id, name: athlete.name, rows: rows,
-                heading: "\(String(year)) regular season", stat: nil,
+                heading: career.playerGameLogHeading(for: athlete.id, season: year), stat: nil,
                 coverage: career.gameLogCoverage(years: [year], games: rows))
         }.accessibilityIdentifier("player-game-log-\(year)")
     }
 
     private var careerHistory: some View {
         List {
+            if let protection = store.career?.careerProtectionHeadline(for: athlete) {
+                Text(protection).font(.headline).accessibilityIdentifier("career-protection-total")
+            }
             if let awards = store.career?.awardHistory(for: athlete.id), !awards.isEmpty {
                 Section("League honors") { ForEach(awards, id: \.self) { Text($0) } }
             }

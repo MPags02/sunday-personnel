@@ -16,16 +16,19 @@ public struct TackleLine: Codable, Equatable {
         puntReturnStops += sample.puntReturnStops
     }
 
+    var defensiveBreakdown: String? {
+        let total = solo + withAssist + assists
+        guard total > 0 else { return nil }
+        var parts = [String(total)]
+        if solo > 0 { parts.append("\(solo) solo") }
+        if withAssist > 0 { parts.append("\(withAssist) with help") }
+        if assists > 0 { parts.append("\(assists) \(assists == 1 ? "assist" : "assists")") }
+        return parts.joined(separator: " · ")
+    }
+
     var statFacts: [(label: String, value: String)] {
         var rows: [(String, String)] = []
-        let total = solo + withAssist + assists
-        if total > 0 {
-            var parts = [String(total)]
-            if solo > 0 { parts.append("\(solo) solo") }
-            if withAssist > 0 { parts.append("\(withAssist) with help") }
-            if assists > 0 { parts.append("\(assists) \(assists == 1 ? "assist" : "assists")") }
-            rows.append(("Recorded tackles", parts.joined(separator: " · ")))
-        }
+        if let defensiveBreakdown { rows.append(("Recorded tackles", defensiveBreakdown)) }
         if puntReturnStops > 0 {
             rows.append(("Recorded special teams tackles", "\(puntReturnStops) · punt returns under 10 yd"))
         }

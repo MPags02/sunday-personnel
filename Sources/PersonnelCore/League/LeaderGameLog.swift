@@ -186,6 +186,21 @@ public extension Career {
         return gameLogCoverage(years: years, games: games)
     }
 
+    func playerGameLogHeading(for id: Int, season playedYear: Int) -> String {
+        let period = "\(playedYear) regular season"
+        let line: PlayerLine?
+        if playedYear == year, let current = statistics[id] {
+            line = current
+        } else if let archived = priorSeasons(id).last(where: { $0.year == playedYear }) {
+            line = archived.line
+        } else {
+            let lastYear = market?.phase.preparesNextSeason == true ? year : year - 1
+            line = lastYear == playedYear ? market?.lastSeason[id] : nil
+        }
+        guard let breakdown = line?.recordedTackles?.defensiveBreakdown else { return period }
+        return period + " · Recorded tackles · " + breakdown
+    }
+
     func gameLogCoverage(years: Set<Int>, games: [LeaderGameLine]) -> String? {
         guard !games.isEmpty else { return "No individual games on file." }
         let counts = Dictionary((leagueGameStats ?? []).filter { years.contains($0.year) }.map { ($0.year, 1) },

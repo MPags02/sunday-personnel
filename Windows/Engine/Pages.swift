@@ -434,10 +434,12 @@ struct AlignmentSection: Encodable {
 
 struct PlayerReports: Encodable {
     var development, draft, draftOverview, valuation, seasonStats: [String]?
+    var careerProtection: String?
     var receivingAlignment: [AlignmentSection]?
     var gameLog, playoffLog: String?
 
     init(_ g: Career, player: Athlete, observer: Int?) {
+        careerProtection = g.careerProtectionHeadline(for: player)
         let alignment = g.receivingAlignmentFile(for: player.id)
         if !alignment.isEmpty { receivingAlignment = alignment.map { AlignmentSection(title: $0.title, rows: $0.rows) } }
         if g.hasPlayedPlayoffs { playoffLog = "Player playoffs/\(player.id)/career" }
