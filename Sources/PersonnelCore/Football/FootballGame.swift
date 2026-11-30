@@ -285,6 +285,11 @@ public struct FootballGame {
                                   protection: outside.protection - 9 * learning, rush: outside.rush, coverage: coverage,
                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
+        matchup.rushPersonnel = (outside.rusher, inside.rusher)
+        matchup.scrambleSupport = (duties.short, duties.outlet)
+        let leftRush = group.tackle.id == group.offense[2].id
+        let safeties = leftRush ? [group.defense[9], group.defense[10]] : [group.defense[10], group.defense[9]]
+        matchup.highSafeties = safetyDown ? [group.defense[10]] : safeties
         matchup.blitz = blitzer
         if !help {
             var screenCall = RandomSource(seed: random.state ^ 0xbad8cf6d12a1f390)

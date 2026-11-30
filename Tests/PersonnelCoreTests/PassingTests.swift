@@ -16,6 +16,81 @@ final class PassingTests: XCTestCase {
         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
     }
 
+    func testSecondRushCanCloseEscapeAndScrambleCanBeatTheFirstTenYards() throws {
+        var pass = matchup()
+        pass.quarterback.skills.speed = 92
+        let trapped = QuarterbackEscape(interiorFirst: false, edge: 2.1, inside: 2.21, extra: .infinity,
+            pressure: 2.1, matchup: pass, firstRusher: nil)
+        let open = QuarterbackEscape(interiorFirst: false, edge: 2.1, inside: 3.6, extra: .infinity,
+            pressure: 2.1, matchup: pass, firstRusher: nil)
+        XCTAssertFalse(trapped.clearsRush(qb: pass.quarterback, sawPressure: true, draw: 0))
+        XCTAssertTrue(open.clearsRush(qb: pass.quarterback, sawPressure: true, draw: 0))
+        pass.interiorRush = (64, 78)
+        let runs = series(pass).filter { $0.result == .scrambled }
+        XCTAssertTrue(runs.contains { $0.yards >= 20 })
+        XCTAssertTrue(runs.contains { $0.yards <= 4 })
+        for play in runs {
+            XCTAssertTrue(play.pressured)
+            XCTAssertGreaterThan(play.actionTime, play.pressureTime)
+            XCTAssertNil(play.target)
+            XCTAssertEqual(play.scrambleLane, play.rushLane == .edge ? .interior : .edge)
+        }
+        var play = try XCTUnwrap(runs.first)
+        XCTAssertEqual(try PropertyListDecoder().decode(PassEvidence.self, from: PropertyListEncoder().encode(play)), play)
+        play.scrambleLane = nil
+        let old = try PropertyListDecoder().decode(PassEvidence.self, from: PropertyListEncoder().encode(play))
+        XCTAssertNil(old.scrambleLane)
+        pass.yardsToGoal = 3
+        XCTAssertTrue(series(pass).filter { $0.result == .scrambled }.allSatisfy { $0.yards <= 3 })
+    }
+
+    func testScrambleFilmCreditsAnOnFieldSafetyAndKeepsThePressureOnTheRusher() throws {
+        let league = Career(seed: 64511)
+        let names = league.filmNameLookup()
+        var stops = 0
+        for fixture in league.schedule.prefix(96) {
+            var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: UInt64(614_000 + fixture.id))
+            for event in game.finish().events {
+                guard let passer = event.passerID, let pass = event.pass, let tackler = pass.scrambleTacklerID else { continue }
+                XCTAssertEqual(event.kind, .scramble)
+                XCTAssertEqual(event.carrierID, passer)
+                XCTAssertTrue(pass.pressured)
+                XCTAssertEqual(event.defenderID, event.rusherID)
+                XCTAssertTrue(event.defensiveUnit.suffix(2).contains(tackler))
+                XCTAssertNotEqual(tackler, event.rusherID)
+                XCTAssertLessThan(event.yards, 100 - event.spot)
+                let restored = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(event))
+                let film = restored.film(name: names)
+                XCTAssertTrue(film.chart.contains(FilmFact(label: "Pursuit tackle", value: names(tackler))))
+                XCTAssertTrue(film.chart.contains(FilmFact(label: "Escape lane", value: try XCTUnwrap(pass.scrambleLane).rawValue)))
+                stops += 1
+            }
+        }
+        XCTAssertGreaterThan(stops, 0)
+    }
+
+    func testHighSafetyCanEndAScrambleOnlyBeforeTheGoalLine() {
+        let pass = matchup()
+        let path = QuarterbackEscape(interiorFirst: true, edge: 4.0, inside: 2.2, extra: .infinity, pressure: 2.2,
+                                    matchup: pass, firstRusher: nil)
+        let safety = Career(seed: 64511).clubs[0].depth(at: .s)[0]
+        var stops = 0
+        for seed in UInt64(0)..<2048 {
+            let open = path.gain(qb: pass.quarterback, cover: nil, safety: nil, shell: .quarters, distanceToGoal: 90, seed: seed)
+            let covered = path.gain(qb: pass.quarterback, cover: nil, safety: safety, shell: .quarters, distanceToGoal: 90, seed: seed)
+            XCTAssertLessThanOrEqual(covered.yards, open.yards)
+            if let id = covered.tackler {
+                XCTAssertEqual(id, safety.id)
+                XCTAssertLessThan(covered.yards, open.yards)
+                stops += 1
+            }
+            let goal = path.gain(qb: pass.quarterback, cover: nil, safety: safety, shell: .quarters, distanceToGoal: 4, seed: seed)
+            XCTAssertLessThanOrEqual(goal.yards, 4)
+            XCTAssertNil(goal.tackler)
+        }
+        XCTAssertGreaterThan(stops, 0)
+    }
+
     func testVerticalQuarterbackTradesSacksForBigPlaysAndBenefitsFromPassProtection() {
         func outcomes(vertical: Double, protection: Double) -> (sacks: Int, explosives: Int) {
             var play = matchup()
