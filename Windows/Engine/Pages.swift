@@ -5,7 +5,8 @@ private func money(_ thousands: Int) -> String {
 }
 
 func offerText(_ d: Deal) -> String {
-    "\(d.years) yr · \(money(d.originalAnnual))/yr · \(money(d.guaranteed)) guaranteed · \(d.shape.rawValue)"
+    if d.partialSeasonPay != nil { return d.marketSummary }
+    return "\(d.years) yr · \(money(d.originalAnnual))/yr · \(money(d.guaranteed)) guaranteed · \(d.shape.rawValue)"
 }
 
 private let rooms = ["Office", "Roster", "Scouting", "Free agents", "Staff", "Trade calls", "Reserves", "Film", "Standings"]
@@ -325,7 +326,8 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     let office = g.offices[t.id]
     let owner = g.ownershipReport(for: t.id)
     let earned = (m.developmentalPayEarned?[t.id] ?? 0)
-    let paid = earned > 0 ? "\nPaid to practice players and call-ups  ·  \(money(earned))" : ""
+    var paid = earned > 0 ? "\nPaid to practice players and call-ups  ·  \(money(earned))" : ""
+    if let regular = m.activePayroll?.total(for: t.id), regular > 0 { paid += "\nActive salary already charged  ·  \(money(regular))" }
     var notes = [("Ownership", owner.target, owner.detail.joined(separator: "\n")),
                  ("Coaching staff", t.plan.offense.rawValue + " / " + t.plan.defense.rawValue, "Head coach  ·  \(g.staffMember(.head, club: t.id)?.name ?? office.coach)"),
                  ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))" + paid)]
@@ -586,7 +588,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                 actions.append(Choice("tag", "Tag for \(price)", confirm: "Use your franchise tag on \(a.name) for \(price) fully guaranteed?"))
             }
             if g.tradeWindowOpen && (m.contracts[a.id]?.years ?? 0) > 0 { actions.append(Choice("shopPlayer", "Shop player to the league")) }
-            if [.season,.retention,.freeAgency,.camp].contains(m.phase) { actions.append(Choice("release", "Release player", confirm: "Release \(a.name)? Remaining guarantees count against the cap.")) }
+            if [.season,.retention,.freeAgency,.camp].contains(m.phase), let impact = m.releaseImpact(a.id) {
+                actions.append(Choice("release", "Release player", confirm: "Release \(a.name)?\n\(impact)"))
+            }
         }
         if let c = g.agentCounter(for: a.id, extending: !market) {
             detail.append("Agent counter  ·  \(offerText(c.terms))\n\(c.reason)")
@@ -679,7 +683,7 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
 }
 
 struct RoleRead: Encodable {
-    let name, assignment: String
+    let name, assignment, confidence: String
     let inventory: String?
     let reps: Int?
     let low, high: Int
@@ -812,7 +816,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         let roles = PlayerRole.options(at: a.position).map { role in
             let fit = prospect.scoutingEstimate(observer: t.id, role: role)
             let tape = prospect.assignment(for: role)
-            return RoleRead(name: role.name, assignment: role.assignment, inventory: tape?.inventory, reps: tape?.reps,
+            return RoleRead(name: role.name, assignment: role.assignment, confidence: fit.confidence, inventory: tape?.inventory, reps: tape?.reps,
                             low: fit.low, high: fit.high, teamRole: role.name == preferred.name)
         }
         if board.remainingVisits > 0 {

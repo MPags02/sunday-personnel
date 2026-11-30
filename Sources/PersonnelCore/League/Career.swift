@@ -228,7 +228,10 @@ public struct Career: Codable, Equatable, Identifiable {
                 }
             }
         }
-        if week <= 18 { market?.payDevelopmentalWeek(week, clubs: clubs) }
+        if week <= 18 {
+            market?.payDevelopmentalWeek(week, clubs: clubs)
+            market?.recordActiveWeek(week, clubs: clubs)
+        }
         updateAvailability(injuries)
         draft?.remainingVisits = 3
         if (18...21).contains(week) { try addNextRound() }

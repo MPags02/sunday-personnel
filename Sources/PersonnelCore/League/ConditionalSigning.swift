@@ -20,12 +20,29 @@ func contractDollars(_ thousands: Int) -> String {
 struct ContractOutlook {
     let seasons: [ContractSeason]
     let needsRosterSpot: Bool
+    var remainingSalaryWeeks: Int?
     var fitsCap: Bool { seasons.allSatisfy { $0.room >= 0 } }
+    var partialPaySummary: String? {
+        guard let weeks = remainingSalaryWeeks, let first = seasons.first else { return nil }
+        let cash = contractDollars(first.salary)
+        if weeks == 0 {
+            if seasons.count == 1, first.salary == 0 { return "Postseason · $0 payable to the player" }
+            let future = seasons.dropFirst().first.map { " · Next season \(contractDollars($0.salary))" } ?? ""
+            return "Postseason signing pay \(cash)" + future
+        }
+        return "\(cash) this season · \(weeks) salary \(weeks == 1 ? "week" : "weeks")"
+    }
 }
 
 struct ReleaseTerms: Codable, Equatable {
     let current: Deal
     let extensionDeal: Deal?
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        // Weekly pay changes the balance of an agreed contract while a claim or offer is pending.
+        lhs.extensionDeal == rhs.extensionDeal && (lhs.current.matchesSigning(rhs.current)
+            || rhs.current.matchesSigning(lhs.current) || lhs.current.atSigning == rhs.current.atSigning)
+    }
 
     init?(_ player: Int?, ledger: LeagueMarket) {
         guard let player, let current = ledger.contracts[player] else { return nil }
@@ -66,13 +83,15 @@ extension Career {
             let opening = needsSpot ? SigningOpening(club: club) : try signingOpening(in: ledger, club: club, for: player, releasing: releasing)
             room = offerRoom(in: ledger, opening: opening, position: player.position, years: deal.years)
         }
-        var guarantee = deal.guaranteed
+        let payable = extending ? deal : try deal.starting(in: regularSigningWeek, guaranteeIsCash: true)
+        var guarantee = payable.guaranteed
         let start = personnelYear + offset
-        let seasons = deal.salaries.enumerated().map { index, salary in
+        let seasons = payable.salaries.enumerated().map { index, salary in
             guarantee = max(0, guarantee - salary)
             return ContractSeason(year: start + index, salary: salary, room: room[index] - salary, guaranteeAfterSeason: guarantee)
         }
-        return ContractOutlook(seasons: seasons, needsRosterSpot: needsSpot)
+        return ContractOutlook(seasons: seasons, needsRosterSpot: needsSpot,
+                               remainingSalaryWeeks: payable.activeSalary.map { max(0, 19 - $0.firstWeek) })
     }
 
     func signingOpening(in ledger: LeagueMarket, club: GameClub, for incoming: Athlete, releasing id: Int?) throws -> SigningOpening {
@@ -122,7 +141,7 @@ extension Career {
             guard let contract = ledger.contracts[player.id], ledger.extensions[player.id] == nil else { return false }
             if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
                let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
-            if let signed = ledger.signings?[player.id], signed.club == club.id, signed.terms == contract,
+            if let signed = ledger.signings?[player.id], signed.club == club.id, contract.matchesSigning(signed.terms),
                signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
             return contract.years > 0
         }
@@ -176,7 +195,7 @@ extension Career {
                 guard let pool = available[pos], let first = pool.first, first.grade + 8 >= incumbent + 6 else { continue }
                 let exit = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
                 guard let exit, let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.id) else { continue }
-                let funds = offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears)
+                let funds = annualOfferRoom(offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears))
                 guard funds[0] >= 750 else { continue }
                 for player in pool.prefix(while: { $0.grade + 8 >= incumbent + 6 }) {
                     let value = evaluation(of: player, for: club.id, releasing: exit.id)

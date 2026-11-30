@@ -4,7 +4,7 @@ public struct WaiverPlayer: Identifiable, Equatable, Codable {
     public var id: Int { athlete.id }
     public var athlete: Athlete
     public let formerClub: Int
-    public let contract: Deal
+    public internal(set) var contract: Deal
     public var agreedExtension: Deal?
     public var claims: [Int]
     var exits: [Int: WaiverExit]?

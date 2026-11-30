@@ -73,6 +73,7 @@ public extension Deal {
         let pay = String(format: "$%.2fM", Double(originalAnnual) / 1_000)
         let security = String(format: "$%.2fM", Double(guaranteed) / 1_000)
         let term = years == 1 ? "one year" : "\(years) years"
+        if let partialSeasonPay { return "\(partialSeasonPay) · \(security) guaranteed" }
         return "\(term) at \(pay) per year, \(security) guaranteed"
     }
 }

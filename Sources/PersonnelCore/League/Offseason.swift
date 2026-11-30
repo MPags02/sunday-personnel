@@ -37,6 +37,7 @@ public extension Career {
         m.phase = .retention
         m.newsYear = year + 1
         m.developmentalPayEarned = nil
+        m.activePayroll = nil
         m.newsWeek = 0
         campGamesPlayed = 0
         preseasonStatistics = [:]
@@ -323,6 +324,7 @@ public extension Career {
             offices[row.id].nextTargetAdjustment = random.integer(-1...2)
         }
         market?.phase = .season
+        market?.activePayroll = ActivePayroll()
         campProtected = nil
         market?.newsYear = year
         market?.newsWeek = 1

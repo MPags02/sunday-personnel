@@ -2,6 +2,74 @@ import XCTest
 @testable import PersonnelCore
 
 final class ProspectScoutingBriefTests: XCTestCase {
+    func testACrossCheckCanTipAProjectionWithoutBecomingAnObservedCollegeWin() throws {
+        var base = Career(seed: 85391)
+        let club = try XCTUnwrap(base.openings.first)
+        try base.acceptJob(club)
+        for (name, roleName, method, sample) in [("Lorenzo Fields", "Field stretcher", ScoutMethod.workout, "41/68"),
+                                                  ("Tariq Blake", "Zone coverage", .interview, "10/15")] {
+            var career = base
+            let index = try XCTUnwrap(career.draft?.board.firstIndex { $0.athlete.name == name })
+            let prospect = try XCTUnwrap(career.draft?.board[index])
+            let role = try XCTUnwrap(PlayerRole.options(at: prospect.athlete.position).first { $0.name == roleName })
+            try career.scout(prospect.id, method: .film, roleName: roleName)
+            let film = try XCTUnwrap(career.draft?.board[index])
+            XCTAssertTrue(film.scoutingBrief(for: role, observer: club).takeaway.hasSuffix("?"))
+            try career.scout(prospect.id, method: method)
+            let mixed = try XCTUnwrap(career.draft?.board[index])
+            let brief = mixed.scoutingBrief(for: role, observer: club)
+            let source = method == .workout ? "workout" : "interview"
+            XCTAssertTrue(brief.takeaway.contains(source), brief.takeaway)
+            XCTAssertTrue(brief.takeaway.contains("suggests"), brief.takeaway)
+            XCTAssertFalse(brief.takeaway.contains(where: { $0.isNumber }))
+            let detail = try XCTUnwrap(brief.strength)
+            XCTAssertTrue(detail.contains(sample) && detail.contains(source), detail)
+            XCTAssertEqual(mixed.collegeAssignments, film.collegeAssignments)
+            let saved = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(mixed))
+            XCTAssertEqual(saved.scoutingBrief(for: role, observer: club), brief)
+        }
+
+        var mixed = base
+        let guardIndex = try XCTUnwrap(mixed.draft?.board.firstIndex { $0.athlete.name == "Dante Clay" })
+        let guardFile = try XCTUnwrap(mixed.draft?.board[guardIndex])
+        let movement = PlayerRole.options(at: guardFile.athlete.position)[1]
+        try mixed.scout(guardFile.id, method: .film, roleName: movement.name)
+        try mixed.scout(guardFile.id, method: .workout)
+        let mixedBrief = try XCTUnwrap(mixed.draft?.board[guardIndex]).scoutingBrief(for: movement, observer: club)
+        XCTAssertNotNil(mixedBrief.strength)
+        XCTAssertNotNil(mixedBrief.concern)
+        XCTAssertTrue(mixedBrief.takeaway.contains("Workout"), mixedBrief.takeaway)
+        XCTAssertTrue(mixedBrief.takeaway.contains("late on outside runs"), mixedBrief.takeaway)
+        XCTAssertLessThanOrEqual(mixedBrief.takeaway.count, 85)
+
+        let index = try XCTUnwrap(base.draft?.board.firstIndex { $0.athlete.name == "Matthew Burke" })
+        let blocker = try XCTUnwrap(base.draft?.board[index])
+        let role = PlayerRole.options(at: .ot)[0]
+        try base.scout(blocker.id, method: .film, roleName: role.name)
+        let supported = try XCTUnwrap(base.draft?.board[index]).scoutingBrief(for: role, observer: club).takeaway
+        XCTAssertEqual(supported, "Holds up alone as a pass blocker.")
+        try base.scout(blocker.id, method: .interview)
+        XCTAssertEqual(try XCTUnwrap(base.draft?.board[index]).scoutingBrief(for: role, observer: club).takeaway, supported)
+    }
+
+    func testAConflictingWorkoutAndFilmReadingKeepTheirOwnEvidence() throws {
+        var game = Career(seed: 87037)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        let index = try XCTUnwrap(game.draft?.board.firstIndex { $0.athlete.name == "Darius Logan" })
+        let player = try XCTUnwrap(game.draft?.board[index])
+        let role = PlayerRole.options(at: .c)[1]
+        try game.scout(player.id, method: .film, roleName: role.name)
+        try game.scout(player.id, method: .workout)
+        let file = try XCTUnwrap(game.draft?.board[index])
+        let read = file.scoutingBrief(for: role, observer: club)
+        XCTAssertEqual(read.takeaway, "Keeps the running lane open. Scouts disagree on his movement speed.")
+        let mixed = try XCTUnwrap(read.concern)
+        XCTAssertTrue(mixed.contains("workout movement speed 35–51"))
+        XCTAssertTrue(mixed.contains("6/8 reach blocks"))
+        XCTAssertTrue(read.source.contains("Game film") && read.source.contains("Position workout"))
+    }
+
     func testCatchingUsesDeliveredTargetsWhileOffBallSkillsUseTheRoutes() throws {
         var game = Career(seed: 6026)
         let club = try XCTUnwrap(game.openings.first)

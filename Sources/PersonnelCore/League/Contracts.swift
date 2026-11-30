@@ -10,11 +10,19 @@ public struct Deal: Codable, Equatable {
     public var guaranteed: Int
     public let originalAnnual: Int
     var developmentalPay: DevelopmentalPay?
+    var activeSalary: ActiveSalarySchedule?
+    /// A deal signed after Week 18 can cover future regular seasons or only the playoffs.
+    var postseasonBaseAnnual: Int?
+    var regularMarketAnnual: Int? {
+        let rate = postseasonBaseAnnual ?? originalAnnual
+        return rate > 0 ? rate : nil
+    }
     var firstActiveRookieTerm: Int?
     public var current: Int { salaries.first ?? 0 }
     public var years: Int { salaries.count }
     public var shape: SalaryShape {
-        guard developmentalPay == nil, let first = salaries.first, let last = salaries.last, first != last else { return .even }
+        guard developmentalPay == nil, years > 1, let first = activeSalary?.seasonRate ?? salaries.first,
+              let last = salaries.last, first != last else { return .even }
         return first > last ? .front : .back
     }
 
@@ -53,11 +61,13 @@ public struct Deal: Codable, Equatable {
     mutating func payYear() {
         guard !salaries.isEmpty else { return }
         guaranteed = max(0, guaranteed - salaries.removeFirst())
+        activeSalary = nil
     }
 }
 
 public enum DealError: String, Error, LocalizedError {
     case invalidTerms = "Revise the salary, term or guarantee."
+    case remainingGuarantee = "The guarantee exceeds the salary payable over the remaining contract."
     case overCap = "This offer exceeds the club's available cap."
     case notEligible = "The player is unavailable for this move."
     case tagUsed = "This club has already used its franchise tag."
@@ -240,7 +250,7 @@ public enum Evaluation {
     /// The agent prices the structure he wants using the same decision he will make
     /// when presented with it. Other clubs can still outbid a free-agent counter.
     static func counter(to offer: Deal, player: Athlete, club: GameClub, value: Valuation,
-                        target: Double, cap: Int) -> (terms: Deal, reason: String)? {
+                        target: Double, cap: Int, signingWeek: Int = 1) -> (terms: Deal, reason: String)? {
         let preferences = PlayerPreferences(player)
         let years: Int
         let fraction: Double
@@ -268,7 +278,8 @@ public enum Evaluation {
             reason = "He is open to the term if the pay reflects the role this club expects him to fill."
         }
         func terms(at annual: Int) -> Deal {
-            return try! Deal(annual: annual, years: years, guaranteed: Int((Double(annual * years) * fraction).rounded()), shape: shape)
+            let quoted = try! Deal(annual: annual, years: years, guaranteed: Int((Double(annual * years) * fraction).rounded()), shape: shape)
+            return try! quoted.starting(in: signingWeek, guaranteeIsCash: false)
         }
         let counter = leastExpensiveTerms(upTo: cap / 50 * 50, terms: terms) {
             appeal(of: $0, to: player, club: club, value: value) >= target
@@ -531,6 +542,7 @@ public enum Evaluation {
     }
 
     static func assess(_ deal: Deal, for player: Athlete, club: GameClub, value: Valuation) -> OfferAppeal {
+        let deal = deal.annualOffer
         let preferences = PlayerPreferences(player)
         var protected = deal.guaranteed
         var presentPay = 0.0
@@ -542,11 +554,12 @@ public enum Evaluation {
         }
         // Compare annual utility over a common horizon. Guaranteed career earnings and
         // an early return to market both carry value beyond the face-value annual salary.
-        let annual = presentPay / Double(max(1, deal.years))
+        let paidYears = max(1, deal.years - ((deal.activeSalary?.firstWeek ?? 1) > 18 ? 1 : 0))
+        let annual = presentPay / Double(paidYears)
         let stability = preferences.security * Double(deal.guaranteed) * 0.18
         let receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)
         let situation = value.expectedRole * (receiving?.support ?? 1)
-        let upside = player.age <= 29 ? OfferAppeal.earlyMarketWeight(years: deal.years) : 0
+        let upside = player.age <= 29 ? OfferAppeal.earlyMarketWeight(years: paidYears) : 0
         let opportunity = Double(value.estimate) * situation
         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
                            futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)

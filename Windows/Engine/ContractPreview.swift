@@ -20,7 +20,8 @@ struct OfferCheck: Encodable {
         var lines: [String] = []
         if let first = outlook.seasons.first {
             let remaining = first.room >= 0 ? "\(contractDollars(first.room)) signing room left" : "\(contractDollars(-first.room)) short"
-            lines.append("\(first.year) cap charge \(contractDollars(first.salary)) · \(remaining)")
+            let payable = outlook.partialPaySummary ?? "\(first.year) cap charge \(contractDollars(first.salary))"
+            lines.append("\(payable) · \(remaining)")
             if first.room >= 0, let later = outlook.seasons.dropFirst().first(where: { $0.room < 0 }) {
                 lines.append("\(later.year) signing budget · \(contractDollars(-later.room)) short")
             }

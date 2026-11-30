@@ -19,12 +19,14 @@ struct RivalMarketSearch {
 
     var active: Bool { openings > 0 && cursor < candidates.count }
 
-    mutating func nextOffers(signed: Set<Int>, room: [Int]) -> [(offer: MarketOffer, after: LostMarketBid?)] {
+    mutating func nextOffers(signed: Set<Int>, room: [Int], signingWeek: Int = 1) -> [(offer: MarketOffer, after: LostMarketBid?)] {
         var offers: [(offer: MarketOffer, after: LostMarketBid?)] = []
         while active && offers.count < openings {
-            let offer = candidates[cursor]
+            var offer = candidates[cursor]
             cursor += 1
-            if !signed.contains(offer.playerID) && offer.deal.fits(room: room) {
+            if !signed.contains(offer.playerID),
+               let payable = try? offer.deal.starting(in: signingWeek, guaranteeIsCash: false), payable.fits(room: room) {
+                offer.deal = payable
                 offers.append((offer, lostBids.isEmpty ? nil : lostBids.removeFirst()))
             }
         }
@@ -158,7 +160,7 @@ extension Career {
             guard club.players.count + max(0, wanted.count - sent.count) < limit else { continue }
             let incoming = wanted.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }
             let outgoing = sent.reduce(0) { $0 + (m.contracts[$1]?.current ?? 0) }
-            let room = m.cap - m.committed(club) - max(0, incoming - outgoing)
+            let room = annualOfferRoom(m.cap - m.committed(club) - max(0, incoming - outgoing))
             guard room >= 750 else { continue }
             let budget = max(750, room / (spring ? 3 : 2))
             let healthy = Dictionary(grouping: club.players.filter { $0.weeksOut == 0 }, by: \.position)

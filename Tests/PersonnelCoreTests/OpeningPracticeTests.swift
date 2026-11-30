@@ -72,7 +72,11 @@ final class OpeningPracticeTests: XCTestCase {
         try explicit.resolveMarketRound()
         let terms = try XCTUnwrap(explicit.market?.contracts[target.id])
         try explicit.advanceWeek()
-        XCTAssertEqual(explicit.market?.contracts[target.id], terms)
+        let paid = try XCTUnwrap(explicit.market?.contracts[target.id])
+        let firstCheck = terms.current / 18
+        XCTAssertTrue(paid.matchesSigning(terms))
+        XCTAssertEqual(paid.current, terms.current - firstCheck)
+        XCTAssertEqual(explicit.market?.activePayroll?.earnedByClub[buyer]?[target.id], firstCheck)
         XCTAssertEqual(explicit.clubs[buyer].players.filter { $0.id == target.id }.count, 1)
         XCTAssertFalse(explicit.market!.reserves!.practice.values.joined().contains { $0.id == target.id })
     }

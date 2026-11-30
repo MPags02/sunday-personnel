@@ -173,9 +173,9 @@ public extension Career {
         var samples: [String: [Int]] = [:]
         for club in clubs {
             for player in club.players {
-                guard let deal = ledger.contracts[player.id], deal.years > 0 else { continue }
+                guard let deal = ledger.contracts[player.id], deal.years > 0, let annual = deal.regularMarketAnnual else { continue }
                 let band = "\(player.position.rawValue)-\(player.grade / 8)"
-                samples[band, default: []].append(deal.originalAnnual)
+                samples[band, default: []].append(annual)
             }
         }
         ledger.comparables = samples.mapValues { values in

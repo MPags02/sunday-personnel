@@ -9,6 +9,7 @@ using System.Windows.Media;
 
 namespace SundayPersonnel {
     public class RoleRead {
+        public string confidence { get; set; }
         public string name { get; set; }
         public string assignment { get; set; }
         public string inventory { get; set; }
@@ -270,7 +271,7 @@ namespace SundayPersonnel {
                 if (s.brief.concern != null) evidence.Children.Add(Copy("Concern · " + s.brief.concern,14,"Ink",false));
                 if (s.brief.question != null) evidence.Children.Add(Copy("Open question · " + s.brief.question,14,"Ink",false));
                 evidence.Children.Add(Copy(s.brief.source,12,"Muted",false));
-                evidence.Children.Add(Copy("Staff confidence · " + s.confidence,13,"Muted",false));
+                evidence.Children.Add(Copy("Role confidence · " + s.BoardFit.confidence,13,"Muted",false));
                 if (s.visits.Length > 0) {
                     Section(evidence, "Filed visits");
                     foreach (var visit in s.visits.Reverse()) Visit(evidence,visit);
@@ -396,7 +397,7 @@ namespace SundayPersonnel {
             Action<string,string,string> add = (label, a, b) => rows.Add(new[] {label, a, b});
             add("School", prior.position + " · " + prior.school, current.position + " · " + current.school);
             add("Overall estimate", prior.low + "–" + prior.high, current.low + "–" + current.high);
-            add("Confidence", prior.confidence, current.confidence);
+            add("Overall confidence", prior.confidence, current.confidence);
             add("Club scheme", prior.Scheme.name, current.Scheme.name);
             add("Scheme grade", prior.Scheme.Range, current.Scheme.Range);
             add("Scheme film", prior.Scheme.inventory ?? "Uncharted", current.Scheme.inventory ?? "Uncharted");

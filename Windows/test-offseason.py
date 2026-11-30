@@ -8,6 +8,25 @@ import sys
 import tempfile
 
 
+def test_role_confidence(send):
+    jobs = send("new", seed=85391)
+    send("job", key=jobs["rows"][0]["key"])
+    board = send("view", screen="Scouting")
+    prospect = next(r for r in board["rows"] if r["scouting"]["name"] == "Hassan Stokes")
+    key = prospect["key"]
+    send("film", screen="Scouting", key=key, option="Possession receiver")
+    send("workout", screen="Scouting", key=key)
+    send("interview", screen="Scouting", key=key)
+    for role, confidence in [("Possession receiver", "Well supported"), ("Field stretcher", "Limited evidence")]:
+        send("boardRole", screen="Scouting", key=key, option=role)
+        send("load", key=jobs["careerID"])
+        page = send("view", screen="Scouting")
+        report = next(r["scouting"] for r in page["rows"] if r["key"] == key)
+        assert report["brief"]["role"] == report["boardRole"] == role
+        assert next(r["confidence"] for r in report["roles"] if r["name"] == role) == confidence
+        assert report["confidence"] == "Developing"
+
+
 def test_injury_return(send, saves):
     page = send("new", seed=83801)
     save = page["careerID"]
@@ -802,6 +821,7 @@ def test(engine, saves):
             proc.stdin.flush()
             assert "read-only" in json.loads(proc.stdout.readline())["error"]
         assert save_path.read_bytes() == saved
+        test_role_confidence(send)
         test_injury_return(send, saves)
         stop()
         print("All owned picks, camp cutdown, year two, retirement and the read-only archive passed.", flush=True)

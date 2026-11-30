@@ -77,7 +77,7 @@ final class ConditionalSigningTests: XCTestCase {
         XCTAssertEqual(after.reserves?.waivers.map(\.id), [exit.id])
         XCTAssertEqual(after.dead[club], option.charges)
         XCTAssertEqual((0..<3).map { after.committed(game.clubs[club], year: $0) },
-                       [before[0] + deal.salaries[0], before[1] - 6_000 + deal.salaries[1], before[2] - 1_000])
+                       [before[0] + 45_334, before[1] - 6_000 + deal.salaries[1], before[2] - 1_000])
         XCTAssertTrue(after.news.contains { $0.contains(pool[0].name) && $0.contains("lapsed") })
     }
 
@@ -98,7 +98,7 @@ final class ConditionalSigningTests: XCTestCase {
 
     func testAnExtensionAgreedAfterTheBidRequiresANewReleaseDecision() throws {
         var (game, club, pool, exit) = try setupMarket()
-        let high = try Deal(annual: 55_000, years: 1, guaranteed: 55_000, shape: .even)
+        let high = try Deal(annual: 55_000, years: 1, guaranteed: 51_000, shape: .even)
         try game.makeOffer(to: pool[0].id, deal: high, releasing: exit.id)
         game.market?.extensions[exit.id] = try Deal(annual: 10_000, years: 2, guaranteed: 15_000, shape: .even)
         try game.resolveMarketRound()

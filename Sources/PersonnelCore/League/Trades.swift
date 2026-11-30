@@ -43,14 +43,15 @@ extension Deal {
 
     /// Value of the remaining cap schedule for a club that acquires the player this season.
     /// At each later offseason it can keep him or release him and pay all outstanding guarantees.
-    func tradeSurplus(annualValue: Int, extension agreed: Deal?) -> Double {
+    func tradeSurplus(annualValue: Int, extension agreed: Deal?, firstSeasonShare: Double = 1) -> Double {
         let pay = salaries + (agreed?.salaries ?? [])
         let guaranteedPay = releaseCharges + (agreed?.releaseCharges ?? [])
         var remainingValue = 0.0, releaseCost = 0.0
         for year in pay.indices.reversed() {
             // The first four seasons use the established control premium. Distant seasons carry less weight.
             let weight = pow(0.65, Double(max(0, year - 3)))
-            let keep = Double(annualValue - pay[year]) * weight + remainingValue
+            let value = Double(annualValue) * (year == 0 ? firstSeasonShare : 1)
+            let keep = (value - Double(pay[year])) * weight + remainingValue
             releaseCost += Double(guaranteedPay[year]) * weight
             remainingValue = year == 0 ? keep : max(keep, -releaseCost)
         }
@@ -160,7 +161,8 @@ public extension Career {
         for id in assets.players {
             guard let p = clubs[owner].players.first(where: { $0.id == id }), let deal = market?.contracts[id], deal.years > 0 else { throw TradeError.ownership }
             let projection = evaluation(of: p, for: observer)
-            let control = deal.tradeSurplus(annualValue: projection.estimate, extension: market?.extensions[id])
+            let share = market?.phase == .season ? Double(max(0, 19 - week)) / 18 : 1
+            let control = deal.tradeSurplus(annualValue: projection.estimate, extension: market?.extensions[id], firstSeasonShare: share)
             let youth = max(0, 28 - p.age)
             value += Double(projection.estimate) * 0.68 + control + Double(youth) * 450
         }

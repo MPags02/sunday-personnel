@@ -29,7 +29,7 @@ struct PersonnelRoom: View {
                         ForEach(Array(m.offers.enumerated()), id: \.element.id) { rank, offer in
                             let name = m.freeAgents.first { $0.id == offer.playerID }?.name ?? "Free agent"
                             VStack(alignment: .leading) {
-                                LabeledContent("\(rank + 1). \(name)", value: "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
+                                LabeledContent("\(rank + 1). \(name)", value: offer.deal.partialSeasonPay ?? "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
                                 if offer.fallbackAtPosition == true { Text("Fallback offer at this position").font(.caption) }
                                 if let id = offer.releasing {
                                     Text(career.clubs[club].players.first(where: { $0.id == id }).map { "Release \($0.name) if signed" } ?? "Agreed release unavailable").font(.caption)
@@ -165,7 +165,7 @@ struct PlayerContract: View {
                     }
                     LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
                     if let first = deal.salaries.first {
-                        LabeledContent("Year 1", value: money(first))
+                        LabeledContent(deal.activeSalary == nil ? "Year 1" : "Remaining this season", value: money(first))
                     }
                     if deal.years > 1 {
                         DisclosureGroup("Later salaries") {
@@ -200,6 +200,8 @@ struct PlayerContract: View {
             .confirmationDialog("Release this player?", isPresented: $release) {
                 Button("Release", role: .destructive) { store.edit { try $0.release(playerID) } }
                 Button("Keep player", role: .cancel) {}
+            } message: {
+                if let impact = store.career?.market?.releaseImpact(playerID) { Text(impact) }
             }
     }
 }
@@ -263,6 +265,9 @@ struct DealEditor: View {
                 let value = career.evaluation(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
                 let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
                                      guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
+                let preview = deal.map { terms in
+                    Result { try career.contractOutlook(for: player, club: club, deal: terms, extending: extending, releasing: releasing) }
+                }
                 let outcome = signingStatus(in: market)
                 Form {
                     Section {
@@ -311,11 +316,12 @@ struct DealEditor: View {
                             Button("Use counteroffer terms") { setTerms(counter.terms) }
                         }
                     }
-                    if let deal {
-                        if let outlook = try? career.contractOutlook(for: player, club: club, deal: deal, extending: extending, releasing: releasing) {
+                    if let preview {
+                        switch preview {
+                        case .success(let outlook):
                             Section {
                                 if let first = outlook.seasons.first {
-                                    capRow(first)
+                                    capRow(first, weeks: outlook.remainingSalaryWeeks)
                                     let later = Array(outlook.seasons.dropFirst())
                                     if !later.isEmpty {
                                         if let short = later.first(where: { $0.room < 0 }) {
@@ -327,6 +333,8 @@ struct DealEditor: View {
                                     }
                                 }
                             } header: { Text("Annual cap charges") } footer: { Text("Room includes reserves for unsigned picks and open roster spots.") }
+                        case .failure(let error):
+                            Text(error.localizedDescription)
                         }
                     } else { Text("Enter a valid salary and a guarantee within the total contract value.") }
                     if let outcome { Text(outcome) }
@@ -357,7 +365,16 @@ struct DealEditor: View {
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if outcome == nil { offerActions(in: market, deal: deal) }
+                    if outcome == nil {
+                        let outlook = try? preview?.get()
+                        VStack(spacing: 0) {
+                            if let summary = outlook?.partialPaySummary {
+                                Text(summary).font(.footnote).foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity).padding(.top, 4)
+                            }
+                            offerActions(in: market, deal: outlook?.fitsCap == true && outlook?.needsRosterSpot == false ? deal : nil)
+                        }.background(.regularMaterial)
+                    }
                 }
             }
         }.navigationTitle(extending ? "Extension" : "Contract offer")
@@ -421,9 +438,10 @@ struct DealEditor: View {
         .background(.regularMaterial)
     }
 
-    private func capRow(_ season: ContractSeason) -> some View {
+    private func capRow(_ season: ContractSeason, weeks: Int? = nil) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            LabeledContent(String(season.year), value: contractDollars(season.salary))
+            LabeledContent(weeks.map { $0 == 0 ? "Postseason signing pay" : "\(season.year) · \($0) salary \($0 == 1 ? "week" : "weeks")" } ?? String(season.year),
+                           value: contractDollars(season.salary))
             LabeledContent("Room after deal", value: season.roomLabel)
                 .font(.subheadline)
                 .accessibilityIdentifier("contract-room-\(season.year)")
@@ -816,7 +834,6 @@ struct ProspectCard: View {
     private var report: some View {
         List {
             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
-                let grade = p.scoutingEstimate(observer: club)
                 let openFile = p.teamID == nil && career.market?.phase != .camp
                 let assignments = openFile ? p.scoutingAssignments : []
                 let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
@@ -854,7 +871,7 @@ struct ProspectCard: View {
                         if let concern = brief.concern { Text("Concern · " + concern) }
                         if let question = brief.question { Text("Open question · " + question) }
                         Text(brief.source).font(.caption).foregroundStyle(.secondary)
-                        LabeledContent("Confidence", value: grade.confidence)
+                        LabeledContent("Role confidence", value: p.scoutingEstimate(observer: club, role: boardRole).confidence)
                     }.font(.subheadline)
                     if p.athlete.position == .qb && career.market?.phase != .camp {
                         NavigationLink("Project in our offense") {

@@ -328,6 +328,7 @@ public struct CareerDisk {
         career.restoreActiveLinebackerTape()
         career.restorePublicDraftBoard()
         career.restoreLatestFixture()
+        career.restoreActivePayroll()
         return (career, history, envelope.savedAt)
     }
 

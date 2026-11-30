@@ -131,7 +131,12 @@ public extension Prospect {
         guard !relevant.isEmpty else { return brief }
 
         let ratings = individualRatings(observer: observer, using: relevant)
-        var best: (bound: Int, text: String, skill: PersonnelSkill)?, risk: (bound: Int, text: String, skill: PersonnelSkill)?
+        // A workout or interview can tip the projection even when the film alone is inconclusive.
+        let checks = relevant.filter { $0.method != .film }
+        let filmRatings = studied.flatMap { checks.isEmpty ? nil : individualRatings(observer: observer, using: [$0]) }
+        let testingRatings = filmRatings == nil ? [] : individualRatings(observer: observer, using: checks)
+        typealias Finding = (bound: Int, text: String, takeaway: String, short: String)
+        var best: Finding?, risk: Finding?
         var unmeasured: String?, unresolved: String?
         for (skill, label) in measurements {
             guard let rating = ratings.first(where: { $0.id == skill.rawValue }),
@@ -156,14 +161,45 @@ public extension Prospect {
                 }
             }
             // A range that crosses the neutral role benchmark cannot support a directional label.
-            if enoughFilm, low > max(66, best?.bound ?? 66) { best = (low, "Projects to \(job) · \(evidence)", skill) }
-            if enoughFilm, high < min(66, risk?.bound ?? 66) { risk = (high, "May struggle to \(job) · \(evidence)", skill) }
+            func finding(strength: Bool) -> Finding {
+                let bound = strength ? low : high
+                let claim = strength ? "Projects to \(job)" : "May struggle to \(job)"
+                let observed = role.quickRead(for: skill, strength: strength)
+                let filmClaim = (bound, "\(claim) · \(evidence)", observed, observed)
+                guard let filmRatings,
+                      let check = checks.first(where: { $0.method.evidenceWeight(for: skill) > 0 }),
+                      let test = testingRatings.first(where: { $0.id == skill.rawValue }),
+                      let testLow = test.low, let testHigh = test.high else { return filmClaim }
+                let tape = filmRatings.first { $0.id == skill.rawValue }
+                let confirmed = strength ? (tape?.low ?? 66) > 66 : (tape?.high ?? 66) < 66
+                if confirmed { return filmClaim }
+                let method = check.method == .interview ? "interview" : "workout"
+                let detail = "\(claim) · \(method) \(label.lowercased()) \(testLow)–\(testHigh)"
+                    + (tape?.low == nil ? "" : " · \(evidence)")
+                let opposed = strength ? (tape?.high ?? 66) < 66 : (tape?.low ?? 66) > 66
+                let read, short: String
+                if opposed {
+                    read = "Film and \(method) disagree on his \(label.lowercased())."
+                    short = "Scouts disagree on his \(label.lowercased())."
+                } else if strength && testLow > 66 {
+                    read = "His \(method) suggests he can \(job)."
+                    short = "\(method.capitalized) favors his \(label.lowercased())."
+                } else if strength {
+                    read = "Scouts project him to \(job)."
+                    short = "Scouts like his \(label.lowercased())."
+                } else {
+                    read = "Can he \(job)?"
+                    short = "Check his \(label.lowercased())."
+                }
+                return (bound, detail, read, short)
+            }
+            if enoughFilm, low > max(66, best?.bound ?? 66) { best = finding(strength: true) }
+            if enoughFilm, high < min(66, risk?.bound ?? 66) { risk = finding(strength: false) }
             if unresolved == nil, !enoughFilm || (low <= 66 && high >= 66) { unresolved = "Can he \(job)? \(evidence)." }
         }
         if studied != nil {
-            let points = [best.map { role.quickRead(for: $0.skill, strength: true) },
-                          risk.map { role.quickRead(for: $0.skill, strength: false) }].compactMap { $0 }
-            if !points.isEmpty { brief.takeaway = points.joined(separator: " ") }
+            if let best, let risk { brief.takeaway = best.short + " " + risk.short }
+            else if let point = best ?? risk { brief.takeaway = point.takeaway }
             else {
                 switch role.name {
                 case "Long-range kicker": brief.takeaway = "Can he make long field goals?"
