@@ -12,8 +12,16 @@ struct LinebackerRunFit {
         powerAdvantage = runnerPower - (defender.power + defender.technique) / 2
     }
 
-    func contactDepth(space: Double, stride: Double, timingGain: Double) -> Double {
-        0.80 + space * 2.25 + stride * Self.strideYards + readAdvantage * Self.depthPerRead + timingGain
+    func contactDepth(space: Double, stride: Double, timingGain: Double, neutralCarry: Double = 1.8) -> Double {
+        0.80 + space * 2.25 + stride * Self.strideYards + readAdvantage * Self.depthPerRead + timingGain - neutralCarry
+    }
+
+    /// A glancing wrap can start before a square tackle and take several more
+    /// strides to finish. Both distances refer to the same block and approach.
+    func carryThroughContact(space: Double, stride: Double, angle: Double, tired: Double) -> (neutral: Double, gained: Double) {
+        let momentum = (stride - 0.5) * 0.65 + (space - 0.5) * 0.55
+        let travel = 1.8 + (angle - 0.5) * 4.6 + momentum
+        return (max(0, travel), max(0, travel + powerAdvantage * 0.024 - tired))
     }
 
     func escapeChance(space: Double, zone: Bool, tired: Double) -> Double {
@@ -57,6 +65,8 @@ public struct RunRead: Codable, Equatable {
     public struct Contact: Codable, Equatable {
         public let defenderID: Int
         public let escaped: Bool
+        /// Official yards from the line at first contact, when the spot was charted.
+        public internal(set) var yardsFromLine: Int?
     }
     public internal(set) var firstContact: Contact?
     var fitTrack: RunFitArrival.Track?
@@ -73,4 +83,11 @@ public struct RunRead: Codable, Equatable {
     }
 
     func timingYards(zone: Bool) -> Double { lane.timingYards(pressed: pressed, zone: zone) }
+}
+
+extension PlayEvent {
+    var carriedTackleAcrossGoal: Bool {
+        runRead?.firstContact?.yardsFromLine != nil && runRead?.firstContact?.escaped == false
+            && kind == .run && scoringTeam == offenseID && points >= 6
+    }
 }

@@ -447,7 +447,7 @@ public struct GameRecord: Codable, Equatable {
         if let contact = event.firstRunContact, event.kind == .run || event.kind == .fumble {
             var work = players[contact.defenderID]?.runContacts ?? RunContactLine()
             work.contacts += 1
-            if !contact.escaped { work.stops += 1 }
+            if !contact.escaped && !event.carriedTackleAcrossGoal { work.stops += 1 }
             players[contact.defenderID, default: PlayerLine()].runContacts = work
         }
         if let unit = event.scrimmageTry {

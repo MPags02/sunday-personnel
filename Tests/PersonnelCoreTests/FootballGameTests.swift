@@ -190,8 +190,9 @@ final class FootballGameTests: XCTestCase {
                 XCTAssertTrue(facts.contains(FilmFact(label: "Runner's read", value: read.decision)))
                 if let contact = read.firstContact {
                     XCTAssertTrue(run.defensiveUnit.contains(contact.defenderID))
-                    let result = contact.escaped ? "tackle broken" : "tackle made"
-                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID) · \(result)")))
+                    let result = run.carriedTackleAcrossGoal ? "through contact for TD" : (contact.escaped ? "tackle broken" : "tackle made")
+                    let gain = contact.yardsFromLine.map { " · \(run.yards - $0) yd after" } ?? ""
+                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID) · \(result)\(gain)")))
                     tackleOutcomes.insert(contact.escaped)
                 } else {
                     XCTAssertFalse(facts.contains { $0.label == "First contact" })

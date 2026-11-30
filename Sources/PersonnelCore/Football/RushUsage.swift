@@ -17,15 +17,27 @@ public struct RushProduction: Codable, Equatable {
 }
 
 public struct RushUsage: Codable, Equatable {
+    public struct ContactYards: Codable, Equatable {
+        public var carries = 0, before = 0, after = 0
+
+        mutating func add(_ other: Self) {
+            carries += other.carries
+            before += other.before
+            after += other.after
+        }
+    }
+
+    public private(set) var contactYards: ContactYards?
     public var runs: [RushingType: RushProduction] = [:]
     public var reads = 0, gives = 0, right = 0, late = 0
-    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late }
+    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards }
     public init() {}
 
     // Older clients can still open a career that contains sneaks. Keep the new
     // production out of their dictionary of known rushing types on disk.
     public init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
+        contactYards = try box.decodeIfPresent(ContactYards.self, forKey: .contactYards)
         runs = try box.decode([RushingType: RushProduction].self, forKey: .runs)
         if let sneaks = try box.decodeIfPresent(RushProduction.self, forKey: .sneaks) { runs[.sneak] = sneaks }
         reads = try box.decode(Int.self, forKey: .reads)
@@ -36,6 +48,7 @@ public struct RushUsage: Codable, Equatable {
 
     public func encode(to encoder: Encoder) throws {
         var box = encoder.container(keyedBy: CodingKeys.self)
+        try box.encodeIfPresent(contactYards, forKey: .contactYards)
         var earlierTypes = runs
         try box.encodeIfPresent(earlierTypes.removeValue(forKey: .sneak), forKey: .sneaks)
         try box.encode(earlierTypes, forKey: .runs)
@@ -52,12 +65,22 @@ public struct RushUsage: Codable, Equatable {
         if option.late { late += 1 }
     }
     mutating func recordCarry(_ type: RushingType, play: PlayEvent) {
+        if let before = play.runRead?.firstContact?.yardsFromLine {
+            var split = contactYards ?? ContactYards()
+            split.add(ContactYards(carries: 1, before: before, after: play.yards - before))
+            contactYards = split
+        }
         let score = play.points >= 6 && play.scoringTeam == play.offenseID
         let result = RushProduction(carries: 1, yards: play.yards, firstDowns: play.firstDown || score ? 1 : 0,
                                     touchdowns: score ? 1 : 0, contacts: play.firstRunContact == nil ? 0 : 1)
         runs[type, default: RushProduction()].add(result)
     }
     mutating func add(_ other: Self) {
+        if let incoming = other.contactYards {
+            var split = contactYards ?? ContactYards()
+            split.add(incoming)
+            contactYards = split
+        }
         reads += other.reads
         gives += other.gives
         right += other.right
@@ -100,6 +123,12 @@ extension PlayerLine {
     var rushUsageFacts: [String] {
         guard let usage = rushUsage else { return [] }
         var facts: [String] = []
+        if let split = usage.contactYards, split.carries > 0 {
+            let count = Double(split.carries)
+            let before = String(format: "%.1f", Double(split.before) / count)
+            let after = String(format: "%.1f", Double(split.after) / count)
+            facts.append("Contact · \(before) yd before / \(after) after per carry (\(split.carries) charted)")
+        }
         if usage.reads > 0 {
             facts.append("Read option · \(usage.reads - usage.gives) keeps / \(usage.gives) gives · \(usage.right)/\(usage.reads) correct · \(usage.late) late")
         }

@@ -581,11 +581,13 @@ public struct FootballGame {
             let stride = random.unit()
             let breakChance = fit.escapeChance(space: space, zone: zone, tired: tired)
             let escaped = timing.unit() < breakChance
-            let contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain)
+            let wrap = fit.carryThroughContact(space: space, stride: stride, angle: timing.unit(), tired: tired)
+            let contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
                 - (event.shortYardage?.contactDepthCost ?? 0)
-            yards = contactDepth + (escaped ? 4 + 7 * stride * stride : 0)
+            yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
             if Int(contactDepth.rounded()) < 100 - spot {
-                read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped)
+                let mark = Int(contactDepth.rounded())
+                read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
                 read.fitTrack = track
             }
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."

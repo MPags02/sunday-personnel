@@ -127,8 +127,11 @@ final class FieldGoalClockTests: XCTestCase {
         var savedKick = false, usedTimeoutNeedingTouchdown = false
         let clubs = Career(seed: 64511).clubs
         // Start tied on the final regulation snap. Each case then plays the overtime kickoff and both actual drives.
-        let matchups: [(home: Int, away: Int, seed: UInt64)] = [(22, 5, 64511227), (18, 21, 64511047)]
-        for (home, away, seed) in matchups {
+        let matchups: [(home: Int, away: Int, seed: UInt64)] = [
+            (22, 5, 64511227), (18, 21, 64511047), (17, 0, 64511017), (0, 15, 64511000),
+            (20, 3, 64511020), (7, 22, 64511007)
+        ]
+        for (home, away, seed) in matchups where !savedKick || !usedTimeoutNeedingTouchdown {
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: seed, fourthQuarterSeconds: 1,
                                         homeDriveAt: 25, homeTimeouts: 0)
             let plays = game.finish().events.filter { $0.quarter == 5 }

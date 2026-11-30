@@ -187,8 +187,9 @@ public extension PlayEvent {
                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
                 }
                 if let contact = firstRunContact {
-                    let result = contact.escaped ? "tackle broken" : "tackle made"
-                    let value = "\(name(contact.defenderID)) · \(result)"
+                    let result = carriedTackleAcrossGoal ? "through contact for TD" : (contact.escaped ? "tackle broken" : "tackle made")
+                    let gain = contact.yardsFromLine.map { " · \(yards - $0) yd after" } ?? ""
+                    let value = "\(name(contact.defenderID)) · \(result)\(gain)"
                     if focus == .runSupport && runSupportID == contact.defenderID {
                         film.credits.append(FilmFact(label: "Run support", value: value))
                     } else {
