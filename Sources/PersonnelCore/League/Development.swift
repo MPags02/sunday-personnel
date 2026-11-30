@@ -195,7 +195,7 @@ enum DevelopmentWork {
     }
 
     static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
-                         plan: StaffPlan, coach: StaffMember?, instruction: PlayerInstruction? = nil,
+                         plan: StaffPlan?, coach: StaffMember?, instruction: PlayerInstruction? = nil,
                          onPracticeSquad: Bool, recovering: Bool,
                          shareAway: Double = 0, random: inout RandomSource) -> DevelopmentReview {
         let before = player.skills, pos = player.position, priorTiming = player.style.patience
