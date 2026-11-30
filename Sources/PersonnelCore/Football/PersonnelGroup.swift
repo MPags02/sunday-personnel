@@ -186,6 +186,39 @@ struct AvailableRoster {
         return assignment(best) + willingness >= assignment(nickel[5]) ? best : nil
     }
 
+    /// On a passing down an end may play over a guard. Compare the complete pair
+    /// so moving an excellent outside rusher inside also costs his outside matchup.
+    func passRushFront(_ defense: inout [Athlete], wear: [Int: Double]) -> InteriorEdgeSide? {
+        guard defense[0].position == .edge, defense[3].position == .edge,
+              defense[1].position == .dt, defense[2].position == .dt,
+              let reserve = firstAvailable(.edge, excluding: Set(defense.map(\.id)), wear: wear) else { return nil }
+
+        func value(_ inside: Athlete, _ outside: Athlete) -> Double {
+            // A lighter inside front still has to handle a draw or a change of call.
+            let anchor = 0.65 * inside.skills.power + 0.35 * inside.skills.technique
+            let fatigue = 7 * (wear[inside.id, default: 0] + wear[outside.id, default: 0])
+            return 0.78 * inside.skills.interiorRush + 0.22 * anchor + outside.skills.edgeRush - fatigue
+        }
+
+        var bestGain = 2.5 - 2 * (club.plan.defensiveAdaptation ?? 0.5)
+        var best: (side: InteriorEdgeSide, inside: Athlete, outside: Athlete)?
+        for side in InteriorEdgeSide.allCases {
+            let tackle = defense[side.inside], end = defense[side.outside]
+            let original = value(tackle, end)
+            for pair in [(inside: end, outside: reserve), (inside: reserve, outside: end)] {
+                let gain = value(pair.inside, pair.outside) - original
+                if gain > bestGain {
+                    bestGain = gain
+                    best = (side, pair.inside, pair.outside)
+                }
+            }
+        }
+        guard let best else { return nil }
+        defense[best.side.inside] = best.inside
+        defense[best.side.outside] = best.outside
+        return best.side
+    }
+
     func specialist(_ position: Position) -> Athlete {
         byPosition[position]?.first ?? adjacentCover(for: position, excluding: [], wear: [:])
             ?? lastResort(for: position, excluding: [])
@@ -225,6 +258,9 @@ extension Position {
 }
 
 extension Skills {
+    var edgeRush: Double { technique * 0.53 + speed * 0.47 }
+    var interiorRush: Double { power * 0.48 + technique * 0.42 + speed * 0.10 }
+
     // OL movement is on the common skill scale; their typical movement is below their anchor.
     static let lineMovementOffset = 15.0
 
@@ -301,10 +337,18 @@ extension StaffPlan {
     }
 }
 
+enum InteriorEdgeSide: String, Codable, CaseIterable {
+    case offensiveLeft, offensiveRight
+
+    var inside: Int { self == .offensiveLeft ? 2 : 1 }
+    var outside: Int { self == .offensiveLeft ? 3 : 0 }
+}
+
 /// The sixth back's position is absent from older gamebooks.
 struct ScrimmagePersonnel: Codable, Equatable {
     let twoTightEnds, nickel: Bool
     var dimeBack: Position?
+    var insideEdge: InteriorEdgeSide?
     var emergencyPlayers: [Int]?
     var underCenter: Bool?
 
@@ -320,6 +364,7 @@ struct ScrimmagePersonnel: Codable, Equatable {
         guard let dimeBack else { return Self.nickelDefense }
         var slots = Self.nickelDefense
         slots[5] = dimeBack
+        if let insideEdge { slots[insideEdge.inside] = .edge }
         return slots
     }
 
@@ -366,7 +411,7 @@ struct Formation {
         ProtectionDuel(lane: .edge, blocker: tackle, rusher: edge,
                        protection: tackle.skills.edgeProtection(width: edge.style.vertical,
                                                                  speedAdvantage: edge.skills.speed - edge.skills.power),
-                       rush: edge.skills.technique * 0.53 + edge.skills.speed * 0.47)
+                       rush: edge.skills.edgeRush)
     }
 
     func interiorMatchup(overCenter: Bool) -> ProtectionDuel {
@@ -376,7 +421,7 @@ struct Formation {
         let partner = overCenter ? guardPlayer : center
         let rusher = defense[left ? 2 : 1]
         let protection = blocker.skills.interiorProtection(alongside: partner.skills)
-        let rush = rusher.skills.power * 0.48 + rusher.skills.technique * 0.42 + rusher.skills.speed * 0.10
+        let rush = rusher.skills.interiorRush
         return ProtectionDuel(lane: .interior, blocker: blocker, rusher: rusher, protection: protection, rush: rush)
     }
 
@@ -482,13 +527,14 @@ struct Formation {
 
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
-         selectedOffense: [Athlete]? = nil, requestDime: Bool = false) {
+         selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
         var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
         if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear) {
             defense[5] = sixth
             personnel.dimeBack = sixth.position
+            if passingFront { personnel.insideEdge = defenders.passRushFront(&defense, wear: defensiveWear) }
         }
         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
         self.personnel = personnel

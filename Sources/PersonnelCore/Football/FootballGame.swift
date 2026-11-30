@@ -171,9 +171,12 @@ public struct FootballGame {
             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
             let package = defensivePlan.package(against: offense, quarter: quarter, seconds: seconds, margin: margin,
                                                 down: down, distance: distance, spot: spot, draw: nickelDraw)
+            let passingFront = (down >= 3 && distance >= 5) ||
+                ((quarter == 2 || quarter >= 4) && seconds <= 90 && margin <= 0 && distance >= 5)
             var group = Formation(attackers: attackers, defenders: defenders, nickel: package != .base, heavy: heavy,
                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
-                                  defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime)
+                                  defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime,
+                                  passingFront: passingFront)
             event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)
