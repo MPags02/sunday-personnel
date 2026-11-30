@@ -48,6 +48,7 @@ namespace SundayPersonnel {
     }
     public class PlayerReports {
         public string careerProtection { get; set; }
+        public string profileHeadline { get; set; }
         public string gameLog { get; set; }
         public string playoffLog { get; set; }
         public string[] development { get; set; }
@@ -436,7 +437,7 @@ namespace SundayPersonnel {
             sections.Add("Player profile", null);
             if (row.reports != null && row.reports.seasonStats != null) {
                 sections.Add("Season statistics", row.reports.seasonStats);
-                Control<TextBlock>("Detail").Text = row.reports.seasonStats[0] + "\n\n" + row.detail;
+                Control<TextBlock>("Detail").Text = (row.reports.profileHeadline ?? row.reports.seasonStats[0]) + "\n\n" + row.detail;
             }
             if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
             if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);

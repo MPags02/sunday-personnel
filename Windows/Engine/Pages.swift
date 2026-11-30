@@ -447,7 +447,7 @@ struct AlignmentSection: Encodable {
 
 struct PlayerReports: Encodable {
     var development, draft, draftOverview, valuation, contractEvidence, seasonStats: [String]?
-    var careerProtection: String?
+    var careerProtection, profileHeadline: String?
     var receivingAlignment: [AlignmentSection]?
     var gameLog, playoffLog: String?
 
@@ -511,10 +511,7 @@ private func cornerCoverage(_ line: PlayerLine, year: Int) -> String? {
     guard let film = line.film else { return nil }
     let duties = film.assignments
     var facts: [String] = []
-    if let reads = film.coverageReads, reads > 0 {
-        let open = film.openWindowsAllowed ?? 0
-        var first = reads == 1 ? "First read · " + (open == 0 ? "window stayed closed" : "receiver got open")
-            : "First reads · \(open)/\(reads) open"
+    if let reads = film.coverageReads, var first = film.firstReadRosterWindow {
         if let sample = duties?.coverageReference, sample.reads > 1 {
             first += String(format: " · %.1f expected", sample.expected)
             if reads != sample.reads { first += " on \(sample.reads) comparable reads" }
@@ -572,6 +569,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let lineYear = g.statistics[a.id] == nil ? g.personnelYear - 1 : g.year
         let cornerFilm = !market && a.position == .cb ? cornerCoverage(line, year: lineYear) : nil
         if let cornerFilm { detail = [cornerFilm, assignment] }
+        let defender = market ? nil : DefenderProfile(line, at: a.position)
+        if let defender { detail = [defender.detail, assignment].compactMap { $0 } }
         if !market, let fit = g.backfieldAssessment(for: a, observer: t.id) {
             detail = ["Staff view · \(fit)", "Coach assignment · \(role.name)", v.evidence]
         }
@@ -588,11 +587,11 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         if !market { detail = g.openingDepthFile(for: a, club: t.id, with: detail) }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
-        if let snaps = line.specialSnaps, snaps > 0 {
+        if defender?.showsSpecialSnaps != true, let snaps = line.specialSnaps, snaps > 0 {
             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
         }
         if let d, !market && d.years > 0 { detail.append("Current contract  ·  " + offerText(d)) }
-        if cornerFilm == nil, var assignments = line.film?.assignments {
+        if cornerFilm == nil, defender == nil, var assignments = line.film?.assignments {
             if assignments.coverageReference?.reads == 1 { assignments.coverageReference = nil }
             detail += assignments.summary.filter { !v.evidence.contains($0) }
         }
@@ -618,7 +617,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                 let year = m.phase.preparesNextSeason ? g.year : g.year - 1
                 detail.append("\(year) · \(prior)")
             }
-        } else if let f = line.film {
+        } else if defender == nil, let f = line.film {
             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
             if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks.formatted()) sacks") }
             if cornerFilm == nil, let reads = f.coverageReads, reads > 1 {
@@ -663,7 +662,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                                   contextLabel: market ? "Club estimate / yr" : "Contract")
         let history = careerFileNotes(g, player: a, observer: t.id, moves: moves[a.id] ?? [])
         var reports = PlayerReports(g, player: a, observer: t.id)
-        if cornerFilm != nil { reports.contractEvidence = [v.fit, v.evidence] }
+        if cornerFilm != nil || defender != nil { reports.contractEvidence = [v.fit, v.evidence] }
+        if let defender { reports.profileHeadline = "\(lineYear) regular season · " + defender.headline }
         if let read = g.receiverValuationRead(for: a, club: t.id, value: v) {
             reports.valuation = read.lines + ["Agent priority · " + v.agentFocus(for: a)]
         }
