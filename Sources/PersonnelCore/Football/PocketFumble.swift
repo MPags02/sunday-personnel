@@ -84,19 +84,22 @@ public struct PocketFumble: Codable, Equatable {
             let width = Double(slot - 4) * 1.95
             let beaten = play.blockerID == blocker.id
             let set = min(6.2, abs(contact) * (abs(slot - 4) == 2 ? 0.78 : 0.50))
-            // The lineman facing the rush has to turn when the ball goes behind his set.
-            let turn = max(0, min(0.50, (-set - freeDepth) * 0.12))
-            reach(blocker, depth: -set, width: width, delay: (beaten ? 0.38 : 0.23) + turn, defense: false)
+            // Charge the turn to a lineman occupied by a named protection duel.
+            // A free helper inside the pocket is already able to look back.
+            let engaged = beaten || pass.otherRush?.blockerID == blocker.id || pass.blitz?.blockerID == blocker.id
+            let turn = engaged ? max(0, min(0.50, (-set - freeDepth) * 0.12)) : 0
+            reach(blocker, depth: -set, width: width, delay: (beaten ? 0.38 : 0.12) + turn, defense: false)
         }
         for slot in 0..<4 {
             let rusher = group.defense[slot]
             let width = [4.8, 1.6, -1.6, -4.8][slot]
             let edge = abs(width) > 3
-            let length = abs(contact) * (edge ? 0.83 : 0.61)
-            // A converging rush narrows toward the quarterback. A late rusher
-            // already beside him was placed by his charted arrival above.
-            let widthAtContact = width * (edge ? 0.73 : 0.87)
-            reach(rusher, depth: -length, width: widthAtContact, delay: 0.14, defense: true)
+            // Only a charted approach earns the inside track to the passer.
+            // Another player's strip does not establish that this rusher got through as well.
+            let approaching = pass.otherRush?.rusherID == rusher.id || play.rusherID == rusher.id
+            let penetration = approaching ? (edge ? 0.83 : 0.61) : (edge ? 0.72 : 0.48)
+            let widthAtContact = approaching ? width * (edge ? 0.73 : 0.87) : width
+            reach(rusher, depth: -abs(contact) * penetration, width: widthAtContact, delay: 0.16, defense: true)
         }
 
         // The actual route and its assigned marker can still be close on an
