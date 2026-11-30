@@ -77,9 +77,9 @@ jobs:
       - name: Play through the offseason and recover a save
         shell: pwsh
         run: python -X utf8 Windows/test-offseason.py "$env:RUNNER_TEMP/playtest/engine/PersonnelEngine.exe"
-      - name: Reconcile a full league season and record simulation distributions
+      - name: Reconcile two league seasons across an offseason and save reload
         shell: pwsh
-        run: python -X utf8 Tools/audit_simulation.py --engine "$env:RUNNER_TEMP/playtest/engine/PersonnelEngine.exe" --seed 64511 --play-by-play
+        run: python -X utf8 Tools/audit_simulation.py --engine "$env:RUNNER_TEMP/playtest/engine/PersonnelEngine.exe" --seed 64511 --seasons 2 --play-by-play
       - name: Play through year two using the desktop controls
         shell: pwsh
         run: ./Windows/test-desktop.ps1 -Executable "$env:RUNNER_TEMP/playtest/SundayPersonnel.exe"

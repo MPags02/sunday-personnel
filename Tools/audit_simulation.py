@@ -5,6 +5,7 @@ import json
 import math
 import os
 import plistlib
+import shutil
 import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -22,7 +23,7 @@ STATS = {
 LEADERS = ("passing", "rushing", "receiving", "catches", "sacks")
 
 
-def read_career(path):
+def read_career(path, *, include_history=True):
     with path.open("rb") as file:
         try:
             envelope = plistlib.load(file)
@@ -32,6 +33,8 @@ def read_career(path):
     if "dynasty" in envelope:
         dynasty = envelope["dynasty"]
         career = plistlib.loads(dynasty["live"])
+        if not include_history:
+            return career
         history = {}
         for page in dynasty["pages"]:
             history.update(plistlib.loads(page))
@@ -572,7 +575,26 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
     return len(game["players"])
 
 
-def audit_fresh_season(executable, seed, play_by_play=False):
+def advance_offseason(play, career_id, year):
+    office = play("retention")
+    if not office.get("phase"):
+        play("job", key=office["rows"][0]["key"])
+    play("freeAgency")
+    for _ in range(6):
+        play("resolve")
+    board = play("draft")
+    while board["phase"] == "Draft":
+        prospect = board["rows"][0]
+        board = play("pick", screen="Scouting", key=prospect["key"])
+    play("finishPreseason")
+    play("camp")
+    play("next")
+    restored = play("load", key=career_id)
+    if (restored.get("year"), restored.get("phase"), restored.get("title")) != (year + 1, "Season", "Week 1"):
+        raise ValueError(f"Failed to reopen the {year + 1} regular season after camp")
+
+
+def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_careers=None):
     with TemporaryDirectory(prefix="sunday-personnel-audit-") as directory:
         with subprocess.Popen([str(executable.resolve())], env={**os.environ, "SUNDAY_PERSONNEL_SAVES": directory},
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") as process:
@@ -585,35 +607,52 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                 return response
             try:
                 jobs = play("new", seed=seed)
-                play("job", key=jobs["rows"][0]["key"])
-                save = Path(directory) / (jobs["careerID"] + ".career")
+                office = play("job", key=jobs["rows"][0]["key"])
+                career_id = jobs["careerID"]
+                start_year = office["year"]
+                save = Path(directory) / (career_id + ".career")
                 if play_by_play:
                     by_period, by_score = defaultdict(Counter), defaultdict(Counter)
                     throw_clock = defaultdict(list)
                     rush_clock = defaultdict(list)
                     carries = defaultdict(list)
                     passing_splits = defaultdict(Counter)
-                    seen = set()
                     player_lines = 0
-                    for week in range(1, 19):
-                        play("week")
-                        game = read_career(save).get("latestGame") or {}
-                        fixture = (game.get("playedFixture") or {}).get("scheduled", {})
-                        if fixture.get("week") == week and fixture["fixture"] not in seen:
-                            player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits, rush_clock, carries)
-                            seen.add(fixture["fixture"])
-                    if len(seen) != 17:
-                        raise ValueError(f"Found {len(seen)} featured regular-season games in the fresh league")
-                play("seasonEnd")
+                    featured_games = 0
+                for index in range(seasons):
+                    year = start_year + index
+                    if play_by_play:
+                        seen = set()
+                        for week in range(1, 19):
+                            play("week")
+                            game = read_career(save, include_history=False).get("latestGame") or {}
+                            fixture = (game.get("playedFixture") or {}).get("scheduled", {})
+                            if fixture.get("week") == week and fixture["fixture"] not in seen:
+                                player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits, rush_clock, carries)
+                                seen.add(fixture["fixture"])
+                        if len(seen) != 17:
+                            raise ValueError(f"Found {len(seen)} featured regular-season games in {year}")
+                        featured_games += len(seen)
+                    play("seasonEnd")
+                    if index + 1 < seasons:
+                        advance_offseason(play, career_id, year)
             finally:
                 process.stdin.close()
         if process.returncode:
             raise RuntimeError(f"Game engine exited with status {process.returncode}")
         result = audit(read_career(save))
-        if result["coverage"].get("league_games") != 272 or result["completed_seasons"] != 1:
-            raise ValueError("The fresh league did not record one complete regular season.")
+        coverage = result["coverage"]
+        if (coverage.get("league_games") != 272 * seasons or coverage.get("seasons_with_all_weekly_records") != seasons
+                or result["completed_seasons"] != seasons):
+            raise ValueError(f"The fresh league did not record all weekly results for {seasons} completed seasons.")
+        if keep_careers is not None:
+            keep_careers.mkdir(parents=True, exist_ok=True)
+            output = keep_careers / f"seed-{seed}-{seasons}-seasons.career"
+            with save.open("rb") as source, output.open("xb") as destination:
+                shutil.copyfileobj(source, destination)
+            result["exported_career"] = str(output)
         if play_by_play:
-            result["featured_play_by_play"] = {"games": len(seen), "player_box_scores": player_lines,
+            result["featured_play_by_play"] = {"games": featured_games, "player_box_scores": player_lines,
                                                "calls_by_quarter": by_period, "calls_by_score_and_time": by_score}
             result["featured_play_by_play"]["snap_to_throw"] = {
                 group: {"attempts": len(times), "mean_seconds": round(sum(times) / len(times), 3),
@@ -637,10 +676,14 @@ def main():
     parser.add_argument("saves", nargs="*", type=Path, help="Exported .career files to read")
     parser.add_argument("--engine", type=Path, help="Play a fresh season with this Windows PersonnelEngine.exe")
     parser.add_argument("--seed", type=int, action="append", help="Fresh career seed. Repeat for a paired cohort.")
-    parser.add_argument("--play-by-play", action="store_true", help="Rebuild the 17 featured game boxes quarter by quarter")
+    parser.add_argument("--seasons", type=int, default=1, help="Consecutive regular seasons to play per fresh career")
+    parser.add_argument("--keep-careers", type=Path, help="Directory for a new, portable copy of each tested career")
+    parser.add_argument("--play-by-play", action="store_true", help="Rebuild each season’s 17 featured game boxes quarter by quarter")
     args = parser.parse_args()
-    if not (args.saves or args.engine) or ((args.seed or args.play_by_play) and not args.engine):
-        parser.error("Supply career files, or use --engine with optional --seed values.")
+    if args.seasons < 1:
+        parser.error("--seasons must be positive.")
+    if not (args.saves or args.engine) or ((args.seed or args.play_by_play or args.seasons != 1 or args.keep_careers) and not args.engine):
+        parser.error("Supply career files, or use --engine for fresh career options.")
     failed = False
     for path in args.saves:
         result = audit(read_career(path))
@@ -648,7 +691,7 @@ def main():
         failed |= bool(result["accounting_errors"])
     if args.engine:
         for seed in args.seed or [64511]:
-            result = audit_fresh_season(args.engine, seed, args.play_by_play)
+            result = audit_fresh_season(args.engine, seed, args.play_by_play, args.seasons, args.keep_careers)
             print(json.dumps({"seed": seed, **result}), flush=True)
             failed |= bool(result["accounting_errors"])
     raise SystemExit(int(failed))
