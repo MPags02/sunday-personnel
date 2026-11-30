@@ -247,6 +247,7 @@ season-and-defense/score-clock.patch	729afd5323923a6fc2cfb6c2cd77456a6ec11dd4fac
 season-and-defense/scoring.patch	ceeed62e79caf32f760c8b1d292c8a68fe3130b2b403c834eb807b4e849d4ef7	16
 season-and-defense/screen-help-first-trial.patch	ffbb4fdbfad9f3d635b8b4a76b637b030a8fb8b2afff9a9b7c8c0edc983b05be	3
 season-and-defense/screen-lead-and-cut-review.patch	81695af8c27875ce1f07297b7eb0daaa53a057d1b3eb203f03ef7a98a9876cc5	1
+season-and-defense/season-teaching-records.patch	80efc4a23f97964aa21eacd4bfd40a6aacefc8544c91ac6409f2e39c04304c1d	7
 season-and-defense/selected-year-defensive-game-log-b59823b.patch	82a4c6ab9bed055a94d8d165691b76fb44ae845909313c43feb05dd1b522bd7b	5
 season-and-defense/shipping-context.patch	60e5f567dca261389a5d2d24bb289c22eed39a0d635d387944207b5613767ad2	16
 season-and-defense/short-yardage-front.patch	d87f209a949629368df824f987d477bafdfeeb73f3419a5aeba8dd322343864f	7
