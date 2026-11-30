@@ -414,33 +414,50 @@ def drafted_workloads(career, weekly_years):
     return {"by_position_and_pick": bands, "players": players}
 
 
-def productive_backs_after_year_four(career, seasons, weekly):
-    """Measure fifth- and sixth-year opportunities after a 1,000-yard fourth season."""
-    covered = {year for year, lines in weekly.items() if any(row[1] for row in lines.values())}
-    players = {}
+def verified_post_rookie_players(career, seasons, weekly, position, minimum_yards):
+    """Follow three complete, independently reconciled seasons, including zero-work years."""
+    work_index, yard_index, work_field, yard_field = (
+        (0, 2, "attempts", "passYards") if position == "QB" else (1, 3, "rushes", "rushYards"))
+    covered = {year for year, lines in weekly.items() if any(row[work_index] for row in lines.values())}
     for player, file in (career.get("draftArchive") or {}).items():
         athlete = file.get("athlete") or {}
         first, pick = file.get("collegeClassYear"), file.get("draftSlot")
-        if athlete.get("position") != "RB" or not first or not pick:
+        if athlete.get("position") != position or not first or not pick:
             continue
         years = range(first + 3, first + 6)
         if not all(year in covered for year in years):
             continue
         boxes = [weekly[y].get(str(player), (0, 0, 0, 0)) for y in years]
-        if boxes[0][3] < 1000:
+        if boxes[0][yard_index] < minimum_yards:
             continue
         lines = [seasons.get(y, {}).get(str(player), {}) for y in years]
-        if any((box[1], box[3]) != (line.get("rushes", 0), line.get("rushYards", 0)) for box, line in zip(boxes, lines)):
+        if any((box[work_index], box[yard_index]) != (line.get(work_field, 0), line.get(yard_field, 0))
+               for box, line in zip(boxes, lines)):
             continue
-        players[str(player)] = {"name": athlete.get("name"), "draft_year": first, "pick": pick,
-                                "carries_years_4_to_6": [box[1] for box in boxes],
-                                "rushing_yards_years_4_to_6": [box[3] for box in boxes],
-                                "year_five_recorded_snaps": lines[1].get("snaps", 0)}
+        identity = {"name": athlete.get("name"), "draft_year": first, "pick": pick,
+                    "year_five_recorded_snaps": lines[1].get("snaps", 0)}
+        yield str(player), identity, [box[work_index] for box in boxes], [box[yard_index] for box in boxes]
+
+
+def productive_backs_after_year_four(career, seasons, weekly):
+    """Measure fifth- and sixth-year opportunities after a 1,000-yard fourth season."""
+    players = {player: {**identity, "carries_years_4_to_6": work, "rushing_yards_years_4_to_6": yards}
+               for player, identity, work, yards in verified_post_rookie_players(career, seasons, weekly, "RB", 1000)}
     workloads = [p["carries_years_4_to_6"] for p in players.values()]
     return {"players": players, "eligible_backs": len(workloads),
             "no_carries_in_year_five": sum(not work[1] for work in workloads),
             "no_carries_in_either_following_season": sum(not any(work[1:]) for work in workloads),
             "year_five_carry_distribution": distribution([work[1] for work in workloads])}
+
+
+def productive_quarterbacks_after_year_four(career, seasons, weekly):
+    players = {player: {**identity, "attempts_years_4_to_6": work, "passing_yards_years_4_to_6": yards}
+               for player, identity, work, yards in verified_post_rookie_players(career, seasons, weekly, "QB", 4000)}
+    workloads = [p["attempts_years_4_to_6"] for p in players.values()]
+    return {"players": players, "eligible_quarterbacks": len(workloads),
+            "no_attempts_in_year_five": sum(not work[1] for work in workloads),
+            "no_attempts_in_either_following_season": sum(not any(work[1:]) for work in workloads),
+            "year_five_attempt_distribution": distribution([work[1] for work in workloads])}
 
 
 def passer_schedule_context(year, by_defense, identities):
@@ -1108,6 +1125,7 @@ def audit(career):
         "leading_pass_rushers_in_completed_seasons": pass_rusher_careers(rusher_leaders, seasons, completed, rusher_game_years, identities),
         "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
         "running_backs_after_a_1000_yard_fourth_season": productive_backs_after_year_four(career, seasons, weekly_workloads),
+        "quarterbacks_after_a_4000_yard_fourth_season": productive_quarterbacks_after_year_four(career, seasons, weekly_workloads),
         "first_six_seasons_of_drafted_receivers": drafted_receiver_careers(career, weekly_receiving),
         "drafted_players_through_filed_retirement": completed_retired_careers(retirements, seasons, retirement_checks),
         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),

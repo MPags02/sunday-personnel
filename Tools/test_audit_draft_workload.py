@@ -1,9 +1,28 @@
 import unittest
 
-from audit_simulation import drafted_receiver_careers, drafted_workloads, productive_backs_after_year_four
+from audit_simulation import (drafted_receiver_careers, drafted_workloads, productive_backs_after_year_four,
+                              productive_quarterbacks_after_year_four)
 
 
 class DraftWorkloadTests(unittest.TestCase):
+    def test_a_four_thousand_yard_quarterback_can_miss_a_season_and_return(self):
+        career = {"draftArchive": {"7": {"collegeClassYear": 2027, "draftSlot": 47,
+                                         "athlete": {"position": "QB", "name": "Passer"}}}}
+        seasonal = {2030: {"7": {"attempts": 589, "passYards": 4215}},
+                    2031: {"7": {"snaps": 4}}, 2032: {"7": {"attempts": 31, "passYards": 202}}}
+        weekly = {2030: {"7": (589, 31, 4215, 118)}, 2031: {"8": (450, 0, 3212, 0)},
+                  2032: {"7": (31, 0, 202, 0)}}
+        report = productive_quarterbacks_after_year_four(career, seasonal, weekly)
+        self.assertEqual(report["players"]["7"]["attempts_years_4_to_6"], [589, 0, 31])
+        self.assertEqual(report["players"]["7"]["year_five_recorded_snaps"], 4)
+        self.assertEqual(report["no_attempts_in_year_five"], 1)
+        self.assertEqual(report["no_attempts_in_either_following_season"], 0)
+        weekly[2032]["7"] = (31, 0, 201, 0)
+        self.assertEqual(productive_quarterbacks_after_year_four(career, seasonal, weekly)["eligible_quarterbacks"], 0)
+        weekly[2032] = {"8": (0, 77, 0, 395)}
+        seasonal[2032] = {}
+        self.assertEqual(productive_quarterbacks_after_year_four(career, seasonal, weekly)["eligible_quarterbacks"], 0)
+
     def test_running_backs_can_lose_a_job_return_or_stay_on_special_teams(self):
         def draft(name, slot, position="RB"):
             return {"collegeClassYear": 2027, "draftSlot": slot, "athlete": {"position": position, "name": name}}
