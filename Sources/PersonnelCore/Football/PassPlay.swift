@@ -128,6 +128,7 @@ public struct PassEvidence: Codable, Equatable {
     public var firstBreakAtMarker: Int?
     public var screen: ScreenKind?
     public var screenBlock: ScreenBlock?
+    public var screenRecovery: ScreenRecovery?
     public var catchPursuit: CatchPursuit?
     /// The assigned marker's position when the receiver secured the ball. Earlier tape did not chart it.
     public var catchLeverage: CatchLeverage?
@@ -684,16 +685,27 @@ public enum Passing {
         let afterCatch: Int
         var catchPursuit: CatchPursuit?
         var catchLeverage: CatchLeverage?
+        var screenRecovery: ScreenRecovery?
         if air >= matchup.yardsToGoal {
             afterCatch = 0
         } else if let screen = matchup.screen, let block {
             let gain = screen.runAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
-            let stopped = gain.tackler.flatMap { first in
-                screen.helpAfterCatch(matchup, first: first, yards: gain.yards, block: block, geometry: geometry,
-                                      release: actionTime, edgeArrival: protectedEdge, insideArrival: protectedInside, seed: seed)
+            let original = block.sealed ? screen.pursuit : screen.force
+            let flight = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
+            if gain.tackler == original.id, let side = screen.alignment?.left,
+               let recovery = screen.releasedFront?.reaches(catcher, before: original, soloYards: gain.yards, escort: screen.blocker,
+                                                            geometry: geometry, left: side, release: actionTime, flight: flight, seed: seed) {
+                afterCatch = recovery.yards
+                screenRecovery = recovery.chart
+                onTackle(TackleCredit(playerID: recovery.chart.rusherID))
+            } else {
+                let stopped = gain.tackler.flatMap { first in
+                    screen.helpAfterCatch(matchup, first: first, yards: gain.yards, block: block, geometry: geometry,
+                                          release: actionTime, edgeArrival: protectedEdge, insideArrival: protectedInside, seed: seed)
+                }
+                afterCatch = stopped?.yards ?? gain.yards
+                if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler, assistID: stopped?.helper)) }
             }
-            afterCatch = stopped?.yards ?? gain.yards
-            if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler, assistID: stopped?.helper)) }
         } else if (backRelease || outlet), let marker = targetMarker, let duties = matchup.duties {
             // The nearest other underneath assignment has the first pursuit angle to the flat.
             let defender = targetBracket == nil ? marker : (catchDefender ?? marker)
@@ -746,6 +758,7 @@ public enum Passing {
         }
         var reception = outcome(.caught, min(routeYards + afterCatch, matchup.yardsToGoal))
         reception.screenBlock = block
+        reception.screenRecovery = screenRecovery
         reception.catchPursuit = catchPursuit
         reception.catchLeverage = catchLeverage
         reception.catchable = true

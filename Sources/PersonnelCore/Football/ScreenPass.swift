@@ -31,6 +31,7 @@ struct ScreenPass {
     let blocker, force, pursuit: Athlete
     let kind: ScreenKind
     var alignment: (left: Bool, pursuitWide: Bool, rushLeft: Bool)?
+    var releasedFront: ScreenReleaseFront?
 
     func block(receiver: Athlete, seed: UInt64) -> ScreenBlock {
         let escort = blocker.skills.technique * 0.45 + blocker.skills.speed * 0.30 + blocker.skills.power * 0.25
@@ -122,7 +123,18 @@ extension Formation {
         }!
         let kind: ScreenKind = backfield ? .back : target.position == .te ? .tightEnd : .perimeter
         let near = [defense[flank ? 9 : 10].id, defense[flank ? 7 : 8].id]
-        return ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind,
-                          alignment: (flank, !near.contains(pursuit.id), nearLeft))
+        var screen = ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind,
+                                alignment: (flank, !near.contains(pursuit.id), nearLeft))
+        if backfield, let slot = offense.firstIndex(where: { $0.id == escort.id }),
+           let opposite = [2: 3, 3: 2, 5: 1, 6: 0][slot] {
+            let rusher = defense[opposite], center = offense[4]
+            if rusher.id != edge.id && rusher.id != inside.rusher.id && rusher.id != blitz?.rusher.id {
+                let centerFree = center.id != inside.blocker.id && center.id != blitz?.blocker?.id
+                let split = slot == 2 || slot == 6 ? 5.2 : 2.6
+                screen.releasedFront = ScreenReleaseFront(rusher: rusher, availableCenter: centerFree ? center : nil,
+                                                          startingWidth: slot <= 3 ? -split : split)
+            }
+        }
+        return screen
     }
 }
