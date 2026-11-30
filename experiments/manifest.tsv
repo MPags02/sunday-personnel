@@ -4,6 +4,7 @@ draft-and-special-teams/0001-Compare-rookie-defensive-linemen-with-their-filed-r
 draft-and-special-teams/0001-Compare-rookie-pass-protectors-on-charged-sacks-and-.patch	69524cbbdb03278a4f4eb0e7571245a0dd40f26761913a62ca5a67e3c821df79	5
 draft-and-special-teams/0001-Compare-shared-interior-pass-assignments-with-actual.patch	83b5f2a4cc19de4d847f66b63062bb5117dae7931db4b674b6f2a4fad63f9995	1
 draft-and-special-teams/0001-Compare-tackles-on-actual-pre-contact-route-and-prot.patch	5d945e739a9a1b1f11a1c3ecbeb9fd75e41cbbdd5d723cdb6682bced1574d87b	5
+draft-and-special-teams/0001-Cross-check-exact-pick-prices-against-held-out-NFL-d.patch	072971bd58edb848398e5f3670db3a7cddfcfcb630e17a671711efc34e4a1019	1
 draft-and-special-teams/0001-Distinguish-on-clock-pick-trades-from-already-traded.patch	199ce784f3b7fe3be62788cac8475748ecda5bc971c15749377d18dff54a1c69	1
 draft-and-special-teams/0001-File-the-former-coaching-staff-s-season-review-after.patch	87c9f8bbb757ef0d68f1991c75131bf5b13ee1a2a84f736883c3bd3ce4501cec	3
 draft-and-special-teams/0001-File-workout-and-interview-findings-from-the-coach-s.patch	71ad08559485bafe981616809b3f2e9e87ac80747a74dacabf197fa5a7f5d37d	3
@@ -242,10 +243,12 @@ roster-and-market/trade-depth-actions-and-core-6c20e5b.patch	7f52b1634a8752ce1db
 roster-and-market/week-one-active-practice-final.patch	12d3b56c6cacac5f957e952178ca97a6143659bacff755cd584ea486f7f67a7c	5
 roster-and-market/week-one-active-practice.patch	2ae98bb924514389517f7c89db35985a9f070dac0a535bf044e2322ffe302b5e	5
 roster-and-market/weekly-developmental-pay.patch	151d3daff461fbe768abda030f21bb252c9145f461f334eeec4a423d33403754	13
+season-and-defense/0001-Spot-the-sack-from-the-moving-passer-and-the-closing.patch	e4cb631266fca68337c924d509638169335913afee48324cf25d607b90b8317a	4
 season-and-defense/0001-Test-a-pocket-step-on-Bayou-s-recorded-pressure-deci.patch	36f5de3703c7e36316cce2e914e0f9a94cad8360d0130d826c22d4ebed248b1b	11
 season-and-defense/0001-Test-early-pressure-reads-against-the-actual-receive.patch	ef22f3f0e1371473cf44e7fc5fc423882d6405556a735b5eb91d23970f00f52a	10
 season-and-defense/0001-Trace-quarterback-recognition-against-the-original-B.patch	3948e8830887ad01e3428a8728118bfe9d988cfa0d1697dd35368fadcd3837df	5
 season-and-defense/0001-Trace-the-assigned-blocker-and-the-actual-short-targ.patch	ad7d541a796b020676d5fef55bd6bc9bd168a8416925fab00da06af4f627ed17	3
+season-and-defense/0002-Replay-moving-sack-spots-on-filed-games-and-two-reop.patch	1dd23a4c4e0bbc7a2c0485bda47b2d43d205b05228e5f8c2989a89e8ec42d0d2	8
 season-and-defense/active-running-back-fit.patch	fccd4ab7b477be6485d38c786b11059dee0e9662e415132af9ffb687d850b0cc	5
 season-and-defense/archive-try-audit.patch	7c71a1afb0f98124105032b2569a4c9b0f2992c57c21964c885345de2e961287	2
 season-and-defense/arm-contact.patch	a1ca7e21e2e165ecd7f6f126a11f92dbe2bcdb6c0f148556570e55e6c579984e	2
