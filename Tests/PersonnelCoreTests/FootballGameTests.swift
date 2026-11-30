@@ -105,14 +105,14 @@ final class FootballGameTests: XCTestCase {
         let data = try JSONEncoder().encode(old)
         XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("chipContact"))
         var mixed = try JSONDecoder().decode(ProAssignments.self, from: data)
-        XCTAssertEqual(mixed.passSetHelp, "9/13 sets called without help · chip contact uncharted")
+        XCTAssertEqual(mixed.passSetHelp, "9/13 sets with no chip assigned · contact uncharted")
         var new = ProAssignments()
         new.soloSets = 6; new.aidedSets = 2
         new.chipContact = ChipContact()
         new.chipContact?.record(true); new.chipContact?.record(false)
-        XCTAssertEqual(new.passSetHelp, "7/8 charted pass sets without help · 1 missed chip")
+        XCTAssertEqual(new.passSetHelp, "7/8 charted pass sets without chip contact · 1 missed chip")
         mixed.add(new)
-        XCTAssertEqual(mixed.passSetHelp, "16/17 charted pass sets without help · 1 missed chip · 4 other chips uncharted")
+        XCTAssertEqual(mixed.passSetHelp, "16/17 charted pass sets without chip contact · 1 missed chip · 4 other chips uncharted")
         XCTAssertEqual(try JSONDecoder().decode(ProAssignments.self, from: JSONEncoder().encode(mixed)), mixed)
     }
 

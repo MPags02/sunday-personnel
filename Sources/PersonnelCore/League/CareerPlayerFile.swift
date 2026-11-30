@@ -119,8 +119,8 @@ public extension Prospect {
             guard let movement = line.movementBlockingEvidence else { return nil }
             sample = movement
         case (.ot, "Pass protector"), (.og, "Pass protector"), (.c, "Pass protector"):
-            guard let duties else { return nil }
-            sample = duties.passSetHelp ?? "No pass sets charted"
+            guard let protection = line.rookieProtectionEvidence else { return nil }
+            sample = protection
         default: return nil
         }
         return "\(role) · \(sample)"

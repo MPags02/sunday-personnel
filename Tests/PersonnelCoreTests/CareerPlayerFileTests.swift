@@ -54,6 +54,41 @@ final class CareerPlayerFileTests: XCTestCase {
         XCTAssertEqual(game.careerProtectionHeadline(for: guardPlayer),
                        "Career regular season · 0 sacks allowed · 1 charted pass block · 7 uncharted · Some snaps lack blocking film")
     }
+    func testFiledPassProtectionUsesChargedOutcomesAndKeepsOlderSackOrPressureCoverageDistinct() throws {
+        var game = Career(seed: 84681)
+        try game.acceptJob(game.openings[0])
+        var guardPlayer = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .og })
+        guardPlayer.boardRole = "Pass protector"
+        var line = PlayerLine()
+        line.snaps = 64
+        line.specialSnaps = 64
+        XCTAssertEqual(guardPlayer.professionalRoleSample(in: line), "Pass protector · No offensive snaps")
+        line.specialSnaps = nil
+        XCTAssertEqual(line.rookieProtectionEvidence, "Individual pass-block results uncharted")
+        line.linePassSnaps = 40
+        XCTAssertEqual(line.rookieProtectionEvidence, "No individual matchup charted on 40 pass-blocking snaps")
+        var film = FilmCounts()
+        film.passBlocks = 3
+        film.pressuresAllowed = 2
+        line.film = film
+        XCTAssertEqual(line.rookieProtectionEvidence, "Sacks allowed uncharted · 3 pass blocks")
+        var sacks = SackProtection()
+        sacks.record(sack: false)
+        line.film?.sackProtection = sacks
+        XCTAssertEqual(line.rookieProtectionEvidence, "0 sacks allowed · 1 charted pass block · 2 uncharted")
+        sacks.record(sack: true)
+        sacks.record(sack: false)
+        line.film?.sackProtection = sacks
+        var pressure = RushPressureSample()
+        pressure.record(rushing: false, additional: true)
+        line.film?.rushPressureSample = pressure
+        XCTAssertEqual(line.rookieProtectionEvidence, "1 sack allowed · 1 first pressure on 3 charted matchups")
+        pressure.record(rushing: false, additional: false)
+        pressure.record(rushing: false, additional: false)
+        line.film?.rushPressureSample = pressure
+        XCTAssertEqual(guardPlayer.professionalRoleSample(in: line), "Pass protector · 1 sack allowed · 2 pressures on 3 charted matchups")
+    }
+
     func testReceivingTightEndComparisonUsesOnlyFiledOutletEvidence() throws {
         var game = Career(seed: 69218)
         try game.acceptJob(game.openings[1])
