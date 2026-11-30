@@ -83,6 +83,7 @@ public struct Career: Codable, Equatable, Identifiable {
     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
     public var injuriesByPlayer: [Int: [InjuryRecord]]?
     var seasonInstruction: SeasonInstruction?
+    var developmentSeed: UInt64?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -100,6 +101,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public init(seed: UInt64, year: Int = 2026, id: UUID = UUID()) {
         self.id = id
         self.year = year
+        developmentSeed = seed
         var rng = RandomSource(seed: seed)
         var usedNames = Set<String>()
         let clubs = Self.names.enumerated().map { index, name in

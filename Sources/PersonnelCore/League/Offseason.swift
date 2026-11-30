@@ -63,6 +63,13 @@ public extension Career {
         var archive = playerHistory ?? [:]
         var medical = injuriesByPlayer
         let checkup = "Spring \(year + 1) · before retention"
+        // Older careers have a permanent identity even when the original seed was not saved.
+        let leagueSeed = developmentSeed ?? id.uuidString.utf8.reduce(UInt64(0)) { ($0 &* 31) &+ UInt64($1) }
+        developmentSeed = leagueSeed
+        let seasonSeed = leagueSeed ^ (UInt64(year) &* 0x9e3779b97f4a7c15)
+        func individualReview(_ player: Int) -> RandomSource {
+            RandomSource(seed: seasonSeed ^ (UInt64(player) &* 9_775_873))
+        }
         var retainedDepth: [[Int]] = []
         if let lists = m.reserves {
             if let user = userClub {
@@ -98,7 +105,8 @@ public extension Career {
                 InjuryRecord.recover(&p, weeks: MedicalCalendar.toRetention, date: checkup, reports: &medical)
                 let line = statistics[p.id] ?? PlayerLine()
                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
-                if random.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
+                var preparation = individualReview(p.id)
+                if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
                     var deal = m.contracts[p.id]
                     deal?.payYear()
                     if let deal {
@@ -116,7 +124,7 @@ public extension Career {
                 let practice = practicePlayers.contains(p.id)
                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
-                                                        shareAway: away, random: &random)
+                                                        shareAway: away, random: &preparation)
                 let review = away == 1 && local.snaps == 0 ? nil : progress
                 if let last = archive[p.id]?.indices.last, archive[p.id]?[last].year == year {
                     archive[p.id]?[last].development = review
@@ -132,7 +140,6 @@ public extension Career {
                 survivors.append(p)
             }
             clubs[id].players = survivors
-            // Keep individual retirement and development draws in their original order.
             if id == userClub, !retainedDepth.isEmpty {
                 let retained = Set(survivors.map(\.id))
                 for chart in retainedDepth {
@@ -143,7 +150,6 @@ public extension Career {
             }
         }
         playerHistory = archive
-        let trainingSeed = random.state
         m.freeAgents = m.freeAgents.compactMap { original in
             var p = original
             p.age += 1
@@ -154,8 +160,7 @@ public extension Career {
             let season = archive[p.id]?.last
             let formerClub = season.flatMap { $0.year == year && clubs.indices.contains($0.club) ? $0.club : nil }
             let local = formerClub.flatMap { season?.splits?[$0] } ?? line
-            // Unrelated free agents entering or leaving the pool cannot reroll a player's preparation.
-            var preparation = RandomSource(seed: trainingSeed ^ (UInt64(p.id) &* 9_775_873) ^ UInt64(year))
+            var preparation = individualReview(p.id)
             if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
                 if let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) }) {
                     if retirees == nil { retirees = [] }
