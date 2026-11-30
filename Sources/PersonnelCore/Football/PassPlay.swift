@@ -92,6 +92,7 @@ public struct SecondRead: Codable, Equatable {
     public let open: Bool?
     let expectedOpenHundredths: Int
     public fileprivate(set) var targeted = false
+    public var verticalPattern: VerticalPattern?
 }
 
 struct SecondRoute {
@@ -117,6 +118,7 @@ public struct PassEvidence: Codable, Equatable {
     public var targetAirYards: Int?
     /// A designed first read for the back. Older tape does not record his alignment.
     public var backReadAlignment: BackReadAlignment?
+    public var firstVerticalPattern: VerticalPattern?
     public var screen: ScreenKind?
     public var screenBlock: ScreenBlock?
     public var catchPursuit: CatchPursuit?
@@ -213,6 +215,7 @@ public struct PassMatchup {
     var blitz: Blitz?
     var duties: CoverageDuties?
     var routeSupport: RouteSupportAssignments?
+    var verticalCall: VerticalPlayCall?
     var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
     var coverageLearning = 0.0
 
@@ -278,7 +281,7 @@ public enum Passing {
     }
 
     private static func progression(_ matchup: PassMatchup, firstDeep: Bool, firstRelease: Double,
-                                    pressure: Double, seed: UInt64) -> (read: SecondRead, release: Double, lead: Double)? {
+                                    pressure: Double, planned: VerticalLandmark?, seed: UInt64) -> (read: SecondRead, release: Double, lead: Double)? {
         guard let route = matchup.secondRoute, pressure > firstRelease else { return nil }
         let qb = matchup.quarterback
         let deep = route.deep && matchup.yardsToGoal >= 12
@@ -289,7 +292,8 @@ public enum Passing {
                               - longWait * 0.26 - (qb.style.risk - 0.5) * 0.24)
         guard draw.unit() < patience else { return nil }
         let reset = firstRelease + max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
-        let window = routeWindow(route.receiver, deep: deep, timing: draw.unit()) + 0.14
+        let ordinary = routeWindow(route.receiver, deep: deep, timing: draw.unit())
+        let window = (planned?.window ?? ordinary) + 0.14
         let ready = max(reset, window)
         let release = max(reset, releaseTime(qb, window: window))
         let routeSkills = route.receiver.skills, cover = route.defender.skills
@@ -322,7 +326,14 @@ public enum Passing {
         let receiver = matchup.receiver
         let maxProtect = matchup.holdsOutlet ?? (matchup.attack == .protected)
         let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
-        let deep = matchup.screen == nil && matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
+        let ordinaryDeep = matchup.screen == nil && matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
+        let call = matchup.verticalCall
+        let deep = ordinaryDeep || call?.offersPrimaryShot(matchup, seed: seed) == true
+        let primary = deep ? call?.landmark(for: receiver, at: call?.primary, goal: matchup.yardsToGoal, seed: seed) : nil
+        let secondary = matchup.secondRoute.flatMap { second in
+            second.deep ? call?.landmark(for: second.receiver, at: call?.secondary, goal: matchup.yardsToGoal,
+                                         seed: seed ^ 0xc5723ba4853f6e24) : nil
+        }
         let congestion = max(0, Double(20 - matchup.yardsToGoal) / 20)
         let receiverVertical = receiver.style.vertical - 0.5
         let assigned = deep ? matchup.duties?.deep : matchup.duties?.short
@@ -334,7 +345,7 @@ public enum Passing {
         let window: Double
         if let screen = matchup.screen, let screenDepth {
             window = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
-        } else { window = routeWindow(receiver, deep: deep, timing: timingDraw) }
+        } else { window = primary?.window ?? routeWindow(receiver, deep: deep, timing: timingDraw) }
         let firstRelease = releaseTime(qb, window: window)
         let blitz = matchup.shell == .press
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
@@ -379,7 +390,7 @@ public enum Passing {
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
         let separation = chance(baseSeparation + safetyStep)
         let open = separationDraw < separation
-        let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease, pressure: pressure, seed: seed)
+        let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease, pressure: pressure, planned: secondary, seed: seed)
         let plannedRelease = next?.release ?? firstRelease
         var secondTarget: SecondRoute?
         let pressured = pressure <= plannedRelease
@@ -394,6 +405,7 @@ public enum Passing {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
             play.screen = matchup.screen?.kind
+            play.firstVerticalPattern = primary?.pattern
             play.targetAirYards = targetAirYards
             play.catchPointDefenderID = catchDefender?.id
             play.scrambleLane = scrambleLane
@@ -409,6 +421,7 @@ public enum Passing {
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
             play.secondRead = next?.read
             play.secondRead?.targeted = secondTarget != nil
+            play.secondRead?.verticalPattern = secondary?.pattern
             play.outletCoverage = outletChart
             if assigned != nil {
                 play.expectedFirstReadHundredths = window <= play.decisionTime ? Int((chance(neutralSeparation + safetyStep) * 100).rounded()) : 0
@@ -504,6 +517,7 @@ public enum Passing {
         let routeYards: Int
         if let screenDepth { routeYards = screenDepth }
         else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
+        else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
         let air = min(routeYards, matchup.yardsToGoal)
         targetAirYards = air

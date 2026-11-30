@@ -117,13 +117,15 @@ public extension PlayEvent {
                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
             }
             let firstRead = firstReadID.map { id in
-                FilmFact(label: "First read", value: name(id) + (pass.backReadAlignment.map { " · " + $0.rawValue } ?? ""))
+                let assignment = pass.backReadAlignment?.rawValue ?? pass.firstVerticalPattern?.rawValue
+                return FilmFact(label: "First read", value: name(id) + (assignment.map { " · " + $0 } ?? ""))
             }
             film.chart += [player("Quarterback", targetID == nil || receivingTD ? nil : passerID), firstRead,
                            player("Blocker", sackAllowedBy == nil && blockerID != pass.blitz?.blockerID ? blockerID : nil)].compactMap { $0 }
             if let read = pass.secondRead {
                 let status = read.open.map { $0 ? "Open" : "Covered" } ?? "Rush arrived first"
-                let route = FilmFact(label: "Second read", value: "\(name(read.receiverID)) · \(status)")
+                let assignment = read.verticalPattern.map { " · " + $0.rawValue } ?? ""
+                let route = FilmFact(label: "Second read", value: "\(name(read.receiverID))\(assignment) · \(status)")
                 if focus == .progressions && !read.targeted { film.credits.append(route) } else { film.chart.append(route) }
                 if read.open != nil && !read.targeted { film.chart.append(FilmFact(label: "Second defender", value: name(read.defenderID))) }
             }
