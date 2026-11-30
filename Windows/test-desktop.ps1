@@ -459,6 +459,13 @@ try {
     }
     if ((WaitControl Subtitle).Current.Name -notlike 'No expiring contracts*') {
         $null = WaitControl CompactName
+        if ((WaitControl Subtitle).Current.Name -like '*Franchise tag: Available*') {
+            $quote = WaitControl FranchiseTag
+            $view = (WaitControl ReportScroll).Current.BoundingRectangle
+            if (!$view.Contains($quote.Current.BoundingRectangle) -or $quote.Current.Name -notmatch 'guaranteed') {
+                throw 'The complete tender and signing budget must fit on the first compact contract view.'
+            }
+        }
         $listBottom = (WaitControl Entries).Current.BoundingRectangle.Bottom
         $button = (WaitControl focus).Current.BoundingRectangle
         if ($button.Bottom -gt $listBottom -or $button.Height -lt 26) {

@@ -1,5 +1,16 @@
 import Foundation
 
+public struct FranchiseTagQuote {
+    public let price, roomAfter: Int
+    public static let extensionDeadline = "Replace with an extension before opening free agency."
+
+    public var budget: String {
+        roomAfter < 0 ? "\(contractDollars(-roomAfter)) short" : "\(contractDollars(roomAfter)) signing room left"
+    }
+
+    public var terms: String { "1 year · \(contractDollars(price)) guaranteed" }
+}
+
 public struct RetentionReview {
     public let players: [Athlete]
     public let tagStatus: String

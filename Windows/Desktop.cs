@@ -36,6 +36,7 @@ namespace SundayPersonnel {
         public string key { get; set; }
         public string[] cells { get; set; }
         public string detail { get; set; }
+        public string franchiseTag { get; set; }
         public Choice[] actions { get; set; }
         public ScoutCard scouting { get; set; }
         public CardFace card { get; set; }
@@ -421,6 +422,9 @@ namespace SundayPersonnel {
             chart.Visibility = facts != null && facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             Control<TextBlock>("SnapChartFacts").Text = facts == null ? "" : String.Join("\n", facts);
             ShowCard(row == null ? null : row.card);
+            var tag = Control<TextBlock>("FranchiseTag");
+            tag.Text = row == null ? null : row.franchiseTag;
+            tag.Visibility = String.IsNullOrEmpty(tag.Text) ? Visibility.Collapsed : Visibility.Visible;
             Control<TextBlock>("DetailTitle").Visibility = row != null && row.card != null ? Visibility.Collapsed : Visibility.Visible;
             if (IsScouting) { ShowProspect(row); return; }
             Control<TextBlock>("Detail").Visibility = Visibility.Visible;
@@ -457,6 +461,7 @@ namespace SundayPersonnel {
             Control<WrapPanel>("ItemActions").Children.Add(picker);
             Action show = () => {
                 var notes = sections[selectedFile];
+                Control<TextBlock>("FranchiseTag").Visibility = notes == null && row.franchiseTag != null ? Visibility.Visible : Visibility.Collapsed;
                 foreach (Button action in Control<WrapPanel>("ItemActions").Children.OfType<Button>()) {
                     action.Visibility = notes == null || selectedFile == "Receiver valuation" || selectedFile == "Contract evidence" || page.screen == "Undrafted rookies"
                         ? Visibility.Visible : Visibility.Collapsed;

@@ -4,6 +4,10 @@ private func money(_ thousands: Int) -> String {
     String(format: "$%.2fM", Double(thousands) / 1000)
 }
 
+private extension FranchiseTagQuote {
+    var summary: String { "Franchise tag · \(terms)\n\(budget)" }
+}
+
 func offerText(_ d: Deal) -> String {
     if d.partialSeasonPay != nil { return d.marketSummary }
     return "\(d.years) yr · \(money(d.originalAnnual))/yr · \(money(d.guaranteed)) guaranteed · \(d.shape.rawValue)"
@@ -432,15 +436,14 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
         if let counter = career.agentCounter(for: player.id, extending: true) {
             details.insert("Agent counteroffer · \(offerText(counter.terms))", at: 0)
         }
-        if !market.tagged.contains(team.id) {
-            details.append("One-year franchise tag · \(money(market.tagPrice(player, clubs: career.clubs))) guaranteed")
-        }
+        let tag = career.franchiseTagQuote(for: player)
         let grade = career.displayedProGrade(player, observer: team.id)
         let face = PlayerCardFace(player, career: career.id, affiliation: team.name, edition: "\(career.personnelYear) retention",
                                   grade: grade.grade, gradeLabel: grade.label,
                                   context: money(value.estimate), contextLabel: "Club estimate / yr")
         page.rows.append(Entry(key: String(player.id), cells: [player.name, player.position.rawValue, workload, money(value.estimate)],
-                               detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")], card: face))
+                               detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")],
+                               card: face, franchiseTag: tag?.summary))
     }
     return page
 }
@@ -635,6 +638,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             }
         }
         var actions: [Choice] = []
+        var franchiseTag: String?
         if market {
             if practice.waiting.contains(a.id) { detail.insert("Practice squad · Waiting for active offers", at: 1) }
             if [.season,.freeAgency,.camp].contains(m.phase) {
@@ -652,9 +656,14 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if canExtend {
                 actions.append(Choice("extend", "Offer extension", annual: v.estimate))
             }
-            if m.rights[a.id] == t.id && !m.tagged.contains(t.id) {
-                let price = money(m.tagPrice(a, clubs: g.clubs))
-                actions.append(Choice("tag", "Tag for \(price)", confirm: "Use your franchise tag on \(a.name) for \(price) fully guaranteed?"))
+            if let tag = g.franchiseTagQuote(for: a) {
+                franchiseTag = tag.summary
+                if tag.roomAfter >= 0 {
+                    actions.append(Choice("tag", "Tag for \(money(tag.price))",
+                        confirm: "\(a.name) · \(tag.terms)\n\(tag.budget)\n\(FranchiseTagQuote.extensionDeadline)"))
+                }
+            } else if m.phase == .retention && m.taggedPlayers?[t.id] == a.id {
+                franchiseTag = "Franchise tag · \(FranchiseTagQuote.extensionDeadline)"
             }
             if g.tradeWindowOpen && (m.contracts[a.id]?.years ?? 0) > 0 { actions.append(Choice("shopPlayer", "Shop player to the league")) }
             if [.season,.retention,.freeAgency,.camp].contains(m.phase), let impact = m.releaseImpact(a.id) {
@@ -685,7 +694,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade.grade, market ? v.job : String(a.age), market ? money(v.estimate) : contract],
                             detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history,
-                            reports: reports))
+                            reports: reports, franchiseTag: franchiseTag))
     }
     return p
 }
