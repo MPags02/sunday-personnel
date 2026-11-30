@@ -54,6 +54,35 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertTrue(game.staffOffice!.jobs.contains { $0.contains("Dismissed") })
         game.retireGM()
         XCTAssertEqual(game.staffOffice?.retired, true)
+        XCTAssertEqual(game.staffOffice?.jobs.suffix(2), ["\(game.personnelYear) · Hired by \(game.clubs[second].name).",
+                                                        "\(game.personnelYear) · Retired as GM of \(game.clubs[second].name)."])
+    }
+
+    func testRetiredArchiveKeepsThePersonnelYearAndOnlyRepairsAProvenSpringDate() throws {
+        var game = Career(seed: 115)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        for phase in [LeaguePhase.season, .review, .retention, .freeAgency, .draft, .camp] {
+            var retired = game
+            retired.market?.phase = phase
+            retired.retireGM()
+            let spring = ![LeaguePhase.season, .review].contains(phase)
+            let expected = "\(game.year + (spring ? 1 : 0)) · Retired as GM of \(game.clubs[club].name)."
+            XCTAssertEqual(retired.staffOffice?.jobs.last, expected)
+            if spring { retired.staffOffice?.jobs[1] = "\(game.year) · Retired as GM of \(game.clubs[club].name)." }
+            try disk.save(retired)
+            let reopened = try disk.load(retired.id)
+            XCTAssertEqual(reopened.staffOffice?.jobs, [game.staffOffice!.jobs[0], expected])
+        }
+        var partial = game
+        partial.market?.phase = .camp
+        partial.staffOffice?.retired = true
+        partial.staffOffice?.jobs.append("Earlier appointment date unavailable.")
+        partial.restoreSpringRetirementDate()
+        XCTAssertEqual(partial.staffOffice?.jobs.last, "Earlier appointment date unavailable.")
     }
 
     func testTagExtensionReplacesTenderAndPreservesOneTagLimit() throws {

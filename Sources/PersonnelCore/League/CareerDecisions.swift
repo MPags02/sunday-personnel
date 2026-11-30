@@ -156,7 +156,21 @@ public extension Career {
 
     mutating func retireGM() {
         guard let club = userClub, staffOffice?.retired == false else { return }
-        staffOffice?.jobs.append("\(year) · Retired as GM of \(clubs[club].name).")
+        let entry = retirementEntry(for: club, in: personnelYear)
+        staffOffice?.jobs.append(entry)
         staffOffice?.retired = true
+    }
+
+    private func retirementEntry(for club: Int, in year: Int) -> String {
+        "\(year) · Retired as GM of \(clubs[club].name)."
+    }
+
+    internal mutating func restoreSpringRetirementDate() {
+        // A retired career freezes the calendar at the moment the GM left.
+        guard personnelYear != year, let club = userClub, staffOffice?.retired == true,
+              let last = staffOffice?.jobs.indices.last,
+              staffOffice?.jobs[last] == retirementEntry(for: club, in: year) else { return }
+        let entry = retirementEntry(for: club, in: personnelYear)
+        staffOffice?.jobs[last] = entry
     }
 }
