@@ -1,0 +1,2678 @@
+{
+  "compactWindow": {
+    "Pedro Nguyen": [
+      "Player Pedro Nguyen landed on Receiver valuation",
+      "Window 760 × 545. Viewport 0,0,268.678899082569,228.956666666667, offset 0; Kick returns · 14 for 297 yd · Punt returns · 7 for 76 yd first and last character bounds 40.89,156.86,0,18.62, 112.653333333333,175.48,0,18.62"
+    ],
+    "Sebastian Bishop": [
+      "Player Sebastian Bishop landed on Player profile",
+      "Window 760 × 545. Viewport 0,0,268.678899082569,228.956666666667, offset 0; Kick returns · 6 for 153 yd · Punt returns · 25 for 239 yd first and last character bounds 40.89,132.856666666667,0,18.62, 127.746666666667,153.856666666667,0,18.62"
+    ]
+  },
+  "freeAgentReports": {
+    "2027-free": {
+      "counts": {
+        "newlyVisible": 4,
+        "players": 336,
+        "retained": 3
+      },
+      "newReports": {
+        "Jordan Shah": "Reserve workload · 124 recent position snaps\n2026 film · No deep targets on 7 charted throws\n2026 · Kick returns · 13 for 186 yd · Punt returns · 3 for 6 yd",
+        "Kelvin Brooks": "Starter workload · 260 recent position snaps\n2026 film · No deep targets on 25 charted throws\n2026 · Kick returns · 18 for 361 yd · Punt returns · 42 for 606 yd · 2 TD",
+        "Pedro Nguyen": "Starter workload · 50 recent position snaps\n2026 film · No deep targets on 1 charted throw\n2026 · Kick returns · 14 for 297 yd · Punt returns · 7 for 76 yd",
+        "Sebastian Bishop": "2026 · Kick returns · 6 for 153 yd · Punt returns · 25 for 239 yd\nReserve workload · 61 recent position snaps\n2026 film · 4 open windows on 7 coverage assignments"
+      }
+    },
+    "2028-free": {
+      "counts": {
+        "newlyVisible": 6,
+        "players": 591,
+        "retained": 15
+      },
+      "newReports": {
+        "Asa Austin": "Starter workload · 24 position snaps in 2026\n2026 film · No deep targets on 1 charted throw\n2026 · Punt returns · 4 for 115 yd · 1 TD",
+        "Joel Hill": "2027 · Kick returns · 9 for 258 yd\nReserve workload · 10 recent position snaps · 3 position snaps in 2026\n2027 film · Made contact on 0/2 pass pickups",
+        "Jonah Aldridge": "Reserve workload · 36 position snaps in 2026\n2026 film · No deep targets on 2 charted throws\n2026 · Kick returns · 15 for 262 yd · Punt returns · 3 for 10 yd",
+        "Leo Finch": "2027 · Kick returns · 27 for 676 yd · Punt returns · 20 for 358 yd · 1 TD\nReserve workload · 49 recent position snaps · 739 position snaps in 2026\n2027 film · Made contact on 4/4 pass pickups",
+        "Mario Finch": "2027 · Kick returns · 17 for 267 yd\nReserve workload · 24 recent position snaps · 15 position snaps in 2026\n2027 film · Made contact on 1/3 pass pickups",
+        "Mohamed Andrade": "2026 · Kick returns · 14 for 277 yd · Punt returns · 7 for 49 yd\nReserve workload · 75 position snaps in 2026\n2026 film · 8 open windows on 13 coverage assignments"
+      }
+    },
+    "2029-opening": {
+      "counts": {
+        "newlyVisible": 2,
+        "players": 562,
+        "retained": 14
+      },
+      "newReports": {
+        "Leo Finch": "2027 · Kick returns · 27 for 676 yd · Punt returns · 20 for 358 yd · 1 TD\nReserve workload · 739 position snaps in 2026\n2027 film · Made contact on 4/4 pass pickups",
+        "Sean Beasley": "Starter workload · 160 recent position snaps\n2028 film · 0/1 on targets of 20+ air yards\n2028 · Kick returns · 16 for 347 yd · Punt returns · 48 for 304 yd"
+      }
+    }
+  },
+  "olderReturnFilesAndSigningControl": {
+    "deals": {
+      "outstandingOffersContractsClubRostersAndRandomStateEqual": true,
+      "signedPlayers": 295
+    },
+    "legacy": {
+      "examples": [
+        {
+          "cells": [
+            "Cedric Owusu",
+            "RB",
+            "81–87",
+            "Starter workload",
+            "$10.45M"
+          ],
+          "recordedReturns": [
+            "All returns · 49 for 543 yd"
+          ],
+          "scout": "Starter workload · 241 recent position snaps"
+        },
+        {
+          "cells": [
+            "Calvin Hayes",
+            "RB",
+            "82–84",
+            "Competing to start",
+            "$13.10M"
+          ],
+          "recordedReturns": [
+            "All returns · 90 for 1071 yd"
+          ],
+          "scout": "Competing to start · 963 recent position snaps"
+        },
+        {
+          "cells": [
+            "Jalen Serrano",
+            "CB",
+            "82–84",
+            "Starter workload",
+            "$12.85M"
+          ],
+          "recordedReturns": [
+            "All returns · 4 for 43 yd · 1 TD"
+          ],
+          "scout": "Starter workload · 1324 recent position snaps"
+        }
+      ],
+      "returners": 27,
+      "twoReopens": true
+    }
+  },
+  "reopenedCareers": {
+    "imported": {
+      "baseline": {
+        "checkedFrontBoxes": 153,
+        "club": "Cedar Falls Elk",
+        "dime": 93,
+        "frontJobs": {
+          "131": {
+            "additionalPressures": 0,
+            "allSacks": 0,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 131,
+            "inside": 0,
+            "name": "Roman Carey",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 18,
+            "specialTeams": 23
+          },
+          "1933": {
+            "additionalPressures": 0,
+            "allSacks": 9.5,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 1933,
+            "inside": 0,
+            "name": "Osman Aldridge",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 811,
+            "specialTeams": 77
+          },
+          "2027": {
+            "additionalPressures": 0,
+            "allSacks": 6.5,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2027,
+            "inside": 0,
+            "name": "Henry Grant",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 883,
+            "specialTeams": 77
+          },
+          "230": {
+            "additionalPressures": 0,
+            "allSacks": 1,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 230,
+            "inside": 0,
+            "name": "Malachi Mack",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 114,
+            "specialTeams": 113
+          },
+          "232": {
+            "additionalPressures": 0,
+            "allSacks": 0,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 232,
+            "inside": 0,
+            "name": "Amir Burton",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 246,
+            "specialTeams": 72
+          },
+          "3027162": {
+            "additionalPressures": 0,
+            "allSacks": 2,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 3027162,
+            "inside": 0,
+            "name": "Damian Hansen",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 172,
+            "specialTeams": 231
+          },
+          "3028245": {
+            "additionalPressures": 0,
+            "allSacks": 7.5,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 3028245,
+            "inside": 0,
+            "name": "Amir Fitzgerald",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 801,
+            "specialTeams": 73
+          },
+          "3029230": {
+            "additionalPressures": 0,
+            "allSacks": 1,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 3029230,
+            "inside": 0,
+            "name": "André Clarke",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 136,
+            "specialTeams": 0
+          },
+          "3135": {
+            "additionalPressures": 0,
+            "allSacks": 5,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 3135,
+            "inside": 0,
+            "name": "Blake Gibson",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 795,
+            "specialTeams": 76
+          }
+        },
+        "games": 17,
+        "selectedFilm": {},
+        "startingWeek": 1,
+        "withThirdEdge": 0,
+        "year": 2029
+      },
+      "candidate": {
+        "checkedFrontBoxes": 153,
+        "club": "Cedar Falls Elk",
+        "dime": 80,
+        "frontJobs": {
+          "131": {
+            "additionalPressures": 0,
+            "allSacks": 0,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 131,
+            "inside": 0,
+            "name": "Roman Carey",
+            "outside": 2,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 18,
+            "specialTeams": 20
+          },
+          "1933": {
+            "additionalPressures": 0,
+            "allSacks": 7,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 1933,
+            "inside": 0,
+            "name": "Osman Aldridge",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 812,
+            "specialTeams": 69
+          },
+          "2027": {
+            "additionalPressures": 0,
+            "allSacks": 3,
+            "firstPressures": 1,
+            "firstRunContacts": 0,
+            "id": 2027,
+            "inside": 21,
+            "name": "Henry Grant",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 1,
+            "scrimmage": 898,
+            "specialTeams": 70
+          },
+          "230": {
+            "additionalPressures": 0,
+            "allSacks": 0,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 230,
+            "inside": 1,
+            "name": "Malachi Mack",
+            "outside": 7,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 109,
+            "specialTeams": 114
+          },
+          "232": {
+            "additionalPressures": 0,
+            "allSacks": 1,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 232,
+            "inside": 0,
+            "name": "Amir Burton",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 229,
+            "specialTeams": 80
+          },
+          "3027162": {
+            "additionalPressures": 0,
+            "allSacks": 2,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 3027162,
+            "inside": 0,
+            "name": "Damian Hansen",
+            "outside": 26,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 166,
+            "specialTeams": 174
+          },
+          "3028245": {
+            "additionalPressures": 0,
+            "allSacks": 5,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 3028245,
+            "inside": 13,
+            "name": "Amir Fitzgerald",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 850,
+            "specialTeams": 70
+          },
+          "3029230": {
+            "additionalPressures": 0,
+            "allSacks": 0,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 3029230,
+            "inside": 0,
+            "name": "André Clarke",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 128,
+            "specialTeams": 0
+          },
+          "3135": {
+            "additionalPressures": 0,
+            "allSacks": 9,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 3135,
+            "inside": 0,
+            "name": "Blake Gibson",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 798,
+            "specialTeams": 69
+          }
+        },
+        "games": 17,
+        "selectedFilm": {
+          "firstUse": {
+            "blockerOnChart": "Ricardo Dunham",
+            "chart": [
+              {
+                "label": "Target depth",
+                "value": "21 air yd"
+              },
+              {
+                "label": "Deep safety",
+                "value": "Russell Holmes"
+              },
+              {
+                "label": "Pickup",
+                "value": "Jordan Bernard vs. Malachi Mack · contact"
+              },
+              {
+                "label": "Quarterback",
+                "value": "Garrett Rollins"
+              },
+              {
+                "label": "First read",
+                "value": "Troy Ahmed · Go"
+              },
+              {
+                "label": "Blocker",
+                "value": "Ricardo Dunham"
+              },
+              {
+                "label": "QB decision",
+                "value": "2.83 s"
+              },
+              {
+                "label": "Route ready",
+                "value": "2.73 s"
+              },
+              {
+                "label": "Offense",
+                "value": "Spread vertical"
+              },
+              {
+                "label": "Coverage",
+                "value": "Disguised zone"
+              },
+              {
+                "label": "Dime back",
+                "value": "Beau Jefferson"
+              },
+              {
+                "label": "Inside end",
+                "value": "Henry Grant"
+              }
+            ],
+            "down": 3,
+            "guardAcross": "Ricardo Dunham",
+            "opponent": "Fox River Pilots",
+            "outside": "Malachi Mack",
+            "player": "Henry Grant",
+            "result": "incompletion",
+            "toGo": 5,
+            "week": 1
+          },
+          "sack": {
+            "blockerOnChart": "Colby Lindsey",
+            "chart": [
+              {
+                "label": "Pickup",
+                "value": "Luca Young vs. Damian Hansen · contact"
+              },
+              {
+                "label": "First read",
+                "value": "Cyrus Walker · Break at 11 yd"
+              },
+              {
+                "label": "QB decision",
+                "value": "2.42 s"
+              },
+              {
+                "label": "Route ready",
+                "value": "2.33 s"
+              },
+              {
+                "label": "Rush lane",
+                "value": "Interior"
+              },
+              {
+                "label": "Pressure arrival",
+                "value": "2.42 s"
+              },
+              {
+                "label": "Offense",
+                "value": "Max protection"
+              },
+              {
+                "label": "Coverage",
+                "value": "Disguised zone"
+              },
+              {
+                "label": "Dime back",
+                "value": "Patrick Choi"
+              },
+              {
+                "label": "Inside end",
+                "value": "Henry Grant"
+              }
+            ],
+            "down": 3,
+            "guardAcross": "Axel Benton",
+            "opponent": "Lake City Herons",
+            "outside": "Damian Hansen",
+            "player": "Henry Grant",
+            "result": "sack",
+            "toGo": 9,
+            "week": 17
+          }
+        },
+        "startingWeek": 1,
+        "withThirdEdge": 35,
+        "year": 2029
+      }
+    },
+    "new": {
+      "baseline": {
+        "checkedFrontBoxes": 153,
+        "club": "Golden Gate Seals",
+        "dime": 115,
+        "frontJobs": {
+          "2827": {
+            "additionalPressures": 0,
+            "allSacks": 2,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2827,
+            "inside": 0,
+            "name": "Quincy Delgado",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 267,
+            "specialTeams": 323
+          },
+          "2828": {
+            "additionalPressures": 0,
+            "allSacks": 5,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2828,
+            "inside": 0,
+            "name": "Damon Evans",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 976,
+            "specialTeams": 86
+          },
+          "2829": {
+            "additionalPressures": 0,
+            "allSacks": 0,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2829,
+            "inside": 0,
+            "name": "David Gao",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 1,
+            "specialTeams": 0
+          },
+          "2830": {
+            "additionalPressures": 0,
+            "allSacks": 0,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2830,
+            "inside": 0,
+            "name": "Anton Maxwell",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 143,
+            "specialTeams": 66
+          },
+          "2831": {
+            "additionalPressures": 0,
+            "allSacks": 2.5,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2831,
+            "inside": 0,
+            "name": "Kofi Carroll",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 919,
+            "specialTeams": 85
+          },
+          "2832": {
+            "additionalPressures": 0,
+            "allSacks": 8,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2832,
+            "inside": 0,
+            "name": "Theo Clemons",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 976,
+            "specialTeams": 86
+          },
+          "2833": {
+            "additionalPressures": 0,
+            "allSacks": 0,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2833,
+            "inside": 0,
+            "name": "José Gordon",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 332,
+            "specialTeams": 67
+          },
+          "2834": {
+            "additionalPressures": 0,
+            "allSacks": 4.5,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2834,
+            "inside": 0,
+            "name": "Levi Martin",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 898,
+            "specialTeams": 85
+          },
+          "2835": {
+            "additionalPressures": 0,
+            "allSacks": 1,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2835,
+            "inside": 0,
+            "name": "Calvin Henderson",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 100,
+            "specialTeams": 0
+          }
+        },
+        "games": 17,
+        "selectedFilm": {},
+        "startingWeek": 1,
+        "withThirdEdge": 0,
+        "year": 2026
+      },
+      "candidate": {
+        "checkedFrontBoxes": 153,
+        "club": "Golden Gate Seals",
+        "dime": 131,
+        "frontJobs": {
+          "2827": {
+            "additionalPressures": 0,
+            "allSacks": 4,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2827,
+            "inside": 0,
+            "name": "Quincy Delgado",
+            "outside": 39,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 425,
+            "specialTeams": 251
+          },
+          "2828": {
+            "additionalPressures": 0,
+            "allSacks": 4,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2828,
+            "inside": 0,
+            "name": "Damon Evans",
+            "outside": 3,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 973,
+            "specialTeams": 96
+          },
+          "2829": {
+            "additionalPressures": 0,
+            "allSacks": 1,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2829,
+            "inside": 7,
+            "name": "David Gao",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 129,
+            "specialTeams": 72
+          },
+          "2830": {
+            "additionalPressures": 0,
+            "allSacks": 0,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2830,
+            "inside": 0,
+            "name": "Anton Maxwell",
+            "outside": 0,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 83,
+            "specialTeams": 57
+          },
+          "2831": {
+            "additionalPressures": 0,
+            "allSacks": 3,
+            "firstPressures": 1,
+            "firstRunContacts": 0,
+            "id": 2831,
+            "inside": 36,
+            "name": "Kofi Carroll",
+            "outside": 1,
+            "position": "EDGE",
+            "sacksInside": 0,
+            "scrimmage": 642,
+            "specialTeams": 55
+          },
+          "2832": {
+            "additionalPressures": 0,
+            "allSacks": 9,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2832,
+            "inside": 0,
+            "name": "Theo Clemons",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 961,
+            "specialTeams": 75
+          },
+          "2833": {
+            "additionalPressures": 0,
+            "allSacks": 2,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2833,
+            "inside": 0,
+            "name": "José Gordon",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 267,
+            "specialTeams": 75
+          },
+          "2834": {
+            "additionalPressures": 0,
+            "allSacks": 6,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2834,
+            "inside": 0,
+            "name": "Levi Martin",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 866,
+            "specialTeams": 74
+          },
+          "2835": {
+            "additionalPressures": 0,
+            "allSacks": 2,
+            "firstPressures": 0,
+            "firstRunContacts": 0,
+            "id": 2835,
+            "inside": 0,
+            "name": "Calvin Henderson",
+            "outside": 0,
+            "position": "DT",
+            "sacksInside": 0,
+            "scrimmage": 70,
+            "specialTeams": 0
+          }
+        },
+        "games": 17,
+        "selectedFilm": {
+          "firstUse": {
+            "blockerOnChart": "Tomas Ibrahim",
+            "chart": [
+              {
+                "label": "First read",
+                "value": "Harold Reid · Post"
+              },
+              {
+                "label": "Blocker",
+                "value": "Clayton Reese"
+              },
+              {
+                "label": "Second read",
+                "value": "Emerson Lawson · Go · Rush arrived first"
+              },
+              {
+                "label": "QB decision",
+                "value": "3.30 s"
+              },
+              {
+                "label": "First route ready",
+                "value": "3.18 s"
+              },
+              {
+                "label": "Rush lane",
+                "value": "Edge"
+              },
+              {
+                "label": "Pressure arrival",
+                "value": "3.30 s"
+              },
+              {
+                "label": "Offense",
+                "value": "Spread vertical"
+              },
+              {
+                "label": "Coverage",
+                "value": "Disguised zone"
+              },
+              {
+                "label": "Dime back",
+                "value": "Leandro Berry"
+              },
+              {
+                "label": "Inside end",
+                "value": "Kofi Carroll"
+              }
+            ],
+            "down": 3,
+            "guardAcross": "Tomas Ibrahim",
+            "opponent": "Pacific Point Terns",
+            "outside": "Quincy Delgado",
+            "player": "Kofi Carroll",
+            "result": "sack",
+            "toGo": 5,
+            "week": 1
+          }
+        },
+        "startingWeek": 1,
+        "withThirdEdge": 43,
+        "year": 2026
+      }
+    }
+  },
+  "schedules": {
+    "76214": {
+      "baseline": {
+        "dime": {
+          "designedRuns": 749,
+          "dropbacks": 1918,
+          "plays": 2667,
+          "pressures": 487,
+          "runYards": 3645,
+          "sacks": 117
+        },
+        "frontByClub": {},
+        "games": 272,
+        "insideJobs": {},
+        "league": {
+          "designedRuns": 13781,
+          "dropbacks": 20500,
+          "plays": 34281,
+          "pressures": 4744,
+          "runYards": 64565,
+          "sacks": 1149
+        },
+        "points": 12380,
+        "seed": 76214,
+        "threeEdges": {
+          "designedRuns": 0,
+          "dropbacks": 0,
+          "plays": 0,
+          "pressures": 0,
+          "runYards": 0,
+          "sacks": 0
+        },
+        "verifiedEdgeAndTackleLines": 4896
+      },
+      "candidate": {
+        "dime": {
+          "designedRuns": 744,
+          "dropbacks": 1915,
+          "plays": 2659,
+          "pressures": 488,
+          "runYards": 3589,
+          "sacks": 119
+        },
+        "firstPressureWithoutSack": {
+          "blocker": "René Diallo",
+          "defense": "Red Mesa Bighorns",
+          "down": 3,
+          "firstPressure": true,
+          "interiorEnd": "Seth Brooks",
+          "offense": "Silver Basin Comets",
+          "quarter": 2,
+          "result": "interception",
+          "rusherOutsideHim": "Fernando Castillo",
+          "sackCredit": 0,
+          "toGo": 7,
+          "week": 1
+        },
+        "firstSack": {
+          "blocker": "Brennan Maxwell",
+          "defense": "Piedmont Copperwings",
+          "down": 3,
+          "firstPressure": false,
+          "interiorEnd": "David Morales",
+          "offense": "Blue Ridge Lanterns",
+          "quarter": 4,
+          "result": "sack",
+          "rusherOutsideHim": "Isaac Maxwell",
+          "sackCredit": 1,
+          "toGo": 8,
+          "week": 1
+        },
+        "frontByClub": {
+          "Atlantic Reach Sailors": {
+            "designedRuns": 0,
+            "dropbacks": 1,
+            "plays": 1,
+            "pressures": 0,
+            "runYards": 0,
+            "sacks": 0
+          },
+          "Bayou Port Egrets": {
+            "designedRuns": 9,
+            "dropbacks": 45,
+            "plays": 54,
+            "pressures": 10,
+            "runYards": 58,
+            "sacks": 3
+          },
+          "Big Bend Rooks": {
+            "designedRuns": 10,
+            "dropbacks": 20,
+            "plays": 30,
+            "pressures": 4,
+            "runYards": 35,
+            "sacks": 1
+          },
+          "Blue Ridge Lanterns": {
+            "designedRuns": 3,
+            "dropbacks": 12,
+            "plays": 15,
+            "pressures": 1,
+            "runYards": 14,
+            "sacks": 0
+          },
+          "Cedar Falls Elk": {
+            "designedRuns": 12,
+            "dropbacks": 37,
+            "plays": 49,
+            "pressures": 10,
+            "runYards": 58,
+            "sacks": 1
+          },
+          "Channel Bay Otters": {
+            "designedRuns": 0,
+            "dropbacks": 1,
+            "plays": 1,
+            "pressures": 1,
+            "runYards": 0,
+            "sacks": 0
+          },
+          "Columbia Narrows": {
+            "designedRuns": 11,
+            "dropbacks": 51,
+            "plays": 62,
+            "pressures": 16,
+            "runYards": 56,
+            "sacks": 3
+          },
+          "Cypress City Kings": {
+            "designedRuns": 0,
+            "dropbacks": 5,
+            "plays": 5,
+            "pressures": 3,
+            "runYards": 0,
+            "sacks": 0
+          },
+          "Eastgate Foxes": {
+            "designedRuns": 1,
+            "dropbacks": 11,
+            "plays": 12,
+            "pressures": 3,
+            "runYards": 3,
+            "sacks": 1
+          },
+          "Flint Hills Copperheads": {
+            "designedRuns": 4,
+            "dropbacks": 52,
+            "plays": 56,
+            "pressures": 12,
+            "runYards": 4,
+            "sacks": 3
+          },
+          "Fox River Pilots": {
+            "designedRuns": 9,
+            "dropbacks": 37,
+            "plays": 46,
+            "pressures": 10,
+            "runYards": 29,
+            "sacks": 2
+          },
+          "Golden Gate Seals": {
+            "designedRuns": 8,
+            "dropbacks": 38,
+            "plays": 46,
+            "pressures": 13,
+            "runYards": 33,
+            "sacks": 4
+          },
+          "Granite Coast Breakers": {
+            "designedRuns": 14,
+            "dropbacks": 50,
+            "plays": 64,
+            "pressures": 15,
+            "runYards": 56,
+            "sacks": 6
+          },
+          "High Desert Owls": {
+            "designedRuns": 0,
+            "dropbacks": 1,
+            "plays": 1,
+            "pressures": 1,
+            "runYards": 0,
+            "sacks": 0
+          },
+          "Iron Harbor Riveters": {
+            "designedRuns": 2,
+            "dropbacks": 26,
+            "plays": 28,
+            "pressures": 4,
+            "runYards": 17,
+            "sacks": 1
+          },
+          "Lake City Herons": {
+            "designedRuns": 5,
+            "dropbacks": 30,
+            "plays": 35,
+            "pressures": 11,
+            "runYards": 42,
+            "sacks": 4
+          },
+          "Laurel City Swifts": {
+            "designedRuns": 7,
+            "dropbacks": 58,
+            "plays": 65,
+            "pressures": 16,
+            "runYards": 28,
+            "sacks": 4
+          },
+          "Magnolia Forge": {
+            "designedRuns": 10,
+            "dropbacks": 24,
+            "plays": 34,
+            "pressures": 2,
+            "runYards": 69,
+            "sacks": 0
+          },
+          "North Sound Orcas": {
+            "designedRuns": 1,
+            "dropbacks": 8,
+            "plays": 9,
+            "pressures": 0,
+            "runYards": 4,
+            "sacks": 0
+          },
+          "Pacific Point Terns": {
+            "designedRuns": 0,
+            "dropbacks": 4,
+            "plays": 4,
+            "pressures": 0,
+            "runYards": 0,
+            "sacks": 0
+          },
+          "Piedmont Copperwings": {
+            "designedRuns": 8,
+            "dropbacks": 42,
+            "plays": 50,
+            "pressures": 12,
+            "runYards": 56,
+            "sacks": 4
+          },
+          "Port Union Beacons": {
+            "designedRuns": 14,
+            "dropbacks": 37,
+            "plays": 51,
+            "pressures": 6,
+            "runYards": 67,
+            "sacks": 1
+          },
+          "Prairie City Bison": {
+            "designedRuns": 0,
+            "dropbacks": 1,
+            "plays": 1,
+            "pressures": 0,
+            "runYards": 0,
+            "sacks": 0
+          },
+          "Rain City Cedars": {
+            "designedRuns": 4,
+            "dropbacks": 7,
+            "plays": 11,
+            "pressures": 0,
+            "runYards": 7,
+            "sacks": 0
+          },
+          "Red Mesa Bighorns": {
+            "designedRuns": 7,
+            "dropbacks": 32,
+            "plays": 39,
+            "pressures": 11,
+            "runYards": 38,
+            "sacks": 1
+          },
+          "Silver Basin Comets": {
+            "designedRuns": 11,
+            "dropbacks": 46,
+            "plays": 57,
+            "pressures": 13,
+            "runYards": 63,
+            "sacks": 2
+          },
+          "Sun Valley Kestrels": {
+            "designedRuns": 10,
+            "dropbacks": 46,
+            "plays": 56,
+            "pressures": 13,
+            "runYards": 55,
+            "sacks": 4
+          },
+          "Tidewater Ospreys": {
+            "designedRuns": 8,
+            "dropbacks": 57,
+            "plays": 65,
+            "pressures": 21,
+            "runYards": 25,
+            "sacks": 7
+          }
+        },
+        "games": 272,
+        "insideJobs": {
+          "1127": {
+            "chartedRushes": 3,
+            "club": "Magnolia Forge",
+            "firstPressures": 0,
+            "insideSnaps": 8,
+            "joinedPressures": 0,
+            "name": "Hayden Marín",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1128": {
+            "chartedRushes": 1,
+            "club": "Magnolia Forge",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Avery Ellis",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1130": {
+            "chartedRushes": 10,
+            "club": "Magnolia Forge",
+            "firstPressures": 0,
+            "insideSnaps": 22,
+            "joinedPressures": 0,
+            "name": "Colby Lowe",
+            "runContacts": 1,
+            "sackCredits": 0
+          },
+          "1131": {
+            "chartedRushes": 0,
+            "club": "Magnolia Forge",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Silas Okoro",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1228": {
+            "chartedRushes": 15,
+            "club": "Red Mesa Bighorns",
+            "firstPressures": 2,
+            "insideSnaps": 34,
+            "joinedPressures": 0,
+            "name": "Seth Brooks",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1229": {
+            "chartedRushes": 4,
+            "club": "Iron Harbor Riveters",
+            "firstPressures": 1,
+            "insideSnaps": 6,
+            "joinedPressures": 0,
+            "name": "Jared Taylor",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1230": {
+            "chartedRushes": 1,
+            "club": "Red Mesa Bighorns",
+            "firstPressures": 0,
+            "insideSnaps": 5,
+            "joinedPressures": 0,
+            "name": "Keith Alexander",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "127": {
+            "chartedRushes": 4,
+            "club": "Iron Harbor Riveters",
+            "firstPressures": 1,
+            "insideSnaps": 22,
+            "joinedPressures": 0,
+            "name": "Kenneth Hampton",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1328": {
+            "chartedRushes": 4,
+            "club": "Silver Basin Comets",
+            "firstPressures": 0,
+            "insideSnaps": 9,
+            "joinedPressures": 0,
+            "name": "Cameron Baptiste",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1329": {
+            "chartedRushes": 6,
+            "club": "Silver Basin Comets",
+            "firstPressures": 0,
+            "insideSnaps": 9,
+            "joinedPressures": 0,
+            "name": "Austin Little",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1330": {
+            "chartedRushes": 16,
+            "club": "Silver Basin Comets",
+            "firstPressures": 1,
+            "insideSnaps": 39,
+            "joinedPressures": 0,
+            "name": "Lorenzo Gibson",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1429": {
+            "chartedRushes": 26,
+            "club": "Sun Valley Kestrels",
+            "firstPressures": 1,
+            "insideSnaps": 45,
+            "joinedPressures": 1,
+            "name": "Maxwell Cooper",
+            "runContacts": 0,
+            "sackCredits": 1
+          },
+          "1430": {
+            "chartedRushes": 0,
+            "club": "Sun Valley Kestrels",
+            "firstPressures": 0,
+            "insideSnaps": 5,
+            "joinedPressures": 0,
+            "name": "Seth Cross",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1431": {
+            "chartedRushes": 3,
+            "club": "Sun Valley Kestrels",
+            "firstPressures": 0,
+            "insideSnaps": 6,
+            "joinedPressures": 0,
+            "name": "Charles Dalton",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1528": {
+            "chartedRushes": 1,
+            "club": "High Desert Owls",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Santiago Owusu",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1628": {
+            "chartedRushes": 6,
+            "club": "North Sound Orcas",
+            "firstPressures": 0,
+            "insideSnaps": 9,
+            "joinedPressures": 0,
+            "name": "Paul Hall",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1727": {
+            "chartedRushes": 1,
+            "club": "Rain City Cedars",
+            "firstPressures": 0,
+            "insideSnaps": 7,
+            "joinedPressures": 0,
+            "name": "Nico Perry",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1728": {
+            "chartedRushes": 1,
+            "club": "Rain City Cedars",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Silas Liu",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1730": {
+            "chartedRushes": 0,
+            "club": "Rain City Cedars",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Logan Reese",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1929": {
+            "chartedRushes": 20,
+            "club": "Columbia Narrows",
+            "firstPressures": 2,
+            "insideSnaps": 40,
+            "joinedPressures": 0,
+            "name": "Eli Atkinson",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1930": {
+            "chartedRushes": 0,
+            "club": "Columbia Narrows",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Mohamed Soto",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1931": {
+            "chartedRushes": 9,
+            "club": "Columbia Narrows",
+            "firstPressures": 0,
+            "insideSnaps": 21,
+            "joinedPressures": 0,
+            "name": "Morgan Lewis",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2030": {
+            "chartedRushes": 0,
+            "club": "Prairie City Bison",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Calvin Fitzgerald",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2127": {
+            "chartedRushes": 0,
+            "club": "Flint Hills Copperheads",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Gabriel Bowen",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2128": {
+            "chartedRushes": 17,
+            "club": "Flint Hills Copperheads",
+            "firstPressures": 1,
+            "insideSnaps": 31,
+            "joinedPressures": 0,
+            "name": "Jonathan Khan",
+            "runContacts": 1,
+            "sackCredits": 1
+          },
+          "2129": {
+            "chartedRushes": 5,
+            "club": "Flint Hills Copperheads",
+            "firstPressures": 1,
+            "insideSnaps": 12,
+            "joinedPressures": 0,
+            "name": "Brandon Bishop",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2131": {
+            "chartedRushes": 5,
+            "club": "Flint Hills Copperheads",
+            "firstPressures": 0,
+            "insideSnaps": 12,
+            "joinedPressures": 0,
+            "name": "Abraham Wynn",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2227": {
+            "chartedRushes": 1,
+            "club": "Big Bend Rooks",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Isaac Morales",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2230": {
+            "chartedRushes": 9,
+            "club": "Big Bend Rooks",
+            "firstPressures": 0,
+            "insideSnaps": 25,
+            "joinedPressures": 0,
+            "name": "Kwame Buckley",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2231": {
+            "chartedRushes": 1,
+            "club": "Big Bend Rooks",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Chris Bishop",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "229": {
+            "chartedRushes": 0,
+            "club": "Cedar Falls Elk",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Ricardo Cook",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "230": {
+            "chartedRushes": 1,
+            "club": "Cedar Falls Elk",
+            "firstPressures": 0,
+            "insideSnaps": 4,
+            "joinedPressures": 0,
+            "name": "Darius Banks",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "231": {
+            "chartedRushes": 21,
+            "club": "Cedar Falls Elk",
+            "firstPressures": 3,
+            "insideSnaps": 44,
+            "joinedPressures": 1,
+            "name": "Micah Walden",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2428": {
+            "chartedRushes": 3,
+            "club": "Blue Ridge Lanterns",
+            "firstPressures": 0,
+            "insideSnaps": 6,
+            "joinedPressures": 0,
+            "name": "Cole Ellington",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2429": {
+            "chartedRushes": 2,
+            "club": "Blue Ridge Lanterns",
+            "firstPressures": 0,
+            "insideSnaps": 9,
+            "joinedPressures": 0,
+            "name": "Damon Aldridge",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2527": {
+            "chartedRushes": 11,
+            "club": "Piedmont Copperwings",
+            "firstPressures": 0,
+            "insideSnaps": 26,
+            "joinedPressures": 2,
+            "name": "David Morales",
+            "runContacts": 0,
+            "sackCredits": 2
+          },
+          "2528": {
+            "chartedRushes": 6,
+            "club": "Piedmont Copperwings",
+            "firstPressures": 1,
+            "insideSnaps": 11,
+            "joinedPressures": 0,
+            "name": "Isaac Maxwell",
+            "runContacts": 0,
+            "sackCredits": 1
+          },
+          "2530": {
+            "chartedRushes": 2,
+            "club": "Piedmont Copperwings",
+            "firstPressures": 0,
+            "insideSnaps": 5,
+            "joinedPressures": 0,
+            "name": "Drew Beasley",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2531": {
+            "chartedRushes": 5,
+            "club": "Piedmont Copperwings",
+            "firstPressures": 0,
+            "insideSnaps": 8,
+            "joinedPressures": 0,
+            "name": "Matthew Maxwell",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2627": {
+            "chartedRushes": 23,
+            "club": "Tidewater Ospreys",
+            "firstPressures": 3,
+            "insideSnaps": 54,
+            "joinedPressures": 0,
+            "name": "Lincoln Nguyen",
+            "runContacts": 0,
+            "sackCredits": 2
+          },
+          "2629": {
+            "chartedRushes": 5,
+            "club": "Tidewater Ospreys",
+            "firstPressures": 3,
+            "insideSnaps": 11,
+            "joinedPressures": 0,
+            "name": "Pedro Spencer",
+            "runContacts": 0,
+            "sackCredits": 2
+          },
+          "27": {
+            "chartedRushes": 6,
+            "club": "Lake City Herons",
+            "firstPressures": 0,
+            "insideSnaps": 6,
+            "joinedPressures": 0,
+            "name": "Mario Lane",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2727": {
+            "chartedRushes": 13,
+            "club": "Laurel City Swifts",
+            "firstPressures": 1,
+            "insideSnaps": 36,
+            "joinedPressures": 0,
+            "name": "Quincy Dalton",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2729": {
+            "chartedRushes": 7,
+            "club": "Laurel City Swifts",
+            "firstPressures": 1,
+            "insideSnaps": 14,
+            "joinedPressures": 1,
+            "name": "Charles Akins",
+            "runContacts": 0,
+            "sackCredits": 1
+          },
+          "2731": {
+            "chartedRushes": 4,
+            "club": "Laurel City Swifts",
+            "firstPressures": 0,
+            "insideSnaps": 15,
+            "joinedPressures": 0,
+            "name": "Gideon Cobb",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "28": {
+            "chartedRushes": 7,
+            "club": "Lake City Herons",
+            "firstPressures": 3,
+            "insideSnaps": 11,
+            "joinedPressures": 0,
+            "name": "Ellis Banks",
+            "runContacts": 0,
+            "sackCredits": 1
+          },
+          "2829": {
+            "chartedRushes": 0,
+            "club": "Golden Gate Seals",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "David Gao",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2831": {
+            "chartedRushes": 20,
+            "club": "Golden Gate Seals",
+            "firstPressures": 1,
+            "insideSnaps": 45,
+            "joinedPressures": 0,
+            "name": "Kofi Carroll",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "29": {
+            "chartedRushes": 6,
+            "club": "Lake City Herons",
+            "firstPressures": 1,
+            "insideSnaps": 16,
+            "joinedPressures": 0,
+            "name": "Rory Mensah",
+            "runContacts": 1,
+            "sackCredits": 1
+          },
+          "2928": {
+            "chartedRushes": 0,
+            "club": "Pacific Point Terns",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Jonathan McBride",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2931": {
+            "chartedRushes": 3,
+            "club": "Pacific Point Terns",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Rashad Lane",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "30": {
+            "chartedRushes": 1,
+            "club": "Lake City Herons",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Ezra Wilder",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "3129": {
+            "chartedRushes": 1,
+            "club": "Channel Bay Otters",
+            "firstPressures": 1,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Tariq Nash",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "327": {
+            "chartedRushes": 14,
+            "club": "Fox River Pilots",
+            "firstPressures": 0,
+            "insideSnaps": 38,
+            "joinedPressures": 0,
+            "name": "Xavier Monroe",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "330": {
+            "chartedRushes": 1,
+            "club": "Fox River Pilots",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Lincoln Blackwell",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "331": {
+            "chartedRushes": 3,
+            "club": "Fox River Pilots",
+            "firstPressures": 1,
+            "insideSnaps": 7,
+            "joinedPressures": 0,
+            "name": "Anton Albright",
+            "runContacts": 0,
+            "sackCredits": 1
+          },
+          "428": {
+            "chartedRushes": 0,
+            "club": "Atlantic Reach Sailors",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Bradley Young",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "528": {
+            "chartedRushes": 0,
+            "club": "Port Union Beacons",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Anthony Garza",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "530": {
+            "chartedRushes": 15,
+            "club": "Port Union Beacons",
+            "firstPressures": 0,
+            "insideSnaps": 37,
+            "joinedPressures": 0,
+            "name": "Warren Williams",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "531": {
+            "chartedRushes": 5,
+            "club": "Port Union Beacons",
+            "firstPressures": 1,
+            "insideSnaps": 13,
+            "joinedPressures": 0,
+            "name": "Jason Blake",
+            "runContacts": 1,
+            "sackCredits": 0
+          },
+          "627": {
+            "chartedRushes": 5,
+            "club": "Eastgate Foxes",
+            "firstPressures": 2,
+            "insideSnaps": 10,
+            "joinedPressures": 0,
+            "name": "DeAndre Ward",
+            "runContacts": 0,
+            "sackCredits": 1
+          },
+          "629": {
+            "chartedRushes": 0,
+            "club": "Eastgate Foxes",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Kai Fitzgerald",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "728": {
+            "chartedRushes": 17,
+            "club": "Granite Coast Breakers",
+            "firstPressures": 2,
+            "insideSnaps": 42,
+            "joinedPressures": 0,
+            "name": "Troy Andrade",
+            "runContacts": 0,
+            "sackCredits": 1
+          },
+          "729": {
+            "chartedRushes": 1,
+            "club": "Granite Coast Breakers",
+            "firstPressures": 0,
+            "insideSnaps": 5,
+            "joinedPressures": 0,
+            "name": "Darius Burton",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "730": {
+            "chartedRushes": 1,
+            "club": "Granite Coast Breakers",
+            "firstPressures": 0,
+            "insideSnaps": 6,
+            "joinedPressures": 0,
+            "name": "Jonathan Ross",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "731": {
+            "chartedRushes": 5,
+            "club": "Granite Coast Breakers",
+            "firstPressures": 0,
+            "insideSnaps": 11,
+            "joinedPressures": 1,
+            "name": "Thomas Okafor",
+            "runContacts": 0,
+            "sackCredits": 1
+          },
+          "829": {
+            "chartedRushes": 22,
+            "club": "Bayou Port Egrets",
+            "firstPressures": 0,
+            "insideSnaps": 53,
+            "joinedPressures": 0,
+            "name": "Ezra Gordon",
+            "runContacts": 1,
+            "sackCredits": 0
+          },
+          "831": {
+            "chartedRushes": 1,
+            "club": "Bayou Port Egrets",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Blake Reese",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "930": {
+            "chartedRushes": 2,
+            "club": "Cypress City Kings",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Easton Choi",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "931": {
+            "chartedRushes": 3,
+            "club": "Cypress City Kings",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Liam Little",
+            "runContacts": 0,
+            "sackCredits": 0
+          }
+        },
+        "league": {
+          "designedRuns": 13761,
+          "dropbacks": 20489,
+          "plays": 34250,
+          "pressures": 4763,
+          "runYards": 64424,
+          "sacks": 1157
+        },
+        "points": 12244,
+        "seed": 76214,
+        "threeEdges": {
+          "designedRuns": 168,
+          "dropbacks": 779,
+          "plays": 947,
+          "pressures": 208,
+          "runYards": 817,
+          "sacks": 52
+        },
+        "verifiedEdgeAndTackleLines": 4896
+      }
+    },
+    "80856": {
+      "baseline": {
+        "dime": {
+          "designedRuns": 758,
+          "dropbacks": 1873,
+          "plays": 2631,
+          "pressures": 479,
+          "runYards": 3491,
+          "sacks": 117
+        },
+        "frontByClub": {},
+        "games": 272,
+        "insideJobs": {},
+        "league": {
+          "designedRuns": 13483,
+          "dropbacks": 19902,
+          "plays": 33385,
+          "pressures": 4954,
+          "runYards": 57329,
+          "sacks": 1364
+        },
+        "points": 10367,
+        "seed": 80856,
+        "threeEdges": {
+          "designedRuns": 0,
+          "dropbacks": 0,
+          "plays": 0,
+          "pressures": 0,
+          "runYards": 0,
+          "sacks": 0
+        },
+        "verifiedEdgeAndTackleLines": 4896
+      },
+      "candidate": {
+        "dime": {
+          "designedRuns": 744,
+          "dropbacks": 1853,
+          "plays": 2597,
+          "pressures": 491,
+          "runYards": 3321,
+          "sacks": 109
+        },
+        "firstPressureWithoutSack": {
+          "blocker": "Luis Sawyer",
+          "defense": "Cypress City Kings",
+          "down": 4,
+          "firstPressure": true,
+          "interiorEnd": "Troy Bryant",
+          "offense": "Bayou Port Egrets",
+          "quarter": 4,
+          "result": "scramble",
+          "rusherOutsideHim": "Micah Clay",
+          "sackCredit": 0,
+          "toGo": 6,
+          "week": 1
+        },
+        "firstSack": {
+          "blocker": "Harold Emery",
+          "defense": "Mill Creek Foundry",
+          "down": 3,
+          "firstPressure": true,
+          "interiorEnd": "Paul Bradford",
+          "offense": "Big Bend Rooks",
+          "quarter": 2,
+          "result": "sack",
+          "rusherOutsideHim": "Samir Nelson",
+          "sackCredit": 1,
+          "toGo": 6,
+          "week": 1
+        },
+        "frontByClub": {
+          "Bayou Port Egrets": {
+            "designedRuns": 1,
+            "dropbacks": 4,
+            "plays": 5,
+            "pressures": 1,
+            "runYards": 3,
+            "sacks": 1
+          },
+          "Big Bend Rooks": {
+            "designedRuns": 14,
+            "dropbacks": 52,
+            "plays": 66,
+            "pressures": 14,
+            "runYards": 67,
+            "sacks": 3
+          },
+          "Blue Ridge Lanterns": {
+            "designedRuns": 14,
+            "dropbacks": 58,
+            "plays": 72,
+            "pressures": 14,
+            "runYards": 63,
+            "sacks": 3
+          },
+          "Cascade Ridge Stags": {
+            "designedRuns": 7,
+            "dropbacks": 46,
+            "plays": 53,
+            "pressures": 10,
+            "runYards": 9,
+            "sacks": 1
+          },
+          "Channel Bay Otters": {
+            "designedRuns": 9,
+            "dropbacks": 49,
+            "plays": 58,
+            "pressures": 17,
+            "runYards": 32,
+            "sacks": 4
+          },
+          "Columbia Narrows": {
+            "designedRuns": 14,
+            "dropbacks": 43,
+            "plays": 57,
+            "pressures": 11,
+            "runYards": 53,
+            "sacks": 3
+          },
+          "Cypress City Kings": {
+            "designedRuns": 8,
+            "dropbacks": 28,
+            "plays": 36,
+            "pressures": 8,
+            "runYards": 85,
+            "sacks": 2
+          },
+          "Eastgate Foxes": {
+            "designedRuns": 0,
+            "dropbacks": 1,
+            "plays": 1,
+            "pressures": 0,
+            "runYards": 0,
+            "sacks": 0
+          },
+          "Fox River Pilots": {
+            "designedRuns": 14,
+            "dropbacks": 66,
+            "plays": 80,
+            "pressures": 17,
+            "runYards": 64,
+            "sacks": 4
+          },
+          "Golden Gate Seals": {
+            "designedRuns": 5,
+            "dropbacks": 8,
+            "plays": 13,
+            "pressures": 2,
+            "runYards": 8,
+            "sacks": 0
+          },
+          "Granite Coast Breakers": {
+            "designedRuns": 3,
+            "dropbacks": 36,
+            "plays": 39,
+            "pressures": 4,
+            "runYards": 12,
+            "sacks": 0
+          },
+          "Iron Harbor Riveters": {
+            "designedRuns": 8,
+            "dropbacks": 30,
+            "plays": 38,
+            "pressures": 6,
+            "runYards": 72,
+            "sacks": 0
+          },
+          "Magnolia Forge": {
+            "designedRuns": 13,
+            "dropbacks": 59,
+            "plays": 72,
+            "pressures": 17,
+            "runYards": 71,
+            "sacks": 5
+          },
+          "Mill Creek Foundry": {
+            "designedRuns": 12,
+            "dropbacks": 59,
+            "plays": 71,
+            "pressures": 16,
+            "runYards": 51,
+            "sacks": 6
+          },
+          "North Sound Orcas": {
+            "designedRuns": 3,
+            "dropbacks": 13,
+            "plays": 16,
+            "pressures": 4,
+            "runYards": 5,
+            "sacks": 2
+          },
+          "Pacific Point Terns": {
+            "designedRuns": 1,
+            "dropbacks": 7,
+            "plays": 8,
+            "pressures": 2,
+            "runYards": 6,
+            "sacks": 0
+          },
+          "Piedmont Copperwings": {
+            "designedRuns": 3,
+            "dropbacks": 13,
+            "plays": 16,
+            "pressures": 7,
+            "runYards": 28,
+            "sacks": 0
+          },
+          "Prairie City Bison": {
+            "designedRuns": 12,
+            "dropbacks": 41,
+            "plays": 53,
+            "pressures": 15,
+            "runYards": 40,
+            "sacks": 3
+          },
+          "Rain City Cedars": {
+            "designedRuns": 9,
+            "dropbacks": 40,
+            "plays": 49,
+            "pressures": 12,
+            "runYards": 29,
+            "sacks": 0
+          },
+          "Red Mesa Bighorns": {
+            "designedRuns": 1,
+            "dropbacks": 13,
+            "plays": 14,
+            "pressures": 4,
+            "runYards": 16,
+            "sacks": 0
+          },
+          "Redwood City Lynx": {
+            "designedRuns": 4,
+            "dropbacks": 26,
+            "plays": 30,
+            "pressures": 8,
+            "runYards": 10,
+            "sacks": 2
+          },
+          "Sun Valley Kestrels": {
+            "designedRuns": 6,
+            "dropbacks": 55,
+            "plays": 61,
+            "pressures": 21,
+            "runYards": 43,
+            "sacks": 1
+          }
+        },
+        "games": 272,
+        "insideJobs": {
+          "1127": {
+            "chartedRushes": 0,
+            "club": "Magnolia Forge",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Luca Barker",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1128": {
+            "chartedRushes": 20,
+            "club": "Magnolia Forge",
+            "firstPressures": 3,
+            "insideSnaps": 49,
+            "joinedPressures": 1,
+            "name": "Easton Brown",
+            "runContacts": 2,
+            "sackCredits": 0
+          },
+          "1131": {
+            "chartedRushes": 11,
+            "club": "Magnolia Forge",
+            "firstPressures": 1,
+            "insideSnaps": 21,
+            "joinedPressures": 0,
+            "name": "Ellis Burgess",
+            "runContacts": 0,
+            "sackCredits": 1
+          },
+          "1229": {
+            "chartedRushes": 7,
+            "club": "Red Mesa Bighorns",
+            "firstPressures": 2,
+            "insideSnaps": 14,
+            "joinedPressures": 0,
+            "name": "Ethan Freeman",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "128": {
+            "chartedRushes": 1,
+            "club": "Iron Harbor Riveters",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Samir Craig",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "129": {
+            "chartedRushes": 9,
+            "club": "Iron Harbor Riveters",
+            "firstPressures": 1,
+            "insideSnaps": 25,
+            "joinedPressures": 0,
+            "name": "Isaac Hall",
+            "runContacts": 1,
+            "sackCredits": 0
+          },
+          "130": {
+            "chartedRushes": 1,
+            "club": "Iron Harbor Riveters",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Esteban Little",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "131": {
+            "chartedRushes": 2,
+            "club": "Iron Harbor Riveters",
+            "firstPressures": 0,
+            "insideSnaps": 10,
+            "joinedPressures": 0,
+            "name": "Bryce Holt",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1427": {
+            "chartedRushes": 2,
+            "club": "Sun Valley Kestrels",
+            "firstPressures": 0,
+            "insideSnaps": 4,
+            "joinedPressures": 0,
+            "name": "Devon Reid",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1429": {
+            "chartedRushes": 18,
+            "club": "Sun Valley Kestrels",
+            "firstPressures": 3,
+            "insideSnaps": 44,
+            "joinedPressures": 0,
+            "name": "Daniel Durán",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1430": {
+            "chartedRushes": 7,
+            "club": "Sun Valley Kestrels",
+            "firstPressures": 0,
+            "insideSnaps": 13,
+            "joinedPressures": 0,
+            "name": "Charles Tran",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1628": {
+            "chartedRushes": 2,
+            "club": "North Sound Orcas",
+            "firstPressures": 0,
+            "insideSnaps": 12,
+            "joinedPressures": 0,
+            "name": "James Bishop",
+            "runContacts": 1,
+            "sackCredits": 0
+          },
+          "1629": {
+            "chartedRushes": 0,
+            "club": "North Sound Orcas",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Cecil Stokes",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1630": {
+            "chartedRushes": 2,
+            "club": "North Sound Orcas",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Isaac Little",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1727": {
+            "chartedRushes": 1,
+            "club": "Rain City Cedars",
+            "firstPressures": 1,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Desmond Irving",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1729": {
+            "chartedRushes": 4,
+            "club": "Rain City Cedars",
+            "firstPressures": 1,
+            "insideSnaps": 10,
+            "joinedPressures": 0,
+            "name": "Orlando Myers",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1730": {
+            "chartedRushes": 17,
+            "club": "Rain City Cedars",
+            "firstPressures": 1,
+            "insideSnaps": 35,
+            "joinedPressures": 1,
+            "name": "George Ingram",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1731": {
+            "chartedRushes": 1,
+            "club": "Rain City Cedars",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "George Morgan",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1827": {
+            "chartedRushes": 2,
+            "club": "Cascade Ridge Stags",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Samuel Rollins",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1830": {
+            "chartedRushes": 7,
+            "club": "Cascade Ridge Stags",
+            "firstPressures": 0,
+            "insideSnaps": 17,
+            "joinedPressures": 0,
+            "name": "Oliver Miller",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1831": {
+            "chartedRushes": 18,
+            "club": "Cascade Ridge Stags",
+            "firstPressures": 2,
+            "insideSnaps": 33,
+            "joinedPressures": 0,
+            "name": "Cyrus Albright",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1928": {
+            "chartedRushes": 0,
+            "club": "Columbia Narrows",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Keith Sawyer",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "1929": {
+            "chartedRushes": 25,
+            "club": "Columbia Narrows",
+            "firstPressures": 3,
+            "insideSnaps": 54,
+            "joinedPressures": 0,
+            "name": "Austin Williams",
+            "runContacts": 2,
+            "sackCredits": 0
+          },
+          "2028": {
+            "chartedRushes": 24,
+            "club": "Prairie City Bison",
+            "firstPressures": 4,
+            "insideSnaps": 53,
+            "joinedPressures": 0,
+            "name": "Mateo Stokes",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2228": {
+            "chartedRushes": 25,
+            "club": "Big Bend Rooks",
+            "firstPressures": 5,
+            "insideSnaps": 60,
+            "joinedPressures": 0,
+            "name": "Jeremiah Lindsey",
+            "runContacts": 1,
+            "sackCredits": 1
+          },
+          "2229": {
+            "chartedRushes": 3,
+            "club": "Big Bend Rooks",
+            "firstPressures": 0,
+            "insideSnaps": 4,
+            "joinedPressures": 0,
+            "name": "Jeremiah Clarke",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2231": {
+            "chartedRushes": 1,
+            "club": "Big Bend Rooks",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Nico Andrade",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2327": {
+            "chartedRushes": 0,
+            "club": "Mill Creek Foundry",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Christian Mercer",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2328": {
+            "chartedRushes": 20,
+            "club": "Mill Creek Foundry",
+            "firstPressures": 2,
+            "insideSnaps": 45,
+            "joinedPressures": 0,
+            "name": "Paul Bradford",
+            "runContacts": 0,
+            "sackCredits": 2
+          },
+          "2330": {
+            "chartedRushes": 6,
+            "club": "Mill Creek Foundry",
+            "firstPressures": 0,
+            "insideSnaps": 16,
+            "joinedPressures": 0,
+            "name": "Tomas Liu",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2331": {
+            "chartedRushes": 5,
+            "club": "Mill Creek Foundry",
+            "firstPressures": 1,
+            "insideSnaps": 9,
+            "joinedPressures": 0,
+            "name": "James Howard",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2429": {
+            "chartedRushes": 22,
+            "club": "Blue Ridge Lanterns",
+            "firstPressures": 1,
+            "insideSnaps": 63,
+            "joinedPressures": 1,
+            "name": "Hassan Taylor",
+            "runContacts": 3,
+            "sackCredits": 0
+          },
+          "2431": {
+            "chartedRushes": 5,
+            "club": "Blue Ridge Lanterns",
+            "firstPressures": 0,
+            "insideSnaps": 9,
+            "joinedPressures": 0,
+            "name": "Tyler Francis",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2529": {
+            "chartedRushes": 2,
+            "club": "Piedmont Copperwings",
+            "firstPressures": 0,
+            "insideSnaps": 7,
+            "joinedPressures": 0,
+            "name": "Gideon Kim",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2531": {
+            "chartedRushes": 5,
+            "club": "Piedmont Copperwings",
+            "firstPressures": 0,
+            "insideSnaps": 9,
+            "joinedPressures": 0,
+            "name": "Russell Chang",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2829": {
+            "chartedRushes": 2,
+            "club": "Golden Gate Seals",
+            "firstPressures": 0,
+            "insideSnaps": 7,
+            "joinedPressures": 0,
+            "name": "Xavier Jefferson",
+            "runContacts": 1,
+            "sackCredits": 0
+          },
+          "2830": {
+            "chartedRushes": 0,
+            "club": "Golden Gate Seals",
+            "firstPressures": 0,
+            "insideSnaps": 6,
+            "joinedPressures": 0,
+            "name": "Mitchell Young",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "2930": {
+            "chartedRushes": 3,
+            "club": "Pacific Point Terns",
+            "firstPressures": 1,
+            "insideSnaps": 8,
+            "joinedPressures": 0,
+            "name": "Jacob Carey",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "3028": {
+            "chartedRushes": 2,
+            "club": "Redwood City Lynx",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Hugo O'Neill",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "3029": {
+            "chartedRushes": 0,
+            "club": "Redwood City Lynx",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Julian Guzmán",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "3030": {
+            "chartedRushes": 1,
+            "club": "Redwood City Lynx",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Lance Reynolds",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "3031": {
+            "chartedRushes": 12,
+            "club": "Redwood City Lynx",
+            "firstPressures": 2,
+            "insideSnaps": 25,
+            "joinedPressures": 0,
+            "name": "Terrence Howard",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "3128": {
+            "chartedRushes": 24,
+            "club": "Channel Bay Otters",
+            "firstPressures": 4,
+            "insideSnaps": 56,
+            "joinedPressures": 0,
+            "name": "Morgan Flores",
+            "runContacts": 1,
+            "sackCredits": 1
+          },
+          "3131": {
+            "chartedRushes": 1,
+            "club": "Channel Bay Otters",
+            "firstPressures": 0,
+            "insideSnaps": 2,
+            "joinedPressures": 0,
+            "name": "Brandon Harris",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "327": {
+            "chartedRushes": 29,
+            "club": "Fox River Pilots",
+            "firstPressures": 1,
+            "insideSnaps": 71,
+            "joinedPressures": 0,
+            "name": "Landon Daniels",
+            "runContacts": 1,
+            "sackCredits": 0
+          },
+          "328": {
+            "chartedRushes": 3,
+            "club": "Fox River Pilots",
+            "firstPressures": 0,
+            "insideSnaps": 6,
+            "joinedPressures": 0,
+            "name": "Charles Logan",
+            "runContacts": 1,
+            "sackCredits": 0
+          },
+          "331": {
+            "chartedRushes": 2,
+            "club": "Fox River Pilots",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Damian Marshall",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "628": {
+            "chartedRushes": 0,
+            "club": "Eastgate Foxes",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Jeremiah Carroll",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "727": {
+            "chartedRushes": 0,
+            "club": "Granite Coast Breakers",
+            "firstPressures": 0,
+            "insideSnaps": 1,
+            "joinedPressures": 0,
+            "name": "Corey Clay",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "730": {
+            "chartedRushes": 16,
+            "club": "Granite Coast Breakers",
+            "firstPressures": 0,
+            "insideSnaps": 38,
+            "joinedPressures": 0,
+            "name": "Troy Grant",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "828": {
+            "chartedRushes": 2,
+            "club": "Bayou Port Egrets",
+            "firstPressures": 0,
+            "insideSnaps": 5,
+            "joinedPressures": 0,
+            "name": "Brennan Hall",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "928": {
+            "chartedRushes": 11,
+            "club": "Cypress City Kings",
+            "firstPressures": 1,
+            "insideSnaps": 33,
+            "joinedPressures": 0,
+            "name": "Troy Bryant",
+            "runContacts": 0,
+            "sackCredits": 0
+          },
+          "930": {
+            "chartedRushes": 1,
+            "club": "Cypress City Kings",
+            "firstPressures": 0,
+            "insideSnaps": 3,
+            "joinedPressures": 0,
+            "name": "Samuel Cross",
+            "runContacts": 0,
+            "sackCredits": 0
+          }
+        },
+        "league": {
+          "designedRuns": 13504,
+          "dropbacks": 19948,
+          "plays": 33452,
+          "pressures": 4972,
+          "runYards": 57258,
+          "sacks": 1342
+        },
+        "points": 10333,
+        "seed": 80856,
+        "threeEdges": {
+          "designedRuns": 161,
+          "dropbacks": 747,
+          "plays": 908,
+          "pressures": 210,
+          "runYards": 767,
+          "sacks": 40
+        },
+        "verifiedEdgeAndTackleLines": 4896
+      }
+    }
+  },
+  "source": "be24b391aceb284107118ba105c94a88afd53588",
+  "verification": {
+    "archivedAndResumed": true,
+    "desktopClubPicks": 7,
+    "focusedFrontAndScoutingTests": 16,
+    "fullNativeTests": 528,
+    "nativeRuns": {
+      "passedWithHistoricalFixture": [
+        "CompatibilityTests.testHistoricBinarySourceSaveResumesThroughNextSeason"
+      ],
+      "wholeSuitePassed": 527,
+      "wholeSuiteSkipped": [
+        "CompatibilityTests.testHistoricBinarySourceSaveResumesThroughNextSeason"
+      ]
+    },
+    "normalEngineClubPicks": 6,
+    "skipped": 0
+  },
+  "windowsZipSha256": "2787691d43324c1859da43887e59fe6314290f0aa1ac4930bf3935492538c96a"
+}
