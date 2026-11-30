@@ -72,6 +72,7 @@ struct Entry: Encodable {
     var clubID: Int?
     var snapChart: [String]?
     var additionalStats: [String]?
+    var franchiseTag: String?
 }
 
 struct Page: Encodable {

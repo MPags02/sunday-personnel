@@ -510,14 +510,22 @@ public extension Career {
         }
     }
 
+    func franchiseTagQuote(for player: Athlete) -> FranchiseTagQuote? {
+        guard let id = userClub, let m = market, m.phase == .retention,
+              m.rights[player.id] == id, !m.tagged.contains(id) else { return nil }
+        let price = m.tagPrice(player, clubs: clubs)
+        return FranchiseTagQuote(price: price, roomAfter: signingRoom(m, club: clubs[id], signing: player.position) - price)
+    }
+
     mutating func useTag(on playerID: Int) throws {
         guard let id = userClub, var m = market, m.phase == .retention,
               m.rights[playerID] == id, let p = clubs[id].players.first(where: { $0.id == playerID }) else {
             throw DealError.notEligible
         }
         guard !m.tagged.contains(id) else { throw DealError.tagUsed }
-        let price = m.tagPrice(p, clubs: clubs)
-        guard price <= signingRoom(m, club: clubs[id], signing: p.position) else { throw DealError.overCap }
+        guard let quote = franchiseTagQuote(for: p) else { throw DealError.notEligible }
+        guard quote.roomAfter >= 0 else { throw DealError.overCap }
+        let price = quote.price
         m.contracts[p.id] = try Deal(annual: price, years: 1, guaranteed: price, shape: .even)
         m.rights[p.id] = nil
         m.tagged.insert(id)

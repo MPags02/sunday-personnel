@@ -799,6 +799,15 @@ def test(engine, saves):
             assert row["actions"][0]["option"] == "Roster" and row["actions"][0]["code"] == "focus"
             assert row["card"]["portrait"] == expiring[row["key"]]["card"]["portrait"]
             dossier = expiring[row["key"]]
+            terms, budget = row["franchiseTag"].splitlines()
+            assert terms.startswith("Franchise tag · 1 year · $") and terms.endswith(" guaranteed")
+            assert dossier["franchiseTag"] == row["franchiseTag"]
+            tag = next((choice for choice in dossier["actions"] if choice["code"] == "tag"), None)
+            assert bool(tag) == budget.endswith("signing room left")
+            if tag:
+                assert budget in tag["confirm"] and "before opening free agency" in tag["confirm"]
+            else:
+                assert budget.endswith(" short")
             assert f"Club extension estimate  ·  {row['cells'][3]} per year" in dossier["detail"]
             assert "Current contract  ·  0 yr" not in dossier["detail"]
             offer = next(a for a in dossier["actions"] if a["code"] == "extend")

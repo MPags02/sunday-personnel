@@ -146,6 +146,7 @@ struct PlayerContract: View {
     @Environment(\.dismiss) var dismiss
     let club, playerID: Int
     @State private var release = false
+    @State private var confirmTag = false
     var body: some View {
         List {
             if let career = store.career, let m = career.market,
@@ -160,9 +161,22 @@ struct PlayerContract: View {
                     if m.canExtend(p.id) {
                         NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
                     }
-                    if m.rights[p.id] == club && !m.tagged.contains(club) {
-                        let price = m.tagPrice(p, clubs: career.clubs)
-                        Button("Apply franchise tag · \(money(price))") { store.edit { try $0.useTag(on: p.id) } }
+                    if let tag = career.franchiseTagQuote(for: p) {
+                        Button { confirmTag = true } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Franchise tag · \(money(tag.price))")
+                                Text(tag.budget).font(.caption)
+                            }
+                        }
+                        .disabled(tag.roomAfter < 0 || store.busy)
+                        .confirmationDialog("Use your franchise tag on \(p.name)?", isPresented: $confirmTag, titleVisibility: .visible) {
+                            Button("Apply franchise tag") { store.edit { try $0.useTag(on: p.id) } }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("\(tag.terms)\n\(tag.budget)\n\(FranchiseTagQuote.extensionDeadline)")
+                        }
+                    } else if m.phase == .retention && m.taggedPlayers?[club] == p.id {
+                        Text("Playing on franchise tag · \(FranchiseTagQuote.extensionDeadline)").font(.subheadline)
                     }
                     LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
                     if let first = deal.salaries.first {

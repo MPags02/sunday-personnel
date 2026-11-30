@@ -157,6 +157,7 @@
                 </Grid>
               </Grid>
             </Border>
+            <TextBlock x:Name="FranchiseTag" Visibility="Collapsed" Margin="0,0,0,5" TextWrapping="Wrap"/>
             <TextBlock x:Name="DetailTitle" FontFamily="Georgia" FontSize="25" FontWeight="Bold" TextWrapping="Wrap"/>
             <WrapPanel x:Name="ItemActions" Margin="0,6,0,5"/>
             <Grid>

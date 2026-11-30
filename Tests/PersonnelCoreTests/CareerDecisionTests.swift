@@ -85,6 +85,46 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertEqual(partial.staffOffice?.jobs.last, "Earlier appointment date unavailable.")
     }
 
+    func testFranchiseTagQuoteProtectsRookieAndRosterRoomBeforeConfirming() throws {
+        var game = Career(seed: 19674)
+        let club = game.openings[1]
+        try game.acceptJob(club)
+        while !game.seasonEnded { try game.advanceWeek() }
+        try game.openRetention()
+        let player = try XCTUnwrap(game.clubs[club].players.first { $0.id == 2042 })
+        for (id, salary, years) in [(2027, 24_700, 2), (2011, 16_150, 3)] {
+            try game.offerExtension(id, deal: Deal(annual: salary, years: years, guaranteed: salary * years, shape: .even))
+        }
+        let funded = try XCTUnwrap(game.franchiseTagQuote(for: player))
+        XCTAssertEqual(funded.price, 17_460)
+        XCTAssertEqual(funded.roomAfter, 5_200)
+        var early = game
+        let prior = early.market!.committed(early.clubs[club])
+        try early.useTag(on: player.id)
+        XCTAssertEqual(early.market!.committed(early.clubs[club]) - prior, funded.price)
+        XCTAssertEqual(early.market?.contracts[player.id]?.guaranteed, funded.price)
+        XCTAssertNil(early.franchiseTagQuote(for: player))
+        XCTAssertThrowsError(try early.useTag(on: player.id))
+
+        try game.offerExtension(2025, deal: Deal(annual: 6_600, years: 2, guaranteed: 13_200, shape: .even))
+        let short = try XCTUnwrap(game.franchiseTagQuote(for: player))
+        XCTAssertEqual(short.price, funded.price)
+        XCTAssertEqual(short.roomAfter, -650)
+        XCTAssertEqual(short.budget, "$650,000 short")
+        XCTAssertThrowsError(try game.useTag(on: player.id))
+        XCTAssertEqual(game.market?.rights[player.id], club)
+        XCTAssertFalse(game.market!.tagged.contains(club))
+        var boundary = game
+        boundary.market?.contracts[2025] = try Deal(annual: 5_950, years: 2, guaranteed: 11_900, shape: .even)
+        XCTAssertEqual(boundary.franchiseTagQuote(for: player)?.roomAfter, 0)
+        XCTAssertNoThrow(try boundary.useTag(on: player.id))
+
+        let teammate = try XCTUnwrap(game.clubs[club].players.first { $0.id == 2034 })
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(game.franchiseTagQuote(for: teammate)).roomAfter, 0)
+        try game.useTag(on: teammate.id)
+        XCTAssertNil(game.franchiseTagQuote(for: player))
+    }
+
     func testTagExtensionReplacesTenderAndPreservesOneTagLimit() throws {
         var game = Career(seed: 115)
         let id = game.openings[1]
