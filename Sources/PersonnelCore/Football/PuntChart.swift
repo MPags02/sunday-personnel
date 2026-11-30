@@ -12,6 +12,9 @@ public struct PuntChart: Codable, Equatable {
 
     public let receivingClub, kickingScore, receivingScore: Int
     public var bounce: Bounce?
+    public var targetFromGoal: Int?
+    public var placement: PuntPlacement?
+    public var release: PuntRelease?
     public var muff: PuntMuff?
     public var ending: Ending?
 

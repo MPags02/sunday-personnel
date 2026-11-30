@@ -232,7 +232,14 @@ public extension PlayEvent {
                 }
             case .punt, .kickoff:
                 let kick = kind == .punt ? "Punt" : "Kickoff"
+                if kind == .punt {
+                    if let target = puntChart?.targetFromGoal {
+                        film.chart.append(FilmFact(label: "Punt target", value: "Receiving team’s \(target)-yard line"))
+                    }
+                    if let fact = player("Punter", carrierID) { film.chart.append(fact) }
+                }
                 if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
+                else if puntChart?.placement?.outOfBounds == true { film.result = "Punt · out of bounds" }
                 else if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
                 else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
                 else if let bounce = puntChart?.bounce { film.result = bounce.downedBy == nil ? "Punt · rolled dead" : "Punt · downed" }
@@ -245,6 +252,13 @@ public extension PlayEvent {
                     film.chart.append(FilmFact(label: "First touch", value: touch))
                     if muff.finish == .sideline { film.chart.append(FilmFact(label: "Loose ball", value: "Out of bounds")) }
                     if muff.advance > 0 { film.chart.append(FilmFact(label: "After recovery", value: "\(muff.advance) return yards")) }
+                }
+                if let release = puntChart?.release {
+                    for (side, matchup) in [("Left gunner", release.left), ("Right gunner", release.right)] {
+                        let blockers = [matchup.blockerID, matchup.helperID].compactMap { $0 }.map(name)
+                        let outcome = matchup.beatJam ? "clean release" : "held up"
+                        film.chart.append(FilmFact(label: side, value: "\(name(matchup.gunnerID)) vs \(blockers.joined(separator: " + ")) · \(outcome)"))
+                    }
                 }
                 if let position = puntFieldPosition {
                     let chart = puntChart
@@ -263,6 +277,10 @@ public extension PlayEvent {
                         let receiving = receiver ?? "Receiving team"
                         film.chart.append(FilmFact(label: "Score at kick", value: "\(kicking) \(chart.kickingScore) · \(receiving) \(chart.receivingScore)"))
                     }
+                    if let placement = chart?.placement, placement.outOfBounds {
+                        film.chart.append(FilmFact(label: "Punt plan", value: placement.aim.rawValue))
+                        if let fact = player("Returner avoided", placement.avoidedReturnerID) { film.chart.append(fact) }
+                    }
                     if let bounce = chart?.bounce {
                         film.chart.append(FilmFact(label: "First bounce", value: yardLine(bounce.landingSpot)))
                         if let fact = player("Downed by", bounce.downedBy) { film.credits.append(fact) }
@@ -273,7 +291,6 @@ public extension PlayEvent {
                     } else if detail.localizedCaseInsensitiveContains("fair catch") {
                         film.chart.append(FilmFact(label: "Original call", value: detail.components(separatedBy: ". ").first ?? detail))
                     }
-                    if let fact = player("Punter", carrierID) { film.chart.append(fact) }
                 }
             case .fieldGoal, .missedKick:
                 film.result = "\(kind == .fieldGoal ? "Field goal" : "Missed field goal") · \(117 - spot) yards"
