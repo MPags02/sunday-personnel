@@ -357,7 +357,11 @@ final class CareerFlowTests: XCTestCase {
             if film.exists && film.isEnabled { tap(film, app: app); awaitIdle(app) }
             XCTAssertTrue(pick.isHittable, "The pick stays available while reading the report.")
             if selections == 0 {
-                filedTakeaway = app.staticTexts["scout-role-brief"].label
+                let brief = app.staticTexts["scout-role-brief"]
+                // Studying film leaves the report on a lower row in the lazy list.
+                for _ in 0..<6 where !brief.exists { app.swipeDown(velocity: .slow) }
+                XCTAssertTrue(brief.waitForExistence(timeout: 10))
+                filedTakeaway = brief.label
                 XCTAssertFalse(filedTakeaway.isEmpty)
             }
             pick.tap()
@@ -372,7 +376,10 @@ final class CareerFlowTests: XCTestCase {
                 XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
                 XCTAssertFalse(app.buttons["draft-player"].exists)
                 XCTAssertTrue(app.staticTexts["draft-role-projection"].label.contains(filedRole))
-                XCTAssertEqual(app.staticTexts["scout-role-brief"].label, filedTakeaway)
+                let archivedBrief = app.staticTexts["scout-role-brief"]
+                for _ in 0..<6 where !archivedBrief.exists { app.swipeUp(velocity: .slow) }
+                XCTAssertTrue(archivedBrief.waitForExistence(timeout: 10))
+                XCTAssertEqual(archivedBrief.label, filedTakeaway)
                 app.navigationBars.buttons.element(boundBy: 0).tap()
                 tap(app.buttons["All selections"], app: app)
                 XCTAssertTrue(app.navigationBars["Draft tracker"].exists)
