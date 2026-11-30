@@ -333,6 +333,28 @@ final class RivalMarketTests: XCTestCase {
         XCTAssertTrue(early.signingReason(over: longer, deal: one, other: three).contains("next contract"))
     }
 
+    func testEarlierNegotiationOnlyExplainsTheChoiceWhenItsTermAdvantageChangesTheWinner() throws {
+        let one = try Deal(annual: 18_759, years: 1, guaranteed: 8_816, shape: .even)
+        let three = try Deal(annual: 19_200, years: 3, guaranteed: 25_920, shape: .even)
+        let receiver = OfferAppeal(pay: 18_759, security: 344, role: 1_228, futureOpportunity: 866)
+        let rival = OfferAppeal(pay: 17_178, security: 1_011, role: 2_180, futureOpportunity: 0)
+        XCTAssertGreaterThan(receiver.total, rival.total)
+        XCTAssertLessThan(receiver.total - receiver.nextContract, rival.total)
+        XCTAssertEqual(receiver.signingReason(over: rival, deal: one, other: three),
+                       "He chose the 1-year offer over 3 years to negotiate his next contract sooner.")
+
+        let two = try Deal(annual: 19_200, years: 2, guaranteed: 20_000, shape: .even)
+        XCTAssertGreaterThan(receiver.total - receiver.nextContract / 2, rival.total)
+        XCTAssertTrue(receiver.signingReason(over: rival, deal: one, other: two).contains("pay per season"))
+        let bridge = try Deal(annual: 18_759, years: 2, guaranteed: 8_816, shape: .even)
+        let four = try Deal(annual: 19_200, years: 4, guaranteed: 25_920, shape: .even)
+        XCTAssertEqual(receiver.signingReason(over: rival, deal: bridge, other: four),
+                       "He chose the 2-year offer over 4 years to negotiate his next contract sooner.")
+        let capped = OfferAppeal(pay: 18_759, security: 344, role: 1_228, futureOpportunity: 40_000)
+        let cappedRival = OfferAppeal(pay: 18_000, security: 300, role: 1_200, futureOpportunity: 40_000)
+        XCTAssertTrue(capped.signingReason(over: cappedRival, deal: one, other: two).contains("pay per season"))
+    }
+
     func testEarlyReserveOfferCompetesWithFundedStartingInterest() throws {
         var spring = Career(seed: 6026)
         let user = spring.openings[0]

@@ -151,6 +151,8 @@ struct OfferAppeal {
     var nextContract: Double { min(pay, futureOpportunity) }
     var total: Double { pay + security + role + nextContract }
 
+    static func earlyMarketWeight(years: Int) -> Double { Double(max(0, 3 - years)) * 0.17 }
+
     func signingReason(over alternative: OfferAppeal, deal: Deal, other: Deal) -> String {
         if let here = receiving, let there = alternative.receiving, !here.unsettled, here.support > there.support {
             let supportRatio = there.support / here.support
@@ -177,6 +179,15 @@ struct OfferAppeal {
             return deal.years < other.years
                 ? "The shorter deal gave him a better chance to play his way into his next contract."
                 : "He valued the chance to produce here before his next negotiation."
+        }
+        if deal.years <= 2, deal.years < other.years, futureOpportunity > 0, deal.originalAnnual <= other.originalAnnual,
+           deal.guaranteed <= other.guaranteed {
+            // Isolate the effect of waiting longer to negotiate at this same club and salary.
+            let laterWeight = Self.earlyMarketWeight(years: other.years) / Self.earlyMarketWeight(years: deal.years)
+            let creditWithLongerTerm = min(pay, futureOpportunity * laterWeight)
+            if nextContract - creditWithLongerTerm > total - alternative.total {
+                return "He chose the \(deal.years)-year offer over \(other.years) years to negotiate his next contract sooner."
+            }
         }
         return "The timing and expected pay per season made this his preferred offer."
     }
@@ -533,7 +544,7 @@ public enum Evaluation {
         let stability = preferences.security * Double(deal.guaranteed) * 0.18
         let receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)
         let situation = value.expectedRole * (receiving?.support ?? 1)
-        let upside = deal.years <= 2 && player.age <= 29 ? (3 - Double(deal.years)) * 0.17 : 0
+        let upside = player.age <= 29 ? OfferAppeal.earlyMarketWeight(years: deal.years) : 0
         let opportunity = Double(value.estimate) * situation
         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
                            futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
