@@ -1,0 +1,149 @@
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 2834325..29d5d04 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -316,11 +316,11 @@ public struct ProAssignments: Codable, Equatable {
+         let made = chipContact?.made ?? 0, missed = chipContact?.missed ?? 0
+         let unknown = max(0, aidedSets - made - missed)
+         if made + missed == 0 && unknown > 0 {
+-            return "\(soloSets)/\(total) sets called without help · chip contact uncharted"
++            return "\(soloSets)/\(total) sets with no chip assigned · contact uncharted"
+         }
+-        let withoutHelp = soloSets + missed
+-        let known = withoutHelp + made
+-        var report = "\(withoutHelp)/\(known) charted pass sets without help"
++        let withoutContact = soloSets + missed
++        let known = withoutContact + made
++        var report = "\(withoutContact)/\(known) charted pass sets without chip contact"
+         if missed > 0 { report += " · \(missed) missed \(missed == 1 ? "chip" : "chips")" }
+         if unknown > 0 { report += " · \(unknown) other \(unknown == 1 ? "chip" : "chips") uncharted" }
+         return report
+diff --git a/Sources/PersonnelCore/Football/SackProtection.swift b/Sources/PersonnelCore/Football/SackProtection.swift
+index 6583555..5888c7a 100644
+--- a/Sources/PersonnelCore/Football/SackProtection.swift
++++ b/Sources/PersonnelCore/Football/SackProtection.swift
+@@ -33,6 +33,10 @@ public extension PlayEvent {
+ public struct SackProtection: Codable, Equatable {
+     public private(set) var sets = 0, sacksAllowed = 0
+ 
++    var sacksAllowedLabel: String {
++        "\(sacksAllowed) \(sacksAllowed == 1 ? "sack" : "sacks") allowed"
++    }
++
+     mutating func record(sack: Bool) {
+         sets += 1
+         if sack { sacksAllowed += 1 }
+@@ -52,9 +56,28 @@ public extension PlayerLine {
+         guard let sample = film.sackProtection, sample.sets > 0 else {
+             return "Sacks allowed uncharted · \(film.passBlocks) pass \(film.passBlocks == 1 ? "block" : "blocks")"
+         }
+-        let sacks = "\(sample.sacksAllowed) \(sample.sacksAllowed == 1 ? "sack" : "sacks") allowed"
+         let blocks = "\(sample.sets) charted pass \(sample.sets == 1 ? "block" : "blocks")"
+         let uncharted = film.passBlocks - sample.sets
+-        return "\(sacks) · \(blocks)" + (uncharted > 0 ? " · \(uncharted) uncharted" : "")
++        return "\(sample.sacksAllowedLabel) · \(blocks)" + (uncharted > 0 ? " · \(uncharted) uncharted" : "")
++    }
++}
++
++extension PlayerLine {
++    var rookieProtectionEvidence: String? {
++        if let film, film.passBlocks > 0 {
++            guard let sacks = film.sackProtection, sacks.sets == film.passBlocks else { return protectionHeadline }
++            // Older film charted only the first threat. That count remains comparable in mixed seasons.
++            let allPressures = film.rushPressureSample?.passBlocks == film.passBlocks
++            let pressures = allPressures ? film.pressuresAllowed : film.firstPressuresAllowed
++            let pressureLabel = (allPressures ? "" : "first ") + (pressures == 1 ? "pressure" : "pressures")
++            let matchups = film.passBlocks == 1 ? "matchup" : "matchups"
++            return "\(sacks.sacksAllowedLabel) · \(pressures) \(pressureLabel) on \(film.passBlocks) charted \(matchups)"
++        }
++        guard snaps > 0 else { return nil }
++        if specialSnaps == snaps { return "No offensive snaps" }
++        if let linePassSnaps, linePassSnaps > 0 {
++            return "No individual matchup charted on \(linePassSnaps) pass-blocking \(linePassSnaps == 1 ? "snap" : "snaps")"
++        }
++        return "Individual pass-block results uncharted"
+     }
+ }
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+index db528f8..be82e8c 100644
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -108,8 +108,8 @@ public extension Prospect {
+             guard let movement = line.movementBlockingEvidence else { return nil }
+             sample = movement
+         case (.ot, "Pass protector"), (.og, "Pass protector"), (.c, "Pass protector"):
+-            guard let duties else { return nil }
+-            sample = duties.passSetHelp ?? "No pass sets charted"
++            guard let protection = line.rookieProtectionEvidence else { return nil }
++            sample = protection
+         default: return nil
+         }
+         return "\(role) · \(sample)"
+diff --git a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+index 5c32eec..8d2f815 100644
+--- a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
++++ b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+@@ -54,6 +54,41 @@ final class CareerPlayerFileTests: XCTestCase {
+         XCTAssertEqual(game.careerProtectionHeadline(for: guardPlayer),
+                        "Career regular season · 0 sacks allowed · 1 charted pass block · 7 uncharted · Some snaps lack blocking film")
+     }
++    func testFiledPassProtectionUsesChargedOutcomesAndKeepsOlderSackOrPressureCoverageDistinct() throws {
++        var game = Career(seed: 84681)
++        try game.acceptJob(game.openings[0])
++        var guardPlayer = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .og })
++        guardPlayer.boardRole = "Pass protector"
++        var line = PlayerLine()
++        line.snaps = 64
++        line.specialSnaps = 64
++        XCTAssertEqual(guardPlayer.professionalRoleSample(in: line), "Pass protector · No offensive snaps")
++        line.specialSnaps = nil
++        XCTAssertEqual(line.rookieProtectionEvidence, "Individual pass-block results uncharted")
++        line.linePassSnaps = 40
++        XCTAssertEqual(line.rookieProtectionEvidence, "No individual matchup charted on 40 pass-blocking snaps")
++        var film = FilmCounts()
++        film.passBlocks = 3
++        film.pressuresAllowed = 2
++        line.film = film
++        XCTAssertEqual(line.rookieProtectionEvidence, "Sacks allowed uncharted · 3 pass blocks")
++        var sacks = SackProtection()
++        sacks.record(sack: false)
++        line.film?.sackProtection = sacks
++        XCTAssertEqual(line.rookieProtectionEvidence, "0 sacks allowed · 1 charted pass block · 2 uncharted")
++        sacks.record(sack: true)
++        sacks.record(sack: false)
++        line.film?.sackProtection = sacks
++        var pressure = RushPressureSample()
++        pressure.record(rushing: false, additional: true)
++        line.film?.rushPressureSample = pressure
++        XCTAssertEqual(line.rookieProtectionEvidence, "1 sack allowed · 1 first pressure on 3 charted matchups")
++        pressure.record(rushing: false, additional: false)
++        pressure.record(rushing: false, additional: false)
++        line.film?.rushPressureSample = pressure
++        XCTAssertEqual(guardPlayer.professionalRoleSample(in: line), "Pass protector · 1 sack allowed · 2 pressures on 3 charted matchups")
++    }
++
+     func testReceivingTightEndComparisonUsesOnlyFiledOutletEvidence() throws {
+         var game = Career(seed: 69218)
+         try game.acceptJob(game.openings[1])
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 1ac33b8..4be575d 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -105,14 +105,14 @@ final class FootballGameTests: XCTestCase {
+         let data = try JSONEncoder().encode(old)
+         XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("chipContact"))
+         var mixed = try JSONDecoder().decode(ProAssignments.self, from: data)
+-        XCTAssertEqual(mixed.passSetHelp, "9/13 sets called without help · chip contact uncharted")
++        XCTAssertEqual(mixed.passSetHelp, "9/13 sets with no chip assigned · contact uncharted")
+         var new = ProAssignments()
+         new.soloSets = 6; new.aidedSets = 2
+         new.chipContact = ChipContact()
+         new.chipContact?.record(true); new.chipContact?.record(false)
+-        XCTAssertEqual(new.passSetHelp, "7/8 charted pass sets without help · 1 missed chip")
++        XCTAssertEqual(new.passSetHelp, "7/8 charted pass sets without chip contact · 1 missed chip")
+         mixed.add(new)
+-        XCTAssertEqual(mixed.passSetHelp, "16/17 charted pass sets without help · 1 missed chip · 4 other chips uncharted")
++        XCTAssertEqual(mixed.passSetHelp, "16/17 charted pass sets without chip contact · 1 missed chip · 4 other chips uncharted")
+         XCTAssertEqual(try JSONDecoder().decode(ProAssignments.self, from: JSONEncoder().encode(mixed)), mixed)
+     }
+ 

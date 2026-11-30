@@ -1,4 +1,5 @@
 file	sha256	files_in_diff
+draft-and-special-teams/0001-Compare-shared-interior-pass-assignments-with-actual.patch	83b5f2a4cc19de4d847f66b63062bb5117dae7931db4b674b6f2a4fad63f9995	1
 draft-and-special-teams/0001-Judge-rookie-coverage-on-first-reads-the-quarterback.patch	7be4ca5d429eea7fc9b364546728418af708c85e59fad5068513ca79d7ac3087	4
 draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
 draft-and-special-teams/blocker-scout-report-current.patch	ca0f8418f82aa3bdda2c44ecc6608f51a420be570d73dc6f2513a2804603913e	4
@@ -82,6 +83,7 @@ draft-and-special-teams/regulation-kick.patch	6c35a44bf154984999e043e91b07e3230a
 draft-and-special-teams/retirement-file.patch	679bfe8f0eb6aae3401f04178298edc6e440dea801100ac1151f3c1a5fdaaf5d	9
 draft-and-special-teams/return-away-from-first-gunner.patch	bba86496f658f447657594cb59641f78bf4b7e08a59da19658753d76b2eae5e1	9
 draft-and-special-teams/role-evidence-confidence.patch	f5640803eddb94214e67fe764a2a62ce493b12173dd1b4cba4ebba1edf4e1bc5	4
+draft-and-special-teams/rookie-pass-protection-preliminary.patch	ba4f786cd534ae166a680c7150b1ed34e1deb8d9c1ec2a9648c9038aa81246a4	5
 draft-and-special-teams/rookie-report-shared.patch	d20545e21ab8944396dfeca3a687e08fa9b6eb4411950ba49c45d1981de366df	13
 draft-and-special-teams/rookie-report.patch	32aa60c03f2002ea1327415874925b0e75ff4047010471e91a898e0a9474deef	13
 draft-and-special-teams/route-catch-first-tackler-test.patch	31f7302a043f858fe84ce9fb3bf4f53c5b26783bc5b0c0effb198b43f1ab257f	1
@@ -159,6 +161,7 @@ roster-and-market/quarterback-designed-runs-and-scrambles.patch	c7b7eb0c610ec163
 roster-and-market/quarterback-film-above-market-prose.patch	17ffecb05d87ebb5b163fa5ff06d253889773a0d12e30cfe0ed62d7ee00af8a4	1
 roster-and-market/receiver-read.patch	83160770894d5946810b1698f3e7b3022346c6a739432adff9874ecf2ccd853f	6
 roster-and-market/receiving-alignment-history.patch	61291f74d47599e3b1707fa3f4f9e01cb71daf463dc64edfcb4e04125be6aba1	9
+roster-and-market/rephase-a-funded-rival-starter-spring-9140b5b.patch	7f67af9ce4167f8684b41ddcddab2e99a012de563c813f539e37801aa5eb51d9	3
 roster-and-market/reserve-the-actual-settled-draft-slots.patch	7542e286f6daff64f4ebb15b6496511dfe57f82b606f3eabd03a440310e0267c	4
 roster-and-market/retired-medical-record.patch	5627d5bfa1b9c524840bf82a9bcc3ac8261e30157094d6e2a6fd41c9325058e4	2
 roster-and-market/return-to-vacant-starter.patch	bf220d1f0064a807097c4ab92f7d417ef9d54451fb55767a9a38295520d75493	4
@@ -331,6 +334,7 @@ simulation/iphone-camp-notice.patch	7f1fdfb3536e3f5256ed33e881558559e4021578c5d0
 simulation/iphone-selected-host-runtime.patch	7de7679ca0d11c6588e46e90925d62b8e823e1897d0b3003b898d92f895305aa	1
 simulation/ir-return-medical-horizon.patch	6d902fbc7bfeb2e16564b063afee3be8085ac127b717caeb98ab4253ebe35777	1
 simulation/joined-pressure.patch	7e4319ac1ca92b8b96c3aa42aef892e47c13fa62d20b0501899cb201e6a4662a	12
+simulation/joined-rookie-coverage-and-championship-staff-evidence.patch	1479a505fff5165dc33519992b792cbc6c28a269ebcd02862c3f53148eb92131	10
 simulation/joined-season-ledger-reports-and-coverage.patch	85ae92662a080a4dbbcb546ed59d523db98f553a9487173e853896aa60862f82	31
 simulation/leading-pass-rusher-careers.patch	41b2d698bd7ced48b9a13d6ea0bba135ec0cf67440ce56dfefcd36d2ab116e63	2
 simulation/legal-spikes-current.patch	776dda803e56b6695f48b1ec81db628996b71990f7b9bc2ef29056e66b6bdeeb	7

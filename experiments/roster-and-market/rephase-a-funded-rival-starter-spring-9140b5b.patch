@@ -1,0 +1,110 @@
+From 2ad89b2c9e185a1ba1b8a0d4eccdda33ed0e71fb Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 10:35:35 -0600
+Subject: [PATCH] Trial affordable salary schedules for pending rival starting
+ bids
+
+---
+ .../PersonnelCore/League/LeagueMarket.swift   | 12 +++++--
+ .../PersonnelCore/League/RivalBidding.swift   | 13 +++++++
+ .../PersonnelCoreTests/RivalMarketTests.swift | 34 +++++++++++++++++++
+ 3 files changed, 57 insertions(+), 2 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 8d3ea23..9ce57e1 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -705,11 +705,19 @@ public extension Career {
+                 if ours { userOutcome = offer.releasing == nil ? .full : .replacementUnavailable }
+                 continue
+             }
+-            guard let payable = try? offer.deal.starting(in: regularSigningWeek, guaranteeIsCash: ours),
+-                  payable.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: offer.deal.years)) else {
++            guard var payable = try? offer.deal.starting(in: regularSigningWeek, guaranteeIsCash: ours) else {
+                 if ours { userOutcome = .cap }
+                 continue
+             }
++            let room = offerRoom(in: m, opening: opening, position: p.position, years: payable.years)
++            if !payable.fits(room: room) {
++                guard let revised = fundedRivalStartingBid(offer, for: p, at: opening.club, in: m, room: room) else {
++                    if ours { userOutcome = .cap }
++                    continue
++                }
++                payable = revised
++                offer.negotiationNote = "The club changed the salary timing to fit its other signings."
++            }
+             offer.deal = payable
+             if ours { userOutcome = .declined }
+             let value = evaluation(of: p, for: club.id, releasing: offer.releasing)
+diff --git a/Sources/PersonnelCore/League/RivalBidding.swift b/Sources/PersonnelCore/League/RivalBidding.swift
+index d8d2dcc..a0867fd 100644
+--- a/Sources/PersonnelCore/League/RivalBidding.swift
++++ b/Sources/PersonnelCore/League/RivalBidding.swift
+@@ -143,6 +143,19 @@ extension RivalMarketSearch {
+ }
+ 
+ extension Career {
++    /// Another signing can reduce room after this offer went out. Keep the bid's pay, guarantee and term.
++    func fundedRivalStartingBid(_ offer: MarketOffer, for player: Athlete, at club: GameClub,
++                                in market: LeagueMarket, room: [Int]) -> Deal? {
++        let original = offer.deal
++        guard market.phase == .freeAgency, club.id != userClub, offer.releasing == nil, original.years > 1 else { return nil }
++        let value = evaluation(of: player, for: club.id)
++        let target = market.acceptanceTarget(for: value)
++        guard value.expectedRole >= 0.6, value.undraftedOffer == nil,
++              Evaluation.appeal(of: original, to: player, club: club, value: value) >= target else { return nil }
++        return Evaluation.fundedRetentionTerms(original, player: player, club: club, value: value, target: target,
++                                               maximumAnnual: original.originalAnnual, room: room)
++    }
++
+     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int, limit: Int) throws -> RivalMarketPlan {
+         let spring = m.phase == .freeAgency
+         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index 705ca9f..1aa0d15 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -2,6 +2,40 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class RivalMarketTests: XCTestCase {
++    func testRivalCanKeepItsAgreedSalaryTermAndGuaranteeWhenAnotherSigningUsesCurrentRoom() throws {
++        var game = Career(seed: 84217)
++        try game.acceptJob(game.openings[0])
++        let buyer = try XCTUnwrap(game.clubs.first { $0.id != game.userClub }?.id)
++        let receiver = try XCTUnwrap(game.clubs[buyer].depth(at: .wr).first)
++        game.clubs[buyer].players.removeAll { $0.position == .wr }
++        var market = try XCTUnwrap(game.market)
++        market.phase = .freeAgency
++        game.market = market
++        let club = game.clubs[buyer]
++        let original = try Deal(annual: 34_226, years: 3, guaranteed: 49_285, shape: .even)
++        var bid = MarketOffer(playerID: receiver.id, clubID: buyer, deal: original)
++        let room = [31_053, 138_149, 173_326]
++        let changed = try XCTUnwrap(game.fundedRivalStartingBid(bid, for: receiver, at: club, in: market, room: room))
++        XCTAssertEqual(changed.salaries, [27_381, 34_226, 41_071])
++        XCTAssertEqual(changed.guaranteed, original.guaranteed)
++        XCTAssertEqual(changed.originalAnnual, original.originalAnnual)
++        let value = game.evaluation(of: receiver, for: buyer)
++        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: changed, to: receiver, club: club, value: value), market.acceptanceTarget(for: value))
++        XCTAssertNil(game.fundedRivalStartingBid(bid, for: receiver, at: club, in: market, room: [31_053, 138_149, 41_070]))
++        let oneYear = try Deal(annual: 34_226, years: 1, guaranteed: 34_226, shape: .even)
++        bid.deal = oneYear
++        XCTAssertNil(game.fundedRivalStartingBid(bid, for: receiver, at: club, in: market, room: [31_053]))
++        bid.deal = original
++        bid.releasing = club.players[0].id
++        XCTAssertNil(game.fundedRivalStartingBid(bid, for: receiver, at: club, in: market, room: room))
++        bid.releasing = nil
++        market.phase = .camp
++        XCTAssertNil(game.fundedRivalStartingBid(bid, for: receiver, at: club, in: market, room: room))
++        market.phase = .freeAgency
++        game.userClub = buyer
++        XCTAssertNil(game.fundedRivalStartingBid(bid, for: receiver, at: club, in: market, room: room))
++    }
++
+ 
+     func testAnAgentCanChooseBetterTermsThanAnOfferHeWouldAlreadySign() throws {
+         let cash = try Deal(annual: 8_500, years: 1, guaranteed: 8_500, shape: .even)
+-- 
+2.51.0.windows.1
+
