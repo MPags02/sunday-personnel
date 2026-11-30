@@ -8,7 +8,7 @@ struct BroadcastRoom: View {
     private var visible: ArraySlice<PlayEvent> { game.events.prefix(cursor) }
 
     private func points(_ club: Int) -> Int {
-        visible.reduce(0) { $0 + ($1.scoringTeam == club ? $1.points : 0) }
+        visible.reduce(0) { $0 + $1.points(for: club) }
     }
 
     var body: some View {
