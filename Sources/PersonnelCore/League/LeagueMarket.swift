@@ -563,10 +563,16 @@ public extension Career {
         var biddersByPlayer: [Int: Set<Int>] = [:]
         var signed = Set<Int>(), userFilled = Set<Position>()
         repeat {
+            var cofunded: [Int: Set<Position>] = [:]
+            for pending in plan.openingQuarterbacks {
+                cofunded[pending.club] = pending.cofundedPositions(in: searches, pool: agents, career: self,
+                                                                  market: m, signed: signed)
+            }
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
             for i in searches.indices where searches[i].active {
                 let club = clubs[searches[i].club], pos = searches[i].position
+                if pos != .qb, let open = cofunded[club.id], !open.contains(pos) { continue }
                 while searches[i].active {
                     let next = searches[i].candidates[searches[i].cursor]
                     guard let player = agents[next.playerID],

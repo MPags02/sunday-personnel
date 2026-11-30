@@ -4,6 +4,7 @@ typealias LostMarketBid = (player: Int, destination: Int)
 
 struct RivalMarketPlan {
     var searches: [RivalMarketSearch] = []
+    var openingQuarterbacks: [PendingQuarterbackOffer] = []
     /// Early calls about a starting job, before the club commits to an offer.
     var inquiries: [Int: [MarketOffer]] = [:]
 }
@@ -151,6 +152,7 @@ extension Career {
         let solicited = Set(m.offers.map(\.playerID))
         let draftSupply = spring ? draft?.remainingSupply ?? [:] : [:]
         var plan = RivalMarketPlan()
+        let openingPool = spring && m.round == 1 ? Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) }) : [:]
         for club in clubs where club.id != user && club.players.count < limit {
             let id = club.id
             // A pending trade call already commits this club to a particular vacancy and salary.
@@ -234,6 +236,14 @@ extension Career {
                 bids.append((score, p.position, MarketOffer(playerID: p.id, clubID: id, deal: deal, negotiationNote: negotiation), priorityGain > 0))
             }
             bids.sort { $0.score == $1.score ? $0.offer.playerID < $1.offer.playerID : $0.score > $1.score }
+            if !openingPool.isEmpty,
+               let (offer, _) = outsidePracticeJob(in: bids, for: club, market: m, pool: openingPool),
+               let index = bids.firstIndex(where: { $0.offer.playerID == offer.playerID }) {
+                var competition = bids.remove(at: index)
+                competition.offer = offer
+                bids.insert(competition, at: 0)
+                plan.openingQuarterbacks.append(PendingQuarterbackOffer(club: id, player: offer.playerID))
+            }
             if !spring {
                 if let first = bids.first {
                     plan.searches.append(RivalMarketSearch(club: id, position: first.position, candidates: [first.offer], openings: 1))
