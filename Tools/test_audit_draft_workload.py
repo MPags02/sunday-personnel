@@ -1,9 +1,29 @@
 import unittest
 
-from audit_simulation import drafted_receiver_careers, drafted_workloads
+from audit_simulation import drafted_receiver_careers, drafted_workloads, productive_backs_after_year_four
 
 
 class DraftWorkloadTests(unittest.TestCase):
+    def test_running_backs_can_lose_a_job_return_or_stay_on_special_teams(self):
+        def draft(name, slot, position="RB"):
+            return {"collegeClassYear": 2027, "draftSlot": slot, "athlete": {"position": position, "name": name}}
+        career = {"draftArchive": {"1": draft("Returned", 115), "2": draft("No more carries", 18),
+                                   "3": draft("Unsigned rookie", None), "4": draft("Quarterback", 3, "QB")}}
+        seasonal = {2030: {str(i): {"rushes": 230, "rushYards": 1010} for i in range(1, 5)},
+                    2031: {"1": {"snaps": 42}}, 2032: {"1": {"rushes": 90, "rushYards": 411}}}
+        weekly = {2030: {str(i): (0, 230, 0, 1010) for i in range(1, 5)},
+                  2031: {"6": (0, 2, 0, 4)}, 2032: {"1": (0, 90, 0, 411)}}
+        report = productive_backs_after_year_four(career, seasonal, weekly)
+        self.assertEqual(set(report["players"]), {"1", "2"})
+        self.assertEqual(report["players"]["1"]["year_five_recorded_snaps"], 42)
+        self.assertEqual(report["players"]["1"]["carries_years_4_to_6"], [230, 0, 90])
+        self.assertEqual(report["no_carries_in_year_five"], 2)
+        self.assertEqual(report["no_carries_in_either_following_season"], 1)
+        seasonal[2031]["1"]["rushYards"] = -2
+        self.assertEqual(set(productive_backs_after_year_four(career, seasonal, weekly)["players"]), {"2"})
+        weekly[2031] = {}
+        self.assertEqual(productive_backs_after_year_four(career, seasonal, weekly)["eligible_backs"], 0)
+
     def test_receivers_followed_through_year_six_include_unused_picks_and_lost_roles(self):
         def pick(name, slot, year=2027):
             return {"athlete": {"name": name, "position": "WR"}, "collegeClassYear": year, "draftSlot": slot}
