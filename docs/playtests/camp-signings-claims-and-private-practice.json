@@ -1,0 +1,77 @@
+{
+  "source": "5278612bb0786266fac3eb8bf31c04b60cb8982b",
+  "windowsZipSha256": "bac11888035fc78771ba8175737d61d9389cf0e21aa391ccf3909c2da4858df8",
+  "verification": {
+    "nativeTests": 517,
+    "focusedTests": 27,
+    "skipped": 0,
+    "windowsDraftPicks": 6,
+    "windowsDesktopDraftPicks": 7,
+    "relaunchAndRetirement": true,
+    "smallestWindow": "760 × 545"
+  },
+  "threeCampsAndAClaim": {
+    "released": {
+      "arrivals": 37,
+      "gradesChangedAtCamp": 29,
+      "signedAndClaimedGradesCheckedAfterRelaunches": 2
+    },
+    "candidate": {
+      "arrivals": 37,
+      "gradesChangedAtCamp": 0,
+      "signedAndClaimedGradesCheckedAfterRelaunches": 2
+    }
+  },
+  "sameRosterContractsClaimsAndRandomStateAfterEachDecision": {
+    "camp-2027": "7f6e2aad8ceebd376b6b383e65412509137d2b43afe68450d78000d130343ca6",
+    "camp-2028": "83c1fd138aea0fd2d0fb986a6bbcaf949b7d6b5463b426fa86319f795b038186",
+    "camp-2029": "e3d1247451f91108dd423e32fa314428269809539fbbb3eb1804c2aacac842bc",
+    "claim-2029": "91fbc3e33e115cceb3c5edb0a07be3414076b1fcd33b7b748d7c225495113b78"
+  },
+  "campExample": {
+    "player": "Taylor Ferguson",
+    "position": "QB3",
+    "annualSalary": "$1.80M",
+    "before": "54–66",
+    "after": "54–66"
+  },
+  "waiverExample": {
+    "player": "Kwame Clay",
+    "position": "S",
+    "before": "56–64",
+    "after": "56–64"
+  },
+  "privatePracticeExample": {
+    "market": "63–71",
+    "practiceSigning": "63–71",
+    "week1": "63–71",
+    "week8": "63–71",
+    "week15": "64–70",
+    "week18": "64–70",
+    "spring": "64–72",
+    "formerClubPracticeWeeks": 18
+  },
+  "independentWeeks": {
+    "seed80856Week15": {
+      "reports": 1703,
+      "trueGradeInRangeWithPractice": 1652,
+      "trueGradeInRangeWithFilmOnly": 1636,
+      "narrower": 891,
+      "midpointsChanged": 559,
+      "midpointsCloser": 559
+    },
+    "olderCareerWeek18": {
+      "reports": 1709,
+      "trueGradeInRangeWithPractice": 1660,
+      "trueGradeInRangeWithFilmOnly": 1665
+    }
+  },
+  "twoSpringMarkets": {
+    "clubValuationsWithOwnPractice": 790,
+    "changedValuations": 122,
+    "outsideAssessmentsChanged": 0,
+    "outsideAssessments": 40650,
+    "firstRoundContracts": 138,
+    "contractsChangingTermsOrEmployer": 0
+  }
+}
