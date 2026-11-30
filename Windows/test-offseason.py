@@ -245,7 +245,13 @@ def test_injury_return(send, saves):
         state = plistlib.loads(save_path.read_bytes())["career"]
         send("ir", key=key)
         send("practice", key=fill["key"])
+        def check_signing_range(screen):
+            card = next(row["card"] for row in send("view", screen=screen)["rows"] if row["key"] == fill["key"])
+            assert card["gradeLabel"] == "Scout range" and card["grade"] == fill["card"]["grade"]
+
+        check_signing_range("Reserves")
         send("activate", key=fill["key"])
+        check_signing_range("Roster")
         # Recovery estimates can slip. Check the Office on the actual clearance week.
         for _ in range(18 - state["week"]):
             office = send("week")
