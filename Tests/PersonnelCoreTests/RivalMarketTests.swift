@@ -284,10 +284,38 @@ final class RivalMarketTests: XCTestCase {
             XCTAssertEqual(won.roundBidders, funded ? 2 : 1)
             XCTAssertEqual(entry.bid?.outcome, funded ? .elsewhere : .cap)
             XCTAssertEqual(entry.report(clubs: game.clubs, showBid: true).first?.contains("Your earlier offer fell short"), funded)
+            XCTAssertNil(entry.bid?.personalResponse)
+            XCTAssertTrue(entry.report(clubs: game.clubs, showBid: true).last?.contains("Final offers · ") == true)
             XCTAssertEqual(won.bidderSummary, funded ? "2 clubs bid this round · 1 at signing" : "1 club bid this round")
             XCTAssertFalse(funded && won.reason.contains("only cap-backed offer"))
             XCTAssertEqual(round.contestedCount, funded ? 2 : 1)
         }
+    }
+
+    func testPrivateOfferComparisonAndLegacyRoundKeepTheLeagueSigningIntact() throws {
+        let (game, rivals, players) = try market(for: .wr, buyers: 2)
+        let player = players[0]
+        let own = try Deal(annual: 6_000, years: 3, guaranteed: 15_000, shape: .even)
+        let winning = try Deal(annual: 8_311, years: 2, guaranteed: 11_469, shape: .even)
+        let publicReason = "The $11.47M guarantee gave this offer its strongest advantage."
+        let signing = SigningReport(year: 2026, week: 23, club: rivals[0], bidders: 3, terms: winning, reason: publicReason)
+        let bid = SpringBid(terms: own, outcome: .elsewhere, counter: nil, interestedClub: nil)
+        var entry = SpringMarketEntry(player: player, signing: signing, bid: bid)
+        let decoder = JSONDecoder()
+        let legacy = try decoder.decode(SpringMarketEntry.self, from: JSONEncoder().encode(entry))
+        XCTAssertTrue(legacy.report(clubs: game.clubs, showBid: true).last?.contains("Final offers · " + publicReason) == true)
+        var personal = bid
+        personal.personalResponse = "Your offer fell short of his terms for this job."
+        entry = SpringMarketEntry(player: player, signing: signing, bid: personal)
+        let saved = try decoder.decode(SpringMarketEntry.self, from: JSONEncoder().encode(entry))
+        let ownReport = saved.report(clubs: game.clubs, showBid: true)
+        XCTAssertTrue(ownReport[0].contains("$15.00M guaranteed"))
+        XCTAssertTrue(ownReport[1].contains("$11.47M guaranteed"))
+        XCTAssertTrue(ownReport[2].hasSuffix("Your offer fell short of his terms for this job."))
+        let leagueReport = saved.report(clubs: game.clubs, showBid: false)
+        XCTAssertEqual(leagueReport.count, 2)
+        XCTAssertTrue(leagueReport.last?.hasSuffix(publicReason) == true)
+        XCTAssertFalse(leagueReport.joined().contains("Your offer"))
     }
 
     func testBothTackleJobsCanBeFilledInTheSameRound() throws {

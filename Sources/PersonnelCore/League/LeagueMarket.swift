@@ -595,6 +595,7 @@ public extension Career {
         var outcomes: [Int: BidOutcome] = [:]
         var interestedClubs: [Int: Int] = [:]
         var earlierResponses: [Int: BidOutcome] = [:]
+        var personalResponses: [Int: String] = [:]
         var biddersByPlayer: [Int: Set<Int>] = [:]
         var signed = Set<Int>(), userFilled = Set<Position>()
         repeat {
@@ -634,7 +635,7 @@ public extension Career {
                 }
                 let choice = settleBids(offers, for: player, user: user, filled: userFilled,
                                         followups: followups, inquiries: plan.inquiries[pid] ?? [],
-                                        earlierBidders: biddersByPlayer[pid] ?? [], ledger: &m)
+                                        earlierBidders: biddersByPlayer[pid] ?? [], personalResponses: &personalResponses, ledger: &m)
                 biddersByPlayer[pid, default: []].formUnion(choice.contenders)
                 if let outcome = choice.userOutcome { outcomes[pid] = outcome }
                 if let club = choice.interestedClub { interestedClubs[pid] = club }
@@ -660,7 +661,7 @@ public extension Career {
         if freeAgency {
             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
                                                             agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs,
-                                                            earlierResponses: earlierResponses) { proScoutingReport(for: $0, observer: user).range }
+                                                            earlierResponses: earlierResponses, personalResponses: personalResponses) { proScoutingReport(for: $0, observer: user).range }
             m.round += 1
         }
         if !holdOffers { m.offers = [] }
@@ -691,7 +692,8 @@ public extension Career {
 
     private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
                                      followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
-                                     earlierBidders: Set<Int>, ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
+                                     earlierBidders: Set<Int>, personalResponses: inout [Int: String],
+                                     ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
         let freeAgency = m.phase == .freeAgency
         var assessed: [AssessedMarketBid] = []
         var userOutcome: BidOutcome?
@@ -738,13 +740,23 @@ public extension Career {
             } else {
                 reason = "This was the only cap-backed offer that reached his agent."
             }
-            if let note = winner.negotiationNote { reason += " " + note }
-            if let followup = followups[winner.clubID] { reason += " " + followup.note }
+            var context = ""
+            if let note = winner.negotiationNote { context += " " + note }
+            if let followup = followups[winner.clubID] { context += " " + followup.note }
             if let outgoing = winner.releasing,
                let index = clubs[winner.clubID].players.firstIndex(where: { $0.id == outgoing }) {
                 let released = clubs[winner.clubID].players.remove(at: index)
                 m.recordRelease(released, from: clubs[winner.clubID])
-                reason += " \(clubs[winner.clubID].name) released \(released.name) to make room."
+                context += " \(clubs[winner.clubID].name) released \(released.name) to make room."
+            }
+            reason += context
+            if freeAgency, winner.clubID != user, let ours = assessed.first(where: { $0.offer.clubID == user }) {
+                if acceptable.contains(where: { $0.offer.clubID == user }) {
+                    let comparison = best.appeal.signingReason(over: ours.appeal, deal: winner.deal, other: ours.offer.deal)
+                    personalResponses[p.id] = "Against your offer · " + comparison + context
+                } else {
+                    personalResponses[p.id] = "Your offer fell short of his terms for this job." + context
+                }
             }
             if m.signings == nil { m.signings = [:] }
             m.signings?[p.id] = SigningReport(year: year, week: week, club: winner.clubID,
