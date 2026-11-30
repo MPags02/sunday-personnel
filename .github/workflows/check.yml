@@ -10,6 +10,8 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
+      - name: Test game and career statistics accounting
+        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
       - name: Generate a career with the historical JSON-save game
         shell: bash
         run: |
