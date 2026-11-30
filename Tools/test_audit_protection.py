@@ -1,7 +1,7 @@
 import plistlib
 import unittest
 
-from audit_simulation import audit, scramble_profiles, team_sack_history
+from audit_simulation import audit, rushing_call, rushing_gain_report, scramble_profiles, team_sack_history
 
 
 class ProtectionAccountingTests(unittest.TestCase):
@@ -30,6 +30,21 @@ class ProtectionAccountingTests(unittest.TestCase):
         self.assertIsNone(result["least often"]["yards_per_scramble"])
         self.assertEqual(result["middle half"]["sack_pct"], 5.33)
         self.assertEqual(result["most often"]["scramble_pct"], 10)
+
+    def test_run_length_and_available_field_by_call(self):
+        samples = {"Scrambles": [(0, 80), (10, 10), (20, 21), (7, 7)],
+                   "Designed keeps": [(-2, 30)], "Kneels": [(-1, 24)]}
+        rows = rushing_gain_report(samples)
+        self.assertEqual(rows["Scrambles"]["gains_10_plus"], 2)
+        self.assertEqual(rows["Scrambles"]["gains_20_plus"], 1)
+        self.assertEqual(rows["Scrambles"]["carries_with_20_yards_available"], 2)
+        self.assertEqual(rows["Scrambles"]["yards_per_carry"], 9.25)
+        self.assertEqual(rows["Designed keeps"]["no_gain_or_loss"], 1)
+        self.assertEqual(rushing_call({"kind": "fumble", "readOption": {"kept": True}}), "Designed keeps")
+        self.assertEqual(rushing_call({"kind": "run", "readOption": {"kept": False}}), "Option handoffs")
+        self.assertEqual(rushing_call({"kind": "run", "sneak": {}}), "QB sneaks")
+        self.assertEqual(rushing_call({"kind": "run"}), "Uncharted carries")
+        self.assertEqual(rushing_call({"kind": "scramble"}), "Scrambles")
 
     def test_team_sack_changes_require_the_same_club_in_consecutive_seasons(self):
         report = team_sack_history({(2027, 5): 96, (2028, 5): 13, (2030, 5): 58, (2028, 8): 28})

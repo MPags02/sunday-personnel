@@ -320,7 +320,37 @@ def audit(career):
     }
 
 
-def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None):
+def rushing_call(play):
+    kind = play["kind"]
+    if kind == "scramble":
+        return "Scrambles"
+    if kind == "kneel":
+        return "Kneels"
+    if kind in ("run", "fumble"):
+        if play.get("sneak") is not None:
+            return "QB sneaks"
+        if play.get("readOption") is not None:
+            return "Designed keeps" if play["readOption"]["kept"] else "Option handoffs"
+        return "Other handoffs" if play.get("chartedHandoff") else "Uncharted carries"
+    return None
+
+
+def rushing_gain_report(carries):
+    """Report gains and the room available at the snap from featured-game film."""
+    report = {}
+    for call, samples in sorted(carries.items()):
+        gains = [yards for yards, room in samples]
+        row = distribution(gains)
+        row["yards_per_carry"] = round(sum(gains) / len(gains), 2)
+        row["no_gain_or_loss"] = sum(yards <= 0 for yards in gains)
+        for depth in (10, 20):
+            row[f"gains_{depth}_plus"] = sum(yards >= depth for yards in gains)
+            row[f"carries_with_{depth}_yards_available"] = sum(room >= depth for _, room in samples)
+        report[call] = row
+    return report
+
+
+def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
@@ -463,6 +493,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
         if kind in ("run", "fumble", "scramble", "kneel"):
             credit("carrierID", "rushes")
             credit("carrierID", "rushYards", play["yards"])
+            if carries is not None and play.get("carrierID") is not None:
+                carries[rushing_call(play)].append((play["yards"], 100 - play["spot"]))
         for scoring_club, points in scoring_credits(play, "scoringTeam"):
             scores[scoring_club] += points
 
@@ -505,6 +537,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                     by_period, by_score = defaultdict(Counter), defaultdict(Counter)
                     throw_clock = defaultdict(list)
                     rush_clock = defaultdict(list)
+                    carries = defaultdict(list)
                     passing_splits = defaultdict(Counter)
                     seen = set()
                     player_lines = 0
@@ -513,7 +546,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                         game = read_career(save).get("latestGame") or {}
                         fixture = (game.get("playedFixture") or {}).get("scheduled", {})
                         if fixture.get("week") == week and fixture["fixture"] not in seen:
-                            player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits, rush_clock)
+                            player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits, rush_clock, carries)
                             seen.add(fixture["fixture"])
                     if len(seen) != 17:
                         raise ValueError(f"Found {len(seen)} featured regular-season games in the fresh league")
@@ -534,6 +567,7 @@ def audit_fresh_season(executable, seed, play_by_play=False):
                 for group, times in sorted(throw_clock.items())
             }
             result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
+            result["featured_play_by_play"]["rushing_gains_by_call"] = rushing_gain_report(carries)
             result["featured_play_by_play"]["pass_rush_timing"] = {
                 group: {"plays": len(times), "mean_seconds": round(sum(times) / len(times), 3),
                         "median_seconds": round(median(times), 3),
