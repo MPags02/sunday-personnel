@@ -1,6 +1,7 @@
 file	sha256	files_in_diff
 draft-and-special-teams/0001-Compare-rookie-pass-protectors-on-charged-sacks-and-.patch	69524cbbdb03278a4f4eb0e7571245a0dd40f26761913a62ca5a67e3c821df79	5
 draft-and-special-teams/0001-Compare-shared-interior-pass-assignments-with-actual.patch	83b5f2a4cc19de4d847f66b63062bb5117dae7931db4b674b6f2a4fad63f9995	1
+draft-and-special-teams/0001-Compare-tackles-on-actual-pre-contact-route-and-prot.patch	5d945e739a9a1b1f11a1c3ecbeb9fd75e41cbbdd5d723cdb6682bced1574d87b	5
 draft-and-special-teams/0001-Isolate-edge-side-deployment-and-the-changed-pressur.patch	dec895b5937274c952902eec1539082b03636cadb4613653725974d71567ba06	5
 draft-and-special-teams/0001-Judge-rookie-coverage-on-first-reads-the-quarterback.patch	7be4ca5d429eea7fc9b364546728418af708c85e59fad5068513ca79d7ac3087	4
 draft-and-special-teams/0001-Keep-both-inside-rushes-on-the-same-pocket-path-and-.patch	ea732a55b2facb680bdcc955ce87d08c75aa5166785367cdf828609f9c262e54	2
@@ -133,6 +134,7 @@ roster-and-market/catchable-college-throws.patch	251821ad1d27edfd3540d715828de68
 roster-and-market/charted-passes-exclude-clock-spikes.patch	734b6f1de6d6b8804a41a3319f14784c5e86f4548f0d116dea2509242d0c2834	1
 roster-and-market/combined-c4f9f76-against-4034550.patch	6817227ab9e6a270c3b26d648f13a32cfc75f3c7656da7680da78049a9d8e6fd	5
 roster-and-market/conditional-receiver-forecast.patch	9143831dc498bd20df5238252c99178e9228399154e96604d771de8a5229c30a	2
+roster-and-market/consider-another-paid-reserve-7ef0cdb.patch	7ce6593104beef6f4a39c87564c2a40d7ede4cb9d78a7c6871118f83080342f5	3
 roster-and-market/credible-prove-it-pay-and-reason-final.patch	fd144e6ef17c753705b2ab73c179b9c5d72eaf3345aed71b126d44eceb834268	2
 roster-and-market/credible-prove-it-pay-and-reason.patch	0f109e0ea6e7d3b5dceb5d77ff4849b6083f4b2e82e214cca7e4e9310997afed	2
 roster-and-market/credible-prove-it-pay.patch	fa09036051cb8a7c43701454b50d80ec0d0eb81b74990fcd9f70d10989d57998	2
@@ -224,6 +226,7 @@ season-and-defense/defensive-tries.patch	879ba474c5630c0d6d3b83462eb270ce25f0e0f
 season-and-defense/emergency-placekicking.patch	3f44b75b2f56eebc4593382af4ed4535871106609dff118ff53835541ca0a458	10
 season-and-defense/field-position.patch	514b68a253cfeb4be83266cb9fd610d9280dc838362a9391ca1714172f7c4335	15
 season-and-defense/filed-emergency-punt-test.patch	9d85b79b14e6962311d77cd25f068d44d6e8b72a5a38f0c76cdf7a65ba1ceb7c	1
+season-and-defense/final-field-goal-response.patch	f138ab6299d360f7e83bd1fe09e27be9b337a0e79e3beb7d013d4313b5dc1041	2
 season-and-defense/first-screen-front-recovery.patch	63231ad1cae641d60a513c70c35214912378d72007fce3d542795fbca9d29fa6	5
 season-and-defense/first-support-on-ordinary-runs-4871486.patch	18d5cd9eb5623b5fbddb8566a8ff4040aeb35e4ec20c1c6523ccb837fa9fc520	4
 season-and-defense/forced-out-audit.patch	dfe922ed19fc65e666bc846e01a116b4557c79988bfe50c39caee68bc0a72b0a	2

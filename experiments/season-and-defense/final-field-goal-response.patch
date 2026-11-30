@@ -1,0 +1,119 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 6233fac..3ab5d10 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -46,15 +46,17 @@ public struct FootballGame {
+ 
+     /// Start a fourth-quarter series with the home offense in possession.
+     init(home: GameClub, away: GameClub, seed: UInt64, fourthQuarterSeconds: Int, homeDriveAt yard: Int,
+-         homeTimeouts: Int, homeDeficit: Int = 0) throws {
++         homeTimeouts: Int, homeDeficit: Int = 0, homeDown: Int = 1, yardsToGo: Int? = nil, awayTimeouts: Int = 3) throws {
+         try self.init(home: home, away: away, seed: seed)
+         quarter = 4
+         seconds = fourthQuarterSeconds
+         side = 0
+-        timeouts[0] = homeTimeouts
++        timeouts = [homeTimeouts, awayTimeouts]
+         record.awayPoints = homeDeficit
+         pendingKickoff = false
+         resetSeries(at: yard)
++        down = homeDown
++        if let yardsToGo { lineToGain = min(100, yard + yardsToGo) }
+     }
+ 
+     public mutating func finish() -> GameRecord {
+@@ -270,20 +272,24 @@ public struct FootballGame {
+             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
+             if !outOfBounds || !sidelineStopsClock {
+                 let clockManager = trailing || quarter == 2 ? side : 1 - side
++                let atWhistle = max(0, seconds - elapsed)
+                 let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
+                     && event.injuredID == nil && [.run, .scramble, .sack, .completion].contains(event.kind)
+-                if puntingBeforeHalf {
+-                    let atWhistle = max(0, seconds - elapsed)
+-                    let start = strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart
+-                    if timeouts[1 - side] > 0 && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
+-                        expectedStart: start, kicker: Placekicking(defenders.placekicker), margin: -margin, opponentTimeouts: timeouts[side]) {
+-                        timeouts[1 - side] -= 1
+-                        event.timeoutTeam = defenders.club.id
+-                        event.receivingTimeoutAt = atWhistle
+-                    } else {
+-                        elapsed += min(39, atWhistle)
+-                        clockRunning = true
+-                    }
++                // The defense can buy a reply when the offense is settling for a go-ahead kick.
++                let finalFieldGoal = quarter == 4 && margin == 0 && down == 4 && lineToGain - spot >= 3
++                    && (5...60).contains(atWhistle) && 117 - spot <= kickRange && event.injuredID == nil
++                    && timeouts[side] > 0 && timeouts[1 - side] > 0
++                let stopBeforePunt = puntingBeforeHalf && timeouts[1 - side] > 0
++                    && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
++                        expectedStart: strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart,
++                        kicker: Placekicking(defenders.placekicker), margin: -margin, opponentTimeouts: timeouts[side])
++                if finalFieldGoal || stopBeforePunt {
++                    timeouts[1 - side] -= 1
++                    event.timeoutTeam = defenders.club.id
++                    event.receivingTimeoutAt = atWhistle
++                } else if puntingBeforeHalf {
++                    elapsed += min(39, atWhistle)
++                    clockRunning = true
+                 } else if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
+                                                       atWhistle: seconds - elapsed, distance: 117 - spot,
+                                                       range: event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker).range : kickRange) {
+diff --git a/Tests/PersonnelCoreTests/DefensiveKickTimeoutTests.swift b/Tests/PersonnelCoreTests/DefensiveKickTimeoutTests.swift
+new file mode 100644
+index 0000000..5b6beda
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/DefensiveKickTimeoutTests.swift
+@@ -0,0 +1,52 @@
++import XCTest
++@testable import PersonnelCore
++
++final class DefensiveKickTimeoutTests: XCTestCase {
++    func testDefenseCanPayForTheNextPossessionAfterARealThirdDownStop() throws {
++        let clubs = Career(seed: 69503).clubs
++        let home = clubs[1], away = clubs[2]
++        var boughtReplies = 0, arrivedOnOffense = 0
++        for trial in 0..<80 {
++            func start(defensiveTimeouts: Int) throws -> FootballGame {
++                try FootballGame(home: home, away: away, seed: UInt64(88_000 + trial),
++                                 fourthQuarterSeconds: 35, homeDriveAt: 72, homeTimeouts: 1,
++                                 homeDown: 3, yardsToGo: 15, awayTimeouts: defensiveTimeouts)
++            }
++            var available = try start(defensiveTimeouts: 1)
++            let third = try XCTUnwrap(available.advance())
++            guard let whistle = third.receivingTimeoutAt else { continue }
++            boughtReplies += 1
++            XCTAssertEqual(third.timeoutTeam, away.id)
++            XCTAssertNil(third.timeoutClock)
++            XCTAssertTrue((4...9).contains(third.seconds - whistle))
++            let kick = try XCTUnwrap(available.advance())
++            XCTAssertEqual(kick.down, 4)
++            XCTAssertEqual(kick.spot, third.spot + third.yards)
++            XCTAssertEqual(kick.offenseID, home.id)
++            XCTAssertEqual(kick.seconds, whistle)
++            XCTAssertTrue([.fieldGoal, .missedKick].contains(kick.kind))
++            let reply = try XCTUnwrap(available.advance())
++            if kick.kind == .fieldGoal {
++                XCTAssertEqual(reply.kind, .kickoff)
++                let offense = try XCTUnwrap(available.advance())
++                if offense.offenseID == away.id { arrivedOnOffense += 1 }
++            } else {
++                XCTAssertEqual(reply.offenseID, away.id)
++                arrivedOnOffense += 1
++            }
++            var exhausted = try start(defensiveTimeouts: 0)
++            let sameThird = try XCTUnwrap(exhausted.advance())
++            XCTAssertEqual(sameThird.kind, third.kind)
++            XCTAssertEqual(sameThird.yards, third.yards)
++            XCTAssertNil(sameThird.receivingTimeoutAt)
++            XCTAssertEqual(sameThird.timeoutTeam, home.id)
++            XCTAssertEqual(sameThird.timeoutClock, 3)
++            let finalKick = try XCTUnwrap(exhausted.advance())
++            XCTAssertEqual(finalKick.seconds, 3)
++            XCTAssertEqual(finalKick.spot, kick.spot)
++            if boughtReplies >= 3 && arrivedOnOffense >= 2 { break }
++        }
++        XCTAssertGreaterThanOrEqual(boughtReplies, 3)
++        XCTAssertGreaterThanOrEqual(arrivedOnOffense, 2)
++    }
++}

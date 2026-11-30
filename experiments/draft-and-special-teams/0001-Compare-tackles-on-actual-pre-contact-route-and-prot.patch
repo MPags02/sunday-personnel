@@ -1,0 +1,470 @@
+From fd6271e14993d6a6c4953321e58f23ef4a184540 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 13:20:07 -0600
+Subject: [PATCH] Compare tackles on actual pre-contact route and protection
+ calls
+
+---
+ .../Playtest/EdgePressureOpportunities.swift  | 116 ++++++++++++++++
+ Tools/Playtest/ProspectiveTackleReference.md  |  35 +++++
+ Tools/Playtest/compare_edge_pressure.py       | 131 ++++++++++++++++++
+ .../Playtest/planned_edge_pressure_model.json |  93 +++++++++++++
+ Tools/Playtest/run_protection_calendar.py     |  17 ++-
+ 5 files changed, 387 insertions(+), 5 deletions(-)
+ create mode 100644 Tools/Playtest/EdgePressureOpportunities.swift
+ create mode 100644 Tools/Playtest/ProspectiveTackleReference.md
+ create mode 100644 Tools/Playtest/compare_edge_pressure.py
+ create mode 100644 Tools/Playtest/planned_edge_pressure_model.json
+
+diff --git a/Tools/Playtest/EdgePressureOpportunities.swift b/Tools/Playtest/EdgePressureOpportunities.swift
+new file mode 100644
+index 0000000..6c8b20b
+--- /dev/null
++++ b/Tools/Playtest/EdgePressureOpportunities.swift
+@@ -0,0 +1,116 @@
++import Foundation
++
++@testable import PersonnelCore
++
++struct Fixture: Decodable {
++    let seed: UInt64
++    let week, fixture: Int
++    let home, away: GameClub
++}
++
++struct ProtectionPair {
++    let blocker: Int?
++    let lane: RushLane?
++    let original: Bool
++}
++
++func gradedPairs(on play: PlayEvent, pass: PassEvidence) -> [ProtectionPair] {
++    var pairs = [ProtectionPair(blocker:play.blockerID, lane:pass.rushLane, original:pass.blitz?.arrivedFirst != true)]
++    if let other = pass.otherRush, let first = pass.rushLane {
++        pairs.append(ProtectionPair(blocker:other.blockerID, lane:first == .edge ? .interior : .edge, original:true))
++    }
++    if let fifth = pass.blitz {
++        if let displaced = fifth.displaced {
++            pairs.append(ProtectionPair(blocker:displaced.blockerID, lane:fifth.lane, original:true))
++        } else {
++            pairs.append(ProtectionPair(blocker:fifth.blockerID, lane:fifth.lane, original:false))
++        }
++    }
++    return pairs
++}
++
++func write(_ text: String) {
++    FileHandle.standardOutput.write(Data(text.utf8))
++}
++
++func report(_ game: GameRecord, league: String, year: Int, week: Int, fixture: Int, players: [Int: Athlete]) {
++    var output = ""
++    for play in game.events {
++        guard let pass = play.pass, play.spike != true, let qbID = play.passerID, let qb = players[qbID] else { continue }
++        var snap = GameRecord(homeID:game.homeID, awayID:game.awayID)
++        snap.chartsMultiplePressures = game.chartsMultiplePressures
++        snap.chartsSackProtection = game.chartsSackProtection
++        snap.append(play)
++        for pair in gradedPairs(on:play, pass:pass) {
++            guard pair.original, pair.lane == .edge, let id = pair.blocker, let blocker = players[id],
++                  let counts = snap.players[id]?.film, let reference = counts.blockingReference else { continue }
++            precondition(reference.sets == 1, "Two graded sets for one blocker on a snap")
++            let helped = pass.blitz?.helperPicksUp != true && play.extraBlocker == true
++            let lane = pass.pickup?.lane ?? .edge
++            let help = helped ? (lane == .edge ? "edge" : "inside") : "solo"
++            let expected = PressureReference(deep:pass.lookedDeep, helped:helped, manPressure:play.coverage == .press,
++                                            pressured:false, lane:.edge, helpLane:lane)
++            precondition(abs(expected.expected-reference.expected) < 0.0001, "Reference for observed edge assignment differs")
++            let kind = pass.screen != nil ? "screen" : pass.lookedDeep ? "deep" : "short"
++            let first = Int((Passing.releaseTime(qb, window:pass.routeTime) * 1000).rounded())
++            let route = Int((pass.routeTime * 1000).rounded())
++            let actual = Int((pass.decisionTime * 1000).rounded())
++            let expectedPct = Int((reference.expected * 100).rounded())
++            let row = [league, String(year), String(week), String(fixture), String(play.id), String(play.offenseID),
++                       String(id), blocker.position.rawValue, blocker.name, String(qb.id), kind,
++                       pass.blitz == nil ? "4" : "5", help, String(route), String(first), String(actual),
++                       String(reference.pressures), String(counts.pressuresAllowed-reference.pressures), String(expectedPct)]
++            output += row.joined(separator:"\t") + "\n"
++        }
++    }
++    write(output)
++}
++
++write("league\tyear\tweek\tfixture\tplay\tclub\tblocker\tposition\tname\tqb\tread\trushers\thelp\troute_ms\tfirst_release_ms\tactual_decision_ms\tfirst_pressure\tadditional_pressure\told_percent\n")
++let args = Array(CommandLine.arguments.dropFirst())
++if args.first == "fixtures" {
++    let folder = URL(fileURLWithPath:args[1])
++    let files = try FileManager.default.contentsOfDirectory(at:folder, includingPropertiesForKeys:nil)
++        .filter { $0.lastPathComponent.contains("-match-") && $0.pathExtension == "json" }
++        .sorted { $0.lastPathComponent < $1.lastPathComponent }
++    for url in files {
++        let fixture = try JSONDecoder().decode(Fixture.self, from:Data(contentsOf:url))
++        let players = Dictionary(uniqueKeysWithValues:(fixture.home.players+fixture.away.players).map { ($0.id,$0) })
++        var match = try FootballGame(home:fixture.home, away:fixture.away, seed:fixture.seed)
++        report(match.finish(), league:"frozen", year:2027, week:fixture.week, fixture:fixture.fixture, players:players)
++    }
++} else {
++    guard args.first == "careers", let years = Int(args[1]), years > 0 else { fatalError("Expected fixtures DIR or careers YEARS SEEDS") }
++    for word in args.dropFirst(2) {
++        guard let seed = UInt64(word) else { fatalError("Provide numeric career seeds") }
++        var career = Career(seed:seed)
++        let club = career.openings[0]
++        try career.acceptJob(club)
++        career.staffOffice?.secureJob = true
++        for season in 0..<years {
++            var players = [Int:Athlete]()
++            for team in career.clubs { for player in team.players { players[player.id] = player } }
++            while career.week <= 18 {
++                let week = career.week
++                try career.advanceWeek()
++                for team in career.clubs { for player in team.players { players[player.id] = player } }
++                if let game = career.latestGame, case let .scheduled(year, playedWeek, id)? = game.playedFixture,
++                   playedWeek == week {
++                    report(game, league:word, year:year, week:week, fixture:id, players:players)
++                }
++            }
++            if season+1 == years { continue }
++            while !career.seasonEnded { try career.advanceWeek() }
++            try career.openRetention()
++            try career.openFreeAgency()
++            try career.resolveMarketRound()
++            try career.beginDraft()
++            while career.market?.phase == .draft {
++                guard let prospect = career.draft?.board.first(where: { $0.teamID == nil }) else { fatalError("No available prospect") }
++                try career.chooseProspect(prospect.id)
++            }
++            try career.completeCampRoster(for:club)
++            try career.startNextSeason()
++        }
++    }
++}
+diff --git a/Tools/Playtest/ProspectiveTackleReference.md b/Tools/Playtest/ProspectiveTackleReference.md
+new file mode 100644
+index 0000000..41df5e2
+--- /dev/null
++++ b/Tools/Playtest/ProspectiveTackleReference.md
+@@ -0,0 +1,35 @@
++# A prospective first-pressure comparison for tackles
++
++[Issue 62](https://github.com/MPags02/sunday-personnel/issues/62) concerns the individual blocker’s external reference, used in the grade and valuation. The reference counts the first pressure allowed on a named assignment. Other rushers joining that pressure are recorded separately. A league-wide measure of any pressure serves a different purpose. The [NFL’s introduction to pressure probability](https://www.nfl.com/news/next-gen-stats-introduction-to-pressure-probability) explains why time and blocker/rusher assignment matter.
++
++All results below use on-field source a9fa9423db1c8a575064c94b3d5978f6f2079cc1. The observer re-reduces each actual snap through GameRecord to verify the charged primary pressure and the preexisting expected grade. It restricts scoring to tackles assigned to the original edge duel, including one displaced when a fifth rusher arrived sooner. It excludes the additional fifth rusher’s separate matchup. The four/five distinction comes from the actual rush call. See [issue 66](https://github.com/MPags02/sunday-personnel/issues/66) for the separate coverage-shell assumption.
++
++## Samples and results
++
++The development group used the frozen 272-game 2027 calendar once and both sides of 102 featured games in six independent opening seasons. The held-out groups used both sides of every featured regular-season game in three new three-year careers (153 games) and six further independent opening seasons (102 games). Each signing, draft and season advance goes through the game. Featured games let us collect each named assignment; these are not whole-league nine- or six-season snap counts.
++
++| Sample | Original edge sets | Actual first | Current expected | Call-only expected | Planned break expected | Brier, current / calls / planned |
++|---|---:|---:|---:|---:|---:|---|
++| Development |27,616|2,893|3,760.69|2,922.86|2,900.02|.09005 / .08786 / .08424|
++| Three independent careers, years 1–3 |11,040|1,159|1,562.43|1,243.48|1,259.91|.09129 / .08835 / .08533|
++| Six further opening seasons |7,629|792|1,039.88|809.48|814.19|.08950 / .08753 / .08468|
++
++The call-only comparison uses short, deep or designed screen, actual four/five rush, and assigned help (solo, edge or inside). The clock comparison adds only the planned first-route break, before any pressure affects the QB. Neither uses actual play duration, whether a chip connects, quarterback identity, blocker identity or pressure arrival. Both are expressed in the same hundredths as the stored grades. Existing expected sums on earlier saves remain archived.
++
++The simple comparison came closer on total calibration in both held-out groups. The clock version had better Brier and log loss in both groups and for each first-read family. For the 11,040 held-out sets, total negative log likelihood per observation was .32253/.30904/.29174. Across the 7,629 further sets it was .31682/.30695/.28915. These remain estimates, and the smaller screen and inside-help subsets have more uncertainty. Six additional opening seasons had 119 screen first pressures on 884 original edge sets, versus 101.79 expected from the planned model. A retained player’s own unusual results still matter: Malik Duarte allowed 21 on 285 sets in 2027 (old 32.11, clock 20.95), and Thomas Moore allowed 61 on 349 (old 52.39, clock 42.79). No gameplay or grade in the shipping game is changed by this study.
++
++## Reproduce
++
++Check out the exact game source above separately as SOURCE. From this branch’s Tools/Playtest directory, run:
++
++```sh
++python run_protection_calendar.py --source SOURCE --study edge-opportunities > train-frozen.tsv
++python run_protection_calendar.py --source SOURCE --study edge-opportunities --career-seeds 28113 59217 85969 127303 140325 159091 > train-open.tsv
++python compare_edge_pressure.py fit model.json train-frozen.tsv train-open.tsv --output development.json
++python run_protection_calendar.py --source SOURCE --study edge-opportunities --career-seeds 36383 109231 176783 --years 3 > heldout.tsv
++python compare_edge_pressure.py score planned_edge_pressure_model.json heldout.tsv --output heldout.json
++python run_protection_calendar.py --source SOURCE --study edge-opportunities --career-seeds 42773 72871 83119 96383 133337 187273 > independent.tsv
++python compare_edge_pressure.py score planned_edge_pressure_model.json independent.tsv --output independent.json
++```
++
++The frozen coefficients are in `planned_edge_pressure_model.json`. The score output includes each front, first read, type of assigned support, player and career year. The TSV distinguishes the pre-rush planned break from the actual play decision time for auditing. No realized outcome is passed as a predictor. See the preceding [tackle study](TacklePressureReference.md) for the whole-league historical mean and the exact game card where it affected a contract evaluation.
+diff --git a/Tools/Playtest/compare_edge_pressure.py b/Tools/Playtest/compare_edge_pressure.py
+new file mode 100644
+index 0000000..5a4f151
+--- /dev/null
++++ b/Tools/Playtest/compare_edge_pressure.py
+@@ -0,0 +1,131 @@
++"""Fit or replay a league comparison using only pre-contact information."""
++import argparse
++from collections import defaultdict
++import csv
++import json
++import math
++from pathlib import Path
++
++
++def read_opportunities(paths):
++    rows = []
++    for path in paths:
++        with Path(path).open(encoding="utf-8-sig", newline="") as source:
++            for row in csv.DictReader(source, delimiter="\t"):
++                if row["position"] != "OT":
++                    continue
++                rows.append({
++                    "group": (row["read"], row["rushers"], row["help"]),
++                    "time": int(row["route_ms"]) / 1000,
++                    "y": int(row["first_pressure"]),
++                    "old": int(row["old_percent"]) / 100,
++                    "name": row["name"],
++                    "season": (row["league"], row["year"]),
++                    "more": int(row["additional_pressure"]),
++                })
++    return rows
++
++
++def sigmoid(value):
++    return 1 / (1 + math.exp(-min(25, max(-25, value))))
++
++
++def fit(rows):
++    cells = defaultdict(list)
++    for row in rows:
++        cells[row["group"]].append(row)
++
++    priors = {}
++    for group, sample in cells.items():
++        peers = [row for row in rows if row["group"][:2] == group[:2]]
++        peer_rate = sum(row["y"] for row in peers) / len(peers)
++        priors[group] = (1 + sum(row["y"] for row in sample) + 30 * peer_rate) / (32 + len(sample))
++
++    means = {group: sum(row["time"] for row in sample) / len(sample) for group, sample in cells.items()}
++    intercept = {group: math.log(p / (1 - p)) for group, p in priors.items()}
++    slopes = {group[0]: 0 for group in cells}
++    for _ in range(18):
++        gradients = defaultdict(lambda: [0, 0])
++        for group, sample in cells.items():
++            family = group[0]
++            residual = sum(row["y"] for row in sample)
++            precision = 0
++            for row in sample:
++                delay = row["time"] - means[group]
++                chance = sigmoid(intercept[group] + slopes[family] * delay)
++                residual -= chance
++                variance = chance * (1 - chance)
++                precision += variance
++                gradients[family][0] += delay * (row["y"] - chance)
++                gradients[family][1] += delay * delay * variance
++            prior_chance = sigmoid(intercept[group])
++            residual += 32 * (priors[group] - prior_chance)
++            precision += 32 * prior_chance * (1 - prior_chance)
++            intercept[group] += residual / max(1, precision)
++        for family, (residual, precision) in gradients.items():
++            step = (residual - 2 * slopes[family]) / (precision + 2)
++            slopes[family] = min(3, max(0, slopes[family] + step))
++
++    return {
++        "cells": {"|".join(group): {
++            "n": len(cells[group]), "family": chance,
++            "mid": means[group], "intercept": intercept[group],
++        } for group, chance in priors.items()},
++        "slopes": slopes,
++    }
++
++
++def score(model, rows):
++    def accumulator():
++        return {"n": 0, "y": 0, "additional": 0, "expected": [0, 0, 0],
++                "brier": [0, 0, 0], "loss": [0, 0, 0]}
++
++    summary = defaultdict(accumulator)
++    for row in rows:
++        group = row["group"]
++        cell = model["cells"].get("|".join(group))
++        if cell is None:
++            cell = model["cells"]["|".join((group[0], group[1], "solo"))]
++        planned = sigmoid(cell["intercept"] + model["slopes"][group[0]] * (row["time"] - cell["mid"]))
++        # The actual historical game reducer retains integer hundredths per assignment.
++        estimates = [min(.99, max(.01, math.floor(p * 100 + .5) / 100))
++                     for p in [row["old"], cell["family"], planned]]
++        season = " ".join(row["season"])
++        cuts = ["ALL", group[0], " ".join(group[:2]), " ".join(group),
++                season, f"name {season} {row['name']}"]
++        for cut in cuts:
++            result = summary[cut]
++            result["n"] += 1
++            result["y"] += row["y"]
++            result["additional"] += row["more"]
++            for i, chance in enumerate(estimates):
++                result["expected"][i] += chance
++                result["brier"][i] += (row["y"] - chance) ** 2
++                result["loss"][i] -= math.log(chance if row["y"] else 1 - chance)
++    for result in summary.values():
++        for key in ("expected", "brier", "loss"):
++            divisor = 1 if key == "expected" else result["n"]
++            result[key] = [round(value / divisor, 6) for value in result[key]]
++    return summary
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("mode", choices=["fit", "score"])
++    parser.add_argument("model", type=Path)
++    parser.add_argument("inputs", nargs="+")
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    rows = read_opportunities(args.inputs)
++    if args.mode == "fit":
++        model = fit(rows)
++        args.model.write_text(json.dumps(model, indent=2, sort_keys=True) + "\n")
++    else:
++        model = json.loads(args.model.read_text())
++    results = score(model, rows)
++    args.output.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
++    print(json.dumps({key: results[key] for key in ("ALL", "deep", "short", "screen")}, indent=1))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Tools/Playtest/planned_edge_pressure_model.json b/Tools/Playtest/planned_edge_pressure_model.json
+new file mode 100644
+index 0000000..4c4687b
+--- /dev/null
++++ b/Tools/Playtest/planned_edge_pressure_model.json
+@@ -0,0 +1,93 @@
++{
++  "cells": {
++    "deep|4|edge": {
++      "family": 0.18835854277613734,
++      "intercept": -1.4977590683558621,
++      "mid": 2.8502395764394444,
++      "n": 1511
++    },
++    "deep|4|inside": {
++      "family": 0.2534793392297253,
++      "intercept": -1.1133530390528474,
++      "mid": 2.9253273542600895,
++      "n": 223
++    },
++    "deep|4|solo": {
++      "family": 0.304802915178144,
++      "intercept": -0.8379462157462212,
++      "mid": 2.865554737358861,
++      "n": 2037
++    },
++    "deep|5|edge": {
++      "family": 0.17009742300439976,
++      "intercept": -1.6418579573147898,
++      "mid": 2.8453410714285714,
++      "n": 560
++    },
++    "deep|5|inside": {
++      "family": 0.2009043927648579,
++      "intercept": -1.4787122490644675,
++      "mid": 2.943828947368421,
++      "n": 76
++    },
++    "deep|5|solo": {
++      "family": 0.25510544302742355,
++      "intercept": -1.0907527644081842,
++      "mid": 2.864461254612546,
++      "n": 1084
++    },
++    "screen|4|solo": {
++      "family": 0.12183618097772303,
++      "intercept": -2.457259609224882,
++      "mid": 1.9664927416009954,
++      "n": 2411
++    },
++    "screen|5|solo": {
++      "family": 0.11080031256016216,
++      "intercept": -2.550201344726996,
++      "mid": 1.9627859030837005,
++      "n": 1135
++    },
++    "short|4|edge": {
++      "family": 0.037244742258276876,
++      "intercept": -3.4771602850910748,
++      "mid": 1.7260445901639343,
++      "n": 3050
++    },
++    "short|4|inside": {
++      "family": 0.045214872301605806,
++      "intercept": -3.3110008504442265,
++      "mid": 1.720760593220339,
++      "n": 472
++    },
++    "short|4|solo": {
++      "family": 0.06801624140343493,
++      "intercept": -2.74722631355976,
++      "mid": 1.696394756554307,
++      "n": 9345
++    },
++    "short|5|edge": {
++      "family": 0.043056130903065454,
++      "intercept": -3.318085997849354,
++      "mid": 1.7400960144927538,
++      "n": 1104
++    },
++    "short|5|inside": {
++      "family": 0.05179028132992328,
++      "intercept": -3.2095643212452543,
++      "mid": 1.75420202020202,
++      "n": 198
++    },
++    "short|5|solo": {
++      "family": 0.07021876738088302,
++      "intercept": -2.72464818186453,
++      "mid": 1.7073433106575964,
++      "n": 4410
++    }
++  },
++  "slopes": {
++    "deep": 0.7578308858677191,
++    "screen": 1.4466684149427296,
++    "short": 1.7509125882908703
++  }
++}
+diff --git a/Tools/Playtest/run_protection_calendar.py b/Tools/Playtest/run_protection_calendar.py
+index 33b1636..30038c2 100644
+--- a/Tools/Playtest/run_protection_calendar.py
++++ b/Tools/Playtest/run_protection_calendar.py
+@@ -31,7 +31,8 @@ def main():
+     here = Path(__file__).resolve().parent
+     parser = argparse.ArgumentParser(description=__doc__)
+     studies = {"help": "ExistingInteriorHelp.swift", "ledger": "ProtectionLedger.swift",
+-               "tackle-reference": "TacklePressureReference.swift", "tackle-years": "TackleReferenceCareers.swift"}
++               "tackle-reference": "TacklePressureReference.swift", "tackle-years": "TackleReferenceCareers.swift",
++               "edge-opportunities": "EdgePressureOpportunities.swift"}
+     parser.add_argument("--study", choices=studies, default="help")
+     parser.add_argument("--source", type=Path, default=here.parents[1],
+                         help="repository root providing the PersonnelCore source")
+@@ -40,18 +41,21 @@ def main():
+                         help="replay the same matchups with alternate game seeds")
+     parser.add_argument("--career-seeds", type=int, nargs="+",
+                         help="run whole opening seasons through the ordinary weekly career API")
++    parser.add_argument("--years", type=int, default=1, help="years to follow in the edge-opportunities career study")
+     args = parser.parse_args()
+-    if args.career_seeds and args.study != "tackle-years":
+-        parser.error("Career seeds require --study tackle-years")
++    if args.years < 1 or (args.years != 1 and not (args.career_seeds and args.study == "edge-opportunities")):
++        parser.error("Use positive multi-year counts with an edge-opportunities career study")
++    if args.career_seeds and args.study not in ("tackle-years", "edge-opportunities"):
++        parser.error("Career seeds require a career study")
+     if any(seed < 0 or seed >= 1 << 64 for seed in args.career_seeds or []):
+         parser.error("Career seeds must fit an unsigned 64-bit integer")
+-    if args.study == "tackle-years" and (args.fixture_directory or args.calendar_index):
++    if (args.study == "tackle-years" or args.career_seeds) and (args.fixture_directory or args.calendar_index):
+         parser.error("The career study generates its own weekly schedule")
+     if args.calendar_index < 0 or (args.fixture_directory and args.calendar_index):
+         parser.error("An alternate calendar requires the bundled fixtures and a nonnegative index")
+     with build_folder() as package:
+         fixtures = args.fixture_directory
+-        if args.study != "tackle-years" and fixtures is None:
++        if args.study != "tackle-years" and not args.career_seeds and fixtures is None:
+             fixtures = package / "fixtures"
+             expand(here / "fictional_2027_protection_calendar.json.gz", fixtures, args.calendar_index)
+         snapshot = package / "Sources"
+@@ -73,6 +77,9 @@ let package = Package(name: "ProtectionStudy", targets: [
+         if args.study == "tackle-years":
+             seeds = args.career_seeds or [28113, 59217, 85969, 127303, 140325, 159091]
+             arguments = [str(seed) for seed in seeds]
++        elif args.study == "edge-opportunities":
++            arguments = (["careers", str(args.years), *map(str, args.career_seeds)]
++                         if args.career_seeds else ["fixtures", str(fixtures.resolve())])
+         else:
+             arguments = [str(fixtures.resolve())]
+         subprocess.run([str(executable), *arguments], check=True)
+-- 
+2.51.0.windows.1
+
