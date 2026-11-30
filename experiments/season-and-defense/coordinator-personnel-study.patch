@@ -1,0 +1,218 @@
+diff --git a/Tools/Experiments/CoordinatorPersonnel/README.md b/Tools/Experiments/CoordinatorPersonnel/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..479319e17d6a54dcb1bd5a988d49aaee718675ab
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorPersonnel/README.md
+@@ -0,0 +1,20 @@
++# Coordinator personnel and installation trial
++
++This experimental branch separates a coordinator's base five-DB preference from his teaching ability. An installed coach in an old save keeps the club's stored rate. An available coach without a stored preference receives one based on his identity and coverage family. Teaching changes the team's weekly progress while a new defense is being learned. A same-family hire keeps the progress already earned. The GM still chooses staff and depth.
++
++At teaching 46, 70 and 93, a fresh 40% install takes 11, 9 and 8 team weeks respectively. These are design sensitivities around the game's previous nine-week install. Minnesota's coaches and players described learning responsibilities across units and checking understanding through camp. Their accounts establish a football reason to distinguish instruction from choosing personnel, and do not measure a universal installation timeline. [Minnesota Vikings](https://www.vikings.com/news/ed-donatell-harrison-smith-benefit-of-connectivity)
++
++To compare normal careers, pass both packaged engines. Each club hires from its actual candidate list. Both engines replay the same pre-hire save, file all 17 regular-season games and reload the Staff screen. `--checkpoints` optionally accepts existing pre-hire careers in subdirectories `76121`, `76122` and `76214`.
++
++```sh
++python Tools/Experiments/CoordinatorPersonnel/careers.py public/PersonnelEngine.exe candidate/PersonnelEngine.exe > careers.json
++```
++
++For the teaching-only comparison, the Swift driver loads North Sound's ordinary seed 76122 pre-hire career, hires Damon Mercer, and varies his teaching while holding his defense, players, package choices, opponent and game seed fixed. Each skill arm uses the same 256 replay seeds for every scheduled fixture in Weeks 1–12; the team has a Week 8 bye. The output counts actual game results and receiver separation by club and week. Build from the repository root with the project's Swift toolchain.
++
++```sh
++swiftc -O -whole-module-optimization $(find Sources/PersonnelCore -name '*.swift') Tools/Experiments/CoordinatorPersonnel/main.swift -o coordinator-install
++./coordinator-install path/to/76122 256 results.json
++```
++
++The [separate personnel-calendar driver](https://github.com/MPags02/sunday-personnel/tree/d1e735dfb9749101457455d3d0f313ac63cb4bb5/Tools/Experiments/DefensivePersonnel) measures all 32 defenses across eight calendars on a fixed opening roster. Use the same source and fixture seeds against each core. [Teaching and package comparison](https://github.com/MPags02/sunday-personnel/issues/74) · [Opponent personnel response](https://github.com/MPags02/sunday-personnel/issues/81)
+diff --git a/Tools/Experiments/CoordinatorPersonnel/careers.py b/Tools/Experiments/CoordinatorPersonnel/careers.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..269e9df59d19b199af581167504bc183e09419cf
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorPersonnel/careers.py
+@@ -0,0 +1,120 @@
++"""Compare six real coordinator hires across two packaged game engines from identical Week 1 careers."""
++import argparse
++from collections import Counter
++from contextlib import contextmanager
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++from tempfile import TemporaryDirectory
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from audit_simulation import read_career
++
++
++@contextmanager
++def career(engine, folder):
++    with subprocess.Popen(
++        [str(engine)], env={**os.environ, "SUNDAY_PERSONNEL_SAVES": str(folder)},
++        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
++        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
++    ) as process:
++        def command(action, **fields):
++            process.stdin.write(json.dumps({"action": action, **fields}) + "\n")
++            process.stdin.flush()
++            result = json.loads(process.stdout.readline())
++            if result.get("error"):
++                raise RuntimeError(result["error"])
++            return result
++        try:
++            yield command
++        finally:
++            process.stdin.close()
++
++
++def play(engine, folder, name):
++    save = next(folder.glob("*.career"))
++    totals = Counter()
++    games = []
++    progress = []
++    with career(engine, folder) as command:
++        command("load", key=save.stem)
++        staff = command("view", screen="Staff")["rows"]
++        coach = next(row for row in staff if row["cells"][:3] == [name, "Defensive coordinator", "Available"])
++        command("hire", screen="Staff", key=coach["key"], option="Defensive coordinator")
++        corners = {r["cells"][0]: r["cells"][2:5] for r in command("view", screen="Free agents")["rows"] if r["cells"][1] == "CB"}
++        state = read_career(save, include_history=False)
++        club = state["userClub"]
++        team = state["clubs"][club]
++        corner = [p for p in team["players"] if p["position"] == "CB"][2]
++        for week in range(1, 19):
++            plan = state["clubs"][club]["plan"]
++            progress.append(round(100 * plan.get("defensiveFamiliarity", 1)))
++            command("week")
++            state = read_career(save, include_history=False)
++            fixture = next((r for r in state["schedule"] if r["week"] == week and club in (r["away"], r["home"])), None)
++            if fixture is None:
++                continue
++            book = state["latestGame"]
++            assert book["playedFixture"]["scheduled"]["fixture"] == fixture["id"]
++            counts = Counter()
++            for event in book["events"]:
++                if event["offenseID"] == club or event.get("spike") or not event.get("personnel"):
++                    continue
++                if event["kind"] not in {"run", "scramble", "sack", "fumble", "completion", "incompletion", "interception"}:
++                    continue
++                counts["defense"] += 1
++                nickel = event["personnel"]["nickel"]
++                counts["nickel"] += int(nickel)
++                if corner["id"] in event["defensiveUnit"]:
++                    counts["corner"] += 1
++                    counts["cornerInNickel"] += int(nickel)
++                counts["sacks"] += int(event["kind"] == "sack")
++                if event.get("pass"):
++                    counts["dropbacks"] += 1
++                    counts["extraRushes"] += int(bool(event["pass"].get("blitz")))
++            home = fixture["home"] == club
++            scored = fixture["homeScore" if home else "awayScore"]
++            allowed = fixture["awayScore" if home else "homeScore"]
++            counts.update(scored=scored, allowed=allowed, wins=int(scored > allowed), ties=int(scored == allowed))
++            totals.update(counts)
++            games.append({"week": week, **counts})
++        final = command("view", screen="Staff")["rows"]
++    with career(engine, folder) as command:
++        command("load", key=save.stem)
++        assert final == command("view", screen="Staff")["rows"]
++    return {"quote": coach["detail"], "weeklyFamiliarity": progress, "baseNickel": plan["nickelRate"],
++            "cornerMarket": corners, "thirdCorner": corner["name"], "cornerInjuries": state.get("injuriesByPlayer", {}).get(str(corner["id"]), []),
++            "totals": totals, "games": games}
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("public_engine", type=Path)
++    parser.add_argument("candidate_engine", type=Path)
++    parser.add_argument("--checkpoints", type=Path, help="Optional directory of existing pre-hire saves under SEED/*.career")
++    args = parser.parse_args()
++    engines = {"public": args.public_engine.resolve(), "candidate": args.candidate_engine.resolve()}
++    cases = [(76_122, "North Sound Orcas", ("Damon Mercer", "Kwame Burns")),
++             (76_121, "North Sound Orcas", ("Axel Curtis", "Isaiah Akins")),
++             (76_214, "Golden Gate Seals", ("Rory Okoro", "Morgan Ramírez"))]
++    results = {}
++    with TemporaryDirectory() as temporary:
++        root = Path(temporary)
++        for seed, team, coaches in cases:
++            base = root / str(seed)
++            if args.checkpoints:
++                shutil.copytree(args.checkpoints / str(seed), base)
++            else:
++                base.mkdir()
++                with career(engines["public"], base) as command:
++                    openings = command("new", seed=seed)["rows"]
++                    command("job", key=next(row["key"] for row in openings if row["cells"][0] == team))
++            for mode, engine in engines.items():
++                for coach in coaches:
++                    copy = root / f"{mode}-{seed}-{coach}"
++                    shutil.copytree(base, copy)
++                    results[f"{mode}/{seed}/{coach}"] = play(engine, copy, coach)
++    print(json.dumps(results, indent=2, ensure_ascii=True))
+diff --git a/Tools/Experiments/CoordinatorPersonnel/main.swift b/Tools/Experiments/CoordinatorPersonnel/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..d0c592f4ef2082fb06633a2bccdae5f631cc274a
+--- /dev/null
++++ b/Tools/Experiments/CoordinatorPersonnel/main.swift
+@@ -0,0 +1,60 @@
++import Foundation
++#if canImport(PersonnelCore)
++@testable import PersonnelCore
++#endif
++
++struct Result: Codable {
++    var games = 0, wins = 0, pointsAllowed = 0, attempts = 0, completions = 0, passYards = 0
++    var dropbacks = 0, separated = 0, nickel = 0, snaps = 0, sacks = 0, interceptions = 0
++    mutating func add(_ game: GameRecord, defender: Int) {
++        games += 1
++        let scored = game.homeID == defender ? game.homePoints : game.awayPoints
++        let allowed = game.homeID == defender ? game.awayPoints : game.homePoints
++        wins += scored > allowed ? 1 : 0
++        pointsAllowed += allowed
++        for event in game.events where event.offenseID != defender {
++            guard let set = event.personnel, event.spike != true else { continue }
++            guard [.run, .scramble, .completion, .incompletion, .interception, .sack, .fumble].contains(event.kind) else { continue }
++            snaps += 1
++            nickel += set.nickel ? 1 : 0
++            if let pass = event.pass {
++                dropbacks += 1
++                separated += pass.separated ? 1 : 0
++            }
++            if [.completion, .incompletion, .interception].contains(event.kind) { attempts += 1 }
++            if event.kind == .completion {
++                completions += 1
++                passYards += event.yards
++            }
++            if event.kind == .sack { sacks += 1 }
++            if event.kind == .interception { interceptions += 1 }
++        }
++    }
++}
++
++let path = URL(fileURLWithPath: CommandLine.arguments[1])
++let disk = CareerDisk(directory: path)
++var game = try disk.load(disk.ids()[0])
++let north = game.userClub!
++let mercer = game.staffOffice!.candidates.first { $0.name == "Damon Mercer" }!
++try game.hire(mercer.id, for: .defense)
++let index = game.staffOffice!.staffs[north].firstIndex { $0.id == mercer.id }!
++let samples = Int(CommandLine.arguments[2])!
++var results = [String:Result]()
++for skill in [46, 66, 91, 93] {
++    var teaching = game
++    teaching.staffOffice!.staffs[north][index].teaching = skill
++    for week in 1...12 {
++        if let fixture = game.schedule.first(where: { $0.week == week && $0.includes(north) }) {
++            let home = teaching.weeklyPlan(for: fixture.home, against: fixture.away).team
++            let away = teaching.weeklyPlan(for: fixture.away, against: fixture.home).team
++            for replicate in 1...samples {
++                var fixtureGame = try FootballGame(home: home, away: away, seed: UInt64(89_000 + 3_000 * week + replicate))
++                let book = fixtureGame.finish()
++                results["\(skill)_\(week)", default: Result()].add(book, defender: north)
++            }
++        }
++        teaching.updateAvailability([:])
++    }
++}
++try JSONEncoder().encode(results).write(to: URL(fileURLWithPath: CommandLine.arguments[3]))

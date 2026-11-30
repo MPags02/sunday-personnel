@@ -1,0 +1,230 @@
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index d6773ace29e7203cd12d807b366d263f815128eb..bb35fe8178cd1ffc3e91706a6f404740068ce93e 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -234,13 +234,21 @@ public struct ProtectionDuel {
+ 
+ extension StaffPlan {
+     func nickelRate(against offense: [Athlete], quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int, spot: Int) -> Double {
+-        let base = baseNickelRate + (distance >= 8 && down >= 2 ? 0.15 : 0)
+-        guard quarter <= 3, quarter != 2 || seconds > 120, abs(margin) <= 8,
+-              down <= 2, distance >= 3, spot < 80 else { return base }
++        let longPassingDown = down >= 2 && distance >= 8
++        let latePassingDrive = (quarter == 2 || quarter >= 4) && seconds <= 120 && margin <= 0
++        let shortYardage = distance <= 2 || spot >= 95
++        let base = min(0.98, baseNickelRate + (longPassingDown || latePassingDrive ? 0.15 : 0))
+         let adjust = defensiveAdaptation ?? 0.5
+         let eligibles = offense.suffix(4)
+-        if eligibles.filter({ $0.position == .te }).count >= 2 { return base * (0.79 - 0.15 * adjust) }
+-        if eligibles.filter({ $0.position == .wr }).count >= 3 { return base + (1 - base) * (0.68 + 0.26 * adjust) }
++        if eligibles.filter({ $0.position == .te }).count >= 2 {
++            let matchHeavy = 0.79 - 0.15 * adjust
++            return base * (shortYardage ? matchHeavy * 0.8 : matchHeavy)
++        }
++        if eligibles.filter({ $0.position == .wr }).count >= 3 {
++            // A compressed field gives the third linebacker a role even when the slot stays out.
++            let matchWide = (0.68 + 0.26 * adjust) * (shortYardage ? 0.65 : 1)
++            return base + (1 - base) * matchWide
++        }
+         return base
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+index ac07c054c59039fb9fcfa1cd5cc62b5e1758d1aa..73d3c27c930c4aec0f5dc1eb4ae5d766650eb38f 100644
+--- a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
++++ b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+@@ -32,12 +32,14 @@ final class PersonnelGroupingTests: XCTestCase {
+         XCTAssertEqual(replacement[10].position, .wr)
+         XCTAssertEqual(rate(replacement), rate(wide))
+         XCTAssertEqual(Set(replacement.map(\.id)).count, 11)
+-        XCTAssertEqual(rate(wide, quarter: 4), 0.6)
+-        XCTAssertEqual(rate(wide, quarter: 2, seconds: 120), 0.6)
+-        XCTAssertEqual(rate(wide, margin: 14), 0.6)
+-        XCTAssertEqual(rate(wide, down: 3), 0.75)
+-        XCTAssertEqual(rate(wide, distance: 2), 0.6)
+-        XCTAssertEqual(rate(wide, spot: 80), 0.6)
++        XCTAssertEqual(rate(wide, quarter: 4), initialWide)
++        XCTAssertEqual(rate(ends, margin: 14), initialEnds)
++        XCTAssertGreaterThan(rate(wide, down: 3), rate(ends, down: 3))
++        XCTAssertGreaterThan(rate(ends, down: 3), initialEnds)
++        XCTAssertGreaterThan(rate(wide, quarter: 2, seconds: 120), initialWide)
++        XCTAssertEqual(rate(wide, quarter: 4, seconds: 90, margin: 14), initialWide)
++        XCTAssertLessThan(rate(wide, distance: 2), initialWide)
++        XCTAssertLessThan(rate(ends, spot: 96), initialEnds)
+     }
+ 
+     func testDefensiveSubstitutionChangesWhoFacesThreeWideAndTwoTightEnds() throws {
+diff --git a/Tools/Experiments/DefensivePersonnel/README.md b/Tools/Experiments/DefensivePersonnel/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c9d1a3eefaad30732ccdc2a71628c1e879546b7
+--- /dev/null
++++ b/Tools/Experiments/DefensivePersonnel/README.md
+@@ -0,0 +1,29 @@
++# Defensive personnel replay
++
++The Swift study plays the 272 scheduled regular-season fixtures from a newly accepted job. For each game it keeps the season-opening rosters, obtains each coordinator's normal opponent-specific plan, and runs the entire game. Defensive personnel counts include recorded regulation scrimmage results. The output separately counts excluded overtime snaps and emergency workers. Final points include overtime. The same season seed and fixture ID always produce the same replay seed.
++
++With the project's Swift toolchain, run from the repository root on macOS or Linux.
++
++```sh
++swiftc -O -whole-module-optimization $(find Sources/PersonnelCore -name '*.swift') Tools/Experiments/DefensivePersonnel/main.swift -o defensive-personnel
++for seed in 75210 75211 75212 75213 75214 75215 75216 75217; do
++    ./defensive-personnel "$seed" "$seed.json"
++done
++```
++
++In a Windows Swift developer PowerShell, use the equivalent commands.
++
++```powershell
++$core = (Get-ChildItem Sources/PersonnelCore -Recurse -Filter *.swift).FullName
++swiftc -O -whole-module-optimization $core Tools/Experiments/DefensivePersonnel/main.swift -o defensive-personnel.exe
++75210..75217 | ForEach-Object { .\defensive-personnel.exe $_ "$_.json" }
++```
++
++`nfl.py` accepts the play-by-play CSV.GZ and the participation CSV or Parquet for the same year. It selects regular-season regulation runs and passes, excludes spikes, kneels and conversion attempts, and requires 11 charted defenders. Standard 11 personnel has one back, one tight end and three receivers. Standard 12 has one back, two tight ends and two receivers. The output gives exact-five, six-or-more and four-or-fewer DB counts for each defense, package and season.
++
++```sh
++python -m pip install duckdb
++python Tools/Experiments/DefensivePersonnel/nfl.py play_by_play_2024.csv.gz pbp_participation_2024.parquet > nfl-2024.json
++```
++
++NFL Next Gen Stats via nflverse supplies the 2022 participation data. FTN Data via nflverse supplies 2023 and 2024. See the [participation documentation and attribution](https://nflreadr.nflverse.com/reference/load_participation.html), [participation files](https://github.com/nflverse/nflverse-data/releases/tag/pbp_participation) and [play-by-play files](https://github.com/nflverse/nflverse-data/releases/tag/pbp).
+diff --git a/Tools/Experiments/DefensivePersonnel/main.swift b/Tools/Experiments/DefensivePersonnel/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..e6f16a5c436bed2a32e7d95406d170e2fc096883
+--- /dev/null
++++ b/Tools/Experiments/DefensivePersonnel/main.swift
+@@ -0,0 +1,63 @@
++import Foundation
++#if canImport(PersonnelCore)
++@testable import PersonnelCore
++#endif
++
++struct Usage: Codable {
++    var snaps = 0, nickel = 0, light = 0, lightNickel = 0, heavy = 0, heavyNickel = 0
++    var attempts = 0, completions = 0, passYards = 0, carries = 0, rushYards = 0
++    var sacks = 0, picks = 0, pointsAllowed = 0, extra = 0, dropbacks = 0
++    var emergencySnaps = 0, overtimeExcluded = 0
++    mutating func add(_ event: PlayEvent) {
++        guard let set = event.personnel, event.spike != true else { return }
++        switch event.kind {
++        case .run, .completion, .incompletion, .interception, .sack, .scramble, .fumble: break
++        default: return
++        }
++        if event.quarter > 4 { overtimeExcluded += 1; return }
++        if !(set.emergencyPlayers ?? []).isEmpty { emergencySnaps += 1 }
++        snaps += 1
++        nickel += set.nickel ? 1 : 0
++        if set.twoTightEnds { heavy += 1; heavyNickel += set.nickel ? 1 : 0 }
++        else { light += 1; lightNickel += set.nickel ? 1 : 0 }
++        if event.pass != nil { dropbacks += 1; extra += event.pass?.blitz != nil ? 1 : 0 }
++        if [.completion,.incompletion,.interception].contains(event.kind) { attempts += 1 }
++        if event.kind == .completion { completions += 1; passYards += event.yards }
++        if event.kind == .sack { sacks += 1 }
++        if event.kind == .interception { picks += 1 }
++        if [.run,.scramble].contains(event.kind) { carries += 1; rushYards += event.yards }
++    }
++}
++
++struct Row: Codable {
++    let seed, club: Int
++    let coach, scheme: String
++    let teaching: Int
++    let base: Double
++    let recorded: Usage
++}
++
++let seed = Int(CommandLine.arguments[1])!
++var career = Career(seed: UInt64(seed))
++try career.acceptJob(career.openings[0])
++var work = Array(repeating: Usage(), count: career.clubs.count)
++// Same offseason rosters, scheduled opponents and private replay seed in both arms.
++// Keeping each fixture on its opening depth chart isolates coach deployment from later trades and injuries.
++for fixture in career.schedule where fixture.week <= 18 {
++    let home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
++    let away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
++    var model = try FootballGame(home: home, away: away, seed: UInt64(seed) * 5_141 + UInt64(fixture.id))
++    let game = model.finish()
++    work[home.id].pointsAllowed += game.awayPoints
++    work[away.id].pointsAllowed += game.homePoints
++    for play in game.events {
++        let defense = play.offenseID == home.id ? away.id : home.id
++        work[defense].add(play)
++    }
++}
++let rows = career.clubs.map { team in
++    let coach = career.staffMember(.defense, club: team.id)!
++    return Row(seed: seed, club: team.id, coach: coach.name, scheme: team.plan.defense.rawValue,
++               teaching: coach.teaching, base: team.plan.baseNickelRate, recorded: work[team.id])
++}
++try JSONEncoder().encode(rows).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+diff --git a/Tools/Experiments/DefensivePersonnel/nfl.py b/Tools/Experiments/DefensivePersonnel/nfl.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..27d2e72958f8d23c88fbdacdb796f5dc2e822139
+--- /dev/null
++++ b/Tools/Experiments/DefensivePersonnel/nfl.py
+@@ -0,0 +1,64 @@
++"""Join one nflverse play-by-play CSV.GZ to its personnel file. Requires Python and duckdb."""
++import argparse
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++import re
++
++import duckdb
++
++
++def positions(label):
++    return Counter({position: int(count) for count, position in re.findall(r"(\d+)\s+([A-Z]+)", label or "")})
++
++
++def eligible(path):
++    with gzip.open(path, "rt", encoding="utf-8") as stream:
++        return {
++            (row["game_id"], int(row["play_id"])): row["defteam"]
++            for row in csv.DictReader(stream)
++            if row["season_type"] == "REG" and row["qtr"] in {"1", "2", "3", "4"}
++            and row["play_type"] in {"pass", "run"}
++            and all(row[key] != "1" for key in ("qb_kneel", "qb_spike", "two_point_attempt"))
++        }
++
++
++def counts(play_by_play, participation):
++    plays = eligible(play_by_play)
++    reader = duckdb.read_parquet if participation.suffix == ".parquet" else duckdb.read_csv
++    rows = reader(str(participation)).project("nflverse_game_id, play_id, defense_personnel, offense_personnel").fetchall()
++    groups = defaultdict(lambda: defaultdict(Counter))
++    seen = set()
++    missing = Counter()
++    for game, play, defense_label, offense_label in rows:
++        key = (game, play)
++        if key not in plays:
++            continue
++        if key in seen:
++            raise ValueError(f"Duplicated participation record for {key}")
++        seen.add(key)
++        defense = positions(defense_label)
++        db = sum(defense[p] for p in ("DB", "CB", "S", "SAF", "SS", "FS", "NB"))
++        if sum(defense.values()) != 11 or db == 0:
++            missing["unclassified_defense"] += 1
++            continue
++        offense = positions(offense_label)
++        alignment = (offense["RB"] + offense["FB"], offense["TE"], offense["WR"])
++        family = {(1, 1, 3): "11", (1, 2, 2): "12"}.get(alignment, "other")
++        bucket = "sixOrMore" if db >= 6 else "five" if db == 5 else "fourOrFewer"
++        for group in ("all", family):
++            for label in ("league", plays[key]):
++                groups[group][label]["snaps"] += 1
++                groups[group][label][bucket] += 1
++    missing["no_participation_record"] = len(set(plays) - seen)
++    return {"eligible": len(plays), "missing": missing, "groups": groups}
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("play_by_play", type=Path)
++    parser.add_argument("participation", type=Path)
++    args = parser.parse_args()
++    print(json.dumps(counts(args.play_by_play, args.participation), sort_keys=True, indent=2))
