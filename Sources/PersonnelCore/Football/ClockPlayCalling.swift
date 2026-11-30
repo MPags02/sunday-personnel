@@ -1,6 +1,18 @@
 import Foundation
 
 extension StaffPlan {
+    /// The receiving coach can buy a possession before halftime if there is enough time to use it.
+    func stopBeforePunt(secondsAtWhistle: Int, expectedStart: Double, kicker: Placekicking,
+                        margin: Int, opponentTimeouts: Int) -> Bool {
+        let yardsToKick = max(0, 117 - Double(kicker.range) - expectedStart)
+        let timeForPunt = 8.0
+        let timeForDrive = 5 + yardsToKick * 0.29 + (1 - aggression) * 6
+        // When protecting a lead, a short possession pinned deep can leave the opponent one more drive.
+        let secondPuntRisk = min(1, Double(max(0, margin)) / 10) * max(0, 28 - expectedStart)
+            * (0.30 + 0.20 * Double(opponentTimeouts))
+        return Double(secondsAtWhistle) >= timeForPunt + timeForDrive + secondPuntRisk
+    }
+
     /// A field goal while down four to six only helps if a defensive stop leaves time for another kick.
     func needsTouchdownOnThisDrive(quarter: Int, seconds: Int, margin: Int, down: Int, toGo: Int, timeouts: Int) -> Bool {
         guard quarter >= 4, seconds <= 120, (-8 ... -4).contains(margin) else { return false }

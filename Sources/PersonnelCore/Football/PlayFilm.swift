@@ -380,6 +380,11 @@ public extension PlayEvent {
         }
         if let clock = timeoutClock, timeoutTeam == offenseID {
             film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · Field goal setup", clock / 60, clock % 60)))
+        } else if let team = timeoutTeam {
+            let offensive = team == offenseID
+            let club = clubName?(team) ?? (offensive ? "Offense" : "Defense")
+            let at = receivingTimeoutAt.map { String(format: " · %d:%02d", $0 / 60, $0 % 60) } ?? ""
+            film.credits.append(FilmFact(label: "Timeout", value: club + at))
         }
         if let injury = player("Injured", injuredID) { film.credits.append(injury) }
         if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }
