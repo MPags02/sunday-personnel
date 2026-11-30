@@ -1,4 +1,5 @@
 file	sha256	files_in_diff
+draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
 draft-and-special-teams/blocker-scout-report-current.patch	ca0f8418f82aa3bdda2c44ecc6608f51a420be570d73dc6f2513a2804603913e	4
 draft-and-special-teams/blocker-scout-report.patch	38d4e4a4f228a8f36ab51d516b4769cbedd334aec678c9d5ff8e1c2037704d4c	4
 draft-and-special-teams/catch-credit-pursuit-regression.patch	7eaec2653f228dc66e8c144bb45f15009a21ff7735a2dc7f9e2884100279f891	1
@@ -165,6 +166,7 @@ roster-and-market/rival-fixture.patch	74cc8f7b1bc2672919a86c347348bdcbfdf80e0269
 roster-and-market/season-rookie-term.patch	00fb747e917a6a611bbc50cd4b04a9cac9491f0b8751be0027500ad6a47b398d	5
 roster-and-market/shorter-offer-explanation.patch	4f932c12edf4728ff6ddbfcd37dc1fa7b0a4601e33676070760a217610df3155	2
 roster-and-market/show-negotiated-annual-on-roster.patch	47d3a09a90bac3c0fd39cc8cf497a6278f5dce1af993fd7e3a111a55c4649164	1
+roster-and-market/show-the-director-and-film-backed-free-agent-grade-2269923.patch	466779637c5a9b10a640d03792820795dbb3385e50e35f6b76b8398e3a85667c	10
 roster-and-market/signing-place.patch	e83149193ffc06230807bd76ba3d0ac6b6d3237b82561074f84836e619c4896e	6
 roster-and-market/signing-recap.patch	c1e015a5e1aaaa89fd9bc57c9ef8fa280357cd75e754b9dd102590f9afa3a845	5
 roster-and-market/situational-special-teams.patch	f4d6e06f11ad466b80395645b15396f68016e8bfa00db3fc01f46580b85a00bb	6
@@ -173,6 +175,7 @@ roster-and-market/spring-reserve-shortlists.patch	44e9dcfdad35d5575f04bdb8430609
 roster-and-market/staff-results.patch	3a0f72e16d5ab39e83989c0a56380c3fa3cd6d30077e2a6e82a6caff03434ba5	6
 roster-and-market/test-actual-inquiry-with-five-higher-priority-openings.patch	c373d832f7fddf9bc7dd3de9aab9b70393a547360427e2947e181a8c43428eff	1
 roster-and-market/test-uncommitted-terms-and-competitor-releases-c29504b.patch	23cafbd458615b5447225ae0ea4732870f91ce3369e57c660e6de2df7fd1e50d	1
+roster-and-market/test-visible-windows-staff-grades-across-a-real-hire-2269923.patch	0bab23d7a0c295ad3ce4d42388f015c5e4b405ee202dff460b31b5d82113c350	1
 roster-and-market/week-one-active-practice-final.patch	12d3b56c6cacac5f957e952178ca97a6143659bacff755cd584ea486f7f67a7c	5
 roster-and-market/week-one-active-practice.patch	2ae98bb924514389517f7c89db35985a9f070dac0a535bf044e2322ffe302b5e	5
 roster-and-market/weekly-developmental-pay.patch	151d3daff461fbe768abda030f21bb252c9145f461f334eeec4a423d33403754	13
@@ -194,6 +197,7 @@ season-and-defense/defensive-tries.patch	879ba474c5630c0d6d3b83462eb270ce25f0e0f
 season-and-defense/emergency-placekicking.patch	3f44b75b2f56eebc4593382af4ed4535871106609dff118ff53835541ca0a458	10
 season-and-defense/field-position.patch	514b68a253cfeb4be83266cb9fd610d9280dc838362a9391ca1714172f7c4335	15
 season-and-defense/filed-emergency-punt-test.patch	9d85b79b14e6962311d77cd25f068d44d6e8b72a5a38f0c76cdf7a65ba1ceb7c	1
+season-and-defense/first-screen-front-recovery.patch	63231ad1cae641d60a513c70c35214912378d72007fce3d542795fbca9d29fa6	5
 season-and-defense/first-support-on-ordinary-runs-4871486.patch	18d5cd9eb5623b5fbddb8566a8ff4040aeb35e4ec20c1c6523ccb837fa9fc520	4
 season-and-defense/forced-out-audit.patch	dfe922ed19fc65e666bc846e01a116b4557c79988bfe50c39caee68bc0a72b0a	2
 season-and-defense/goal-sneak.patch	336478220106aae4630a65cd86a18636f779cdefdd990e617d7f1b0b70e2732b	16
@@ -345,6 +349,7 @@ simulation/picker-absolute-path.patch	e3437686ab7d48010561d2b3747907f3361146112c
 simulation/playside-guard-shipping.patch	d9c25fe19179076638d339a42fa961a951d067d459ec7389f766ea66832399cc	2
 simulation/pocket-contact-single-context.patch	30642e9e1fe66627bcfad343a95dbf71ea3952cfcf53587c40353b4861ae46f7	3
 simulation/pocket-contact-source.patch	0031d9879f6a8e434b72eb15e60536df5b9e525ff5a49ec95de6b4e2007c10b7	3
+simulation/pocket-fumble-spots-and-players-who-reach-the-ball.patch	afae1e9ae7fec94ba2499adecd31f4174395d225e322945a8520b07c8d0cebb0	8
 simulation/pocket-rally-integration.patch	df9d0e7e9208501c0eef6844658a93c6a0a4d096b23f8c74e522a440199604b7	6
 simulation/pocket-reset-source.patch	e2c7f8dd9abe91b8c383ebede386b7bf1043d129679aa061803ca3ef73eeb657	4
 simulation/pocket-shipping-release.patch	68968fcf244fa807e6e4b12a55ae61d6993ee2b795d29f61291614b43cebd043	6

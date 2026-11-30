@@ -1,0 +1,297 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 5df92eb..c6e577c 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -361,7 +361,7 @@ struct AthleteCard: View {
+                     let contract = career.market?.contracts[athlete.id]
+                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
+                     let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "—"
+-                        : String(Evaluation.grade(athlete, observer: career.userClub ?? file.club ?? 0))
++                        : String(career.staffGrade(of: athlete, for: career.userClub ?? file.club ?? 0))
+                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
+                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
+                         gradeLabel: file.retired ? "Last filed grade" : "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 11087ec..2b634a5 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -154,7 +154,7 @@ struct PlayerContract: View {
+                 Section {
+                     let expiring = m.rights[p.id] == club
+                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
+-                        edition: "\(career.personnelYear) active roster", grade: String(Evaluation.grade(p, observer: career.userClub ?? club)),
++                        edition: "\(career.personnelYear) active roster", grade: String(career.staffGrade(of: p, for: career.userClub ?? club)),
+                         gradeLabel: "Staff grade", context: expiring ? "Expiring" : "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
+                     if m.canExtend(p.id) {
+                         NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
+@@ -219,9 +219,7 @@ struct FreeAgentsRoom: View {
+                 if let round = market.lastBiddingRound {
+                     NavigationLink("Last bidding round") { BiddingRoundRoom(round: round, career: career, club: club) }
+                 }
+-                let players = market.freeAgents.filter { $0.position == position }.sorted {
+-                    Evaluation.grade($0, observer: club) > Evaluation.grade($1, observer: club)
+-                }
++                let players = career.freeAgentsByStaffGrade(for: club, at: position)
+                 if market.phase == .freeAgency, let supply = career.draft?.remainingSupply[position] {
+                     LabeledContent("Draft alternatives", value: supply.summary)
+                 }
+@@ -234,7 +232,7 @@ struct FreeAgentsRoom: View {
+                             PlayerHeadshot(athlete: p, career: career, affiliation: "Free agent")
+                             VStack(alignment: .leading) {
+                                 Text(p.name).font(.headline)
+-                                Text("Age \(p.age) · Staff grade \(Evaluation.grade(p, observer: club))")
++                                Text("Age \(p.age) · Staff grade \(career.staffGrade(of: p, for: club))")
+                                     .font(.subheadline).foregroundStyle(.secondary)
+                             }
+                         }
+@@ -276,7 +274,7 @@ struct DealEditor: View {
+                             (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
+                         FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
+                             edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
+-                            grade: String(Evaluation.grade(player, observer: club)), gradeLabel: "Staff grade",
++                            grade: String(career.staffGrade(of: player, for: club)), gradeLabel: "Staff grade",
+                             context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
+                         if let prospect = career.collegeFile(for: player.id) {
+                             NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
+diff --git a/App/SundayPersonnelApp.swift b/App/SundayPersonnelApp.swift
+index 05afa15..ab248b5 100644
+--- a/App/SundayPersonnelApp.swift
++++ b/App/SundayPersonnelApp.swift
+@@ -175,7 +175,7 @@ private struct InterviewBrief: View {
+                     .sorted { $0.grade > $1.grade }
+                 Section("Roster decisions") {
+                     ForEach(career.interviewQuestions(for: club), id: \.self) { Text($0) }
+-                    if let top = starters.max(by: { Evaluation.grade($0, observer: club) < Evaluation.grade($1, observer: club) }) {
++                    if let top = starters.max(by: { career.staffGrade(of: $0, for: club) < career.staffGrade(of: $1, for: club) }) {
+                         Text("The staff's highest-rated starter is \(top.position.rawValue) \(top.name), age \(top.age).")
+                     }
+                     if let due = expiring.first { Text("\(expiring.count) starters are nearing free agency, including \(due.position.rawValue) \(due.name).") }
+diff --git a/Sources/PersonnelCore/League/ClubReport.swift b/Sources/PersonnelCore/League/ClubReport.swift
+index 5a0f37f..dd26e8d 100644
+--- a/Sources/PersonnelCore/League/ClubReport.swift
++++ b/Sources/PersonnelCore/League/ClubReport.swift
+@@ -49,14 +49,15 @@ public extension Career {
+             }
+             if let starter = starters.filter({ $0.age >= 29 }).max(by: { $0.age < $1.age }),
+                let young = reserves.filter({ $0.age <= 25 }).max(by: { $0.grade < $1.grade }) {
+-                let gap = Evaluation.grade(starter, observer: club) - Evaluation.grade(young, observer: club)
++                let starterGrade = staffGrade(of: starter, for: club), successorGrade = staffGrade(of: young, for: club)
++                let gap = starterGrade - successorGrade
+                 if gap <= 12 {
+                     candidates.append((63 + (starter.age - young.age) + max(0, 12 - abs(gap)), "succession", pos,
+-                        "\(pos.rawValue) \(starter.name), \(starter.age), starts ahead of \(young.name), \(young.age). The club's staff grades them \(Evaluation.grade(starter, observer: club)) and \(Evaluation.grade(young, observer: club))."))
++                        "\(pos.rawValue) \(starter.name), \(starter.age), starts ahead of \(young.name), \(young.age). The club's staff grades them \(starterGrade) and \(successorGrade)."))
+                 }
+             }
+             if let young = starters.filter({ $0.age <= 24 && (m.contracts[$0.id]?.years ?? 0) >= 2 }).max(by: { $0.grade < $1.grade }) {
+-                let grade = Evaluation.grade(young, observer: club)
++                let grade = staffGrade(of: young, for: club)
+                 if grade >= 75 {
+                     let years = m.contracts[young.id]!.years
+                     let role = PlayerRole.preferred(at: pos, in: team.plan)
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 289c380..1589971 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -324,6 +324,27 @@ public extension Career {
+         refreshTradeCalls()
+     }
+ 
++    private func proScoutQuality(for position: Position, club: Int) -> Int {
++        let director = staffMember(.scouting, club: club)
++        return (director?.evaluation ?? 65) + (director?.specialty == position ? 8 : 0)
++    }
++
++    func staffGrade(of player: Athlete, for club: Int) -> Int {
++        let snaps = recentContractFilm(player.id).positionSnaps(at: player.position)
++        return Evaluation.grade(player, observer: club, evidence: snaps,
++                                scoutQuality: proScoutQuality(for: player.position, club: club))
++    }
++
++    func freeAgentsByStaffGrade(for club: Int, at position: Position? = nil) -> [Athlete] {
++        let pool = market?.freeAgents ?? []
++        return pool.compactMap { player -> (player: Athlete, grade: Int)? in
++            guard position == nil || player.position == position else { return nil }
++            return (player, staffGrade(of: player, for: club))
++        }.sorted { first, second in
++            first.grade == second.grade ? first.player.id < second.player.id : first.grade > second.grade
++        }.map(\.player)
++    }
++
+     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
+         var team = clubs[club].includingInjuredReserve(market?.reserves)
+         if let releasing { team.players.removeAll { $0.id == releasing } }
+@@ -350,8 +371,7 @@ public extension Career {
+         }
+         let current = statistics[p.id]
+         let evidence = recentContractFilm(p.id)
+-        let scout = staffMember(.scouting, club: club)
+-        let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
++        let quality = proScoutQuality(for: p.position, club: club)
+         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
+         let priorFilm = priorSeasons(p.id)
+         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
+diff --git a/Windows/Engine/BiddingResultsPage.swift b/Windows/Engine/BiddingResultsPage.swift
+index 6b5af8c..a03645e 100644
+--- a/Windows/Engine/BiddingResultsPage.swift
++++ b/Windows/Engine/BiddingResultsPage.swift
+@@ -48,7 +48,7 @@ func pendingOffersPage(_ career: Career, _ club: GameClub, _ market: LeagueMarke
+         let salary = String(format: "$%.2fM", Double(bid.deal.originalAnnual) / 1_000)
+         let kind = bid.fallbackAtPosition == true ? "Fallback" : "Firm"
+         let card = PlayerCardFace(player, career: career.id, affiliation: "Free agent", edition: "Contract offer",
+-            grade: String(Evaluation.grade(player, observer: club.id)), gradeLabel: "Staff grade", context: salary, contextLabel: "Offered per year")
++            grade: String(career.staffGrade(of: player, for: club.id)), gradeLabel: "Staff grade", context: salary, contextLabel: "Offered per year")
+         let release = bid.releasing.map { id in club.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable." }
+         return Entry(key: String(player.id), cells: [player.name, String(index + 1), player.position.rawValue, kind, salary],
+             detail: [bid.deal.marketSummary + " · " + bid.deal.shape.rawValue, release].compactMap { $0 }.joined(separator: "\n"), actions: actions, card: card)
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 62e4590..d89d075 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -103,7 +103,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+                 }
+                 p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue], detail: detail, actions: actions,
+                                     card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.personnelYear) reserve list",
+-                                        grade: String(Evaluation.grade(a, observer: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status"),
++                                        grade: String(g.staffGrade(of: a, for: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status"),
+                                     careerNotes: g.medicalHistory(for: a.id), reports: PlayerReports(g, player: a, observer: t.id)))
+             }
+         }
+@@ -113,7 +113,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+                                 detail: "\(g.clubs[waiver.formerClub].name) released this player.\n\n\(offerText(waiver.contract))" + (claimed ? "\n\nYour claim is on file." : ""),
+                                 actions: waiver.formerClub == t.id ? [] : [Choice("navigate", claimed ? "Review filed claim" : "Review claim", option: "Waiver/\(waiver.id)")],
+                                 card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.personnelYear) waiver wire",
+-                                    grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
++                                    grade: String(g.staffGrade(of: waiver.athlete, for: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
+                                 careerNotes: g.medicalHistory(for: waiver.id), reports: PlayerReports(g, player: waiver.athlete, observer: t.id)))
+         }
+     case "Scoring plays":
+@@ -251,7 +251,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
+     let moves = g.rosterMoves(for: Set(club.players.map(\.id)))
+     for pos in Position.allCases {
+         for (i, p) in club.depth(at: pos).enumerated() {
+-            let grade = String(Evaluation.grade(p, observer: observer))
++            let grade = String(g.staffGrade(of: p, for: observer))
+             let deal = m.contracts[p.id]
+             let face = PlayerCardFace(p, career: g.id, affiliation: club.name, edition: "\(g.personnelYear) club file",
+                                       grade: grade, gradeLabel: "Your staff grade", context: deal.map { money($0.current) } ?? "Unsigned", contextLabel: "Cap hit")
+@@ -390,7 +390,7 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
+         page.rows = ordered.map { item in
+             let p = item.athlete, status = item.protected ? "Protected" : item.decision.rawValue
+             let face = PlayerCardFace(p, career: g.id, affiliation: team.name, edition: "\(g.year + 1) training camp",
+-                                      grade: String(Evaluation.grade(p, observer: team.id)), gradeLabel: "Staff grade",
++                                      grade: String(g.staffGrade(of: p, for: team.id)), gradeLabel: "Staff grade",
+                                       context: status, contextLabel: "Proposed 53")
+             let actions = item.decision == .sign ? [] : [Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot")]
+             return Entry(key: String(p.id), cells: [p.name,item.positionLabel,status,money(item.capHit)],
+@@ -424,7 +424,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
+             details.append("One-year franchise tag · \(money(market.tagPrice(player, clubs: career.clubs))) guaranteed")
+         }
+         let face = PlayerCardFace(player, career: career.id, affiliation: team.name, edition: "\(career.personnelYear) retention",
+-                                  grade: String(Evaluation.grade(player, observer: team.id)), gradeLabel: "Staff grade",
++                                  grade: String(career.staffGrade(of: player, for: team.id)), gradeLabel: "Staff grade",
+                                   context: money(value.estimate), contextLabel: "Club estimate / yr")
+         page.rows.append(Entry(key: String(player.id), cells: [player.name, player.position.rawValue, workload, money(value.estimate)],
+                                detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")], card: face))
+@@ -502,7 +502,7 @@ func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [Str
+ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
+     let practice = market ? g.practiceRecruitment(for: t.id) : (available: [], waiting: Set<Int>())
+     let practiceIDs = Set(practice.available.map(\.id))
+-    let players = market ? m.freeAgents.sorted { Evaluation.grade($0, observer: t.id) > Evaluation.grade($1, observer: t.id) } :
++    let players = market ? g.freeAgentsByStaffGrade(for: t.id) :
+         Position.allCases.flatMap { t.depth(at: $0) }
+     var p = Page(screen: market ? "Free agents" : "Roster", title: market ? "Free agency" : "Depth chart & contracts",
+                  subtitle: market ? "Compare the player's evidence and projected role before making an offer." : "Players appear in depth order within each position. Select a player to review film and contract terms.",
+@@ -614,7 +614,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+             detail.append("Agent counter  ·  \(offerText(c.terms))\n\(c.reason)")
+             actions.append(Choice("counter", "Use agent's terms"))
+         }
+-        let grade = String(Evaluation.grade(a, observer: t.id))
++        let grade = String(g.staffGrade(of: a, for: t.id))
+         let face = PlayerCardFace(a, career: g.id, affiliation: market ? "Free agent" : t.name,
+                                   edition: market ? "\(g.personnelYear) free agency" : "\(g.personnelYear) active roster",
+                                   grade: grade, gradeLabel: "Staff grade", context: market ? money(v.estimate) : contract,
+@@ -785,7 +785,7 @@ private func undraftedPage(_ game: Career, _ team: GameClub, _ market: LeagueMar
+             actions = [Choice("focus", "Open club player file", option: "Club/\(club)")]
+         } else { actions = [] }
+         let face = PlayerCardFace(player, career: game.id, affiliation: rookie.status, edition: "\(game.personnelYear) undrafted class",
+-                                  grade: String(Evaluation.grade(player, observer: team.id)), gradeLabel: "Staff grade",
++                                  grade: String(game.staffGrade(of: player, for: team.id)), gradeLabel: "Staff grade",
+                                   context: prospect.school, contextLabel: "College")
+         let notes = [prospect.pinned ? "Pinned on our board" : nil, prospect.boardRole]
+         return Entry(key: String(rookie.id), cells: [player.name, player.position.rawValue, rookie.status, prospect.school],
+diff --git a/Windows/Engine/TradeBuilder.swift b/Windows/Engine/TradeBuilder.swift
+index c43868f..b374640 100644
+--- a/Windows/Engine/TradeBuilder.swift
++++ b/Windows/Engine/TradeBuilder.swift
+@@ -85,7 +85,7 @@ struct DesktopTradeBuilder {
+             else { page.rows += pickRows }
+             for player in club.players {
+                 guard let deal = game.market?.contracts[player.id], deal.years > 0 else { continue }
+-                let grade = Evaluation.grade(player, observer: proposal.buyer)
++                let grade = game.staffGrade(of: player, for: proposal.buyer)
+                 let agreed = game.market?.extensions[player.id].map { "\n" + $0.tradeExtensionLabel } ?? ""
+                 let detail = "\(player.position.rawValue) · Age \(player.age) · Your staff grade \(grade)\n\n\(offerText(deal))" + agreed
+                 page.rows.append(row("player", player.id, player.name, detail, selected: assets.players.contains(player.id)))
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index f944d60..319dddd 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -216,7 +216,7 @@ func respond(_ r: Request) throws -> Page {
+             second = room.startingProjection()
+             if let starter = game.clubs[club].depth(at: .qb).first(where: { $0.weeksOut == 0 }) {
+                 cards.append(PlayerCardFace(starter, career: game.id, affiliation: game.clubs[club].name,
+-                                            edition: "Starting quarterback", grade: String(Evaluation.grade(starter, observer: club)),
++                                            edition: "Starting quarterback", grade: String(game.staffGrade(of: starter, for: club)),
+                                             gradeLabel: "Staff grade", context: "QB1", contextLabel: "Depth"))
+             }
+         }
+diff --git a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+new file mode 100644
+index 0000000..d60a5f6
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+@@ -0,0 +1,43 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ProStaffGradeTests: XCTestCase {
++    func testMarketUsesTheObservingDirectorAndAvailablePositionFilm() throws {
++        var game = Career(seed: 67304)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let receivers = try XCTUnwrap(game.market?.freeAgents.filter { $0.position == .wr })
++        XCTAssertGreaterThan(receivers.count, 1)
++        let receiver = receivers[0]
++        let scout = try XCTUnwrap(game.staffOffice?.staffs[club].firstIndex { $0.role == .scouting })
++        game.staffOffice?.staffs[club][scout].evaluation = 90
++        game.staffOffice?.staffs[club][scout].specialty = .wr
++        var prior = PlayerLine()
++        prior.snaps = 200
++        prior.specialSnaps = 40
++        var current = PlayerLine()
++        current.snaps = 75
++        current.specialSnaps = 15
++        game.market?.lastSeason[receiver.id] = prior
++        game.statistics[receiver.id] = current
++        XCTAssertEqual(game.staffGrade(of: receiver, for: club),
++                       Evaluation.grade(receiver, observer: club, evidence: 220, scoutQuality: 98))
++
++        let byGrade = game.freeAgentsByStaffGrade(for: club, at: .wr)
++        XCTAssertEqual(Set(byGrade.map(\.id)), Set(receivers.map(\.id)))
++        let expected = receivers.sorted { a, b in
++            let gradeA = game.staffGrade(of: a, for: club), gradeB = game.staffGrade(of: b, for: club)
++            return gradeA == gradeB ? a.id < b.id : gradeA > gradeB
++        }
++        XCTAssertEqual(byGrade.map(\.id), expected.map(\.id))
++
++        let specialist = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .p || $0.position == .k })
++        game.market?.lastSeason[specialist.id] = prior
++        game.statistics[specialist.id] = current
++        XCTAssertEqual(game.staffGrade(of: specialist, for: club),
++                       Evaluation.grade(specialist, observer: club, evidence: 55, scoutQuality: 90))
++        game.staffOffice = nil
++        XCTAssertEqual(game.staffGrade(of: receiver, for: club),
++                       Evaluation.grade(receiver, observer: club, evidence: 220, scoutQuality: 65))
++    }
++}

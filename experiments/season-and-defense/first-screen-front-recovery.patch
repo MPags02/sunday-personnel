@@ -1,0 +1,305 @@
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 9f7a781..9edb8b8 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -128,6 +128,7 @@ public struct PassEvidence: Codable, Equatable {
+     public var firstBreakAtMarker: Int?
+     public var screen: ScreenKind?
+     public var screenBlock: ScreenBlock?
++    public var screenRecovery: ScreenRecovery?
+     public var catchPursuit: CatchPursuit?
+     /// The assigned marker's position when the receiver secured the ball. Earlier tape did not chart it.
+     public var catchLeverage: CatchLeverage?
+@@ -684,16 +685,27 @@ public enum Passing {
+         let afterCatch: Int
+         var catchPursuit: CatchPursuit?
+         var catchLeverage: CatchLeverage?
++        var screenRecovery: ScreenRecovery?
+         if air >= matchup.yardsToGoal {
+             afterCatch = 0
+         } else if let screen = matchup.screen, let block {
+             let gain = screen.runAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
+-            let stopped = gain.tackler.flatMap { first in
+-                screen.helpAfterCatch(matchup, first: first, yards: gain.yards, block: block, geometry: geometry,
+-                                      release: actionTime, edgeArrival: protectedEdge, insideArrival: protectedInside, seed: seed)
++            let original = block.sealed ? screen.pursuit : screen.force
++            let flight = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
++            if gain.tackler == original.id, let side = screen.alignment?.left,
++               let recovery = screen.releasedFront?.reaches(catcher, before: original, soloYards: gain.yards, escort: screen.blocker,
++                                                            geometry: geometry, left: side, release: actionTime, flight: flight, seed: seed) {
++                afterCatch = recovery.yards
++                screenRecovery = recovery.chart
++                onTackle(TackleCredit(playerID: recovery.chart.rusherID))
++            } else {
++                let stopped = gain.tackler.flatMap { first in
++                    screen.helpAfterCatch(matchup, first: first, yards: gain.yards, block: block, geometry: geometry,
++                                          release: actionTime, edgeArrival: protectedEdge, insideArrival: protectedInside, seed: seed)
++                }
++                afterCatch = stopped?.yards ?? gain.yards
++                if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler, assistID: stopped?.helper)) }
+             }
+-            afterCatch = stopped?.yards ?? gain.yards
+-            if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler, assistID: stopped?.helper)) }
+         } else if (backRelease || outlet), let marker = targetMarker, let duties = matchup.duties {
+             // The nearest other underneath assignment has the first pursuit angle to the flat.
+             let defender = targetBracket == nil ? marker : (catchDefender ?? marker)
+@@ -746,6 +758,7 @@ public enum Passing {
+         }
+         var reception = outcome(.caught, min(routeYards + afterCatch, matchup.yardsToGoal))
+         reception.screenBlock = block
++        reception.screenRecovery = screenRecovery
+         reception.catchPursuit = catchPursuit
+         reception.catchLeverage = catchLeverage
+         reception.catchable = true
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 0812eef..9e2a8dd 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -68,6 +68,10 @@ public extension PlayEvent {
+             if let block = pass.screenBlock {
+                 let result = block.sealed ? "sealed the edge" : "edge held"
+                 film.chart.append(FilmFact(label: "Screen block", value: "\(name(block.blockerID)) vs. \(name(block.defenderID)) · \(result)"))
++                if let recovery = pass.screenRecovery, tackle?.playerID == recovery.rusherID {
++                    let center = recovery.centerID.map { " · past \(name($0))" } ?? ""
++                    film.chart.append(FilmFact(label: "Read the screen", value: "\(name(recovery.rusherID)) followed \(name(block.blockerID))\(center)"))
++                }
+             }
+             if pass.target == .downfield {
+                 film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
+diff --git a/Sources/PersonnelCore/Football/ScreenPass.swift b/Sources/PersonnelCore/Football/ScreenPass.swift
+index 1e2f4bd..f44c6b4 100644
+--- a/Sources/PersonnelCore/Football/ScreenPass.swift
++++ b/Sources/PersonnelCore/Football/ScreenPass.swift
+@@ -31,6 +31,7 @@ struct ScreenPass {
+     let blocker, force, pursuit: Athlete
+     let kind: ScreenKind
+     var alignment: (left: Bool, pursuitWide: Bool, rushLeft: Bool)?
++    var releasedFront: ScreenReleaseFront?
+ 
+     func block(receiver: Athlete, seed: UInt64) -> ScreenBlock {
+         let escort = blocker.skills.technique * 0.45 + blocker.skills.speed * 0.30 + blocker.skills.power * 0.25
+@@ -122,7 +123,18 @@ extension Formation {
+         }!
+         let kind: ScreenKind = backfield ? .back : target.position == .te ? .tightEnd : .perimeter
+         let near = [defense[flank ? 9 : 10].id, defense[flank ? 7 : 8].id]
+-        return ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind,
+-                          alignment: (flank, !near.contains(pursuit.id), nearLeft))
++        var screen = ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind,
++                                alignment: (flank, !near.contains(pursuit.id), nearLeft))
++        if backfield, let slot = offense.firstIndex(where: { $0.id == escort.id }),
++           let opposite = [2: 3, 3: 2, 5: 1, 6: 0][slot] {
++            let rusher = defense[opposite], center = offense[4]
++            if rusher.id != edge.id && rusher.id != inside.rusher.id && rusher.id != blitz?.rusher.id {
++                let centerFree = center.id != inside.blocker.id && center.id != blitz?.blocker?.id
++                let split = slot == 2 || slot == 6 ? 5.2 : 2.6
++                screen.releasedFront = ScreenReleaseFront(rusher: rusher, availableCenter: centerFree ? center : nil,
++                                                          startingWidth: slot <= 3 ? -split : split)
++            }
++        }
++        return screen
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/ScreenReleaseFront.swift b/Sources/PersonnelCore/Football/ScreenReleaseFront.swift
+new file mode 100644
+index 0000000..447acaa
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ScreenReleaseFront.swift
+@@ -0,0 +1,100 @@
++import Foundation
++
++public struct ScreenRecovery: Codable, Equatable {
++    public let rusherID: Int
++    /// The center slid over before the defender shed the block.
++    public let centerID: Int?
++}
++
++/// The defender across from an offensive lineman who releases downfield on a back screen.
++struct ScreenReleaseFront {
++    let rusher: Athlete
++    let availableCenter: Athlete?
++    let startingWidth: Double
++
++    private struct Movement {
++        var x, y, vx, vy: Double
++
++        mutating func step(dt: Double, towardX: Double, towardY: Double, speed: Double, acceleration: Double) {
++            let dx = towardX - x, dy = towardY - y
++            let distance = max(0.01, hypot(dx, dy))
++            let changeX = speed * dx / distance - vx, changeY = speed * dy / distance - vy
++            let fraction = min(1, acceleration * dt / max(0.01, hypot(changeX, changeY)))
++            vx += fraction * changeX
++            vy += fraction * changeY
++            x += vx * dt
++            y += vy * dt
++        }
++    }
++
++    func reaches(_ back: Athlete, before original: Athlete, soloYards: Int, escort: Athlete,
++                 geometry: ThrowGeometry, left: Bool, release: Double, flight: Double,
++                 seed: UInt64) -> (yards: Int, chart: ScreenRecovery)? {
++        guard geometry.airYards < 0, soloYards > 0 else { return nil }
++        let side = left ? -1.0 : 1.0, catchWidth = geometry.lateralDistance * side
++        var draw = RandomSource(seed: seed ^ 0xd75bd8091421)
++        let linemanRelease = 0.48 + draw.unit() * 0.50
++        let disguise = escort.skills.technique - rusher.skills.awareness
++        let plant = max(0.25, 0.70 + disguise * 0.012 + (draw.unit() - 0.5) * 0.75)
++        let committed = draw.unit() < min(0.76, max(0.18, 0.44 + disguise * 0.009))
++        let read = (committed ? release + 0.12 : linemanRelease) + plant
++        let pickupDraw = draw.unit(), shedDraw = draw.unit()
++        var shed = 0.0
++        var centerID: Int?
++        if let center = availableCenter, abs(startingWidth) < 4 {
++            let pickup = min(0.88, max(0.20, 0.64 + (center.skills.awareness - rusher.skills.awareness) * 0.009))
++            if pickupDraw < pickup {
++                centerID = center.id
++                shed = max(0.25, 0.78 + (center.skills.technique - rusher.skills.technique) * 0.024 + (shedDraw - 0.5) * 0.65)
++            }
++        }
++        let timeToCatch = release + flight - read - shed
++        let rush = max(0, min(2, min(read, release + flight) - 0.25))
++        // A successful slide keeps the rusher inside. He must regain his outside
++        // shoulder after shedding the center before he can cross to the ball.
++        var path = Movement(x: startingWidth - side * min(1.4, shed * 1.2),
++                            y: -min(geometry.depthBehindLine - 0.8, 0.5 + rush * rush * 1.25),
++                            vx: centerID == nil ? 0 : -side, vy: -min(2.5, max(0.6, rush * 1.6)))
++        let speed = 7.0 + (rusher.skills.speed - 65) * 0.04
++        let turn = 4.4 + (rusher.skills.speed - 65) * 0.033
++        let laneWidth = side * (8.0 + 3.5 * draw.unit()), laneDepth = 1.0 + 2.4 * draw.unit()
++        let step = 0.05
++        var time = 0.0
++        while time < timeToCatch {
++            let dt = min(step, timeToCatch - time)
++            path.step(dt: dt, towardX: laneWidth, towardY: laneDepth, speed: speed,
++                      acceleration: !committed && time < 0.18 ? 0 : turn)
++            time += dt
++        }
++
++        let air = Double(geometry.airYards)
++        let initialSpeed = 0.7 + draw.unit() * 1.5, acceleration = 2.9 + (back.skills.speed - 65) * 0.030
++        let sideSpeed = 1.8 + draw.unit() * 2.4
++        // The normal screen stop includes momentum through the primary defender's grip.
++        let drive = 0.32 + 0.32 * draw.unit() + (back.skills.power - original.skills.technique) * 0.002
++        let closing = initialSpeed + acceleration * drive
++        let distanceBeforeGrip = max(0, Double(soloYards) - initialSpeed * drive)
++        let firstGrip = (sqrt(closing * closing + 2 * acceleration * distanceBeforeGrip) - closing) / acceleration
++        let outside = (path.x - catchWidth) * side > 0.5
++        let cut = outside && hypot(path.x - catchWidth, path.y - air) < 6 && back.skills.awareness > 35 ? -side : side
++        let response = max(0.10, 0.22 + (65 - rusher.skills.awareness) * 0.004) + max(0, -timeToCatch)
++        let lead = 0.15 + min(0.18, max(0, (rusher.skills.awareness - 45) * 0.003))
++        time = 0
++        while time < firstGrip {
++            let gain = initialSpeed * time + 0.5 * acceleration * time * time
++            let nextX = catchWidth + cut * sideSpeed * (1 - exp(-time)), nextY = air + gain
++            if (centerID == nil || time >= -timeToCatch) && hypot(path.x - nextX, path.y - nextY) <= 1.1 {
++                let balance = (rusher.skills.technique + rusher.skills.power - back.skills.technique - back.skills.power) / 2
++                guard draw.unit() < min(0.93, max(0.35, 0.76 + balance * 0.011)) else { return nil }
++                let carry = max(0.16, drive + (original.skills.technique - rusher.skills.technique) * 0.009)
++                let yards = Int((gain + (initialSpeed + acceleration * time) * carry).rounded())
++                return (yards, ScreenRecovery(rusherID: rusher.id, centerID: centerID))
++            }
++            path.step(dt: step, towardX: nextX + cut * sideSpeed * exp(-time) * lead,
++                      towardY: nextY + (initialSpeed + acceleration * time) * lead,
++                      speed: speed, acceleration: time < response ? 0 : turn)
++            time += step
++        }
++        return nil
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ScreenReleaseFrontTests.swift b/Tests/PersonnelCoreTests/ScreenReleaseFrontTests.swift
+new file mode 100644
+index 0000000..3cf5898
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ScreenReleaseFrontTests.swift
+@@ -0,0 +1,92 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ScreenReleaseFrontTests: XCTestCase {
++    func testReadingThePullRewardsRecognitionAndARealCenterCanSlowTheRusher() {
++        let clubs = Career(seed: 64513).clubs
++        let back = clubs[0].depth(at: .rb)[0], guardPlayer = clubs[0].depth(at: .og)[0]
++        let original = clubs[1].depth(at: .s)[0]
++        var fast = clubs[1].depth(at: .dt)[0], slow = fast, center = clubs[0].depth(at: .c)[0]
++        fast.skills.awareness = 88
++        fast.skills.technique = 86
++        fast.skills.speed = 78
++        slow.skills.awareness = 47
++        slow.skills.technique = 54
++        slow.skills.speed = 55
++        center.skills.awareness = 88
++        center.skills.technique = 90
++        let field = ThrowGeometry(depthBehindLine: 8, lateralDistance: 10, airYards: -4)
++        func hits(_ player: Athlete, _ center: Athlete?) -> (total: Int, sheds: Int) {
++            let release = ScreenReleaseFront(rusher: player, availableCenter: center, startingWidth: 2.6)
++            var total = 0, sheds = 0
++            for seed in UInt64(1)...2048 {
++                if let result = release.reaches(back, before: original, soloYards: 12, escort: guardPlayer, geometry: field,
++                                                left: false, release: 2.9, flight: 0.45, seed: seed) {
++                    XCTAssertEqual(result.chart.rusherID, player.id)
++                    if let id = result.chart.centerID {
++                        XCTAssertEqual(id, center?.id)
++                        sheds += 1
++                    }
++                    total += 1
++                }
++            }
++            return (total, sheds)
++        }
++        let alert = hits(fast, nil), late = hits(slow, nil), blocked = hits(fast, center)
++        XCTAssertGreaterThan(alert.total, late.total)
++        XCTAssertGreaterThan(alert.total, blocked.total)
++        XCTAssertEqual(alert.sheds, 0)
++        XCTAssertGreaterThan(blocked.sheds, 0)
++    }
++
++    func testAnEarlyScreenStopChangesTheYardsAndKeepsTheActualBlockCatchAndTackleOnReload() throws {
++        let clubs = Career(seed: 64513).clubs
++        var recovered = 0
++        for seed in UInt64(73000)..<73128 {
++            var game = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
++            var controls = [Int: PassEvidence]()
++            game.observePass = { _, id, matchup, seed in
++                guard matchup.screen?.releasedFront != nil else { return }
++                var control = matchup
++                control.screen?.releasedFront = nil
++                controls[id] = Passing.resolve(control, seed: seed)
++            }
++            let book = game.finish()
++            for play in book.events {
++                guard let pass = play.pass, let recovery = pass.screenRecovery else { continue }
++                let control = try XCTUnwrap(controls[play.id])
++                XCTAssertEqual(pass.result, .caught)
++                XCTAssertEqual(control.result, pass.result)
++                XCTAssertEqual(control.targetAirYards, pass.targetAirYards)
++                XCTAssertEqual(control.actionTime, pass.actionTime)
++                XCTAssertEqual(control.screenBlock, pass.screenBlock)
++                XCTAssertTrue(play.defensiveUnit.contains(recovery.rusherID))
++                XCTAssertNotEqual(recovery.rusherID, play.rusherID)
++                XCTAssertNotEqual(recovery.rusherID, pass.otherRush?.rusherID)
++                if let id = recovery.centerID { XCTAssertTrue(play.offensiveUnit.contains(id)) }
++                if play.points != 0 || play.ranOutOfBounds == true {
++                    XCTAssertNil(play.tackle)
++                    continue
++                }
++                XCTAssertEqual(play.tackle, TackleCredit(playerID: recovery.rusherID))
++                XCTAssertGreaterThan(book.players[recovery.rusherID]?.recordedTackles?.solo ?? 0, 0)
++                let data = try JSONEncoder().encode(play)
++                let restored = try JSONDecoder().decode(PlayEvent.self, from: data)
++                let fact = try XCTUnwrap(restored.film(name: String.init).chart.first { $0.label == "Read the screen" })
++                XCTAssertTrue(fact.value.contains(String(recovery.rusherID)))
++                XCTAssertTrue(fact.value.contains(String(try XCTUnwrap(pass.screenBlock).blockerID)))
++                var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
++                var oldPass = try XCTUnwrap(legacy["pass"] as? [String: Any])
++                oldPass.removeValue(forKey: "screenRecovery")
++                legacy["pass"] = oldPass
++                let prior = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: legacy))
++                XCTAssertEqual(prior.tackle, play.tackle)
++                XCTAssertNil(prior.pass?.screenRecovery)
++                XCTAssertFalse(prior.film(name: String.init).chart.contains { $0.label == "Read the screen" })
++                if pass.yards < control.yards { recovered += 1 }
++            }
++            if recovered >= 3 { break }
++        }
++        XCTAssertGreaterThan(recovered, 0)
++    }
++}
