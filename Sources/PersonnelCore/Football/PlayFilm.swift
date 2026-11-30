@@ -42,12 +42,20 @@ public extension PlayEvent {
 
     var filmClock: String { String(format: "%@ %d:%02d", quarter > 4 ? "OT\(quarter - 4)" : "Q\(quarter)", seconds / 60, seconds % 60) }
 
+    private func yardLine(_ spot: Int) -> String {
+        spot == 50 ? "Midfield" : (spot < 50 ? "Own \(spot)" : "Opponent \(100 - spot)")
+    }
+
+    var downAndSpot: String {
+        let distance = spot + toGo >= 100 ? "Goal" : String(toGo)
+        return "\(down) & \(distance) · \(yardLine(spot))"
+    }
+
+    var filmSituation: String { showsOffensiveDown ? "\(filmClock) · \(downAndSpot)" : filmClock }
+
     func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil, clubName: ((Int) -> String)? = nil) -> PlayFilm {
         var film = PlayFilm(result: "")
         func player(_ label: String, _ id: Int?) -> FilmFact? { id.map { FilmFact(label: label, value: name($0)) } }
-        func yardLine(_ spot: Int) -> String {
-            spot == 50 ? "Midfield" : (spot < 50 ? "Own \(spot)" : "Opponent \(100 - spot)")
-        }
         let distance = "\(abs(yards)) \(abs(yards) == 1 ? "yard" : "yards")"
         if spike == true {
             film.result = "Spike · clock stopped"

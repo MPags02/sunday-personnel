@@ -27,8 +27,8 @@ struct BroadcastRoom: View {
                     let next = game.events[cursor]
                     Section("On the field") {
                         Text(career.clubs[next.onside?.kickingClub ?? next.offenseID].name).font(.headline)
-                        let situation = next.kind == .kickoff ? (next.onside == nil ? "Receiving the kickoff" : "Declared onside kick") : "\(next.down) & \(next.toGo) at the \(next.spot)"
-                        Text("Q\(next.quarter) · \(next.seconds / 60):\(String(format: "%02d",next.seconds % 60)) · \(situation)")
+                        let situation = next.kind == .kickoff ? (next.onside == nil ? "Receiving the kickoff" : "Declared onside kick") : next.downAndSpot
+                        Text("\(next.filmClock) · \(situation)")
                         Button("Next snap") { cursor += 1 }
                         Button("End of drive") {
                             cursor = game.events[cursor...].firstIndex { $0.offenseID != next.offenseID } ?? game.events.count
