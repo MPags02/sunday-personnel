@@ -117,6 +117,7 @@ public struct StaffPlan: Equatable, Codable {
     public var recovery: Double?
     public var extraProtection: Double?
     public var sneakPreference: Double?
+    var fourthDownWillingness: Double?
     public var blitzRate: Double?
     public var nickelRate: Double?
     public var offensiveFamiliarity: Double?

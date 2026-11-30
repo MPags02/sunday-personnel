@@ -210,6 +210,7 @@ extension StaffPlan {
 struct ScrimmagePersonnel: Codable, Equatable {
     let twoTightEnds, nickel: Bool
     var emergencyPlayers: [Int]?
+    var underCenter: Bool?
 
     private static let offenseBase: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te]
     private static let twoEndOffense = offenseBase + [.te]

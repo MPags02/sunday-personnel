@@ -113,6 +113,11 @@ public struct StaffOffice: Codable, Equatable {
 }
 
 extension StaffMember {
+    var fourthDownWillingness: Double {
+        var tendency = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0xb63a40eb571fd28c)
+        return tendency.unit()
+    }
+
     // A caller keeps this preference when changing jobs, including in older careers.
     var sneakPreference: Double {
         let identity = UInt64(id) ^ (UInt64(teaching) << 24) ^ (UInt64(adaptation) << 40)
@@ -161,6 +166,7 @@ public extension Career {
         if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = 0.4 }
         clubs[id].plan.offense = caller.attack
         clubs[id].plan.sneakPreference = caller.sneakPreference
+        clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
         clubs[id].plan.defense = dc.defense
         clubs[id].plan.adaptation = Double(caller.adaptation) / 100
         clubs[id].plan.defensiveAdaptation = Double(dc.adaptation) / 100

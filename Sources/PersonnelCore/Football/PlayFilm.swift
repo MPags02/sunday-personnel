@@ -281,7 +281,10 @@ public extension PlayEvent {
             else if detail.contains("Two-point try failed") && scrimmageTry?.passWindow == nil { film.chart.append(FilmFact(label: "Two-point try", value: "Failed")) }
         }
         else if points == 2 && kind != .fieldGoal { film.result += " · safety" }
-        if let attack { film.chart.append(FilmFact(label: "Offense", value: attack.rawValue)) }
+        if let attack {
+            let snap = personnel?.underCenter.map { $0 ? " · under center" : " · shotgun" } ?? ""
+            film.chart.append(FilmFact(label: "Offense", value: attack.rawValue + snap))
+        }
         if let coverage { film.chart.append(FilmFact(label: "Coverage", value: coverage.rawValue)) }
         if let emergency = personnel?.emergencyPlayers {
             var changes: [String] = []

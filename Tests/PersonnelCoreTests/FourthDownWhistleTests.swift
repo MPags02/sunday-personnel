@@ -27,8 +27,8 @@ final class FourthDownWhistleTests: XCTestCase {
     func testAConservativeStaffGetsALegalFourthDownSnap() throws {
         let career = Career(seed: 78450)
         var home = career.clubs[7], away = career.clubs[19]
-        home.plan.aggression = 0.025
-        away.plan.aggression = 0.025
+        home.plan.fourthDownWillingness = 0.025
+        away.plan.fourthDownWillingness = 0.025
         for seed in 1...500 {
             var game = try FootballGame(home: home, away: away, seed: UInt64(seed))
             for p in game.finish().events where p.quarter <= 3 && (40..<50).contains(p.spot)

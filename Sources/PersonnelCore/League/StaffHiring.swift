@@ -9,9 +9,11 @@ public extension StaffMember {
     var jobProfile: String {
         switch role {
         case .head:
-            guard callsOffense else { return "Delegates offensive calls to the coordinator." }
-            let scheme = "Calls the \(attack.rawValue.lowercased()) offense"
-            return scheme + (sneakProfile.isEmpty ? "." : sneakProfile)
+            let calls = callsOffense ? "Calls the \(attack.rawValue.lowercased()) offense" + sneakProfile
+                : "Delegates offensive calls to the coordinator"
+            if fourthDownWillingness > 0.78 { return calls + " · Goes for short fourth downs" }
+            if fourthDownWillingness < 0.22 { return calls + " · Cautious on short fourth downs" }
+            return calls + (callsOffense && !sneakProfile.isEmpty ? "" : ".")
         case .offense: return "\(attack.rawValue) · Adaptability \(adaptation)" + sneakProfile
         case .defense: return "\(defense.rawValue) · Teaching \(teaching)"
         case .special: return directionalPunts ? "Directional punts and boundary coverage" : "Distance punts and open-field coverage"

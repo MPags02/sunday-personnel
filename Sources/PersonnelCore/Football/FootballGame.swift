@@ -92,7 +92,10 @@ public struct FootballGame {
         let replyNeedsOffense = quarter >= 5 && trailing && (!withinRange || margin < -3)
         let emergencyFourth = down == 4 && !withinRange && kicker.position != .k
             && placekicking.keepOffense(spot: spot, toGo: distance, punter: attackers.specialist(.p), staff: strength, draw: draw)
-        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
+        let shortFourth = down == 4 && strength.keepShortDrive(spot: spot, distance: distance, margin: margin,
+            quarter: quarter, seconds: seconds, timeouts: timeouts[side], opponentTimeouts: timeouts[1 - side], kicker: placekicking,
+            offense: attackers, defense: defenders, draw: draw)
+        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
             && (quarter == 2 || (margin <= 0 && margin >= -3))
@@ -105,6 +108,7 @@ public struct FootballGame {
             event.spike = true
             event.passerID = qb.id
             event.personnel = last.personnel
+            event.personnel?.underCenter = nil
             event.offensiveUnit = last.offensiveUnit
             event.defensiveUnit = last.defensiveUnit
             event.detail = "\(qb.name) spiked the ball to stop the clock."
@@ -156,8 +160,17 @@ public struct FootballGame {
                                                recent: record.events.suffix(55), offenseID: event.offenseID, draw: front.unit())
             }
             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
+            var lookDraw = RandomSource(seed: random.state ^ 0xa9c510d2ef13a647)
+            let shortCall = shortFront.flatMap {
+                let hurry = ShortYardageCall.hurry(quarter: quarter, seconds: seconds, margin: margin,
+                                                   timeouts: timeouts[side], withinKickRange: withinRange)
+                return ShortYardageCall(group: group, staff: strength, front: $0, down: down, distance: distance,
+                                        spot: spot, hurry: hurry, draw: lookDraw.unit())
+            }
+            event.personnel?.underCenter = shortCall?.underCenter
             let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
-                                                 down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side])
+                                                 down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
+                                                 shortCall: shortCall, withinKickRange: withinRange)
             if kneel {
                 event.kind = .kneel
                 event.carrierID = group.passer.id
@@ -481,7 +494,7 @@ public struct FootballGame {
         if inPlaceOfPass {
             guard spot == 99, QuarterbackSneak.clockAllowsGoalRun(quarter: quarter, seconds: seconds, timeouts: timeouts[side],
                                                                  down: down, playoff: playoff) else { return false }
-        } else if spot == 99 { return false }
+        } else if spot == 99 || event.personnel?.underCenter == false { return false }
         let offense = rosters[side].club.plan
         var call = RandomSource(seed: random.state ^ 0xad3831d7918c6a51)
         let left = QuarterbackSneak.Gap(in: group, left: true)
@@ -490,7 +503,9 @@ public struct FootballGame {
         let gap = call.unit() < recognition ? left : right
         let preference = QuarterbackSneak.share(group: group, plan: offense, wear: wear[group.passer.id, default: 0],
                                                  leverage: gap.leverage, pinched: front.pinched)
-        if call.unit() < preference * (inPlaceOfPass ? 0.75 : 1) {
+        let clearance = event.personnel?.underCenter == true
+            ? ShortYardageCall.sneakClearance(down: down, leverage: gap.leverage, pinched: front.pinched) : 1
+        if call.unit() < preference * (inPlaceOfPass ? 0.75 : clearance) {
             let sneak = QuarterbackSneak.run(group: group, gap: gap, pinched: front.pinched, yardsToGoal: 100 - spot, draw: &call)
             event.attack = offense.offense
             event.shortYardage = front
@@ -670,6 +685,7 @@ public struct FootballGame {
         event.runRead = nil
         event.readOption = nil
         event.shortYardage = nil
+        event.personnel?.underCenter = nil
         event.sneak = nil
         event.chartedHandoff = nil
         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil

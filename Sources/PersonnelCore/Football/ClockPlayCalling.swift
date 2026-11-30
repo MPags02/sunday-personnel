@@ -51,8 +51,9 @@ extension StaffPlan {
     }
 
     func passCallRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int,
-                      trailingTimeouts: Int) -> Double {
-        let base = offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0) - (distance <= 2 ? 0.18 : 0)
+                      trailingTimeouts: Int, shortCall: ShortYardageCall? = nil, withinKickRange: Bool = false) -> Double {
+        let base = shortCall?.passRate
+            ?? (offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0) - (distance <= 2 ? 0.18 : 0))
         if quarter >= 5 { return base + (seconds <= 120 && margin < 0 ? 0.21 : 0) }
         guard quarter >= 3 && margin != 0 else { return base }
 
@@ -62,7 +63,12 @@ extension StaffPlan {
         let response = 0.93 + 0.10 * ((adaptation ?? 0.5) - 0.5)
         if margin < 0 {
             let urgency = exp(-remaining / (multipleScores ? 770 : 230))
-            return base + (1 - base) * response * urgency
+            var clockPressure = 1.0
+            if let shortCall, quarter == 4 {
+                clockPressure = shortCall.underCenter ? 0.10 : (trailingTimeouts > 0 ? 0.32 : 0.85)
+                if withinKickRange && margin >= -3 && (trailingTimeouts > 0 || seconds >= 45) { clockPressure *= 0.30 }
+            }
+            return base + (1 - base) * response * urgency * clockPressure
         }
 
         // With the lead, converting third and long can keep the opponent off the field.
