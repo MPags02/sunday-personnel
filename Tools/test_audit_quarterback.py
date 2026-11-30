@@ -109,6 +109,22 @@ class QuarterbackFilmTests(unittest.TestCase):
         self.assertEqual([row["attempts"] for row in relief], [0, 0, 0, 1, 1])
         self.assertEqual(relief[4]["interceptions"], 1)
 
+    def test_unmeasured_sacks_remain_distinct_from_a_measured_zero(self):
+        events = [{"id": i, "offenseID": 0, "quarter": q, "seconds": 70, "kind": "sack", "passerID": 7, **details}
+                  for i, (q, details) in enumerate([(1, {}), (1, {"yards": -4}), (2, {"yards": 0})])]
+        game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "events": events,
+                "playedFixture": {"scheduled": 1}, "players": {"7": {"sacksTaken": 3, "sackLoss": {"count": 3, "yards": 10}}}}
+        stats, distribution = {}, []
+        audit_plays(game, defaultdict(Counter), defaultdict(Counter), passer_periods=stats, sack_losses=distribution)
+        first, second, idle, _ = stats["7"]["quarters"]
+        self.assertEqual((first["sacksTaken"], first["sacksWithYardage"], first["sackYardsLost"]), (2, 1, None))
+        self.assertEqual((second["sacksTaken"], second["sacksWithYardage"], second["sackYardsLost"]), (1, 1, 0))
+        self.assertEqual((idle["sacksTaken"], idle["sacksWithYardage"], idle["sackYardsLost"]), (0, 0, 0))
+        self.assertEqual(distribution, [4, 0])
+        game["players"]["7"]["sackLoss"]["yards"] = 3
+        with self.assertRaisesRegex(ValueError, "sacks lost"):
+            audit_plays(game, defaultdict(Counter), defaultdict(Counter))
+
     def test_two_way_back_and_untouched_target_keep_their_real_quarters(self):
         def snap(period, kind, **fields):
             return {"id": period, "offenseID": 0, "kind": kind, "quarter": period,

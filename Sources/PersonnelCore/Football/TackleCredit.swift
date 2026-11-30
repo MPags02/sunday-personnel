@@ -54,7 +54,8 @@ extension PlayerLine {
 
 extension PlayEvent {
     var tackleEligible: Bool {
-        guard points == 0, readOption?.slid != true, contactFumble == nil || kind == .sack else { return false }
+        guard points == 0, readOption?.slid != true else { return false }
+        if let loose = contactFumble, kind != .sack, loose.forcedBy == nil { return false }
         if ranOutOfBounds == true {
             guard kind == .run, readOption == nil, shortYardage == nil, sneak == nil,
                   let stop = runRead?.openStop, stop.forcedOut, defensiveUnit.contains(stop.defenderID) else { return false }
@@ -83,6 +84,12 @@ extension PlayEvent {
         }
         guard tackleEligible else {
             tackle = nil
+            return
+        }
+        // The defender who dislodges the ball earns a tackle or an assist.
+        // Falling on a loose ball adds no separate tackle after the recovery.
+        if kind != .sack, let forcer = contactFumble?.forcedBy, defensiveUnit.contains(forcer) {
+            if tackle?.playerID != forcer && tackle?.assistID != forcer { tackle = TackleCredit(playerID: forcer) }
             return
         }
         switch kind {

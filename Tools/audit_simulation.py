@@ -1310,17 +1310,18 @@ def record_scrimmage_fumbles(ledger, game):
             row["opponent_recovery"] += 1
         elif chart := play.get("contactFumble"):
             lost = chart["lost"]
-            carrier, forcer, recoverer = (chart[k] for k in ("carrierID", "forcedBy", "recoveredBy"))
-            if carrier not in play["offensiveUnit"] or forcer not in play["defensiveUnit"]:
+            carrier, forcer, recoverer = chart["carrierID"], chart.get("forcedBy"), chart["recoveredBy"]
+            if carrier not in play["offensiveUnit"] or (forcer is not None and forcer not in play["defensiveUnit"]):
                 raise ValueError(f"Fumble assigned outside the participating units on play {play['id']}")
             if recoverer not in play["defensiveUnit" if lost else "offensiveUnit"]:
                 raise ValueError(f"Recovery credited to the wrong club on play {play['id']}")
             row["fumbles"] += 1
-            row["named_force"] += 1
+            if forcer is not None:
+                row["named_force"] += 1
+                expected[str(forcer)]["forced"] += 1
             row["opponent_recovery" if lost else "own_recovery"] += 1
             expected[str(carrier)]["fumbles"] += 1
             expected[str(carrier)]["lost"] += int(lost)
-            expected[str(forcer)]["forced"] += 1
             expected[str(recoverer)]["opponentRecoveries" if lost else "ownRecoveries"] += 1
     for player in set(expected) | {str(p) for p, line in game["players"].items() if line.get("contactFumbles")}:
         actual = game["players"].get(player, {}).get("contactFumbles") or {}
@@ -1513,6 +1514,10 @@ def recorded_tackle_credits(play):
     unit = play.get("offensiveUnit" if kind == "punt" else "defensiveUnit", [])
     if first not in unit or (helper is not None and (helper not in unit or helper == first)):
         raise ValueError(f"Invalid tackle participants at play {play['id']}")
+    if loose := play.get("contactFumble"):
+        forcer = loose.get("forcedBy")
+        if forcer is None or forcer not in (first, helper):
+            raise ValueError(f"Tackle disagrees with the forcing defender at play {play['id']}")
     if kind == "punt":
         if first != play.get("puntStopID") or helper is not None or play.get("returnerID") is None or play.get("puntFairCatch"):
             raise ValueError(f"Invalid punt return stop at play {play['id']}")
@@ -1715,12 +1720,14 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                     rush_clock["pressure_to_sack"].append(finish - onset)
         if kind == "sack":
             credit("passerID", "sacksTaken")
-            loss = -play["yards"]
-            if loss < 0:
-                raise ValueError(f"A sack advanced the ball at play {play['id']}")
-            credit("passerID", "sackYardsLost", loss)
-            if sack_losses is not None and not play.get("contactFumble") and not play.get("fumble") and not play.get("penalty"):
-                sack_losses.append(loss)
+            if play.get("yards") is not None:
+                loss = -play["yards"]
+                if loss < 0:
+                    raise ValueError(f"A sack advanced the ball at play {play['id']}")
+                credit("passerID", "sacksWithYardage")
+                credit("passerID", "sackYardsLost", loss)
+                if sack_losses is not None and not any(play.get(field) for field in ("contactFumble", "fumble", "penalty")):
+                    sack_losses.append(loss)
             for defender, value in sack_credits(play).items():
                 players[str(defender)][quarter]["defensiveSacks"] += value
             if game.get("chartsSackProtection") and passing_film.get("sackTiming") == "beforeFirstRelease":
@@ -1762,11 +1769,12 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
             # Games resumed from an older build can contain sacks whose yardage was never filed.
             total = sum(row["sacksTaken"] for row in quarters.values())
             lost = sum(row["sackYardsLost"] for row in quarters.values())
-            if not 0 <= loss_line["count"] <= total or not 0 <= loss_line["yards"] <= lost:
+            measured = sum(row["sacksWithYardage"] for row in quarters.values())
+            if not 0 <= loss_line["count"] <= total or loss_line["yards"] < 0 or (measured == total and loss_line["yards"] > lost):
                 raise ValueError(f"{fixture}, player {player}: invalid measured sack totals")
             if loss_line["count"] == 0 and loss_line["yards"] != 0:
                 raise ValueError(f"{fixture}, player {player}: yardage filed without a measured sack")
-            if loss_line["count"] == total and loss_line["yards"] != lost:
+            if loss_line["count"] == total and (loss_line["yards"] < lost or (measured == total and loss_line["yards"] != lost)):
                 raise ValueError(f"{fixture}, player {player}: sacks lost {lost} yards, box shows {loss_line['yards']}")
         tackle_line = official.get("recordedTackles") or {}
         for stat in TACKLE_STATS:
@@ -1792,16 +1800,19 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
     if passer_periods is not None or touch_periods is not None:
         last_period = max(4, max((play["quarter"] for play in game["events"]), default=4))
         reports = (
-            (passer_periods, passer_clubs, ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken", "sackYardsLost")),
+            (passer_periods, passer_clubs, ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken", "sacksWithYardage", "sackYardsLost")),
             (touch_periods, touch_clubs, ("rushes", "rushYards", "rushTD", "targets", "catches", "receivingYards", "receivingTD")),
         )
         for output, clubs, fields in reports:
             for player, club in clubs.items():
-                output[player] = {
-                    "club": club,
-                    "quarters": [{stat: players[player][quarter][stat] for stat in fields}
-                                 for quarter in range(1, last_period + 1)],
-                }
+                periods = []
+                for quarter in range(1, last_period + 1):
+                    source = players[player][quarter]
+                    line = {stat: source[stat] for stat in fields}
+                    if "sackYardsLost" in line and line["sacksWithYardage"] < line["sacksTaken"]:
+                        line["sackYardsLost"] = None
+                    periods.append(line)
+                output[player] = {"club": club, "quarters": periods}
     return len(game["players"])
 
 

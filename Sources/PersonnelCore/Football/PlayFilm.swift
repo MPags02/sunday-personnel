@@ -380,7 +380,9 @@ public extension PlayEvent {
         }
         if let loose = contactFumble {
             film.result += loose.lost ? " · fumble lost" : " · fumble retained"
-            film.credits.append(FilmFact(label: "Forced fumble", value: name(loose.forcedBy)))
+            if let forcer = loose.forcedBy {
+                film.credits.append(FilmFact(label: "Forced fumble", value: name(forcer)))
+            }
             film.credits.append(FilmFact(label: "Recovered by", value: name(loose.recoveredBy)))
             if let pocket = loose.pocket {
                 film.chart.append(FilmFact(label: "Fumble spot", value: yardLine(pocket.fumbleSpot)))

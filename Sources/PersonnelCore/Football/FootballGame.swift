@@ -224,7 +224,9 @@ public struct FootballGame {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
-                event.contactFumble = ContactFumble.resolve(event, group: group, playoff: playoff, seed: random.state)
+                if event.kind != .run {
+                    event.contactFumble = ContactFumble.resolve(event, group: group, playoff: playoff, seed: random.state)
+                }
                 if let loose = event.contactFumble {
                     let recoverer = (loose.lost ? group.defense : group.offense).first { $0.id == loose.recoveredBy }
                     if let recoverer { event.detail += " \(recoverer.name) recovered the fumble." }
@@ -560,7 +562,7 @@ public struct FootballGame {
             event.carrierID = group.passer.id
             event.yards = sneak.yards
             event.detail = "\(group.passer.name) followed \(gap.center.name) on the quarterback sneak."
-            finishCarry(group.passer, recoverer: gap.tackle, event: &event)
+            finishCarry(group.passer, group: group, event: &event)
             return true
         }
         return false
@@ -588,7 +590,7 @@ public struct FootballGame {
                                                 toGo: lineToGain - spot, down: down, front: event.shortYardage, draw: &mesh)
                 event.readOption = option
                 event.detail = "\(group.passer.name) kept the read option against \(group.edge.name)."
-                if !option.slid { finishCarry(group.passer, recoverer: group.defense[4], event: &event) }
+                if !option.slid { finishCarry(group.passer, group: group, event: &event) }
                 return
             }
             event.readOption = option
@@ -726,21 +728,20 @@ public struct FootballGame {
         event.runRead = read
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
-        finishCarry(back, recoverer: group.defense[4], event: &event)
-        if event.kind == .fumble { event.runRead?.openStop = nil }
-        if event.kind == .run, let jointFinish {
+        if let jointFinish {
             event.yards = Int(jointFinish.spot.rounded())
             event.tackle = jointFinish.credit
         }
+        finishCarry(back, group: group, event: &event)
     }
 
-    private mutating func finishCarry(_ carrier: Athlete, recoverer: Athlete, event: inout PlayEvent) {
-        if random.unit() < max(0.002, 0.011 - (carrier.skills.hands - 65) * 0.00035) {
-            event.kind = .fumble
-            event.defenderID = recoverer.id
-            event.detail += " \(recoverer.name) recovered a fumble."
-        } else {
-            event.kind = .run
+    private mutating func finishCarry(_ carrier: Athlete, group: Formation, event: inout PlayEvent) {
+        event.kind = .run
+        let chance = random.unit()
+        event.contactFumble = DesignedRunFumble.resolve(event, carrier: carrier, group: group, chance: chance, seed: random.state)
+        if let loose = event.contactFumble, loose.forcedBy == nil {
+            event.runRead?.openStop = nil
+            event.tackle = nil
         }
     }
 
@@ -794,7 +795,7 @@ public struct FootballGame {
         let targetOpen = event.pass?.targetOpen
         let interfered = event.pass?.target != nil && targetOpen == true
             && [.incompletion,.interception].contains(originalKind)
-        if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
+        if contact < holding && ![.interception,.fumble].contains(originalKind) && event.contactFumble?.lost != true && event.yards > -10 {
             event.kind = .offensivePenalty
             event.yards = -min(10, spot / 2)
             event.detail = "Holding on \(group.tackle.name) during the block. The down is replayed."
@@ -808,6 +809,7 @@ public struct FootballGame {
         } else { return false }
         event.pass = nil
         event.pressureResponse = nil
+        event.contactFumble = nil
         event.extraBlocker = nil
         event.runRead = nil
         event.handoffConcept = nil

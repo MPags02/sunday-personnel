@@ -3,7 +3,9 @@ import Foundation
 /// A defender dislodged a live ball. Charted pocket recoveries also record
 /// where the quarterback lost it, who reached it and where the play ended.
 public struct ContactFumble: Equatable, Codable {
-    public let carrierID, forcedBy, recoveredBy: Int
+    public let carrierID: Int
+    public let forcedBy: Int?
+    public let recoveredBy: Int
     public let lost: Bool
     public var pocket: PocketFumble? = nil
 
@@ -62,8 +64,10 @@ extension GameRecord {
         players[fumble.carrierID, default: PlayerLine()].contactFumbles = players[fumble.carrierID]?.contactFumbles ?? ContactFumbleLine()
         players[fumble.carrierID]?.contactFumbles?.fumbles += 1
         if fumble.lost { players[fumble.carrierID]?.contactFumbles?.lost += 1 }
-        players[fumble.forcedBy, default: PlayerLine()].contactFumbles = players[fumble.forcedBy]?.contactFumbles ?? ContactFumbleLine()
-        players[fumble.forcedBy]?.contactFumbles?.forced += 1
+        if let forcer = fumble.forcedBy {
+            players[forcer, default: PlayerLine()].contactFumbles = players[forcer]?.contactFumbles ?? ContactFumbleLine()
+            players[forcer]?.contactFumbles?.forced += 1
+        }
         players[fumble.recoveredBy, default: PlayerLine()].contactFumbles = players[fumble.recoveredBy]?.contactFumbles ?? ContactFumbleLine()
         if fumble.lost {
             players[fumble.recoveredBy]?.contactFumbles?.opponentRecoveries += 1

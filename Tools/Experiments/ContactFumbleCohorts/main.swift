@@ -10,10 +10,12 @@ struct Counts: Codable {
     var plays = 0
     var namedContact = 0
     var fumbles = 0
+    var knownForces = 0, creditedTacklesOrAssists = 0
     var own = 0
     var opponent = 0
     var forcerRecoveries = 0
     var fumblerRecoveries = 0, forwardRecoveryRestricted = 0, chartedPockets = 0
+    var carrierOpportunities = [String: Int](), carrierFumbles = [String: Int]()
     var travel = [Int: Int](), losses = [Int: Int](), recovererPositions = [String: Int]()
 }
 
@@ -35,6 +37,13 @@ for week in 1...18 {
             guard [.run, .fumble, .completion, .scramble, .sack].contains(play.kind) else { continue }
             let group = (play.kind == .fumble ? PlayKind.run : play.kind).rawValue
             totals[group, default: Counts()].plays += 1
+            let position = play.carrierID.flatMap { roster[$0] } ?? "unknown"
+            if group == "run" {
+                totals[group, default: Counts()].carrierOpportunities[position, default: 0] += 1
+                if play.contactFumble != nil || play.kind == .fumble {
+                    totals[group, default: Counts()].carrierFumbles[position, default: 0] += 1
+                }
+            }
             if play.tackle != nil || play.contactFumble != nil { totals[group, default: Counts()].namedContact += 1 }
             if play.kind == .fumble {
                 totals[group, default: Counts()].fumbles += 1
@@ -45,7 +54,7 @@ for week in 1...18 {
             if loose.carrierID == loose.recoveredBy { totals[group, default: Counts()].fumblerRecoveries += 1 }
             if let pocket = loose.pocket {
                 precondition(play.kind == .sack && play.yards == min(0, pocket.deadSpot - play.spot))
-                precondition(play.offensiveUnit.contains(loose.carrierID) && play.defensiveUnit.contains(loose.forcedBy))
+                precondition(play.offensiveUnit.contains(loose.carrierID) && loose.forcedBy.map(play.defensiveUnit.contains) == true)
                 precondition((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(loose.recoveredBy))
                 if offset + 1 < book.events.count {
                     let next = book.events[offset + 1]
@@ -65,7 +74,24 @@ for week in 1...18 {
                 }
             }
             fumbles[loose.carrierID, default: 0] += 1
-            forces[loose.forcedBy, default: 0] += 1
+            if let forcer = loose.forcedBy {
+                forces[forcer, default: 0] += 1
+                totals[group, default: Counts()].knownForces += 1
+                precondition(play.tackle?.playerID == forcer || play.tackle?.assistID == forcer)
+                totals[group, default: Counts()].creditedTacklesOrAssists += 1
+            } else { precondition(play.tackle == nil) }
+            if play.kind == .run {
+                totals[group, default: Counts()].recovererPositions[roster[loose.recoveredBy] ?? "unknown", default: 0] += 1
+                precondition((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(loose.recoveredBy))
+                if offset + 1 < book.events.count {
+                    let next = book.events[offset + 1]
+                    if next.quarter == play.quarter && next.kind != .kickoff {
+                        let changed = loose.lost || (play.down == 4 && !play.firstDown)
+                        precondition((play.offenseID != next.offenseID) == changed)
+                        precondition(next.spot == (changed ? 100 - play.spot - play.yards : play.spot + play.yards))
+                    }
+                }
+            }
             if loose.lost {
                 totals[group, default: Counts()].opponent += 1
                 recoveries[loose.recoveredBy, default: 0] += 1

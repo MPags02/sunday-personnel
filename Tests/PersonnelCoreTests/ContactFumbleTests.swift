@@ -2,6 +2,35 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContactFumbleTests: XCTestCase {
+    func testStripperCanAssistWhileAnUnforcedCarryHasNoDefensiveStop() throws {
+        var play = PlayEvent(id: 1, quarter: 1, seconds: 240, offenseID: 8, down: 1, toGo: 10,
+                             spot: 37, kind: .run, yards: 4)
+        play.carrierID = 22
+        play.offensiveUnit = [22, 70]
+        play.defensiveUnit = [91, 52]
+        play.tackle = TackleCredit(playerID: 91, assistID: 52)
+        play.contactFumble = ContactFumble(carrierID: 22, forcedBy: 52, recoveredBy: 70, lost: false)
+        play.finishTackleChart()
+        XCTAssertEqual(play.tackle, TackleCredit(playerID: 91, assistID: 52))
+        XCTAssertNil(play.turnoverLostBy)
+        var handled = play
+        handled.contactFumble = ContactFumble(carrierID: 22, forcedBy: nil, recoveredBy: 91, lost: true)
+        handled.finishTackleChart()
+        XCTAssertNil(handled.tackle)
+        XCTAssertEqual(handled.turnoverLostBy, 8)
+        var game = GameRecord(homeID: 8, awayID: 3)
+        game.append(play)
+        game.append(handled)
+        let saved = try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(game))
+        XCTAssertEqual(saved.players[22]?.rushes, 2)
+        XCTAssertEqual(saved.players[22]?.rushYards, 8)
+        XCTAssertEqual(saved.players[22]?.contactFumbles?.lost, 1)
+        XCTAssertEqual(saved.players[52]?.contactFumbles?.forced, 1)
+        XCTAssertEqual(saved.players[70]?.contactFumbles?.ownRecoveries, 1)
+        XCTAssertEqual(saved.players[91]?.contactFumbles?.opponentRecoveries, 1)
+        XCTAssertFalse(handled.film(name: String.init).credits.contains { $0.label == "Forced fumble" })
+    }
+
     func testStripKeepsTheUnderlyingPlayAndCreditsThePlayersWhoHandledTheBall() throws {
         for kind in [PlayKind.completion, .sack, .scramble] {
             for lost in [false, true] {
@@ -65,10 +94,17 @@ final class ContactFumbleTests: XCTestCase {
             let book = game.finish()
             for (offset, play) in book.events.enumerated() {
                 guard let loose = play.contactFumble else { continue }
-                XCTAssertTrue(play.defensiveUnit.contains(loose.forcedBy))
+                if let forcer = loose.forcedBy {
+                    XCTAssertTrue(play.defensiveUnit.contains(forcer))
+                    XCTAssertTrue(play.tackle?.playerID == forcer || play.tackle?.assistID == forcer)
+                } else {
+                    XCTAssertEqual(play.kind, .run)
+                    XCTAssertNil(play.tackle)
+                }
                 XCTAssertTrue((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(loose.recoveredBy))
                 XCTAssertTrue(play.offensiveUnit.contains(loose.carrierID))
-                XCTAssertEqual(play.kind == .completion ? play.targetID : play.passerID, loose.carrierID)
+                let ballCarrier = play.kind == .run ? play.carrierID : play.kind == .completion ? play.targetID : play.passerID
+                XCTAssertEqual(ballCarrier, loose.carrierID)
                 if let pocket = loose.pocket {
                     XCTAssertEqual(play.kind, .sack)
                     XCTAssertEqual(play.yards, min(0, pocket.deadSpot - play.spot))
@@ -91,9 +127,9 @@ final class ContactFumbleTests: XCTestCase {
                     }
                 }
             }
-            if kinds.count == 3 && own && lost && firstScrambleContact { break }
+            if kinds.count == 4 && own && lost && firstScrambleContact { break }
         }
-        XCTAssertEqual(kinds, ["completion", "sack", "scramble"])
+        XCTAssertEqual(kinds, ["completion", "sack", "scramble", "run"])
         XCTAssertTrue(own && lost)
         XCTAssertTrue(firstScrambleContact)
     }
