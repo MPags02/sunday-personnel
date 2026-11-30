@@ -335,7 +335,11 @@ public struct FootballGame {
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         group.callBackfieldRoute(for: attack, draw: &concept)
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
-        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
+        // With everyone released, the coordinator installs both reads before choosing the safety valve.
+        // In protection calls the back or end who stays in has to be reserved first.
+        let pattern = help ? nil : group.complementaryPattern(for: attack, excluding: nil, draw: &concept)
+        let reserved = pattern.map { group.offense[$0.slot].id }
+        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit(), reserved: reserved)
         let backCanStay = group.back.position == .rb && group.back.id != group.target.id
         let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
@@ -376,7 +380,7 @@ public struct FootballGame {
         matchup.backReadAlignment = group.backReadAlignment
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
-                                            draw: &assignment, rushing: blitzer?.rusher.id)
+                                            draw: &assignment, rushing: blitzer?.rusher.id, planned: pattern)
         if event.down >= 3 && event.toGo >= 5 && group.target.position != .rb
             && matchup.screen == nil && event.pressureResponse != .quickRelease {
             matchup.conversionDistance = event.toGo

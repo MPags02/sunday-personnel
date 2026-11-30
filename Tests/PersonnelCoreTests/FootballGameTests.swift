@@ -67,17 +67,34 @@ final class FootballGameTests: XCTestCase {
         XCTAssertEqual(plan.protectionShare(for: .quick), 0.13)
     }
 
+    func testRecordedChipContactDoesNotTurnLegacyCallsIntoConfirmedHelp() throws {
+        var old = ProAssignments()
+        old.soloSets = 9; old.aidedSets = 4
+        let data = try JSONEncoder().encode(old)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("chipContact"))
+        var mixed = try JSONDecoder().decode(ProAssignments.self, from: data)
+        XCTAssertEqual(mixed.passSetHelp, "9/13 sets called without help · chip contact uncharted")
+        var new = ProAssignments()
+        new.soloSets = 6; new.aidedSets = 2
+        new.chipContact = ChipContact()
+        new.chipContact?.record(true); new.chipContact?.record(false)
+        XCTAssertEqual(new.passSetHelp, "7/8 charted pass sets without help · 1 missed chip")
+        mixed.add(new)
+        XCTAssertEqual(mixed.passSetHelp, "16/17 charted pass sets without help · 1 missed chip · 4 other chips uncharted")
+        XCTAssertEqual(try JSONDecoder().decode(ProAssignments.self, from: JSONEncoder().encode(mixed)), mixed)
+    }
+
     func testTheChipAndFirstPressureCanHaveDifferentOpponents() throws {
         var (home, away) = clubs()
         home.plan.extraProtection = 0.90
         let inactive = try XCTUnwrap(away.players.firstIndex { $0.position == .dt })
         away.players[inactive].weeksOut = 3
         let players = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
-        var insideWins = 0, splitPickups = 0, savedInsideFirst = 0, interiorPickups = 0
+        var insideWins = 0, splitPickups = 0, savedInsideFirst = 0, interiorPickups = 0, missedChips = 0
         for seed in 1...12 {
             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
             let game = match.finish()
-            var pressures: [Int: Int] = [:], sets: [Int: Int] = [:], helped: [Int: Int] = [:]
+            var pressures: [Int: Int] = [:], sets: [Int: Int] = [:], helped: [Int: Int] = [:], contacts: [Int: Int] = [:]
             for play in game.events {
                 guard let pass = play.pass else { continue }
                 let other = try XCTUnwrap(pass.otherRush)
@@ -106,6 +123,7 @@ final class FootballGameTests: XCTestCase {
                         interiorPickups += 1
                     }
                     helped[assigned.blockerID, default: 0] += 1
+                    if chip.madeContact { contacts[assigned.blockerID, default: 0] += 1 } else { missedChips += 1 }
                     XCTAssertEqual(play.pickupOpponentID, assigned.rusherID)
                     if assigned.rusherID != rusher && pass.pressured && chip.madeContact && pass.blitz?.arrivedFirst != true {
                         splitPickups += 1
@@ -120,10 +138,13 @@ final class FootballGameTests: XCTestCase {
                 XCTAssertEqual(line.pressures, pressures[id, default: 0])
                 XCTAssertEqual(line.film?.passBlocks ?? 0, sets[id, default: 0])
                 XCTAssertEqual(line.film?.assignments?.aidedSets ?? 0, helped[id, default: 0])
+                XCTAssertEqual(line.film?.assignments?.chipContact?.made ?? 0, contacts[id, default: 0])
+                XCTAssertEqual(line.film?.assignments?.chipContact?.missed ?? 0, helped[id, default: 0] - contacts[id, default: 0])
             }
         }
         XCTAssertGreaterThan(insideWins, 0)
         XCTAssertGreaterThan(splitPickups, 0)
+        XCTAssertGreaterThan(missedChips, 0)
         XCTAssertGreaterThan(interiorPickups, 0)
         XCTAssertGreaterThan(savedInsideFirst, 0)
     }

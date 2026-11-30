@@ -2,6 +2,32 @@ import XCTest
 @testable import PersonnelCore
 
 final class ComplementaryRouteTests: XCTestCase {
+    func testTightEndRunningCalledRouteRemainsAReadWhenTheBackIsAvailable() throws {
+        let clubs = Career(seed: 6412).clubs
+        let offense = try AvailableRoster(clubs[4]), defense = try AvailableRoster(clubs[8])
+        var ordinaryEnd = 0, twoEnds = 0, firstReadBack = 0
+        for heavy in [false, true] {
+            for seed in UInt64(1)...384 {
+                var draw = RandomSource(seed: seed)
+                var formation = Formation(attackers: offense, defenders: defense, nickel: !heavy, heavy: heavy,
+                    targetDraw: draw.unit(), leftEdge: false, offensiveWear: [:], defensiveWear: [:])
+                formation.callBackfieldRoute(for: .quick, draw: &draw)
+                let pattern = formation.complementaryPattern(for: .quick, excluding: nil, draw: &draw)
+                let receiver = formation.offense[pattern.slot]
+                let outlet = formation.secondaryReceiver(keptIn: false, draw: 0, reserved: receiver.id)
+                XCTAssertNotEqual(outlet.id, receiver.id)
+                XCTAssertNotEqual(outlet.id, formation.target.id)
+                if receiver.position == .te {
+                    if heavy { twoEnds += 1 } else { ordinaryEnd += 1 }
+                }
+                if formation.target.id == formation.back.id { firstReadBack += 1 }
+            }
+        }
+        XCTAssertGreaterThan(ordinaryEnd, 0)
+        XCTAssertGreaterThan(twoEnds, 0)
+        XCTAssertGreaterThan(firstReadBack, 0)
+    }
+
     func testDownfieldConceptDoesNotImplyTwentyMeasuredAirYards() throws {
         var pass = PassEvidence(lookedDeep: true, target: .downfield, routeTime: 2.7, pressureTime: 3.2,
                                 actionTime: 2.8, separated: true, pressured: false, result: .caught, yards: 27)

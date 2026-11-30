@@ -291,14 +291,14 @@ struct Formation {
         return CoverageDuties(short: short, deep: deep, outlet: outlet)
     }
 
-    func secondaryReceiver(keptIn: Bool, draw: Double) -> Athlete {
-        let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id }
+    func secondaryReceiver(keptIn: Bool, draw: Double, reserved: Int? = nil) -> Athlete {
+        let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id && $0.id != reserved }
         func fit(_ p: Athlete) -> Double {
             if keptIn { return p.passProtectionHelp }
             return p.skills.hands * 0.5 + p.skills.awareness * 0.3 + p.skills.speed * 0.2
         }
         let end = eligible.max(by: { fit($0) < fit($1) })
-        if back.id == target.id { return end ?? offense[9] }
+        if back.id == target.id { return end ?? (offense[9].id == reserved ? offense[10] : offense[9]) }
         guard let end else { return back }
         let heavy = offense[10].position == .te
         let share = (keptIn ? 0.46 : 0.29) + (heavy ? 0.20 : 0) + (fit(end) - fit(back)) * 0.012

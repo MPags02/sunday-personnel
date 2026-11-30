@@ -50,8 +50,7 @@ public extension Prospect {
                                : "No first-read coverage charted"
         case (.ot, "Pass protector"), (.og, "Pass protector"), (.c, "Pass protector"):
             guard let duties else { return nil }
-            let total = duties.soloSets + duties.aidedSets
-            sample = total > 0 ? "\(duties.soloSets)/\(total) charted pass sets without help" : "No pass sets charted"
+            sample = duties.passSetHelp ?? "No pass sets charted"
         default: return nil
         }
         return "\(role) · \(sample)"

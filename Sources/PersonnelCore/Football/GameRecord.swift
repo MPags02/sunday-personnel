@@ -270,11 +270,21 @@ public struct CoverageReference: Codable, Equatable {
     public var expected: Double { Double(expectedHundredths) / 100 }
 }
 
+/// The helper's result against the rusher assigned to this particular blocker.
+public struct ChipContact: Codable, Equatable {
+    public private(set) var made = 0, missed = 0
+    mutating func record(_ contact: Bool) {
+        if contact { made += 1 } else { missed += 1 }
+    }
+    mutating func add(_ other: Self) { made += other.made; missed += other.missed }
+}
+
 /// Counts assignments that survived enforcement. A defensive snap against a run
 /// establishes exposure to the play without awarding a tackle or a gap win.
 public struct ProAssignments: Codable, Equatable {
     public var carries = 0, blocks = 0, runsFaced = 0, wideZone = 0
     public var soloSets = 0, aidedSets = 0, manReads = 0, zoneReads = 0
+    public var chipContact: ChipContact?
     public var pickups: PickupWork?
     public var checkdowns: CheckdownWork?
     public var secondRoutes, secondCoverage: SecondRouteWork?
@@ -284,6 +294,7 @@ public struct ProAssignments: Codable, Equatable {
     mutating func add(_ other: Self) {
         carries += other.carries; blocks += other.blocks; runsFaced += other.runsFaced; wideZone += other.wideZone
         soloSets += other.soloSets; aidedSets += other.aidedSets; manReads += other.manReads; zoneReads += other.zoneReads
+        if let chip = other.chipContact { chipContact = chipContact ?? ChipContact(); chipContact?.add(chip) }
         if let chart = other.pickups { pickups = pickups ?? PickupWork(); pickups?.add(chart) }
         if let chart = other.checkdowns { checkdowns = checkdowns ?? CheckdownWork(); checkdowns?.add(chart) }
         if let work = other.secondRoutes { secondRoutes = secondRoutes ?? SecondRouteWork(); secondRoutes?.add(work) }
@@ -297,6 +308,22 @@ public struct ProAssignments: Codable, Equatable {
         }
     }
 
+    var passSetHelp: String? {
+        let total = soloSets + aidedSets
+        guard total > 0 else { return nil }
+        let made = chipContact?.made ?? 0, missed = chipContact?.missed ?? 0
+        let unknown = max(0, aidedSets - made - missed)
+        if made + missed == 0 && unknown > 0 {
+            return "\(soloSets)/\(total) sets called without help · chip contact uncharted"
+        }
+        let withoutHelp = soloSets + missed
+        let known = withoutHelp + made
+        var report = "\(withoutHelp)/\(known) charted pass sets without help"
+        if missed > 0 { report += " · \(missed) missed \(missed == 1 ? "chip" : "chips")" }
+        if unknown > 0 { report += " · \(unknown) other \(unknown == 1 ? "chip" : "chips") uncharted" }
+        return report
+    }
+
     public var summary: [String] { summary(includingCarries: true) }
 
     func summary(includingCarries: Bool) -> [String] {
@@ -305,7 +332,7 @@ public struct ProAssignments: Codable, Equatable {
         if blocks > 0 { runs.append("\(blocks) run-blocking snaps") }
         if runsFaced > 0 { runs.append("on defense for \(runsFaced) designed runs") }
         if !runs.isEmpty { notes.append(runs.joined(separator: ", ") + " (\(wideZone) wide zone)") }
-        if soloSets + aidedSets > 0 { notes.append("\(soloSets) unassisted pass sets · \(aidedSets) with protection help") }
+        if let passSetHelp { notes.append(passSetHelp) }
         if let secondRoutes { notes.append(secondRoutes.receiving) }
         if let secondCoverage { notes.append(secondCoverage.defending) }
         if let progressions { notes.append(progressions.summary) }
@@ -391,7 +418,7 @@ public struct GameRecord: Codable, Equatable {
     }
 
     private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
-                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
+                                     helped: Bool?, helpLane: RushLane = .edge, pickup: ProtectionPickup? = nil, coverage: Coverage?, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
         let reference: PressureReference?
         if let helped, let coverage {
             reference = PressureReference(deep: deep, helped: helped, manPressure: coverage == .press,
@@ -399,7 +426,16 @@ public struct GameRecord: Codable, Equatable {
         } else { reference = nil }
         if let blocker {
             if let helped {
-                chart(blocker) { if helped && (lane ?? .edge) == helpLane { $0.aidedSets += 1 } else { $0.soloSets += 1 } }
+                let assigned = pickup?.opponentID.map { $0 == rusher } ?? ((lane ?? .edge) == helpLane)
+                chart(blocker) { work in
+                    if helped && assigned {
+                        work.aidedSets += 1
+                        if let pickup, pickup.opponentID != nil {
+                            work.chipContact = work.chipContact ?? ChipContact()
+                            work.chipContact?.record(pickup.madeContact)
+                        }
+                    } else { work.soloSets += 1 }
+                }
             }
             var counts = players[blocker]?.film ?? FilmCounts()
             counts.passBlocks += 1
@@ -593,17 +629,17 @@ public struct GameRecord: Codable, Equatable {
             let additional = Set(event.additionalPressureParticipants.map(\.rusherID))
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
                        deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
-                       helpLane: helpLane, coverage: event.coverage, pressured: pass.pressured,
+                       helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: pass.pressured,
                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
+                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
             }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
+                               helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
                                additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
                 } else {
                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,

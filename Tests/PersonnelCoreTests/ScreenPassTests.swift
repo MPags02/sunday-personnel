@@ -19,7 +19,13 @@ final class ScreenPassTests: XCTestCase {
                     XCTAssertTrue(play.defensiveUnit.contains(support))
                     XCTAssertLessThan(play.points, 6)
                 }
-                XCTAssertEqual(play.targetDefender, missed)
+                if let bracket = pass.bracket, bracket.receiverID == play.targetID,
+                   pass.catchPointDefenderID == bracket.safetyID {
+                    XCTAssertEqual(missed, bracket.safetyID)
+                    XCTAssertNotEqual(play.targetDefender, missed)
+                } else {
+                    XCTAssertEqual(play.targetDefender, missed)
+                }
                 let saved = try JSONEncoder().encode(play)
                 let reopened = try JSONDecoder().decode(PlayEvent.self, from: saved)
                 let chart = reopened.film(name: String.init).chart

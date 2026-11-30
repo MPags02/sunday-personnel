@@ -91,8 +91,15 @@ final class RouteCatchRunTests: XCTestCase {
                     if pass.target == .outlet || backLeavingTheBackfield {
                         let duties = try XCTUnwrap(assignments[event.id]?.duties)
                         let cover = try XCTUnwrap(event.targetDefender)
-                        let helper = [duties.short, duties.outlet, duties.deep].first { $0.id != cover }
-                        XCTAssertEqual(stopped, helper?.id)
+                        if let bracket = pass.bracket, bracket.receiverID == event.targetID,
+                           pass.catchPointDefenderID == bracket.safetyID {
+                            // The safety missed the first tackle. The original cover player is still in pursuit.
+                            XCTAssertEqual(pursuit.beatenDefenderID, bracket.safetyID)
+                            XCTAssertEqual(stopped, cover)
+                        } else {
+                            let helper = [duties.short, duties.outlet, duties.deep].first { $0.id != cover }
+                            XCTAssertEqual(stopped, helper?.id)
+                        }
                     } else {
                         XCTAssertNotEqual(stopped, event.runSupportID)
                     }

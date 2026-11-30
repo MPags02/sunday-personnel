@@ -11,7 +11,7 @@ final class CatchPursuitAngleTests: XCTestCase {
             (6, 10, 84100038, 610, 1042, 10, 10, .inFront, false),       // Maxwell Beasley in front of Luis Jackson.
             (17, 27, 84100241, 1716, 2749, 23, 23, .alongside, false),  // Donovan Reed stayed with Clayton Ward.
             (25, 2, 84101113, 2510, 245, 10, 18, .trailing, false),     // Everett Khan turned upfield.
-            (27, 5, 84107419, 2710, 543, 25, 35, .trailing, true),      // Nelson beat his man and reached the sideline.
+            (2, 24, 85106338, 213, 2449, 21, 45, .trailing, true),      // The second read beat his man and reached the sideline.
             (27, 5, 84190907, 2710, 543, 25, 31, .trailing, true)       // Here the support defender stayed in play.
         ]
         for x in examples {
@@ -35,7 +35,7 @@ final class CatchPursuitAngleTests: XCTestCase {
             XCTAssertTrue((film.credits + film.chart).contains { $0.label == "In coverage" && $0.value == String(x.defender) })
             if x.second {
                 XCTAssertEqual(pass.catchPursuit?.beatenDefenderID, x.defender)
-                if x.seed == 84107419 {
+                if x.seed == 85106338 {
                     XCTAssertEqual(play.ranOutOfBounds, true)
                     XCTAssertNil(play.tackle)
                     XCTAssertNil(pass.catchPursuit?.supportTacklerID)

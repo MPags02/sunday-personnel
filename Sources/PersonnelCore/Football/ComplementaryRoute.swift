@@ -1,8 +1,7 @@
 import Foundation
 
 extension Formation {
-    func progressionRoute(for attack: Attack, outlet: Athlete, duties: CoverageDuties,
-                          safetyDown: Bool, draw: inout RandomSource, rushing blitzer: Int? = nil) -> SecondRoute {
+    func complementaryPattern(for attack: Attack, excluding reserved: Int?, draw: inout RandomSource) -> (slot: Int, deep: Bool) {
         let call: (vertical: Double, slot: Double, tightEnd: Double)
         switch attack {
         case .quick: call = (0.24, 0.90, 0.66)
@@ -11,8 +10,7 @@ extension Formation {
         case .zone: call = (0.38, 0.65, 0.80)
         }
         let deep = draw.unit() < call.vertical
-        // The safety valve has its own assignment, whether he releases or stays to protect.
-        let slots = (7...10).filter { offense[$0].id != target.id && offense[$0].id != outlet.id }
+        let slots = (7...10).filter { offense[$0].id != target.id && offense[$0].id != reserved }
         let weights = slots.map { slot -> Double in
             let player = offense[slot]
             let positionWeight = slot <= 8 ? 1 : (player.position == .te ? call.tightEnd : call.slot)
@@ -30,6 +28,13 @@ extension Formation {
             remaining -= weight
             if remaining <= 0 { break }
         }
+        return (selected, deep)
+    }
+
+    func progressionRoute(for attack: Attack, outlet: Athlete, duties: CoverageDuties,
+                          safetyDown: Bool, draw: inout RandomSource, rushing blitzer: Int? = nil,
+                          planned: (slot: Int, deep: Bool)? = nil) -> SecondRoute {
+        let (selected, deep) = planned ?? complementaryPattern(for: attack, excluding: outlet.id, draw: &draw)
         let matches: [Int]
         if selected <= 8 { matches = [selected, 6, 4, 5, 9, 10] }
         else if deep { matches = [10, 9, 6, 5, 4] }
