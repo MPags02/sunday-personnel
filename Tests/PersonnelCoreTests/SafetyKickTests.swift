@@ -41,6 +41,7 @@ final class SafetyKickTests: XCTestCase {
             } else {
                 dead = true
                 XCTAssertEqual(next.spot, restart.shortOfZone == true ? max(50, kick.spot) : 35)
+                if restart.shortOfZone != true { XCTAssertEqual(kick.spot, next.spot) }
                 XCTAssertEqual(next.seconds, kick.seconds)
             }
         }

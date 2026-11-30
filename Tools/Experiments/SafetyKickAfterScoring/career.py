@@ -23,7 +23,9 @@ def read(folder):
                 if following and not kick.get("onside") and kick["points"]==0 and kick["quarter"]==following["quarter"]:
                     if kick.get("returnerID") is not None: expected=kick["spot"]+kick["returnYards"]
                     elif restart.get("shortOfZone"): expected=max(50,kick["spot"])
-                    else: expected=35
+                    else:
+                        expected=35
+                        assert kick["spot"]==expected
                     assert following["spot"]==expected and following["offenseID"]==s["scoringTeam"]
             found.append(dict(week=week["week"],snap=s["id"],score=s["detail"],quarter=s["quarter"],
                  clock=s.get("scoringSeconds", s["seconds"]), points=s["points"],scoringClub=s["scoringTeam"],
