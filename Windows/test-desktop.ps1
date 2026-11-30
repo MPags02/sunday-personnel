@@ -286,6 +286,13 @@ try {
     if ($second -eq $first -or (WaitControl 'comparison-reference-name').Current.Name -ne $first -or
         (WaitControl 'comparison-reference-portrait').Current.Name -ne "$first portrait" -or
         (WaitControl 'comparison-selected-portrait').Current.Name -ne "$second portrait") { throw 'Comparison did not show the two selected player cards.' }
+    foreach ($side in 'reference','selected') {
+        $certainty = WaitControl ('comparison-' + $side + '-role-confidence')
+        if ($certainty.Current.Name -notmatch ' · (Limited evidence|Developing|Well supported)$' -or
+            !(WaitControl ReportScroll).Current.BoundingRectangle.Contains($certainty.Current.BoundingRectangle)) {
+            throw 'Both role-confidence readings must fit on the first comparison screen.'
+        }
+    }
     Click project-passer
     $caption = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Passing outlook')
     $pidMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $desktop.Id)

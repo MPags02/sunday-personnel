@@ -495,6 +495,11 @@ final class CareerFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tap(app.buttons["compare-prospects"], app: app)
         XCTAssertTrue(app.buttons["draft-comparator"].waitForExistence(timeout: 10))
+        let certainty = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'comparison-role-confidence-'"))
+        XCTAssertEqual(certainty.count, 2)
+        for reading in certainty.allElementsBoundByIndex {
+            assertVisibleWithoutScrolling(reading, in: app)
+        }
         let comparisonTape = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' on film'")).firstMatch
         for _ in 0..<4 where !comparisonTape.isHittable { app.swipeUp() }
         XCTAssertTrue(comparisonTape.isHittable)
