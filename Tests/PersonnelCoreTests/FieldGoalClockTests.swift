@@ -51,6 +51,49 @@ final class FieldGoalClockTests: XCTestCase {
         XCTAssertFalse(needsTD(5, 82, 4, 2, quarter: 2))
     }
 
+    func testSpikeKeepsTheKickAndCountsAsAnUntargetedPassAttempt() throws {
+        let league = Career(seed: 64512)
+        var witnessed = 0
+        for trial in 0..<160 {
+            let home = league.clubs[trial % 32], away = league.clubs[(trial + 1) % 32]
+            let deficit = trial % 3 + 1
+            var game = try FootballGame(home: home, away: away, seed: UInt64(41600 + trial),
+                                        fourthQuarterSeconds: 29, homeDriveAt: 75, homeTimeouts: 0,
+                                        homeDeficit: deficit)
+            for _ in 0..<8 {
+                let previous = game.record.events.last
+                let oldLines = game.record.players
+                guard let play = game.advance() else { break }
+                guard play.spike == true else { continue }
+                witnessed += 1
+                let prior = try XCTUnwrap(previous), qb = try XCTUnwrap(play.passerID)
+                XCTAssertNil(prior.timeoutTeam)
+                XCTAssertTrue([.run, .completion, .scramble, .sack].contains(prior.kind))
+                XCTAssertEqual(play.offensiveUnit, prior.offensiveUnit)
+                XCTAssertEqual(play.defensiveUnit, prior.defensiveUnit)
+                XCTAssertEqual(play.kind, .incompletion)
+                XCTAssertNil(play.targetID)
+                XCTAssertNil(play.pass)
+                let line = try XCTUnwrap(game.record.players[qb])
+                XCTAssertEqual(line.attempts, (oldLines[qb]?.attempts ?? 0) + 1)
+                XCTAssertEqual(line.spikes, (oldLines[qb]?.spikes ?? 0) + 1)
+                XCTAssertEqual(line.completions, oldLines[qb]?.completions ?? 0)
+                var total = PlayerLine()
+                total.add(line)
+                XCTAssertEqual(total.spikes, line.spikes)
+                let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play))
+                XCTAssertEqual(restored.film(name: String.init).result, "Spike · clock stopped")
+                let kick = try XCTUnwrap(game.advance())
+                XCTAssertTrue([.fieldGoal, .missedKick].contains(kick.kind))
+                XCTAssertEqual(kick.down, play.down + 1)
+                XCTAssertEqual(kick.spot, play.spot)
+                XCTAssertEqual(kick.seconds, play.seconds - 1)
+                break
+            }
+        }
+        XCTAssertGreaterThan(witnessed, 1)
+    }
+
     func testOffenseCanUseOnlyTimeLeftAtTheWhistleInItsKickersRange() {
         func stop(clock: Int = 35, distance: Int = 57, range: Int = 57, timeouts: Int = 1,
                   quarter: Int = 4, margin: Int = 0, playoff: Bool = false) -> Int? {

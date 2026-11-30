@@ -15,6 +15,7 @@ public struct FootballGame {
     private var timeouts = [3, 3]
     private var overtimePossessions: Set<Int> = []
     private var pendingKickoff = true
+    private var clockRunning = false
     private var overtimeDefensiveScore = false
     private var pendingTry: Double?
     private var wear: [Int: Double] = [:]
@@ -37,14 +38,15 @@ public struct FootballGame {
         record.chartsSackProtection = true
     }
 
-    /// Start a tied fourth-quarter series with the home offense in possession.
+    /// Start a fourth-quarter series with the home offense in possession.
     init(home: GameClub, away: GameClub, seed: UInt64, fourthQuarterSeconds: Int, homeDriveAt yard: Int,
-         homeTimeouts: Int) throws {
+         homeTimeouts: Int, homeDeficit: Int = 0) throws {
         try self.init(home: home, away: away, seed: seed)
         quarter = 4
         seconds = fourthQuarterSeconds
         side = 0
         timeouts[0] = homeTimeouts
+        record.awayPoints = homeDeficit
         pendingKickoff = false
         resetSeries(at: yard)
     }
@@ -74,6 +76,13 @@ public struct FootballGame {
         let kickDistance = 117 - spot
         let kickRange = placekicking.range
         let withinRange = kickDistance <= kickRange
+        let last = record.events.last
+        let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && withinRange && timeouts[side] == 0
+        let spikeWindow = seconds <= 15 || (seconds <= 23 && margin > -3 && placekicking.accuracy(from: kickDistance) >= 0.75)
+        let spike = closingKick && clockRunning && seconds >= 2 && spikeWindow && down < 4
+            && last?.offenseID == attackers.club.id && last?.injuredID == nil && last?.offensiveUnit.count == 11
+        let readyToKick = closingKick && last?.spike == true && last?.offenseID == attackers.club.id
+        clockRunning = false
         let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
             down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
         let mustScoreTD = strength.needsTouchdownOnThisDrive(quarter: quarter, seconds: seconds, margin: margin,
@@ -89,7 +98,17 @@ public struct FootballGame {
         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
         let kick = firstOfTwo ?? (down == 4 && withinRange && !chaseFourth)
-        if !kneel && (endOfHalfKick || kick) {
+        if spike, let last, let quarterbackID = last.offensiveUnit.first,
+           let qb = attackers.healthy.first(where: { $0.id == quarterbackID }) {
+            event.kind = .incompletion
+            event.spike = true
+            event.passerID = qb.id
+            event.personnel = last.personnel
+            event.offensiveUnit = last.offensiveUnit
+            event.defensiveUnit = last.defensiveUnit
+            event.detail = "\(qb.name) spiked the ball to stop the clock."
+            down += 1
+        } else if !kneel && (endOfHalfKick || kick || readyToKick) {
             event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
             event.defensiveUnit = defenders.specialTeams(.kickRush).map(\.id)
             let accuracy = placekicking.accuracy(from: kickDistance)
@@ -204,7 +223,7 @@ public struct FootballGame {
         }
 
         let change = originalSide != side
-        let liveSeconds = random.integer(4...9)
+        let liveSeconds = event.spike == true ? 1 : random.integer(4...9)
         var elapsed = liveSeconds
         let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
@@ -224,6 +243,7 @@ public struct FootballGame {
                     timeouts[clockManager] -= 1
                     event.timeoutTeam = rosters[clockManager].club.id
                 } else {
+                    clockRunning = true
                     if lateHalf && trailing { elapsed += random.integer(7...14) }
                     else if outOfBounds { elapsed += random.integer(15...25) }
                     else if quarter >= 4 && margin > 0 && seconds <= 300 { elapsed += random.integer(35...40) }
@@ -235,6 +255,7 @@ public struct FootballGame {
                                               atWhistle: seconds - liveSeconds, nextSnap: seconds - elapsed) {
             elapsed = seconds - warning
             event.twoMinuteWarningClock = warning
+            clockRunning = false
         }
         finishTouchdown(&event, at: max(0, seconds - elapsed))
         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
@@ -748,6 +769,7 @@ public struct FootballGame {
     }
 
     private mutating func kickOff() -> PlayEvent {
+        clockRunning = false
         pendingKickoff = false
         let kickingSide = 1 - side
         let specialist = rosters[side].returner
@@ -860,6 +882,7 @@ public struct FootballGame {
     }
 
     private mutating func endPeriod() {
+        clockRunning = false
         if quarter == 4 || quarter >= 5 {
             if record.homePoints != record.awayPoints || (quarter >= 5 && !playoff) {
                 if quarter < 5 || !playoff || overtimePossessions.count == 2 {

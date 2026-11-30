@@ -14,6 +14,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var quarter, seconds, offenseID, down, toGo, spot: Int
     public var kind: PlayKind
     public var yards: Int
+    public var spike: Bool?
     public var passerID, carrierID, targetID, defenderID: Int?
     public var firstReadID, blockerID, rusherID: Int?
     public var coverID: Int?
@@ -321,6 +322,7 @@ public struct PuntingLine: Codable, Equatable {
 public struct PlayerLine: Codable, Equatable {
     public var snaps = 0
     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
+    public var spikes: Int?
     public var rushes = 0, rushYards = 0, rushTD = 0
     public var rushUsage: RushUsage?
     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
@@ -610,6 +612,7 @@ public struct GameRecord: Codable, Equatable {
             switch event.kind {
             case .completion, .incompletion, .interception:
                 players[qb, default: PlayerLine()].attempts += 1
+                if event.spike == true { players[qb, default: PlayerLine()].spikes = (players[qb]?.spikes ?? 0) + 1 }
                 if event.kind == .completion {
                     players[qb, default: PlayerLine()].completions += 1
                     players[qb, default: PlayerLine()].passYards += event.yards

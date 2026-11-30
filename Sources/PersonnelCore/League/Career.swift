@@ -299,6 +299,7 @@ extension PlayerLine {
         addDefensiveSpecialTeamsStats(game)
         snaps += game.snaps
         attempts += game.attempts
+        if let count = game.spikes { spikes = (spikes ?? 0) + count }
         completions += game.completions
         passYards += game.passYards
         interceptions += game.interceptions

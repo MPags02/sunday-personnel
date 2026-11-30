@@ -5,6 +5,17 @@ from audit_simulation import audit, audit_plays, quarterback_read_history
 
 
 class QuarterbackFilmTests(unittest.TestCase):
+    def test_clock_spike_is_an_attempt_without_a_receiver_or_a_coverage_read(self):
+        game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
+                "events": [{"id": 1, "kind": "incompletion", "spike": True, "quarter": 4, "seconds": 9,
+                            "offenseID": 0, "passerID": 9}], "players": {"9": {"attempts": 1, "spikes": 1}}}
+        periods, scores = defaultdict(Counter), defaultdict(Counter)
+        audit_plays(game, periods, scores, require_read_charts=True)
+        self.assertEqual(sum(row["pass"] for row in periods.values()), 0)
+        del game["players"]["9"]["spikes"]
+        with self.assertRaisesRegex(ValueError, "spikes"):
+            audit_plays(game, periods, scores, require_read_charts=True)
+
     def test_sack_and_short_throw_rebuild_two_first_reads_but_one_attempt(self):
         reads = {"deep": 1, "short": 1, "deepPressures": 1, "shortPressures": 0, "attempts": 1}
         game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},

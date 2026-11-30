@@ -185,7 +185,7 @@ def season_profiles(career, seasons, completed):
                 scrambled = dict(zip(runs[::2], runs[1::2])).get("Scrambles", {})
                 carries = scrambled.get("carries", 0)
                 sacks = line.get("sacksTaken", 0)
-                dropbacks = line.get("attempts", 0) + sacks + carries
+                dropbacks = line.get("attempts", 0) - (line.get("spikes") or 0) + sacks + carries
                 if dropbacks >= 250:
                     quarterback_lines.append((dropbacks, sacks, carries, scrambled.get("yards", 0)))
             if pos in ("RB", "TE", "WR") and line.get("targets", 0) >= 60:
@@ -597,7 +597,9 @@ def late_game_possessions(game):
                 active["snaps"] += 1
                 if (qb := play.get("passerID")) is not None and kind in ("completion", "incompletion", "interception", "sack", "scramble"):
                     line = active["passers"].setdefault(str(qb), Counter())
-                    line["dropbacks"] += 1
+                    line["dropbacks"] += int(not play.get("spike"))
+                    if play.get("spike"):
+                        line["spikes"] += 1
                     line["attempts"] += int(kind in ("completion", "incompletion", "interception"))
                     line["completions"] += int(kind == "completion")
                     line["yards"] += play["yards"] if kind == "completion" else 0
@@ -627,7 +629,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
         quarter, team, kind = play["quarter"], play["offenseID"], play["kind"]
         opponent = game["awayID"] if team == game["homeID"] else game["homeID"]
         margin = scores[team] - scores[opponent]
-        passing = kind in ("completion", "incompletion", "interception", "sack", "scramble")
+        passing = kind in ("completion", "incompletion", "interception", "sack", "scramble") and not play.get("spike")
         if passing or (kind in ("run", "fumble") and play.get("carrierID") is not None):
             call = "pass" if passing else "run"
             by_period[quarter][call] += 1
@@ -674,6 +676,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
 
         if kind in ("completion", "incompletion", "interception"):
             credit("passerID", "attempts")
+            if play.get("spike"):
+                credit("passerID", "spikes")
             credit("targetID", "targets")
         if kind == "interception":
             credit("passerID", "interceptions")
@@ -785,7 +789,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
     for side in ("home", "away"):
         if scores[game[side + "ID"]] != game[side + "Points"]:
             raise ValueError(f"Scoring plays disagree with the final score for {side} in {fixture}")
-    stats = ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken",
+    stats = ("attempts", "spikes", "completions", "passYards", "passTD", "interceptions", "sacksTaken",
              "rushes", "rushYards", "targets", "catches", "receivingYards", "receivingTD",
              "defensiveSacks", "pressures", "sacksAllowed", "snaps", "specialSnaps")
     for player in players.keys() | game["players"].keys():

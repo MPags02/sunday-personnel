@@ -44,7 +44,10 @@ public extension PlayEvent {
             spot == 50 ? "Midfield" : (spot < 50 ? "Own \(spot)" : "Opponent \(100 - spot)")
         }
         let distance = "\(abs(yards)) \(abs(yards) == 1 ? "yard" : "yards")"
-        if let pass {
+        if spike == true {
+            film.result = "Spike · clock stopped"
+            film.credits = [player("Quarterback", passerID)].compactMap { $0 }
+        } else if let pass {
             switch pass.result {
             case .caught: film.result = yards < 0 ? "Complete · loss of \(distance)" : "Complete · \(distance)"
             case .incomplete: film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
