@@ -146,6 +146,7 @@ roster-and-market/credible-prove-it-pay-and-reason.patch	0f109e0ea6e7d3b5dceb5d7
 roster-and-market/credible-prove-it-pay.patch	fa09036051cb8a7c43701454b50d80ec0d0eb81b74990fcd9f70d10989d57998	2
 roster-and-market/deadline-trade-portable-reproducer-e750ce2.patch	c138472dcc4822b8deae8aaa3b9d984d0fc7fc9f0b58c07014bd949e4535692c	1
 roster-and-market/deadline-trial.patch	147ca7aa651045b4064055d71c28f5f812ed7096a929390002bb0529e056124c	7
+roster-and-market/differentiate-the-gms-own-offer-94d324f.patch	fb04795de24914c910e9a863b40012ab8161f6e881ddbc7023757ca0d183f915	4
 roster-and-market/draft-capital.patch	dce9c2d185bdc48bf2ff1dcff82b6a712b0ca2b76b6076a2d8a897927cbf83e5	4
 roster-and-market/earned-salary-and-postseason-offers.patch	40d644fdc9b9fa71a18869a3be1dcd3a85914744ccb9b5f9679ca44886a69f58	18
 roster-and-market/emergency-trial.patch	af15a00338036d583170cc0d34b53e70aad4a3ac9d451a1c06cf64045b5a781e	3
@@ -225,6 +226,7 @@ season-and-defense/coach-try-final.patch	2a4dc3d18471860ff90d4e7a90f75a226338036
 season-and-defense/coach-try-preview.patch	d8440a83f794f3847e86cb4a48e71a6249693077d35181c57505ed14820d46fc	8
 season-and-defense/coach-try-release.patch	13843b3692925dfe76f5ea8876174d2c321525f65176defbc5ef2c871eb0c614	8
 season-and-defense/coordinator-calls-minimum-window.patch	55140983384b379bd92bcb7cf5c937b5a1fad9435671874da6823beace4abb16	2
+season-and-defense/coordinator-personnel-and-teaching.patch	281b63b9bf5f903d4884ecbd9b91dd071a8725dfed4e2edafe0b18555ea5fefe	6
 season-and-defense/coordinator-season-calls.patch	7aa16648e1736692d566250bb67933ddc9b3f792a052e630edbe51d90e226edd	7
 season-and-defense/covered-recovery-trial.patch	9ed86079fb0055c771164fc6d43e84ba2a29d0e27a8da92e0a8d57627dda9d1c	2
 season-and-defense/deep-held-runner-progress-after-helpers.patch	4aedcc09e44241e7b91219e83b077cdbf9ce1d3affcff3b3b1f7a9ecfa667e80	3

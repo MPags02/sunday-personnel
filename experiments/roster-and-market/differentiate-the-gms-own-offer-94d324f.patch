@@ -1,0 +1,289 @@
+From f843ebc59e3a4487e85f0cf9f26a9597dd1dabbf Mon Sep 17 00:00:00 2001
+From: Sunday Personnel playtests <playtests@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:19:06 -0600
+Subject: [PATCH] Explain the final contract against the GM's own considered
+ offer
+
+---
+ .../PersonnelCore/League/BiddingRound.swift   |  15 ++-
+ .../PersonnelCore/League/LeagueMarket.swift   |  24 +++-
+ .../PersonnelCoreTests/RivalMarketTests.swift |  28 +++++
+ Windows/test-offer-comparison.py              | 107 ++++++++++++++++++
+ 4 files changed, 165 insertions(+), 9 deletions(-)
+ create mode 100644 Windows/test-offer-comparison.py
+
+diff --git a/Sources/PersonnelCore/League/BiddingRound.swift b/Sources/PersonnelCore/League/BiddingRound.swift
+index f146ba7..7faef65 100644
+--- a/Sources/PersonnelCore/League/BiddingRound.swift
++++ b/Sources/PersonnelCore/League/BiddingRound.swift
+@@ -13,6 +13,8 @@ public struct SpringBid: Codable, Equatable {
+     public let counter: Deal?
+     public let interestedClub: Int?
+     public var earlierResponse: BidOutcome?
++    /// The signing player's comparison with this club, available only on new, simultaneous final bids.
++    var personalResponse: String?
+ }
+ 
+ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
+@@ -54,7 +56,13 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
+             if !showBid || bid?.outcome != .signed || bid?.terms != signing.terms {
+                 lines.append("\(clubs[signing.club].name) signed him for \(signing.terms.marketSummary).")
+             }
+-            lines.append(signing.bidderSummary + ". " + signing.reason)
++            let reason: String
++            if showBid, let bid, bid.outcome != .signed {
++                reason = bid.personalResponse ?? "Final offers · " + signing.reason
++            } else {
++                reason = signing.reason
++            }
++            lines.append(signing.bidderSummary + ". " + reason)
+         }
+         return lines
+     }
+@@ -91,7 +99,8 @@ public struct SpringBiddingRound: Codable, Equatable {
+ 
+     static func capture(_ market: LeagueMarket, year: Int, user: Int, agents: [Int: Athlete],
+                         signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:],
+-                        earlierResponses: [Int: BidOutcome] = [:], scoutRange: (Athlete) -> String) -> Self {
++                        earlierResponses: [Int: BidOutcome] = [:], personalResponses: [Int: String] = [:],
++                        scoutRange: (Athlete) -> String) -> Self {
+         let own: [SpringMarketEntry] = market.offers.compactMap { offer in
+             let id = offer.playerID
+             guard offer.clubID == user, let player = agents[id], let outcome = outcomes[id] else { return nil }
+@@ -99,7 +108,7 @@ public struct SpringBiddingRound: Codable, Equatable {
+             return SpringMarketEntry(player: player, signing: signed.contains(id) ? market.signings?[id] : nil,
+                 bid: SpringBid(terms: offer.deal, outcome: outcome, counter: counter,
+                                interestedClub: outcome == .waiting ? interestedClubs[id] : nil,
+-                               earlierResponse: earlierResponses[id]))
++                               earlierResponse: earlierResponses[id], personalResponse: personalResponses[id]))
+         }
+         let others = signed.subtracting(own.map(\.id)).compactMap { id -> SpringMarketEntry? in
+             guard let player = agents[id], let signing = market.signings?[id] else { return nil }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 7532cc9..39db118 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -595,6 +595,7 @@ public extension Career {
+         var outcomes: [Int: BidOutcome] = [:]
+         var interestedClubs: [Int: Int] = [:]
+         var earlierResponses: [Int: BidOutcome] = [:]
++        var personalResponses: [Int: String] = [:]
+         var biddersByPlayer: [Int: Set<Int>] = [:]
+         var signed = Set<Int>(), userFilled = Set<Position>()
+         repeat {
+@@ -634,7 +635,7 @@ public extension Career {
+                 }
+                 let choice = settleBids(offers, for: player, user: user, filled: userFilled,
+                                         followups: followups, inquiries: plan.inquiries[pid] ?? [],
+-                                        earlierBidders: biddersByPlayer[pid] ?? [], ledger: &m)
++                                        earlierBidders: biddersByPlayer[pid] ?? [], personalResponses: &personalResponses, ledger: &m)
+                 biddersByPlayer[pid, default: []].formUnion(choice.contenders)
+                 if let outcome = choice.userOutcome { outcomes[pid] = outcome }
+                 if let club = choice.interestedClub { interestedClubs[pid] = club }
+@@ -660,7 +661,7 @@ public extension Career {
+         if freeAgency {
+             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
+                                                             agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs,
+-                                                            earlierResponses: earlierResponses) { proScoutingReport(for: $0, observer: user).range }
++                                                            earlierResponses: earlierResponses, personalResponses: personalResponses) { proScoutingReport(for: $0, observer: user).range }
+             m.round += 1
+         }
+         if !holdOffers { m.offers = [] }
+@@ -691,7 +692,8 @@ public extension Career {
+ 
+     private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
+                                      followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
+-                                     earlierBidders: Set<Int>, ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
++                                     earlierBidders: Set<Int>, personalResponses: inout [Int: String],
++                                     ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
+         let freeAgency = m.phase == .freeAgency
+         var assessed: [AssessedMarketBid] = []
+         var userOutcome: BidOutcome?
+@@ -738,13 +740,23 @@ public extension Career {
+             } else {
+                 reason = "This was the only cap-backed offer that reached his agent."
+             }
+-            if let note = winner.negotiationNote { reason += " " + note }
+-            if let followup = followups[winner.clubID] { reason += " " + followup.note }
++            var context = ""
++            if let note = winner.negotiationNote { context += " " + note }
++            if let followup = followups[winner.clubID] { context += " " + followup.note }
+             if let outgoing = winner.releasing,
+                let index = clubs[winner.clubID].players.firstIndex(where: { $0.id == outgoing }) {
+                 let released = clubs[winner.clubID].players.remove(at: index)
+                 m.recordRelease(released, from: clubs[winner.clubID])
+-                reason += " \(clubs[winner.clubID].name) released \(released.name) to make room."
++                context += " \(clubs[winner.clubID].name) released \(released.name) to make room."
++            }
++            reason += context
++            if freeAgency, winner.clubID != user, let ours = assessed.first(where: { $0.offer.clubID == user }) {
++                if acceptable.contains(where: { $0.offer.clubID == user }) {
++                    let comparison = best.appeal.signingReason(over: ours.appeal, deal: winner.deal, other: ours.offer.deal)
++                    personalResponses[p.id] = "Against your offer · " + comparison + context
++                } else {
++                    personalResponses[p.id] = "Your offer fell short of his terms for this job." + context
++                }
+             }
+             if m.signings == nil { m.signings = [:] }
+             m.signings?[p.id] = SigningReport(year: year, week: week, club: winner.clubID,
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index 705ca9f..abea299 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -284,12 +284,40 @@ final class RivalMarketTests: XCTestCase {
+             XCTAssertEqual(won.roundBidders, funded ? 2 : 1)
+             XCTAssertEqual(entry.bid?.outcome, funded ? .elsewhere : .cap)
+             XCTAssertEqual(entry.report(clubs: game.clubs, showBid: true).first?.contains("Your earlier offer fell short"), funded)
++            XCTAssertNil(entry.bid?.personalResponse)
++            XCTAssertTrue(entry.report(clubs: game.clubs, showBid: true).last?.contains("Final offers · ") == true)
+             XCTAssertEqual(won.bidderSummary, funded ? "2 clubs bid this round · 1 at signing" : "1 club bid this round")
+             XCTAssertFalse(funded && won.reason.contains("only cap-backed offer"))
+             XCTAssertEqual(round.contestedCount, funded ? 2 : 1)
+         }
+     }
+ 
++    func testPrivateOfferComparisonAndLegacyRoundKeepTheLeagueSigningIntact() throws {
++        let (game, rivals, players) = try market(for: .wr, buyers: 2)
++        let player = players[0]
++        let own = try Deal(annual: 6_000, years: 3, guaranteed: 15_000, shape: .even)
++        let winning = try Deal(annual: 8_311, years: 2, guaranteed: 11_469, shape: .even)
++        let publicReason = "The $11.47M guarantee gave this offer its strongest advantage."
++        let signing = SigningReport(year: 2026, week: 23, club: rivals[0], bidders: 3, terms: winning, reason: publicReason)
++        let bid = SpringBid(terms: own, outcome: .elsewhere, counter: nil, interestedClub: nil)
++        var entry = SpringMarketEntry(player: player, signing: signing, bid: bid)
++        let decoder = JSONDecoder()
++        let legacy = try decoder.decode(SpringMarketEntry.self, from: JSONEncoder().encode(entry))
++        XCTAssertTrue(legacy.report(clubs: game.clubs, showBid: true).last?.contains("Final offers · " + publicReason) == true)
++        var personal = bid
++        personal.personalResponse = "Your offer fell short of his terms for this job."
++        entry = SpringMarketEntry(player: player, signing: signing, bid: personal)
++        let saved = try decoder.decode(SpringMarketEntry.self, from: JSONEncoder().encode(entry))
++        let ownReport = saved.report(clubs: game.clubs, showBid: true)
++        XCTAssertTrue(ownReport[0].contains("$15.00M guaranteed"))
++        XCTAssertTrue(ownReport[1].contains("$11.47M guaranteed"))
++        XCTAssertTrue(ownReport[2].hasSuffix("Your offer fell short of his terms for this job."))
++        let leagueReport = saved.report(clubs: game.clubs, showBid: false)
++        XCTAssertEqual(leagueReport.count, 2)
++        XCTAssertTrue(leagueReport.last?.hasSuffix(publicReason) == true)
++        XCTAssertFalse(leagueReport.joined().contains("Your offer"))
++    }
++
+     func testBothTackleJobsCanBeFilledInTheSameRound() throws {
+         var (game, buyers, pool) = try market(for: .ot, buyers: 1)
+         try game.resolveMarketRound()
+diff --git a/Windows/test-offer-comparison.py b/Windows/test-offer-comparison.py
+new file mode 100644
+index 0000000..edb4261
+--- /dev/null
++++ b/Windows/test-offer-comparison.py
+@@ -0,0 +1,107 @@
++"""Replay the GM's own offer and the public signing recap in a real spring market.
++
++python Windows/test-offer-comparison.py path/to/PersonnelEngine.exe
++Add --source-engine path/to/94d324f/PersonnelEngine.exe for the original fixture.
++"""
++import argparse
++from contextlib import contextmanager
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Tools"))
++from audit_simulation import read_career
++
++
++@contextmanager
++def engine(executable, saves):
++    with subprocess.Popen(
++        [str(executable.resolve())], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++        env=dict(os.environ, SUNDAY_PERSONNEL_SAVES=str(saves)), encoding="utf-8",
++        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
++    ) as process:
++        def send(action, **fields):
++            process.stdin.write(json.dumps(dict(action=action, **fields)) + "\n")
++            process.stdin.flush()
++            page = json.loads(process.stdout.readline())
++            assert "error" not in page, (action, page.get("error"))
++            return page
++
++        try:
++            yield send
++        finally:
++            process.stdin.close()
++            assert process.wait(timeout=60) == 0
++
++
++def result(executable, directory, source, player, annual, years, guarantee):
++    directory.mkdir()
++    career = directory / source.name
++    shutil.copyfile(source, career)
++    with engine(executable, directory) as send:
++        send("load", key=career.stem)
++        terms = dict(key=str(player), option="Even", annual=annual, years=years, guaranteed=guarantee)
++        review = send("previewTerms", **terms)
++        assert review["offerCheck"]["canSubmit"]
++        send("offer", screen="Free agents", **terms)
++        send("resolve")
++
++        def selected():
++            return next(row for row in send("view", screen="Bidding results")["rows"] if row["key"] == str(player))
++
++        row = selected()
++        send("load", key=career.stem)
++        assert selected()["detail"] == row["detail"]
++    return row, read_career(career, include_history=False)
++
++
++def test(candidate, source_engine, directory):
++    source = directory / "spring"
++    source.mkdir()
++    with engine(source_engine, source) as send:
++        page = send("new", seed=45173)
++        career = source / (page["careerID"] + ".career")
++        send("job", key=page["rows"][0]["key"])
++        send("seasonEnd")
++        send("retention")
++        send("freeAgency")
++        send("resolve")
++
++    cases = [
++        (2111, 5_100, 3, 15_000, "Against your offer · "),
++        (2111, 7_800, 2, 13_500, "Against your offer · "),
++        (2513, 1_500, 2, 2_800, "Final offers · "),
++        (2111, 8_311, 1, 8_311, "Signed with your club"),
++        (2111, 750, 1, 0, "Your offer fell short of his terms for this job."),
++    ]
++    for i, (player, annual, years, guarantee, expected) in enumerate(cases):
++        terms = player, annual, years, guarantee
++        row, state = result(candidate, directory / f"candidate-{i}", career, *terms)
++        assert expected in row["detail"], row
++        if i == 0:
++            assert "$15.00M guaranteed" in row["detail"]
++            assert "guarantee gave this offer" not in row["detail"]
++            signing = state["market"]["signings"][str(player)]
++            assert signing["terms"]["guaranteed"] == 11_469
++            assert "The $11.47M guarantee gave this offer its strongest advantage." in signing["reason"]
++        if i == 2:
++            assert "Your earlier offer fell short" in row["detail"] and "2 at signing" in row["detail"]
++        if source_engine != candidate:
++            _, old = result(source_engine, directory / f"original-{i}", career, *terms)
++            assert old["clubs"] == state["clubs"] and old["random"] == state["random"]
++            assert old["market"]["signings"] == state["market"]["signings"]
++            assert old["market"]["contracts"] == state["market"]["contracts"]
++        print(row["cells"][0], row["detail"].replace("\n\n", " | "))
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser()
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("--source-engine", type=Path)
++    args = parser.parse_args()
++    with tempfile.TemporaryDirectory() as temporary:
++        test(args.engine.resolve(), (args.source_engine or args.engine).resolve(), Path(temporary))
+-- 
+2.51.0.windows.1
+
