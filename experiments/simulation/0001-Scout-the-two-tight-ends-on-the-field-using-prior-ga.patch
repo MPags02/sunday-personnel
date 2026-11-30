@@ -1,0 +1,752 @@
+From a15854d89e5c83e66e5d1dc4dc26165a828ab89e Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 17:09:45 -0600
+Subject: [PATCH] Scout the two tight ends on the field using prior game
+ assignments
+
+---
+ .../PersonnelCore/Football/Personnel.swift    |   1 +
+ .../Football/PersonnelGroup.swift             |  11 +-
+ Sources/PersonnelCore/League/Career.swift     |   2 +
+ .../League/TightEndGameFilm.swift             |  60 +++++++
+ .../PersonnelCore/League/WeeklyGamePlan.swift |   1 +
+ .../OpposingTightEndFilmTests.swift           |  69 ++++++++
+ .../OpposingTightEndFilm/README.md            |  27 +++
+ .../OpposingTightEndFilm/main.swift           | 142 +++++++++++++++
+ .../OpposingTightEndFilm/season-76214.json    | 162 ++++++++++++++++++
+ .../OpposingTightEndFilm/season-80856.json    | 162 ++++++++++++++++++
+ 10 files changed, 635 insertions(+), 2 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/TightEndGameFilm.swift
+ create mode 100644 Tests/PersonnelCoreTests/OpposingTightEndFilmTests.swift
+ create mode 100644 Tools/Experiments/OpposingTightEndFilm/README.md
+ create mode 100644 Tools/Experiments/OpposingTightEndFilm/main.swift
+ create mode 100644 Tools/Experiments/OpposingTightEndFilm/season-76214.json
+ create mode 100644 Tools/Experiments/OpposingTightEndFilm/season-80856.json
+
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index 22b7aac..9d1f87b 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -115,6 +115,7 @@ public struct StaffPlan: Equatable, Codable {
+     // Set on the weekly roster from completed scrimmage assignments.
+     var scrimmageLoad: [Int: Double]?
+     var opponentPuntReturns: [Int: Double]?
++    var opponentTightEndTargetRates: [Int: Double]?
+     public var directionalPunts: Bool?
+     public var recovery: Double?
+     public var extraProtection: Double?
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index c57812e..465dadf 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -262,9 +262,16 @@ extension StaffPlan {
+         let base = min(0.98, baseNickelRate + (longPassingDown || latePassingDrive ? 0.15 : 0))
+         let adjust = defensiveAdaptation ?? 0.5
+         let eligibles = offense.suffix(4)
+-        if eligibles.filter({ $0.position == .te }).count >= 2 {
++        let ends = eligibles.filter { $0.position == .te }
++        if ends.count >= 2 {
+             let matchHeavy = 0.79 - 0.15 * adjust
+-            return base * (shortYardage ? matchHeavy * 0.8 : matchHeavy)
++            let usual = base * (shortYardage ? matchHeavy * 0.8 : matchHeavy)
++            guard let rates = opponentTightEndTargetRates else { return usual }
++            let observed = ends.compactMap { rates[$0.id] }
++            guard observed.count == ends.count, let secondary = observed.min() else { return usual }
++            let tendency = max(-1, min(1, (secondary - 0.12) / 0.08))
++            let adjustment = tendency * (0.045 + 0.10 * adjust) * (shortYardage ? 0.55 : 1)
++            return min(0.97, max(0.04, usual + adjustment))
+         }
+         if eligibles.filter({ $0.position == .wr }).count >= 3 {
+             // A compressed field gives the third linebacker a role even when the slot stays out.
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 1e99ffa..c0dfc69 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -80,6 +80,7 @@ public struct Career: Codable, Equatable, Identifiable {
+     public var filmArchive: [FilmEntry]?
+     var otherPlayoffBooks: [PlayoffGameBook]?
+     var leagueGameStats: [LeagueGameStats]?
++    var tightEndFilmByClub: [Int: [TightEndGameFilm]]?
+     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
+     public var injuriesByPlayer: [Int: [InjuryRecord]]?
+     var seasonInstruction: SeasonInstruction?
+@@ -211,6 +212,7 @@ public struct Career: Codable, Equatable, Identifiable {
+             var match = try FootballGame(home: home.team, away: away.team,
+                                          seed: random.next(), playoff: week > 18)
+             var game = match.finish()
++            recordTightEndFilm(game)
+             game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
+             observeMedicalAbsences(in: game)
+             for play in game.events {
+diff --git a/Sources/PersonnelCore/League/TightEndGameFilm.swift b/Sources/PersonnelCore/League/TightEndGameFilm.swift
+new file mode 100644
+index 0000000..af489c3
+--- /dev/null
++++ b/Sources/PersonnelCore/League/TightEndGameFilm.swift
+@@ -0,0 +1,60 @@
++import Foundation
++
++/// On-field team dropbacks include snaps spent in protection.
++struct TightEndReceivingUse: Codable, Equatable {
++    var targets = 0, dropbacks = 0
++}
++
++struct TightEndGameFilm: Codable, Equatable {
++    let year, week: Int
++    let playCaller: Int?
++    let players: [Int: TightEndReceivingUse]
++
++    func age(in season: Int, week currentWeek: Int) -> Int {
++        (season - year) * 22 + currentWeek - week
++    }
++}
++
++extension Career {
++    mutating func recordTightEndFilm(_ game: GameRecord) {
++        let home = game.homeID, away = game.awayID
++        let ends = Set((clubs[home].depth(at: .te) + clubs[away].depth(at: .te)).map(\.id))
++        var byClub = [Int: [Int: TightEndReceivingUse]]()
++        for play in game.events where play.spike != true && play.pass != nil && play.offensiveUnit.count == 11 {
++            for id in play.offensiveUnit where ends.contains(id) {
++                byClub[play.offenseID, default: [:]][id, default: TightEndReceivingUse()].dropbacks += 1
++                if play.targetID == id {
++                    byClub[play.offenseID]?[id]?.targets += 1
++                }
++            }
++        }
++        if tightEndFilmByClub == nil { tightEndFilmByClub = [:] }
++        for club in [home, away] {
++            var recent = tightEndFilmByClub?[club] ?? []
++            recent.removeAll { !(1..<8).contains($0.age(in: year, week: week)) }
++            let caller = staffOffice?.offensiveCaller(at: club)?.id
++            recent.append(TightEndGameFilm(year: year, week: week, playCaller: caller, players: byClub[club] ?? [:]))
++            tightEndFilmByClub?[club] = recent
++        }
++    }
++
++    func scoutedTightEndRates(for club: Int) -> [Int: Double]? {
++        guard let tape = tightEndFilmByClub?[club] else { return nil }
++        let caller = staffOffice?.offensiveCaller(at: club)?.id
++        var opportunities = [Int: Double](), targets = [Int: Double]()
++        for game in tape where (1...8).contains(game.age(in: year, week: week)) {
++            // A new season and a different play caller each reduce the weight of the old assignments.
++            let weight = (game.year == year ? 1.0 : 0.5) * (game.playCaller == caller ? 1.0 : 0.5)
++            for (id, work) in game.players {
++                opportunities[id, default: 0] += weight * Double(work.dropbacks)
++                targets[id, default: 0] += weight * Double(work.targets)
++            }
++        }
++        var rates = [Int: Double]()
++        for (id, count) in opportunities where count >= 40 {
++            // Shrink the estimate so a handful of targets cannot change the entire plan.
++            rates[id] = (targets[id, default: 0] + 24 * 0.12) / (count + 24)
++        }
++        return rates.isEmpty ? nil : rates
++    }
++}
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index feabdaf..17d473d 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -27,6 +27,7 @@ public extension Career {
+         var team = clubs[id]
+         team.plan.scrimmageLoad = returnWorkload(for: id)
+         team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
++        team.plan.opponentTightEndTargetRates = scoutedTightEndRates(for: rival)
+         let opponent = clubs[rival]
+         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
+         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
+diff --git a/Tests/PersonnelCoreTests/OpposingTightEndFilmTests.swift b/Tests/PersonnelCoreTests/OpposingTightEndFilmTests.swift
+new file mode 100644
+index 0000000..b9ade8c
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/OpposingTightEndFilmTests.swift
+@@ -0,0 +1,69 @@
++import XCTest
++@testable import PersonnelCore
++
++final class OpposingTightEndFilmTests: XCTestCase {
++    func testCoordinatorMatchesTheTwoEndsActuallyOnTheField() throws {
++        let league = Career(seed: 76214)
++        let roster = try AvailableRoster(league.clubs[0])
++        let twoEnds = roster.offensiveUnit(twoEnds: true, wear: [:])
++        let threeWide = roster.offensiveUnit(twoEnds: false, wear: [:])
++        let ends = twoEnds.filter { $0.position == .te }
++        XCTAssertEqual(ends.count, 2)
++        var staff = league.clubs[1].plan
++        staff.defensiveAdaptation = 0.8
++        func rate(_ group: [Athlete], spot: Int = 40) -> Double {
++            staff.nickelRate(against: group, quarter: 1, seconds: 600, margin: 0, down: 1, distance: 10, spot: spot)
++        }
++        let usual = rate(twoEnds), normalRedZone = rate(twoEnds, spot: 98), usualWide = rate(threeWide)
++        staff.opponentTightEndTargetRates = [ends[0].id: 0.26]
++        XCTAssertEqual(rate(twoEnds), usual)
++        staff.opponentTightEndTargetRates?[ends[1].id] = 0.20
++        let receivingPair = rate(twoEnds)
++        XCTAssertGreaterThan(receivingPair, usual)
++        XCTAssertLessThan(rate(twoEnds, spot: 98) - normalRedZone, receivingPair - usual)
++        XCTAssertEqual(rate(threeWide), usualWide)
++        let draw = (usual + receivingPair) / 2
++        XCTAssertEqual(staff.package(against: twoEnds, quarter: 1, seconds: 600, margin: 0,
++                                     down: 1, distance: 10, spot: 40, draw: draw), .nickel)
++        staff.opponentTightEndTargetRates?[ends[1].id] = 0.04
++        XCTAssertLessThan(rate(twoEnds), usual)
++        XCTAssertEqual(staff.package(against: twoEnds, quarter: 1, seconds: 600, margin: 0,
++                                     down: 1, distance: 10, spot: 40, draw: draw), .base)
++    }
++
++    func testTheWeeklyFileOnlyContainsEarlierWorkForThisClubAndCaller() throws {
++        var league = Career(seed: 76214)
++        let home = league.clubs[0], away = league.clubs[1]
++        var match = try FootballGame(home: home, away: away, seed: 8011)
++        let game = match.finish()
++        league.recordTightEndFilm(game)
++        let homeFilm = try XCTUnwrap(league.tightEndFilmByClub?[home.id]?.first)
++        for end in home.depth(at: .te) {
++            let plays = game.events.filter {
++                $0.offenseID == home.id && $0.pass != nil && $0.spike != true && $0.offensiveUnit.contains(end.id)
++            }
++            XCTAssertEqual(homeFilm.players[end.id]?.dropbacks ?? 0, plays.count)
++            XCTAssertEqual(homeFilm.players[end.id]?.targets ?? 0, plays.filter { $0.targetID == end.id }.count)
++        }
++        league.recordTightEndFilm(game)
++        XCTAssertEqual(league.tightEndFilmByClub?[home.id]?.count, 1)
++        XCTAssertNil(league.scoutedTightEndRates(for: home.id))
++        let end = home.depth(at: .te)[0].id
++        let calledBy = league.staffOffice?.offensiveCaller(at: home.id)?.id
++        let prior = TightEndGameFilm(year: league.year, week: 1, playCaller: calledBy,
++                                     players: [end: .init(targets: 12, dropbacks: 60)])
++        league.tightEndFilmByClub = [home.id: [prior]]
++        league.week = 2
++        let plan = league.weeklyPlan(for: away.id, against: home.id).team.plan
++        XCTAssertEqual(try XCTUnwrap(plan.opponentTightEndTargetRates?[end]), (12 + 2.88) / 84, accuracy: 0.00001)
++        XCTAssertNil(league.scoutedTightEndRates(for: away.id))
++        let saved = try PropertyListEncoder().encode(league)
++        var resumed = try PropertyListDecoder().decode(Career.self, from: saved)
++        XCTAssertEqual(resumed.scoutedTightEndRates(for: home.id), league.scoutedTightEndRates(for: home.id))
++        resumed.tightEndFilmByClub?[home.id] = [.init(year: league.year, week: 1, playCaller: -800,
++                                                      players: prior.players)]
++        XCTAssertNil(resumed.scoutedTightEndRates(for: home.id))
++        league.week = 10
++        XCTAssertNil(league.scoutedTightEndRates(for: home.id))
++    }
++}
+diff --git a/Tools/Experiments/OpposingTightEndFilm/README.md b/Tools/Experiments/OpposingTightEndFilm/README.md
+new file mode 100644
+index 0000000..a349716
+--- /dev/null
++++ b/Tools/Experiments/OpposingTightEndFilm/README.md
+@@ -0,0 +1,27 @@
++# How coordinators scout a two-tight-end set
++
++The GM still chooses the depth chart. When two actual tight ends take the field, the defensive coordinator can use their prior work to choose between a third linebacker and another defensive back. A tight end staying in to block counts as present on a team dropback. A snap he watches from the sideline supplies no receiving evidence. The coordinator makes the substitution before seeing the offensive play call or the quarterback's target.
++
++The league stores up to eight weeks of completed passing plays as target and on-field dropback counts for each tight end, separated by professional club. New careers and older saves start with the tape they have recorded. Both players need at least 40 weighted dropbacks. An offseason or offensive play-caller change reduces the weight of older work. The rate estimate shrinks small samples toward ordinary usage. The size of the change depends on the defensive coordinator's adaptability, the actual two ends in the lineup and distance from the goal line.
++
++The NFL comparison used 2023 and 2024 regular-season play and personnel records. The matched difference was mostly in the fifth defensive back. Six-back personnel still depends on the passing situation and the staff's usual preference. [NFL study and both seasons](https://github.com/MPags02/sunday-personnel/tree/baace32d213118993f010226864a18af82f22ce4/Tools/Experiments/TwoReceivingTightEnds)
++
++## Replaying a season
++
++Compile the Swift observer against this branch's testing-enabled PersonnelCore. Pass the seed, a private empty save directory and the destination JSON path.
++
++```sh
++./opposing-tight-ends 76214 /tmp/te-76214 season-76214.json
++```
++
++At the start of every week the observer plays each fixture twice with the same available players, coaches and random seed. One defense uses the previously recorded receiving work on each side. The comparison has the same coaches and players with this piece of opponent information removed. It then advances the ordinary career so next week's staff sees injuries and actual completed games. Two save-and-reopen checkpoints verify that the prior work persists.
++
++Counts show base, nickel and dime personnel against each type of tight-end pair, along with targets, catches and which defender covered each first read. A matched substitution example requires identical prior events, offensive lineup, clock, yard line and down and distance. Only the first difference in a replay qualifies for this check.
++
++## Matched games
++
++Across 544 paired fixtures, 155 first differences changed base to nickel and 81 changed nickel to base while the entire previous game history was still identical. In Week 3 Flint Hills sent José Gao onto the field and Griffin Dixon off against Clifton Hawkins and Victor Cooper. On third and ten, Cooper was the first read, Jabari Bryant covered him and the pass fell incomplete. Gao's entry changed the personnel. The pass coverage credit belongs to Bryant.
++
++With two previously frequent targets, five or more defensive backs appeared on 55.2% versus 48.2% of plays in one league and 47.1% versus 40.6% in the other. On poorly sampled pairs, the staff kept its default. Following the first substitution the two games can develop differently, so the full-season totals include different later score, clock and injury situations. [First league](season-76214.json) · [Second league](season-80856.json)
++
++A second tabulation applies the raw NFL thresholds with 40 unweighted previous dropbacks per tight end. In comparable sets, at least one rarely targeted tight end appeared on 343 of 9,674 eligible plays in the first league and 596 of 6,144 in the second. In the NFL sample those counts were 1,175 of 3,428 in 2023 and 1,110 of 4,077 in 2024. Most fictional pairs showed substantially more receiving usage. The defensive response alone cannot supply the variety missing from the offensive roles.
+diff --git a/Tools/Experiments/OpposingTightEndFilm/main.swift b/Tools/Experiments/OpposingTightEndFilm/main.swift
+new file mode 100644
+index 0000000..a087967
+--- /dev/null
++++ b/Tools/Experiments/OpposingTightEndFilm/main.swift
+@@ -0,0 +1,142 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Packages: Codable {
++    var snaps = 0, nickel = 0, dime = 0, dropbacks = 0
++    var targetsToEnds = 0, catchesByEnds = 0, receivingYardsByEnds = 0
++    var firstReadsCoveredByThirdLinebacker = 0, firstReadsCoveredBySlotBack = 0
++    mutating func add(_ play: PlayEvent, ends: Set<Int>, people: [Int:Athlete]) {
++        snaps += 1
++        if play.personnel?.dimeBack != nil { dime += 1 }
++        else if play.personnel?.nickel == true { nickel += 1 }
++        if play.pass != nil { dropbacks += 1 }
++        if let receiver = play.targetID, ends.contains(receiver) {
++            targetsToEnds += 1
++            if play.kind == .completion { catchesByEnds += 1; receivingYardsByEnds += play.yards }
++        }
++        if let receiver = play.firstReadID, ends.contains(receiver), play.coverID == play.defensiveUnit[6] {
++            if people[play.defensiveUnit[6]]?.position == .lb { firstReadsCoveredByThirdLinebacker += 1 }
++            else if people[play.defensiveUnit[6]]?.position == .cb { firstReadsCoveredBySlotBack += 1 }
++        }
++    }
++}
++struct ChangedSnap: Codable {
++    let week: Int, offense: String, defense: String, quarter: Int, down: Int, distance: Int
++    let ends: [String], estimatedTargetRates: [Double]
++    let original: String, afterScouting: String, removed: [String], entered: [String]
++    let play: String, firstRead: String?, coverage: String?
++}
++struct Season: Codable {
++    var pairedGames = 0, weeksWithFilm = 0, regularSeasonGamesCompleted = 0
++    var groups = [String: Packages](), shifts = [String: Int](), witnesses = [String: ChangedSnap]()
++    var observedUsageOnOrdinaryCareer = [String: Int]()
++}
++
++let seed = UInt64(CommandLine.arguments[1])!
++let folder = URL(fileURLWithPath: CommandLine.arguments[2])
++let disk = CareerDisk(directory: folder)
++var career = Career(seed: seed)
++try career.acceptJob(career.openings[0])
++var audit = Season()
++func package(_ play: PlayEvent) -> String {
++    if play.personnel?.dimeBack != nil { return "dime" }
++    return play.personnel?.nickel == true ? "nickel" : "base"
++}
++while career.week <= 18 {
++    let week = career.week
++    var observedWeek = false
++    var priorUse = [Int: [Int: TightEndReceivingUse]]()
++    for (club, history) in career.tightEndFilmByClub ?? [:] {
++        for game in history where game.year == career.year && (1...8).contains(week - game.week) {
++            for (id, work) in game.players {
++                priorUse[club,default:[:]][id,default:TightEndReceivingUse()].targets += work.targets
++                priorUse[club,default:[:]][id,default:TightEndReceivingUse()].dropbacks += work.dropbacks
++            }
++        }
++    }
++    for fixture in career.schedule where fixture.week == week {
++        let home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
++        let players = Dictionary(uniqueKeysWithValues:(home.players + away.players).map { ($0.id,$0) })
++        var baseHome = home, baseAway = away
++        baseHome.plan.opponentTightEndTargetRates = nil
++        baseAway.plan.opponentTightEndTargetRates = nil
++        let gameSeed = seed * 51_913 + UInt64(fixture.id)
++        var first = try FootballGame(home: baseHome, away: baseAway, seed: gameSeed)
++        var next = try FootballGame(home: home, away: away, seed: gameSeed)
++        let before = first.finish(), after = next.finish()
++        audit.pairedGames += 1
++        func pair(_ play: PlayEvent) -> ([Int], [Double])? {
++            guard play.personnel?.twoTightEnds == true, play.offensiveUnit.count == 11, play.defensiveUnit.count == 11,
++                  play.spike != true, [.run,.incompletion,.completion,.scramble,.interception,.sack,.fumble].contains(play.kind) else { return nil }
++            let ends = play.offensiveUnit.suffix(4).filter { players[$0]?.position == .te }
++            guard ends.count == 2 else { return nil }
++            let defense = play.offenseID == home.id ? away : home
++            let rates = ends.compactMap { defense.plan.opponentTightEndTargetRates?[$0] }
++            return (ends,rates)
++        }
++        for (arm,book) in [("usual",before),("scouted",after)] {
++            for play in book.events {
++                guard let (ends,rates) = pair(play) else { continue }
++                if arm == "usual" && play.quarter <= 4 {
++                    let offense = play.offenseID == home.id ? home : away
++                    let positions = play.offensiveUnit.compactMap { players[$0]?.position }
++                    let eligible = positions.filter { $0 == .rb }.count == 1 && positions.filter { $0 == .wr }.count == 2
++                        && positions.filter { $0 == .te }.count == 2
++                    if eligible {
++                        audit.observedUsageOnOrdinaryCareer["twoTE",default:0] += 1
++                        let use = ends.compactMap { priorUse[offense.id]?[$0] }
++                        if use.count == 2 && use.allSatisfy({ $0.dropbacks >= 40 }) {
++                            audit.observedUsageOnOrdinaryCareer["bothWithFortyPriorDropbacks",default:0] += 1
++                            let rate = use.map { Double($0.targets) / Double($0.dropbacks) }.min()!
++                            let role = rate >= 0.15 ? "bothFrequentlyTargeted" : rate <= 0.08 ? "oneRarelyTargeted" : "middle"
++                            audit.observedUsageOnOrdinaryCareer[role,default:0] += 1
++                        }
++                    }
++                }
++                let role: String
++                if rates.count < 2 { role = "unknown" }
++                else if rates.min()! >= 0.15 { role = "bothFrequentlyTargeted" }
++                else if rates.min()! <= 0.08 { role = "oneRarelyTargeted" }
++                else { role = "middle" }
++                if rates.count == 2 { observedWeek = true }
++                audit.groups[arm+"-"+role,default:Packages()].add(play, ends:Set(ends), people:players)
++            }
++        }
++        // Only compare a substitution directly while the entire preceding game history is identical.
++        for (old, new) in zip(before.events,after.events) {
++            if old == new { continue }
++            if old.offensiveUnit == new.offensiveUnit, old.offenseID == new.offenseID, old.down == new.down,
++               old.toGo == new.toGo, old.spot == new.spot, old.quarter == new.quarter, old.seconds == new.seconds,
++               package(old) != package(new), let (ends,rates) = pair(new), rates.count == 2 {
++                let mode = package(old)+"-to-"+package(new)
++                audit.shifts[mode,default:0] += 1
++                if audit.witnesses[mode] == nil {
++                    let offense = new.offenseID == home.id ? home : away
++                    let defense = new.offenseID == home.id ? away : home
++                    let removed = old.defensiveUnit.filter { !new.defensiveUnit.contains($0) }.map { players[$0]!.name }
++                    let entered = new.defensiveUnit.filter { !old.defensiveUnit.contains($0) }.map { players[$0]!.name }
++                    audit.witnesses[mode] = ChangedSnap(week:week, offense:offense.name, defense:defense.name,
++                        quarter:new.quarter, down:new.down, distance:new.toGo, ends:ends.map{players[$0]!.name},
++                        estimatedTargetRates:rates, original:package(old), afterScouting:package(new),
++                        removed:removed, entered:entered, play:new.kind.rawValue,
++                        firstRead:new.firstReadID.flatMap{players[$0]?.name}, coverage:new.coverID.flatMap{players[$0]?.name})
++                }
++            }
++            break
++        }
++    }
++    if observedWeek { audit.weeksWithFilm += 1 }
++    try career.advanceWeek()
++    if week == 8 || week == 18 {
++        try disk.save(career)
++        let reopened = try disk.load(career.id)
++        precondition(reopened.tightEndFilmByClub == career.tightEndFilmByClub)
++        career = reopened
++    }
++}
++audit.regularSeasonGamesCompleted = career.schedule.filter { $0.week <= 18 && $0.played }.count
++precondition(audit.pairedGames == 272 && audit.regularSeasonGamesCompleted == 272 && audit.weeksWithFilm > 0)
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(audit).write(to: URL(fileURLWithPath: CommandLine.arguments[3]))
+diff --git a/Tools/Experiments/OpposingTightEndFilm/season-76214.json b/Tools/Experiments/OpposingTightEndFilm/season-76214.json
+new file mode 100644
+index 0000000..aad1a1b
+--- /dev/null
++++ b/Tools/Experiments/OpposingTightEndFilm/season-76214.json
+@@ -0,0 +1,162 @@
++{
++  "groups" : {
++    "scouted-bothFrequentlyTargeted" : {
++      "catchesByEnds" : 466,
++      "dime" : 183,
++      "dropbacks" : 1865,
++      "firstReadsCoveredBySlotBack" : 299,
++      "firstReadsCoveredByThirdLinebacker" : 274,
++      "nickel" : 1603,
++      "receivingYardsByEnds" : 6000,
++      "snaps" : 3237,
++      "targetsToEnds" : 694
++    },
++    "scouted-middle" : {
++      "catchesByEnds" : 776,
++      "dime" : 330,
++      "dropbacks" : 3770,
++      "firstReadsCoveredBySlotBack" : 523,
++      "firstReadsCoveredByThirdLinebacker" : 658,
++      "nickel" : 2698,
++      "receivingYardsByEnds" : 9121,
++      "snaps" : 6427,
++      "targetsToEnds" : 1216
++    },
++    "scouted-oneRarelyTargeted" : {
++      "catchesByEnds" : 7,
++      "dime" : 2,
++      "dropbacks" : 36,
++      "firstReadsCoveredBySlotBack" : 2,
++      "firstReadsCoveredByThirdLinebacker" : 16,
++      "nickel" : 16,
++      "receivingYardsByEnds" : 59,
++      "snaps" : 64,
++      "targetsToEnds" : 14
++    },
++    "scouted-unknown" : {
++      "catchesByEnds" : 448,
++      "dime" : 187,
++      "dropbacks" : 2169,
++      "firstReadsCoveredBySlotBack" : 310,
++      "firstReadsCoveredByThirdLinebacker" : 360,
++      "nickel" : 1562,
++      "receivingYardsByEnds" : 4863,
++      "snaps" : 3747,
++      "targetsToEnds" : 713
++    },
++    "usual-bothFrequentlyTargeted" : {
++      "catchesByEnds" : 470,
++      "dime" : 178,
++      "dropbacks" : 1878,
++      "firstReadsCoveredBySlotBack" : 258,
++      "firstReadsCoveredByThirdLinebacker" : 318,
++      "nickel" : 1391,
++      "receivingYardsByEnds" : 6104,
++      "snaps" : 3257,
++      "targetsToEnds" : 704
++    },
++    "usual-middle" : {
++      "catchesByEnds" : 773,
++      "dime" : 329,
++      "dropbacks" : 3784,
++      "firstReadsCoveredBySlotBack" : 517,
++      "firstReadsCoveredByThirdLinebacker" : 661,
++      "nickel" : 2692,
++      "receivingYardsByEnds" : 9126,
++      "snaps" : 6449,
++      "targetsToEnds" : 1215
++    },
++    "usual-oneRarelyTargeted" : {
++      "catchesByEnds" : 7,
++      "dime" : 2,
++      "dropbacks" : 36,
++      "firstReadsCoveredBySlotBack" : 4,
++      "firstReadsCoveredByThirdLinebacker" : 14,
++      "nickel" : 19,
++      "receivingYardsByEnds" : 59,
++      "snaps" : 64,
++      "targetsToEnds" : 14
++    },
++    "usual-unknown" : {
++      "catchesByEnds" : 452,
++      "dime" : 187,
++      "dropbacks" : 2174,
++      "firstReadsCoveredBySlotBack" : 311,
++      "firstReadsCoveredByThirdLinebacker" : 360,
++      "nickel" : 1567,
++      "receivingYardsByEnds" : 4899,
++      "snaps" : 3748,
++      "targetsToEnds" : 715
++    }
++  },
++  "observedUsageOnOrdinaryCareer" : {
++    "bothFrequentlyTargeted" : 3618,
++    "bothWithFortyPriorDropbacks" : 9674,
++    "middle" : 5713,
++    "oneRarelyTargeted" : 343,
++    "twoTE" : 13417
++  },
++  "pairedGames" : 272,
++  "regularSeasonGamesCompleted" : 272,
++  "shifts" : {
++    "base-to-nickel" : 103,
++    "nickel-to-base" : 31
++  },
++  "weeksWithFilm" : 16,
++  "witnesses" : {
++    "base-to-nickel" : {
++      "afterScouting" : "nickel",
++      "coverage" : "Elijah Richardson",
++      "defense" : "Iron Harbor Riveters",
++      "distance" : 10,
++      "down" : 1,
++      "ends" : [
++        "Rowan Holt",
++        "Darnell Kelley"
++      ],
++      "entered" : [
++        "Hayden Buchanan"
++      ],
++      "estimatedTargetRates" : [
++        0.16533333333333333,
++        0.19515151515151513
++      ],
++      "firstRead" : "Eric Dennis",
++      "offense" : "Cedar Falls Elk",
++      "original" : "base",
++      "play" : "incompletion",
++      "quarter" : 3,
++      "removed" : [
++        "Luca Booker"
++      ],
++      "week" : 3
++    },
++    "nickel-to-base" : {
++      "afterScouting" : "base",
++      "coverage" : "Jack Baker",
++      "defense" : "Golden Gate Seals",
++      "distance" : 2,
++      "down" : 3,
++      "ends" : [
++        "Jeremy Davenport",
++        "Cecil Cameron"
++      ],
++      "entered" : [
++        "Charles Tran"
++      ],
++      "estimatedTargetRates" : [
++        0.23346938775510204,
++        0.10794520547945205
++      ],
++      "firstRead" : "Eric Gates",
++      "offense" : "Channel Bay Otters",
++      "original" : "nickel",
++      "play" : "completion",
++      "quarter" : 4,
++      "removed" : [
++        "Luca Anderson"
++      ],
++      "week" : 3
++    }
++  }
++}
+\ No newline at end of file
+diff --git a/Tools/Experiments/OpposingTightEndFilm/season-80856.json b/Tools/Experiments/OpposingTightEndFilm/season-80856.json
+new file mode 100644
+index 0000000..727edb5
+--- /dev/null
++++ b/Tools/Experiments/OpposingTightEndFilm/season-80856.json
+@@ -0,0 +1,162 @@
++{
++  "groups" : {
++    "scouted-bothFrequentlyTargeted" : {
++      "catchesByEnds" : 115,
++      "dime" : 33,
++      "dropbacks" : 460,
++      "firstReadsCoveredBySlotBack" : 56,
++      "firstReadsCoveredByThirdLinebacker" : 75,
++      "nickel" : 330,
++      "receivingYardsByEnds" : 1321,
++      "snaps" : 770,
++      "targetsToEnds" : 163
++    },
++    "scouted-middle" : {
++      "catchesByEnds" : 610,
++      "dime" : 245,
++      "dropbacks" : 3047,
++      "firstReadsCoveredBySlotBack" : 330,
++      "firstReadsCoveredByThirdLinebacker" : 569,
++      "nickel" : 1851,
++      "receivingYardsByEnds" : 6976,
++      "snaps" : 5187,
++      "targetsToEnds" : 936
++    },
++    "scouted-oneRarelyTargeted" : {
++      "catchesByEnds" : 34,
++      "dime" : 18,
++      "dropbacks" : 144,
++      "firstReadsCoveredBySlotBack" : 21,
++      "firstReadsCoveredByThirdLinebacker" : 25,
++      "nickel" : 81,
++      "receivingYardsByEnds" : 349,
++      "snaps" : 225,
++      "targetsToEnds" : 48
++    },
++    "scouted-unknown" : {
++      "catchesByEnds" : 419,
++      "dime" : 170,
++      "dropbacks" : 1855,
++      "firstReadsCoveredBySlotBack" : 221,
++      "firstReadsCoveredByThirdLinebacker" : 325,
++      "nickel" : 1164,
++      "receivingYardsByEnds" : 4701,
++      "snaps" : 3094,
++      "targetsToEnds" : 609
++    },
++    "usual-bothFrequentlyTargeted" : {
++      "catchesByEnds" : 116,
++      "dime" : 33,
++      "dropbacks" : 463,
++      "firstReadsCoveredBySlotBack" : 50,
++      "firstReadsCoveredByThirdLinebacker" : 84,
++      "nickel" : 283,
++      "receivingYardsByEnds" : 1337,
++      "snaps" : 779,
++      "targetsToEnds" : 167
++    },
++    "usual-middle" : {
++      "catchesByEnds" : 621,
++      "dime" : 246,
++      "dropbacks" : 3059,
++      "firstReadsCoveredBySlotBack" : 343,
++      "firstReadsCoveredByThirdLinebacker" : 561,
++      "nickel" : 1890,
++      "receivingYardsByEnds" : 7034,
++      "snaps" : 5204,
++      "targetsToEnds" : 946
++    },
++    "usual-oneRarelyTargeted" : {
++      "catchesByEnds" : 23,
++      "dime" : 12,
++      "dropbacks" : 112,
++      "firstReadsCoveredBySlotBack" : 19,
++      "firstReadsCoveredByThirdLinebacker" : 17,
++      "nickel" : 87,
++      "receivingYardsByEnds" : 265,
++      "snaps" : 202,
++      "targetsToEnds" : 34
++    },
++    "usual-unknown" : {
++      "catchesByEnds" : 415,
++      "dime" : 171,
++      "dropbacks" : 1860,
++      "firstReadsCoveredBySlotBack" : 221,
++      "firstReadsCoveredByThirdLinebacker" : 324,
++      "nickel" : 1166,
++      "receivingYardsByEnds" : 4661,
++      "snaps" : 3109,
++      "targetsToEnds" : 608
++    }
++  },
++  "observedUsageOnOrdinaryCareer" : {
++    "bothFrequentlyTargeted" : 910,
++    "bothWithFortyPriorDropbacks" : 6144,
++    "middle" : 4638,
++    "oneRarelyTargeted" : 596,
++    "twoTE" : 9209
++  },
++  "pairedGames" : 272,
++  "regularSeasonGamesCompleted" : 272,
++  "shifts" : {
++    "base-to-nickel" : 52,
++    "nickel-to-base" : 50
++  },
++  "weeksWithFilm" : 16,
++  "witnesses" : {
++    "base-to-nickel" : {
++      "afterScouting" : "nickel",
++      "coverage" : "Jabari Bryant",
++      "defense" : "Flint Hills Copperheads",
++      "distance" : 10,
++      "down" : 3,
++      "ends" : [
++        "Clifton Hawkins",
++        "Victor Cooper"
++      ],
++      "entered" : [
++        "José Gao"
++      ],
++      "estimatedTargetRates" : [
++        0.1699145299145299,
++        0.2427906976744186
++      ],
++      "firstRead" : "Victor Cooper",
++      "offense" : "Big Bend Rooks",
++      "original" : "base",
++      "play" : "incompletion",
++      "quarter" : 2,
++      "removed" : [
++        "Griffin Dixon"
++      ],
++      "week" : 3
++    },
++    "nickel-to-base" : {
++      "afterScouting" : "base",
++      "coverage" : "Aidan Pierce",
++      "defense" : "Bayou Port Egrets",
++      "distance" : 2,
++      "down" : 2,
++      "ends" : [
++        "Daniel Morgan",
++        "Walter Duarte"
++      ],
++      "entered" : [
++        "Julián Logan"
++      ],
++      "estimatedTargetRates" : [
++        0.14976744186046512,
++        0.1011764705882353
++      ],
++      "firstRead" : "Jack Richardson",
++      "offense" : "Magnolia Forge",
++      "original" : "nickel",
++      "play" : "completion",
++      "quarter" : 2,
++      "removed" : [
++        "Calvin Ibrahim"
++      ],
++      "week" : 3
++    }
++  }
++}
+\ No newline at end of file

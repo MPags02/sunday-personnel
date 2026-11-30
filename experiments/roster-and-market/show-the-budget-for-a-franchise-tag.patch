@@ -1,0 +1,323 @@
+From 7a26685d3a809d7b4917c17be15e8bcff80e85fa Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 17:19:36 -0600
+Subject: [PATCH] Quote available signing room before a GM uses the franchise
+ tag
+
+Refs #101
+---
+ App/PersonnelRoom.swift                       | 20 ++++++++--
+ .../PersonnelCore/League/LeagueMarket.swift   | 12 +++++-
+ Sources/PersonnelCore/League/Offseason.swift  | 11 +++++
+ .../CareerDecisionTests.swift                 | 40 +++++++++++++++++++
+ Windows/Desktop.cs                            |  5 +++
+ Windows/Desktop.xaml                          |  1 +
+ Windows/Engine/Pages.swift                    | 25 ++++++++----
+ Windows/Engine/main.swift                     |  1 +
+ Windows/test-desktop.ps1                      |  7 ++++
+ Windows/test-offseason.py                     |  9 +++++
+ 10 files changed, 118 insertions(+), 13 deletions(-)
+
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index ebde15c..b17959a 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -146,6 +146,7 @@ struct PlayerContract: View {
+     @Environment(\.dismiss) var dismiss
+     let club, playerID: Int
+     @State private var release = false
++    @State private var confirmTag = false
+     var body: some View {
+         List {
+             if let career = store.career, let m = career.market,
+@@ -160,9 +161,22 @@ struct PlayerContract: View {
+                     if m.canExtend(p.id) {
+                         NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
+                     }
+-                    if m.rights[p.id] == club && !m.tagged.contains(club) {
+-                        let price = m.tagPrice(p, clubs: career.clubs)
+-                        Button("Apply franchise tag · \(money(price))") { store.edit { try $0.useTag(on: p.id) } }
++                    if let tag = career.franchiseTagQuote(for: p) {
++                        Button { confirmTag = true } label: {
++                            VStack(alignment: .leading, spacing: 3) {
++                                Text("Franchise tag · \(money(tag.price))")
++                                Text(tag.budget).font(.caption)
++                            }
++                        }
++                        .disabled(tag.roomAfter < 0 || store.busy)
++                        .confirmationDialog("Use your franchise tag on \(p.name)?", isPresented: $confirmTag, titleVisibility: .visible) {
++                            Button("Apply franchise tag") { store.edit { try $0.useTag(on: p.id) } }
++                            Button("Cancel", role: .cancel) {}
++                        } message: {
++                            Text("\(tag.terms)\n\(tag.budget)\n\(FranchiseTagQuote.extensionDeadline)")
++                        }
++                    } else if m.phase == .retention && m.taggedPlayers?[club] == p.id {
++                        Text("Playing on franchise tag · \(FranchiseTagQuote.extensionDeadline)").font(.subheadline)
+                     }
+                     LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
+                     if let first = deal.salaries.first {
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 380065a..90f24e7 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -510,14 +510,22 @@ public extension Career {
+         }
+     }
+ 
++    func franchiseTagQuote(for player: Athlete) -> FranchiseTagQuote? {
++        guard let id = userClub, let m = market, m.phase == .retention,
++              m.rights[player.id] == id, !m.tagged.contains(id) else { return nil }
++        let price = m.tagPrice(player, clubs: clubs)
++        return FranchiseTagQuote(price: price, roomAfter: signingRoom(m, club: clubs[id], signing: player.position) - price)
++    }
++
+     mutating func useTag(on playerID: Int) throws {
+         guard let id = userClub, var m = market, m.phase == .retention,
+               m.rights[playerID] == id, let p = clubs[id].players.first(where: { $0.id == playerID }) else {
+             throw DealError.notEligible
+         }
+         guard !m.tagged.contains(id) else { throw DealError.tagUsed }
+-        let price = m.tagPrice(p, clubs: clubs)
+-        guard price <= signingRoom(m, club: clubs[id], signing: p.position) else { throw DealError.overCap }
++        guard let quote = franchiseTagQuote(for: p) else { throw DealError.notEligible }
++        guard quote.roomAfter >= 0 else { throw DealError.overCap }
++        let price = quote.price
+         m.contracts[p.id] = try Deal(annual: price, years: 1, guaranteed: price, shape: .even)
+         m.rights[p.id] = nil
+         m.tagged.insert(id)
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 820e4b5..00f0171 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -1,5 +1,16 @@
+ import Foundation
+ 
++public struct FranchiseTagQuote {
++    public let price, roomAfter: Int
++    public static let extensionDeadline = "Replace with an extension before opening free agency."
++
++    public var budget: String {
++        roomAfter < 0 ? "\(contractDollars(-roomAfter)) short" : "\(contractDollars(roomAfter)) signing room left"
++    }
++
++    public var terms: String { "1 year · \(contractDollars(price)) guaranteed" }
++}
++
+ public struct RetentionReview {
+     public let players: [Athlete]
+     public let tagStatus: String
+diff --git a/Tests/PersonnelCoreTests/CareerDecisionTests.swift b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+index 54a58a6..faa589d 100644
+--- a/Tests/PersonnelCoreTests/CareerDecisionTests.swift
++++ b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+@@ -85,6 +85,46 @@ final class CareerDecisionTests: XCTestCase {
+         XCTAssertEqual(partial.staffOffice?.jobs.last, "Earlier appointment date unavailable.")
+     }
+ 
++    func testFranchiseTagQuoteProtectsRookieAndRosterRoomBeforeConfirming() throws {
++        var game = Career(seed: 19674)
++        let club = game.openings[1]
++        try game.acceptJob(club)
++        while !game.seasonEnded { try game.advanceWeek() }
++        try game.openRetention()
++        let player = try XCTUnwrap(game.clubs[club].players.first { $0.id == 2042 })
++        for (id, salary, years) in [(2027, 24_700, 2), (2011, 16_150, 3)] {
++            try game.offerExtension(id, deal: Deal(annual: salary, years: years, guaranteed: salary * years, shape: .even))
++        }
++        let funded = try XCTUnwrap(game.franchiseTagQuote(for: player))
++        XCTAssertEqual(funded.price, 17_460)
++        XCTAssertEqual(funded.roomAfter, 5_200)
++        var early = game
++        let prior = early.market!.committed(early.clubs[club])
++        try early.useTag(on: player.id)
++        XCTAssertEqual(early.market!.committed(early.clubs[club]) - prior, funded.price)
++        XCTAssertEqual(early.market?.contracts[player.id]?.guaranteed, funded.price)
++        XCTAssertNil(early.franchiseTagQuote(for: player))
++        XCTAssertThrowsError(try early.useTag(on: player.id))
++
++        try game.offerExtension(2025, deal: Deal(annual: 6_600, years: 2, guaranteed: 13_200, shape: .even))
++        let short = try XCTUnwrap(game.franchiseTagQuote(for: player))
++        XCTAssertEqual(short.price, funded.price)
++        XCTAssertEqual(short.roomAfter, -650)
++        XCTAssertEqual(short.budget, "$650,000 short")
++        XCTAssertThrowsError(try game.useTag(on: player.id))
++        XCTAssertEqual(game.market?.rights[player.id], club)
++        XCTAssertFalse(game.market!.tagged.contains(club))
++        var boundary = game
++        boundary.market?.contracts[2025] = try Deal(annual: 5_950, years: 2, guaranteed: 11_900, shape: .even)
++        XCTAssertEqual(boundary.franchiseTagQuote(for: player)?.roomAfter, 0)
++        XCTAssertNoThrow(try boundary.useTag(on: player.id))
++
++        let teammate = try XCTUnwrap(game.clubs[club].players.first { $0.id == 2034 })
++        XCTAssertGreaterThanOrEqual(try XCTUnwrap(game.franchiseTagQuote(for: teammate)).roomAfter, 0)
++        try game.useTag(on: teammate.id)
++        XCTAssertNil(game.franchiseTagQuote(for: player))
++    }
++
+     func testTagExtensionReplacesTenderAndPreservesOneTagLimit() throws {
+         var game = Career(seed: 115)
+         let id = game.openings[1]
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index 4369e9b..cc929b3 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -36,6 +36,7 @@ namespace SundayPersonnel {
+         public string key { get; set; }
+         public string[] cells { get; set; }
+         public string detail { get; set; }
++        public string franchiseTag { get; set; }
+         public Choice[] actions { get; set; }
+         public ScoutCard scouting { get; set; }
+         public CardFace card { get; set; }
+@@ -421,6 +422,9 @@ namespace SundayPersonnel {
+             chart.Visibility = facts != null && facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+             Control<TextBlock>("SnapChartFacts").Text = facts == null ? "" : String.Join("\n", facts);
+             ShowCard(row == null ? null : row.card);
++            var tag = Control<TextBlock>("FranchiseTag");
++            tag.Text = row == null ? null : row.franchiseTag;
++            tag.Visibility = String.IsNullOrEmpty(tag.Text) ? Visibility.Collapsed : Visibility.Visible;
+             Control<TextBlock>("DetailTitle").Visibility = row != null && row.card != null ? Visibility.Collapsed : Visibility.Visible;
+             if (IsScouting) { ShowProspect(row); return; }
+             Control<TextBlock>("Detail").Visibility = Visibility.Visible;
+@@ -457,6 +461,7 @@ namespace SundayPersonnel {
+             Control<WrapPanel>("ItemActions").Children.Add(picker);
+             Action show = () => {
+                 var notes = sections[selectedFile];
++                Control<TextBlock>("FranchiseTag").Visibility = notes == null && row.franchiseTag != null ? Visibility.Visible : Visibility.Collapsed;
+                 foreach (Button action in Control<WrapPanel>("ItemActions").Children.OfType<Button>()) {
+                     action.Visibility = notes == null || selectedFile == "Receiver valuation" || selectedFile == "Contract evidence" || page.screen == "Undrafted rookies"
+                         ? Visibility.Visible : Visibility.Collapsed;
+diff --git a/Windows/Desktop.xaml b/Windows/Desktop.xaml
+index 1d24ced..14eb8c8 100644
+--- a/Windows/Desktop.xaml
++++ b/Windows/Desktop.xaml
+@@ -157,6 +157,7 @@
+                 </Grid>
+               </Grid>
+             </Border>
++            <TextBlock x:Name="FranchiseTag" Visibility="Collapsed" Margin="0,0,0,5" TextWrapping="Wrap"/>
+             <TextBlock x:Name="DetailTitle" FontFamily="Georgia" FontSize="25" FontWeight="Bold" TextWrapping="Wrap"/>
+             <WrapPanel x:Name="ItemActions" Margin="0,6,0,5"/>
+             <Grid>
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 1aaa16e..19d0297 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -4,6 +4,10 @@ private func money(_ thousands: Int) -> String {
+     String(format: "$%.2fM", Double(thousands) / 1000)
+ }
+ 
++private extension FranchiseTagQuote {
++    var summary: String { "Franchise tag · \(terms)\n\(budget)" }
++}
++
+ func offerText(_ d: Deal) -> String {
+     if d.partialSeasonPay != nil { return d.marketSummary }
+     return "\(d.years) yr · \(money(d.originalAnnual))/yr · \(money(d.guaranteed)) guaranteed · \(d.shape.rawValue)"
+@@ -432,15 +436,14 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
+         if let counter = career.agentCounter(for: player.id, extending: true) {
+             details.insert("Agent counteroffer · \(offerText(counter.terms))", at: 0)
+         }
+-        if !market.tagged.contains(team.id) {
+-            details.append("One-year franchise tag · \(money(market.tagPrice(player, clubs: career.clubs))) guaranteed")
+-        }
++        let tag = career.franchiseTagQuote(for: player)
+         let grade = career.displayedProGrade(player, observer: team.id)
+         let face = PlayerCardFace(player, career: career.id, affiliation: team.name, edition: "\(career.personnelYear) retention",
+                                   grade: grade.grade, gradeLabel: grade.label,
+                                   context: money(value.estimate), contextLabel: "Club estimate / yr")
+         page.rows.append(Entry(key: String(player.id), cells: [player.name, player.position.rawValue, workload, money(value.estimate)],
+-                               detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")], card: face))
++                               detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")],
++                               card: face, franchiseTag: tag?.summary))
+     }
+     return page
+ }
+@@ -635,6 +638,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+             }
+         }
+         var actions: [Choice] = []
++        var franchiseTag: String?
+         if market {
+             if practice.waiting.contains(a.id) { detail.insert("Practice squad · Waiting for active offers", at: 1) }
+             if [.season,.freeAgency,.camp].contains(m.phase) {
+@@ -652,9 +656,14 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+             if canExtend {
+                 actions.append(Choice("extend", "Offer extension", annual: v.estimate))
+             }
+-            if m.rights[a.id] == t.id && !m.tagged.contains(t.id) {
+-                let price = money(m.tagPrice(a, clubs: g.clubs))
+-                actions.append(Choice("tag", "Tag for \(price)", confirm: "Use your franchise tag on \(a.name) for \(price) fully guaranteed?"))
++            if let tag = g.franchiseTagQuote(for: a) {
++                franchiseTag = tag.summary
++                if tag.roomAfter >= 0 {
++                    actions.append(Choice("tag", "Tag for \(money(tag.price))",
++                        confirm: "\(a.name) · \(tag.terms)\n\(tag.budget)\n\(FranchiseTagQuote.extensionDeadline)"))
++                }
++            } else if m.phase == .retention && m.taggedPlayers?[t.id] == a.id {
++                franchiseTag = "Franchise tag · \(FranchiseTagQuote.extensionDeadline)"
+             }
+             if g.tradeWindowOpen && (m.contracts[a.id]?.years ?? 0) > 0 { actions.append(Choice("shopPlayer", "Shop player to the league")) }
+             if [.season,.retention,.freeAgency,.camp].contains(m.phase), let impact = m.releaseImpact(a.id) {
+@@ -685,7 +694,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         }
+         p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade.grade, market ? v.job : String(a.age), market ? money(v.estimate) : contract],
+                             detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history,
+-                            reports: reports))
++                            reports: reports, franchiseTag: franchiseTag))
+     }
+     return p
+ }
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 9dcc384..89239d8 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -72,6 +72,7 @@ struct Entry: Encodable {
+     var clubID: Int?
+     var snapChart: [String]?
+     var additionalStats: [String]?
++    var franchiseTag: String?
+ }
+ 
+ struct Page: Encodable {
+diff --git a/Windows/test-desktop.ps1 b/Windows/test-desktop.ps1
+index 3f17cf1..da9d4a8 100644
+--- a/Windows/test-desktop.ps1
++++ b/Windows/test-desktop.ps1
+@@ -459,6 +459,13 @@ try {
+     }
+     if ((WaitControl Subtitle).Current.Name -notlike 'No expiring contracts*') {
+         $null = WaitControl CompactName
++        if ((WaitControl Subtitle).Current.Name -like '*Franchise tag: Available*') {
++            $quote = WaitControl FranchiseTag
++            $view = (WaitControl ReportScroll).Current.BoundingRectangle
++            if (!$view.Contains($quote.Current.BoundingRectangle) -or $quote.Current.Name -notmatch 'guaranteed') {
++                throw 'The complete tender and signing budget must fit on the first compact contract view.'
++            }
++        }
+         $listBottom = (WaitControl Entries).Current.BoundingRectangle.Bottom
+         $button = (WaitControl focus).Current.BoundingRectangle
+         if ($button.Bottom -gt $listBottom -or $button.Height -lt 26) {
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 90fc36e..0175d78 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -786,6 +786,15 @@ def test(engine, saves):
+             assert row["actions"][0]["option"] == "Roster" and row["actions"][0]["code"] == "focus"
+             assert row["card"]["portrait"] == expiring[row["key"]]["card"]["portrait"]
+             dossier = expiring[row["key"]]
++            terms, budget = row["franchiseTag"].splitlines()
++            assert terms.startswith("Franchise tag · 1 year · $") and terms.endswith(" guaranteed")
++            assert dossier["franchiseTag"] == row["franchiseTag"]
++            tag = next((choice for choice in dossier["actions"] if choice["code"] == "tag"), None)
++            assert bool(tag) == budget.endswith("signing room left")
++            if tag:
++                assert budget in tag["confirm"] and "before opening free agency" in tag["confirm"]
++            else:
++                assert budget.endswith(" short")
+             assert f"Club extension estimate  ·  {row['cells'][3]} per year" in dossier["detail"]
+             assert "Current contract  ·  0 yr" not in dossier["detail"]
+             offer = next(a for a in dossier["actions"] if a["code"] == "extend")
+-- 
+2.51.0.windows.1
+

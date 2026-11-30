@@ -1,0 +1,179 @@
+From 869d048aa6b06898423894bf26c91ba53fe4744f Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 17:16:10 -0600
+Subject: [PATCH] Honor the standing draft offer when rebuilt with identical
+ rights
+
+---
+ App/PersonnelRoom.swift                       |  2 ++
+ .../League/DraftClockMarket.swift             |  8 +++++++
+ Sources/PersonnelCore/League/Trades.swift     |  7 +++++++
+ .../DraftClockMarketTests.swift               | 21 +++++++++++++++++++
+ UITests/CareerFlowTests.swift                 |  7 ++++++-
+ Windows/test-desktop.ps1                      | 12 ++++++++++-
+ Windows/test-offseason.py                     |  6 +++++-
+ .../playtests/incoming-draft-calls.md         |  0
+ 8 files changed, 60 insertions(+), 3 deletions(-)
+ rename Design/IncomingDraftTrades.md => docs/playtests/incoming-draft-calls.md (100%)
+
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 5834ca4..ee34fbe 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -608,6 +608,7 @@ struct DraftRoom: View {
+                     if let career = store.career, let bid = career.currentClockBid {
+                         let title = "Offer from " + career.clubs[bid.buyer].name
+                         Button(title) { reviewingClockBid = true }
++                            .accessibilityIdentifier("trade-live-pick")
+                             .confirmationDialog(title, isPresented: $reviewingClockBid, titleVisibility: .visible) {
+                                 Button("Accept trade") { store.edit { try $0.acceptDraftClockBid(bid.key) } }
+                                 Button("Keep our pick") { store.edit { try $0.declineDraftClockBid(bid.key) } }
+@@ -619,6 +620,7 @@ struct DraftRoom: View {
+                             }
+                     } else {
+                         Button("Trade this pick") { tradingPick = pick }
++                            .accessibilityIdentifier("trade-live-pick")
+                     }
+                 }
+             } else if !board.order.isEmpty {
+diff --git a/Sources/PersonnelCore/League/DraftClockMarket.swift b/Sources/PersonnelCore/League/DraftClockMarket.swift
+index 83bd520..a465de0 100644
+--- a/Sources/PersonnelCore/League/DraftClockMarket.swift
++++ b/Sources/PersonnelCore/League/DraftClockMarket.swift
+@@ -135,6 +135,14 @@ extension Career {
+         draftWaitAfterTrade(proposal(for: bid), for: bid.seller)
+     }
+ 
++    func matchingClockBid(for trade: TradeProposal) -> DraftClockBid? {
++        guard let bid = currentClockBid, trade.buyer == bid.seller, trade.seller == bid.buyer,
++              trade.year == year, trade.week == week, trade.offered.players.isEmpty, trade.wanted.players.isEmpty,
++              trade.offered.picks == [bid.currentRight], trade.wanted.picks.count == bid.offered.count,
++              Set(trade.wanted.picks) == Set(bid.offered) else { return nil }
++        return bid
++    }
++
+     public mutating func declineDraftClockBid(_ key: String) throws {
+         guard currentClockBid?.key == key else { throw TradeError.refused }
+         draft?.clockOffer = nil
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+index 5bdc6ef..fa48d9b 100644
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -315,6 +315,9 @@ public extension Career {
+                 return TradeAssessment(acceptable: false, reason: "\(roster.name) needs cap room.", difference: 0, feasible: false)
+             }
+         }
++        if let bid = matchingClockBid(for: trade) {
++            return TradeAssessment(acceptable: true, reason: "\(clubs[bid.buyer].name) has offered these terms for pick #\(bid.slot).", difference: 0)
++        }
+         let sentPlayers = trade.wanted.players
+         let seller = clubs[trade.seller]
+         // The negotiation margin prices uncertainty in players and future picks.
+@@ -346,6 +349,10 @@ public extension Career {
+     }
+ 
+     mutating func submitTrade(_ trade: TradeProposal) throws {
++        if let bid = matchingClockBid(for: trade) {
++            try acceptDraftClockBid(bid.key)
++            return
++        }
+         let assessment = try assess(trade)
+         if trade.seller == userClub {
+             guard tradeInbox?.contains(trade) == true, currentCallTerms(trade) else { throw TradeError.refused }
+diff --git a/Tests/PersonnelCoreTests/DraftClockMarketTests.swift b/Tests/PersonnelCoreTests/DraftClockMarketTests.swift
+index cf4190f..4327696 100644
+--- a/Tests/PersonnelCoreTests/DraftClockMarketTests.swift
++++ b/Tests/PersonnelCoreTests/DraftClockMarketTests.swift
+@@ -74,4 +74,25 @@ final class DraftClockMarketTests: XCTestCase {
+         XCTAssertThrowsError(try accepted.acceptDraftClockBid(bid.key))
+         XCTAssertNotNil(accepted.draft?.selected.first?.draftTradeNote)
+     }
++
++    func testBuildingAnAlreadyOfferedExchangeKeepsTheTargetsAndContract() throws {
++        var (game, seller, buyer, pool, rights) = try clock()
++        let bid = DraftClockBid(slot: 1, buyer: buyer, seller: seller, offered: [rights[1].id, rights[2].id],
++                                currentRight: rights[0].id, target: pool[0].id)
++        game.draft?.clockOffer = bid
++        game.draft?.clockCheckedSlot = 1
++        var direct = game
++        try direct.acceptDraftClockBid(bid.key)
++        var rebuilt = TradeProposal(id: 0, buyer: seller, seller: buyer, offered: TradeAssets(picks: [rights[0].id]),
++                                    wanted: TradeAssets(picks: Array(bid.offered.reversed())), year: game.year, week: game.week)
++        XCTAssertTrue(try game.assess(rebuilt).acceptable)
++        XCTAssertEqual(game.matchingClockBid(for: rebuilt), bid)
++        rebuilt.wanted.picks.removeLast()
++        XCTAssertNil(game.matchingClockBid(for: rebuilt))
++        rebuilt.wanted.picks = bid.offered
++        try game.submitTrade(rebuilt)
++        XCTAssertEqual(game.draft, direct.draft)
++        XCTAssertEqual(game.pickRights, direct.pickRights)
++        XCTAssertEqual(game.market?.contracts[bid.target], direct.market?.contracts[bid.target])
++    }
+ }
+diff --git a/UITests/CareerFlowTests.swift b/UITests/CareerFlowTests.swift
+index 8be8714..c8c9ef3 100644
+--- a/UITests/CareerFlowTests.swift
++++ b/UITests/CareerFlowTests.swift
+@@ -320,7 +320,12 @@ final class CareerFlowTests: XCTestCase {
+             assertVisibleWithoutScrolling(candidate, in: app)
+             if selections == 0 {
+                 capture("On the clock", in: app)
+-                app.buttons["Trade this pick"].tap()
++                app.buttons["trade-live-pick"].tap()
++                if app.buttons["Build a different trade"].exists {
++                    XCTAssertTrue(app.buttons["Accept trade"].exists)
++                    XCTAssertTrue(app.buttons["Keep our pick"].exists)
++                    app.buttons["Build a different trade"].tap()
++                }
+                 let partner = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'draft-partner-'")).firstMatch
+                 XCTAssertTrue(partner.waitForExistence(timeout: 10))
+                 XCTAssertTrue(partner.isHittable)
+diff --git a/Windows/test-desktop.ps1 b/Windows/test-desktop.ps1
+index a77559e..ae4f538 100644
+--- a/Windows/test-desktop.ps1
++++ b/Windows/test-desktop.ps1
+@@ -464,9 +464,19 @@ try {
+     Click resolve
+     Click draft
+     Confirm
+-    $clockOffer = WaitControl 'Trade this pick' -ByName
++    $null = WaitControl 'Draft tracker' -ByName
++    $buttons = (WindowRoot).FindAll($scope, [System.Windows.Automation.PropertyCondition]::new(
++        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))
++    $clockOffer = $buttons | Where-Object { $_.Current.Name -eq 'Trade this pick' -or $_.Current.Name -like 'Offer from *' } | Select-Object -First 1
++    if (!$clockOffer) { throw 'Missing trade decision on the draft board.' }
+     if ($clockOffer.Current.IsOffscreen) { throw 'Offering the current pick requires scrolling.' }
++    $incomingOffer = $clockOffer.Current.Name -like 'Offer from *'
+     $clockOffer.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
++    if ($incomingOffer) {
++        $null = WaitControl 'Keep our pick' -ByName
++        $null = WaitControl 'Accept trade' -ByName
++        (WaitControl 'Build a different trade' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
++    }
+     $null = WaitControl tradeCurrentPick
+     $offering = (WaitControl Subtitle).Current.Name -replace '^Offering ', ''
+     Click tradeCurrentPick
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index ed98758..e89c5d0 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -738,7 +738,11 @@ def test(engine, saves):
+         owned = sum(r["cells"][0] == "Draft pick" and r["cells"][2].startswith(str(page["year"] + 1) + " round ")
+                     for r in send("view", screen="Trade calls")["rows"])
+         page = send("draft")
+-        picker = next(a for a in page["actions"] if a["title"] == "Trade this pick")
++        incoming = next((a for a in page["actions"] if a.get("option") == "Draft pick offer"), None)
++        if incoming:
++            page = send("view", screen=incoming["option"])
++            assert {"acceptDraftClockBid", "declineDraftClockBid"}.issubset({a["code"] for a in page["actions"]})
++        picker = next(a for a in page["actions"] if a.get("option") == "Draft trade")
+         partners = send("view", screen=picker["option"])
+         assert len(partners["rows"]) == 31 and str(user) not in {r["key"] for r in partners["rows"]}
+         slots = [int(r["cells"][1].split("#")[1]) for r in partners["rows"] if "#" in r["cells"][1]]
+diff --git a/Design/IncomingDraftTrades.md b/docs/playtests/incoming-draft-calls.md
+similarity index 100%
+rename from Design/IncomingDraftTrades.md
+rename to docs/playtests/incoming-draft-calls.md
+-- 
+2.51.0.windows.1
+
