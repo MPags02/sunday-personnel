@@ -287,6 +287,7 @@ public struct ProAssignments: Codable, Equatable {
     public var carries = 0, blocks = 0, runsFaced = 0, wideZone = 0
     public var soloSets = 0, aidedSets = 0, manReads = 0, zoneReads = 0
     public var chipContact: ChipContact?
+    var lineHelpGiven, lineHelpReceived: Int?
     public var pickups: PickupWork?
     public var checkdowns: CheckdownWork?
     public var secondRoutes, secondCoverage: SecondRouteWork?
@@ -298,6 +299,8 @@ public struct ProAssignments: Codable, Equatable {
         carries += other.carries; blocks += other.blocks; runsFaced += other.runsFaced; wideZone += other.wideZone
         soloSets += other.soloSets; aidedSets += other.aidedSets; manReads += other.manReads; zoneReads += other.zoneReads
         if let chip = other.chipContact { chipContact = chipContact ?? ChipContact(); chipContact?.add(chip) }
+        if let count = other.lineHelpGiven { lineHelpGiven = (lineHelpGiven ?? 0) + count }
+        if let count = other.lineHelpReceived { lineHelpReceived = (lineHelpReceived ?? 0) + count }
         if let chart = other.pickups { pickups = pickups ?? PickupWork(); pickups?.add(chart) }
         if let chart = other.checkdowns { checkdowns = checkdowns ?? CheckdownWork(); checkdowns?.add(chart) }
         if let work = other.secondRoutes { secondRoutes = secondRoutes ?? SecondRouteWork(); secondRoutes?.add(work) }
@@ -353,6 +356,12 @@ public struct ProAssignments: Codable, Equatable {
         if let secondRoutes { notes.append(secondRoutes.receiving) }
         if let secondCoverage { notes.append(secondCoverage.defending) }
         if let progressions { notes.append(progressions.summary) }
+        if lineHelpGiven != nil || lineHelpReceived != nil {
+            var contacts = [String]()
+            if let lineHelpReceived { contacts.append("\(lineHelpReceived) received") }
+            if let lineHelpGiven { contacts.append("\(lineHelpGiven) given") }
+            notes.append("Interior line assists · " + contacts.joined(separator: " · "))
+        }
         if let pickups { notes.append(pickups.summary) }
         if let checkdowns { notes.append(checkdowns.summary) }
         if let sample = coverageReference {
@@ -648,6 +657,10 @@ public struct GameRecord: Codable, Equatable {
                     work.expectedOpenHundredths += outlet.expectedOpenHundredths
                     assignments.checkdowns = work
                 }
+            }
+            if let assist = pass.interiorSupport {
+                chart(assist.helperID) { $0.lineHelpGiven = ($0.lineHelpGiven ?? 0) + 1 }
+                chart(assist.blockerID) { $0.lineHelpReceived = ($0.lineHelpReceived ?? 0) + 1 }
             }
             if let pickup = pass.pickup {
                 chart(pickup.playerID) { assignment in
