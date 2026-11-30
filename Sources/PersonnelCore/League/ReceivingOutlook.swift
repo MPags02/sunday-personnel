@@ -31,7 +31,7 @@ public struct ReceivingOutlook: Equatable {
         if unsettled { return "Open quarterback weeks · receiving projection incomplete" }
         return String(format: "%.1f early · %.1f downfield", early * 100, deep * 100)
     }
-    public static let method = "Reachable first reads per 100 base calls. Open receiver, unassisted protection, four-man rush."
+    public static let method = "Per 100 base plays · first read on every pass · open route · five blockers vs. four rushers"
 
     init(_ receiver: Athlete, club: GameClub, weeks: Int = 18) {
         let qbs = club.depth(at: .qb)

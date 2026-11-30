@@ -365,6 +365,28 @@ final class ContractTests: XCTestCase {
         XCTAssertTrue(ReceivingOutlook(receiver, club: open).unsettled)
     }
 
+    func testFirstReadForecastKeepsItsDenominatorAfterSigningAndReopening() throws {
+        var game = Career(seed: 918)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        game.market?.phase = .freeAgency
+        let receiver = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .wr })
+        let before = try XCTUnwrap(game.evaluation(of: receiver, for: club).receiving)
+        for player in game.clubs[club].players {
+            game.market?.contracts[player.id] = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        }
+        for team in game.clubs where team.id != club { game.market?.dead[team.id] = [LeagueMarket.standardCap] }
+        let terms = try Deal(annual: 50_000, years: 1, guaranteed: 50_000, shape: .even)
+        try game.makeOffer(to: receiver.id, deal: terms)
+        try game.resolveMarketRound()
+        XCTAssertEqual(game.market?.signings?[receiver.id]?.club, club)
+        let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
+        let signed = try XCTUnwrap(reopened.clubs[club].players.first { $0.id == receiver.id })
+        XCTAssertEqual(reopened.evaluation(of: signed, for: club).receiving, before)
+        XCTAssertTrue(ReceivingOutlook.method.contains("Per 100 base plays"))
+        XCTAssertTrue(ReceivingOutlook.method.contains("first read on every pass"))
+    }
+
     func testExtensionUsesTheQuarterbackSignedForTheFirstNewSeason() throws {
         var game = Career(seed: 401)
         let club = game.openings[0]
