@@ -2,11 +2,26 @@ import unittest
 from collections import Counter, defaultdict
 
 from audit_simulation import (audit, audit_plays, defensive_sack_seasons, quarterback_pressure_by_experience,
-                              high_passing_seasons, passer_year_changes, quarterback_read_history, record_lead_passer,
+                              high_passing_seasons, passer_schedule_context, passer_year_changes, quarterback_read_history, record_lead_passer,
                               record_passing_depth)
 
 
 class QuarterbackFilmTests(unittest.TestCase):
+    def test_opponent_comparison_excludes_the_passers_own_games_and_weights_by_attempts(self):
+        defenses = {
+            4: {"1": {"attempts": 150, "yards": 1500}, "2": {"attempts": 100, "yards": 700}},
+            7: {"1": {"attempts": 50, "yards": 250}, "3": {"attempts": 10, "yards": 20}},
+            9: {"4": {"attempts": 245, "yards": 1900}},
+        }
+        players = passer_schedule_context(2034, defenses, {(2034, "1"): ("Casey", "QB")})
+        self.assertEqual(set(players), {"1", "4"})
+        starter = players["1"]
+        self.assertEqual(starter["name"], "Casey")
+        self.assertEqual(starter["attempts_with_opponent_comparison"], 200)
+        self.assertEqual(starter["other_passers_yards_per_attempt"], 5.75)
+        self.assertEqual(starter["yards_per_attempt_above_opponents_average"], 3)
+        self.assertIsNone(players["4"]["yards_per_attempt_above_opponents_average"])
+
     def test_yearly_passer_changes_distinguish_opportunity_from_efficiency(self):
         weekly = {2032: {"1": (485, 0, 3639, 0), "2": (400, 0, 2800, 0),
                          "3": (199, 0, 800, 0), "4": (200, 0, 1500, 0)},
