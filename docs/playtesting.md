@@ -18,6 +18,7 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 
 | Shipped change | Evidence in the repository |
 | --- | --- |
+| A sack with unknown yardage keeps its sack credit. A measured zero is included in the yardage distribution. Each quarterback quarter now reports the number of measured sacks. | [Audit regression](https://github.com/MPags02/sunday-personnel/issues/43) · [Fix and test](https://github.com/MPags02/sunday-personnel/commit/d85ab6c) |
 | Running back cards distinguish a coach’s assignment from the scout’s read. Promoting Aaron Tran gave him 104 carries across six weeks versus 64 with Hayden Foster starting. Both versions of the depth chart kept the same opening protection plan. | [Finding and paired games](https://github.com/MPags02/sunday-personnel/issues/40) · [Scouting change](https://github.com/MPags02/sunday-personnel/commit/364885e) |
 | Windows player cards show production when a player gets a carry or target. A catch for zero yards, a rush for a loss and a special-teams-only assignment survive reopening the career. | [Finding and historical cases](https://github.com/MPags02/sunday-personnel/issues/41) · [Player cards and offseason regression](https://github.com/MPags02/sunday-personnel/commit/bddc342) |
 | Running backs rotate by series. Each offensive lineman records his pass-blocking snaps. A defender can end a breakaway at the sideline. | [Engine and regression tests](https://github.com/MPags02/sunday-personnel/commit/9529ce9) |
