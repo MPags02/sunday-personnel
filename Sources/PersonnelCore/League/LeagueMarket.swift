@@ -705,10 +705,18 @@ public extension Career {
                 if ours { userOutcome = offer.releasing == nil ? .full : .replacementUnavailable }
                 continue
             }
-            guard let payable = try? offer.deal.starting(in: regularSigningWeek, guaranteeIsCash: ours),
-                  payable.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: offer.deal.years)) else {
+            guard var payable = try? offer.deal.starting(in: regularSigningWeek, guaranteeIsCash: ours) else {
                 if ours { userOutcome = .cap }
                 continue
+            }
+            let room = offerRoom(in: m, opening: opening, position: p.position, years: payable.years)
+            if !payable.fits(room: room) {
+                guard let revised = fundedRivalStartingBid(offer, for: p, at: opening.club, in: m, room: room) else {
+                    if ours { userOutcome = .cap }
+                    continue
+                }
+                payable = revised
+                offer.negotiationNote = "The club changed the salary timing to fit its other signings."
             }
             offer.deal = payable
             if ours { userOutcome = .declined }

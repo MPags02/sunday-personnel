@@ -143,6 +143,19 @@ extension RivalMarketSearch {
 }
 
 extension Career {
+    /// Another signing can reduce room after this offer went out. Keep the bid's pay, guarantee and term.
+    func fundedRivalStartingBid(_ offer: MarketOffer, for player: Athlete, at club: GameClub,
+                                in market: LeagueMarket, room: [Int]) -> Deal? {
+        let original = offer.deal
+        guard market.phase == .freeAgency, club.id != userClub, offer.releasing == nil, original.years > 1 else { return nil }
+        let value = evaluation(of: player, for: club.id)
+        let target = market.acceptanceTarget(for: value)
+        guard value.expectedRole >= 0.6, value.undraftedOffer == nil,
+              Evaluation.appeal(of: original, to: player, club: club, value: value) >= target else { return nil }
+        return Evaluation.fundedRetentionTerms(original, player: player, club: club, value: value, target: target,
+                                               maximumAnnual: original.originalAnnual, room: room)
+    }
+
     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int, limit: Int) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
