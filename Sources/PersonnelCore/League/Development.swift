@@ -145,11 +145,13 @@ enum DevelopmentWork {
         let catchWork = min(1, Double(season.targets + (pos == .rb ? season.rushes : 0)) / 60)
         let conditioning = min(1, Double(fieldReps + teams) / 500)
         let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
+        let physicalLoss = pos == .rb ? BackfieldDevelopment(player).physicalLoss : 0
         let changes: [(PersonnelSkill, Double)] = [
             (.technique, practice - decline), (.awareness, reads),
-            (.power, practice * 0.4 - decline), (.speed, practice * 0.3 - decline * 1.4),
+            (.power, practice * 0.4 - decline - 0.30 * physicalLoss),
+            (.speed, practice * 0.3 - decline * 1.4 - 0.45 * physicalLoss),
             (.hands, practice * 0.25 + catchWork * teaching * practiceAccess - decline * 0.24),
-            (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85)
+            (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85 - physicalLoss)
         ]
         for (skill, change) in changes {
             let roleDrills = (role?.filmWeight(for: skill.key) ?? 0) * roleWork * teaching * practiceAccess

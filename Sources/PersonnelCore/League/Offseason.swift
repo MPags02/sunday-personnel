@@ -240,7 +240,6 @@ public extension Career {
         }
         let chart = Dictionary(grouping: club.players, by: \.position)
         var available = m.freeAgents
-        let rookies = campRookieIDs(in: m)
         available.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
         for position in Position.allCases {
             let missing = max(0, choices.slots[position, default: 0] - (chart[position]?.count ?? 0))
@@ -249,24 +248,21 @@ public extension Career {
                 let room = m.cap - m.committed(club) - (remaining - 1) * 750
                 guard room >= 750 else { throw CampError.cap }
                 let limit = min(room, max(750, room / max(1, remaining) / 2))
-                let candidate = available.firstIndex {
-                    $0.position == position && !released.contains($0.id)
-                        && (rookies.contains($0.id) || max(750, $0.position.starterSalary * max(0, $0.grade - 54) / 55) <= limit)
-                }
+                let signing = try campSigning(at: position, for: club, ledger: m, pool: available,
+                                          excluding: released, budget: limit)
                 let player: Athlete
-                if let candidate { player = available.remove(at: candidate) }
-                else {
+                let terms: Deal
+                if let signing {
+                    player = available.remove(at: signing.index)
+                    terms = signing.terms
+                } else {
                     let freeID = emergencyID ?? 10_000_000
                     emergencyID = freeID + 1
                     let age = random.integer(22...27)
                     player = RosterFactory.athlete(id: freeID, position: position, age: age, level: Double(random.integer(39...53)), random: &random)
+                    terms = try Deal(annual: 750, years: 1, guaranteed: 187, shape: .even)
                 }
-                let salary = min(limit, max(750, player.position.starterSalary * max(0, player.grade - 54) / 55))
-                if rookies.contains(player.id), let rookie = evaluation(of: player, for: id).undraftedOffer {
-                    m.contracts[player.id] = rookie
-                } else {
-                    m.contracts[player.id] = try Deal(annual: salary, years: 1, guaranteed: salary / 4, shape: .even)
-                }
+                m.contracts[player.id] = terms
                 club.players.append(player)
                 m.appendNews("\(club.name) signed \(player.name) to the opening roster.", clubs: [club.id], players: [player.id])
             }

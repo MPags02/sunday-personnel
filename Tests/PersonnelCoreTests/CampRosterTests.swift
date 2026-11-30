@@ -2,6 +2,80 @@ import XCTest
 @testable import PersonnelCore
 
 final class CampRosterTests: XCTestCase {
+    func testCutdownComparesRealAgentTermsForTheSpecificReserveJob() throws {
+        var game = Career(seed: 741)
+        let id = game.openings[0]
+        try game.acceptJob(id)
+        var club = game.clubs[id], ledger = try XCTUnwrap(game.market)
+        ledger.phase = .camp
+        ledger.round = 6
+        game.pickRights = []
+        for index in club.players.indices where club.players[index].position == .rb {
+            club.players[index].skills = Skills(power: 95, speed: 95, technique: 95, awareness: 95, hands: 95, stamina: 95)
+        }
+        let old = try XCTUnwrap(ledger.freeAgents.first { $0.position == .rb })
+        var veteran = old
+        veteran.age = 35
+        veteran.skills = Skills(power: 58, speed: 58, technique: 58, awareness: 58, hands: 58, stamina: 58)
+        var younger = old
+        younger.id += 20_000
+        younger.age = 24
+        younger.skills = Skills(power: 65, speed: 65, technique: 65, awareness: 65, hands: 65, stamina: 65)
+        ledger.freeAgents = [veteran, younger]
+        func choose(omitting: Set<Int> = []) throws -> Athlete? {
+            let result = try game.campSigning(at: .rb, for: club, ledger: ledger, pool: ledger.freeAgents,
+                                              excluding: omitting, budget: 750)
+            if let result {
+                XCTAssertEqual(result.terms.salaries, [750])
+                XCTAssertEqual(result.terms.guaranteed, 187)
+                return ledger.freeAgents[result.index]
+            }
+            return nil
+        }
+        XCTAssertGreaterThan(Position.rb.starterSalary * (younger.grade - 54) / 55, 750)
+        XCTAssertEqual(try choose()?.id, younger.id)
+        XCTAssertEqual(try choose(omitting: [younger.id])?.id, veteran.id)
+        ledger.freeAgents[1].weeksOut = 2
+        XCTAssertEqual(try choose()?.id, veteran.id)
+        XCTAssertNil(try choose(omitting: [veteran.id]))
+        ledger.freeAgents[1].weeksOut = 0
+        ledger.freeAgents[1].skills = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
+        XCTAssertEqual(try choose()?.id, veteran.id, "The highest-rated candidate can decline the funded offer.")
+    }
+
+    func testCutdownKeepsAProvenSpecialTeamerAgainstAnEqualYoungerBack() throws {
+        var game = Career(seed: 512)
+        let id = game.openings[0]
+        try game.acceptJob(id)
+        let club = game.clubs[id]
+        var ledger = try XCTUnwrap(game.market)
+        ledger.phase = .camp
+        ledger.round = 6
+        var veteran = try XCTUnwrap(ledger.freeAgents.first { $0.position == .rb })
+        veteran.skills = Skills(power: 55, speed: 55, technique: 55, awareness: 55, hands: 55, stamina: 55)
+        veteran.age = 34
+        let fit = CampDepth.score(veteran, club: club, film: nil)
+        let younger = try XCTUnwrap((1...100).compactMap { offset -> Athlete? in
+            var back = veteran
+            back.id += offset * 1_000
+            back.age = 26
+            return CampDepth.score(back, club: club, film: nil) == fit ? back : nil
+        }.first)
+        ledger.freeAgents = [veteran, younger]
+        func chosen() throws -> Athlete {
+            let signing = try XCTUnwrap(game.campSigning(at: .rb, for: club, ledger: ledger, pool: ledger.freeAgents,
+                                                         excluding: [], budget: 750))
+            return ledger.freeAgents[signing.index]
+        }
+        XCTAssertEqual(try chosen().id, younger.id)
+        var season = PlayerLine()
+        season.snaps = 150
+        season.specialSnaps = 150
+        season.puntStops = 3
+        ledger.lastSeason[veteran.id] = season
+        XCTAssertEqual(try chosen().id, veteran.id)
+    }
+
     func testDraftSlotPayAcrossRoundsAndInAnAlreadyOpenHistoricalDraft() throws {
         var game = Career(seed: 571)
         let club = game.openings[0], other = (club + 1) % 32

@@ -18,7 +18,7 @@ public struct FootballGame {
     private var overtimeDefensiveScore = false
     private var pendingTry: Double?
     private var wear: [Int: Double] = [:]
-    private var workloadFloor: [Int: Double] = [:]
+    private var backfieldWork: [Int: BackfieldWorkload] = [:]
     private var recentRushes: [[Int?]] = [[], []]
     private var recentDropbacks: [[PlayEvent]] = [[], []]
     public private(set) var record: GameRecord
@@ -880,7 +880,8 @@ public struct FootballGame {
 
     private mutating func updateWear(_ group: Formation, play: PlayEvent) {
         for key in Array(wear.keys) {
-            wear[key] = max(workloadFloor[key, default: 0], wear[key, default: 0] - 0.13)
+            let work = backfieldWork[key]
+            wear[key] = max(work?.floor ?? 0, wear[key, default: 0] - (work?.recovery ?? 0.13))
         }
         let back = group.back
         let carried = [.run, .fumble].contains(play.kind) && play.carrierID == back.id
@@ -888,8 +889,7 @@ public struct FootballGame {
         if back.position == .rb && (carried || caught) {
             let line = record.players[back.id]
             let touches = (line?.rushes ?? 0) + (line?.catches ?? 0) + 1
-            let freshTouches = 7 + (back.skills.stamina - 65) / 6
-            workloadFloor[back.id] = min(0.76, max(0, (Double(touches) - freshTouches) * 0.068))
+            backfieldWork[back.id] = BackfieldWorkload(touches: touches, stamina: back.skills.stamina)
         }
         for player in group.offense + group.defense {
             let exertion: Double
