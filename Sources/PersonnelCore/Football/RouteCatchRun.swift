@@ -1,26 +1,99 @@
+import Foundation
+
 enum RouteCatchRun {
+    struct Contact {
+        let minimum, room: Double
+        let square: Double
+        let passedMarker: Bool
+        let leverage: CatchLeverage
+
+        init(receiver: Athlete, marker: FieldCatchPoint.Arrival, placement: Double, vertical: Bool,
+             pattern: VerticalPattern?, breaksAtMarker: Bool, air: Int, shell: Coverage, lead: Double, seed: UInt64) {
+            let defender = marker.defender
+            let distance = marker.distance
+            var path = RandomSource(seed: seed ^ 0xdc6733219a103875)
+            // A defender is likelier to be trailing a long stem, particularly in man coverage.
+            let stem = min(1, max(0, Double(air - 9) / 15))
+            let shortTrail = shell == .press ? 0.10 : 0.07
+            let fullTrail = vertical ? 0.69 : (shell == .press ? 0.36 : 0.23)
+            let headStart = (receiver.skills.speed - defender.skills.speed) * 0.002 + max(-0.06, min(0.06, lead * 0.09))
+            let trailing = path.unit() < shortTrail + (fullTrail - shortTrail) * stem + headStart
+            let bearing = 0.15 + 0.85 * path.unit()
+            let forward = distance * (trailing ? -bearing : bearing)
+            if forward < -0.30 { leverage = .trailing }
+            else if forward > 0.30 { leverage = .inFront }
+            else { leverage = .alongside }
+            let motion = path.unit()
+            let depth = min(1.0, max(0, Double(air - 12) / 16.0))
+            let likelyInStride: Double
+            switch pattern {
+            case .go: likelyInStride = 0.70 + 0.23 * depth
+            case .post: likelyInStride = 0.50 + 0.30 * depth
+            case .corner: likelyInStride = 0.47
+            case nil:
+                if vertical {
+                    likelyInStride = 0.60 + 0.25 * depth
+                } else {
+                    likelyInStride = breaksAtMarker ? 0.035 : 0.18 + min(0.16, max(0, lead * 0.20))
+                }
+            }
+            let placementTurn = motion + (placement - 0.50) * 0.35
+            let inStride = placementTurn < likelyInStride
+            let movingForward = placementTurn < likelyInStride + (vertical ? 0.15 : breaksAtMarker ? 0.16 : 0.30)
+            let top = 6.25 + (receiver.skills.speed - 68) * 0.040
+            let pace: Double
+            if inStride { pace = top }
+            else if movingForward { pace = 2.65 + (receiver.skills.speed - 68) * 0.018 }
+            else { pace = 0.7 + 0.8 * (1 - motion) }
+            let trail = min(1, max(0, 0.5 - forward * 0.67))
+            let closing = max(0.70, 1.00 + (defender.skills.speed - receiver.skills.speed) * 0.012)
+            let near = min(1, max(0, (1.65 - distance) / 1.40))
+            let width = sqrt(max(0, distance * distance - forward * forward))
+            let excess = max(0, distance - 1.4)
+            // A marker beside the runner can wrap him. A trailing marker outside arm's
+            // reach first has to close the gap while the receiver is still moving.
+            let wrap = inStride ? 0.66 : 0.18
+            let time = 0.32 + 0.46 * trail + max(0, -forward - wrap) / closing
+                + max(0, width - 0.70) / 4.5 + max(0, forward - 1) / 6.5
+            let balance = inStride ? -0.38 : movingForward ? -0.08 : 0.18
+            let angle = min(1, max(0, (forward + 1.0) / 1.8 + (near - 0.35) * 0.46 + balance))
+            square = angle / (1 + 0.24 * excess)
+            let acceleration = max(0, 5.7 - pace) * min(1.0, time) * time * 0.5
+            let strideBeforeContact = inStride ? max(0.65, 1.80 - square) : movingForward ? max(0, 0.80 - 0.5 * square) : 0
+            room = min(36, 1.10 + pace * time + acceleration)
+            minimum = strideBeforeContact * (1 - 0.78 * near)
+            passedMarker = inStride && forward < -0.75
+        }
+    }
+
     struct Result {
         let yards: Int
         let pursuit: CatchPursuit?
     }
 
     static func resolve(receiver: Athlete, defender: Athlete, support: RouteSupport?, air: Int, vertical: Bool,
-                        open: Bool, releaseLead: Double, yardsToGoal: Int, shell: Coverage, seed: UInt64) -> Result {
+                        open: Bool, releaseLead: Double, yardsToGoal: Int, shell: Coverage, approach: Contact? = nil, seed: UInt64) -> Result {
         let remaining = yardsToGoal - air
         var run = RandomSource(seed: seed ^ 0xaf29cac698d810c1)
         var angle = RandomSource(seed: seed ^ 0x7d30f5a10ede151f)
-        let lead = open ? min(1, max(0, releaseLead)) : 0
-        let runningPast = vertical && air >= 20
-        let cushion = open ? (runningPast ? 5.0 : 6.3) + 2.3 * lead : 2.0
+        let runningPast = approach?.passedMarker ?? (vertical && air >= 20)
+        let lead = open || (approach?.passedMarker == true) ? min(1, max(0, releaseLead)) : 0
+        let freeRoom = open ? (runningPast ? 5.0 : 6.3) + 2.3 * lead : 2.0
+        let cushion = approach?.room ?? freeRoom
         let closingSpeed = receiver.skills.speed - defender.skills.speed
-        var firstContact = max(0, Int(run.unit() * max(1, cushion + closingSpeed * 0.05)))
+        let minimum = approach?.minimum ?? 0
+        var firstContact = max(0, Int(minimum + run.unit() * max(1, cushion + closingSpeed * 0.05 - minimum)))
         let runner = receiver.skills.speed * 0.35 + receiver.skills.power * 0.35 + receiver.skills.technique * 0.30
         let tackler = defender.skills.technique * 0.50 + defender.skills.awareness * 0.25 + defender.skills.power * 0.25
 
         // A defender in phase can meet the receiver as he secures an intermediate pass.
-        let inPhase = open ? max(0, 1 - lead * 1.55) : 1
+        let inPhase = approach?.square ?? (open ? max(0, 1 - lead * 1.55) : 1)
         let readsBall = (defender.skills.awareness + defender.skills.technique - 136) * 0.002
-        if (9..<20).contains(air) && angle.unit() < max(0, (0.40 + readsBall) * inPhase) { firstContact = 0 }
+        if let approach {
+            if angle.unit() < max(0.02, 0.06 + (0.46 + readsBall) * approach.square) { firstContact = 0 }
+        } else if (9..<20).contains(air) && angle.unit() < max(0, (0.40 + readsBall) * inPhase) {
+            firstContact = 0
+        }
         let safety = support?.defender
         let across = support?.acrossField == true
         var goalLineStop: Int?
@@ -42,7 +115,8 @@ enum RouteCatchRun {
             let evidence = beaten == nil && helper == nil ? nil : CatchPursuit(beatenDefenderID: beaten, supportTacklerID: helper)
             return Result(yards: min(stop, remaining), pursuit: evidence)
         }
-        let miss = (open ? 0.115 : 0.058) + (runningPast ? 0.091 : 0) + lead * 0.092 + (runner - tackler) * 0.0035
+        let baseMiss = approach.map { 0.145 - 0.087 * $0.square } ?? (open ? 0.115 : 0.058)
+        let miss = baseMiss + (runningPast ? 0.091 : 0) + lead * 0.092 + (runner - tackler) * 0.0035
         guard run.unit() < max(0.015, min(0.55, miss)) else { return finish(at: firstContact, beatFirst: false) }
 
         let readsAngle = safety.map { ($0.skills.awareness + $0.skills.speed - 140) * 0.055 } ?? 0

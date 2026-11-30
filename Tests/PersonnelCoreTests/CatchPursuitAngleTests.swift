@@ -1,0 +1,53 @@
+import Foundation
+import XCTest
+@testable import PersonnelCore
+
+final class CatchPursuitAngleTests: XCTestCase {
+    func testTheMarkedReceiverCanTurnUpfieldWhileAWellPositionedDefenderStillStopsHim() throws {
+        let clubs = Career(seed: 64513).clubs
+        // Filed opening snaps from four ordinary drives with 1:18 remaining.
+        let examples: [(home: Int, away: Int, seed: UInt64, receiver: Int, defender: Int,
+                        air: Int, yards: Int, leverage: CatchLeverage, second: Bool)] = [
+            (6, 10, 84100038, 610, 1042, 10, 10, .inFront, false),       // Maxwell Beasley in front of Luis Jackson.
+            (17, 27, 84100241, 1716, 2749, 23, 23, .alongside, false),  // Donovan Reed stayed with Clayton Ward.
+            (25, 2, 84101113, 2510, 245, 10, 18, .trailing, false),     // Everett Khan turned upfield.
+            (27, 5, 84107419, 2710, 543, 25, 35, .trailing, true)       // Alexander Nelson won his second-read go.
+        ]
+        for x in examples {
+            var game = try FootballGame(home: clubs[x.home], away: clubs[x.away], seed: x.seed,
+                                        fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
+            let play = try XCTUnwrap(game.advance())
+            let pass = try XCTUnwrap(play.pass)
+            XCTAssertEqual(play.kind, .completion)
+            XCTAssertEqual(play.targetID, x.receiver)
+            XCTAssertEqual(play.targetDefender, x.defender)
+            XCTAssertEqual(pass.catchPointDefenderID, x.defender)
+            XCTAssertEqual(pass.secondRead?.targeted == true, x.second)
+            XCTAssertEqual(pass.targetAirYards, x.air)
+            XCTAssertEqual(play.yards, x.yards)
+            XCTAssertEqual(pass.catchLeverage, x.leverage)
+            XCTAssertNil(pass.breakupByID)
+            XCTAssertEqual(game.record.players[x.receiver]?.receivingYards, play.yards)
+            let film = play.film { String($0) }
+            let afterCatch = film.chart.filter { $0.label == "After catch" }
+            XCTAssertEqual(afterCatch.map(\.value), ["\(play.yards - x.air) yd · \(x.leverage.rawValue)"])
+            XCTAssertTrue((film.credits + film.chart).contains { $0.label == "In coverage" && $0.value == String(x.defender) })
+            if x.second {
+                XCTAssertEqual(pass.catchPursuit?.beatenDefenderID, x.defender)
+                XCTAssertEqual(pass.catchPursuit?.supportTacklerID, 550)
+                XCTAssertTrue(play.defensiveUnit.contains(550))
+            }
+
+            let encoded = try PropertyListEncoder().encode(play)
+            let reopened = try PropertyListDecoder().decode(PlayEvent.self, from: encoded)
+            XCTAssertEqual(reopened.pass?.catchLeverage, x.leverage)
+            var older = play
+            older.pass?.catchLeverage = nil
+            let oldFile = try PropertyListEncoder().encode(older)
+            let legacy = try PropertyListDecoder().decode(PlayEvent.self, from: oldFile)
+            XCTAssertNil(legacy.pass?.catchLeverage)
+            let previous = legacy.film { String($0) }.chart.filter { $0.label == "After catch" }
+            XCTAssertEqual(previous.map(\.value), play.yards > x.air ? ["\(play.yards - x.air) yd"] : [])
+        }
+    }
+}

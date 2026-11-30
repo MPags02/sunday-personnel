@@ -27,6 +27,12 @@ public enum BreakupContact: String, Codable {
     case receiver = "At the catch point"
 }
 
+public enum CatchLeverage: String, Codable {
+    case trailing = "defender trailing"
+    case alongside = "defender alongside"
+    case inFront = "defender in front"
+}
+
 public enum RushLane: String, Codable {
     case edge = "Edge"
     case interior = "Interior"
@@ -123,6 +129,8 @@ public struct PassEvidence: Codable, Equatable {
     public var screen: ScreenKind?
     public var screenBlock: ScreenBlock?
     public var catchPursuit: CatchPursuit?
+    /// The assigned marker's position when the receiver secured the ball. Earlier tape did not chart it.
+    public var catchLeverage: CatchLeverage?
     public var sackFinish: SackFinish?
     public var releasedUnderPressure: Bool?
     public var scrambleLane: RushLane?
@@ -633,6 +641,7 @@ public enum Passing {
         let block = matchup.screen?.block(receiver: catcher, seed: seed)
         let afterCatch: Int
         var catchPursuit: CatchPursuit?
+        var catchLeverage: CatchLeverage?
         if air >= matchup.yardsToGoal {
             afterCatch = 0
         } else if let screen = matchup.screen, let block {
@@ -647,9 +656,19 @@ public enum Passing {
         } else if !outlet, !backRelease, air > 0, let assignedDefender = pursuit {
             let firstTackler = catchDefender ?? assignedDefender
             let safety = support?.defender.id == firstTackler.id ? nil : support
+            let approach: RouteCatchRun.Contact?
+            if let arrival, arrival.defender.id == assignedDefender.id {
+                let pattern = (secondTarget == nil ? primary : secondary)?.pattern
+                approach = RouteCatchRun.Contact(receiver: catcher, marker: arrival, placement: ball / completion,
+                                                  vertical: longThrow, pattern: pattern, breaksAtMarker: secondTarget == nil && marker != nil,
+                                                  air: air, shell: matchup.shell, lead: lead, seed: seed)
+            } else {
+                approach = nil
+            }
             let run = RouteCatchRun.resolve(receiver: catcher, defender: firstTackler, support: safety, air: air,
                                             vertical: longThrow, open: catchWindow && catchDefender == nil,
-                                            releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, seed: seed)
+                                            releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, approach: approach, seed: seed)
+            catchLeverage = approach?.leverage
             afterCatch = run.yards
             catchPursuit = run.pursuit
         } else {
@@ -659,6 +678,7 @@ public enum Passing {
         var reception = outcome(.caught, min(routeYards + afterCatch, matchup.yardsToGoal))
         reception.screenBlock = block
         reception.catchPursuit = catchPursuit
+        reception.catchLeverage = catchLeverage
         reception.catchable = true
         return reception
     }

@@ -110,7 +110,10 @@ public extension PlayEvent {
             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
             if let air = pass.targetAirYards, targetID != nil {
                 film.chart.append(FilmFact(label: "Target depth", value: "\(air) air yd"))
-                if kind == .completion, yards > air { film.chart.append(FilmFact(label: "After catch", value: "\(yards - air) yd")) }
+                if kind == .completion, yards > air || pass.catchLeverage != nil {
+                    let leverage = pass.catchLeverage.map { " · " + $0.rawValue } ?? ""
+                    film.chart.append(FilmFact(label: "After catch", value: "\(yards - air) yd" + leverage))
+                }
             }
             if pass.secondRead?.targeted == true || pass.target == .outlet {
                 film.chart.append(FilmFact(label: "First-read route", value: pass.lookedDeep ? "Downfield" : "Underneath"))
