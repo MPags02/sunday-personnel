@@ -35,6 +35,7 @@ public extension Career {
         if market?.phase == .review { updateComparables() }
         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
         m.phase = .retention
+        m.unsignedSpringMarket = nil
         m.newsYear = year + 1
         m.developmentalPayEarned = nil
         m.activePayroll = nil
@@ -265,6 +266,7 @@ public extension Career {
                     terms = try Deal(annual: 750, years: 1, guaranteed: 187, shape: .even)
                 }
                 m.contracts[player.id] = terms
+                m.unsignedSpringMarket?.players.remove(player.id)
                 club.players.append(player)
                 m.appendNews("\(club.name) signed \(player.name) to the opening roster.", clubs: [club.id], players: [player.id])
             }

@@ -200,6 +200,7 @@ public extension Career {
         let player = m.freeAgents.remove(at: index)
         lists.practice[club, default: []].append(player)
         m.contracts[id] = terms
+        m.unsignedSpringMarket?.players.remove(id)
         m.reserves = lists
         m.appendNews("\(player.name) joined the \(clubs[club].name) practice squad.", clubs: [club], players: [id])
         market = m

@@ -45,11 +45,17 @@ public struct LeagueTransaction: Codable, Equatable {
     var waiver: WaiverNotice?
 }
 
+struct UnsignedSpringMarket: Codable, Equatable {
+    let year, round: Int
+    var players: Set<Int>
+}
+
 public struct LeagueMarket: Codable, Equatable {
     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
     public static let standardCap = 255_000
     func acceptanceTarget(for value: Valuation) -> Double {
-        Double(value.estimate) * max(0.58, 0.91 - Double(round) * 0.07)
+        let negotiatingRound = phase == .season ? max(round, value.unsignedSpringRound ?? 0) : round
+        return Double(value.estimate) * max(0.58, 0.91 - Double(negotiatingRound) * 0.07)
     }
     public var phase: LeaguePhase = .season
     public let cap: Int
@@ -63,6 +69,7 @@ public struct LeagueMarket: Codable, Equatable {
     public var rights: [Int: Int] = [:]
     public var tagged: Set<Int> = []
     public var round = 0
+    var unsignedSpringMarket: UnsignedSpringMarket?
     public var offers: [MarketOffer] = []
     public var news: [String] = []
     public var transactionSeasons: [Int: [LeagueTransaction]]?
@@ -190,6 +197,7 @@ public struct LeagueMarket: Codable, Equatable {
     }
 
     mutating func recordRelease(_ player: Athlete, from club: GameClub) {
+        unsignedSpringMarket?.players.remove(player.id)
         let contract = contracts.removeValue(forKey: player.id)
         let agreed = extensions.removeValue(forKey: player.id)
         rights[player.id] = nil
@@ -204,6 +212,23 @@ public struct LeagueMarket: Codable, Equatable {
 }
 
 public extension Career {
+    /// Older files saved only the final bidding report. Carry terms forward for an
+    /// unsigned player named in that report if subsequent transaction records are quiet.
+    internal mutating func restoreUnsignedSpringMarket() {
+        guard var ledger = market, ledger.unsignedSpringMarket == nil,
+              [.camp, .season, .draft].contains(ledger.phase), let report = ledger.lastBiddingRound,
+              report.year == (ledger.phase == .season ? year : year + 1) else { return }
+        let available = Set(ledger.freeAgents.map(\.id))
+        let later = (ledger.transactionSeasons?[report.year] ?? []).filter {
+            [.draft, .camp, .season].contains($0.phase)
+        }
+        let changed = Set(later.flatMap { $0.playerIDs ?? [] })
+        let observed = report.entries.filter { $0.signing == nil && $0.bid != nil }.map(\.id)
+        ledger.unsignedSpringMarket = UnsignedSpringMarket(year: report.year, round: report.number + 1,
+            players: available.intersection(observed).subtracting(changed))
+        market = ledger
+    }
+
     /// Reserve a legal opening roster and rookie pool before committing guaranteed money.
     /// A club cannot finance its draft by assuming it can release fully guaranteed veterans.
     func signingRoom(_ ledger: LeagueMarket, club: GameClub, signing position: Position, offset: Int = 0) -> Int {
@@ -327,16 +352,21 @@ public extension Career {
                 }
             }
         }
+        let carried = market?.unsignedSpringMarket
+        let springRound = market?.phase == .season && extensionMarket == nil && carried?.year == year
+            && carried?.players.contains(p.id) == true && market?.contracts[p.id] == nil ? carried?.round : nil
         let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
         guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else {
             return Valuation(estimate: asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                             fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving)
+                             fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
+                             unsignedSpringRound: springRound)
         }
         let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)
         let neighborhood = min(Double(value.estimate) * 1.5, max(Double(value.estimate) * 0.62, comparable))
         let estimate = Int((Double(asking) * 0.79 + neighborhood * 0.21) / 50) * 50
         return Valuation(estimate: max(750, estimate), projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                         fit: value.fit, evidence: notes + " Based on \(reference.count) comparable deals.", earlierFilmYear: value.earlierFilmYear, receiving: value.receiving)
+                         fit: value.fit, evidence: notes + " Based on \(reference.count) comparable deals.", earlierFilmYear: value.earlierFilmYear,
+                         receiving: value.receiving, unsignedSpringRound: springRound)
     }
 
     mutating func release(_ playerID: Int) throws {
@@ -554,6 +584,7 @@ public extension Career {
             }
         } while (freeAgency || recruiting) && searches.contains(where: \.active)
         m.freeAgents.removeAll { signed.contains($0.id) }
+        m.unsignedSpringMarket?.players.subtract(signed)
         if freeAgency {
             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
                                                             agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs, earlierResponses: earlierResponses)

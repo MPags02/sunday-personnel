@@ -329,6 +329,7 @@ public struct CareerDisk {
         career.restorePublicDraftBoard()
         career.restoreLatestFixture()
         career.restoreActivePayroll()
+        career.restoreUnsignedSpringMarket()
         return (career, history, envelope.savedAt)
     }
 

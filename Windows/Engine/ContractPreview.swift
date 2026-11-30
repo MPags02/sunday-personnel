@@ -2,6 +2,7 @@ import Foundation
 
 func agentView(_ player: Athlete, value: Valuation, includePractice: Bool = false) -> String {
     var lines = ["Agent priority · " + value.agentFocus(for: player), "Projected job · " + value.job]
+    if let note = value.unsignedMarketNote { lines.append(note) }
     if let room = value.receiving {
         lines.append("Projected QB · " + room.quarterbacks)
         if includePractice {

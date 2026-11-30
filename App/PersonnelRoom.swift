@@ -283,6 +283,7 @@ struct DealEditor: View {
                         }
                         LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
                         LabeledContent("Agent priority", value: value.agentFocus(for: player))
+                        if let note = value.unsignedMarketNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
                         if let read = career.receiverValuationRead(for: player, club: club, value: value) {
                             DisclosureGroup("Receiver valuation") {
                                 ForEach(read.lines, id: \.self) { Text($0) }

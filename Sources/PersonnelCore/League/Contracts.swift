@@ -141,6 +141,10 @@ public struct Valuation: Equatable {
     var earlierFilmYear: Int?
     public internal(set) var receiving: ReceivingOutlook?
     public internal(set) var undraftedOffer: Deal?
+    var unsignedSpringRound: Int?
+    public var unsignedMarketNote: String? {
+        unsignedSpringRound == nil ? nil : "Unsigned since spring · still considering late-market terms"
+    }
 
     public var job: String {
         expectedRole >= 0.80 ? "Starter workload" : expectedRole >= 0.60 ? "Competing to start" : "Reserve workload"

@@ -466,6 +466,10 @@ public extension Career {
                 ?? PickRight(year: office.year, round: round, original: original, owner: original)
         } }
         draft = office
+        if let ledger = market {
+            market?.unsignedSpringMarket = UnsignedSpringMarket(year: year + 1, round: ledger.round,
+                                                                players: Set(ledger.freeAgents.map(\.id)))
+        }
         market?.phase = .draft
         recoverMedicalTime(weeks: MedicalCalendar.toDraft, ending: "Spring \(year + 1) · before the draft")
         try advanceDraft()
