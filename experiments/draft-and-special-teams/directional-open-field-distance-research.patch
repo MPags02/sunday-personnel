@@ -1,0 +1,41 @@
+diff --git a/Sources/PersonnelCore/Football/PuntFlight.swift b/Sources/PersonnelCore/Football/PuntFlight.swift
+index 201478d..5e83018 100644
+--- a/Sources/PersonnelCore/Football/PuntFlight.swift
++++ b/Sources/PersonnelCore/Football/PuntFlight.swift
+@@ -10,8 +10,11 @@ struct PuntFlight {
+ 
+     init(punter: Athlete, toGoal: Int, directional: Bool) {
+         self.toGoal = toGoal
+-        let fullFlight = 38.5 + punter.skills.power * 0.17 - (directional ? 4 : 0)
+-        let placementFlight = max(1, min(fullFlight - 4.5, Double(toGoal) - 9.5))
++        // A driven ball uses the punter's open-field carry. PuntPlacement measures where a
++        // ball headed out of bounds actually crosses the sideline.
++        let fullFlight = 38.5 + punter.skills.power * 0.17
++        let placementLimit = fullFlight - (directional ? 8.5 : 4.5)
++        let placementFlight = max(1, min(placementLimit, Double(toGoal) - 9.5))
+         targetFromGoal = max(1, toGoal - Int(placementFlight.rounded()))
+         let touch = punter.skills.technique - 70
+         func spread(_ center: Double, by radius: Double) -> ClosedRange<Int> {
+@@ -19,7 +22,7 @@ struct PuntFlight {
+         }
+         drive = spread(fullFlight, by: 13 - touch * 0.07)
+         placement = spread(placementFlight, by: 10.5 - touch * 0.065)
+-        let room = Double(toGoal) - fullFlight - 7.5 - (directional ? 4 : -1)
++        let room = Double(toGoal) - fullFlight - (directional ? 7.5 : 6.5)
+         placementChance = 1 / (1 + exp(room / 4.6))
+     }
+ 
+diff --git a/Tests/PersonnelCoreTests/PuntChartTests.swift b/Tests/PersonnelCoreTests/PuntChartTests.swift
+index 2672eca..d6d36cf 100644
+--- a/Tests/PersonnelCoreTests/PuntChartTests.swift
++++ b/Tests/PersonnelCoreTests/PuntChartTests.swift
+@@ -8,6 +8,9 @@ final class PuntChartTests: XCTestCase {
+         punter.skills.technique = 90
+         let short = PuntFlight(punter: punter, toGoal: 44, directional: true)
+         let deep = PuntFlight(punter: punter, toGoal: 79, directional: true)
++        let middle = PuntFlight(punter: punter, toGoal: 79, directional: false)
++        XCTAssertEqual(deep.drive, middle.drive)
++        XCTAssertGreaterThan(deep.placementChance, middle.placementChance)
+         XCTAssertGreaterThan(short.placementChance, 0.85)
+         XCTAssertLessThan(deep.placementChance, 0.04)
+         XCTAssertLessThan(short.expectedFlight, deep.expectedFlight)
