@@ -73,7 +73,7 @@ public extension PlayEvent {
                 film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
             } else if pass.target == .outlet { film.result += " · checkdown" }
             if let beaten = player("Missed tackle", pass.catchPursuit?.beatenDefenderID) { film.chart.append(beaten) }
-            if let stop = player("Pursuit tackle", pass.catchPursuit?.supportTacklerID) { film.chart.append(stop) }
+            if contactFumble == nil, let stop = player("Pursuit tackle", pass.catchPursuit?.supportTacklerID) { film.chart.append(stop) }
             let receivingTD = points >= 6 && kind == .completion
             let pickSix = points >= 6 && kind == .interception
             if receivingTD {
@@ -159,7 +159,7 @@ public extension PlayEvent {
             if pass.pressured, let lane = pass.rushLane { film.chart.append(FilmFact(label: "Rush lane", value: lane.rawValue)) }
             if pass.pressured { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.pressureTime))) }
             if let lane = pass.scrambleLane { film.chart.append(FilmFact(label: "Escape lane", value: lane.rawValue)) }
-            if let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }
+            if contactFumble == nil, let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }
         } else if let kick = onside {
             film.result = "Onside kick · \(kick.distance) yards"
             film.credits = [FilmFact(label: "Recovery", value: name(kick.recovererID)), FilmFact(label: "Kicker", value: name(kick.kickerID))]
@@ -377,6 +377,11 @@ public extension PlayEvent {
         }
         if let clock = timeoutClock, timeoutTeam == offenseID {
             film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · Field goal setup", clock / 60, clock % 60)))
+        }
+        if let loose = contactFumble {
+            film.result += loose.lost ? " · fumble lost" : " · fumble retained"
+            film.credits.append(FilmFact(label: "Forced fumble", value: name(loose.forcedBy)))
+            film.credits.append(FilmFact(label: "Recovered by", value: name(loose.recoveredBy)))
         }
         if let injury = player("Injured", injuredID) { film.credits.append(injury) }
         if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }

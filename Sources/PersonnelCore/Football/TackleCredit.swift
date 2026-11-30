@@ -54,7 +54,7 @@ extension PlayerLine {
 
 extension PlayEvent {
     var tackleEligible: Bool {
-        guard points == 0, readOption?.slid != true else { return false }
+        guard points == 0, readOption?.slid != true, contactFumble == nil || kind == .sack else { return false }
         if ranOutOfBounds == true {
             guard kind == .run, readOption == nil, shortYardage == nil, sneak == nil,
                   let stop = runRead?.openStop, stop.forcedOut, defensiveUnit.contains(stop.defenderID) else { return false }

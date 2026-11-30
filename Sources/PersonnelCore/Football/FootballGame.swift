@@ -224,6 +224,11 @@ public struct FootballGame {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
+                event.contactFumble = ContactFumble.resolve(event, group: group, seed: random.state)
+                if let loose = event.contactFumble {
+                    let recoverer = (loose.lost ? group.defense : group.offense).first { $0.id == loose.recoveredBy }
+                    if let recoverer { event.detail += " \(recoverer.name) recovered the fumble." }
+                }
                 handleBall(&event)
                 if !kneel {
                     let run = event.kind == .run || (event.kind == .fumble && event.passerID == nil)
@@ -263,7 +268,7 @@ public struct FootballGame {
         let deadBall = change || event.points > 0 || [.punt, .incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
-            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
+            let routineExit = event.contactFumble == nil && event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
                 && !(event.kind == .run && event.tackle?.assistID != nil)
             let outOfBounds = event.runRead?.openStop?.forcedOut ?? routineExit
             if outOfBounds { event.ranOutOfBounds = true }
@@ -754,7 +759,7 @@ public struct FootballGame {
         }
         event.yards = min(100 - spot, max(-spot, event.yards))
         spot += event.yards
-        if event.kind == .fumble {
+        if event.kind == .fumble || event.contactFumble?.lost == true {
             changePossession(at: spot >= 100 ? 20 : max(1, 100 - spot))
         } else if spot >= 100 {
             touchdown(for: side, event: &event)

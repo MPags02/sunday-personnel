@@ -14,6 +14,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var quarter, seconds, offenseID, down, toGo, spot: Int
     public var kind: PlayKind
     public var yards: Int
+    public var contactFumble: ContactFumble?
     public var spike: Bool?
     public var passerID, carrierID, targetID, defenderID: Int?
     public var firstReadID, blockerID, rusherID: Int?
@@ -411,6 +412,7 @@ public struct PlayerLine: Codable, Equatable {
     public var onsideRecoveries: Int?
     public var puntStops: Int?
     public var puntMuffs: PuntMuffLine?
+    public var contactFumbles: ContactFumbleLine?
     public var puntsDowned: Int?
     public var punting: PuntingLine?
     func positionSnaps(at position: Position) -> Int {
@@ -562,6 +564,7 @@ public struct GameRecord: Codable, Equatable {
         if let id = event.onside?.recovererID {
             players[id, default: PlayerLine()].onsideRecoveries = (players[id]?.onsideRecoveries ?? 0) + 1
         }
+        if let fumble = event.contactFumble { record(fumble) }
         if let muff = event.puntChart?.muff, let id = event.returnerID {
             var handling = players[id]?.puntMuffs ?? PuntMuffLine()
             handling.fumbles += 1

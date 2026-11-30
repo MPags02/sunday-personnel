@@ -25,7 +25,7 @@ public extension GameRecord {
 
 public extension PlayEvent {
     var turnoverLostBy: Int? {
-        if kind == .interception || kind == .fumble { return offenseID }
+        if contactFumble?.lost == true || kind == .interception || kind == .fumble { return offenseID }
         guard let chart = puntChart, chart.muff?.lost == true else { return nil }
         return chart.receivingClub
     }
@@ -33,6 +33,7 @@ public extension PlayEvent {
     var filmClubID: Int { (points > 0 ? scoringTeam : nil) ?? onside?.recoveringClub ?? offenseID }
     var showsOffensiveDown: Bool { kind != .kickoff && filmClubID == offenseID }
     var filmResult: String {
+        if let fumble = contactFumble { return kind.rawValue.capitalized + (fumble.lost ? " · fumble lost" : " · fumble retained") }
         if let muff = puntChart?.muff { return muff.lost ? "Muffed punt lost" : "Muffed punt retained" }
         if onside != nil { return "Onside recovery" }
         if sneak != nil { return kind == .fumble ? "QB sneak fumble" : "QB sneak" }
