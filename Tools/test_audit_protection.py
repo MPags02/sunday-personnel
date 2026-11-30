@@ -1,7 +1,7 @@
 import plistlib
 import unittest
 
-from audit_simulation import audit, rushing_call, rushing_gain_report, scramble_profiles, team_sack_history
+from audit_simulation import audit, joining_pressures, rushing_call, rushing_gain_report, scramble_profiles, team_sack_history
 
 
 class ProtectionAccountingTests(unittest.TestCase):
@@ -45,6 +45,21 @@ class ProtectionAccountingTests(unittest.TestCase):
         self.assertEqual(rushing_call({"kind": "run", "sneak": {}}), "QB sneaks")
         self.assertEqual(rushing_call({"kind": "run"}), "Uncharted carries")
         self.assertEqual(rushing_call({"kind": "scramble"}), "Scrambles")
+
+    def test_late_duplicate_and_unassigned_rushers_cannot_join_a_pressure(self):
+        film = {"pressured": True, "result": "caught", "pressureTime": 1.83, "actionTime": 1.97,
+                "blitz": {"rusherID": 45, "displaced": {"rusherID": 72}},
+                "additionalPressures": [{"rusherID": 72, "arrival": 1.93}]}
+        play = {"id": 19, "pass": film, "rusherID": 51, "defensiveUnit": [51, 72, 45, 12]}
+        self.assertEqual(joining_pressures(play), film["additionalPressures"])
+        for defender, arrival in ((51, 1.83), (72, 1.80), (72, 1.99), (12, 1.93), (91, 1.93)):
+            with self.subTest(defender=defender, arrival=arrival), self.assertRaises(ValueError):
+                joining_pressures({**play, "pass": {**film, "additionalPressures": [{"rusherID": defender, "arrival": arrival}]}})
+        for change in ({"pressured": False}, {"result": "scrambled"},
+                       {"additionalPressures": film["additionalPressures"] * 2}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                joining_pressures({**play, "pass": {**film, **change}})
+        self.assertEqual(joining_pressures({"id": 19, "pass": {"pressured": True}}), [])
 
     def test_team_sack_changes_require_the_same_club_in_consecutive_seasons(self):
         report = team_sack_history({(2027, 5): 96, (2028, 5): 13, (2030, 5): 58, (2028, 8): 28})

@@ -873,6 +873,31 @@ def record_passing_depth(ledger, year, game):
                 line["yards_after_catch"] += play["yards"] - min(air, 100 - play["spot"])
 
 
+def joining_pressures(play):
+    film = play.get("pass") or {}
+    extras = film.get("additionalPressures") or []
+    if not extras:
+        return []
+    onset = film.get("pressureTime")
+    end = onset if film.get("result") == "scrambled" else film.get("actionTime")
+    first = play.get("rusherID")
+    defense = play.get("defensiveUnit", [])
+    if not film.get("pressured") or first not in defense or onset is None or end is None:
+        raise ValueError(f"Additional rush without a charted first pressure at play {play['id']}")
+    blitz = film.get("blitz") or {}
+    duels = [film.get("otherRush") or {}, blitz, blitz.get("displaced") or {}]
+    assignments = {duel["rusherID"] for duel in duels if "rusherID" in duel}
+    seen = {first}
+    for extra in extras:
+        defender, arrival = extra.get("rusherID"), extra.get("arrival")
+        if defender not in defense or defender not in assignments or defender in seen:
+            raise ValueError(f"Invalid additional rusher at play {play['id']}")
+        if arrival is None or not math.isfinite(arrival) or not onset <= arrival <= end:
+            raise ValueError(f"Additional rusher arrived outside the play at {play['id']}")
+        seen.add(defender)
+    return extras
+
+
 def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
                 *, require_read_charts=False, passer_periods=None):
     """Rebuild player lines and the score from the plays in one complete game."""
@@ -1011,17 +1036,13 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                 depth = "20+ air yards"
             for group in ("all charted attempts", "pressured" if passing_film.get("pressured") else "clean pocket", depth):
                 throw_clock[group].append(seconds)
+        additional = joining_pressures(play)
         if passing and passing_film.get("pressured"):
             credit("rusherID", "pressures")
-            additional = passing_film.get("additionalPressures", [])
-            first = play.get("rusherID")
-            named = {first}
             for threat in additional:
-                defender = threat["rusherID"]
-                if defender in named or defender not in play.get("defensiveUnit", []):
-                    raise ValueError(f"Invalid additional pressure at play {play['id']}")
-                named.add(defender)
-                players[str(defender)][quarter]["pressures"] += 1
+                players[str(threat["rusherID"])][quarter]["pressures"] += 1
+                if rush_clock is not None:
+                    rush_clock["first_to_additional_pressure"].append(threat["arrival"] - passing_film["pressureTime"])
             if rush_clock is not None and "pressureTime" in passing_film:
                 onset = passing_film["pressureTime"]
                 if not math.isfinite(onset) or onset < 0:
