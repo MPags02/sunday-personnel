@@ -363,12 +363,18 @@ public struct ProAssignments: Codable, Equatable {
 
 public struct PuntingLine: Codable, Equatable {
     public var punts = 0, yards = 0, net = 0, insideTwenty = 0, expectedNet = 0
+    public var placement: PuntPlacementLine?
     mutating func add(_ other: Self) {
         punts += other.punts
         yards += other.yards
         net += other.net
         insideTwenty += other.insideTwenty
         expectedNet += other.expectedNet
+        if let incoming = other.placement {
+            var counts = placement ?? PuntPlacementLine()
+            counts.add(incoming)
+            placement = counts
+        }
     }
     public var summary: String {
         let average = Double(net) / Double(max(1, punts))
@@ -794,6 +800,12 @@ public struct GameRecord: Codable, Equatable {
                 punts.net += position.netYards
                 punts.expectedNet += min(38, max(0, 100 - event.spot - 10))
                 if position.receivingSpot < 20 { punts.insideTwenty += 1 }
+                if let placement = event.puntChart?.placement {
+                    var counts = punts.placement ?? PuntPlacementLine()
+                    counts.charted += 1
+                    if placement.outOfBounds { counts.outOfBounds += 1 }
+                    punts.placement = counts
+                }
                 players[carrier, default: PlayerLine()].punting = punts
             default: break
             }

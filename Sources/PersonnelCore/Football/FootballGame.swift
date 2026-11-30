@@ -826,28 +826,50 @@ public struct FootballGame {
         let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
         let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
         let directional = rosters[side].club.plan.directionalPunts == true
-        let distance = random.integer(rosters[side].club.plan.puntFlight(for: punter))
+        let flight = rosters[side].club.plan.puntFlight(for: punter, toGoal: 100 - spot)
+        let aimsToPin = random.unit() < flight.placementChance
+        let distance = random.integer(aimsToPin ? flight.placement : flight.drive)
         let landing = min(100, spot + distance)
         event.kind = .punt
         event.puntChart = PuntChart(receivingClub: rosters[receiver].club.id,
                                     kickingScore: side == 0 ? record.homePoints : record.awayPoints,
                                     receivingScore: receiver == 0 ? record.homePoints : record.awayPoints)
+        if aimsToPin { event.puntChart?.targetFromGoal = flight.targetFromGoal }
         event.carrierID = punter.id
         event.yards = landing - spot
         event.offensiveUnit = coverage.map(\.id)
         event.defensiveUnit = returning.map(\.id)
+        let gunnerSpeed = coverage[SpecialTeamsUnit.puntGunnerSlots].reduce(0.0) { $0 + $1.skills.speed } / 2
+        let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+        let placed = PuntPlacement.flight(punter: punter, returner: runner, gunnerSpeed: gunnerSpeed,
+                                          recentReturns: rosters[side].club.plan.opponentPuntReturns?[runner.id] ?? 0,
+                                          distance: distance, spot: spot, directional: directional,
+                                          protectingLead: quarter == 4 && seconds <= 180 && (1...8).contains(lead), seed: random.state)
+        event.puntChart?.placement = placed.chart
+        if let exit = placed.exit {
+            event.yards = exit
+            event.detail = "\(punter.name)’s \(exit)-yard punt went out of bounds."
+            changePossession(at: 100 - spot - exit)
+            return
+        }
         if landing == 100 {
             event.detail = "\(punter.name) punted for a touchback."
             changePossession(at: 20)
             return
         }
         func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
-        let gunners = coverage[SpecialTeamsUnit.puntGunnerSlots].sorted { pursuit($0) > pursuit($1) }
-        let gunner = Array(gunners)[random.integer(0...(gunners.count - 1))]
-        let blockers = returning.filter { $0.id != runner.id }
-        let blocking = blockers.reduce(0.0) { $0 + $1.skills.technique } / Double(blockers.count)
-        let placement = directional ? (punter.skills.technique - 35) * 0.13 : 0
-        let space = Double(random.integer(-12...15)) + (blocking - pursuit(gunner)) * 0.24 - placement
+        let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: spot,
+                                           aggression: rosters[receiver].club.plan.aggression, seed: random.state)
+        let kickSide = random.integer(0...1) == 0 ? -1.0 : 1.0
+        let hang = PuntRelease.hangTime(distance: distance, punter: punter, aim: placed.chart.aim, seed: random.next())
+        let release = PuntRelease.resolve(coverage: coverage, returning: returning, help: help, distance: distance,
+                                         landingX: kickSide * (80.0 / 3.0 - placed.room), hang: hang, seed: random.state)
+        event.puntChart?.release = release
+        let leftArrived = release.first.gunnerID == release.left.gunnerID
+        let gunner = coverage[leftArrived ? 2 : 3]
+        let teammate = returning[leftArrived ? 1 : 2]
+        let blocking = teammate.skills.technique
+        let space = release.first.margin - 5.0
         let start = 100 - landing
         if let loose = PuntChart.unfielded(at: start, space: space, pursuit: pursuit(gunner), blocking: blocking,
                                            risk: runner.style.risk, directional: directional, seed: random.state) {
@@ -864,8 +886,7 @@ public struct FootballGame {
             changePossession(at: loose.spot == 0 ? 20 : loose.spot)
             return
         }
-        let callsFair = space + (runner.style.risk - 0.5) * 12 < -4
-        let teammate = returning[gunner.id == coverage[SpecialTeamsUnit.puntGunnerSlots.lowerBound].id ? 1 : 2]
+        let callsFair = release.shouldSignal(at: start, risk: runner.style.risk)
         if let muff = PuntMuff.field(at: start, receiver: runner, teammate: teammate, gunner: gunner,
                                      space: space, fairSignal: callsFair, seed: random.state) {
             event.puntChart?.muff = muff

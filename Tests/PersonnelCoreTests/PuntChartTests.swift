@@ -2,6 +2,42 @@ import XCTest
 @testable import PersonnelCore
 
 final class PuntChartTests: XCTestCase {
+    func testPuntCallsChangeWithRoomTouchAndTheOnFieldLeg() throws {
+        var punter = try XCTUnwrap(Career(seed: 61552).clubs[0].depth(at: .p).first)
+        punter.skills.power = 82
+        punter.skills.technique = 90
+        let short = PuntFlight(punter: punter, toGoal: 44, directional: true)
+        let deep = PuntFlight(punter: punter, toGoal: 79, directional: true)
+        XCTAssertGreaterThan(short.placementChance, 0.85)
+        XCTAssertLessThan(deep.placementChance, 0.04)
+        XCTAssertLessThan(short.expectedFlight, deep.expectedFlight)
+        XCTAssertLessThan(short.expectedReceivingStart, 20)
+        XCTAssertTrue((6...12).contains(short.targetFromGoal))
+        XCTAssertGreaterThanOrEqual(short.placement.upperBound, 44, "Even a practiced punt can reach the end zone")
+        punter.skills.technique = 42
+        let inaccurate = PuntFlight(punter: punter, toGoal: 44, directional: true)
+        XCTAssertGreaterThan(inaccurate.placement.count, short.placement.count)
+        punter.skills.power = 47
+        let shortLeg = PuntFlight(punter: punter, toGoal: 79, directional: true)
+        XCTAssertLessThan(shortLeg.expectedFlight, deep.expectedFlight)
+    }
+
+    func testOptionalPuntLandmarkDoesNotChangeRecordedResultOrInventAnOlderCall() throws {
+        var punt = PlayEvent(id: 0, quarter: 2, seconds: 340, offenseID: 1, down: 4, toGo: 8, spot: 55, kind: .punt, yards: 40)
+        punt.carrierID = 77
+        let old = try JSONDecoder().decode(PuntChart.self, from: Data(#"{"receivingClub":2,"kickingScore":3,"receivingScore":7}"#.utf8))
+        punt.puntChart = old
+        let before = punt.film(name: String.init)
+        XCTAssertFalse(before.chart.contains { $0.label == "Punt target" })
+        punt.puntChart?.targetFromGoal = 9
+        let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(punt))
+        let after = restored.film(name: String.init)
+        XCTAssertEqual(Array(after.chart.prefix(2).map(\.label)), ["Punt target", "Punter"])
+        XCTAssertEqual(after.credits, before.credits)
+        XCTAssertEqual(after.result, before.result)
+        XCTAssertTrue(after.chart.contains { $0.line == "Punt target: Receiving team’s 9-yard line" })
+    }
+
     func testNoReturnIsDistinctFromFairCatchTackleTouchbackAndUnnamedDeadBall() throws {
         var punt = PlayEvent(id: 0, quarter: 2, seconds: 3, offenseID: 8, down: 4, toGo: 9, spot: 50, kind: .punt, yards: 48)
         punt.carrierID = 851
