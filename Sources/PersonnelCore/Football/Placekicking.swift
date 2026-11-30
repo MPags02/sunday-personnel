@@ -77,6 +77,14 @@ struct Placekicking {
         experience == .specialist ? (technique - 65) * 0.003 : (extraPoint - 0.94) * 1.5
     }
 
+    /// With only one snap left, a specialist can sacrifice carry margin for a longer attempt.
+    func attemptRange(quarter: Int, seconds: Int, margin: Int, playoff: Bool) -> Int {
+        guard experience == .specialist, (1...4).contains(seconds) else { return range }
+        let canTieOrWin = (-3...0).contains(margin) && (quarter == 4 || (quarter == 5 && !playoff))
+        guard quarter == 2 || canTieOrWin else { return range }
+        return range + Int(max(0, power - 60) / 5)
+    }
+
     enum FourthDownUnit { case kick, offense, punt }
 
     /// A missed long kick hands over possession at the hold. A punt or a reachable first down can be more attractive.

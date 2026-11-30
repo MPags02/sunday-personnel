@@ -78,7 +78,7 @@ public struct FootballGame {
         let kicker = attackers.placekicker
         let placekicking = Placekicking(kicker)
         let kickDistance = 117 - spot
-        let kickRange = placekicking.range
+        let kickRange = placekicking.attemptRange(quarter: quarter, seconds: seconds, margin: margin, playoff: playoff)
         let withinRange = kickDistance <= kickRange
         let last = record.events.last
         let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && withinRange && timeouts[side] == 0
@@ -261,9 +261,11 @@ public struct FootballGame {
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
+                let whistle = seconds - elapsed
+                let nextKicker = event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker) : placekicking
                 if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
-                                                      atWhistle: seconds - elapsed, distance: 117 - spot,
-                                                      range: event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker).range : kickRange) {
+                                                      atWhistle: whistle, distance: 117 - spot,
+                                                      range: nextKicker.attemptRange(quarter: quarter, seconds: whistle, margin: margin, playoff: playoff)) {
                     elapsed = seconds - stopAt
                     timeouts[side] -= 1
                     event.timeoutTeam = rosters[side].club.id

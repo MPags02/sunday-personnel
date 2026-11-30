@@ -29,6 +29,30 @@ final class EmergencyPlacekickTests: XCTestCase {
         XCTAssertLessThan(Placekicking(player).accuracy(from: 45), longerLeg.accuracy(from: 45))
     }
 
+    func testStrongLegCanAttemptADecidingKickBeyondItsOrdinaryRangeOnlyOnTheLastSnap() throws {
+        var home = league.clubs[0]
+        let away = league.clubs[1], index = try XCTUnwrap(home.players.firstIndex { $0.position == .k })
+        home.players[index].weeksOut = 0
+        home.players[index].skills.power = 97
+        let kicker = home.players[index], ability = Placekicking(kicker), distance = 67
+        XCTAssertLessThan(ability.range, distance)
+        XCTAssertGreaterThanOrEqual(ability.attemptRange(quarter: 2, seconds: 2, margin: 13, playoff: false), distance)
+        XCTAssertEqual(ability.attemptRange(quarter: 2, seconds: 17, margin: 0, playoff: false), ability.range)
+        XCTAssertEqual(ability.attemptRange(quarter: 4, seconds: 2, margin: -6, playoff: false), ability.range)
+        XCTAssertEqual(ability.attemptRange(quarter: 5, seconds: 2, margin: 0, playoff: true), ability.range)
+        var game = try FootballGame(home: home, away: away, seed: 17, fourthQuarterSeconds: 3,
+                                    homeDriveAt: 117 - distance, homeTimeouts: 0, homeDeficit: 2)
+        let play = try XCTUnwrap(game.advance())
+        XCTAssertTrue([PlayKind.fieldGoal, .missedKick].contains(play.kind))
+        XCTAssertEqual(play.carrierID, kicker.id)
+        XCTAssertEqual(117 - play.spot, distance)
+        home.players[index].skills.power = 45
+        var shortLeg = try FootballGame(home: home, away: away, seed: 17, fourthQuarterSeconds: 3,
+                                        homeDriveAt: 117 - distance, homeTimeouts: 0, homeDeficit: 2)
+        let response = try XCTUnwrap(shortLeg.advance())
+        XCTAssertFalse([PlayKind.fieldGoal, .missedKick].contains(response.kind))
+    }
+
     func testLongFourthDownBalancesAReachableKickAFirstDownAndAFieldPositionPunt() throws {
         let team = league.clubs[0], attackers = try AvailableRoster(team), defenders = try AvailableRoster(league.clubs[1])
         var kicker = try XCTUnwrap(team.depth(at: .k).first)
