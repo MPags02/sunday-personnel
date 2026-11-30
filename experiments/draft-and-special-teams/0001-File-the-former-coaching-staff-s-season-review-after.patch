@@ -1,0 +1,142 @@
+From 4736eb1d1ca375260978ddce61348fcc2d6b3d43 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 15:07:34 -0600
+Subject: [PATCH] File the former coaching staff's season review after a
+ release
+
+---
+ .../PersonnelCore/League/Development.swift    |  2 +-
+ Sources/PersonnelCore/League/Offseason.swift  | 31 ++++++++++-----
+ .../PersonnelCoreTests/DevelopmentTests.swift | 38 +++++++++++++++++++
+ 3 files changed, 60 insertions(+), 11 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index 75c3e97..5bddcf2 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -195,7 +195,7 @@ enum DevelopmentWork {
+     }
+ 
+     static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
+-                         plan: StaffPlan, coach: StaffMember?, instruction: PlayerInstruction? = nil,
++                         plan: StaffPlan?, coach: StaffMember?, instruction: PlayerInstruction? = nil,
+                          onPracticeSquad: Bool, recovering: Bool,
+                          shareAway: Double = 0, random: inout RandomSource) -> DevelopmentReview {
+         let before = player.skills, pos = player.position, priorTiming = player.style.patience
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 5fb62b3..820e4b5 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -70,6 +70,14 @@ public extension Career {
+         func individualReview(_ player: Int) -> RandomSource {
+             RandomSource(seed: seasonSeed ^ (UInt64(player) &* 9_775_873))
+         }
++        func fileReview(_ review: DevelopmentReview?, for player: Athlete, at club: Int, line: PlayerLine) {
++            if let last = archive[player.id]?.indices.last, archive[player.id]?[last].year == year {
++                archive[player.id]?[last].development = review
++            } else {
++                archive[player.id, default: []].append(PlayerSeason(year: year, club: club, line: line, name: player.name,
++                                                                    position: player.position, development: review))
++            }
++        }
+         var retainedDepth: [[Int]] = []
+         if let lists = m.reserves {
+             if let user = userClub {
+@@ -126,12 +134,7 @@ public extension Career {
+                                                         coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
+                                                         shareAway: away, random: &preparation)
+                 let review = away == 1 && local.snaps == 0 ? nil : progress
+-                if let last = archive[p.id]?.indices.last, archive[p.id]?[last].year == year {
+-                    archive[p.id]?[last].development = review
+-                } else {
+-                    archive[p.id, default: []].append(PlayerSeason(year: year, club: id, line: line, name: p.name,
+-                                                                   position: p.position, development: review))
+-                }
++                fileReview(review, for: p, at: id, line: line)
+                 m.contracts[p.id]?.payYear()
+                 if m.contracts[p.id]?.years == 0 {
+                     if let next = m.extensions.removeValue(forKey: p.id) { m.contracts[p.id] = next }
+@@ -149,7 +152,6 @@ public extension Career {
+                 }
+             }
+         }
+-        playerHistory = archive
+         m.freeAgents = m.freeAgents.compactMap { original in
+             var p = original
+             p.age += 1
+@@ -168,11 +170,20 @@ public extension Career {
+                 }
+                 return nil
+             }
+-            DevelopmentWork.train(&p, season: line, local: local, plan: formerClub.map { seasonPlans[$0] },
+-                                  coach: formerClub.flatMap { teachers[$0] }, instruction: seasonInstruction?.instruction(for: p.id), shareAway: away,
+-                                  recovering: recovering, random: &preparation)
++            let instruction = seasonInstruction?.instruction(for: p.id)
++            let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
++            if let staff = instruction?.reportingStaff(at: formerClub ?? -1), staff.name != nil || staff.plan != nil {
++                let review = DevelopmentWork.progress(&p, season: line, local: local, club: staff.club, plan: plan,
++                                                      coach: coach, instruction: instruction, onPracticeSquad: false,
++                                                      recovering: recovering, shareAway: away, random: &preparation)
++                fileReview(review, for: p, at: staff.club, line: line)
++            } else {
++                DevelopmentWork.train(&p, season: line, local: local, plan: plan, coach: coach, instruction: instruction,
++                                      shareAway: away, recovering: recovering, random: &preparation)
++            }
+             return p
+         }
++        playerHistory = archive
+         statistics = [:]
+         seasonInstruction = nil
+         injuriesByPlayer = medical
+diff --git a/Tests/PersonnelCoreTests/DevelopmentTests.swift b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+index 529fa37..da033c9 100644
+--- a/Tests/PersonnelCoreTests/DevelopmentTests.swift
++++ b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+@@ -2,6 +2,44 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class DevelopmentTests: XCTestCase {
++    func testReleasedPlayersKeepAFormerTeachersReviewEvenWithoutGameSnaps() throws {
++        var season = Career(seed: 90652)
++        let club = try XCTUnwrap(season.openings.first)
++        try season.acceptJob(club)
++        let pupils = Array(season.clubs[club].players.filter { $0.age < 27 && $0.position == .edge }.prefix(2))
++        XCTAssertEqual(pupils.count, 2)
++        let played = try XCTUnwrap(pupils.first), reserve = try XCTUnwrap(pupils.last)
++        let unsigned = try XCTUnwrap(season.market?.freeAgents.first { $0.age < 27 })
++        var film = PlayerLine()
++        film.snaps = 84
++        film.specialSnaps = 35
++        season.statistics = [played.id: film]
++        season.teamStatistics = [club: [played.id: film]]
++        season.playerHistory = [played.id: [PlayerSeason(year: season.year, club: club, line: film)]]
++        season.market?.trainingThisSeason = TrainingAttendance(year: season.year, observedWeeks: 18,
++                                                              unsignedWeeks: [unsigned.id: 18])
++        for _ in 0..<18 { season.recordInstructionWeek() }
++        season.week = 23
++        season.market?.phase = .review
++        var retained = season
++        season.clubs[club].players.removeAll { [played.id, reserve.id].contains($0.id) }
++        season.market?.freeAgents.append(contentsOf: pupils)
++        try retained.openRetention()
++        try season.openRetention()
++        for pupil in pupils {
++            let playedSeason = try XCTUnwrap(season.priorSeasons(pupil.id).last)
++            let report = try XCTUnwrap(playedSeason.development)
++            XCTAssertEqual(report, retained.priorSeasons(pupil.id).last?.development)
++            XCTAssertEqual(report.clubReps, pupil.id == played.id ? 49 : 0)
++            XCTAssertEqual(report.club, club)
++            XCTAssertFalse(report.observations(at: pupil.position, observer: club).isEmpty)
++            XCTAssertTrue(report.observations(at: pupil.position, observer: (club + 1) % 32).isEmpty)
++            XCTAssertEqual(season.market?.freeAgents.first { $0.id == pupil.id },
++                           retained.clubs[club].players.first { $0.id == pupil.id })
++        }
++        XCTAssertTrue(season.priorSeasons(unsigned.id).isEmpty)
++    }
++
+     func testReviewUsesTheSamePlayerDrawsAcrossDepthMovesAndSaveVersions() throws {
+         var season = Career(seed: 90652)
+         let club = try XCTUnwrap(season.openings.first)
+-- 
+2.51.0.windows.1
+
