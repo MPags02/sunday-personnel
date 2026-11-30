@@ -292,6 +292,7 @@ public struct ProAssignments: Codable, Equatable {
     public var secondRoutes, secondCoverage: SecondRouteWork?
     public var progressions: ProgressionWork?
     public var coverageReference: CoverageReference?
+    var manWindows, zoneWindows: CoverageWindowSample?
 
     mutating func add(_ other: Self) {
         carries += other.carries; blocks += other.blocks; runsFaced += other.runsFaced; wideZone += other.wideZone
@@ -302,6 +303,8 @@ public struct ProAssignments: Codable, Equatable {
         if let work = other.secondRoutes { secondRoutes = secondRoutes ?? SecondRouteWork(); secondRoutes?.add(work) }
         if let work = other.secondCoverage { secondCoverage = secondCoverage ?? SecondRouteWork(); secondCoverage?.add(work) }
         if let work = other.progressions { progressions = progressions ?? ProgressionWork(); progressions?.add(work) }
+        if let work = other.manWindows { manWindows = manWindows ?? CoverageWindowSample(); manWindows?.add(work) }
+        if let work = other.zoneWindows { zoneWindows = zoneWindows ?? CoverageWindowSample(); zoneWindows?.add(work) }
         if let sample = other.coverageReference {
             var pooled = coverageReference ?? CoverageReference()
             pooled.reads += sample.reads
@@ -721,7 +724,19 @@ public struct GameRecord: Codable, Equatable {
             if let id = event.coverID {
                 if let shell = event.coverage {
                     chart(id) { duties in
-                        if shell == .press { duties.manReads += 1 } else { duties.zoneReads += 1 }
+                        if shell == .press {
+                            duties.manReads += 1
+                            if let receiver = event.firstReadID {
+                                duties.manWindows = duties.manWindows ?? CoverageWindowSample()
+                                duties.manWindows?.record(pass, receiver: receiver)
+                            }
+                        } else {
+                            duties.zoneReads += 1
+                            if let receiver = event.firstReadID {
+                                duties.zoneWindows = duties.zoneWindows ?? CoverageWindowSample()
+                                duties.zoneWindows?.record(pass, receiver: receiver)
+                            }
+                        }
                         if let expected = pass.expectedFirstReadHundredths {
                             var sample = duties.coverageReference ?? CoverageReference()
                             sample.reads += 1
