@@ -186,6 +186,7 @@ public struct Career: Codable, Equatable, Identifiable {
         calendarNotice = nil
         calendarEvents = nil
         settleWaivers()
+        if openingPracticeRecruitment { try fillRivalPracticeSquads() }
         let rivalVacancy = try prepareRivalRosters()
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
@@ -226,6 +227,7 @@ public struct Career: Codable, Equatable, Identifiable {
                 }
             }
         }
+        if week <= 18 { market?.payDevelopmentalWeek(week, clubs: clubs) }
         updateAvailability(injuries)
         draft?.remainingVisits = 3
         if (18...21).contains(week) { try addNextRound() }

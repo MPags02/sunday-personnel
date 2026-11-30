@@ -36,6 +36,7 @@ public extension Career {
         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
         m.phase = .retention
         m.newsYear = year + 1
+        m.developmentalPayEarned = nil
         m.newsWeek = 0
         campGamesPlayed = 0
         preseasonStatistics = [:]
@@ -293,7 +294,6 @@ public extension Career {
         guard clubs[user].players.count == 53 else { throw CampError.roster }
         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
-        try fillRivalPracticeSquads()
         if let board = draft {
             var archive = draftArchive ?? [:]
             for var file in board.selected + board.board.filter({ $0.teamID == nil }) {

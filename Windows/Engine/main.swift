@@ -354,6 +354,7 @@ func respond(_ r: Request) throws -> Page {
     case "prioritize": game.prioritizeOffer(to: id)
     case "withdraw": game.withdrawOffer(to: id)
     case "practice": try game.signPracticePlayer(id)
+    case "releasePractice": try game.releasePracticePlayer(id)
     case "ir": try game.placeOnIR(id)
     case "activate":
         try game.activateReserve(r.option.flatMap(Int.init) ?? id)

@@ -3,6 +3,7 @@ import SwiftUI
 struct ReserveRoom: View {
     @EnvironmentObject var store: FrontOffice
     let club: Int
+    @State private var practiceRelease: Athlete?
     var body: some View {
         List {
             if let career = store.career, let m = career.market {
@@ -30,14 +31,30 @@ struct ReserveRoom: View {
                         }
                     }
                 }
-                Section("Practice squad") {
+                Section(career.openingPracticeRecruitment ? "Practice squad · Rival offers before kickoff" : "Practice squad") {
                     ForEach(lists.practice[club] ?? []) { p in
-                        NavigationLink("Player file · \(p.name)") { AthleteCard(athlete: p, line: career.statistics[p.id]) }
-                        Button("Promote \(p.name) · \(p.position.rawValue)") { store.edit { try $0.activateReserve(p.id) } }
+                        let full = career.clubs[club].players.count >= (m.phase == .season ? 53 : 90)
+                        let status = p.weeksOut > 0 ? " · Out \(p.weeksOut) wk" : (full ? " · Active roster full" : "")
+                        HStack {
+                            NavigationLink {
+                                AthleteCard(athlete: p, line: career.statistics[p.id])
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    Text(p.name)
+                                    Text("\(p.position.rawValue) · \(career.practicePromotionLabel(p.id))\(status)").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            Menu {
+                                Button("Promote to active roster") { store.edit { try $0.activateReserve(p.id) } }
+                                    .disabled(full || p.weeksOut > 0)
+                                Button("Release from practice squad", role: .destructive) { practiceRelease = p }
+                            } label: { Image(systemName: "ellipsis.circle") }
+                            .buttonStyle(.borderless).accessibilityLabel("Practice squad moves for \(p.name)")
+                        }
                     }
                     if [.season,.camp].contains(m.phase) {
-                        NavigationLink("Find developmental players") {
-                            List(m.freeAgents.filter { $0.age <= 25 }.sorted { $0.name < $1.name }) { p in
+                        NavigationLink("Sign a practice player · $\(career.practiceSigningCharge)K") {
+                            List(m.freeAgents.filter { career.considersPracticeJob($0, club: club) }.sorted { $0.name < $1.name }) { p in
                                 Button {
                                     store.edit { try $0.signPracticePlayer(p.id) }
                                 } label: {
@@ -55,6 +72,10 @@ struct ReserveRoom: View {
                 }
             }
         }.navigationTitle("Reserve lists")
+            .alert("Release from practice squad?", isPresented: Binding(get: { practiceRelease != nil }, set: { if !$0 { practiceRelease = nil } }), presenting: practiceRelease) { player in
+                Button("Release \(player.name)", role: .destructive) { store.edit { try $0.releasePracticePlayer(player.id) } }
+                Button("Cancel", role: .cancel) {}
+            }
     }
 }
 

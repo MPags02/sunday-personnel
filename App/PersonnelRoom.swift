@@ -117,6 +117,9 @@ struct PayrollRoom: View {
                                        value: money(market.committed(career.clubs[club], year: offset)))
                     }
                     LabeledContent("Fixed annual cap", value: money(market.cap))
+                    if let earned = market.developmentalPayEarned?[club], earned > 0 {
+                        LabeledContent("Paid to practice players and call-ups", value: money(earned))
+                    }
                 }
                 Picker("Position", selection: $filter) {
                     Text("All").tag(Optional<Position>.none)

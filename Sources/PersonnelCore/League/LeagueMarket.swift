@@ -57,6 +57,7 @@ public struct LeagueMarket: Codable, Equatable {
     public var extensions: [Int: Deal] = [:]
     public var renewedDuringRetention: Set<Int>?
     public var dead: [Int: [Int]] = [:]
+    public internal(set) var developmentalPayEarned: [Int: Int]?
     public var freeAgents: [Athlete] = []
     public var rights: [Int: Int] = [:]
     public var tagged: Set<Int> = []
@@ -113,7 +114,8 @@ public struct LeagueMarket: Codable, Equatable {
         let charges = dead[club.id] ?? []
         let deadCap = charges.indices.contains(year) ? charges[year] : 0
         let retained = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
-        return deadCap + (club.players + retained).reduce(0) { sum, p in
+        let earned = year == 0 ? (developmentalPayEarned?[club.id] ?? 0) : 0
+        return deadCap + earned + (club.players + retained).reduce(0) { sum, p in
             let term = contracts[p.id]?.salaries ?? []
             if term.indices.contains(year) { return sum + term[year] }
             let extensionYear = year - term.count

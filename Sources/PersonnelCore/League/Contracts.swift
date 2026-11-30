@@ -9,6 +9,7 @@ public struct Deal: Codable, Equatable {
     public var salaries: [Int]
     public var guaranteed: Int
     public let originalAnnual: Int
+    var developmentalPay: DevelopmentalPay?
     public var current: Int { salaries.first ?? 0 }
     public var years: Int { salaries.count }
     public var shape: SalaryShape {
@@ -30,6 +31,13 @@ public struct Deal: Codable, Equatable {
         }
         self.guaranteed = guaranteed
         originalAnnual = annual
+    }
+
+    init(developmental rate: DevelopmentalPay, week: Int) {
+        originalAnnual = rate.rawValue
+        salaries = [rate.remaining(from: week)]
+        guaranteed = min(salaries[0], rate.pay(in: week))
+        developmentalPay = rate
     }
 
     public var releaseCharges: [Int] {

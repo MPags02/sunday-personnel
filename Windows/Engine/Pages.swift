@@ -83,16 +83,24 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
     case let route where route.hasPrefix("IR return/"):
         p = injuryReturnPage(g, club: t, route: route)
     case "Reserves":
-        p = Page(screen: room, title: "Reserve lists", subtitle: "Review practice squad players, medical availability and the waiver wire.", columns: ["Player", "List", "Position"])
+        p = Page(screen: room, title: "Reserve lists",
+                 subtitle: g.openingPracticeRecruitment ? "Rivals fill practice squads before the opener." : "Practice squad · Injured reserve · Waivers", columns: ["Player", "List", "Position"])
         let injuries = (m.reserves?.injured[t.id] ?? []).sorted { $0.weeksOut < $1.weeksOut }
         for (label, group) in [("Injured reserve", injuries), ("Practice squad", m.reserves?.practice[t.id] ?? [])] {
             for a in group {
                 let fullReturn = label == "Injured reserve" && a.weeksOut == 0 && t.players.count >= (m.phase == .season ? 53 : 90)
                 let activate = fullReturn ? Choice("navigate", "Choose a roster spot", option: "IR return/\(a.id)")
                                           : Choice("activate", "Activate player")
-                p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue],
-                                    detail: a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : (fullReturn ? "Medically cleared · Active roster full" : "Available for activation."),
-                                    actions: a.weeksOut > 0 ? [] : [activate],
+                var detail = a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : (fullReturn ? "Medically cleared · Active roster full" : "Available for activation.")
+                var actions = a.weeksOut > 0 ? [] : [activate]
+                if label == "Practice squad" {
+                    let full = t.players.count >= (m.phase == .season ? 53 : 90)
+                    let status = a.weeksOut > 0 ? " · Out \(a.weeksOut) wk" : (full ? " · Active roster full" : "")
+                    detail = g.practicePromotionLabel(a.id) + status
+                    actions = a.weeksOut > 0 ? [] : (full ? [Choice("navigate", "Open roster", option: "Roster")] : [Choice("activate", "Promote to active roster")])
+                    actions.append(Choice("releasePractice", "Release from practice squad", confirm: "Release \(a.name) from the practice squad?"))
+                }
+                p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue], detail: detail, actions: actions,
                                     card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.personnelYear) reserve list",
                                         grade: String(Evaluation.grade(a, observer: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status"),
                                     careerNotes: g.medicalHistory(for: a.id), reports: PlayerReports(g, player: a, observer: t.id)))
@@ -316,9 +324,11 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     }
     let office = g.offices[t.id]
     let owner = g.ownershipReport(for: t.id)
+    let earned = (m.developmentalPayEarned?[t.id] ?? 0)
+    let paid = earned > 0 ? "\nPaid to practice players and call-ups  ·  \(money(earned))" : ""
     var notes = [("Ownership", owner.target, owner.detail.joined(separator: "\n")),
                  ("Coaching staff", t.plan.offense.rawValue + " / " + t.plan.defense.rawValue, "Head coach  ·  \(g.staffMember(.head, club: t.id)?.name ?? office.coach)"),
-                 ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))")]
+                 ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))" + paid)]
     if m.phase == .season, let game = g.matchup(for: t.id) {
         let plan = g.weeklyPlan(for: t.id, against: game.home == t.id ? game.away : game.home)
         notes.append(("Matchup", "Coach's game plan", plan.protectionNote + "\n\n" + plan.coverageNote))
@@ -538,7 +548,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                 if bid == nil { offer.releasing = g.agentCounter(for: a.id, extending: false)?.releasing }
                 actions.append(offer)
             }
-            if [.season,.camp].contains(m.phase) && g.considersPracticeJob(a, club: t.id) { actions.append(Choice("practice", "Sign to practice squad")) }
+            if [.season,.camp].contains(m.phase) && g.considersPracticeJob(a, club: t.id) { actions.append(Choice("practice", "Practice squad · $\(g.practiceSigningCharge)K")) }
             if bid != nil { actions.append(Choice("withdraw", "Withdraw offer")) }
         } else {
             if m.phase == .season && a.weeksOut >= 2 { actions.append(Choice("ir", "Place on injured reserve")) }

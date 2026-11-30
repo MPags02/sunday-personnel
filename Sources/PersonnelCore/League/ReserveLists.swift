@@ -101,11 +101,11 @@ public extension Career {
     }
 
     func considersPracticeJob(_ player: Athlete, club: Int) -> Bool {
-        guard player.age <= 25, market?.offers.contains(where: { $0.playerID == player.id }) != true else { return false }
+        guard player.age <= 25, player.grade < 77, market?.offers.contains(where: { $0.playerID == player.id }) != true else { return false }
         if player.grade < 65 { return true }
         let projection = evaluation(of: player, for: club)
         let patience = PlayerPreferences(player).ambition
-        return projection.estimate <= Int(2_000 + (1 - patience) * 1_000) && player.grade < 77
+        return projection.estimate <= Int(2_000 + (1 - patience) * 1_000)
     }
 
     mutating func placeOnIR(_ id: Int) throws {
@@ -151,6 +151,12 @@ public extension Career {
         if let index = lists.injured[club]?.firstIndex(where: { $0.id == id && $0.weeksOut == 0 }) {
             player = lists.injured[club]!.remove(at: index)
         } else if let index = lists.practice[club]?.firstIndex(where: { $0.id == id }) {
+            if m.contracts[id]?.developmentalPay == .practice {
+                let deal = Deal(developmental: .active, week: practicePayWeek)
+                let extra = deal.current - (m.contracts[id]?.current ?? 0)
+                guard extra <= m.cap - m.committed(clubs[club]) else { throw DealError.overCap }
+                m.contracts[id] = deal
+            }
             player = lists.practice[club]!.remove(at: index)
         } else { throw DealError.notEligible }
         clubs[club].activate(player, restoring: lists.depthBeforeInjury?.removeValue(forKey: id))
@@ -170,13 +176,31 @@ public extension Career {
         guard considersPracticeJob(m.freeAgents[index], club: club) else { throw DealError.activeOffer }
         var lists = m.reserves ?? ReserveLists()
         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
-        guard m.cap - m.committed(clubs[club]) >= 750 + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
+        let terms = Deal(developmental: .practice, week: practicePayWeek)
+        guard m.cap - m.committed(clubs[club]) >= terms.current + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
         let player = m.freeAgents.remove(at: index)
         lists.practice[club, default: []].append(player)
-        m.contracts[id] = try Deal(annual: 750, years: 1, guaranteed: 250, shape: .even)
+        m.contracts[id] = terms
         m.reserves = lists
         m.appendNews("\(player.name) joined the \(clubs[club].name) practice squad.", clubs: [club], players: [id])
         market = m
+    }
+
+    var openingPracticeRecruitment: Bool { market?.phase == .season && week == 1 && draftArchive != nil }
+
+    mutating func releasePracticePlayer(_ id: Int) throws {
+        guard let club = userClub, var ledger = market, [.camp,.season].contains(ledger.phase),
+              let index = ledger.reserves?.practice[club]?.firstIndex(where: { $0.id == id }),
+              let player = ledger.reserves?.practice[club]?.remove(at: index) else { throw DealError.notEligible }
+        let old = ledger.contracts.removeValue(forKey: id)
+        if let old { ledger.chargeRelease(old, club: club) }
+        if let extensionDeal = ledger.extensions.removeValue(forKey: id) {
+            ledger.chargeRelease(extensionDeal, club: club, offset: old?.years ?? 0)
+        }
+        ledger.rights[id] = nil
+        ledger.freeAgents.append(player)
+        ledger.appendNews("\(clubs[club].name) released \(player.name) from its practice squad.", clubs: [club], players: [id])
+        market = ledger
     }
 
     internal mutating func fillRivalPracticeSquads() throws {
@@ -184,7 +208,10 @@ public extension Career {
             guard let ledger = market else { return }
             let club = clubs[id]
             let room = ledger.cap - ledger.committed(club)
-            let count = min(3, max(0, (room - 1_500) / 750))
+            let remainingPlaces = max(0, 3 - (ledger.reserves?.practice[id]?.count ?? 0))
+            let openRosterCost = max(0, 53 - club.players.count) * 750
+            let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek) - practiceSigningCharge
+            let count = min(remainingPlaces, max(0, (room - openRosterCost - promotionBuffer) / practiceSigningCharge))
             guard count > 0 else { continue }
             let positions = Position.allCases.sorted { a,b in
                 let qualityA = club.depth(at: a).last?.grade ?? 0
@@ -193,8 +220,14 @@ public extension Career {
             }
             var signed = 0
             for position in positions where signed < count {
-                let candidates = market?.freeAgents.filter { $0.position == position && $0.age <= 25 && $0.grade <= 64 } ?? []
-                guard let player = candidates.filter({ considersPracticeJob($0, club: id) }).max(by: { $0.grade < $1.grade }) else { continue }
+                let candidates = market?.freeAgents.filter { $0.position == position && considersPracticeJob($0, club: id) } ?? []
+                let ranked = candidates.map { player in
+                    let score = CampDepth.score(player, club: club, film: preseasonStatistics?[player.id])
+                    return (player: player, score: score)
+                }
+                guard let player = ranked.max(by: {
+                    $0.score == $1.score ? $0.player.id > $1.player.id : $0.score < $1.score
+                })?.player else { continue }
                 try signPracticePlayer(player.id, for: id)
                 signed += 1
             }
@@ -226,7 +259,10 @@ public extension Career {
                     guard let injury = group.filter({ $0.weeksOut >= 2 }).max(by: { $0.weeksOut < $1.weeksOut }) else { continue }
                     try placeOnIR(injury.id, for: id)
                 }
-                if let reserve = market?.reserves?.practice[id]?.filter({ $0.position == position && $0.weeksOut == 0 }).max(by: { $0.grade < $1.grade }) {
+                if let ledger = market, let reserve = ledger.reserves?.practice[id]?.filter({
+                    $0.position == position && $0.weeksOut == 0
+                        && practicePromotionCharge($0.id) <= ledger.cap - ledger.committed(clubs[id])
+                }).max(by: { $0.grade < $1.grade }) {
                     try activateReserve(reserve.id, for: id)
                 }
                 if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < jobs { needsMarket = true }

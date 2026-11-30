@@ -7,13 +7,16 @@ struct CampDepth {
     var slots: [Position: Int]
     private let scores: [Int: Double]
 
+    static func score(_ p: Athlete, club: GameClub, film: PlayerLine?) -> Double {
+        let role = PlayerRole.preferred(at: p.position, in: club.plan)
+        let grade = role.estimate(p, baseline: Evaluation.grade(p, observer: club.id))
+        let youth = Double(max(0, 25 - p.age)) * 0.65
+        return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + filmAdjustment(film)
+    }
+
     init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>) throws {
         let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
-            let role = PlayerRole.preferred(at: p.position, in: club.plan)
-            let grade = role.estimate(p, baseline: Evaluation.grade(p, observer: club.id))
-            let youth = Double(max(0, 25 - p.age)) * 0.65
-            let score = Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + Self.filmAdjustment(film[p.id])
-            return (p.id, score)
+            (p.id, Self.score(p, club: club, film: film[p.id]))
         })
         self.scores = scores
         order = Dictionary(grouping: club.players, by: \.position).mapValues { group in
