@@ -18,7 +18,8 @@ enum SpecialTeamsUnit {
 }
 
 extension AvailableRoster {
-    func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil, partner: Athlete? = nil) -> [Athlete] {
+    func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil, partner: Athlete? = nil,
+                      wear: [Int: Double] = [:]) -> [Athlete] {
         var assigned: [Int: Athlete] = [:]
         if let specialist { assigned[0] = specialist }
         if duty == .kickProtection {
@@ -34,21 +35,58 @@ extension AvailableRoster {
             let available = (byPosition[.c] ?? []).filter { center in !assigned.values.contains { $0.id == center.id } }
             assigned[duty == .kickProtection ? 2 : 1] = available.dropFirst().first ?? available.first
         }
+        if duty == .kickoffReturn, let partner { assigned[1] = partner }
+        let traveling = duty != .kickProtection && duty != .kickRush
+        let corners = byPosition[.cb] ?? []
+        func cornerCost(_ rank: Int, _ player: Athlete) -> Double {
+            // The two outside starters are due back on the next defensive series.
+            // The third corner's actual work varies with the opponent and injuries.
+            let nextSeries = rank < 2 ? 22.0 : (rank == 2 ? 3 : 0)
+            let recent = club.plan.scrimmageLoad?[player.id] ?? 0
+            return nextSeries + 6 * recent + 8 * wear[player.id, default: 0]
+        }
+        if traveling {
+            var scores: [Int: Double] = [:]
+            for (rank, player) in corners.enumerated() { scores[player.id] = duty.cornerFit(player) - cornerCost(rank, player) }
+            var candidates = corners.filter { player in !assigned.values.contains { $0.id == player.id } }
+            candidates.sort { scores[$0.id, default: 0] > scores[$1.id, default: 0] }
+            for slot in duty.slots.indices where duty.slots[slot] == .cb && assigned[slot] == nil {
+                if !candidates.isEmpty { assigned[slot] = candidates.removeFirst() }
+            }
+        }
         if duty == .kickoffReturn {
-            if let partner { assigned[1] = partner }
             let alreadyDeep = Set(assigned.values.map(\.id))
             // One setup blocker can cross-train when he can reach and block defenders in space.
-            let eligible: [Position] = [.rb, .wr, .te, .lb, .s, .cb, .edge, .og, .ot]
+            let eligible: [Position] = [.rb, .wr, .te, .lb, .s, .edge, .og, .ot]
             let reserves = eligible.flatMap { position in
                 (byPosition[position] ?? []).dropFirst(position.startingJobs(in: club.plan))
             }.filter { !alreadyDeep.contains($0.id) }
             func openFieldBlocking(_ player: Athlete) -> Double {
                 0.65 * player.skills.speed + 0.25 * player.skills.technique + 0.10 * player.skills.power
             }
-            assigned[10] = reserves.max { openFieldBlocking($0) < openFieldBlocking($1) }
+            var blocker = reserves.max { openFieldBlocking($0) < openFieldBlocking($1) }
+            var best = blocker.map(openFieldBlocking) ?? -.infinity
+            for (rank, corner) in corners.enumerated() where !alreadyDeep.contains(corner.id) {
+                let fit = openFieldBlocking(corner) - cornerCost(rank, corner)
+                if fit > best { best = fit; blocker = corner }
+            }
+            assigned[10] = blocker
         }
         return unit(duty.slots, wear: [:], assigned: assigned,
-                    reservesFirst: duty != .kickProtection && duty != .kickRush)
+                    reservesFirst: traveling)
+    }
+}
+
+private extension SpecialTeamsUnit {
+    func cornerFit(_ player: Athlete) -> Double {
+        let skills = player.skills
+        switch self {
+        case .puntCoverage: return 0.40 * skills.speed + 0.40 * skills.technique + 0.20 * skills.power
+        case .puntReturn: return 0.50 * skills.technique + 0.30 * skills.power + 0.20 * skills.speed
+        case .kickoffCoverage: return 0.60 * skills.speed + 0.25 * skills.awareness + 0.15 * skills.technique
+        case .kickoffReturn: return 0.55 * skills.technique + 0.30 * skills.speed + 0.15 * skills.power
+        case .kickProtection, .kickRush: return 0
+        }
     }
 }
 
