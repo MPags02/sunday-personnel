@@ -1,0 +1,503 @@
+From 6733caf1e5cb80ccad88a6ceb8c82885c616c3b4 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 16:44:59 -0600
+Subject: [PATCH] Trial rival offers for a named prospect on the draft clock
+
+---
+ App/PersonnelRoom.swift                       |  20 ++-
+ Design/IncomingDraftTrades.md                 |  13 ++
+ Sources/PersonnelCore/League/CareerDisk.swift |   1 +
+ .../League/CollegeAssignment.swift            |   1 +
+ Sources/PersonnelCore/League/Draft.swift      |  23 ++-
+ .../League/DraftClockMarket.swift             | 168 ++++++++++++++++++
+ Sources/PersonnelCore/League/Trades.swift     |   2 +-
+ .../DraftClockMarketTests.swift               |  77 ++++++++
+ Windows/Engine/Pages.swift                    |  15 +-
+ Windows/Engine/main.swift                     |   6 +
+ 10 files changed, 321 insertions(+), 5 deletions(-)
+ create mode 100644 Design/IncomingDraftTrades.md
+ create mode 100644 Sources/PersonnelCore/League/DraftClockMarket.swift
+ create mode 100644 Tests/PersonnelCoreTests/DraftClockMarketTests.swift
+
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 0c3ff2d..5834ca4 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -518,6 +518,7 @@ struct DraftRoom: View {
+     @State private var order = Order.publicBoard
+     @State private var selectedProspect: Prospect?
+     @State private var tradingPick: PickRight?
++    @State private var reviewingClockBid = false
+     @State private var filtersOpen = false
+     @State private var searchText = ""
+     @State private var searching = false
+@@ -604,7 +605,21 @@ struct DraftRoom: View {
+                     Text(assignments).font(.subheadline).foregroundStyle(.secondary)
+                 }
+                 if pick.owner == club {
+-                    Button("Trade this pick") { tradingPick = pick }
++                    if let career = store.career, let bid = career.currentClockBid {
++                        let title = "Offer from " + career.clubs[bid.buyer].name
++                        Button(title) { reviewingClockBid = true }
++                            .confirmationDialog(title, isPresented: $reviewingClockBid, titleVisibility: .visible) {
++                                Button("Accept trade") { store.edit { try $0.acceptDraftClockBid(bid.key) } }
++                                Button("Keep our pick") { store.edit { try $0.declineDraftClockBid(bid.key) } }
++                                Button("Build a different trade") { tradingPick = pick }
++                                Button("Back to board", role: .cancel) {}
++                            } message: {
++                                Text("Give pick #\(bid.slot) · Receive " + career.draftBidReturn(bid)
++                                     + (career.draftBidWait(bid).map { "\n" + $0 } ?? ""))
++                            }
++                    } else {
++                        Button("Trade this pick") { tradingPick = pick }
++                    }
+                 }
+             } else if !board.order.isEmpty {
+                 Text(store.career?.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+@@ -865,6 +880,9 @@ struct ProspectCard: View {
+                     }
+                     if let owner = p.teamID, let slot = p.draftSlot {
+                         LabeledContent("Pick #\(slot)", value: career.clubs[owner].name)
++                        if let trade = p.draftTradeNote {
++                            DisclosureGroup("Draft trade") { Text(trade) }
++                        }
+                         if let call = p.selectionProjection { Text(call.summary).accessibilityIdentifier("draft-role-projection") }
+                         else if let role = p.boardRole { LabeledContent("Our board role", value: role) }
+                     } else if p.teamID == nil, career.market?.phase == .draft, board.cursor < board.order.count,
+diff --git a/Design/IncomingDraftTrades.md b/Design/IncomingDraftTrades.md
+new file mode 100644
+index 0000000..b33af9b
+--- /dev/null
++++ b/Design/IncomingDraftTrades.md
+@@ -0,0 +1,13 @@
++# Rival calls while a pick is live
++
++A buying club has a named player, its own scouting range, and a real chance of missing the player by its next selection. It prices a move against the next player it expects to be able to draft. Each rival seller rates the cost of moving back using its own roster and scouting board. Both clubs must own the rights they offer. The clock continues after a completed rival trade.
++
++A human owner sees an optional incoming offer in the existing trade button. Opening it reveals the actual picks and when the club would select again. The GM can keep the pick, make a different offer, or accept. On acceptance the buyer immediately selects its target. The completed price stays with the player's draft report. A saved offer reopens with the same terms.
++
++The first experiment models one exact current selection for the buyer's next current pick and an additional current or next-year right. Four official NFL trackers recorded 138 direct draft-day acquisitions among 1,035 actual selections in 2022–25. Of those, 125 were pick-only exchanges involving a current return pick and 76 used this exact one-for-two form. The published trackers give draft-day sections and do not time every negotiation to the second. Round-by-round acquisition counts, distances and prices are available in [the research issue](https://github.com/MPags02/sunday-personnel/issues/100#issuecomment-7293948675).
++
++## Initial playtest
++
++On ten complete 224-pick boards, rivals initiated 84 completed trades while the human kept every selection. By round, 46, 18, 12, 4 and 4 deals took place in rounds one through five, with none in rounds six or seven. Median move distances were 6, 19.5, 19.5, 28.5 and 63 selections. The distribution concentrates too much activity in the first round.
++
++On the Windows build, Sun Valley could accept or decline Flint Hills' offer of picks 4 and 68 for pick 2 in seed 92741. Both paths reopened the same offer and went through all 224 picks. Accepting gave Flint Hills edge rusher Axel Baptiste. Keeping the pick left him available for Sun Valley. In a separate move on the same board, Blue Ridge paid picks 42 and 106 for pick 29 to select linebacker Hayden Archer. This first source is an experiment.
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+index 860cd5a..333e229 100644
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -330,6 +330,7 @@ public struct CareerDisk {
+         career.restoreActiveLinebackerTape()
+         career.restorePublicDraftBoard()
+         career.restoreScoutingOffice()
++        career.restoreDraftClock()
+         career.restoreLatestFixture()
+         career.restoreActivePayroll()
+         career.restoreInjuredDepthOrder()
+diff --git a/Sources/PersonnelCore/League/CollegeAssignment.swift b/Sources/PersonnelCore/League/CollegeAssignment.swift
+index 3dc3e80..89af52c 100644
+--- a/Sources/PersonnelCore/League/CollegeAssignment.swift
++++ b/Sources/PersonnelCore/League/CollegeAssignment.swift
+@@ -190,6 +190,7 @@ public extension Prospect {
+ 
+     var originalScoutingNotes: [String] {
+         var notes: [String] = []
++        if let draftTradeNote { notes.append(draftTradeNote) }
+         if let call = selectionProjection {
+             notes.append(call.summary)
+             if let source = call.takeawaySource { notes.append("Draft-night source · " + source) }
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index 27d0009..05d4c0f 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -82,6 +82,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
+     public var collegeClassYear: Int?
+     public var selectionRationale: String?
+     public var selectionProjection: DraftRoleProjection?
++    public var draftTradeNote: String?
+     public var openQuestion: String?
+     public var publicRank: Int?
+     public func evaluationRole(in plan: StaffPlan) -> PlayerRole {
+@@ -180,6 +181,9 @@ public struct DraftOffice: Codable, Equatable {
+     public var cursor = 0
+     public var selected: [Prospect] = []
+     var lastTradedSlot: Int?
++    var clockOffer: DraftClockBid?
++    var clockTransactions: [DraftClockBid]?
++    var clockCheckedSlot: Int?
+     public var boardNote: [Int: String] = [:]
+     var activeScoutingClub: Int?
+     var filesBelongToClubs: Bool?
+@@ -515,7 +519,7 @@ public extension Career {
+         try advanceDraft()
+     }
+ 
+-    private mutating func recordPick(_ id: Int) throws {
++    internal mutating func recordPick(_ id: Int) throws {
+         guard var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
+               board.cursor < board.order.count, market?.phase == .draft else { throw DraftError.unavailable }
+         let pick = board.order[board.cursor]
+@@ -523,6 +527,7 @@ public extension Career {
+         board.board[i].draftSlot = board.cursor + 1
+         let selection = board.board[i]
+         board.selected.append(selection)
++        board.clockOffer = nil
+         board.cursor += 1
+         draft = board
+         clubs[pick.owner].players.append(selection.athlete)
+@@ -535,9 +540,22 @@ public extension Career {
+ 
+     mutating func advanceDraft() throws {
+         guard market?.phase == .draft else { throw DealError.wrongPhase }
++        var desk = DraftClockMarket(game: self)
+         while let board = draft, board.cursor < board.order.count {
+             let owner = board.order[board.cursor].owner
+-            if owner == userClub { return }
++            if owner == userClub {
++                if board.clockCheckedSlot != board.cursor + 1 {
++                    let bid = desk.offer(for: self, draft: board)
++                    draft?.clockOffer = bid
++                    draft?.clockCheckedSlot = board.cursor + 1
++                }
++                return
++            }
++            if let bid = desk.offer(for: self, draft: board) {
++                try settleDraftClockBid(bid)
++                desk.rooms[bid.buyer] = nil
++                continue
++            }
+             let club = clubs[owner]
+             let evaluator = staffMember(.scouting, club: owner)
+             let quality = evaluator?.evaluation ?? 65
+@@ -582,6 +600,7 @@ public extension Career {
+             }
+             guard let best else { throw DraftError.unavailable }
+             try recordPick(best.id)
++            desk.rooms[owner] = nil
+         }
+         guard let board = draft else { throw DraftError.unavailable }
+         market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
+diff --git a/Sources/PersonnelCore/League/DraftClockMarket.swift b/Sources/PersonnelCore/League/DraftClockMarket.swift
+new file mode 100644
+index 0000000..83bd520
+--- /dev/null
++++ b/Sources/PersonnelCore/League/DraftClockMarket.swift
+@@ -0,0 +1,168 @@
++import Foundation
++
++public struct DraftClockBid: Codable, Equatable {
++    public let slot, buyer, seller: Int
++    public let offered: [Int]
++    let currentRight, target: Int
++    public var key: String { "\(currentRight)/\(buyer)" }
++}
++
++/// Scouting reads and chart prices are reusable between consecutive picks. Roster opportunity changes when a club selects.
++struct DraftClockMarket {
++    struct PlayerValue {
++        let id: Int
++        let score: Double
++        let uncertainty: Int
++    }
++
++    let prices: [Int: Double]
++    var rooms: [Int: [PlayerValue]] = [:]
++
++    init(game: Career) {
++        prices = Dictionary(uniqueKeysWithValues: (game.pickRights ?? []).map { ($0.id, game.expectedPickValue($0)) })
++    }
++
++    private mutating func room(_ club: GameClub, game: Career, draft: DraftOffice) -> [PlayerValue] {
++        if let cached = rooms[club.id] { return cached }
++        let scout = game.staffMember(.scouting, club: club.id)
++        let quality = scout?.evaluation ?? 65
++        let depth = Dictionary(grouping: club.includingInjuredReserve(game.market?.reserves).players, by: \.position)
++        let qbs = game.draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: draft.selected, scout: scout)
++        let veteran = game.affordableDraftAlternatives(for: club, quality: quality)
++        let roles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
++        let floors = Dictionary(uniqueKeysWithValues: Position.allCases.map { position -> (Position, Int) in
++            if position == .qb { return (position, qbs.first ?? 43) }
++            let grades = (depth[position] ?? []).map { player in
++                let years = (game.market?.contracts[player.id]?.years ?? 0) + (game.market?.extensions[player.id]?.years ?? 0)
++                let grade = Evaluation.grade(player, observer: club.id, scoutQuality: quality)
++                return DraftCapital.incumbent(grade: grade, age: player.age, control: years, at: position)
++            }.sorted(by: >)
++            let seats = position.startingJobs(in: club.plan)
++            return (position, grades.count < seats ? 43 : grades[seats - 1])
++        })
++        var ranked: [PlayerValue] = []
++        for prospect in draft.board where prospect.teamID == nil {
++            let position = prospect.athlete.position
++            let report = prospect.rivalDraftEstimate(for: roles[position]!, club: club.id, scout: scout)
++            let job = DraftCapital.competition(grade: report.midpoint, at: position, seats: position.startingJobs(in: club.plan),
++                                               incumbent: floors[position]!, veteran: veteran[position])
++            let reserve = position == .qb ? DraftCapital.quarterbackReserveCompetition(report, rankedRoom: qbs) : 0
++            let score = DraftCapital.talent(report.midpoint, at: position) + job - reserve
++            ranked.append(PlayerValue(id: prospect.id, score: score, uncertainty: report.uncertainty))
++        }
++        ranked.sort { $0.score == $1.score ? $0.id < $1.id : $0.score > $1.score }
++        rooms[club.id] = ranked
++        return ranked
++    }
++
++    private func lossIfWaiting(_ target: PlayerValue, board: [PlayerValue], rank: [Int: Int], distance: Int,
++                               taking: Int? = nil) -> Double {
++        guard let publicRank = rank[target.id] else { return 0 }
++        let risk = target.id == taking ? 1 : max(0, Double(distance + 1 - publicRank) / Double(distance + 1))
++        guard risk > 0, let alternative = board.first(where: {
++            $0.id != target.id && $0.id != taking && (rank[$0.id] ?? -1) > distance
++        }) else { return 0 }
++        return risk * max(0, target.score - alternative.score) / Double(2 * target.uncertainty)
++    }
++
++    mutating func offer(for game: Career, draft: DraftOffice) -> DraftClockBid? {
++        guard let current = draft.onClock, let spotPrice = prices[current.id],
++              draft.lastTradedSlot != draft.cursor + 1 else { return nil }
++        let available = draft.board.filter { $0.teamID == nil }.sorted {
++            ($0.publicRank ?? $0.id, $0.id) < ($1.publicRank ?? $1.id, $1.id)
++        }
++        let rank = Dictionary(uniqueKeysWithValues: available.enumerated().map { ($0.element.id, $0.offset + 1) })
++        let sellerBoard = room(game.clubs[current.owner], game: game, draft: draft)
++        guard let sellerTarget = sellerBoard.first(where: { rank[$0.id] != nil }) else { return nil }
++        var visited = Set([current.owner])
++        var best: (bid: DraftClockBid, gain: Double)?
++        for index in draft.order.indices.dropFirst(draft.cursor + 1) {
++            let back = draft.order[index]
++            guard back.owner != game.userClub, visited.insert(back.owner).inserted, let backPrice = prices[back.id] else { continue }
++            let buyerBoard = room(game.clubs[back.owner], game: game, draft: draft)
++            let distance = index - draft.cursor
++            guard let target = buyerBoard.first(where: { rank[$0.id] != nil }) else { continue }
++            let buyerLimit = spotPrice * lossIfWaiting(target, board: buyerBoard, rank: rank, distance: distance)
++            let slotGap = spotPrice - backPrice
++            guard buyerLimit >= slotGap else { continue }
++            let sellerLoss = spotPrice * lossIfWaiting(sellerTarget, board: sellerBoard, rank: rank, distance: distance, taking: target.id)
++            let sellerMinimum = current.owner == game.userClub ? slotGap : max(slotGap, sellerLoss)
++            let extras = game.availablePicks(back.owner).filter {
++                $0.id != back.id && $0.year <= draft.year + 1 && (prices[$0.id] ?? 0) >= sellerMinimum && (prices[$0.id] ?? .infinity) <= buyerLimit
++            }.sorted { (prices[$0.id] ?? 0, $0.id) < (prices[$1.id] ?? 0, $1.id) }
++            for extra in extras {
++                let bid = DraftClockBid(slot: draft.cursor + 1, buyer: back.owner, seller: current.owner,
++                                        offered: [back.id, extra.id], currentRight: current.id, target: target.id)
++                guard let review = try? game.assess(game.proposal(for: bid)), review.feasible && review.acceptable else { continue }
++                let gain = (prices[extra.id] ?? 0) - sellerMinimum
++                if gain > (best?.gain ?? -.infinity) { best = (bid, gain) }
++                break
++            }
++        }
++        return best?.bid
++    }
++}
++
++extension Career {
++    mutating func restoreDraftClock() {
++        guard market?.phase == .draft, let board = draft, let userClub, board.onClock?.owner == userClub,
++              board.clockCheckedSlot == nil else { return }
++        var desk = DraftClockMarket(game: self)
++        let bid = desk.offer(for: self, draft: board)
++        draft?.clockOffer = bid
++        draft?.clockCheckedSlot = board.cursor + 1
++    }
++
++    func proposal(for bid: DraftClockBid) -> TradeProposal {
++        TradeProposal(id: UInt64(bid.currentRight) &* 97 &+ UInt64(bid.buyer), buyer: bid.buyer, seller: bid.seller,
++                      offered: TradeAssets(picks: bid.offered), wanted: TradeAssets(picks: [bid.currentRight]), year: year, week: week)
++    }
++
++    public var currentClockBid: DraftClockBid? {
++        guard let board = draft, let bid = board.clockOffer, market?.phase == .draft,
++              board.cursor + 1 == bid.slot, board.onClock?.owner == userClub, board.onClock?.id == bid.currentRight,
++              board.board.contains(where: { $0.id == bid.target && $0.teamID == nil }),
++              Set(bid.offered).isSubset(of: Set(availablePicks(bid.buyer).map(\.id))) else { return nil }
++        return bid
++    }
++
++    public func draftBidReturn(_ bid: DraftClockBid) -> String {
++        let rights = bid.offered.compactMap { id in pickRights?.first { $0.id == id } }
++        return rights.map(tradeOfferPickLabel).joined(separator: " + ")
++    }
++
++    public func draftBidWait(_ bid: DraftClockBid) -> String? {
++        draftWaitAfterTrade(proposal(for: bid), for: bid.seller)
++    }
++
++    public mutating func declineDraftClockBid(_ key: String) throws {
++        guard currentClockBid?.key == key else { throw TradeError.refused }
++        draft?.clockOffer = nil
++    }
++
++    public mutating func acceptDraftClockBid(_ key: String) throws {
++        guard let bid = currentClockBid, bid.key == key else { throw TradeError.refused }
++        var next = self
++        next.draft?.lastTradedSlot = bid.slot
++        try next.settleDraftClockBid(bid)
++        try next.advanceDraft()
++        self = next
++    }
++
++    mutating func settleDraftClockBid(_ bid: DraftClockBid) throws {
++        guard market?.phase == .draft, let board = draft, board.cursor + 1 == bid.slot,
++              board.onClock?.id == bid.currentRight, board.onClock?.owner == bid.seller,
++              let index = board.board.firstIndex(where: { $0.id == bid.target && $0.teamID == nil }) else { throw TradeError.refused }
++        let target = board.board[index]
++        var proposal = proposal(for: bid)
++        let assessment = try assess(proposal)
++        guard assessment.feasible && assessment.acceptable else { throw TradeError.refused }
++        proposal.reason = "Moved up to select \(target.athlete.name) at #\(bid.slot)."
++        let terms = draftBidReturn(bid)
++        draft?.board[index].draftTradeNote = "\(clubs[bid.buyer].name) gave \(terms) to \(clubs[bid.seller].name) for #\(bid.slot)."
++        transferAssets(proposal)
++        try recordPick(target.id)
++        if draft?.clockTransactions == nil { draft?.clockTransactions = [] }
++        draft?.clockTransactions?.append(bid)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+index 123e188..5bdc6ef 100644
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -365,7 +365,7 @@ public extension Career {
+         self = next
+     }
+ 
+-    private mutating func transferAssets(_ trade: TradeProposal) {
++    internal mutating func transferAssets(_ trade: TradeProposal) {
+         let sent = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) }
+         let acquired = clubs[trade.seller].players.filter { trade.wanted.players.contains($0.id) }
+         clubs[trade.buyer].players.removeAll { trade.offered.players.contains($0.id) }
+diff --git a/Tests/PersonnelCoreTests/DraftClockMarketTests.swift b/Tests/PersonnelCoreTests/DraftClockMarketTests.swift
+new file mode 100644
+index 0000000..cf4190f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/DraftClockMarketTests.swift
+@@ -0,0 +1,77 @@
++import XCTest
++@testable import PersonnelCore
++
++final class DraftClockMarketTests: XCTestCase {
++    private func clock() throws -> (Career, Int, Int, [Prospect], [PickRight]) {
++        var game = Career(seed: 92_741)
++        let seller = game.openings[0]
++        try game.acceptJob(seller)
++        let buyer = game.clubs.indices.first { $0 != seller }!
++        var board = try XCTUnwrap(game.draft)
++        let current = PickRight(year: board.year, round: 1, original: seller, owner: seller)
++        let back = PickRight(year: board.year, round: 1, original: buyer, owner: buyer)
++        let later = PickRight(year: board.year, round: 2, original: seller, owner: seller)
++        let extra = PickRight(year: board.year + 1, round: 2, original: buyer, owner: buyer)
++        board.order = [current, back, later]
++        game.pickRights = board.order + [extra]
++        game.market?.phase = .draft
++        game.draft = board
++        let pool = board.board.sorted { ($0.publicRank ?? $0.id) < ($1.publicRank ?? $1.id) }
++        return (game, seller, buyer, pool, [current, back, extra])
++    }
++
++    func testNamedTargetCanPromptADealAndTheSellerCanPreferItsOwnPlayer() throws {
++        var (game, seller, buyer, pool, rights) = try clock()
++        game.userClub = nil
++        let board = try XCTUnwrap(game.draft)
++        typealias Value = DraftClockMarket.PlayerValue
++        let star = Value(id: pool[0].id, score: 90, uncertainty: 6)
++        let other = Value(id: pool[3].id, score: 70, uncertainty: 6)
++        var desk = DraftClockMarket(game: game)
++        desk.rooms[seller] = [Value(id: pool[4].id, score: 74, uncertainty: 6), other]
++        desk.rooms[buyer] = [star, other]
++        let offer = try XCTUnwrap(desk.offer(for: game, draft: board))
++        XCTAssertEqual(offer.target, star.id)
++        XCTAssertEqual(offer.offered, [rights[1].id, rights[2].id])
++        desk.rooms[seller] = [star, other]
++        XCTAssertNil(desk.offer(for: game, draft: board))
++        desk.rooms[seller] = [other]
++        desk.rooms[buyer] = [other, star]
++        XCTAssertNil(desk.offer(for: game, draft: board))
++        try game.settleDraftClockBid(offer)
++        XCTAssertEqual(game.draft?.selected.first?.id, star.id)
++        XCTAssertEqual(game.draft?.selected.first?.teamID, buyer)
++        XCTAssertEqual(game.draft?.cursor, 1)
++        XCTAssertEqual(game.availablePicks(seller).filter { offer.offered.contains($0.id) }.count, 2)
++        XCTAssertEqual(game.draft?.clockTransactions, [offer])
++    }
++
++    func testKeepingAndAcceptingAnOfferAcrossReloadAndAStaleAction() throws {
++        var (game, seller, buyer, pool, rights) = try clock()
++        let target = pool[0].id
++        let bid = DraftClockBid(slot: 1, buyer: buyer, seller: seller, offered: [rights[1].id, rights[2].id],
++                                currentRight: rights[0].id, target: target)
++        game.draft?.clockOffer = bid
++        game.draft?.clockCheckedSlot = 1
++        let data = try PropertyListEncoder().encode(game)
++        var accepted = try PropertyListDecoder().decode(Career.self, from: data)
++        XCTAssertEqual(accepted.currentClockBid, bid)
++        XCTAssertThrowsError(try accepted.acceptDraftClockBid("wrong slot"))
++        XCTAssertEqual(accepted.draft, game.draft)
++        let visits = game.draft?.remainingVisits
++        try game.declineDraftClockBid(bid.key)
++        try game.advanceDraft()
++        XCTAssertNil(game.currentClockBid)
++        XCTAssertEqual(game.draft?.cursor, 0)
++        XCTAssertEqual(game.draft?.remainingVisits, visits)
++        XCTAssertEqual(game.draft?.onClock?.owner, seller)
++        try accepted.acceptDraftClockBid(bid.key)
++        XCTAssertEqual(accepted.draft?.cursor, 1)
++        XCTAssertEqual(accepted.draft?.onClock?.owner, seller)
++        XCTAssertEqual(accepted.draft?.selected.first?.id, target)
++        XCTAssertEqual(accepted.draft?.selected.first?.teamID, buyer)
++        XCTAssertEqual(accepted.draft?.clockTransactions?.count, 1)
++        XCTAssertThrowsError(try accepted.acceptDraftClockBid(bid.key))
++        XCTAssertNotNil(accepted.draft?.selected.first?.draftTradeNote)
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index dd9253b..488ab43 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -63,6 +63,15 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+     case "Cutdown" where m.phase == .camp: p = cutdownPage(g, t)
+     case "Scouting", "Undrafted rookies":
+         p = m.phase == .camp ? undraftedPage(g, t, m) : draftPage(g, t, m)
++    case "Draft pick offer":
++        guard let bid = g.currentClockBid else { return desktopPage(g, "Scouting") }
++        p = Page(screen: room, title: "Offer from " + g.clubs[bid.buyer].name,
++                 subtitle: "Give pick #\(bid.slot) · Receive " + g.draftBidReturn(bid)
++                    + (g.draftBidWait(bid).map { "\n" + $0 } ?? ""), columns: [])
++        p.actions = [Choice("acceptDraftClockBid", "Accept trade", option: bid.key),
++                     Choice("declineDraftClockBid", "Keep our pick", option: bid.key),
++                     Choice("navigate", "Build a different trade", option: "Draft trade"),
++                     Choice("navigate", "Back to board", option: "Scouting")]
+     case "Draft trade":
+         guard m.phase == .draft, let board = g.draft, let pick = board.onClock, pick.owner == t.id else {
+             return desktopPage(g, "Scouting")
+@@ -874,7 +883,11 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+     let picks = board.remainingPicks(for: t.id)
+     let current = picks.first.flatMap { m.phase == .draft && $0.slot == board.cursor + 1 ? $0 : nil }
+     if let current {
+-        p.actions.append(Choice("navigate", "Trade this pick", option: "Draft trade"))
++        if let bid = g.currentClockBid {
++            p.actions.append(Choice("navigate", "Offer from " + g.clubs[bid.buyer].name, option: "Draft pick offer"))
++        } else {
++            p.actions.append(Choice("navigate", "Trade this pick", option: "Draft trade"))
++        }
+         let next = picks.dropFirst().first.map { "Next club pick #\($0.slot)" } ?? "Final club pick"
+         p.subtitle = "On the clock  ·  Round \(current.round), pick \(current.slot) overall  ·  \(next)  ·  \(board.visitsLabel) left.\n" + current.terms
+     }
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 4876092..03bfab9 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -325,6 +325,12 @@ func respond(_ r: Request) throws -> Page {
+     case "placeSigning": try game.placeSigning(id, placementKey: r.option ?? "")
+     case "placeTradeArrival": try game.placeTradeArrival(id, placementKey: r.option ?? "")
+     case "draft": try game.beginDraft(); destination = "Scouting"
++    case "acceptDraftClockBid":
++        try game.acceptDraftClockBid(r.option ?? "")
++        destination = game.market?.phase == .camp ? "Office" : "Scouting"
++    case "declineDraftClockBid":
++        try game.declineDraftClockBid(r.option ?? "")
++        destination = "Scouting"
+     case "pick":
+         try game.chooseProspect(id, rationale: r.rationale, openQuestion: r.openQuestion)
+         if game.market?.phase == .camp { destination = "Office" }
+-- 
+2.51.0.windows.1
+
