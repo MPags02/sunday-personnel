@@ -1,0 +1,42 @@
+[
+  {
+    "seed": 91113,
+    "interview": 2,
+    "club": "Blue Ridge Lanterns",
+    "week": 6,
+    "snap": 111,
+    "quarter": 3,
+    "down": 3,
+    "toGo": 2,
+    "spot": 82,
+    "tightEnds": [
+      "Griffin Patterson",
+      "Jonathan Ford"
+    ],
+    "outsideBlock": "Mitchell Cameron",
+    "defender": "Mitchell Durán",
+    "side": "right",
+    "detail": "Leon Carey got downhill immediately.",
+    "yards": 5
+  },
+  {
+    "seed": 91101,
+    "interview": 1,
+    "club": "Port Union Beacons",
+    "week": 7,
+    "snap": 63,
+    "quarter": 2,
+    "down": 3,
+    "toGo": 1,
+    "spot": 91,
+    "tightEnds": [
+      "Abraham Graham",
+      "Easton Myers"
+    ],
+    "outsideBlock": "Christian Torres",
+    "defender": "Marcel Liu",
+    "side": "left",
+    "detail": "Sterling Byrd got downhill immediately.",
+    "yards": 5
+  }
+]

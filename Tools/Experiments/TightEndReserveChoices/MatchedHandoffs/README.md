@@ -1,0 +1,22 @@
+# Can an attached tight end change an outside handoff?
+
+Blue Ridge faced third and two at the opponent’s 18 in Week 6. Griffin Patterson and Jonathan Ford were both on the field. The run gained five behind Mitchell Cameron against Mitchell Durán. In Week 7 Port Union gained five with Abraham Graham and Easton Myers both on the field. Its outside block was Christian Torres against Marcel Liu. The gamebooks track the tackle's matchup. Their presence alone cannot establish that either tight end made a block. [Two ordinary Windows games reopened through the current game](ordinary-gamebooks.json)
+
+The paired experiment changes only the second healthy tight end’s power on each club, from 50 to 90. Staff, other attributes, depth and game seed are held fixed. Play both games from the opening kick. Count the first differing event when the formation, on-field IDs and handoff agree. Stop the pair there, before the games acquire different histories.
+
+| Matched opportunities | Identical play events | Changed gain |
+| --- | ---: | ---: |
+| All 13,677 handoffs with two tight ends and the changed end on the field | 13,674 | 1 |
+| 1,735 with two yards to go or inside the five | 1,735 | 0 |
+| 540 marked outside handoffs in the short-yardage front | 540 | 0 |
+| 851 passes on which the changed end was assigned the pickup | 474 | 32 |
+
+Across 3,200 paired games the observer tracked 174,417 identical events before divergence. Brandon Gates and Kenneth Anderson each had one handoff with a changed tackle or run read but the same 13-yard gain. On Mason Stokes's handoff, the gain changed from 52 to 50. All three original event pairs are preserved. The 540 marked outside runs never credited the changed end with the outside block. The pass result is a positive control. [Events and counters](released-blocking-power-with-different-handoffs.json)
+
+The released short-yardage outside lane reads the tackle and defensive end. The goal for a coaching trial is to model the separate job of an attached end against a force defender when their paths meet. Keep the tackle’s edge assignment, the unblocked option read, inside plays and the choice to release on a pass. Baltimore’s coaches describe both front-side and backside jobs. Pittsburgh’s 2024 review describes two different tight ends playing together. Those accounts establish the role; they do not provide an effect size for the simulation. [Ravens coaches](https://www.baltimoreravens.com/news/transcripts-ravens-training-camp-availability-8-5) · [Steelers’ season review](https://www.steelers.com/news/steelers-position-reviews-tight-ends-relied-on-heavily-freiermuth-washington)
+
+Compile main.swift against a testing-enabled PersonnelCore, then run:
+
+```sh
+./matched-handoffs 3200 output.json
+```
