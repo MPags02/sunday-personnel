@@ -54,7 +54,12 @@ extension PlayerLine {
 
 extension PlayEvent {
     var tackleEligible: Bool {
-        guard points == 0, ranOutOfBounds != true, readOption?.slid != true else { return false }
+        guard points == 0, readOption?.slid != true else { return false }
+        if ranOutOfBounds == true {
+            guard kind == .run, readOption == nil, shortYardage == nil, sneak == nil,
+                  let stop = runRead?.openStop, stop.forcedOut, defensiveUnit.contains(stop.defenderID) else { return false }
+            return tackle.map { $0.playerID == stop.defenderID && $0.assistID == nil } ?? true
+        }
         switch kind {
         case .run, .scramble, .completion, .sack, .punt: return true
         default: return false
@@ -84,7 +89,7 @@ extension PlayEvent {
         case .completion:
             break // The actual receiving-run resolver provided the player who completed the stop.
         case .run:
-            let first = firstRunTacklerID
+            let first = runRead?.openStop?.defenderID ?? firstRunTacklerID
             if tackle?.playerID != first { tackle = first.map { TackleCredit(playerID: $0) } }
         case .scramble:
             if let id = pass?.scrambleTacklerID { tackle = TackleCredit(playerID: id) }

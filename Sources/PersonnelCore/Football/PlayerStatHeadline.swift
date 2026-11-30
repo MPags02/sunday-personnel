@@ -9,6 +9,7 @@ public extension PlayerLine {
         switch position {
         case .ot, .og, .c:
             if let protectionHeadline { return protectionHeadline }
+            if let snaps = linePassSnaps { return "\(snaps) recorded pass-blocking \(snaps == 1 ? "snap" : "snaps")" }
             let field = positionSnaps(at: position)
             return field > 0 ? "No charted pass blocks · \(field) offensive snaps" : nil
         case .qb, .rb, .wr, .te: return skillPositionHeadline(at: position)
@@ -17,6 +18,11 @@ public extension PlayerLine {
     }
 
     func snapSummary(at position: Position?) -> String {
+        if let count = linePassSnaps, let position, [.ot, .og, .c].contains(position) {
+            let special = specialSnaps ?? 0
+            let work = special > 0 ? "\(max(0, snaps - special)) offense · \(special) special teams" : "\(snaps) snaps"
+            return "\(work) · \(count) recorded in pass protection"
+        }
         guard let specialSnaps, specialSnaps > 0, let position else { return "\(snaps) snaps" }
         let field = max(0, snaps - specialSnaps)
         switch position {

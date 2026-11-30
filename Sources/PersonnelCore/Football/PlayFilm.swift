@@ -199,6 +199,7 @@ public extension PlayEvent {
                     let result: String
                     if carriedTackleAcrossGoal { result = "through contact for TD" }
                     else if contact.escaped { result = "tackle broken" }
+                    else if runRead?.openStop?.forcedOut == true && runRead?.openStop?.defenderID == contact.defenderID { result = "forced out" }
                     else if ranOutOfBounds == true { result = "contact before exit" }
                     else if kind == .fumble { result = "contact before fumble" }
                     else if points > 0 { result = "contact before score" }
@@ -207,14 +208,26 @@ public extension PlayEvent {
                     else { result = "tackle made" }
                     let gain = contact.yardsFromLine.map { " · \(yards - $0) yd after" } ?? ""
                     let block = contact.block.map { " vs \(name($0.blockerID))" } ?? ""
-                    let value = "\(name(contact.defenderID))\(block) · \(result)\(gain)"
+                    let cut = runRead?.openStop?.redirectedBy == contact.defenderID ? "forced the cut · " : ""
+                    let value = "\(name(contact.defenderID))\(block) · \(cut)\(result)\(gain)"
                     if focus == .runSupport && runSupportJoinedContact {
                         film.credits.append(FilmFact(label: "Run support", value: value))
                     } else {
                         film.chart.append(FilmFact(label: "First contact", value: value))
                     }
                 }
-                if !runSupportJoinedContact, let fact = player("Run support", runSupportID) {
+                if let stop = runRead?.openStop {
+                    if let id = stop.redirectedBy, id != firstRunContact?.defenderID {
+                        let cut = FilmFact(label: "Forced cut", value: name(id))
+                        if focus == .runSupport && runSupportID == id { film.credits.append(cut) } else { film.chart.append(cut) }
+                    }
+                    if firstRunContact?.defenderID != stop.defenderID || firstRunContact?.escaped == true {
+                        film.credits.append(FilmFact(label: stop.forcedOut ? "Forced out" : "Tackle", value: name(stop.defenderID)))
+                    }
+                }
+                if !runSupportJoinedContact, let support = runSupportID,
+                   support != runRead?.openStop?.redirectedBy, support != runRead?.openStop?.defenderID,
+                   let fact = player("Run support", support) {
                     if focus == .runSupport { film.credits.append(fact) } else { film.chart.append(fact) }
                 }
             case .punt, .kickoff:
@@ -299,7 +312,7 @@ public extension PlayEvent {
             else if detail.contains("Two-point try failed") && scrimmageTry?.passWindow == nil { film.chart.append(FilmFact(label: "Two-point try", value: "Failed")) }
         }
         else if points == 2 && kind != .fieldGoal { film.result += " · safety" }
-        if ranOutOfBounds == true && (kind != .run || firstRunContact?.escaped != false) {
+        if ranOutOfBounds == true && runRead?.openStop?.forcedOut != true && (kind != .run || firstRunContact?.escaped != false) {
             film.chart.append(FilmFact(label: "Finish", value: "Out of bounds"))
         }
         if let tackle, tackleEligible {

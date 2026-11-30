@@ -35,6 +35,9 @@ struct LeagueGameStats: Codable, Equatable {
             if let sets = line.film?.sackProtection?.sets, sets > 0 {
                 totals["chartedPassBlocks", default: [:]][id] = sets
             }
+            if let snaps = line.linePassSnaps, snaps > 0 {
+                totals["linePassSnaps", default: [:]][id] = snaps
+            }
             for (key, value) in [("passAttempts", line.attempts), ("completions", line.completions),
                                  ("carries", line.rushes), ("catches", line.catches), ("targets", line.targets),
                                  ("fgAttempts", line.fieldGoalAttempts), ("punts", line.punting?.punts ?? 0)] where value > 0 {
@@ -94,6 +97,7 @@ struct LeagueGameStats: Codable, Equatable {
         }
         var game = LeaderGameLine(year: year, week: week, fixture: fixture, home: home, away: away, homePoints: homePoints,
                                   awayPoints: awayPoints, club: club, value: stat.flatMap(recorded) ?? 0, passBlocks: sets)
+        game.linePassSnaps = totals["linePassSnaps"]?[player]
         func count(_ key: String) -> Int { totals[key]?[player] ?? 0 }
         if count("passAttempts") > 0 { game.facts.append(("Passing", "\(count("completions"))/\(count("passAttempts")) for \(count("passing")) yd")) }
         if count("carries") > 0 { game.facts.append(("Rushing", "\(count("carries")) \(count("carries") == 1 ? "carry" : "carries") for \(count("rushing")) yd")) }
@@ -105,7 +109,9 @@ struct LeagueGameStats: Codable, Equatable {
         game.facts += tackles.statFacts
         if stat == nil, let sets {
             let sacks = count(LeaderStat.sacksAllowed.rawValue)
-            game.facts.append(("Pass protection", LeaderGameLine.protectionLine(sacks: sacks, sets: sets)))
+            game.facts.append(("Pass protection", LeaderGameLine.protectionLine(sacks: sacks, sets: sets, snaps: game.linePassSnaps)))
+        } else if stat == nil, let snaps = game.linePassSnaps {
+            game.facts.append(("Pass protection", LeaderGameLine.passSnapLabel(snaps)))
         }
         for other in LeaderStat.allCases where other != stat && ![.passing, .rushing, .receiving, .fieldGoals, .puntsInside20].contains(other) {
             if other == .sacksAllowed && stat == nil && sets != nil { continue }
@@ -157,6 +163,7 @@ public struct LeaderGameLine: Identifiable {
     public let year, week, fixture, home, away, homePoints, awayPoints, club: Int
     public let value: Double
     public let passBlocks: Int?
+    fileprivate var linePassSnaps: Int?
     fileprivate var facts: [(label: String, value: String)] = []
     fileprivate var boxHeadline: String?
 
@@ -180,13 +187,18 @@ public struct LeaderGameLine: Identifiable {
                 ? "\(first.label) · \(first.value)" : first.value
         }
         if stat == .sacksAllowed, let sets = passBlocks {
-            return Self.protectionLine(sacks: Int(value), sets: sets)
+            return Self.protectionLine(sacks: Int(value), sets: sets, snaps: linePassSnaps)
         }
         return value.formatted()
     }
 
-    fileprivate static func protectionLine(sacks: Int, sets: Int) -> String {
-        "\(sacks) \(sacks == 1 ? "sack" : "sacks") allowed · \(sets) charted pass \(sets == 1 ? "block" : "blocks")"
+    fileprivate static func protectionLine(sacks: Int, sets: Int, snaps: Int?) -> String {
+        let workload = snaps.map(passSnapLabel) ?? "\(sets) charted pass \(sets == 1 ? "block" : "blocks")"
+        return "\(sacks) \(sacks == 1 ? "sack" : "sacks") allowed · \(workload)"
+    }
+
+    fileprivate static func passSnapLabel(_ count: Int) -> String {
+        "\(count) pass-blocking \(count == 1 ? "snap" : "snaps")"
     }
 }
 
@@ -278,7 +290,13 @@ public extension Career {
             var appearance = LeaderGameLine(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
                                         away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
                                         club: visitor == nil ? entry.home : entry.away, value: value, passBlocks: sets)
-            if let position { appearance.boxHeadline = line.headline(at: saved.position ?? position) }
+            appearance.linePassSnaps = line.linePassSnaps
+            if let position {
+                let role = saved.position ?? position
+                if [.ot, .og, .c].contains(role), let snaps = line.linePassSnaps, let sets, let sacks = line.sacksAllowed {
+                    appearance.boxHeadline = LeaderGameLine.protectionLine(sacks: sacks, sets: sets, snaps: snaps)
+                } else { appearance.boxHeadline = line.headline(at: role) }
+            }
             rows[entry.id] = appearance
         }
         return rows.values.sorted { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }

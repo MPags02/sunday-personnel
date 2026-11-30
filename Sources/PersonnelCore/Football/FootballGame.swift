@@ -22,6 +22,7 @@ public struct FootballGame {
     private var pendingTry: Double?
     private var wear: [Int: Double] = [:]
     private var backfieldWork: [Int: BackfieldWorkload] = [:]
+    private var seriesBackID: Int?
     private var recentRushes: [[Int?]] = [[], []]
     private var recentDropbacks: [[PlayEvent]] = [[], []]
     public private(set) var record: GameRecord
@@ -39,6 +40,7 @@ public struct FootballGame {
         record = GameRecord(homeID: home.id, awayID: away.id)
         record.chartsPassBreakups = true
         record.chartsSackProtection = true
+        record.chartsLinePassSnaps = true
         record.chartsMultiplePressures = true
     }
 
@@ -153,7 +155,13 @@ public struct FootballGame {
                 seconds: seconds, margin: margin, chasingTimeouts: timeouts[margin > 0 ? 1-side : side],
                 seed: random.state, event: &event)
             openingDriveSnap = false
-            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief)
+            if seriesBackID == nil || !(attackers.byPosition[.rb] ?? []).contains(where: { $0.id == seriesBackID }) {
+                var assignment = RandomSource(seed: random.state ^ 0xb5be8993b6147e6b)
+                seriesBackID = attackers.backToStartSeries(wear: wear, work: backfieldWork, draw: assignment.unit())
+            }
+            let seriesLoad = seriesBackID.flatMap { backfieldWork[$0]?.floor } ?? 0
+            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
+                                                    continuingBack: seriesBackID, sustainedWork: seriesLoad)
             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
                                                                 margin: margin, down: down, distance: distance, spot: spot)
@@ -255,8 +263,9 @@ public struct FootballGame {
         let deadBall = change || event.points > 0 || [.punt, .incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
-            let outOfBounds = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
+            let routineExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
                 && !(event.kind == .run && event.tackle?.assistID != nil)
+            let outOfBounds = event.runRead?.openStop?.forcedOut ?? routineExit
             if outOfBounds { event.ranOutOfBounds = true }
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
@@ -639,9 +648,19 @@ public struct FootballGame {
             }
         } else if lane > 0.82 && random.unit() < escape {
             let open = RunFrontContact.openField(back: back, safety: safety, stride: random.unit())
-            yards = open.yards + timingGain
-            event.detail = open.outran ? "\(back.name) outran \(safety.name) down the sideline."
-                : "\(back.name) beat \(safety.name)'s pursuit into open field."
+            if open.outran, event.shortYardage == nil, event.readOption == nil,
+               let race = BreakawayPursuit.resolve(in: group, zone: zone, safetyDown: safetyDown,
+                    shell: rosters[1 - side].club.plan.defense, read: read, fatigue: tired,
+                    yardsToGoal: 100 - spot, seed: random.state, projectedGain: open.yards + timingGain) {
+                yards = Double(race.yards)
+                read.firstContact = race.firstContact
+                read.openStop = race.stop
+                event.detail = "\(back.name) cleared \(safety.name)'s first pursuit angle."
+            } else {
+                yards = open.yards + timingGain
+                event.detail = open.outran ? "\(back.name) outran \(safety.name) down the sideline."
+                    : "\(back.name) beat \(safety.name)'s pursuit into open field."
+            }
         } else {
             let space = min(1, (lane - 0.20) / 0.80)
             var fitDraw = RandomSource(seed: random.state ^ 0xa91f072bc355d4e3)
@@ -700,6 +719,7 @@ public struct FootballGame {
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
         finishCarry(back, recoverer: group.defense[4], event: &event)
+        if event.kind == .fumble { event.runRead?.openStop = nil }
         if event.kind == .run, let jointFinish {
             event.yards = Int(jointFinish.spot.rounded())
             event.tackle = jointFinish.credit
@@ -1040,6 +1060,7 @@ public struct FootballGame {
 
     private mutating func resetSeries(at yard: Int) {
         openingDriveSnap = true
+        seriesBackID = nil
         spot = min(99, max(1, yard))
         down = 1
         lineToGain = min(100, spot + 10)

@@ -966,6 +966,8 @@ def audit(career):
             for defender, units in box.pop("halfSackUnits", {}).items():
                 box.setdefault("sacks", {})[defender] = units / 2
             sets = box.get("chartedPassBlocks", {})
+            for player, snaps in box.get("linePassSnaps", {}).items():
+                by_player[str(player)]["linePassSnaps"] += snaps
             sacks = box.get("sacksAllowed", {})
             for player in sets.keys() | sacks.keys():
                 count = sets.get(player, 0)
@@ -1085,6 +1087,8 @@ def audit(career):
             check("weekly / season passesDefended", by_player[player]["passesDefended"],
                   line.get("passBreakups", 0) + line.get("interceptionsMade", 0), [year, player])
             sample = (line.get("film") or {}).get("sackProtection") or {}
+            check("weekly / season offensive-line pass snaps", by_player[player]["linePassSnaps"],
+                  line.get("linePassSnaps", 0), [year, player])
             for weekly, seasonal in (("chartedPassBlocks", "sets"), ("sacksAllowed", "sacksAllowed")):
                 check("weekly / season " + weekly, by_player[player][weekly], sample.get(seasonal, 0), [year, player])
 
@@ -1442,11 +1446,21 @@ def record_bracket(totals, play):
 
 def recorded_tackle_credits(play):
     chart = play.get("tackle")
+    kind = play["kind"]
+    stop = (play.get("runRead") or {}).get("openStop")
+    if stop is not None:
+        unit = play.get("defensiveUnit", [])
+        defender, steering = stop.get("defenderID"), stop.get("redirectedBy")
+        if (kind != "run" or play.get("points") or play.get("carrierID") is None
+                or any(play.get(key) is not None for key in ("sneak", "shortYardage", "readOption"))
+                or chart is None or chart.get("playerID") != defender or chart.get("assistID") is not None
+                or defender not in unit or (steering is not None and (steering not in unit or steering == defender))
+                or stop["forcedOut"] != bool(play.get("ranOutOfBounds"))):
+            raise ValueError(f"Open-field finish disagrees with the recorded run at play {play['id']}")
     if chart is None:
         return ()
-    kind = play["kind"]
     if (kind not in {"run", "scramble", "completion", "sack", "punt"} or play.get("points")
-            or play.get("ranOutOfBounds") or (play.get("readOption") or {}).get("slid")):
+            or (play.get("ranOutOfBounds") and stop is None) or (play.get("readOption") or {}).get("slid")):
         raise ValueError(f"Tackle on a play that ended without a stop at play {play['id']}")
     first, helper = chart["playerID"], chart.get("assistID")
     unit = play.get("offensiveUnit" if kind == "punt" else "defensiveUnit", [])
@@ -1487,6 +1501,9 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
         opponent = game["awayID"] if team == game["homeID"] else game["homeID"]
         margin = scores[team] - scores[opponent]
         passing = kind in ("completion", "incompletion", "interception", "sack", "scramble") and not play.get("spike")
+        if game.get("chartsLinePassSnaps") and passing and play.get("pass") and len(play["offensiveUnit"]) == 11:
+            for lineman in play["offensiveUnit"][2:7]:
+                players[str(lineman)][quarter]["linePassSnaps"] += 1
         if passing or (kind in ("run", "fumble") and play.get("carrierID") is not None):
             call = "pass" if passing else "run"
             by_period[quarter][call] += 1
@@ -1682,6 +1699,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
              "defensiveSacks", "pressures", "sacksAllowed", "snaps", "specialSnaps")
     if game.get("chartsPassBreakups"):
         stats += ("interceptionsMade", "passBreakups")
+    if game.get("chartsLinePassSnaps"):
+        stats += ("linePassSnaps",)
     for player in players.keys() | game["players"].keys():
         quarters = players[player]
         official = game["players"].get(player, {})

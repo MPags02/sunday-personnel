@@ -62,10 +62,10 @@ struct RunSupportApproach {
     let player: Athlete
     let width, depth, readTime, downfieldSpeed, topSpeed, acceleration: Double
 
-    init(group: Formation, slot: Int, shell: Coverage, singleHigh: Bool, seed: UInt64) {
+    init(group: Formation, slot: Int, shell: Coverage, singleHigh: Bool, seed: UInt64, alignmentKey: Int? = nil) {
         player = group.defense[slot]
         let skill = player.skills
-        var read = RandomSource(seed: seed ^ UInt64(player.id) &* 0x7594abc465831373)
+        var read = RandomSource(seed: seed ^ UInt64(alignmentKey ?? player.id) &* 0x7594abc465831373)
         let side = slot == 8 || slot == 10 ? 1.0 : -1.0
         let alignment: Double
         if slot >= 9 {

@@ -12,7 +12,8 @@ final class CompletedTackleTests: XCTestCase {
             let book = game.finish()
             var observed = [Int: TackleLine]()
             for play in book.events {
-                let excluded = play.points > 0 || play.ranOutOfBounds == true || play.readOption?.slid == true ||
+                let unforcedExit = play.ranOutOfBounds == true && play.runRead?.openStop?.forcedOut != true
+                let excluded = play.points > 0 || unforcedExit || play.readOption?.slid == true ||
                     [.fumble, .kneel, .incompletion, .interception, .kickoff, .offensivePenalty, .defensivePenalty].contains(play.kind)
                 if excluded {
                     XCTAssertNil(play.tackle)
@@ -65,8 +66,14 @@ final class CompletedTackleTests: XCTestCase {
                         seen.insert("outlet")
                     } else { seen.insert("receiving") }
                 case .run:
-                    XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
-                    XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    if let stop = play.runRead?.openStop {
+                        XCTAssertEqual(credit.playerID, stop.defenderID)
+                        XCTAssertEqual(play.ranOutOfBounds == true, stop.forcedOut)
+                        XCTAssertNil(credit.assistID)
+                    } else {
+                        XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
+                        XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    }
                     seen.insert("run")
                 case .scramble: seen.insert("scramble")
                 case .punt:

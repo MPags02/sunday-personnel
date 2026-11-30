@@ -18,7 +18,9 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
                 }
                 XCTAssertEqual(line.runContacts?.contacts ?? 0, contacts.count)
                 let stops = contacts.filter { play, contact in
-                    play.kind == .run && play.points == 0 && play.ranOutOfBounds != true && play.readOption?.slid != true && !contact.escaped
+                    let forcedByFirst = play.runRead?.openStop?.forcedOut == true && play.runRead?.openStop?.defenderID == contact.defenderID
+                    return play.kind == .run && play.points == 0 && (play.ranOutOfBounds != true || forcedByFirst)
+                        && play.readOption?.slid != true && !contact.escaped
                 }
                 XCTAssertEqual(line.runContacts?.stops ?? 0, stops.count)
                 observedContact = observedContact || !contacts.isEmpty

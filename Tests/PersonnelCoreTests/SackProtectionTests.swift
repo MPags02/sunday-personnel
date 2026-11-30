@@ -45,6 +45,44 @@ final class SackProtectionTests: XCTestCase {
         XCTAssertEqual(edge.film(name: { String($0) }).credits.filter { $0.label == "Sack allowed" }.map(\.value), ["12"])
     }
 
+    func testFiveLineSlotsGetThePlayedDropbackIncludingAReplacementOutsideTheChartedDuel() throws {
+        var game = GameRecord(homeID: 1, awayID: 2)
+        game.chartsLinePassSnaps = true
+        game.chartsSackProtection = true
+        let first = snap(helped: true)
+        game.append(first)
+        var replacement = snap(timing: .extendedPlay)
+        replacement.offensiveUnit[6] = 303
+        game.append(replacement)
+        for kind in [PlayKind.incompletion, .run, .offensivePenalty] {
+            var ignored = first
+            ignored.kind = kind
+            ignored.spike = kind == .incompletion
+            game.append(ignored)
+        }
+        XCTAssertEqual(game.players.values.compactMap(\.linePassSnaps).reduce(0, +), 10)
+        XCTAssertEqual(game.players[16]?.linePassSnaps, 1)
+        XCTAssertEqual(game.players[303]?.linePassSnaps, 1)
+        XCTAssertEqual(game.players[12]?.linePassSnaps, 2)
+        XCTAssertNil(game.players[11]?.linePassSnaps)
+        let fixture = Fixture(id: 8, week: 1, home: 1, away: 2)
+        let gameStats = try XCTUnwrap(LeagueGameStats(game, year: 2026, fixture: fixture,
+                                                      homeRoster: Set(first.offensiveUnit + [303])))
+        let archived = try PropertyListDecoder().decode(LeagueGameStats.self, from: PropertyListEncoder().encode(gameStats))
+        XCTAssertEqual(archived.contribution(for: 12, stat: .sacksAllowed, position: .ot)?.valueLabel(for: .sacksAllowed),
+                       "1 sack allowed · 2 pass-blocking snaps")
+        XCTAssertEqual(archived.contribution(for: 303, stat: nil, position: .ot)?.valueLabel(for: nil), "1 pass-blocking snap")
+        XCTAssertEqual(game.players[303]?.headline(at: .ot), "1 recorded pass-blocking snap")
+        var old = GameRecord(homeID: 1, awayID: 2)
+        old.append(first)
+        var career = try XCTUnwrap(old.players[16])
+        XCTAssertNil(career.linePassSnaps)
+        career.add(try XCTUnwrap(game.players[16]))
+        XCTAssertEqual(career.linePassSnaps, 1)
+        XCTAssertTrue(career.snapSummary(at: .ot).contains("1 recorded in pass protection"))
+        XCTAssertEqual(try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(career)), career)
+    }
+
     func testAFreeOrUnknownRushCannotBeChargedToAnotherNearbyBlocker() {
         var unassigned = snap()
         unassigned.blockerID = nil

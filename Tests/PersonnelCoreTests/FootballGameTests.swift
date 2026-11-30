@@ -247,6 +247,7 @@ final class FootballGameTests: XCTestCase {
                     let result: String
                     if run.carriedTackleAcrossGoal { result = "through contact for TD" }
                     else if contact.escaped { result = "tackle broken" }
+                    else if run.runRead?.openStop?.forcedOut == true && run.runRead?.openStop?.defenderID == contact.defenderID { result = "forced out" }
                     else if run.ranOutOfBounds == true { result = "contact before exit" }
                     else if run.kind == .fumble { result = "contact before fumble" }
                     else if run.points > 0 { result = "contact before score" }
@@ -256,10 +257,11 @@ final class FootballGameTests: XCTestCase {
                         XCTAssertTrue(run.defensiveUnit.contains(helper))
                         result = "assisted by \(helper)"
                     } else { result = "tackle made" }
+                    let cut = run.runRead?.openStop?.redirectedBy == contact.defenderID ? "forced the cut · " : ""
                     let gain = contact.yardsFromLine.map { " · \(run.yards - $0) yd after" } ?? ""
                     let block = contact.block.map { " vs \($0.blockerID)" } ?? ""
                     if let id = contact.block?.blockerID { XCTAssertTrue(run.offensiveUnit.contains(id)) }
-                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID)\(block) · \(result)\(gain)")))
+                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID)\(block) · \(cut)\(result)\(gain)")))
                     tackleOutcomes.insert(contact.escaped)
                 } else {
                     XCTAssertFalse(facts.contains { $0.label == "First contact" })

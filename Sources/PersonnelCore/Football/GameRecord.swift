@@ -378,6 +378,8 @@ public struct PuntingLine: Codable, Equatable {
 
 public struct PlayerLine: Codable, Equatable {
     public var snaps = 0
+    /// Dropbacks played in one of the five offensive-line slots. Older boxes omit this count.
+    public var linePassSnaps: Int?
     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
     public var spikes: Int?
     public var rushes = 0, rushYards = 0, rushTD = 0
@@ -417,6 +419,7 @@ public struct GameRecord: Codable, Equatable {
     public var playedFixture: PlayedFixture?
     public var chartsPassBreakups: Bool?
     public var chartsSackProtection: Bool?
+    public var chartsLinePassSnaps: Bool?
     public var chartsMultiplePressures: Bool?
     public var homePoints = 0, awayPoints = 0
     public var events: [PlayEvent] = []
@@ -496,6 +499,16 @@ public struct GameRecord: Codable, Equatable {
         }
         homePoints += event.points(for: homeID)
         awayPoints += event.points(for: awayID)
+        if chartsLinePassSnaps == true, event.spike != true, event.pass != nil, event.offensiveUnit.count == 11 {
+            switch event.kind {
+            case .completion, .incompletion, .interception, .sack, .scramble:
+                for id in event.offensiveUnit[2..<7] {
+                    let prior = players[id]?.linePassSnaps ?? 0
+                    players[id, default: PlayerLine()].linePassSnaps = prior + 1
+                }
+            default: break
+            }
+        }
         for id in event.offensiveUnit + event.defensiveUnit {
             players[id, default: PlayerLine()].snaps += 1
             if [.kickoff,.punt,.fieldGoal,.missedKick].contains(event.kind) {

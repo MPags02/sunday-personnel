@@ -59,4 +59,27 @@ final class BackfieldDevelopmentTests: XCTestCase {
         XCTAssertGreaterThan(worked.recovery, 0)
         XCTAssertGreaterThan(worked.floor, conditioned.floor)
     }
+
+    func testBackCanFinishHisSeriesAndGetReliefWhenExhaustedOrHurt() throws {
+        var club = Career(seed: 84217).clubs[5]
+        let backs = club.depth(at: .rb)
+        let lead = backs[0].id, relief = backs[1].id
+        for i in club.players.indices where club.players[i].position == .rb {
+            club.players[i].skills = backs[0].skills
+            club.players[i].skills.stamina = 85
+            club.players[i].weeksOut = 0
+        }
+        let roster = try AvailableRoster(club)
+        XCTAssertEqual(roster.backToStartSeries(wear: [:], work: [:], draw: 0), lead)
+        let work = [lead: BackfieldWorkload(touches: 20, stamina: 85)]
+        XCTAssertEqual(roster.backToStartSeries(wear: [:], work: work, draw: 0.01), relief)
+        XCTAssertEqual(roster.backToStartSeries(wear: [:], work: work, draw: 0.95), lead)
+        XCTAssertEqual(roster.offensiveUnit(twoEnds: true, wear: [lead: 1.25], continuingBack: lead, sustainedWork: 0.65)[1].id, lead)
+        XCTAssertEqual(roster.offensiveUnit(twoEnds: true, wear: [lead: 1.25])[1].id, relief)
+        XCTAssertEqual(roster.offensiveUnit(twoEnds: false, wear: [lead: 2.0], continuingBack: lead)[1].id, relief)
+        let index = try XCTUnwrap(club.players.firstIndex { $0.id == lead })
+        club.players[index].weeksOut = 2
+        let available = try AvailableRoster(club)
+        XCTAssertEqual(available.offensiveUnit(twoEnds: false, wear: [:], continuingBack: lead)[1].id, relief)
+    }
 }

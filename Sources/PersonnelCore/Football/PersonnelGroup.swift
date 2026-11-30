@@ -97,10 +97,33 @@ struct AvailableRoster {
         return result
     }
 
-    func offensiveUnit(twoEnds: Bool, wear: [Int: Double], quarterback: Athlete? = nil) -> [Athlete] {
+    func backToStartSeries(wear: [Int: Double], work: [Int: BackfieldWorkload], draw: Double) -> Int? {
+        guard let backs=byPosition[.rb], let lead=backs.first else { return nil }
+        guard let relief=backs.dropFirst().first, work[lead.id] != nil || work[relief.id] != nil else { return lead.id }
+        let difference=Double(lead.grade-relief.grade)
+        let fatigue=wear[lead.id,default:0]-wear[relief.id,default:0]
+        let reliefShare=min(0.55,max(0.025,0.24-0.016*difference+0.24*fatigue))
+        return draw < reliefShare ? relief.id : lead.id
+    }
+
+    func offensiveUnit(twoEnds: Bool, wear: [Int: Double], quarterback: Athlete? = nil, continuingBack: Int? = nil,
+                       sustainedWork: Double = 0) -> [Athlete] {
         let slots = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false).offenseSlots
+        var assigned = quarterback.map { [0: $0] } ?? [:]
+        if let continuingBack, let backs = byPosition[.rb],
+           let runner = backs.first(where: { $0.id == continuingBack }),
+           let alternate = backs.first(where: { $0.id != continuingBack }) {
+            // Re-evaluate a back between drives. Within his series the staff can leave him
+            // on the field through several touches if his conditioning and relief warrant it.
+            let endurance = min(1, max(0, (runner.skills.stamina - 40) / 55))
+            let jobGap = min(0.38, max(-0.20, Double(runner.grade - alternate.grade) * 0.012))
+            let limit = 0.86 + 0.25 * endurance + jobGap + 0.80 * sustainedWork
+            if wear[continuingBack, default: 0] < limit {
+                assigned[1] = runner
+            }
+        }
         return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear),
-                    assigned: quarterback.map { [0: $0] })
+                    assigned: assigned)
     }
 
     func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double]) -> [Athlete] {

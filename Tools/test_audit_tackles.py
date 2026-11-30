@@ -27,6 +27,17 @@ class RecordedTackleAuditTests(unittest.TestCase):
             recorded_tackle_credits({**punt, "puntFairCatch": {"receiverID": 12}})
         self.assertEqual(recorded_tackle_credits({"id": 4, "kind": "run", "defenderID": 47}), ())
 
+    def test_forced_exit_belongs_to_the_defender_who_removed_the_runner_from_the_field(self):
+        play = {"id": 12, "kind": "run", "defensiveUnit": [7, 9], "carrierID": 14,
+                "ranOutOfBounds": True, "tackle": {"playerID": 9},
+                "runRead": {"openStop": {"defenderID": 9, "forcedOut": True, "redirectedBy": 7}}}
+        self.assertEqual(recorded_tackle_credits(play), ((9, "solo"),))
+        for change in ({"kind": "fumble"}, {"kind": "completion"}, {"points": 6}, {"readOption": {}},
+                       {"tackle": {"playerID": 7}}, {"tackle": None}, {"ranOutOfBounds": False},
+                       {"defensiveUnit": [9]}, {"tackle": {"playerID": 9, "assistID": 7}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                recorded_tackle_credits({**play, **change})
+
     def test_box_cannot_credit_a_tackle_missing_from_the_final_plays(self):
         game = {"playedFixture": {"scheduled": {"year": 2026, "fixture": 1}},
                 "homeID": 1, "awayID": 2, "homePoints": 0, "awayPoints": 0, "events": [],
