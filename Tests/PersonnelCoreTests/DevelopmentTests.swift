@@ -2,6 +2,35 @@ import XCTest
 @testable import PersonnelCore
 
 final class DevelopmentTests: XCTestCase {
+    func testReviewUsesTheSamePlayerDrawsAcrossDepthMovesAndSaveVersions() throws {
+        var season = Career(seed: 90652)
+        let club = try XCTUnwrap(season.openings.first)
+        try season.acceptJob(club)
+        season.week = 23
+        season.market?.phase = .review
+        let tackle = try XCTUnwrap(season.clubs[club].depth(at: .ot).first)
+        for seed in [season.developmentSeed, nil] {
+            season.developmentSeed = seed
+            var unchanged = season
+            let data = try PropertyListEncoder().encode(season)
+            var moved = try PropertyListDecoder().decode(Career.self, from: data)
+            moved.moveOnDepthChart(tackle.id, to: 1, for: club)
+            _ = moved.random.next()
+            try unchanged.openRetention()
+            try moved.openRetention()
+            XCTAssertNotNil(moved.developmentSeed)
+            XCTAssertEqual(moved.developmentSeed, unchanged.developmentSeed)
+            XCTAssertEqual(moved.retirees?.sorted { $0.id < $1.id }, unchanged.retirees?.sorted { $0.id < $1.id })
+            XCTAssertEqual(moved.playerHistory, unchanged.playerHistory)
+            XCTAssertEqual(moved.market?.contracts, unchanged.market?.contracts)
+            XCTAssertEqual(moved.market?.freeAgents, unchanged.market?.freeAgents)
+            for id in season.clubs.indices {
+                XCTAssertEqual(unchanged.clubs[id].players.sorted { $0.id < $1.id },
+                               moved.clubs[id].players.sorted { $0.id < $1.id })
+            }
+        }
+    }
+
     func testAVeteransRetirementDependsOnPositionAndTimeBetweenJobs() throws {
         let game = Career(seed: 622)
         var qb = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
