@@ -1,0 +1,147 @@
+From 6cd747d8b27e4ca1194a9f824653999da9a2f231 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:03:26 -0600
+Subject: [PATCH] Compare rookie defensive linemen with their filed role
+
+---
+ .../League/CareerPlayerFile.swift             | 39 ++++++++++-
+ .../CareerPlayerFileTests.swift               | 65 +++++++++++++++++++
+ 2 files changed, 101 insertions(+), 3 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+index c831b52..d56a62b 100644
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -47,10 +47,13 @@ extension PlayerLine {
+         return film?.assignments == nil ? "Run-blocking assignments uncharted" : "No run-blocking assignments recorded"
+     }
+ 
++    var firstRunContactResult: String? {
++        guard let contact = runContacts, contact.contacts > 0 else { return nil }
++        return "\(contact.stops)/\(contact.contacts) first-contact stops against the run"
++    }
++
+     var linebackerContactEvidence: String? {
+-        if let contact = runContacts, contact.contacts > 0 {
+-            return "\(contact.stops)/\(contact.contacts) first-contact stops against the run"
+-        }
++        if let result = firstRunContactResult { return result }
+         guard snaps > 0 else { return nil }
+         guard specialSnaps != nil else { return "No first contacts recorded against the run" }
+         let defense = positionSnaps(at: .lb)
+@@ -108,6 +111,36 @@ public extension Prospect {
+             let deep = role == "Field stretcher"
+             let count = deep ? depth.deepTargets : depth.targets - depth.deepTargets
+             sample = "\(count)/\(depth.targets) charted targets \(deep ? "at 20+ air yards" : "under 20 air yards")"
++        case (.edge, "Run defender"), (.dt, "Run defender"):
++            if let result = line.firstRunContactResult {
++                sample = result
++            } else if line.snaps > 0, line.specialSnaps == line.snaps {
++                sample = "No defensive snaps"
++            } else if let runs = duties?.runsFaced, runs > 0 {
++                sample = "\(runs) \(runs == 1 ? "run" : "runs") faced · No individual first contact recorded"
++            } else {
++                guard line.snaps > 0 else { return nil }
++                sample = "Individual run contacts uncharted"
++            }
++        case (.edge, "Pass rusher"), (.dt, "Pass rusher"):
++            if let reference = line.film?.rushingReference, reference.sets > 0 {
++                let joined = line.film?.rushPressureSample
++                let allPressures = joined?.rushes == reference.sets
++                    && line.film?.rushOpportunities == reference.sets
++                    && reference.pressures + (joined?.joined ?? 0) == line.pressures
++                let count = allPressures ? line.pressures : reference.pressures
++                let label = allPressures ? "pressure" : "first pressure"
++                sample = "\(count) \(label)\(count == 1 ? "" : "s") on \(reference.sets) charted \(reference.sets == 1 ? "rush" : "rushes")"
++            } else if let rushes = line.film?.rushOpportunities, rushes > 0 {
++                sample = "\(rushes) charted \(rushes == 1 ? "rush" : "rushes") · Outcomes by matchup uncharted"
++            } else if line.pressures > 0 {
++                sample = "\(line.pressures) \(line.pressures == 1 ? "pressure" : "pressures") · Rush outcomes by matchup uncharted"
++            } else if line.snaps > 0, line.specialSnaps == line.snaps {
++                sample = "No defensive snaps"
++            } else {
++                guard line.snaps > 0 else { return nil }
++                sample = "Individual rush outcomes uncharted"
++            }
+         case (.lb, "Run-fit linebacker"):
+             guard let contact = line.linebackerContactEvidence else { return nil }
+             sample = contact
+diff --git a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+index d303e49..a7bcf9e 100644
+--- a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
++++ b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+@@ -2,6 +2,71 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class CareerPlayerFileTests: XCTestCase {
++    func testFiledDefensiveLineRolesUseTheirOwnRecordedRushAndRunOutcomes() throws {
++        var career = Career(seed: 69347)
++        try career.acceptJob(XCTUnwrap(career.openings.first))
++        career.year = 2027
++        career.week = 9
++        let edge = try XCTUnwrap(career.draft?.board.first { $0.athlete.name == "Malachi Collins" })
++        let tackle = try XCTUnwrap(career.draft?.board.first { $0.athlete.position == .dt })
++        for var player in [edge, tackle] {
++            player.boardRole = "Run defender"
++            player.collegeClassYear = 2027
++            var line = PlayerLine()
++            line.snaps = 40
++            line.specialSnaps = 4
++            line.runContacts = RunContactLine(contacts: 8, stops: 5)
++            line.pressures = 2
++            var reference = PressureReference(deep: false, helped: false, manPressure: false, pressured: true)
++            let clean = PressureReference(deep: true, helped: false, manPressure: true, pressured: false)
++            reference = clean.combined(with: clean.combined(with: reference))
++            var credited = RushPressureSample()
++            for joined in [false, true, false] { credited.record(rushing: true, additional: joined) }
++            var film = FilmCounts()
++            film.rushingReference = reference
++            film.rushPressureSample = credited
++            film.rushOpportunities = 3
++            line.film = film
++            career.statistics[player.id] = line
++            XCTAssertEqual(career.rookieRoleCheck(for: player), "Rookie season through Week 8 · 5/8 first-contact stops against the run")
++            player.selectionProjection = DraftRoleProjection(year: 2027, low: 74, high: 90, role: "Pass rusher")
++            XCTAssertEqual(career.rookieRoleCheck(for: player), "Rookie season through Week 8 · 2 pressures on 3 charted rushes")
++            line.film?.rushOpportunities = 5
++            XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · 1 first pressure on 3 charted rushes")
++            line.film?.rushPressureSample = nil
++            XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · 1 first pressure on 3 charted rushes")
++            line.film?.rushingReference = nil
++            XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · 5 charted rushes · Outcomes by matchup uncharted")
++            line.film = nil
++            XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · 2 pressures · Rush outcomes by matchup uncharted")
++        }
++    }
++
++    func testDefensiveLineRoleSeparatesKnownExposureUnchartedHistoryAndSpecialTeams() throws {
++        var career = Career(seed: 69347)
++        try career.acceptJob(XCTUnwrap(career.openings.first))
++        var player = try XCTUnwrap(career.draft?.board.first { $0.athlete.position == .dt })
++        var line = PlayerLine()
++        player.boardRole = "Run defender"
++        XCTAssertNil(player.professionalRoleSample(in: line))
++        line.snaps = 21
++        line.specialSnaps = 21
++        XCTAssertEqual(player.professionalRoleSample(in: line), "Run defender · No defensive snaps")
++        player.boardRole = "Pass rusher"
++        XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · No defensive snaps")
++        line.specialSnaps = nil
++        XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · Individual rush outcomes uncharted")
++        player.boardRole = "Run defender"
++        XCTAssertEqual(player.professionalRoleSample(in: line), "Run defender · Individual run contacts uncharted")
++        line.film = FilmCounts()
++        var duties = ProAssignments()
++        duties.runsFaced = 9
++        line.film?.assignments = duties
++        XCTAssertEqual(player.professionalRoleSample(in: line), "Run defender · 9 runs faced · No individual first contact recorded")
++        line.runContacts = RunContactLine(contacts: 1, stops: 0)
++        XCTAssertEqual(player.professionalRoleSample(in: line), "Run defender · 0/1 first-contact stops against the run")
++    }
++
+     func testRookieRunningRoleSeparatesReturnsFromUnchartedAndSmallOffensiveSamples() throws {
+         var career = Career(seed: 69347)
+         try career.acceptJob(XCTUnwrap(career.openings.first))
+-- 
+2.51.0.windows.1
+

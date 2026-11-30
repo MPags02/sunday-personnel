@@ -1,0 +1,115 @@
+From 20ce139882dd29315236b764b52b1e4f1c677cec Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:05:02 -0600
+Subject: [PATCH] Replay the same draft with filed run-defense or rush
+ assignments
+
+---
+ Tools/replay_scouting_choices.py | 37 +++++++++++++++++++++++---------
+ 1 file changed, 27 insertions(+), 10 deletions(-)
+
+diff --git a/Tools/replay_scouting_choices.py b/Tools/replay_scouting_choices.py
+index 6299e43..4eb15a0 100644
+--- a/Tools/replay_scouting_choices.py
++++ b/Tools/replay_scouting_choices.py
+@@ -42,13 +42,13 @@ def board_row(page, key):
+     return next(row for row in page["rows"] if row["key"] == key)
+ 
+ 
+-def files(send, save):
++def files(send, save, tracked):
+     game = read_career(save, include_history=False)
+     pages, result = {}, {}
+     for club in game["clubs"]:
+         for person in club["players"]:
+             key = str(person["id"])
+-            if key not in PROSPECTS:
++            if key not in tracked:
+                 continue
+             screen = "Roster" if club["id"] == game["userClub"] else f"Club/{club['id']}"
+             if screen not in pages:
+@@ -63,10 +63,15 @@ def files(send, save):
+     return result
+ 
+ 
+-def replay(executable, folder):
++def replay(executable, folder, front_trial):
+     saves = folder / "saves"
+     saves.mkdir()
+     report = {"seed": 69347, "prospects": {}, "picks": []}
++    front_roles = {
++        "edge": {"3027191": "Run defender", "3027269": "Run defender"},
++        "interior": {"3027261": "Run defender", "3027104": "Pass rusher"},
++    }.get(front_trial, {})
++    tracked = PROSPECTS.keys() | front_roles.keys()
+     with session(executable, saves) as send:
+         jobs = send("new", seed=report["seed"])
+         career_id = jobs["careerID"]
+@@ -85,6 +90,13 @@ def replay(executable, folder):
+                 board = send(method, key=key, screen="Scouting", **fields)
+                 report["prospects"][key][method] = board_row(board, key)["scouting"]
+             board = send("pin", key=key, screen="Scouting")
++        for key, role in front_roles.items():
++            board = send("boardRole", key=key, option=role, screen="Scouting")
++            if not any(a["code"] == "film" and a.get("option") == role
++                       for a in board_row(board, key)["actions"]):
++                send("week")
++            board = send("film", key=key, option=role, screen="Scouting")
++            report["prospects"].setdefault(key, {})["refiled_film"] = board_row(board, key)["scouting"]
+     shutil.copyfile(save, folder / "filed.career")
+ 
+     with session(executable, saves, career_id) as send:
+@@ -97,29 +109,32 @@ def replay(executable, folder):
+             send("resolve")
+         board = send("draft")
+         while board["phase"] == "Draft":
+-            # Our first owned selection is 49. Choose Pierce over publicly higher-ranked Frost.
+-            pick = board["rows"][0] if report["picks"] else board_row(board, "3027091")
++            pick = board["rows"][0]
++            if not report["picks"]:
++                first_choice = "3027261" if front_trial == "interior" else "3027091"
++                pick = next((r for r in board["rows"] if r["key"] == first_choice), pick)
++                report["first_choice"] = {"key": first_choice, "available": pick["key"] == first_choice}
+             report["picks"].append({"key": pick["key"], "name": pick["scouting"]["name"], "clock": board["subtitle"]})
+             board = send("pick", key=pick["key"], screen="Scouting")
+-        report["camp"] = files(send, save)
++        report["camp"] = files(send, save, tracked)
+         send("finishPreseason")
+         send("camp")
+         send("next")
+     shutil.copyfile(save, folder / "rookie-opening.career")
+ 
+     with session(executable, saves, career_id) as send:
+-        report["opening"] = files(send, save)
++        report["opening"] = files(send, save, tracked)
+         for _ in range(8):
+             send("week")
+     shutil.copyfile(save, folder / "week-8.career")
+ 
+     with session(executable, saves, career_id) as send:
+-        report["week8"] = files(send, save)
++        report["week8"] = files(send, save, tracked)
+         send("seasonEnd")
+     shutil.copyfile(save, folder / "rookie-season.career")
+ 
+     with session(executable, saves, career_id) as send:
+-        report["season"] = files(send, save)
++        report["season"] = files(send, save, tracked)
+     (folder / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+ 
+ 
+@@ -127,8 +142,10 @@ if __name__ == "__main__":
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("engine", type=Path, help="Path to a built PersonnelEngine executable")
+     parser.add_argument("output", type=Path, help="New folder for reports and fictional career checkpoints")
++    parser.add_argument("--front-trial", choices=("edge", "interior"),
++                        help="Study both edges as run defenders or study two tackles and select Cole Fuller at 49")
+     args = parser.parse_args()
+     if not args.engine.is_file() or args.output.exists():
+         parser.error("Provide an existing engine and a new output folder")
+     args.output.mkdir()
+-    replay(args.engine.resolve(), args.output.resolve())
++    replay(args.engine.resolve(), args.output.resolve(), args.front_trial)
+-- 
+2.51.0.windows.1
+
