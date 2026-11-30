@@ -35,7 +35,7 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 | Player acquisition | [A camp signing or waiver claim should keep the receiving club’s scouting uncertainty](https://github.com/MPags02/sunday-personnel/issues/97) |
 | Draft strategy | [Account for recently drafted quarterbacks when filling the same room](https://github.com/MPags02/sunday-personnel/issues/98) |
 | Draft room | [The on-clock prospect report buries current position depth several screens down](https://github.com/MPags02/sunday-personnel/issues/99) |
-| Draft trades | [Rival clubs cannot bid for a prospect while another club is on the draft clock](https://github.com/MPags02/sunday-personnel/issues/100) |
+| Draft trades | [Rival clubs cannot bid for a prospect while another club is on the draft clock](https://github.com/MPags02/sunday-personnel/issues/100), [value of the extra pick in a draft-day trade](https://github.com/MPags02/sunday-personnel/issues/103) |
 
 ## What has reached the game
 
