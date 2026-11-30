@@ -1,0 +1,48 @@
+import unittest
+from collections import Counter, defaultdict
+
+from audit_simulation import audit, audit_plays, quarterback_read_history
+
+
+class QuarterbackFilmTests(unittest.TestCase):
+    def test_sack_and_short_throw_rebuild_two_first_reads_but_one_attempt(self):
+        reads = {"deep": 1, "short": 1, "deepPressures": 1, "shortPressures": 0, "attempts": 1}
+        game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
+                "events": [{"id": 1, "kind": "sack", "quarter": 1, "offenseID": 0, "passerID": 9,
+                            "pass": {"lookedDeep": True, "pressured": True}},
+                           {"id": 2, "kind": "incompletion", "quarter": 2, "offenseID": 0, "passerID": 9,
+                            "pass": {"lookedDeep": False, "pressured": False}}],
+                "players": {"9": {"sacksTaken": 1, "attempts": 1, "film": {"quarterbackReads": reads}}}}
+        def check():
+            return audit_plays(game, defaultdict(Counter), defaultdict(Counter))
+
+        self.assertEqual(check(), 1)
+        reads["deepPressures"] = 0
+        with self.assertRaisesRegex(ValueError, "first-read deepPressures"):
+            check()
+        del game["players"]["9"]["film"]
+        self.assertEqual(check(), 1)
+        with self.assertRaisesRegex(ValueError, "missing first-read totals"):
+            audit_plays(game, defaultdict(Counter), defaultdict(Counter), require_read_charts=True)
+
+    def test_saved_season_checks_allow_partial_film_and_flag_impossible_counts(self):
+        reads = {"deep": 30, "short": 20, "deepPressures": 12, "shortPressures": 0, "attempts": 45}
+        career = {"year": 2026, "history": [], "schedule": [],
+                  "statistics": {"9": {"attempts": 200, "film": {"quarterbackReads": reads}}}}
+        self.assertEqual(audit(career)["accounting_errors"], {})
+        reads.update(deepPressures=31, attempts=205)
+        self.assertEqual(audit(career)["accounting_errors"], {
+            "pressures within deep reads": 1, "charted QB attempts within official attempts": 1,
+            "charted QB attempts within reads": 1})
+
+    def test_public_career_report_keeps_legacy_counts_and_partial_denominators(self):
+        reads = {"deep": 60, "short": 180, "deepPressures": 30, "shortPressures": 20, "attempts": 210}
+        seasons = {2026: {"9": {"attempts": 220}},
+                   2027: {"9": {"attempts": 310, "film": {"deepAttempts": 77, "quarterbackReads": reads}}},
+                   2028: {"9": {"attempts": 210, "film": {"deepAttempts": 63, "quarterbackReads": reads}}}}
+        rows = quarterback_read_history(seasons, set(seasons), {})["9"]
+        self.assertNotIn("recorded_downfield_route_throws", rows[0])
+        self.assertNotIn("downfield_route_throw_pct", rows[1])
+        self.assertEqual(rows[1]["charted_attempts"], 210)
+        self.assertEqual(rows[1]["recorded_downfield_route_throws"], 77)
+        self.assertEqual(rows[2]["downfield_route_throw_pct"], 30)
