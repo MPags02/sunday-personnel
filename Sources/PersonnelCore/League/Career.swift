@@ -80,6 +80,7 @@ public struct Career: Codable, Equatable, Identifiable {
     public var filmArchive: [FilmEntry]?
     var otherPlayoffBooks: [PlayoffGameBook]?
     var leagueGameStats: [LeagueGameStats]?
+    var tightEndFilmByClub: [Int: [TightEndGameFilm]]?
     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
     public var injuriesByPlayer: [Int: [InjuryRecord]]?
     var seasonInstruction: SeasonInstruction?
@@ -211,6 +212,7 @@ public struct Career: Codable, Equatable, Identifiable {
             var match = try FootballGame(home: home.team, away: away.team,
                                          seed: random.next(), playoff: week > 18)
             var game = match.finish()
+            recordTightEndFilm(game)
             game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
             observeMedicalAbsences(in: game)
             for play in game.events {

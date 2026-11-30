@@ -1,0 +1,162 @@
+{
+  "groups" : {
+    "scouted-bothFrequentlyTargeted" : {
+      "catchesByEnds" : 115,
+      "dime" : 33,
+      "dropbacks" : 460,
+      "firstReadsCoveredBySlotBack" : 56,
+      "firstReadsCoveredByThirdLinebacker" : 75,
+      "nickel" : 330,
+      "receivingYardsByEnds" : 1321,
+      "snaps" : 770,
+      "targetsToEnds" : 163
+    },
+    "scouted-middle" : {
+      "catchesByEnds" : 610,
+      "dime" : 245,
+      "dropbacks" : 3047,
+      "firstReadsCoveredBySlotBack" : 330,
+      "firstReadsCoveredByThirdLinebacker" : 569,
+      "nickel" : 1851,
+      "receivingYardsByEnds" : 6976,
+      "snaps" : 5187,
+      "targetsToEnds" : 936
+    },
+    "scouted-oneRarelyTargeted" : {
+      "catchesByEnds" : 34,
+      "dime" : 18,
+      "dropbacks" : 144,
+      "firstReadsCoveredBySlotBack" : 21,
+      "firstReadsCoveredByThirdLinebacker" : 25,
+      "nickel" : 81,
+      "receivingYardsByEnds" : 349,
+      "snaps" : 225,
+      "targetsToEnds" : 48
+    },
+    "scouted-unknown" : {
+      "catchesByEnds" : 419,
+      "dime" : 170,
+      "dropbacks" : 1855,
+      "firstReadsCoveredBySlotBack" : 221,
+      "firstReadsCoveredByThirdLinebacker" : 325,
+      "nickel" : 1164,
+      "receivingYardsByEnds" : 4701,
+      "snaps" : 3094,
+      "targetsToEnds" : 609
+    },
+    "usual-bothFrequentlyTargeted" : {
+      "catchesByEnds" : 116,
+      "dime" : 33,
+      "dropbacks" : 463,
+      "firstReadsCoveredBySlotBack" : 50,
+      "firstReadsCoveredByThirdLinebacker" : 84,
+      "nickel" : 283,
+      "receivingYardsByEnds" : 1337,
+      "snaps" : 779,
+      "targetsToEnds" : 167
+    },
+    "usual-middle" : {
+      "catchesByEnds" : 621,
+      "dime" : 246,
+      "dropbacks" : 3059,
+      "firstReadsCoveredBySlotBack" : 343,
+      "firstReadsCoveredByThirdLinebacker" : 561,
+      "nickel" : 1890,
+      "receivingYardsByEnds" : 7034,
+      "snaps" : 5204,
+      "targetsToEnds" : 946
+    },
+    "usual-oneRarelyTargeted" : {
+      "catchesByEnds" : 23,
+      "dime" : 12,
+      "dropbacks" : 112,
+      "firstReadsCoveredBySlotBack" : 19,
+      "firstReadsCoveredByThirdLinebacker" : 17,
+      "nickel" : 87,
+      "receivingYardsByEnds" : 265,
+      "snaps" : 202,
+      "targetsToEnds" : 34
+    },
+    "usual-unknown" : {
+      "catchesByEnds" : 415,
+      "dime" : 171,
+      "dropbacks" : 1860,
+      "firstReadsCoveredBySlotBack" : 221,
+      "firstReadsCoveredByThirdLinebacker" : 324,
+      "nickel" : 1166,
+      "receivingYardsByEnds" : 4661,
+      "snaps" : 3109,
+      "targetsToEnds" : 608
+    }
+  },
+  "observedUsageOnOrdinaryCareer" : {
+    "bothFrequentlyTargeted" : 910,
+    "bothWithFortyPriorDropbacks" : 6144,
+    "middle" : 4638,
+    "oneRarelyTargeted" : 596,
+    "twoTE" : 9209
+  },
+  "pairedGames" : 272,
+  "regularSeasonGamesCompleted" : 272,
+  "shifts" : {
+    "base-to-nickel" : 52,
+    "nickel-to-base" : 50
+  },
+  "weeksWithFilm" : 16,
+  "witnesses" : {
+    "base-to-nickel" : {
+      "afterScouting" : "nickel",
+      "coverage" : "Jabari Bryant",
+      "defense" : "Flint Hills Copperheads",
+      "distance" : 10,
+      "down" : 3,
+      "ends" : [
+        "Clifton Hawkins",
+        "Victor Cooper"
+      ],
+      "entered" : [
+        "José Gao"
+      ],
+      "estimatedTargetRates" : [
+        0.1699145299145299,
+        0.2427906976744186
+      ],
+      "firstRead" : "Victor Cooper",
+      "offense" : "Big Bend Rooks",
+      "original" : "base",
+      "play" : "incompletion",
+      "quarter" : 2,
+      "removed" : [
+        "Griffin Dixon"
+      ],
+      "week" : 3
+    },
+    "nickel-to-base" : {
+      "afterScouting" : "base",
+      "coverage" : "Aidan Pierce",
+      "defense" : "Bayou Port Egrets",
+      "distance" : 2,
+      "down" : 2,
+      "ends" : [
+        "Daniel Morgan",
+        "Walter Duarte"
+      ],
+      "entered" : [
+        "Julián Logan"
+      ],
+      "estimatedTargetRates" : [
+        0.14976744186046512,
+        0.1011764705882353
+      ],
+      "firstRead" : "Jack Richardson",
+      "offense" : "Magnolia Forge",
+      "original" : "nickel",
+      "play" : "completion",
+      "quarter" : 2,
+      "removed" : [
+        "Calvin Ibrahim"
+      ],
+      "week" : 3
+    }
+  }
+}

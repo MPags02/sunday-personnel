@@ -27,6 +27,7 @@ public extension Career {
         var team = clubs[id]
         team.plan.scrimmageLoad = returnWorkload(for: id)
         team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
+        team.plan.opponentTightEndTargetRates = scoutedTightEndRates(for: rival)
         let opponent = clubs[rival]
         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }

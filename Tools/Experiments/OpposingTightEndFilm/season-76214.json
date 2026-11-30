@@ -1,0 +1,162 @@
+{
+  "groups" : {
+    "scouted-bothFrequentlyTargeted" : {
+      "catchesByEnds" : 466,
+      "dime" : 183,
+      "dropbacks" : 1865,
+      "firstReadsCoveredBySlotBack" : 299,
+      "firstReadsCoveredByThirdLinebacker" : 274,
+      "nickel" : 1603,
+      "receivingYardsByEnds" : 6000,
+      "snaps" : 3237,
+      "targetsToEnds" : 694
+    },
+    "scouted-middle" : {
+      "catchesByEnds" : 776,
+      "dime" : 330,
+      "dropbacks" : 3770,
+      "firstReadsCoveredBySlotBack" : 523,
+      "firstReadsCoveredByThirdLinebacker" : 658,
+      "nickel" : 2698,
+      "receivingYardsByEnds" : 9121,
+      "snaps" : 6427,
+      "targetsToEnds" : 1216
+    },
+    "scouted-oneRarelyTargeted" : {
+      "catchesByEnds" : 7,
+      "dime" : 2,
+      "dropbacks" : 36,
+      "firstReadsCoveredBySlotBack" : 2,
+      "firstReadsCoveredByThirdLinebacker" : 16,
+      "nickel" : 16,
+      "receivingYardsByEnds" : 59,
+      "snaps" : 64,
+      "targetsToEnds" : 14
+    },
+    "scouted-unknown" : {
+      "catchesByEnds" : 448,
+      "dime" : 187,
+      "dropbacks" : 2169,
+      "firstReadsCoveredBySlotBack" : 310,
+      "firstReadsCoveredByThirdLinebacker" : 360,
+      "nickel" : 1562,
+      "receivingYardsByEnds" : 4863,
+      "snaps" : 3747,
+      "targetsToEnds" : 713
+    },
+    "usual-bothFrequentlyTargeted" : {
+      "catchesByEnds" : 470,
+      "dime" : 178,
+      "dropbacks" : 1878,
+      "firstReadsCoveredBySlotBack" : 258,
+      "firstReadsCoveredByThirdLinebacker" : 318,
+      "nickel" : 1391,
+      "receivingYardsByEnds" : 6104,
+      "snaps" : 3257,
+      "targetsToEnds" : 704
+    },
+    "usual-middle" : {
+      "catchesByEnds" : 773,
+      "dime" : 329,
+      "dropbacks" : 3784,
+      "firstReadsCoveredBySlotBack" : 517,
+      "firstReadsCoveredByThirdLinebacker" : 661,
+      "nickel" : 2692,
+      "receivingYardsByEnds" : 9126,
+      "snaps" : 6449,
+      "targetsToEnds" : 1215
+    },
+    "usual-oneRarelyTargeted" : {
+      "catchesByEnds" : 7,
+      "dime" : 2,
+      "dropbacks" : 36,
+      "firstReadsCoveredBySlotBack" : 4,
+      "firstReadsCoveredByThirdLinebacker" : 14,
+      "nickel" : 19,
+      "receivingYardsByEnds" : 59,
+      "snaps" : 64,
+      "targetsToEnds" : 14
+    },
+    "usual-unknown" : {
+      "catchesByEnds" : 452,
+      "dime" : 187,
+      "dropbacks" : 2174,
+      "firstReadsCoveredBySlotBack" : 311,
+      "firstReadsCoveredByThirdLinebacker" : 360,
+      "nickel" : 1567,
+      "receivingYardsByEnds" : 4899,
+      "snaps" : 3748,
+      "targetsToEnds" : 715
+    }
+  },
+  "observedUsageOnOrdinaryCareer" : {
+    "bothFrequentlyTargeted" : 3618,
+    "bothWithFortyPriorDropbacks" : 9674,
+    "middle" : 5713,
+    "oneRarelyTargeted" : 343,
+    "twoTE" : 13417
+  },
+  "pairedGames" : 272,
+  "regularSeasonGamesCompleted" : 272,
+  "shifts" : {
+    "base-to-nickel" : 103,
+    "nickel-to-base" : 31
+  },
+  "weeksWithFilm" : 16,
+  "witnesses" : {
+    "base-to-nickel" : {
+      "afterScouting" : "nickel",
+      "coverage" : "Elijah Richardson",
+      "defense" : "Iron Harbor Riveters",
+      "distance" : 10,
+      "down" : 1,
+      "ends" : [
+        "Rowan Holt",
+        "Darnell Kelley"
+      ],
+      "entered" : [
+        "Hayden Buchanan"
+      ],
+      "estimatedTargetRates" : [
+        0.16533333333333333,
+        0.19515151515151513
+      ],
+      "firstRead" : "Eric Dennis",
+      "offense" : "Cedar Falls Elk",
+      "original" : "base",
+      "play" : "incompletion",
+      "quarter" : 3,
+      "removed" : [
+        "Luca Booker"
+      ],
+      "week" : 3
+    },
+    "nickel-to-base" : {
+      "afterScouting" : "base",
+      "coverage" : "Jack Baker",
+      "defense" : "Golden Gate Seals",
+      "distance" : 2,
+      "down" : 3,
+      "ends" : [
+        "Jeremy Davenport",
+        "Cecil Cameron"
+      ],
+      "entered" : [
+        "Charles Tran"
+      ],
+      "estimatedTargetRates" : [
+        0.23346938775510204,
+        0.10794520547945205
+      ],
+      "firstRead" : "Eric Gates",
+      "offense" : "Channel Bay Otters",
+      "original" : "nickel",
+      "play" : "completion",
+      "quarter" : 4,
+      "removed" : [
+        "Luca Anderson"
+      ],
+      "week" : 3
+    }
+  }
+}

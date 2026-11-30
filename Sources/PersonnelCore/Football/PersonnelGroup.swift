@@ -262,9 +262,16 @@ extension StaffPlan {
         let base = min(0.98, baseNickelRate + (longPassingDown || latePassingDrive ? 0.15 : 0))
         let adjust = defensiveAdaptation ?? 0.5
         let eligibles = offense.suffix(4)
-        if eligibles.filter({ $0.position == .te }).count >= 2 {
+        let ends = eligibles.filter { $0.position == .te }
+        if ends.count >= 2 {
             let matchHeavy = 0.79 - 0.15 * adjust
-            return base * (shortYardage ? matchHeavy * 0.8 : matchHeavy)
+            let usual = base * (shortYardage ? matchHeavy * 0.8 : matchHeavy)
+            guard let rates = opponentTightEndTargetRates else { return usual }
+            let observed = ends.compactMap { rates[$0.id] }
+            guard observed.count == ends.count, let secondary = observed.min() else { return usual }
+            let tendency = max(-1, min(1, (secondary - 0.12) / 0.08))
+            let adjustment = tendency * (0.045 + 0.10 * adjust) * (shortYardage ? 0.55 : 1)
+            return min(0.97, max(0.04, usual + adjustment))
         }
         if eligibles.filter({ $0.position == .wr }).count >= 3 {
             // A compressed field gives the third linebacker a role even when the slot stays out.
