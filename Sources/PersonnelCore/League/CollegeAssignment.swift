@@ -55,6 +55,15 @@ public struct CollegeAssignment: Codable, Equatable {
     public let reps: Int
     let wins, primaryWins, supportingWins: Int
     var linebackerRuns: LinebackerRunTape?
+    var receiving: CollegeReceivingTape?
+
+    var chartsReceivingHands: Bool { roleName == "Possession receiver" || roleName == "Receiving tight end" }
+
+    func skillSample(for skill: PersonnelSkill) -> (count: Int, unit: String) {
+        if skill == .hands, chartsReceivingHands { return (receiving?.catchable ?? 0, "catchable throws") }
+        if let linebackerRuns { return (linebackerRuns.contacts, "first contacts") }
+        return (reps, "reps")
+    }
 
     public var inventory: String { "\(reps) \(unit) on film" }
 
@@ -95,13 +104,18 @@ public struct CollegeAssignment: Codable, Equatable {
             return Reading(center: measured.center + impression, variance: measured.variance + interpretation * interpretation)
         }
         let successes: Int, benchmark: Double
-        if let skill {
+        let count = skill.map { skillSample(for: $0).count } ?? reps
+        guard count > 0 else { return Reading(center: 66, variance: 1_000_000) }
+        if skill == .hands, let receiving, chartsReceivingHands {
+            successes = receiving.catches
+            benchmark = CollegeReceivingTape.neutralCatchRate
+        } else if let skill {
             successes = role.contribution(of: skill) == 0.6 ? primaryWins : supportingWins
             benchmark = 0.6
         } else { successes = wins; benchmark = role.collegeBenchmark }
         // Half a rep on each side keeps a perfect or winless sample finite.
-        let rate = (Double(successes) + 0.5) / Double(reps + 1)
-        let sampling = 576 / (Double(max(1, reps)) * rate * (1 - rate))
+        let rate = (Double(successes) + 0.5) / Double(count + 1)
+        let sampling = 576 / (Double(max(1, count)) * rate * (1 - rate))
         let center = 66 + 24 * log(rate / (1 - rate) * (1 - benchmark) / benchmark) + impression
         return Reading(center: center, variance: sampling + interpretation * interpretation)
     }
@@ -122,10 +136,13 @@ public struct CollegeAssignment: Codable, Equatable {
         }
         let assignment = unit.prefix(1).uppercased() + unit.dropFirst()
         let count = "\(assignment) · \(wins)/\(reps) " + (position == .k ? "made" : "wins")
-        if reps < 12 { return count + "\nSmall film sample" }
+        if reps < 12 && !chartsReceivingHands { return count + "\nSmall film sample" }
         let cues = PersonnelSkill.report(at: position).compactMap { skill, label -> String? in
             let share = role.contribution(of: skill)
             guard share > 0 else { return nil }
+            if skill == .hands, chartsReceivingHands {
+                return "Catching · " + (receiving?.finding ?? "Catchable throws uncharted")
+            }
             return "\(label) · \(share == 0.60 ? primaryWins : supportingWins)/\(reps)"
         }
         return ([count] + cues).joined(separator: "\n")

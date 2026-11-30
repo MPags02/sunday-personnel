@@ -51,12 +51,14 @@ struct CollegeProgram {
             let blocking = p.position == .te && offense == .protected
             let routes = Int(Double(passSnaps) * (blocking ? 0.53 : 0.91))
             let targets = max(1, Int(Double(routes) * (0.18 + p.skills.technique / 800 + noise * 0.1)))
-            let catches = Int(Double(targets) * min(0.86, max(0.4, 0.65 + (p.skills.hands - 65) / 180 - (p.style.vertical - 0.5) * 0.14)))
             let context = blocking ? "Stayed in to block on \(passSnaps - routes) passing downs." :
                 offense == .spread ? "Worked against off coverage in spread sets." : "Worked back to the ball on early reads."
             let vertical = Int(Double(routes) * ((offense == .spread ? 0.33 : 0.09) + p.style.vertical * 0.2))
-            let jobs = p.position == .te ? assignments(passSnaps - routes, "pass-protection assignments", routes, "pass routes") :
+            var jobs = p.position == .te ? assignments(passSnaps - routes, "pass-protection assignments", routes, "pass routes") :
                 assignments(vertical, "vertical releases", Int(Double(routes - vertical) * 0.72), "underneath routes")
+            let season = CollegeReceivingTape.season(for: p, school: self, routes: routes, roleRoutes: jobs[1].reps, targets: targets)
+            jobs[1].receiving = season.role
+            let catches = season.totalCatches
             return ("\(context) Drew \(targets) targets on \(routes) routes.",
                     "\(catches) catches · \(Int(Double(catches) * (9 + 6 * p.style.vertical + noise * 3))) receiving yards", jobs)
         case .rb:

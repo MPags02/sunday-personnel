@@ -85,13 +85,16 @@ public extension Prospect {
         let covered = Set(skills.compactMap { skill, _ -> PersonnelSkill? in
             visits.contains { visit in
                 let role = roles.first { $0.name == visit.roleName }
-                if let role, visit.method == .film, let file = assignment(for: role), (file.linebackerRuns?.contacts ?? file.reps) == 0 { return false }
+                if let role, visit.method == .film, let file = assignment(for: role), file.skillSample(for: skill).count == 0 { return false }
                 return visit.method.evidenceWeight(for: skill, role: role) > 0
             } ? skill : nil
         })
         return choices.compactMap { method, role in
             guard !visits.contains(where: { $0.method == method && $0.roleName == role?.name }) else { return nil }
-            let measures = skills.filter { method.evidenceWeight(for: $0.0, role: role) > 0 }
+            let measures = skills.filter { skill, _ in
+                if let role, let file = assignment(for: role), file.skillSample(for: skill).count == 0 { return false }
+                return method.evidenceWeight(for: skill, role: role) > 0
+            }
             return ScoutAssignment(method: method, roleName: role?.name,
                                    firstLook: measures.filter { !covered.contains($0.0) }.map { $0.1 },
                                    crossCheck: measures.filter { covered.contains($0.0) }.map { $0.1 },
@@ -112,6 +115,7 @@ extension Prospect {
         return PersonnelSkill.report(at: athlete.position).map { rating, label in
             var total = 0.0, weighted = 0.0
             var sources: [String] = []
+            var tapeObserver: Int?
             for visit in visits {
                 let relevance: Double, source: String, salt: Int
                 switch visit.method {
@@ -121,14 +125,15 @@ extension Prospect {
                         source = roles[i].name + " film"
                         salt = i + 1
                         if let file = assignment(for: roles[i]) {
-                            let measured = file.linebackerRuns?.contacts ?? file.reps
-                            guard relevance > 0, measured > 0 else { continue }
+                            let sample = file.skillSample(for: rating)
+                            guard relevance > 0, sample.count > 0 else { continue }
+                            if tapeObserver == nil { tapeObserver = visit.observingClub ?? observer }
                             let read = file.reading(role: roles[i], skill: rating, staff: visit.weight ?? 160,
                                                     observer: visit.observingClub ?? observer, playerID: id)
                             let weight = 10_000 * relevance / read.variance
                             weighted += read.center * weight
                             total += weight
-                            sources.append(source + " (\(measured) \(file.linebackerRuns == nil ? "reps" : "first contacts"))")
+                            sources.append(source + " (\(sample.count) \(sample.unit))")
                             continue
                         }
                     } else {
@@ -166,11 +171,9 @@ extension Prospect {
             }
             // A tiny college sample is anchored by the broad personnel file.
             // Workouts and legacy reports retain their original standalone estimates.
-            if collegeAssignments != nil, let filing = visits.first(where: { visit in
-                visit.method == .film && roles.contains { $0.name == visit.roleName && $0.filmWeight(for: rating.key) > 0 }
-            }) {
+            if let tapeObserver {
                 let priorWeight = 10_000.0 / (15 * 15)
-                weighted += Double(Evaluation.grade(athlete, observer: filing.observingClub ?? observer)) * priorWeight
+                weighted += Double(Evaluation.grade(athlete, observer: tapeObserver)) * priorWeight
                 total += priorWeight
             }
             let center = min(99, max(25, Int((weighted / total).rounded())))

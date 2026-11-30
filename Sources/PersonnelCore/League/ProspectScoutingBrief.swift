@@ -143,7 +143,10 @@ public extension Prospect {
             var evidence = "\(label.lowercased()) \(low)–\(high)"
             var enoughFilm = true
             if studied != nil, let file, file.reps > 0 {
-                if let tape = file.linebackerRuns, skill == .awareness, tape.contacts > 0 {
+                if skill == .hands, file.chartsReceivingHands {
+                    evidence = file.receiving?.finding ?? "catchable throws uncharted"
+                    enoughFilm = (file.receiving?.catchable ?? 0) >= 8
+                } else if let tape = file.linebackerRuns, skill == .awareness, tape.contacts > 0 {
                     evidence = "\(tape.early)/\(tape.contacts) contacts by the expected depth"
                     enoughFilm = tape.contacts >= 8
                 } else if file.linebackerRuns == nil {

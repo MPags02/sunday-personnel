@@ -35,8 +35,17 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
     public var contactEvidence: [String]?
     public var displayFinding: String {
         // Earlier saves filed measured reps and individual skills as consecutive sentences.
-        guard method == .film, finding.contains(" graded as wins.") || finding.contains(" made.") else { return finding }
-        return finding.replacingOccurrences(of: ". ", with: ".\n")
+        guard method == .film else { return finding }
+        var lines = finding
+        if finding.contains(" graded as wins.") || finding.contains(" made.") {
+            lines = finding.replacingOccurrences(of: ". ", with: ".\n")
+        }
+        guard roleName == "Possession receiver" || roleName == "Receiving tight end" else { return lines }
+        // Earlier route charts counted a hands cue on every route. Keep their other observations.
+        return lines.components(separatedBy: "\n").map { line in
+            let oldCue = line.hasPrefix("Catching · ") || line.hasPrefix("Catching held up")
+            return oldCue && !line.localizedCaseInsensitiveContains("catchable") ? "Catching · Catchable throws uncharted" : line
+        }.joined(separator: "\n")
     }
     public var report: String { ([displayFinding] + (runTiming?.lines ?? []) + (contactEvidence ?? [])).joined(separator: "\n") }
 }

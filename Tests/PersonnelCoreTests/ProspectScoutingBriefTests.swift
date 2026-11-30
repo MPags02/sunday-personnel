@@ -2,6 +2,69 @@ import XCTest
 @testable import PersonnelCore
 
 final class ProspectScoutingBriefTests: XCTestCase {
+    func testCatchingUsesDeliveredTargetsWhileOffBallSkillsUseTheRoutes() throws {
+        var game = Career(seed: 6026)
+        let club = try XCTUnwrap(game.openings.first)
+        try game.acceptJob(club)
+        let prospects = try XCTUnwrap(game.draft).board
+        for position: Position in [.wr, .te] {
+            let role = PlayerRole.options(at: position)[1]
+            let p = try XCTUnwrap(prospects.first { prospect in
+                prospect.athlete.position == position && (prospect.assignment(for: role)?.receiving?.catchable ?? 0) > 0
+            })
+            let file = try XCTUnwrap(p.assignment(for: role))
+            let receiving = try XCTUnwrap(file.receiving)
+            XCTAssertLessThanOrEqual(receiving.catches, receiving.catchable)
+            XCTAssertLessThanOrEqual(receiving.catchable, receiving.targets)
+            XCTAssertLessThan(receiving.targets, file.reps)
+            var trial = game
+            try trial.scout(p.id, method: .film, roleName: role.name)
+            let saved = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(
+                try XCTUnwrap(trial.draft?.board.first { $0.id == p.id })))
+            let ratings = saved.individualRatings(observer: club)
+            XCTAssertTrue(try XCTUnwrap(ratings.first { $0.id == PersonnelSkill.hands.rawValue }).evidence.contains("\(receiving.catchable) catchable throws"))
+            let other = try XCTUnwrap(ratings.first { $0.id != PersonnelSkill.hands.rawValue && $0.low != nil })
+            XCTAssertTrue(other.evidence.contains("\(file.reps) reps"))
+            XCTAssertTrue(try XCTUnwrap(saved.visits.first).report.contains(receiving.finding))
+            if position == .te { XCTAssertTrue(try XCTUnwrap(p.collegeProduction).hasPrefix("\(receiving.catches) catches")) }
+        }
+    }
+
+    func testUnchartedAndEmptyHandsFilmPreserveOnlyEarnedWorkoutEvidence() throws {
+        var base = Career(seed: 6026)
+        let club = try XCTUnwrap(base.openings.first)
+        try base.acceptJob(club)
+        let role = PlayerRole.options(at: .te)[1]
+        let index = try XCTUnwrap(base.draft?.board.firstIndex { $0.athlete.position == .te })
+        let id = try XCTUnwrap(base.draft?.board[index].id)
+        let job = try XCTUnwrap(base.draft?.board[index].collegeAssignments?.firstIndex { $0.roleName == role.name })
+        for tape: CollegeReceivingTape? in [nil, .init(targets: 4, catchable: 0, catches: 0)] {
+            var game = base
+            game.draft?.board[index].collegeAssignments?[job].receiving = tape
+            let p = try XCTUnwrap(game.draft?.board[index])
+            let file = try XCTUnwrap(p.assignment(for: role))
+            let read = file.reading(role: role, skill: .hands, staff: 150, observer: club, playerID: id)
+            XCTAssertGreaterThan(read.variance, 100_000)
+            let plan = try XCTUnwrap(p.scoutingAssignments.first { $0.roleName == role.name })
+            XCTAssertFalse(plan.firstLook.contains("Catching"))
+            try game.scout(id, method: .workout)
+            let trained = try XCTUnwrap(game.draft?.board[index].individualRatings(observer: club).first { $0.label == "Catching" })
+            try game.scout(id, method: .film, roleName: role.name)
+            let filed = try XCTUnwrap(game.draft?.board[index])
+            let current = try XCTUnwrap(filed.individualRatings(observer: club).first { $0.label == "Catching" })
+            XCTAssertEqual(trained.low, current.low)
+            XCTAssertEqual(trained.high, current.high)
+            XCTAssertEqual(current.evidence, "Position workout")
+            XCTAssertTrue(try XCTUnwrap(filed.visits.last).report.lowercased().contains("catchable"))
+            XCTAssertFalse(filed.scoutingBrief(for: role, observer: club).strength?.contains("safe hands") ?? false)
+        }
+        var visit = ScoutVisit(method: .film, year: 2026, week: 1, source: "Original scout",
+                               finding: "Pass routes · 78/147 wins\nCatching · 88/147\nSpeed · 102/147", roleName: role.name)
+        XCTAssertEqual(visit.displayFinding, "Pass routes · 78/147 wins\nCatching · Catchable throws uncharted\nSpeed · 102/147")
+        visit.roleName = "Pass protector"
+        XCTAssertEqual(visit.displayFinding, visit.finding)
+    }
+
     func testWorkoutTakeawaysShowTheFiledDrillRegardlessOfBoardRole() throws {
         var career = Career(seed: 76314)
         let club = try XCTUnwrap(career.openings.first)
@@ -56,7 +119,7 @@ final class ProspectScoutingBriefTests: XCTestCase {
     }
 
     func testRoleBriefUsesOnlyFiledRoleEvidenceAcrossPositions() throws {
-        var career = Career(seed: 11)
+        var career = Career(seed: 6026)
         let club = try XCTUnwrap(career.openings.first)
         try career.acceptJob(club)
         let board = try XCTUnwrap(career.draft).board
