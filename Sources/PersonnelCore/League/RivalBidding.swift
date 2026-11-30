@@ -234,6 +234,12 @@ extension Career {
                 bids.append((score, p.position, MarketOffer(playerID: p.id, clubID: id, deal: deal, negotiationNote: negotiation), priorityGain > 0))
             }
             bids.sort { $0.score == $1.score ? $0.offer.playerID < $1.offer.playerID : $0.score > $1.score }
+            if spring,let (winner,_)=outsidePracticeJob(in:bids,for:club,market:m,pool:Dictionary(uniqueKeysWithValues:priority.map{($0.id,$0)})),
+               let i=bids.firstIndex(where:{$0.offer.playerID==winner.playerID}) {
+                var choice=bids.remove(at:i)
+                choice.offer=winner
+                bids.insert(choice,at:0)
+            }
             if !spring {
                 if let first = bids.first {
                     plan.searches.append(RivalMarketSearch(club: id, position: first.position, candidates: [first.offer], openings: 1))

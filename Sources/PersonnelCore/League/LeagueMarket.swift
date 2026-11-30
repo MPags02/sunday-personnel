@@ -534,10 +534,33 @@ public extension Career {
         var biddersByPlayer: [Int: Set<Int>] = [:]
         var signed = Set<Int>(), userFilled = Set<Position>()
         repeat {
+            var capHolds: [Int:(passer:Int,others:Set<Position>)]=[:]
+            for s in searches where s.active && s.cursor==0 && s.position == .qb {
+                guard let offer=s.candidates.first,offer.negotiationNote?.contains("Staff projects")==true,
+                      let passer=agents[offer.playerID], !signed.contains(passer.id) else{continue}
+                var ledger=m,local=clubs[s.club]
+                ledger.contracts[passer.id]=offer.deal;local.players.append(passer)
+                var allowed=Set<Position>()
+                let companion=searches.filter{$0.club==s.club && $0.position != .qb && $0.active}.compactMap{ other -> (RivalMarketSearch,MarketOffer,Athlete,Double)? in
+                    guard let b=other.candidates.first,let p=agents[b.playerID],!signed.contains(p.id) else{return nil}
+                    let value=evaluation(of:p,for:s.club)
+                    let current=local.depth(at:p.position).map{evaluation(of:$0,for:s.club)}.sorted{$0.projectedGrade>$1.projectedGrade}
+                    let seats=p.position.startingJobs(in:local.plan)
+                    let marginal=Double(value.estimate-(current.count<seats ? 750:current[seats-1].estimate))
+                    return (other,b,p,marginal)
+                }.sorted{a,b in a.3==b.3 ? a.2.id<b.2.id:a.3>b.3}
+                for (other,b,p,_) in companion {
+                    guard other.openings==1,let opening=try? signingOpening(in:ledger,club:local,for:p,releasing:nil),
+                          b.deal.fits(room:offerRoom(in:ledger,opening:opening,position:p.position,years:b.deal.years)) else{continue}
+                    ledger.contracts[p.id]=b.deal;local.players.append(p);allowed.insert(p.position)
+                }
+                capHolds[s.club]=(passer.id,allowed)
+            }
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
             for i in searches.indices where searches[i].active {
                 let club = clubs[searches[i].club], pos = searches[i].position
+                if let hold=capHolds[club.id],pos != .qb,!hold.others.contains(pos) {continue}
                 while searches[i].active {
                     let next = searches[i].candidates[searches[i].cursor]
                     guard let player = agents[next.playerID],
