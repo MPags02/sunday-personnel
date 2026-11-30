@@ -28,6 +28,27 @@ def check_skill_production(rows, lines, year):
     return displayed
 
 
+def test_free_agent_grades_after_hiring_a_scout(send):
+    career = send("new", seed=67304)
+    send("job", key=career["rows"][0]["key"])
+
+    def displayed_grades():
+        rows = send("view", screen="Free agents")["rows"]
+        grades = [int(row["cells"][2]) for row in rows]
+        assert grades == sorted(grades, reverse=True)
+        assert all(row["cells"][2] == row["card"]["grade"] for row in rows)
+        return {row["key"]: int(row["card"]["grade"]) for row in rows}
+
+    before = displayed_grades()
+    staff = send("view", screen="Staff")["rows"]
+    scout = next(row for row in staff if row["cells"][:3] == ["Garrett Gray", "Scouting director", "Available"])
+    send("hire", screen="Staff", key=scout["key"], option="Scouting director")
+    send("load", key=career["careerID"])
+    after = displayed_grades()
+    assert before.keys() == after.keys()
+    assert any(before[key] != after[key] for key in before)
+
+
 def test_role_confidence(send):
     jobs = send("new", seed=85391)
     send("job", key=jobs["rows"][0]["key"])
@@ -848,6 +869,7 @@ def test(engine, saves):
             assert "read-only" in json.loads(proc.stdout.readline())["error"]
         assert save_path.read_bytes() == saved
         test_role_confidence(send)
+        test_free_agent_grades_after_hiring_a_scout(send)
         test_injury_return(send, saves)
         stop()
         print("All owned picks, camp cutdown, year two, retirement and the read-only archive passed.", flush=True)
