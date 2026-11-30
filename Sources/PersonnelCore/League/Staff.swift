@@ -9,6 +9,28 @@ public enum StaffRole: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+public struct StaffPlayoffRecord: Equatable, Codable {
+    public private(set) var wins = 0, losses = 0, championships = 0
+    var earlierResultsUnverified = false
+
+    mutating func record(_ result: Fixture, for club: Int) {
+        if result.winner == club {
+            wins += 1
+            if result.week == 22 { championships += 1 }
+        } else {
+            losses += 1
+        }
+    }
+
+    var summary: String {
+        guard wins + losses > 0 else { return "Earlier playoff results unverified" }
+        let label = earlierResultsUnverified ? "Recorded playoffs" : "Playoffs"
+        let titles = championships == 0 ? "" :
+            " · \(championships) \(championships == 1 ? "championship" : "championships")"
+        return "\(label) \(wins)–\(losses)\(titles)"
+    }
+}
+
 public struct StaffMember: Identifiable, Equatable, Codable {
     public var id: Int
     public var name: String
@@ -23,10 +45,12 @@ public struct StaffMember: Identifiable, Equatable, Codable {
     public var scoutingRegion: String { ["North", "West", "South", "East"][id % 4] }
     public var wins = 0, games = 0
     var missingTenureGames: Bool?
+    public internal(set) var playoffRecord: StaffPlayoffRecord?
     public var recordSummary: String {
         let record = games == 0 ? "No regular-season games recorded" :
             "\(wins) \(wins == 1 ? "win" : "wins") in \(games) regular-season \(games == 1 ? "game" : "games") on staff"
-        return missingTenureGames == true ? record + " · Earlier games unverified" : record
+        let regular = missingTenureGames == true ? record + " · Earlier games unverified" : record
+        return [regular, playoffRecord?.summary].compactMap { $0 }.joined(separator: " · ")
     }
     public var salary: Int { role.base + (teaching + adaptation + evaluation - 150) * role.base / 150 }
 
@@ -50,9 +74,11 @@ public struct StaffOffice: Codable, Equatable {
     public var retired = false
     public var appointments: [CoachAppointment]?
     var creditsGamesAsPlayed: Bool?
+    var creditsPlayoffsAsPlayed: Bool?
 
     init(clubs: [GameClub], offices: [JobOpening], random: inout RandomSource) {
         creditsGamesAsPlayed = true
+        creditsPlayoffsAsPlayed = true
         var staffs: [[StaffMember]] = []
         var budgets: [Int] = []
         var nextID = 1
@@ -82,6 +108,17 @@ public struct StaffOffice: Codable, Equatable {
             for index in staffs[club].indices {
                 staffs[club][index].games += 1
                 if fixture.winner == club { staffs[club][index].wins += 1 }
+            }
+        }
+    }
+
+    mutating func creditPlayoffGame(_ fixture: Fixture) {
+        guard (19...22).contains(fixture.week), fixture.winner != nil else { return }
+        for club in [fixture.home, fixture.away] {
+            for index in staffs[club].indices {
+                var record = staffs[club][index].playoffRecord ?? StaffPlayoffRecord()
+                record.record(fixture, for: club)
+                staffs[club][index].playoffRecord = record
             }
         }
     }
@@ -181,6 +218,7 @@ public extension Career {
     /// Older versions posted a whole season when ownership met. Credit an unfinished
     /// season only for posts that were held throughout the recorded games.
     mutating func restoreStaffRecords() {
+        restoreStaffPlayoffs()
         guard var front = staffOffice, front.creditsGamesAsPlayed != true else { return }
         front.creditsGamesAsPlayed = true
         if market?.phase == .season || market?.phase == .review {
@@ -195,6 +233,39 @@ public extension Career {
                         front.staffs[row.id][index].games += row.wins + row.losses + row.ties
                     }
                 }
+            }
+        }
+        staffOffice = front
+    }
+
+    private mutating func restoreStaffPlayoffs() {
+        guard var front = staffOffice, front.creditsPlayoffsAsPlayed != true else { return }
+        front.creditsPlayoffsAsPlayed = true
+        let playoffs = schedule.filter { (19...22).contains($0.week) && $0.winner != nil }
+        let earlierSeasons = history.contains { $0.year < year }
+        // Prior seasons don't retain every staff lineup. This calendar records changes by year only.
+        let appointments = (front.appointments ?? []).filter { $0.year == year }
+        for club in front.staffs.indices {
+            let results = playoffs.filter { $0.includes(club) }
+            for index in front.staffs[club].indices {
+                let coach = front.staffs[club][index]
+                let changed = appointments.contains { $0.club == club && $0.role == coach.role }
+                var record = StaffPlayoffRecord()
+                record.earlierResultsUnverified = (earlierSeasons && coach.games > 0) || (changed && !results.isEmpty)
+                if !changed {
+                    for result in results { record.record(result, for: club) }
+                }
+                if record.earlierResultsUnverified || record.wins + record.losses > 0 {
+                    front.staffs[club][index].playoffRecord = record
+                }
+            }
+        }
+        // An old candidate file records no dated exit from a previous job.
+        if earlierSeasons || !playoffs.isEmpty {
+            for index in front.candidates.indices where front.candidates[index].games > 0 {
+                var record = StaffPlayoffRecord()
+                record.earlierResultsUnverified = true
+                front.candidates[index].playoffRecord = record
             }
         }
         staffOffice = front
