@@ -76,7 +76,8 @@ public struct FootballGame {
         let withinRange = kickDistance <= kickRange
         let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
             down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
-        let mustScoreTD = late && margin < -3 && margin >= -8 && seconds <= 70
+        let mustScoreTD = strength.needsTouchdownOnThisDrive(quarter: quarter, seconds: seconds, margin: margin,
+                                                            down: down, toGo: distance, timeouts: timeouts[side])
         // A punt or an insufficient field goal on the overtime reply ends the game.
         let replyNeedsOffense = quarter >= 5 && trailing && (!withinRange || margin < -3)
         let emergencyFourth = down == 4 && !withinRange && kicker.position != .k

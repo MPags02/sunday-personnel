@@ -31,6 +31,26 @@ final class FieldGoalClockTests: XCTestCase {
         XCTAssertNil(call(145, -10, 4, 7, 18))
     }
 
+    func testLateFourthDownCanStillUseTwoFieldGoalsWhenThereIsTimeForAStop() {
+        var staff = Career(seed: 64517).clubs[0].plan
+        staff.aggression = 0.5
+        func needsTD(_ deficit: Int, _ seconds: Int, _ yards: Int, _ timeouts: Int, down: Int = 4, quarter: Int = 4) -> Bool {
+            staff.needsTouchdownOnThisDrive(quarter: quarter, seconds: seconds, margin: -deficit,
+                                            down: down, toGo: yards, timeouts: timeouts)
+        }
+        XCTAssertTrue(needsTD(5, 82, 4, 2))
+        XCTAssertTrue(needsTD(7, 114, 20, 3))
+        XCTAssertFalse(needsTD(4, 82, 20, 3))
+        XCTAssertTrue(needsTD(4, 82, 20, 0))
+        XCTAssertTrue(needsTD(4, 60, 20, 3))
+        XCTAssertTrue(needsTD(4, 110, 20, 3, down: 3))
+        XCTAssertTrue(needsTD(4, 82, 20, 3, quarter: 5))
+        XCTAssertFalse(needsTD(3, 82, 4, 2))
+        XCTAssertFalse(needsTD(9, 82, 4, 2))
+        XCTAssertFalse(needsTD(5, 121, 4, 2))
+        XCTAssertFalse(needsTD(5, 82, 4, 2, quarter: 2))
+    }
+
     func testOffenseCanUseOnlyTimeLeftAtTheWhistleInItsKickersRange() {
         func stop(clock: Int = 35, distance: Int = 57, range: Int = 57, timeouts: Int = 1,
                   quarter: Int = 4, margin: Int = 0, playoff: Bool = false) -> Int? {

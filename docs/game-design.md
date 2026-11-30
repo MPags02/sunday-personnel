@@ -160,6 +160,8 @@ The same simulation supplies a played-out game, a highlight and a season sim. Th
 
 Coaches change their run/pass mix as the second-half clock runs down. With a lead, the staff weighs the value of another first down against the value of keeping the clock moving. Third-and-long still gives a passing team reason to throw. An offense chasing two scores starts conserving time earlier than one down a field goal. Timeouts give the trailing club more room to use its usual offense. The GM sees those choices in the play log.
 
+When a touchdown can erase the deficit and a field goal leaves the team behind, coaches normally keep the offense on the field in the final two minutes. A very long fourth down can justify the kick when two field goals would tie or win and the club has enough time to force a punt. Across 32 late fourth downs, 1,853 paired game endings produced 323 offensive wins by trying the down and 93 by kicking. With 82 seconds left, three timeouts and fourth-and-20 at the opponent’s 43, kicking won six of 64 replays and going for it won three. The NFL reference contained 388 one-score possessions down four through eight in the final two minutes of the 2021–25 regular seasons. None ended in a field-goal attempt. [nflverse play-by-play data](https://nflreadr.nflverse.com/reference/load_pbp.html)
+
 **Pass example.** It is third-and-eight. Mercer prefers the deep dig. His receiver is working across a safety. The right tackle is isolated against a speed rusher.
 
 | Change one thing | What happens on the example play | What the GM can learn |

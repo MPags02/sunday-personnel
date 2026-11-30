@@ -1,6 +1,15 @@
 import Foundation
 
 extension StaffPlan {
+    /// A field goal while down four to six only helps if a defensive stop leaves time for another kick.
+    func needsTouchdownOnThisDrive(quarter: Int, seconds: Int, margin: Int, down: Int, toGo: Int, timeouts: Int) -> Bool {
+        guard quarter >= 4, seconds <= 120, (-8 ... -4).contains(margin) else { return false }
+        guard quarter == 4, margin >= -6, down == 4, seconds > 70,
+              toGo >= 15 + Int(aggression * 5) else { return true }
+        return OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds - 7, deficit: -margin - 3,
+                                         timeouts: timeouts, aggression: aggression)
+    }
+
     /// Down nine through eleven, either scoring order can still tie or win the game.
     func kickBeforeLastPossession(quarter: Int, seconds: Int, margin: Int, down: Int, toGo: Int, spot: Int,
                                   timeouts: Int, kicker: Athlete, draw: Double) -> Bool? {
