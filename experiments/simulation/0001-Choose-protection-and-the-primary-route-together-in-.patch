@@ -1,0 +1,189 @@
+From aeb57abae564e4259f9e915eba63dedacf457841 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 17:24:48 -0600
+Subject: [PATCH] Choose protection and the primary route together in two-end
+ sets
+
+---
+ .../PersonnelCore/Football/FootballGame.swift |  9 +++--
+ .../Football/PersonnelGroup.swift             | 31 +++++++++++++++-
+ .../TwoTightEndJobTests.swift                 | 36 +++++++++++++++++++
+ Tools/Experiments/TightEndJobs/README.md      |  6 ++++
+ Tools/Experiments/TightEndJobs/main.swift     | 20 ++++++++++-
+ 5 files changed, 97 insertions(+), 5 deletions(-)
+ create mode 100644 Tests/PersonnelCoreTests/TwoTightEndJobTests.swift
+
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 9eb0ed6..aaa5757 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -390,14 +390,17 @@ public struct FootballGame {
+                                       learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
+         var group = formation
+         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
+-        group.callFirstRoute(for: attack)
+-        group.callBackfieldRoute(for: attack, draw: &concept)
+         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
++        let helperDraw = assignment.unit()
++        let protector = help ? group.protectorInTwoEndSet(for: attack,
++            protectInside: event.pressureResponse == .protectInside, draw: helperDraw) : nil
++        group.callFirstRoute(for: attack, reserving: protector?.id)
++        if protector?.id != group.back.id { group.callBackfieldRoute(for: attack, draw: &concept) }
+         // With everyone released, the coordinator installs both reads before choosing the safety valve.
+         // In protection calls the back or end who stays in has to be reserved first.
+         let pattern = help ? nil : group.complementaryPattern(for: attack, excluding: nil, draw: &concept)
+         let reserved = pattern.map { group.offense[$0.slot].id }
+-        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit(), reserved: reserved)
++        let usualOutlet = protector ?? group.secondaryReceiver(keptIn: help, draw: helperDraw, reserved: reserved)
+         let backCanStay = group.back.position == .rb && group.back.id != group.target.id
+         let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
+         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index c57812e..b4b4af3 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -417,9 +417,32 @@ struct Formation {
+         return draw < min(0.90, max(0.08, share)) ? end : back
+     }
+ 
++    /// In a two-end protection call, keeping a player in also removes his route.
++    func protectorInTwoEndSet(for attack: Attack, protectInside: Bool, draw: Double) -> Athlete? {
++        guard personnel.twoTightEnds, back.position == .rb,
++              offense[9].position == .te, offense[10].position == .te else { return nil }
++        if protectInside { return back }
++        let danger = min(1, max(0, (edgeMatchup.advantage + 10) / 30))
++        let speedWeight = attack == .spread || attack == .protected ? 0.36 : 0.20
++        let jobs = [back, offense[9], offense[10]]
++        let values = jobs.map { player in
++            let skills = player.skills
++            let route = skills.hands * 0.38 + skills.speed * speedWeight + skills.technique * (0.62 - speedWeight)
++            return (0.85 + 0.35 * danger) * player.passProtectionHelp - route
++        }
++        let best = values.max()!
++        let weights = values.map { exp(max(-4, ($0 - best) / 12)) }
++        var choice = draw * weights.reduce(0,+)
++        for (player, weight) in zip(jobs, weights) {
++            choice -= weight
++            if choice <= 0 { return player }
++        }
++        return jobs[2]
++    }
++
+     /// The coordinator chooses the progression before seeing the coverage rotation.
+     /// Only receivers already in the formation can be the first read.
+-    mutating func callFirstRoute(for attack: Attack) {
++    mutating func callFirstRoute(for attack: Attack, reserving protector: Int? = nil) {
+         let speedWeight: Double
+         switch attack {
+         case .protected: speedWeight = 0.42
+@@ -432,6 +455,12 @@ struct Formation {
+         // The depth chart also supplies the assigned alignment for an emergency replacement.
+         guard let originalSlot = offense.firstIndex(where: { $0.id == target.id }) else { return }
+         let attached = personnel.offenseSlots[originalSlot] == .te
++        if attached, personnel.twoTightEnds, let protector, let slot = (9...10).first(where: { offense[$0].id == protector }) {
++            let releasing = slot == 9 ? 10 : 9
++            target = offense[releasing]
++            corner = defense[personnel.coverSlot(forReceiver: releasing)]
++            return
++        }
+         var previous = 0.0, ticket = 0.0, share = 0.0
+         var choices = [(slot: Int, weight: Double)]()
+         for (slot, frequency) in alignments {
+diff --git a/Tests/PersonnelCoreTests/TwoTightEndJobTests.swift b/Tests/PersonnelCoreTests/TwoTightEndJobTests.swift
+new file mode 100644
+index 0000000..dcaf37d
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/TwoTightEndJobTests.swift
+@@ -0,0 +1,36 @@
++import XCTest
++@testable import PersonnelCore
++
++final class TwoTightEndJobTests: XCTestCase {
++    func testProtectionReservesTheRightPlayerBeforeAssigningHisRoute() throws {
++        let clubs = Career(seed: 76214).clubs
++        let own = try AvailableRoster(clubs[0]), other = try AvailableRoster(clubs[1])
++        var unit = own.offensiveUnit(twoEnds: true, wear: [:])
++        let catcher = Skills(power: 42, speed: 94, technique: 80, awareness: 68, hands: 97, stamina: 78)
++        let blocker = Skills(power: 96, speed: 49, technique: 83, awareness: 92, hands: 53, stamina: 78)
++        func check(blockingSlot: Int) {
++            let receivingSlot = blockingSlot == 9 ? 10 : 9
++            unit[blockingSlot].skills = blocker
++            unit[receivingSlot].skills = catcher
++            var work = [Int:Int]()
++            for sample in 0..<100 {
++                var group = Formation(attackers: own, defenders: other, nickel: true, heavy: true,
++                    targetDraw: 0.93, leftEdge: false, offensiveWear: [:], defensiveWear: [:], selectedOffense: unit)
++                let helper = group.protectorInTwoEndSet(for: .protected, protectInside: false,
++                                                       draw: (Double(sample) + 0.5) / 100)!
++                work[helper.id,default:0] += 1
++                group.callFirstRoute(for: .protected, reserving: helper.id)
++                XCTAssertNotEqual(group.target.id,helper.id)
++                if helper.id == unit[blockingSlot].id { XCTAssertEqual(group.target.id,unit[receivingSlot].id) }
++                XCTAssertEqual(group.protectorInTwoEndSet(for:.protected, protectInside:true, draw:0.96)?.id,unit[1].id)
++            }
++            XCTAssertGreaterThan(work[unit[blockingSlot].id,default:0], work[unit[receivingSlot].id,default:0])
++            XCTAssertGreaterThan(work[unit[1].id,default:0],0)
++        }
++        check(blockingSlot:9)
++        check(blockingSlot:10)
++        let threeWide = Formation(attackers: own, defenders: other, nickel: true, heavy: false, targetDraw:0.9,
++                                  leftEdge:true, offensiveWear:[:], defensiveWear:[:])
++        XCTAssertNil(threeWide.protectorInTwoEndSet(for:.spread, protectInside:false, draw:0.2))
++    }
++}
+diff --git a/Tools/Experiments/TightEndJobs/README.md b/Tools/Experiments/TightEndJobs/README.md
+index 560521f..f3632d5 100644
+--- a/Tools/Experiments/TightEndJobs/README.md
++++ b/Tools/Experiments/TightEndJobs/README.md
+@@ -23,3 +23,9 @@ Compile this observer against a testing-enabled PersonnelCore from the recorded
+ ```
+ 
+ [First-offer careers](eight-club-seasons.json) · [Coverage across schemes](twelve-clubs-four-offenses.json)
++
++## Two-end protection trial
++
++On calls that reserve an extra protector and put two actual tight ends and a back on the field, the coach weighs all three before naming the primary receiver. His choice reflects the exposed edge, the player's protection ability and the receiving opportunity the offense would surrender. On an attached-end primary route the other end can release. An interior protection adjustment can still reserve the back. The QB and receivers play out the same protection, progression, contact and outlet rules using the chosen assignments.
++
++The trial observer counts individual pickup assignments and first reads alongside team dropbacks, pressures and sacks. It also counts targets for a primary end who releases while a teammate protects, and targets after a helper makes contact. Reuse the same seed and interview selections as the released observer. [Open offensive playtest](https://github.com/MPags02/sunday-personnel/issues/104)
+diff --git a/Tools/Experiments/TightEndJobs/main.swift b/Tools/Experiments/TightEndJobs/main.swift
+index b24c8c6..8e38207 100644
+--- a/Tools/Experiments/TightEndJobs/main.swift
++++ b/Tools/Experiments/TightEndJobs/main.swift
+@@ -8,6 +8,9 @@ struct ClubSeason: Codable {
+     let club: String, seed: UInt64, coordinator: String
+     let interview: Int
+     var games = 0, snaps = 0, usable = 0, receivingPairs = 0, lowTargetPairs = 0
++    var teamDropbacks = 0, pressures = 0, sacks = 0, pointsFor = 0, pointsAgainst = 0
++    var twoEndProtection = 0, backProtected = 0, endProtected = 0
++    var afterContactTargets = 0, releasingPrimaryTargets = 0
+     var players = [String: Jobs]()
+ }
+ func offers() -> [(seed: UInt64, interview: Int)] {
+@@ -52,11 +55,26 @@ for (seed, index) in offers() {
+             }
+         }
+         report.games += 1
++        report.pointsFor += game.homeID == id ? game.homePoints : game.awayPoints
++        report.pointsAgainst += game.homeID == id ? game.awayPoints : game.homePoints
+         for snap in game.events where snap.offenseID == id && snap.quarter <= 4 && snap.spike != true {
+             guard snap.offensiveUnit.count == 11, snap.defensiveUnit.count == 11, snap.personnel != nil,
+                   [.run,.completion,.incompletion,.scramble,.interception,.fumble,.sack].contains(snap.kind) else { continue }
+             let ends = snap.offensiveUnit.filter(tightEnds.contains)
+-            if snap.pass != nil {
++            if let pass = snap.pass {
++                report.teamDropbacks += 1
++                if pass.pressured { report.pressures += 1 }
++                if snap.kind == .sack { report.sacks += 1 }
++                if ends.count == 2, let pickup = pass.pickup {
++                    report.twoEndProtection += 1
++                    if who[pickup.playerID]?.position == .rb { report.backProtected += 1 }
++                    if ends.contains(pickup.playerID) { report.endProtected += 1 }
++                    precondition(pickup.playerID != snap.firstReadID && pickup.playerID != pass.secondRead?.receiverID)
++                    if pickup.madeContact && snap.targetID == pickup.playerID { report.afterContactTargets += 1 }
++                    if let target = snap.targetID, target == snap.firstReadID && ends.contains(target) {
++                        report.releasingPrimaryTargets += 1
++                    }
++                }
+                 for player in ends {
+                     totals[player,default:Jobs()].dropbacks += 1
+                     if snap.targetID == player { totals[player]!.targets += 1 }

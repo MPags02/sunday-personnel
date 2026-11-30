@@ -299,6 +299,7 @@ season-and-defense/held-runs-finished-by-two-defenders-4605b64.patch	bf9c34003e1
 season-and-defense/hire-visibility.patch	5b7f184b071866e798dec4b0b93c19dcfeb340399f14d3913f3df12b32d68a2b	8
 season-and-defense/historical-reset.patch	3228d909477d37577d8546b07ff1e72eca21646ad8ddbfacfddeda8dae345fd1	5
 season-and-defense/initial-adjusted.patch	63777bf2f4f7d231e6e880534da4625e83da3d8f8b48623a76782999b30dd5e0	6
+season-and-defense/judge-safety-before-whole-yard-rounding-final.patch	bcf672812445095c8d170ee0a7521e1402b6fc13d1060b03a90b14e380ff0bdc	4
 season-and-defense/judge-safety-before-whole-yard-rounding.patch	488c7cce5d67a099aa178d5e39299730f501a9efc092a95a9c54add953c9f619	4
 season-and-defense/kicking-corners-study.patch	f3a23fa18ed02d7c8d289d982c04fca1e0ecf1fed36892cb4ed4b2f30616c1bb	4
 season-and-defense/linebacker-and-safety-profiles.patch	a3bc48a6af97b15facabf2978a757f0956dd801dddd889cdf02565a452f994a6	4
@@ -360,9 +361,11 @@ season-and-defense/three-wide-and-two-TE-replay.patch	f455edac2aed6199f734143c98
 season-and-defense/try-pass-pylon.patch	1e9d86399a63259e22e49329f35a627933ab1b73e03dcfab6d2ad4b926cae7aa	9
 season-and-defense/use-intervening-defender-skills.patch	d09d5f77ed214a6beebbdd0cb02649fc89f2b720a58598cc5381dacf1793df0c	2
 season-and-defense/verified-reception-finish-regressions.patch	7bad702114c3acc90648f49a9fa0483faf606a800507d9d9c4f6cec029c7334c	2
+simulation/0001-Choose-protection-and-the-primary-route-together-in-.patch	af892d970a4850cbfbabeea3beee0bbae1d07f013fdc6ccd7ead45c4b0ba977f	5
 simulation/0001-Follow-receiving-and-protection-assignments-in-twent.patch	7ba82db2e6cfdb8d0bafd0880b9d3312094367226e467109f6ebf94b271631f3	4
 simulation/0001-Measure-defensive-back-usage-against-two-established.patch	3e4f51f116e17f8baf6dcac43e8e2c481c85a6457a532548523d86da290f7dc2	4
 simulation/0001-Scout-the-two-tight-ends-on-the-field-using-prior-ga.patch	8f39bee11e1e5a00dcd3da48077f3118da4eaf947b8b2bc466315582ec52cedb	10
+simulation/0001-Verify-the-measured-goal-line-in-two-reopened-Window.patch	14c130ace232161bec2ebf3ac20e1003936b3fea6b244cf7172eb1e3d6bc828a	1
 simulation/actual-rusher-and-underneath-coverage-recovery-approaches.patch	3c838e2b623c08a33966524f0ae1822856ab2250f92cbb2f134cdf1cb50d8a26	2
 simulation/actual-rushing-recoverer-and-forced-fumble-tackles.patch	77676afa2f96c539af677f51b677db6d48ccac1598c62481f424f23efc3fe7cc	15
 simulation/actual-seventeen-match-quarterback-patience-and-protection-controls.patch	689a28e6513ca2a4bf1af9e9490e4e99c5398c8ad3a70099d575ba63a85317e0	5
