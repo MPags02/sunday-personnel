@@ -68,16 +68,19 @@ public struct FootballGame {
                               offenseID: attackers.club.id, down: down, toGo: distance, spot: spot,
                               kind: .run, yards: 0)
         let draw = random.unit()
-        let kicker = attackers.specialist(.k)
+        let kicker = attackers.placekicker
+        let placekicking = Placekicking(kicker)
         let kickDistance = 117 - spot
-        let kickRange = 49 + Int(kicker.skills.power / 6.5)
+        let kickRange = placekicking.range
         let withinRange = kickDistance <= kickRange
         let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
             down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
         let mustScoreTD = late && margin < -3 && margin >= -8 && seconds <= 70
         // A punt or an insufficient field goal on the overtime reply ends the game.
         let replyNeedsOffense = quarter >= 5 && trailing && (!withinRange || margin < -3)
-        let chaseFourth = firstOfTwo == false || replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
+        let emergencyFourth = down == 4 && !withinRange && kicker.position != .k
+            && placekicking.keepOffense(spot: spot, toGo: distance, punter: attackers.specialist(.p), staff: strength, draw: draw)
+        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
             && (quarter == 2 || (margin <= 0 && margin >= -3))
@@ -87,8 +90,7 @@ public struct FootballGame {
         if !kneel && (endOfHalfKick || kick) {
             event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
             event.defensiveUnit = defenders.specialTeams(.kickRush).map(\.id)
-            let accuracy = chance(1.04 - max(0, Double(kickDistance - 28)) * 0.013
-                + (kicker.skills.technique - 65) * 0.006)
+            let accuracy = placekicking.accuracy(from: kickDistance)
             event.carrierID = kicker.id
             if random.unit() < accuracy {
                 event.kind = .fieldGoal
@@ -205,7 +207,8 @@ public struct FootballGame {
             if !outOfBounds || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
                 if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
-                                                      atWhistle: seconds - elapsed, distance: 117 - spot, range: kickRange) {
+                                                      atWhistle: seconds - elapsed, distance: 117 - spot,
+                                                      range: event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker).range : kickRange) {
                     elapsed = seconds - stopAt
                     timeouts[side] -= 1
                     event.timeoutTeam = rosters[side].club.id
@@ -608,7 +611,7 @@ public struct FootballGame {
         let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
         let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
         let directional = rosters[side].club.plan.directionalPunts == true
-        let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
+        let distance = random.integer(rosters[side].club.plan.puntFlight(for: punter))
         let landing = min(100, spot + distance)
         event.kind = .punt
         event.puntChart = PuntChart(receivingClub: rosters[receiver].club.id,
@@ -700,11 +703,14 @@ public struct FootballGame {
             var tryDraw = kickDraw
             let matchup = Conversion.GoalLineMatchup(scoring: roster, defending: defense, quarter: quarter,
                                                        seconds: clock, margin: afterSix, wear: wear, draw: &tryDraw)
+            let kicker = roster.placekicker
             let two = TryStrategy.goesForTwo(afterSix: afterSix, quarter: quarter, seconds: clock,
                 timeouts: timeouts[scoringSide], opponentTimeouts: timeouts[1 - scoringSide],
-                aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(roster.specialist(.k)),
+                aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(kicker),
                 twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision)
-            if two || quarter >= 4 { event.tryCall = TryCall(afterSix: afterSix, goForTwo: two) }
+            if two || quarter >= 4 || kicker.position != .k {
+                event.tryCall = TryCall(afterSix: afterSix, goForTwo: two, emergencyKickerID: kicker.position == .k ? nil : kicker.id)
+            }
             if two {
                 Conversion.twoPoints(&event, matchup: matchup, defending: defense, result: attempt, draw: &tryDraw)
             } else {

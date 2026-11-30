@@ -219,6 +219,9 @@ public extension PlayEvent {
                 let choice = call.goForTwo ? "Go for two" : "Kick"
                 film.chart.append(FilmFact(label: "Coach’s try call", value: choice + " · " + purpose))
             }
+            if let emergency = tryCall?.emergencyKickerID {
+                film.chart.append(FilmFact(label: "Emergency kicker", value: name(emergency)))
+            }
             if let scored = defensiveTryReturn {
                 film.result += " · defensive two-point return"
                 film.credits.append(FilmFact(label: "Defensive two-point return", value: name(scored.returnerID)))

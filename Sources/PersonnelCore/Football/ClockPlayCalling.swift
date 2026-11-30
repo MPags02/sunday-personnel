@@ -6,12 +6,13 @@ extension StaffPlan {
                                   timeouts: Int, kicker: Athlete, draw: Double) -> Bool? {
         guard quarter == 4, (-11 ... -9).contains(margin), (9...180).contains(seconds) else { return nil }
         let distance = 117 - spot
-        let reserve = 49 + Int(kicker.skills.power / 6.5) - distance
+        let ability = Placekicking(kicker)
+        let reserve = ability.range - distance
         guard reserve >= 0 else { return down == 4 && spot >= 50 ? false : nil }
 
         let toGoal = 100 - spot
         let fringe = Double(max(0, 6 - reserve))
-        let confidence = (kicker.skills.technique - 65) * 0.003 - fringe * 0.055
+        let confidence = ability.confidence - fringe * 0.055
         // Allow time for the kick, a recovery and another scoring drive. Timeouts let
         // the coach spend more of the remaining clock trying for this touchdown.
         let timeBudget = 16 + Double(toGoal) * 0.68 + Double(min(18, toGo)) * 0.7

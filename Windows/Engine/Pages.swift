@@ -490,6 +490,13 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
     if !market && m.phase == .retention { p.actions.append(Choice("navigate", "Review expiring contracts", option: "Expiring contracts")) }
     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
+    let cover = market ? nil : t.emergencyPlacekickDuty
+    if let cover {
+        p.subtitle = "Emergency kicker · \(cover.player.name) (\(cover.player.position.rawValue)) · \(cover.report)"
+        var card = Choice("focus", "View emergency kicker", option: "Roster")
+        card.focusKey = String(cover.player.id)
+        p.actions.append(card)
+    }
     let moves = g.rosterMoves(for: Set(players.map(\.id)))
     for a in players {
         let pos = a.position.rawValue, depth = t.depth(at: a.position)
@@ -508,6 +515,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail[0] = "Route preference · \(a.style.routePreference)\n\(assignment) · \(role.name)"
             if let depth = line.receivingDepthSummary { detail.insert("Catches/targets · \(depth)", at: 1) }
         }
+        if let cover, cover.player.id == a.id {
+            detail.insert("Emergency kicker · \(cover.report)", at: 0)
+        } else if let kicking = a.placekickReport { detail.append("Placekicking · \(kicking)") }
         if market { detail.insert(agentView(a, value: v), at: 1) }
         if !market { detail += g.openingDepthFile(for: a, club: t.id) }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }

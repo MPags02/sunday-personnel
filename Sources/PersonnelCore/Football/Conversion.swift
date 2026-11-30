@@ -28,7 +28,7 @@ extension PlayEvent {
 enum Conversion {
     static func kick(_ event: inout PlayEvent, scoring: AvailableRoster, defending: AvailableRoster,
                      result: Double, draw: inout RandomSource) {
-        let kicker = scoring.specialist(.k)
+        let kicker = scoring.placekicker
         let protection = scoring.specialTeams(.kickProtection, specialist: kicker)
         let rush = defending.specialTeams(.kickRush)
         event.extraPointKickerID = kicker.id
@@ -53,7 +53,9 @@ enum Conversion {
         let protector = protection[outside ? draw.integer(9...10) : draw.integer(3...4)]
         let rushSkill = outside ? attacker.skills.speed : attacker.skills.power
         let leverage = 0.55 * rushSkill + 0.45 * attacker.skills.technique - protector.skills.technique
-        guard draw.unit() < min(0.24, max(0.07, 0.15 + leverage / 400)) else {
+        // An unfamiliar swing creates extra misses wide or short. It offers no extra rusher a free block.
+        let lostAccuracy = kicker.position == .k ? 1 : min(1, 0.07 / (1 - kickChance(kicker)))
+        guard draw.unit() < min(0.24, max(0.07, 0.15 + leverage / 400)) * lostAccuracy else {
             event.detail += " Touchdown. The extra point missed."
             return
         }
@@ -70,7 +72,7 @@ enum Conversion {
         }
     }
 
-    static func kickChance(_ kicker: Athlete) -> Double { chance(0.94 + (kicker.skills.technique - 65) * 0.002) }
+    static func kickChance(_ kicker: Athlete) -> Double { Placekicking(kicker).extraPoint }
 
     struct GoalLineMatchup {
         let formation: Formation

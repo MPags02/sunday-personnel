@@ -297,6 +297,16 @@ struct DepthChart: View {
                 Picker("Position", selection: $position) {
                     ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
                 }.accessibilityIdentifier("depth-position")
+                if position == .k, let duty = team.emergencyPlacekickDuty {
+                    NavigationLink {
+                        AthleteCard(athlete: duty.player, line: career.statistics[duty.player.id], depthClub: editable ? club : nil)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text("Emergency kicker · \(duty.player.name)")
+                            Text(duty.report).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 if players.count > 1 {
                     NavigationLink("Compare players") { DepthComparison(career: career, club: club, position: position) }
                 }
@@ -373,6 +383,11 @@ struct AthleteCard: View {
                             .accessibilityIdentifier("player-playoff-record")
                     }
                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
+                    if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
+                        LabeledContent("Emergency kicker", value: cover.report)
+                    } else if !file.retired, let kicking = athlete.placekickReport {
+                        LabeledContent("Placekicking", value: kicking)
+                    }
                     if receivesRoutes {
                         LabeledContent("Route preference", value: athlete.style.routePreference)
                             .accessibilityIdentifier("receiver-preference")

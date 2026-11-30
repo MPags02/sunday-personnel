@@ -95,6 +95,7 @@ enum TryStrategy {
 public struct TryCall: Codable, Equatable {
     public let afterSix: Int
     public let goForTwo: Bool
+    public var emergencyKickerID: Int?
 
     public var purpose: String? {
         let margin = afterSix + (goForTwo ? 2 : 1)
