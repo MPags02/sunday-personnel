@@ -9,16 +9,19 @@ struct InteriorLineSupport {
     /// A helper arriving after the defender has cleared that block cannot repair it.
     func engage(duration: Double, seed: UInt64) -> (fact: InteriorSupportContact, delay: Double)? {
         let cleared = primaryContact + duration
-        guard helpArrival < cleared else { return nil }
+        // A lineman who arrives first can steady the opponent. A joint block
+        // begins only when the assigned blocker and his teammate are both there.
+        let jointContact = max(primaryContact, helpArrival)
+        guard jointContact < cleared else { return nil }
         var hands = RandomSource(seed: seed ^ 0xbd9604f377d3f5b3)
         let player = helper.skills
         let handSpeed = player.technique * 0.45 + player.awareness * 0.30 + player.power * 0.25
         let resistance = primary.rusher.skills.technique * 0.60 + primary.rusher.skills.power * 0.40
         guard hands.unit() < chance(0.68 + (handSpeed - resistance) * 0.009) else { return nil }
         let control = (0.26 + 0.68 * hands.unit()) * exp((handSpeed - resistance) * 0.012)
-        let delay = min(cleared - helpArrival, min(1.2, max(0.08, control)))
+        let delay = min(cleared - jointContact, min(1.2, max(0.08, control)))
         return (InteriorSupportContact(helperID: helper.id, blockerID: primary.blocker.id, rusherID: primary.rusher.id,
-            oppositeGuardID: oppositeGuard.id, oppositeRusherID: oppositeRusher.id, arrival: helpArrival), delay)
+            oppositeGuardID: oppositeGuard.id, oppositeRusherID: oppositeRusher.id, arrival: jointContact), delay)
     }
 }
 

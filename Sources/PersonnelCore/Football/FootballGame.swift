@@ -402,9 +402,9 @@ public struct FootballGame {
         }
         matchup.edgeWidth = group.edge.style.vertical
         if matchup.screen == nil {
-            var assignment = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
+            var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
             matchup.lineSupport = group.lineSupport(for: inside, blitz: blitzer,
-                                                     staffInside: event.pressureResponse == .protectInside, draw: &assignment)
+                                                     staffInside: event.pressureResponse == .protectInside, draw: &slideDraw)
         }
         matchup.backReadAlignment = group.backReadAlignment
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0

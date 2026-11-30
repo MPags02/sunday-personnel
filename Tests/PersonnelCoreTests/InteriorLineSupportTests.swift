@@ -39,6 +39,11 @@ final class InteriorLineSupportTests: XCTestCase {
                 XCTAssertEqual(reached.fact.arrival, 0.9)
                 XCTAssertGreaterThan(reached.delay, 0)
                 XCTAssertLessThanOrEqual(reached.delay, 1.2)
+                let first = InteriorLineSupport(primary: initial, helper: support.helper, oppositeGuard: far,
+                    oppositeRusher: support.oppositeRusher, primaryContact: 0.60, helpArrival: 0.45)
+                XCTAssertNil(first.engage(duration: 0, seed: 32))
+                let joint = try XCTUnwrap((1...32).compactMap { first.engage(duration: 0.6, seed: UInt64($0)) }.first)
+                XCTAssertEqual(joint.fact.arrival, 0.60)
             }
         }
     }
