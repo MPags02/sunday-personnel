@@ -44,9 +44,7 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
         let home = career.clubs[0], away = career.clubs[1]
         let teams = Dictionary(uniqueKeysWithValues: [home, away].flatMap { club in club.players.map { ($0.id, club.id) } })
         var tries = 0, defensiveTries = 0, legacyChecked = false
-        for seed in 1...12 {
-            var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
-            let game = match.finish()
+        func reconcile(_ game: GameRecord) throws {
             var snaps = [Int: Int](), kickingSnaps = [Int: Int](), points = [Int: Int]()
             for event in game.events {
                 points[home.id, default: 0] += event.points(for: home.id)
@@ -92,6 +90,29 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
             for (id, line) in game.players {
                 XCTAssertEqual(line.snaps, snaps[id, default: 0])
                 XCTAssertEqual(line.specialSnaps ?? 0, kickingSnaps[id, default: 0])
+            }
+        }
+        for seed in UInt64(1)...12 {
+            var match = try FootballGame(home: home, away: away, seed: seed)
+            try reconcile(match.finish())
+        }
+        // A backed-up offense provides an actual short return, even when no ordinary
+        // game in this small set happened to produce a defensive touchdown and kicked try.
+        var backedUp = home
+        backedUp.plan.offense = .quick
+        let passer = try XCTUnwrap(backedUp.depth(at: .qb).first)
+        let index = try XCTUnwrap(backedUp.players.firstIndex { $0.id == passer.id })
+        backedUp.players[index].skills.technique = 45
+        backedUp.players[index].style.risk = 0.88
+        for seed in UInt64(1)...256 where defensiveTries == 0 {
+            var match = try FootballGame(home: backedUp, away: away, seed: seed, fourthQuarterSeconds: 720,
+                                         homeDriveAt: 1, homeTimeouts: 3)
+            for _ in 0..<12 {
+                guard let play = match.advance(), play.offenseID == home.id else { break }
+                if play.kind == .interception && play.extraPointKickerID != nil {
+                    try reconcile(match.finish())
+                    break
+                }
             }
         }
         XCTAssertGreaterThan(tries, 0)

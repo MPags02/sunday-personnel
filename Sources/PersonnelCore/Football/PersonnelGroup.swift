@@ -102,6 +102,44 @@ struct AvailableRoster {
         return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear))
     }
 
+    func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double]) -> [Athlete] {
+        var defense = unit(personnel.defenseSlots, wear: wear)
+        guard personnel.nickel else { return defense }
+        // The depth chart supplies the same two outside corners as the base defense.
+        // Move a starter inside when his gain there outweighs the cost on his boundary.
+        let boundary = [defense[6], defense[7]], addition = defense[8]
+        defense[6] = addition
+        defense[7] = boundary[0]
+        defense[8] = boundary[1]
+        guard addition.position == .cb else { return defense }
+        func outside(_ player: Athlete) -> Double {
+            let skills = player.skills
+            return skills.speed * 0.48 + skills.technique * 0.36 + skills.awareness * 0.16
+        }
+        func inside(_ player: Athlete) -> Double {
+            let skills = player.skills
+            return skills.awareness * 0.40 + skills.technique * 0.32 + skills.power * 0.18 + skills.speed * 0.10
+        }
+        func receiving(_ player: Athlete) -> Double {
+            let skills = player.skills
+            return skills.technique * 0.45 + skills.hands * 0.30 + skills.speed * 0.25
+        }
+        let underneath = max(receiving(offense[9]), receiving(offense[10]))
+        var bestExchange = 5 + 3 * (1 - (club.plan.defensiveAdaptation ?? 0.5))
+        var exchange: Int?
+        for index in boundary.indices where boundary[index].position == .cb {
+            let starter = boundary[index]
+            let insideWeight = min(1.25, max(0.70, 0.90 + (underneath - receiving(offense[7 + index])) * 0.015))
+            let improvement = (inside(starter) - inside(addition)) * insideWeight - (outside(starter) - outside(addition))
+            if improvement > bestExchange {
+                bestExchange = improvement
+                exchange = index
+            }
+        }
+        if let exchange { defense.swapAt(6, 7 + exchange) }
+        return defense
+    }
+
     func specialist(_ position: Position) -> Athlete {
         byPosition[position]?.first ?? adjacentCover(for: position, excluding: [], wear: [:])
             ?? lastResort(for: position, excluding: [])
@@ -298,7 +336,7 @@ struct Formation {
          selectedOffense: [Athlete]? = nil) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
-        let defense = defenders.unit(personnel.defenseSlots, wear: defensiveWear)
+        let defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
         self.personnel = personnel
         self.offense = offense
