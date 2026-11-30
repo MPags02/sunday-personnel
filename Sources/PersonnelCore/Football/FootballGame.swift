@@ -660,7 +660,7 @@ public struct FootballGame {
 
     private mutating func resolvePunt(_ event: inout PlayEvent) {
         let punter = rosters[side].specialist(.p), receiver = 1 - side
-        let runner = rosters[receiver].returner
+        let runner = rosters[receiver].returner(for: .punt, wear: wear, nearGoal: spot >= 45)
         let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
         let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
         let directional = rosters[side].club.plan.directionalPunts == true
@@ -776,13 +776,14 @@ public struct FootballGame {
         clockRunning = false
         pendingKickoff = false
         let kickingSide = 1 - side
-        let specialist = rosters[side].returner
         let kicker = rosters[kickingSide].specialist(.k)
+        let deep = rosters[side].kickoffReceivers(wear: wear, kicker: kicker, seed: random.state)
+        let specialist = deep.fielding
         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
                               kind: .kickoff, yards: 0)
-        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist)
+        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist, partner: deep.partner)
         let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker)
         event.offensiveUnit = returning.map(\.id)
         event.defensiveUnit = coverage.map(\.id)

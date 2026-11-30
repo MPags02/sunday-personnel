@@ -10,6 +10,7 @@ public struct WeeklyGamePlan {
 public extension Career {
     func weeklyPlan(for id: Int, against rival: Int) -> WeeklyGamePlan {
         var team = clubs[id]
+        team.plan.scrimmageLoad = returnWorkload(for: id)
         let opponent = clubs[rival]
         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
         let adjustment = team.plan.adaptation ?? 0.5
@@ -95,5 +96,27 @@ public extension Career {
         }
         return WeeklyGamePlan(team: team, protectionNote: protection, coverageNote: coverage, protectionMatchup: matchup,
                               readOptionNote: readOptionNote)
+    }
+}
+
+private extension Career {
+    func returnWorkload(for club: Int) -> [Int: Double]? {
+        let completed = schedule.lazy.filter { $0.week <= 18 && $0.week < self.week && $0.played && $0.includes(club) }.count
+        let current = teamStatistics?[club] ?? [:]
+        let trust = min(1, Double(completed) / 4)
+        func load(_ line: PlayerLine?, games: Int) -> Double {
+            guard let line, games > 0 else { return 0 }
+            let split = line.returnBreakdown
+            let teams = line.specialSnaps ?? ((split?.kickoffs.attempts ?? 0) + (split?.punts.attempts ?? 0))
+            return min(1, Double(max(0, line.snaps - teams)) / (45 * Double(games)))
+        }
+        var work: [Int: Double] = [:]
+        for player in clubs[club].players where [.wr, .rb, .cb, .s].contains(player.position) {
+            let previous = load(market?.lastSeason[player.id], games: 17)
+            let recent = load(current[player.id], games: completed)
+            let expected = (1 - trust) * previous + trust * recent
+            if expected > 0 { work[player.id] = expected }
+        }
+        return work.isEmpty ? nil : work
     }
 }

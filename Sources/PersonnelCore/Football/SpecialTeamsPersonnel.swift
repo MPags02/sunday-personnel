@@ -18,7 +18,7 @@ enum SpecialTeamsUnit {
 }
 
 extension AvailableRoster {
-    func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil) -> [Athlete] {
+    func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil, partner: Athlete? = nil) -> [Athlete] {
         var assigned: [Int: Athlete] = [:]
         if let specialist { assigned[0] = specialist }
         if duty == .kickProtection {
@@ -35,11 +35,13 @@ extension AvailableRoster {
             assigned[duty == .kickProtection ? 2 : 1] = available.dropFirst().first ?? available.first
         }
         if duty == .kickoffReturn {
+            if let partner { assigned[1] = partner }
+            let alreadyDeep = Set(assigned.values.map(\.id))
             // One setup blocker can cross-train when he can reach and block defenders in space.
             let eligible: [Position] = [.rb, .wr, .te, .lb, .s, .cb, .edge, .og, .ot]
             let reserves = eligible.flatMap { position in
                 (byPosition[position] ?? []).dropFirst(position.startingJobs(in: club.plan))
-            }.filter { $0.id != specialist?.id }
+            }.filter { !alreadyDeep.contains($0.id) }
             func openFieldBlocking(_ player: Athlete) -> Double {
                 0.65 * player.skills.speed + 0.25 * player.skills.technique + 0.10 * player.skills.power
             }

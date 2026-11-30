@@ -165,9 +165,9 @@ final class PersonnelGroupingTests: XCTestCase {
         let out: [Position] = [.wr,.rb,.cb,.k,.p]
         for index in team.players.indices where out.contains(team.players[index].position) { team.players[index].weeksOut = 3 }
         let short = try AvailableRoster(team)
-        XCTAssertNotEqual(short.returner.position, .qb)
+        XCTAssertNotEqual(short.returner(for: .kickoff).position, .qb)
         XCTAssertNotEqual(short.specialist(.k).position, .qb)
-        XCTAssertEqual(Set(short.specialTeams(.kickoffReturn, specialist: short.returner).map(\.id)).count, 11)
+        XCTAssertEqual(Set(short.specialTeams(.kickoffReturn, specialist: short.returner(for: .kickoff)).map(\.id)).count, 11)
         XCTAssertFalse(short.handsTeam.contains { $0.position == .qb })
 
         // At the 11-player floor, an unrelated specialist may be the only player left.

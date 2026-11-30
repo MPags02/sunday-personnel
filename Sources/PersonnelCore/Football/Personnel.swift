@@ -111,6 +111,8 @@ public struct StaffPlan: Equatable, Codable {
     public var aggression: Double
     public var adaptation: Double?
     public var defensiveAdaptation: Double?
+    // Set on the weekly roster from completed scrimmage assignments.
+    var scrimmageLoad: [Int: Double]?
     public var directionalPunts: Bool?
     public var recovery: Double?
     public var extraProtection: Double?

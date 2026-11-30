@@ -145,14 +145,6 @@ struct AvailableRoster {
             ?? lastResort(for: position, excluding: [])
     }
 
-    var returner: Athlete {
-        let regulars = [.wr, .rb, .cb].flatMap { (position: Position) in byPosition[position] ?? [] }
-        let cover = regulars.isEmpty ? healthy.filter { !$0.position.protectOnEmergencyDuty } : regulars
-        let eligible = cover.isEmpty ? healthy : cover
-        func fit(_ player: Athlete) -> Double { player.skills.speed + 0.4 * player.skills.hands }
-        return eligible.max { fit($0) < fit($1) }!
-    }
-
     mutating func withdraw(_ player: Athlete) -> Bool {
         guard healthy.count > 11 else { return false }
         healthy.removeAll { $0.id == player.id }
@@ -162,9 +154,9 @@ struct AvailableRoster {
     }
 }
 
-private extension Position {
+extension Position {
     // These are emergency neighbors, after all available players at the requested position.
-    var coverPositions: [Position] {
+    fileprivate var coverPositions: [Position] {
         switch self {
         case .c: return [.og, .ot]
         case .og: return [.c, .ot]
