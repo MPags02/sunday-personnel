@@ -9,6 +9,7 @@ Run the following from this branch with Python 3 and Swift installed. The compre
 ```shell
 python Tools/Playtest/run_protection_calendar.py --study edges
 python Tools/Playtest/run_protection_calendar.py --study ledger
+python Tools/Playtest/run_protection_calendar.py --study switch
 ```
 
 For comparable control ledgers, pass `--source` pointing to a checkout of `3bbea19e` for the published front or `0225e32a` for the two-defensive-tackle trial. The observer also repeats the same eligible pass call using the same players, coverage and draws with the second edge switched off. Those replays answer what changed on one snap. The three calendars let altered plays change subsequent downs and possessions.
@@ -39,3 +40,22 @@ Use the original NFL Big Data Bowl 2023 scouting file and nflverse's 2021 season
 ```shell
 python Tools/Playtest/tackle_edge_sides.py play_by_play_2021.csv.gz pffScoutingData.csv
 ```
+
+## How the extra sets affect player valuation
+
+The existing benchmark gives the first and second matchup in one lane the same expectation. In 272 whole game books, including overtime, published tackles had 2,034 first pressures allowed versus 2,854 expected on 20,982 sets. The all-four trial recorded 2,185 versus 5,117 expected on 37,692 sets. Guards went from 1,755 observed / 1,780 expected to 2,087 / 3,073. Centers went from 478 / 457 to 354 / 740. In the saved Golden Gate career Griffin Scott’s 598 sets had 15 first pressures against a role expectation of 57.32. Camp and contract models use this comparison. Expanding the tracked matchups requires checking those reference rates on the new population.
+
+## Which end faces which tackle?
+
+On 8,705 ordinary four-man rushes with five linemen in protection, the higher-graded tackle played on the left on 7,077 snaps. The end with the higher outside rush grade faced the right tackle on 6,911. Both conditions held on 5,673 snaps. The switch observer exchanges the two actual ends while keeping the same quarterback, tackles, opponent, routes and random draws. It grades each new tackle-end matchup and recalculates the pressure and throw.
+
+| Same 8,705 calls | Original alignment | Ends exchange sides |
+| --- | ---: | ---: |
+| Pressures first allowed by LT / RT | 280 / 597 | 484 / 388 |
+| Sacks charged to LT / RT | 53 / 103 | 83 / 65 |
+| Total pressures | 1,722 | 1,716 |
+| Total sacks | 442 | 425 |
+
+Fifty-five actual ends had at least 35 identifiable tackle matchups in each four-week half. Their share against right tackles correlated at 0.785 across halves. Within that group, 190 of 240 individual games with at least 15 eligible matchups included work against both sides. The median share on the less common side in a game was 13.6%.
+
+In the 2021 NFL sample, each club's most-used outside rusher was identified from actual tackle assignments. Together they faced left tackles 2,059 times and right tackles 2,127 times, with 283 and 284 graded pressures. Seventeen clubs' most-used ends favored the right tackle and fifteen favored the left. Pittsburgh describes T.J. Watt moving to the side on which he could better see the passer. Dallas charted 34 snaps on one edge and 21 on the other for Micah Parsons in a single game against Cincinnati. Both preferred sides and matchup-driven movement deserve representation. [Watt on his preferred side](https://www.steelers.com/news/watt-i-was-all-for-it) · [Cowboys' Parsons film](https://www.dallascowboys.com/news/3-out-charting-60-elite-plays-by-micah-parsons)

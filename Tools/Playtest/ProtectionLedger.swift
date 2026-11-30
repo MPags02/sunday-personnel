@@ -6,6 +6,7 @@ struct Line: Codable {
     var games = 0, dropbacks = 0, sacks = 0, pressure = 0, points = 0
     var first = [String:Int](), all = [String:Int](), taken = [String:Int](), allowed = [String:Int]()
     var snaps = [String:Int](), personal = [Int:Int]()
+    var benchmarkExpected = [String:Double](), benchmarkFirst = [String:Int]()
 }
 let folder = URL(fileURLWithPath: CommandLine.arguments[1])
 let inputs = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
@@ -41,6 +42,11 @@ for url in inputs {
     }
     for (id,p) in book.players {
         if let sample=p.film?.sackProtection { line.snaps[roster[id]!, default:0] += sample.sets }
+        if let ref=p.film?.blockingReference {
+            let position=roster[id]!
+            line.benchmarkExpected[position,default:0] += ref.expected
+            line.benchmarkFirst[position,default:0] += ref.pressures
+        }
     }
 }
 let encoder=JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
