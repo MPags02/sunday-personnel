@@ -178,10 +178,11 @@ public extension Career {
                     } else {
                         terms = Evaluation.counter(to: opening, player: p, club: clubs[id], value: value, target: threshold, cap: m.cap)?.terms
                     }
-                    if let terms, terms.originalAnnual <= salary * 110 / 100,
-                       terms.salaries.enumerated().allSatisfy({ $0.element <= signingRoom(m, club: clubs[id], signing: p.position, offset: $0.offset) }) {
-                        m.contracts[p.id] = terms
-                        m.appendNews("\(clubs[id].name) retained \(p.name) · \(terms.marketSummary).", clubs: [id], players: [p.id])
+                    if let terms, let funded = Evaluation.fundedRetentionTerms(terms, player: p, club: clubs[id],
+                        value: value, target: threshold, maximumAnnual: salary * 110 / 100,
+                        room: (0..<terms.years).map { signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }) {
+                        m.contracts[p.id] = funded
+                        m.appendNews("\(clubs[id].name) retained \(p.name) · \(funded.marketSummary).", clubs: [id], players: [p.id])
                         retained = true
                     }
                 }

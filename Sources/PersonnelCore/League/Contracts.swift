@@ -195,6 +195,37 @@ public enum Evaluation {
         return terms(min(ceiling, low * 50))
     }
 
+    /// Reprice only a counter whose salary timing exceeds the club's room. Keep the agent's term
+    /// and guaranteed dollars, and require the new schedule to clear the same acceptance threshold.
+    static func fundedRetentionTerms(_ counter: Deal, player: Athlete, club: GameClub, value: Valuation,
+                                     target: Double, maximumAnnual: Int, room: [Int]) -> Deal? {
+        guard counter.originalAnnual <= maximumAnnual, room.count == counter.years else { return nil }
+        func fits(_ deal: Deal) -> Bool { zip(deal.salaries, room).allSatisfy { $0.0 <= $0.1 } }
+        if fits(counter) { return counter }
+        guard counter.years > 1 else { return nil }
+
+        var cheapest: Deal?
+        for shape in SalaryShape.allCases where shape != counter.shape {
+            func terms(_ annual: Int) -> Deal {
+                try! Deal(annual: max(annual, counter.originalAnnual), years: counter.years,
+                          guaranteed: counter.guaranteed, shape: shape)
+            }
+            guard fits(terms(counter.originalAnnual)) else { continue }
+            // Each season's salary grows monotonically with the annual amount for a given shape.
+            var low = counter.originalAnnual, high = min(maximumAnnual, cheapest?.originalAnnual ?? maximumAnnual)
+            while low < high {
+                let mid = low + (high - low + 1) / 2
+                if fits(terms(mid)) { low = mid } else { high = mid - 1 }
+            }
+            if let replacement = leastExpensiveTerms(upTo: low, terms: terms, accepted: {
+                appeal(of: $0, to: player, club: club, value: value) >= target
+            }), replacement.originalAnnual < (cheapest?.originalAnnual ?? Int.max) {
+                cheapest = replacement
+            }
+        }
+        return cheapest
+    }
+
     /// The agent prices the structure he wants using the same decision he will make
     /// when presented with it. Other clubs can still outbid a free-agent counter.
     static func counter(to offer: Deal, player: Athlete, club: GameClub, value: Valuation,
