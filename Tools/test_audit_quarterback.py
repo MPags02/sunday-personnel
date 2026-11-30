@@ -2,7 +2,7 @@ import unittest
 from collections import Counter, defaultdict
 
 from audit_simulation import (audit, audit_plays, defensive_sack_seasons, quarterback_pressure_by_experience,
-                              quarterback_read_history, record_passing_depth)
+                              quarterback_read_history, record_lead_passer, record_passing_depth)
 
 
 class QuarterbackFilmTests(unittest.TestCase):
@@ -98,6 +98,24 @@ class QuarterbackFilmTests(unittest.TestCase):
             self.assertEqual(report[label]["qualified_player_seasons"], 1)
             self.assertNotIn("pressures_ending_in_sacks_pct", report[label])
         self.assertEqual(report["entry year unknown"]["official_sacks_taken"], 6)
+
+    def test_weekly_volumes_keep_relief_lines_separate_and_preserve_signed_yards(self):
+        volume = defaultdict(lambda: defaultdict(Counter))
+        big = []
+        game = {"fixture": 12, "week": 4}
+        ids = {(2032, "4"): ("Devon Archer", "QB")}
+        box = {"passAttempts": {"4": 40, "5": 40, "6": 7, "8": 50}, "passing": {"4": 401, "5": 17, "6": 85}}
+        record_lead_passer(volume, big, 2032, game, 2, {"4", "5", "6"}, box, ids)
+        self.assertEqual(volume[2032]["40–49"], {"team_games": 1, "attempts": 40, "passing_yards": 401,
+                                                "300_yard_games": 1, "400_yard_games": 1})
+        self.assertEqual(big, [{"year": 2032, "week": 4, "fixture": 12, "club": 2, "player": "4",
+                                "name": "Devon Archer", "attempts": 40, "passing_yards": 401}])
+        record_lead_passer(volume, big, 2032, game, 3, {"8"}, box, ids)
+        self.assertEqual(volume[2032]["50+"]["passing_yards"], 0)
+        record_lead_passer(volume, big, 2033, game, 3, {"9"}, {"passAttempts": {"9": 20}, "passing": {"9": -2}}, {})
+        self.assertEqual(volume[2033]["under 30"]["passing_yards"], -2)
+        record_lead_passer(volume, big, 2026, game, 0, {"4"}, {"passing": {"4": 420}}, {})
+        self.assertNotIn(2026, volume)
 
     def test_individual_sack_totals_follow_all_players_and_only_completed_seasons(self):
         seasons = {2027: {str(i): {"defensiveSacks": n} for i, n in enumerate([1, 9, 10, 14, 15, 19, 20])},

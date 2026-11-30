@@ -206,6 +206,34 @@ def quarterback_pressure_by_experience(career, seasons, completed, identities):
     return dict(groups)
 
 
+def record_lead_passer(volume, big_games, year, game, club, participants, box, identities):
+    attempts = box.get("passAttempts", {})
+    passers = [player for player in participants if attempts.get(player, 0) > 0]
+    if not passers:
+        return
+    yards = box.get("passing", {})
+    player = max(passers, key=lambda key: (attempts[key], yards.get(key, 0), int(key)))
+    throws, gain = attempts[player], yards.get(player, 0)
+    if throws < 30:
+        band = "under 30"
+    elif throws < 40:
+        band = "30–39"
+    elif throws < 50:
+        band = "40–49"
+    else:
+        band = "50+"
+    group = volume[year][band]
+    group["team_games"] += 1
+    group["attempts"] += throws
+    group["passing_yards"] += gain
+    group["300_yard_games"] += gain >= 300
+    group["400_yard_games"] += gain >= 400
+    if gain >= 400:
+        big_games.append({"year": year, "week": game["week"], "fixture": game["fixture"], "club": club,
+                          "player": player, "name": identities.get((year, player), (None, None))[0],
+                          "attempts": throws, "passing_yards": gain})
+
+
 def defensive_sack_seasons(seasons, completed):
     rows = {}
     for year in sorted(completed):
@@ -458,6 +486,8 @@ def audit(career):
     sack_positions = Counter()
     coverage = Counter()
     team_sack_totals = {}
+    passer_volume = defaultdict(lambda: defaultdict(Counter))
+    big_passing_games = []
     regular_fixtures = {row["id"]: row for row in career["schedule"] if 1 <= row["week"] <= 18}
     for year, lines in sorted(seasons.items()):
         for player, line in lines.items():
@@ -522,6 +552,7 @@ def audit(career):
                 attempts = total("passAttempts")
                 team_games["pass_attempts"].append(attempts)
                 club = game[side]
+                record_lead_passer(passer_volume, big_passing_games, year, game, club, players, box, identities)
                 club_attempts[club] += attempts
                 for player in leaders.keys() & players:
                     weekly_yards[player].append(box.get("receiving", {}).get(player, 0))
@@ -589,6 +620,8 @@ def audit(career):
         "quarterback_read_history_200_attempts": quarterback_read_history(seasons, completed, identities),
         "quarterback_pressure_by_experience_200_attempts": quarterback_pressure_by_experience(career, seasons, completed, identities),
         "individual_sack_totals_by_year": defensive_sack_seasons(seasons, completed),
+        "lead_passer_games_by_official_attempts": dict(passer_volume),
+        "lead_passer_400_yard_games": big_passing_games,
         "team_sack_history": team_sack_history(team_sack_totals),
         "career_highs_in_observed_seasons": {stat: max((line[stat] for line in career_totals.values()), default=0) for stat in LEADERS},
         "season_lines_of_career_leaders": career_leader_seasons(career, seasons, career_totals),
