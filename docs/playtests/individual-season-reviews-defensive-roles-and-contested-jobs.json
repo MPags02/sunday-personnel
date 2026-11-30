@@ -1,0 +1,462 @@
+{
+  "source": "e04531350c9f703163d4eb16bca442c0678a31cc",
+  "windowsZipSha256": "c654a37b64b0b7e33d918b17fa09c990f26fee3ee90832f2a98e70c94778967b",
+  "validation": {
+    "nativeTests": 512,
+    "skips": 0,
+    "nativeHistory": "Authentic 2026 save through the next spring and a thirty-year career",
+    "desktopDraftSelections": 7,
+    "engineDraftSelections": 6,
+    "desktopRetirementAndSaveReload": true
+  },
+  "seasonReview": {
+    "lastDayDepthChange": {
+      "retirementsBothPaths": 74,
+      "changedRetirements": 0,
+      "sameEndingRandomState": true
+    },
+    "lateEdgeRelease": {
+      "individualsCompared": 1756,
+      "changedPlayerOutcomes": 0,
+      "retirementsBothPaths": 79,
+      "changedRetirements": 0,
+      "formerClubHistoryDifferenceTrackedIn": 93
+    },
+    "TheoOwusu": {
+      "reserve": {
+        "positionSnaps": 88,
+        "passBlockingSnaps": 31,
+        "sacksAllowed": 0,
+        "endTechnique": 62.63,
+        "endAwareness": 70.24
+      },
+      "starter": {
+        "positionSnaps": 1012,
+        "passBlockingSnaps": 317,
+        "sacksAllowed": 5,
+        "endTechnique": 63.8,
+        "endAwareness": 72.03
+      }
+    }
+  },
+  "offer": {
+    "CalvinMoore": "Competing to start",
+    "coachPrefers": "Mitchell Walker",
+    "minWindow": [
+      760,
+      545
+    ],
+    "entireFirstOfferVisible": true,
+    "otherControls": [
+      "keep roster",
+      "release coach’s incumbent",
+      "release reserve"
+    ]
+  },
+  "windowsProfiles": [
+    {
+      "player": "Ryan Gibbs",
+      "lead": "100/130 first-contact stops",
+      "minimumHeightBefore": 798,
+      "minimumHeightAfter": 336
+    },
+    {
+      "player": "Isaac Kim",
+      "lead": "1 INT · 6 PD",
+      "minimumHeightBefore": 777,
+      "minimumHeightAfter": 294
+    },
+    {
+      "player": "Isaac Barnes",
+      "lead": "312 special teams snaps · 114 on defense",
+      "minimumHeightBefore": 714,
+      "minimumHeightAfter": 210
+    }
+  ],
+  "threeSeasonsOfFootball": {
+    "nflTeamSacksAllowedBySeason": {
+      "2021": {
+        "medianPerTeam": 38.0,
+        "maximum": 58,
+        "teamsAtMaximum": [
+          "CHI"
+        ]
+      },
+      "2022": {
+        "medianPerTeam": 38.5,
+        "maximum": 63,
+        "teamsAtMaximum": [
+          "DEN"
+        ]
+      },
+      "2023": {
+        "medianPerTeam": 41.0,
+        "maximum": 85,
+        "teamsAtMaximum": [
+          "NYG"
+        ]
+      },
+      "2024": {
+        "medianPerTeam": 40.5,
+        "maximum": 68,
+        "teamsAtMaximum": [
+          "CHI"
+        ]
+      },
+      "2025": {
+        "medianPerTeam": 38.0,
+        "maximum": 64,
+        "teamsAtMaximum": [
+          "LV"
+        ]
+      }
+    },
+    "careerSeed": 51832,
+    "samples": {
+      "fresh-training": {
+        "threeYearTeamSackDistribution": {
+          "n": 96,
+          "min": 9,
+          "median": 33.5,
+          "p90": 61.0,
+          "max": 103.0
+        },
+        "regularSeasonGames": 816,
+        "featuredGamebooks": 51,
+        "reconciledPlayerBoxes": 4460,
+        "accountingErrors": {},
+        "highest2028": {
+          "club": 8,
+          "name": "Bayou Port Egrets",
+          "sacks_made": 28,
+          "sacks_taken": 103.0,
+          "pass_attempts": 443,
+          "opponent_attempts": 618,
+          "sack_pct": 18.86
+        },
+        "clubGameSacksAndAttempts": [
+          {
+            "week": 1,
+            "opponent": 9,
+            "pass_attempts": 17,
+            "sacks_taken": 8
+          },
+          {
+            "week": 2,
+            "opponent": 10,
+            "pass_attempts": 31,
+            "sacks_taken": 2
+          },
+          {
+            "week": 3,
+            "opponent": 11,
+            "pass_attempts": 34,
+            "sacks_taken": 5
+          },
+          {
+            "week": 4,
+            "opponent": 12,
+            "pass_attempts": 28,
+            "sacks_taken": 4
+          },
+          {
+            "week": 5,
+            "opponent": 13,
+            "pass_attempts": 25,
+            "sacks_taken": 7
+          },
+          {
+            "week": 6,
+            "opponent": 14,
+            "pass_attempts": 24,
+            "sacks_taken": 8
+          },
+          {
+            "week": 7,
+            "opponent": 15,
+            "pass_attempts": 27,
+            "sacks_taken": 5
+          },
+          {
+            "week": 9,
+            "opponent": 24,
+            "pass_attempts": 20,
+            "sacks_taken": 6
+          },
+          {
+            "week": 10,
+            "opponent": 25,
+            "pass_attempts": 23,
+            "sacks_taken": 14.0
+          },
+          {
+            "week": 11,
+            "opponent": 26,
+            "pass_attempts": 27,
+            "sacks_taken": 4
+          },
+          {
+            "week": 12,
+            "opponent": 27,
+            "pass_attempts": 20,
+            "sacks_taken": 3
+          },
+          {
+            "week": 13,
+            "opponent": 0,
+            "pass_attempts": 33,
+            "sacks_taken": 4
+          },
+          {
+            "week": 14,
+            "opponent": 7,
+            "pass_attempts": 26,
+            "sacks_taken": 4
+          },
+          {
+            "week": 15,
+            "opponent": 30,
+            "pass_attempts": 32,
+            "sacks_taken": 8
+          },
+          {
+            "week": 16,
+            "opponent": 9,
+            "pass_attempts": 32,
+            "sacks_taken": 8
+          },
+          {
+            "week": 17,
+            "opponent": 10,
+            "pass_attempts": 24,
+            "sacks_taken": 6
+          },
+          {
+            "week": 18,
+            "opponent": 11,
+            "pass_attempts": 20,
+            "sacks_taken": 7
+          }
+        ],
+        "players": [
+          {
+            "name": "James Chen",
+            "position": "C",
+            "passAttempts": 0,
+            "sacksTaken": 0,
+            "passBlockingSets": 145,
+            "sacksAllowed": 6,
+            "pressuredDropbacks": 0
+          },
+          {
+            "name": "Taylor Andrade",
+            "position": "TE",
+            "passAttempts": 0,
+            "sacksTaken": 0,
+            "passBlockingSets": 3,
+            "sacksAllowed": 1,
+            "pressuredDropbacks": 0
+          },
+          {
+            "name": "Marcus Gibson",
+            "position": "OG",
+            "passAttempts": 0,
+            "sacksTaken": 0,
+            "passBlockingSets": 272,
+            "sacksAllowed": 12,
+            "pressuredDropbacks": 0
+          },
+          {
+            "name": "Andrés Holt",
+            "position": "OT",
+            "passAttempts": 0,
+            "sacksTaken": 0,
+            "passBlockingSets": 106,
+            "sacksAllowed": 8,
+            "pressuredDropbacks": 0
+          },
+          {
+            "name": "Sebastian Andrade",
+            "position": "OT",
+            "passAttempts": 0,
+            "sacksTaken": 0,
+            "passBlockingSets": 267,
+            "sacksAllowed": 19,
+            "pressuredDropbacks": 0
+          },
+          {
+            "name": "Amari Joseph",
+            "position": "RB",
+            "passAttempts": 0,
+            "sacksTaken": 0,
+            "passBlockingSets": 1,
+            "sacksAllowed": 1,
+            "pressuredDropbacks": 0
+          },
+          {
+            "name": "Rafael Aldridge",
+            "position": "QB",
+            "passAttempts": 8,
+            "sacksTaken": 2,
+            "passBlockingSets": null,
+            "sacksAllowed": null,
+            "pressuredDropbacks": 4
+          },
+          {
+            "name": "Kofi Gray",
+            "position": "OG",
+            "passAttempts": 0,
+            "sacksTaken": 0,
+            "passBlockingSets": 308,
+            "sacksAllowed": 19,
+            "pressuredDropbacks": 0
+          },
+          {
+            "name": "Thomas Lewis",
+            "position": "OT",
+            "passAttempts": 0,
+            "sacksTaken": 0,
+            "passBlockingSets": 224,
+            "sacksAllowed": 14,
+            "pressuredDropbacks": 0
+          },
+          {
+            "name": "Leandro Bishop",
+            "position": "QB",
+            "passAttempts": 435,
+            "sacksTaken": 101,
+            "passBlockingSets": null,
+            "sacksAllowed": null,
+            "pressuredDropbacks": 207
+          }
+        ]
+      },
+      "prior-review": {
+        "threeYearTeamSackDistribution": {
+          "n": 96,
+          "min": 6,
+          "median": 34.0,
+          "p90": 60.0,
+          "max": 83.0
+        },
+        "regularSeasonGames": 816,
+        "featuredGamebooks": 51,
+        "reconciledPlayerBoxes": 4431,
+        "accountingErrors": {},
+        "highest2028": {
+          "club": 17,
+          "name": "Rain City Cedars",
+          "sacks_made": 48.0,
+          "sacks_taken": 73.0,
+          "pass_attempts": 561,
+          "opponent_attempts": 606,
+          "sack_pct": 11.51
+        },
+        "clubGameSacksAndAttempts": [
+          {
+            "week": 1,
+            "opponent": 16,
+            "pass_attempts": 30,
+            "sacks_taken": 5
+          },
+          {
+            "week": 2,
+            "opponent": 19,
+            "pass_attempts": 34,
+            "sacks_taken": 8
+          },
+          {
+            "week": 3,
+            "opponent": 18,
+            "pass_attempts": 37,
+            "sacks_taken": 5
+          },
+          {
+            "week": 4,
+            "opponent": 21,
+            "pass_attempts": 25,
+            "sacks_taken": 4.0
+          },
+          {
+            "week": 5,
+            "opponent": 22,
+            "pass_attempts": 29,
+            "sacks_taken": 5
+          },
+          {
+            "week": 6,
+            "opponent": 23,
+            "pass_attempts": 36,
+            "sacks_taken": 5
+          },
+          {
+            "week": 7,
+            "opponent": 20,
+            "pass_attempts": 29,
+            "sacks_taken": 4
+          },
+          {
+            "week": 8,
+            "opponent": 1,
+            "pass_attempts": 32,
+            "sacks_taken": 3
+          },
+          {
+            "week": 10,
+            "opponent": 0,
+            "pass_attempts": 42,
+            "sacks_taken": 2
+          },
+          {
+            "week": 11,
+            "opponent": 3,
+            "pass_attempts": 38,
+            "sacks_taken": 2
+          },
+          {
+            "week": 12,
+            "opponent": 2,
+            "pass_attempts": 36,
+            "sacks_taken": 5.0
+          },
+          {
+            "week": 13,
+            "opponent": 25,
+            "pass_attempts": 29,
+            "sacks_taken": 2
+          },
+          {
+            "week": 14,
+            "opponent": 30,
+            "pass_attempts": 31,
+            "sacks_taken": 2
+          },
+          {
+            "week": 15,
+            "opponent": 14,
+            "pass_attempts": 32,
+            "sacks_taken": 7.0
+          },
+          {
+            "week": 16,
+            "opponent": 16,
+            "pass_attempts": 33,
+            "sacks_taken": 2
+          },
+          {
+            "week": 17,
+            "opponent": 19,
+            "pass_attempts": 35,
+            "sacks_taken": 4.0
+          },
+          {
+            "week": 18,
+            "opponent": 18,
+            "pass_attempts": 33,
+            "sacks_taken": 8
+          }
+        ]
+      }
+    }
+  }
+}
