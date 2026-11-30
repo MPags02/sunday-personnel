@@ -1,0 +1,306 @@
+{
+  "combined": {
+    "composition": {
+      "1 corners, 3 safeties, 2 unclassified DBs": 3,
+      "1 corners, 5 safeties, 0 unclassified DBs": 76,
+      "2 corners, 2 safeties, 2 unclassified DBs": 5,
+      "2 corners, 3 safeties, 1 unclassified DBs": 21,
+      "2 corners, 4 safeties, 0 unclassified DBs": 753,
+      "3 corners, 2 safeties, 1 unclassified DBs": 8,
+      "3 corners, 3 safeties, 0 unclassified DBs": 4104,
+      "4 corners, 2 safeties, 0 unclassified DBs": 1932,
+      "5 corners, 1 safeties, 0 unclassified DBs": 6
+    },
+    "entering": {
+      "DB": 2,
+      "corner": 227,
+      "safety": 301
+    },
+    "leaving": {
+      "defensiveLine": 156,
+      "linebacker": 374
+    },
+    "sample": {
+      "adjacentFiveToSix": 3280,
+      "exactSix": 6908,
+      "matchedElevenDefenders": 66793,
+      "oneNamedBackForOneNonBack": 530
+    },
+    "situationAtEntry": {
+      "early7plus": 83,
+      "earlyunder7": 12,
+      "late7plus": 318,
+      "lateunder7": 117
+    }
+  },
+  "dataset": "nflverse regular-season play-by-play and individual participation",
+  "seasons": {
+    "2023": {
+      "composition": {
+        "1 corners, 5 safeties, 0 unclassified DBs": 14,
+        "2 corners, 4 safeties, 0 unclassified DBs": 285,
+        "3 corners, 3 safeties, 0 unclassified DBs": 2207,
+        "4 corners, 2 safeties, 0 unclassified DBs": 1180,
+        "5 corners, 1 safeties, 0 unclassified DBs": 2
+      },
+      "entering": {
+        "corner": 137,
+        "safety": 158
+      },
+      "leaving": {
+        "defensiveLine": 87,
+        "linebacker": 208
+      },
+      "sample": {
+        "adjacentFiveToSix": 1692,
+        "exactSix": 3688,
+        "matchedElevenDefenders": 33657,
+        "oneNamedBackForOneNonBack": 295
+      },
+      "situationAtEntry": {
+        "early7plus": 35,
+        "earlyunder7": 6,
+        "late7plus": 187,
+        "lateunder7": 67
+      },
+      "teamEntries": {
+        "ATL": {
+          "safety": 5
+        },
+        "BAL": {
+          "corner": 1,
+          "safety": 2
+        },
+        "BUF": {
+          "corner": 12,
+          "safety": 13
+        },
+        "CAR": {
+          "corner": 4,
+          "safety": 5
+        },
+        "CHI": {
+          "corner": 3
+        },
+        "CIN": {
+          "corner": 6,
+          "safety": 9
+        },
+        "CLE": {
+          "corner": 4,
+          "safety": 7
+        },
+        "DAL": {
+          "corner": 1,
+          "safety": 8
+        },
+        "DEN": {
+          "corner": 12,
+          "safety": 1
+        },
+        "GB": {
+          "safety": 9
+        },
+        "HOU": {
+          "safety": 1
+        },
+        "IND": {
+          "safety": 4
+        },
+        "JAX": {
+          "safety": 3
+        },
+        "KC": {
+          "safety": 5
+        },
+        "LA": {
+          "corner": 1,
+          "safety": 17
+        },
+        "LAC": {
+          "safety": 4
+        },
+        "LV": {
+          "corner": 3,
+          "safety": 1
+        },
+        "MIA": {
+          "corner": 18,
+          "safety": 3
+        },
+        "MIN": {
+          "corner": 5
+        },
+        "NE": {
+          "corner": 2,
+          "safety": 7
+        },
+        "NO": {
+          "corner": 11,
+          "safety": 7
+        },
+        "NYG": {
+          "corner": 2,
+          "safety": 3
+        },
+        "NYJ": {
+          "safety": 1
+        },
+        "PHI": {
+          "safety": 4
+        },
+        "PIT": {
+          "corner": 6,
+          "safety": 9
+        },
+        "SEA": {
+          "corner": 17,
+          "safety": 4
+        },
+        "TB": {
+          "corner": 2,
+          "safety": 3
+        },
+        "TEN": {
+          "corner": 4,
+          "safety": 9
+        },
+        "WAS": {
+          "corner": 23,
+          "safety": 14
+        }
+      }
+    },
+    "2024": {
+      "composition": {
+        "1 corners, 3 safeties, 2 unclassified DBs": 3,
+        "1 corners, 5 safeties, 0 unclassified DBs": 62,
+        "2 corners, 2 safeties, 2 unclassified DBs": 5,
+        "2 corners, 3 safeties, 1 unclassified DBs": 21,
+        "2 corners, 4 safeties, 0 unclassified DBs": 468,
+        "3 corners, 2 safeties, 1 unclassified DBs": 8,
+        "3 corners, 3 safeties, 0 unclassified DBs": 1897,
+        "4 corners, 2 safeties, 0 unclassified DBs": 752,
+        "5 corners, 1 safeties, 0 unclassified DBs": 4
+      },
+      "entering": {
+        "DB": 2,
+        "corner": 90,
+        "safety": 143
+      },
+      "leaving": {
+        "defensiveLine": 69,
+        "linebacker": 166
+      },
+      "sample": {
+        "adjacentFiveToSix": 1588,
+        "exactSix": 3220,
+        "matchedElevenDefenders": 33136,
+        "oneNamedBackForOneNonBack": 235
+      },
+      "situationAtEntry": {
+        "early7plus": 48,
+        "earlyunder7": 6,
+        "late7plus": 131,
+        "lateunder7": 50
+      },
+      "teamEntries": {
+        "ARI": {
+          "safety": 2
+        },
+        "ATL": {
+          "corner": 7,
+          "safety": 2
+        },
+        "BAL": {
+          "corner": 14,
+          "safety": 13
+        },
+        "BUF": {
+          "corner": 5,
+          "safety": 2
+        },
+        "CAR": {
+          "corner": 3,
+          "safety": 1
+        },
+        "CHI": {
+          "corner": 3
+        },
+        "CIN": {
+          "safety": 2
+        },
+        "CLE": {
+          "corner": 3,
+          "safety": 11
+        },
+        "DAL": {
+          "safety": 13
+        },
+        "DEN": {
+          "corner": 12,
+          "safety": 1
+        },
+        "DET": {
+          "safety": 1
+        },
+        "GB": {
+          "safety": 1
+        },
+        "HOU": {
+          "corner": 1,
+          "safety": 4
+        },
+        "IND": {
+          "safety": 4
+        },
+        "KC": {
+          "corner": 7,
+          "safety": 9
+        },
+        "LA": {
+          "DB": 2,
+          "safety": 8
+        },
+        "LAC": {
+          "corner": 9,
+          "safety": 5
+        },
+        "LV": {
+          "safety": 13
+        },
+        "MIN": {
+          "corner": 6
+        },
+        "NO": {
+          "corner": 1,
+          "safety": 7
+        },
+        "NYG": {
+          "safety": 1
+        },
+        "NYJ": {
+          "safety": 1
+        },
+        "PHI": {
+          "corner": 13
+        },
+        "PIT": {
+          "safety": 8
+        },
+        "SEA": {
+          "corner": 4,
+          "safety": 13
+        },
+        "TB": {
+          "corner": 1,
+          "safety": 5
+        },
+        "WAS": {
+          "corner": 1,
+          "safety": 16
+        }
+      }
+    }
+  }
+}

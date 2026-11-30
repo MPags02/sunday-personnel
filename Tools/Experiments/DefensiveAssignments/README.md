@@ -20,3 +20,15 @@ python nfl.py play_by_play_2024.csv.gz pbp_participation_2024.parquet
 ```
 
 The four/five-DB trial can demonstrate substitutions and the resulting player work. A six-DB unit needs a sixth player and his actual assignment. [Dime personnel finding](https://github.com/MPags02/sunday-personnel/issues/92)
+
+## Who enters as the sixth defensive back?
+
+The 2023 and 2024 regular seasons had 6,908 matched scrimmage plays with exactly six listed defensive backs. Three corners and three safeties played together on 4,104 of them. Four corners and two safeties played together on 1,932. A club trying to reproduce these lineups needs a place for both a reserve safety and a reserve corner.
+
+On 3,280 occasions, a five-back unit played the preceding eligible scrimmage snap on the same drive in the same quarter. On 530 of those occasions exactly one defender left and one defensive back entered. The entering player was a listed safety 301 times and a corner 227 times. The source identified the other two only as defensive backs. A listed linebacker left 374 times and a defensive lineman 156 times. Miami used a corner on 18 of its 21 single-player entries in 2023. Washington used a safety on 16 of 17 in 2024. The roster listings describe personnel. Film would be needed to identify each player's coverage or rush assignment. [Counts by season and team](../../../docs/playtests/who-enters-as-the-sixth-defensive-back.json) · [Participation fields](https://nflreadr.nflverse.com/articles/dictionary_participation.html)
+
+The replay requires eleven distinct named defenders with positions on both snaps for an exchange. A missing unit, a kicking play or a change in drive or quarter breaks the pair. Multi-player substitutions still contribute to the composition totals and are excluded from the one-for-one counts. Inputs come from the public [play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) and [participation](https://github.com/nflverse/nflverse-data/releases/tag/pbp_participation) releases.
+
+```sh
+python entering_back.py play_by_play_2024.csv.gz pbp_participation_2024.csv
+```
