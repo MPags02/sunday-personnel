@@ -1,10 +1,10 @@
 import Foundation
 
 /// Featured playoff games already have a book in the film archive.
-struct PlayoffGameBook: Codable, Equatable {
-    let year, week, fixture, home, away, homePoints, awayPoints: Int
+public struct PlayoffGameBook: Codable, Equatable, GameBookFixture {
+    public let year, week, fixture, home, away, homePoints, awayPoints: Int
     let participants: Set<Int>
-    let book: ArchivedGameBook
+    public let book: ArchivedGameBook
 
     init(year: Int, fixture: Fixture, game: GameRecord, participants: Set<Int>, book: ArchivedGameBook) {
         self.year = year
@@ -43,6 +43,10 @@ public struct PlayerPlayoffRecord {
 }
 
 public extension Career {
+    func opposingPlayoffBook(year: Int, fixture: Int) -> PlayoffGameBook? {
+        otherPlayoffBooks?.last { $0.year == year && $0.fixture == fixture }
+    }
+
     var hasPlayedPlayoffs: Bool { !history.isEmpty || schedule.contains { $0.week > 18 && $0.played } }
 
     var playedPlayoffYears: [Int] {
