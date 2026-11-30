@@ -2,6 +2,9 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
+
+from film import engine, read_career
 
 
 def read(folder):
@@ -37,8 +40,44 @@ def read(folder):
     return found
 
 
+def play(args):
+    folder=args.directory.resolve()
+    folder.mkdir(parents=True,exist_ok=False)
+    with engine(args.engine, folder) as send:
+        if args.career:
+            state=read_career(args.career,include_history=False)
+            assert state["week"]==1
+            key=state["id"]
+            save=folder/(key+".career")
+            shutil.copyfile(args.career,save)
+            send("load",key=key)
+        else:
+            jobs=send("new",seed=args.seed)
+            key=jobs["careerID"]
+            save=folder/(key+".career")
+            send("job",key=jobs["rows"][0]["key"])
+        games=[]
+        for week in range(1,19):
+            send("week")
+            state=read_career(save,include_history=False)
+            book=state.get("latestGame") or {}
+            fixture=(book.get("playedFixture") or {}).get("scheduled") or {}
+            if fixture.get("week")==week: games.append(dict(week=week,game=book))
+        assert state["week"]==19 and len(games)==17
+        (folder/"books.json").write_text(json.dumps(games),encoding="utf8")
+        send("load",key=key)
+        assert read_career(save,include_history=False)["statistics"]==state["statistics"]
+
+
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory",type=Path)
+    parser.add_argument("--engine",type=Path,help="Play a new season in an empty directory before inspecting the gamebooks.")
+    start=parser.add_mutually_exclusive_group()
+    start.add_argument("--career",type=Path,help="Existing week-one career.")
+    start.add_argument("--seed",type=int,help="New 2026 league using the first ordinary job offer.")
     args=parser.parse_args()
+    if args.engine:
+        if not args.career and args.seed is None: parser.error("--engine requires --career or --seed")
+        play(args)
     print(json.dumps(read(args.directory),indent=2))

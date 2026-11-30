@@ -1,0 +1,625 @@
+{
+  "public": {
+    "games": 2176,
+    "safeties": 192,
+    "nextPlay": {
+      "Scrimmage": 186,
+      "Period kickoff": 1,
+      "Final": 5
+    },
+    "specialists": {},
+    "medianReturn": null,
+    "medianStartAfterReturn": null,
+    "periodEnd": [
+      {
+        "nextQuarter": 4,
+        "outcome": "Scrimmage",
+        "play": 117,
+        "scoringSeconds": 0,
+        "quarter": 3,
+        "next": "Mohamed Little got downhill immediately.",
+        "fixture": 47,
+        "score": "Charles Aguilar sacked Gregory Jackson. The rush beat the release on the short concept. Safety.",
+        "scoringClub": 29,
+        "offense": 30,
+        "afterSpot": 37,
+        "afterClub": 29,
+        "start": 35,
+        "schedule": 0
+      },
+      {
+        "nextQuarter": 3,
+        "outcome": "Period kickoff",
+        "play": 80,
+        "scoringSeconds": 0,
+        "quarter": 2,
+        "next": "Jamal Ross kicked a touchback.",
+        "fixture": 178,
+        "score": "Damian Buckley sacked Emilio Berry. The rush beat the release on the short concept. Safety.",
+        "scoringClub": 4,
+        "offense": 1,
+        "afterSpot": 25,
+        "afterClub": 1,
+        "start": 25,
+        "schedule": 0
+      },
+      {
+        "scoringSeconds": 0,
+        "offense": 19,
+        "quarter": 4,
+        "next": "Final",
+        "outcome": "Final",
+        "fixture": 249,
+        "play": 146,
+        "score": "Chris Hayes sacked Asher Cortez. The rush got home while the quarterback waited on the deep route. Safety.",
+        "schedule": 6,
+        "scoringClub": 17
+      },
+      {
+        "quarter": 4,
+        "play": 157,
+        "score": "Diego Vega kept the read option against Jack Romero. Safety. Ezra Ferguson left the game injured.",
+        "offense": 27,
+        "scoringClub": 24,
+        "fixture": 268,
+        "next": "Final",
+        "outcome": "Final",
+        "schedule": 6,
+        "scoringSeconds": 0
+      }
+    ]
+  },
+  "candidate": {
+    "games": 2176,
+    "safeties": 192,
+    "nextPlay": {
+      "Return": 140,
+      "Touchback": 32,
+      "Onside": 11,
+      "Short": 3,
+      "Period kickoff": 1,
+      "Final": 5
+    },
+    "specialists": {
+      "K": 116,
+      "P": 70
+    },
+    "medianReturn": 21.0,
+    "medianStartAfterReturn": 29.0,
+    "periodEnd": [
+      {
+        "offense": 30,
+        "schedule": 0,
+        "scoringSeconds": 0,
+        "score": "Charles Aguilar sacked Gregory Jackson. The rush beat the release on the short concept. Safety.",
+        "start": 6,
+        "scoringClub": 29,
+        "returnYards": 19,
+        "fixture": 47,
+        "quarter": 3,
+        "afterClub": 29,
+        "nextQuarter": 4,
+        "specialist": "Carson Johnson",
+        "afterSpot": 25,
+        "next": "Raymond Spencer returned the safety kick 19 yards.",
+        "specialistPosition": "P",
+        "returner": "Raymond Spencer",
+        "outcome": "Return",
+        "play": 117
+      },
+      {
+        "next": "Jamal Ross kicked a touchback.",
+        "nextQuarter": 3,
+        "schedule": 0,
+        "quarter": 2,
+        "outcome": "Period kickoff",
+        "start": 25,
+        "scoringClub": 4,
+        "scoringSeconds": 0,
+        "score": "Damian Buckley sacked Emilio Berry. The rush beat the release on the short concept. Safety.",
+        "afterSpot": 25,
+        "fixture": 178,
+        "play": 80,
+        "offense": 1,
+        "afterClub": 1
+      },
+      {
+        "scoringClub": 17,
+        "scoringSeconds": 0,
+        "next": "Final",
+        "schedule": 6,
+        "quarter": 4,
+        "play": 146,
+        "offense": 19,
+        "score": "Chris Hayes sacked Asher Cortez. The rush got home while the quarterback waited on the deep route. Safety.",
+        "outcome": "Final",
+        "fixture": 249
+      },
+      {
+        "scoringClub": 24,
+        "scoringSeconds": 0,
+        "next": "Final",
+        "schedule": 6,
+        "quarter": 4,
+        "play": 157,
+        "offense": 27,
+        "score": "Diego Vega kept the read option against Jack Romero. Safety. Ezra Ferguson left the game injured.",
+        "outcome": "Final",
+        "fixture": 268
+      }
+    ]
+  },
+  "nfl": {
+    "2021": {
+      "kicks": 8,
+      "observedNext": 8,
+      "at35": 2,
+      "directSpecialists": {
+        "P": 8
+      },
+      "flights": [
+        51,
+        53,
+        55,
+        58,
+        58,
+        64,
+        66,
+        69
+      ]
+    },
+    "2022": {
+      "kicks": 12,
+      "observedNext": 12,
+      "at35": 1,
+      "directSpecialists": {
+        "P": 12
+      },
+      "flights": [
+        43,
+        56,
+        57,
+        63,
+        63,
+        65,
+        65,
+        70,
+        71,
+        73,
+        74,
+        79
+      ]
+    },
+    "2023": {
+      "kicks": 16,
+      "observedNext": 15,
+      "at35": 0,
+      "directSpecialists": {
+        "P": 15
+      },
+      "flights": [
+        21,
+        47,
+        56,
+        60,
+        60,
+        61,
+        62,
+        64,
+        67,
+        67,
+        72,
+        73,
+        75,
+        75,
+        78
+      ]
+    },
+    "2024": {
+      "kicks": 13,
+      "observedNext": 13,
+      "at35": 1,
+      "directSpecialists": {
+        "K": 6,
+        "P": 4
+      },
+      "flights": [
+        22,
+        64,
+        68,
+        70,
+        73,
+        73,
+        74,
+        76,
+        76,
+        82
+      ]
+    },
+    "2025": {
+      "kicks": 9,
+      "observedNext": 7,
+      "at35": 1,
+      "directSpecialists": {
+        "K": 5
+      },
+      "flights": [
+        65,
+        69,
+        71,
+        79,
+        80
+      ]
+    },
+    "cleanModernReturns": {
+      "count": 11,
+      "medianReturn": 22,
+      "medianStart": 33
+    }
+  },
+  "freshSeasons": {
+    "31628": [
+      {
+        "week": 3,
+        "snap": 31,
+        "score": "Eric Monroe beat Noel Hansen to Rafael Esparza's track. Kenneth Reynolds stepped forward after repeated gains on the ground. Safety.",
+        "quarter": 1,
+        "clock": 83,
+        "points": 2,
+        "scoringClub": 4,
+        "next": "Aidan O'Neill's safety kick landed in the end zone for a touchback.",
+        "nextQuarter": 1,
+        "nextKind": "kickoff",
+        "nextSpot": 35,
+        "returned": null,
+        "freeKick": {
+          "kickingClub": 7,
+          "kickerID": 753,
+          "distance": 92
+        },
+        "subsequentSpot": 35,
+        "subsequentClub": 4
+      },
+      {
+        "week": 4,
+        "snap": 161,
+        "score": "Isaiah Russell sacked Silas Grant. The rush beat the release on the short concept. Safety.",
+        "quarter": 4,
+        "clock": 69,
+        "points": 2,
+        "scoringClub": 12,
+        "next": "Trailing by 18 with 3 timeouts, Atlantic Reach Sailors declared an onside kick. Jamal Ross kicked and Lance Clemons secured the bounce after 11 yards. Red Mesa Bighorns took over at the opponent's 31-yard line.",
+        "nextQuarter": 4,
+        "nextKind": "kickoff",
+        "nextSpot": 69,
+        "returned": null,
+        "freeKick": {
+          "kickingClub": 4,
+          "kickerID": 452
+        },
+        "subsequentSpot": 69,
+        "subsequentClub": 12
+      },
+      {
+        "week": 12,
+        "snap": 45,
+        "score": "Eric Monroe sacked Luis Chen. The rush interrupted the move to the second receiver. Kenneth Reynolds stepped forward after repeated gains on the ground. Safety.",
+        "quarter": 2,
+        "clock": 682,
+        "points": 2,
+        "scoringClub": 4,
+        "next": "Darnell Rivera returned the safety kick 21 yards.",
+        "nextQuarter": 2,
+        "nextKind": "kickoff",
+        "nextSpot": 10,
+        "returned": 21,
+        "freeKick": {
+          "kickingClub": 31,
+          "kickerID": 3153,
+          "distance": 70
+        },
+        "subsequentSpot": 31,
+        "subsequentClub": 4
+      }
+    ],
+    "31741": [
+      {
+        "week": 9,
+        "snap": 116,
+        "score": "Amari Cooper beat Russell Fields to Kareem Ibrahim's track. Safety.",
+        "quarter": 3,
+        "clock": 134,
+        "points": 2,
+        "scoringClub": 10,
+        "next": "David Bell's safety kick landed in the end zone for a touchback.",
+        "nextQuarter": 3,
+        "nextKind": "kickoff",
+        "nextSpot": 35,
+        "returned": null,
+        "freeKick": {
+          "kickingClub": 18,
+          "kickerID": 1852,
+          "distance": 80
+        },
+        "subsequentSpot": 35,
+        "subsequentClub": 10
+      }
+    ],
+    "31967": [
+      {
+        "week": 1,
+        "snap": 73,
+        "score": "Francisco Hansen sacked Morgan Owens. The rush beat the release on the short concept. Safety.",
+        "quarter": 2,
+        "clock": 39,
+        "points": 2,
+        "scoringClub": 1,
+        "next": "Alexander Quinn returned the safety kick 27 yards.",
+        "nextQuarter": 2,
+        "nextKind": "kickoff",
+        "nextSpot": 12,
+        "returned": 27,
+        "freeKick": {
+          "kickingClub": 0,
+          "kickerID": 52,
+          "distance": 68
+        },
+        "subsequentSpot": 39,
+        "subsequentClub": 1
+      },
+      {
+        "week": 7,
+        "snap": 29,
+        "score": "Clayton Benton sacked Morgan Owens. The rush got home while the quarterback waited on the deep route. Christian Evans took the deep assignment on Darius Mercer. Chase Conley stepped forward after repeated gains on the ground. Safety.",
+        "quarter": 1,
+        "clock": 235,
+        "points": 2,
+        "scoringClub": 11,
+        "next": "Orlando Hayward's safety kick landed short of the receiving zone.",
+        "nextQuarter": 1,
+        "nextKind": "kickoff",
+        "nextSpot": 24,
+        "returned": null,
+        "freeKick": {
+          "kickingClub": 0,
+          "kickerID": 52,
+          "distance": 56,
+          "shortOfZone": true
+        },
+        "subsequentSpot": 50,
+        "subsequentClub": 11
+      },
+      {
+        "week": 14,
+        "snap": 31,
+        "score": "Micah Owusu sacked Morgan Owens. The rush got home while the quarterback waited on the deep route. Safety.",
+        "quarter": 1,
+        "clock": 185,
+        "points": 2,
+        "scoringClub": 13,
+        "next": "Orlando Hayward's safety kick landed in the end zone for a touchback.",
+        "nextQuarter": 1,
+        "nextKind": "kickoff",
+        "nextSpot": 35,
+        "returned": null,
+        "freeKick": {
+          "kickingClub": 0,
+          "kickerID": 52,
+          "distance": 81
+        },
+        "subsequentSpot": 35,
+        "subsequentClub": 13
+      }
+    ]
+  },
+  "releasedFreshSeason31967": [
+    {
+      "week": 1,
+      "snap": 73,
+      "score": "Francisco Hansen sacked Morgan Owens. The rush beat the release on the short concept. Safety.",
+      "quarter": 2,
+      "clock": 39,
+      "points": 2,
+      "scoringClub": 1,
+      "next": "Brennan Reese beat Ian Avery to Desmond Myers's track.",
+      "nextQuarter": 2,
+      "nextKind": "run",
+      "nextSpot": 35,
+      "returned": null,
+      "freeKick": null,
+      "subsequentSpot": 37,
+      "subsequentClub": 1
+    },
+    {
+      "week": 13,
+      "snap": 63,
+      "score": "Casey Aguilar sacked Morgan Owens. The rush got home while the quarterback waited on the deep route. Safety.",
+      "quarter": 2,
+      "clock": 269,
+      "points": 2,
+      "scoringClub": 4,
+      "next": "Cole Flores found Remy Nelson. The receiver won early and gave the quarterback a clean window. Jabari Tran stayed in and got a hand on Keane Reese.",
+      "nextQuarter": 2,
+      "nextKind": "completion",
+      "nextSpot": 35,
+      "returned": null,
+      "freeKick": null,
+      "subsequentSpot": 44,
+      "subsequentClub": 4
+    }
+  ],
+  "scoringReturn": {
+    "atSafety": 471,
+    "kick": "Marcel Monroe returned the safety kick 92 yards. Touchdown and extra point.",
+    "kicker": "Parker Mensah",
+    "nextKick": "Corey Turner kicked a touchback.",
+    "nextKickQuarter": 4,
+    "nextReceivingClub": 6,
+    "restartClock": 471,
+    "returned": 93,
+    "returner": "Marcel Monroe",
+    "returnScoredAt": 461,
+    "returnYards": 92,
+    "safeties": 121,
+    "safety": "Louis Berry beat Tariq Henderson to Nico Bennett's track. Safety.",
+    "scoreAfterReturn": 10,
+    "seed": 1830
+  },
+  "originalFilm": {
+    "week": 1,
+    "scoreboard": [
+      10,
+      26
+    ],
+    "rows": [
+      {
+        "cells": [
+          "Q3 0:49",
+          "Iron Harbor Riveters",
+          "Sack · loss of 3 yards · safety",
+          "-3"
+        ],
+        "details": "Q3 0:49 · Iron Harbor Riveters\nQuarterback: Tyler Williams\nPressure: Cedric Craig\nSack allowed: Calvin Guzmán",
+        "chart": [
+          "Protection adjustment: Quicker throw with an outlet",
+          "Also pressured: Hassan Perry",
+          "Blitz: Jason Emery · Interior",
+          "Blitz protection: Curtis Chang",
+          "First read: Tomas Corbett",
+          "QB decision: 1.95 s",
+          "Route ready: 2.07 s",
+          "Rush lane: Interior",
+          "Pressure arrival: 1.95 s",
+          "Offense: Quick game",
+          "Coverage: Pressure man"
+        ]
+      },
+      {
+        "cells": [
+          "Q3 0:43",
+          "Iron Harbor Riveters",
+          "Complete · 40 yards · deep target",
+          "40"
+        ],
+        "details": "Q3 0:43 · 1 & 10 · Own 35 · Iron Harbor Riveters\nTarget: Raymond Abbott\nIn coverage: Damon Brooks",
+        "chart": [
+          "Target depth: 35 air yd",
+          "After catch: 5 yd",
+          "Pickup: Kurt Robinson vs. Curtis Tanner · contact",
+          "Quarterback: Tristan Logan",
+          "First read: Raymond Abbott · Go",
+          "Blocker: Hassan Hughes",
+          "QB decision: 3.47 s",
+          "Route ready: 3.30 s",
+          "Tackle: Damon Brooks",
+          "Offense: Max protection",
+          "Coverage: Split safeties"
+        ]
+      }
+    ],
+    "archiveHasScore": false,
+    "archiveHasNextPlay": false
+  },
+  "reopenedNewFilm": {
+    "week": 1,
+    "scoreboard": [
+      11,
+      22
+    ],
+    "rows": [
+      {
+        "cells": [
+          "Q3 0:49",
+          "Iron Harbor Riveters",
+          "Sack · loss of 3 yards · safety",
+          "-3"
+        ],
+        "details": "Q3 0:49 · Iron Harbor Riveters\nQuarterback: Tyler Williams\nPressure: Cedric Craig\nSack allowed: Calvin Guzmán",
+        "chart": [
+          "Protection adjustment: Quicker throw with an outlet",
+          "Also pressured: Hassan Perry",
+          "Blitz: Jason Emery · Interior",
+          "Blitz protection: Curtis Chang",
+          "First read: Tomas Corbett",
+          "QB decision: 1.95 s",
+          "Route ready: 2.07 s",
+          "Rush lane: Interior",
+          "Pressure arrival: 1.95 s",
+          "Offense: Quick game",
+          "Coverage: Pressure man"
+        ]
+      },
+      {
+        "cells": [
+          "Q3 0:43",
+          "Iron Harbor Riveters",
+          "Safety kick · 19-yard return",
+          "19"
+        ],
+        "details": "Q3 0:43 · Iron Harbor Riveters\nReturner: Liam Castillo\nKicker: Levi Craig",
+        "chart": [
+          "Kick: 63 yards from own 20",
+          "Receiving spot: Own 36"
+        ]
+      }
+    ],
+    "archiveHasScore": true,
+    "archiveHasNextPlay": true
+  },
+  "oldRowsUnchanged": true,
+  "careers": {
+    "Bayou": {
+      "year": 2028,
+      "reopenedAtWeek": 19,
+      "restarts": [
+        {
+          "week": 1,
+          "snap": 115,
+          "score": "Cedric Craig sacked Tyler Williams. The rush beat the release on the short concept. Safety.",
+          "quarter": 3,
+          "clock": 43,
+          "points": 2,
+          "scoringClub": 1,
+          "next": "Liam Castillo returned the safety kick 19 yards.",
+          "nextQuarter": 3,
+          "nextKind": "kickoff",
+          "nextSpot": 17,
+          "returned": 19,
+          "freeKick": {
+            "kickingClub": 0,
+            "kickerID": 3028034,
+            "distance": 63
+          },
+          "subsequentSpot": 36,
+          "subsequentClub": 1
+        },
+        {
+          "week": 15,
+          "snap": 16,
+          "score": "Everett Acosta sacked Tyler Williams. The rush got home while the quarterback waited on the deep route. Safety.",
+          "quarter": 1,
+          "clock": 365,
+          "points": 2,
+          "scoringClub": 22,
+          "next": "Levi Craig's safety kick landed in the end zone for a touchback.",
+          "nextQuarter": 1,
+          "nextKind": "kickoff",
+          "nextSpot": 35,
+          "returned": null,
+          "freeKick": {
+            "kickingClub": 0,
+            "kickerID": 3028034,
+            "distance": 86
+          },
+          "subsequentSpot": 35,
+          "subsequentClub": 22
+        }
+      ]
+    },
+    "New": {
+      "year": 2026,
+      "reopenedAtWeek": 19,
+      "restarts": []
+    }
+  }
+}
