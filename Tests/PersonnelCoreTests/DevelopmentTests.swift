@@ -2,6 +2,55 @@ import XCTest
 @testable import PersonnelCore
 
 final class DevelopmentTests: XCTestCase {
+    func testDraftedFreeAgentWhoNeverPlayedKeepsAFileWhenHeRetires() throws {
+        var game = Career(seed: 471)
+        try game.acceptJob(game.openings[0])
+        var player = try XCTUnwrap(game.market?.freeAgents.first)
+        player.age = 45
+        game.market?.freeAgents[0] = player
+        var prospect = Prospect(athlete: player, school: "Franklin", collegeSnaps: 550, collegeNote: "")
+        prospect.teamID = 3
+        prospect.draftSlot = 218
+        prospect.collegeClassYear = game.year - 3
+        game.draftArchive = [player.id: prospect]
+        game.week = 23
+        game.market?.phase = .review
+        game.market?.lastTrainingSeason = TrainingAttendance(year: game.year - 1, observedWeeks: 18,
+            unsignedWeeks: [player.id: 18], fullSeasonsBetweenClubs: [player.id: 1])
+        game.market?.trainingThisSeason = TrainingAttendance(year: game.year, observedWeeks: 18, unsignedWeeks: [player.id: 18])
+        try game.openRetention()
+        let restored = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
+        let record = try XCTUnwrap(restored.retirementDirectory.first { $0.id == player.id })
+        XCTAssertEqual(record.seasonsBetweenClubs, 2)
+        XCTAssertEqual(record.clubID, -1)
+        XCTAssertNil(restored.playerAffiliation(player.id).club)
+        XCTAssertEqual(restored.playerAffiliation(player.id).status, "Retired \(game.year) · 2 seasons between teams")
+        XCTAssertEqual(restored.draftArchive?[player.id]?.teamID, 3)
+        XCTAssertTrue(restored.priorSeasons(player.id).isEmpty)
+    }
+
+    func testTimeBetweenClubsRequiresConsecutiveCompleteCalendarsAndNoGameSnaps() throws {
+        func calendar(_ year: Int, _ observed: Int, _ weeks: Int) -> TrainingAttendance {
+            TrainingAttendance(year: year, observedWeeks: observed, unsignedWeeks: [71: weeks])
+        }
+        let first = calendar(2027, 18, 18).closed(after: nil, season: [:])
+        let second = calendar(2028, 18, 18).closed(after: first, season: [:])
+        let restored = try JSONDecoder().decode(TrainingAttendance.self, from: JSONEncoder().encode(second))
+        XCTAssertEqual(restored.note(for: 71), "Between teams at every weekly check for 2 consecutive regular seasons through 2028.")
+        for gap in [calendar(2029, 9, 9), calendar(2029, 18, 17), calendar(2029, 18, 0)] {
+            let broken = gap.closed(after: restored, season: [:])
+            XCTAssertNil(broken.fullSeasonsBetweenClubs?[71])
+            let later = calendar(2030, 18, 18).closed(after: broken, season: [:])
+            XCTAssertEqual(later.fullSeasonsBetweenClubs?[71], 1)
+        }
+        var played = PlayerLine()
+        played.snaps = 1
+        XCTAssertNil(calendar(2029, 18, 18).closed(after: restored, season: [71: played]).fullSeasonsBetweenClubs?[71])
+        XCTAssertEqual(calendar(2031, 18, 18).closed(after: restored, season: [:]).fullSeasonsBetweenClubs?[71], 1)
+        let legacy = try JSONDecoder().decode(TrainingAttendance.self, from: Data(#"{"year":2028,"observedWeeks":18,"unsignedWeeks":{"71":18}}"#.utf8))
+        XCTAssertEqual(calendar(2029, 18, 18).closed(after: legacy, season: [:]).fullSeasonsBetweenClubs?[71], 1)
+    }
+
     func testAVeteransRetirementDependsOnPositionAndTimeBetweenJobs() throws {
         let game = Career(seed: 622)
         var qb = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
@@ -122,7 +171,9 @@ final class DevelopmentTests: XCTestCase {
         XCTAssertNotEqual(older.skills, skillBefore)
         XCTAssertEqual(older.age, idle.age + 1)
         XCTAssertEqual(older.style, idle.style)
-        XCTAssertEqual(game.market?.lastTrainingSeason, attendance)
+        XCTAssertEqual(game.market?.lastTrainingSeason?.observedWeeks, attendance.observedWeeks)
+        XCTAssertEqual(game.market?.lastTrainingSeason?.unsignedWeeks, attendance.unsignedWeeks)
+        XCTAssertEqual(game.market?.lastTrainingSeason?.fullSeasonsBetweenClubs?[idle.id], 1)
         XCTAssertNil(game.market?.trainingThisSeason)
         XCTAssertNil(game.playerHistory?[idle.id]?.last)
         let report = game.evaluation(of: older, for: club)

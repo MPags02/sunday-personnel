@@ -92,7 +92,8 @@ private func retiredPlayersPage(_ career: Career, room: String, path: [Substring
         var page = Page(screen: room, title: player.name, subtitle: "Retired after \(record.year) · \(team)",
                         columns: ["Player", "Pos", "Last club", "Retired"])
         page.actions = [Choice("navigate", "Back to retired players", option: base)]
-        let face = PlayerCardFace(player, career: career.id, affiliation: team, edition: "Retired after \(record.year)",
+        let edition = ["Retired after \(record.year)", record.timeBetweenClubs].compactMap { $0 }.joined(separator: " · ")
+        let face = PlayerCardFace(player, career: career.id, affiliation: team, edition: edition,
                                   grade: filed.map(String.init) ?? "—", gradeLabel: "Last filed grade",
                                   context: String(seasons.count), contextLabel: "Recorded seasons")
         page.rows = [Entry(key: String(id), cells: [player.name, player.position.rawValue, team, String(record.year)],

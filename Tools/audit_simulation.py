@@ -361,9 +361,14 @@ def drafted_retirements(career):
     return result
 
 
-def completed_retired_careers(retirements, seasons, verified_years):
+def completed_retired_careers(retirements, seasons, verified_years, career=None):
     """Follow identified draft picks through their filed retirement, including seasons spent out of football."""
     players = {}
+    gaps = Counter()
+    idle_evidence = Counter()
+    career = career or {}
+    season_files = career.get("playerHistory") or {}
+    medical_files = career.get("injuriesByPlayer") or {}
     for player, (athlete, first, last) in retirements.items():
         years = range(first, last + 1)
         if any(year not in verified_years or player in verified_years[year] for year in years):
@@ -375,7 +380,24 @@ def completed_retired_careers(retirements, seasons, verified_years):
                            "draft_year": first, "retirement_year": last, "last_recorded_snap_year": last_snap,
                            "seasons_with_recorded_snaps": sum(line.get("snaps", 0) > 0 for line in history),
                            "regular_season_totals": totals}
-    return {"players": players, "verified_player_seasons": sum(p["retirement_year"] - p["draft_year"] + 1 for p in players.values())}
+        if last_snap is not None:
+            gaps[last - last_snap] += 1
+            files = {row["year"]: row for row in season_files.get(player, [])}
+            injuries = {record["year"] for record in medical_files.get(player, [])}
+            for year in range(last_snap + 1, last + 1):
+                row = files.get(year, {})
+                review = row.get("development") or {}
+                if year in injuries or review.get("recovering"):
+                    reason = "medical_record"
+                elif review.get("practiceSquad"):
+                    reason = "practice_squad"
+                elif review or row.get("club", -1) >= 0:
+                    reason = "club_record"
+                else:
+                    reason = "no_club_record"
+                idle_evidence[reason] += 1
+    return {"players": players, "verified_player_seasons": sum(p["retirement_year"] - p["draft_year"] + 1 for p in players.values()),
+            "years_from_last_snap_to_retirement": dict(sorted(gaps.items())), "evidence_in_seasons_after_last_snap": dict(idle_evidence)}
 
 
 def drafted_workloads(career, weekly_years):
@@ -1127,7 +1149,7 @@ def audit(career):
         "running_backs_after_a_1000_yard_fourth_season": productive_backs_after_year_four(career, seasons, weekly_workloads),
         "quarterbacks_after_a_4000_yard_fourth_season": productive_quarterbacks_after_year_four(career, seasons, weekly_workloads),
         "first_six_seasons_of_drafted_receivers": drafted_receiver_careers(career, weekly_receiving),
-        "drafted_players_through_filed_retirement": completed_retired_careers(retirements, seasons, retirement_checks),
+        "drafted_players_through_filed_retirement": completed_retired_careers(retirements, seasons, retirement_checks, career),
         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
         "passer_work_by_final_margin_200_attempts": passer_work_by_result,
         "rushing_and_receiving_yardage_by_position": yardage_by_position(position_game_years),

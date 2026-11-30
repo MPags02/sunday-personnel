@@ -4,6 +4,7 @@ struct TrainingAttendance: Equatable, Codable {
     let year: Int
     var observedWeeks = 0
     var unsignedWeeks: [Int: Int] = [:]
+    var fullSeasonsBetweenClubs: [Int: Int]?
 
     mutating func record(_ freeAgents: [Athlete], waivers: [WaiverPlayer]) {
         observedWeeks += 1
@@ -13,7 +14,24 @@ struct TrainingAttendance: Equatable, Codable {
 
     func note(for player: Int) -> String? {
         guard let away = unsignedWeeks[player] else { return nil }
+        if let seasons = fullSeasonsBetweenClubs?[player], seasons >= 2 {
+            return "Between teams at every weekly check for \(seasons) consecutive regular seasons through \(year)."
+        }
         return "Spent \(away) of \(observedWeeks) recorded regular-season \(observedWeeks == 1 ? "week" : "weeks") between teams in \(year)."
+    }
+
+    /// A partial calendar or a year with game snaps breaks the run of confirmed absences.
+    func closed(after previous: Self?, season: [Int: PlayerLine]) -> Self {
+        var closed = self
+        var totals = [Int: Int]()
+        if observedWeeks == 18 {
+            for (id, weeks) in unsignedWeeks where weeks == 18 && (season[id]?.snaps ?? 0) == 0 {
+                let preceding = previous?.year == year - 1 ? previous?.fullSeasonsBetweenClubs?[id] : nil
+                totals[id] = 1 + (preceding ?? 0)
+            }
+        }
+        closed.fullSeasonsBetweenClubs = totals
+        return closed
     }
 
     /// A career resumed partway through its regular season has only a partial attendance record.

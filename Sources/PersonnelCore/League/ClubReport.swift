@@ -79,7 +79,8 @@ public extension Career {
             if let claim = lists.waivers.first(where: { $0.id == player }) { return (claim.formerClub, "On waivers", false) }
         }
         if let retired = retirees?.last(where: { $0.id == player }) {
-            return (clubs.indices.contains(retired.clubID) ? retired.clubID : nil, "Retired \(retired.year)", true)
+            let status = ["Retired \(retired.year)", retired.timeBetweenClubs].compactMap { $0 }.joined(separator: " · ")
+            return (clubs.indices.contains(retired.clubID) ? retired.clubID : nil, status, true)
         }
         return (nil, nil, false)
     }

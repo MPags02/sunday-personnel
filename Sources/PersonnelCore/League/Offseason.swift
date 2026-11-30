@@ -23,7 +23,13 @@ public enum CampError: String, LocalizedError {
 public struct RetiredPlayer: Identifiable, Equatable, Codable {
     public let athlete: Athlete
     public let clubID, year: Int
+    public var seasonsBetweenClubs: Int?
     public var id: Int { athlete.id }
+
+    public var timeBetweenClubs: String? {
+        guard let count = seasonsBetweenClubs, count >= 2 else { return nil }
+        return "\(count) seasons between teams"
+    }
 }
 
 public extension Career {
@@ -52,7 +58,7 @@ public extension Career {
         m.counters = nil
         m.renewedDuringRetention = nil
         m.lastSeason = statistics
-        let attendance = m.trainingThisSeason
+        let attendance = m.trainingThisSeason?.closed(after: m.lastTrainingSeason, season: statistics)
         m.lastTrainingSeason = attendance
         m.trainingThisSeason = nil
         m.news = []
@@ -138,9 +144,11 @@ public extension Career {
             // Unrelated free agents entering or leaving the pool cannot reroll a player's preparation.
             var preparation = RandomSource(seed: trainingSeed ^ (UInt64(p.id) &* 9_775_873) ^ UInt64(year))
             if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
-                if let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) }) {
+                let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) })
+                if last != nil || draftArchive?[p.id]?.draftSlot != nil {
                     if retirees == nil { retirees = [] }
-                    retirees?.append(RetiredPlayer(athlete: p, clubID: last.club, year: year))
+                    retirees?.append(RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year,
+                                                   seasonsBetweenClubs: attendance?.fullSeasonsBetweenClubs?[p.id]))
                 }
                 return nil
             }
