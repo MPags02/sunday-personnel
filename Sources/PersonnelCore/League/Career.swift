@@ -186,10 +186,11 @@ public struct Career: Codable, Equatable, Identifiable {
         calendarNotice = nil
         calendarEvents = nil
         settleWaivers()
-        if openingPracticeRecruitment { try fillRivalPracticeSquads() }
+        let practice = openingPracticeRecruitment ? try fillRivalPracticeSquads() : []
         let rivalVacancy = try prepareRivalRosters()
         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
+        try finishPracticeInvitations(practice)
         if week <= 18 { market?.recordTrainingWeek(year: year) }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
         var injuries: [Int: Int] = [:]

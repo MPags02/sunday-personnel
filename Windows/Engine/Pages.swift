@@ -557,7 +557,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         var actions: [Choice] = []
         if market {
-            if practice.waiting.contains(a.id) { detail.insert("Practice squad · Waiting for camp bids", at: 1) }
+            if practice.waiting.contains(a.id) { detail.insert("Practice squad · Waiting for active offers", at: 1) }
             if [.season,.freeAgency,.camp].contains(m.phase) {
                 var offer = bid.map(Choice.editOffer) ?? Choice.newOffer(v)
                 if bid != nil { offer.fixedYears = g.initialRookieTerm(for: a, club: t.id) }

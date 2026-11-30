@@ -56,11 +56,21 @@ struct ReserveRoom: View {
                     }
                     if [.season,.camp].contains(m.phase) {
                         NavigationLink("Sign a practice player · $\(career.practiceSigningCharge)K") {
-                            List(career.practiceRecruitment(for: club).available.sorted { $0.name < $1.name }) { p in
-                                Button {
-                                    store.edit { try $0.signPracticePlayer(p.id) }
-                                } label: {
-                                    LabeledContent(p.name, value: "\(p.position.rawValue) · Age \(p.age)")
+                            let recruitment = career.practiceRecruitment(for: club)
+                            List {
+                                if !recruitment.waiting.isEmpty {
+                                    DisclosureGroup("Waiting for active offers · \(recruitment.waiting.count)") {
+                                        ForEach(m.freeAgents.filter { recruitment.waiting.contains($0.id) }.sorted { $0.name < $1.name }) { p in
+                                            LabeledContent(p.name, value: p.position.rawValue)
+                                        }
+                                    }
+                                }
+                                ForEach(recruitment.available.sorted { $0.name < $1.name }) { p in
+                                    Button {
+                                        store.edit { try $0.signPracticePlayer(p.id) }
+                                    } label: {
+                                        LabeledContent(p.name, value: "\(p.position.rawValue) · Age \(p.age)")
+                                    }
                                 }
                             }.navigationTitle("Practice signings")
                         }
