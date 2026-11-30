@@ -110,8 +110,13 @@ public struct FootballGame {
         } else {
             let defensivePlan = defenders.club.plan
             let nickelBase = defensivePlan.baseNickelRate
-            let nickel = random.unit() < nickelBase + (distance >= 8 && down >= 2 ? 0.15 : 0)
+            let nickelDraw = random.unit()
             let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
+            let early = EarlyDownPersonnel.applies(quarter: quarter, seconds: seconds, margin: margin,
+                                                   down: down, distance: distance, spot: spot)
+            let regularNickel = min(1, nickelBase + (distance >= 8 && down >= 2 ? 0.15 : 0))
+            let nickel = nickelDraw < (FrontStudy.personnel && early ? EarlyDownPersonnel.nickelRate(base: regularNickel,
+                heavy: heavy, adaptation: defensivePlan.defensiveAdaptation ?? 0.5) : regularNickel)
             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear, defensiveWear: wear)
             event.personnel = group.personnel
@@ -127,12 +132,17 @@ public struct FootballGame {
             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
             let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side])
+            let wantsPass = !kneel && random.unit() < chance(passRate)
+            if FrontStudy.check && early && wantsPass {
+                var audible = RandomSource(seed: random.state ^ 0xd855c38b48a1b423)
+                event.runCheck = RunCheck.call(group: group, safetyDown: safetyDown, staff: strength, draw: &audible)
+            }
             if kneel {
                 event.kind = .kneel
                 event.carrierID = group.passer.id
                 event.yards = -1
                 event.detail = "\(group.passer.name) took a knee."
-            } else if random.unit() < chance(passRate) {
+            } else if wantsPass && event.runCheck == nil {
                 let pressuredRecently = record.events.suffix(14).filter { $0.offenseID == attackers.club.id && $0.pass?.pressured == true }.count
                 let adjusts = pressuredRecently >= 2 && random.unit() < (strength.adaptation ?? 0.5)
                 let attack = adjusts ? Attack.quick : strength.offense
@@ -373,7 +383,7 @@ public struct FootballGame {
         var mesh = RandomSource(seed: random.state ^ 0xd38d8ad4bcf7ec11)
         var track = RandomSource(seed: random.state ^ 0x452821e638d01377)
         let workload = max(0.45, 1 - wear[group.passer.id, default: 0] * 0.45)
-        if mesh.unit() < share * workload {
+        if event.runCheck == nil && mesh.unit() < share * workload {
             let recent = record.events.suffix(35).filter { $0.offenseID == event.offenseID && $0.readOption?.kept == true }.count
             var option = ReadOption(group: group, offense: offense, defense: rosters[1 - side].club.plan,
                                     safetyDown: safetyDown, priorKeeps: recent, draw: &mesh)
@@ -401,7 +411,7 @@ public struct FootballGame {
             usualLane + (laneDraw + front.lane(in: group) - usualLane) * front.alignmentWeight
         } ?? usualLane
         let initialLane = blockedLane + (event.readOption?.handoffLaneAdjustment ?? 0)
-        let lane = initialLane - support
+        let lane = initialLane - support + (event.runCheck?.laneAdjustment ?? 0)
         var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
         var read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
         let timingGain = read.timingYards(zone: zone)
@@ -447,6 +457,10 @@ public struct FootballGame {
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
         finishCarry(back, recoverer: linebacker, event: &event)
+        if let check = event.runCheck {
+            let result = check.sealedEdge ? "sealed off" : "lost the edge to"
+            event.detail += " \(group.passer.name) checked to the run. \(group.offense[10].name) \(result) \(group.defense[6].name)."
+        }
     }
 
     private mutating func finishCarry(_ carrier: Athlete, recoverer: Athlete, event: inout PlayEvent) {
@@ -517,6 +531,7 @@ public struct FootballGame {
         } else { return false }
         event.pass = nil
         event.runRead = nil
+        event.runCheck = nil
         event.readOption = nil
         event.shortYardage = nil
         event.chartedHandoff = nil
@@ -794,6 +809,9 @@ public struct FootballGame {
             case .qb: exertion = play.readOption?.kept == true && play.carrierID == player.id ? 0.38 : 0.09
             case .ot, .og, .c: exertion = 0.09
             case .rb: exertion = player.id == back.id && (carried || caught) ? 0.45 : 0.24
+            case .wr where FrontStudy.relief && (player.id == group.offense[7].id || player.id == group.offense[8].id
+                || (!group.personnel.twoTightEnds && player.id == group.offense[10].id)):
+                exertion = play.receiverExertion(player.id)
             case .edge, .dt: exertion = 0.29
             default: exertion = 0.21
             }

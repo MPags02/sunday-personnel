@@ -33,6 +33,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var pass: PassEvidence?
     public var extraPointKickerID: Int?
     public var runRead: RunRead?
+    public var runCheck: RunCheck?
     public var readOption: ReadOption?
     public var shortYardage: ShortYardageFront?
     public var chartedHandoff: Bool?

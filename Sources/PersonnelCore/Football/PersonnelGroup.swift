@@ -51,11 +51,19 @@ struct AvailableRoster {
         }!
     }
 
-    func unit(_ slots: [Position], wear: [Int: Double]) -> [Athlete] {
+    func unit(_ slots: [Position], wear: [Int: Double], wideouts: [Athlete]? = nil) -> [Athlete] {
         var used = Set<Int>(), result: [Athlete] = [], vacancies: [Int] = []
+        var receiverIndex = 0
         // Preserve every natural-position assignment before borrowing cover for other jobs.
         for position in slots {
-            if let player = firstAvailable(position, excluding: used, wear: wear) {
+            let player: Athlete?
+            if position == .wr, let wideouts, receiverIndex < wideouts.count {
+                player = wideouts[receiverIndex]
+                receiverIndex += 1
+            } else {
+                player = firstAvailable(position, excluding: used, wear: wear)
+            }
+            if let player {
                 result.append(player)
                 used.insert(player.id)
             } else {
@@ -283,7 +291,8 @@ struct Formation {
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
-        let offense = attackers.unit(personnel.offenseSlots, wear: offensiveWear)
+        let wideouts = FrontStudy.relief ? attackers.receivers(for: heavy ? 2 : 3, wear: offensiveWear) : nil
+        let offense = attackers.unit(personnel.offenseSlots, wear: offensiveWear, wideouts: wideouts)
         let defense = defenders.unit(personnel.defenseSlots, wear: defensiveWear)
         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
         self.personnel = personnel
