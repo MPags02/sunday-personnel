@@ -11,7 +11,8 @@ func injuryReturnPage(_ game: Career, club: GameClub, route: String) -> Page {
     page.subtitle = (["Medically cleared", "\(review.active)/\(review.limit) active", prior].compactMap { $0 }).joined(separator: " · ")
     if !review.currentDepth.isEmpty { page.subtitle += "\nCurrent depth · " + review.currentDepth }
     guard review.full else {
-        page.actions.insert(Choice("activate", "Activate \(player.name)", option: String(id)), at: 0)
+        let title = review.openSlot.map { "Activate \(player.name) at \($0)" } ?? "Activate \(player.name)"
+        page.actions.insert(Choice("activate", title, option: String(id)), at: 0)
         return page
     }
     let same = review.options.filter { $0.release.player.position == player.position }
