@@ -1,0 +1,4641 @@
+From b85025369f3d4a4df73edc0c60fd730f0c6704cb Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 16:00:17 -0600
+Subject: [PATCH] Give a sixth defensive back an inside assignment in four-man
+ dime
+
+---
+ .../PersonnelCore/Football/Conversion.swift   |    8 +-
+ .../PersonnelCore/Football/FootballGame.swift |    8 +-
+ .../Football/PersonnelGroup.swift             |   78 +-
+ .../Football/RunFitArrival.swift              |    7 +-
+ .../League/CoordinatorCalls.swift             |   22 +-
+ .../CoordinatorCallRecordTests.swift          |    4 +-
+ .../DimePersonnelTests.swift                  |   85 +
+ Tools/Experiments/DimePersonnel/README.md     |   15 +
+ Tools/Experiments/DimePersonnel/main.swift    |  104 +
+ .../regular-season-comparison.json            | 4125 +++++++++++++++++
+ 10 files changed, 4437 insertions(+), 19 deletions(-)
+ create mode 100644 Tests/PersonnelCoreTests/DimePersonnelTests.swift
+ create mode 100644 Tools/Experiments/DimePersonnel/README.md
+ create mode 100644 Tools/Experiments/DimePersonnel/main.swift
+ create mode 100644 Tools/Experiments/DimePersonnel/regular-season-comparison.json
+
+diff --git a/Sources/PersonnelCore/Football/Conversion.swift b/Sources/PersonnelCore/Football/Conversion.swift
+index 4d0d30a..8582ae5 100644
+--- a/Sources/PersonnelCore/Football/Conversion.swift
++++ b/Sources/PersonnelCore/Football/Conversion.swift
+@@ -88,11 +88,11 @@ enum Conversion {
+             let heavy = draw.unit() < plan.twoTightEndRate
+             let personnel = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
+             let offense = heavy ? personnel : scoring.alignReceivers(personnel, against: defending, seed: draw.state)
+-            let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: quarter,
+-                seconds: seconds, margin: margin, down: 1, distance: 2, spot: 98)
+-            let group = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,
++            let package = defending.club.plan.package(against: offense, quarter: quarter, seconds: seconds,
++                margin: margin, down: 1, distance: 2, spot: 98, draw: draw.unit())
++            let group = Formation(attackers: scoring, defenders: defending, nickel: package != .base, heavy: heavy,
+                                   targetDraw: draw.unit(), leftEdge: draw.unit() < 0.5, offensiveWear: wear,
+-                                  defensiveWear: wear, selectedOffense: offense)
++                                  defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime)
+             formation = group
+             passShare = plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74
+             // Preview the available pass independently of the draw that will choose a run or a pass.
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 4bdef31..94c7464 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -169,11 +169,11 @@ public struct FootballGame {
+             let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
+                                                     continuingBack: seriesBackID, sustainedWork: seriesLoad)
+             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+-            let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
+-                                                                margin: margin, down: down, distance: distance, spot: spot)
+-            var group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
++            let package = defensivePlan.package(against: offense, quarter: quarter, seconds: seconds, margin: margin,
++                                                down: down, distance: distance, spot: spot, draw: nickelDraw)
++            var group = Formation(attackers: attackers, defenders: defenders, nickel: package != .base, heavy: heavy,
+                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
+-                                  defensiveWear: wear, selectedOffense: offense)
++                                  defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime)
+             event.personnel = group.personnel
+             event.offensiveUnit = group.offense.map(\.id)
+             event.defensiveUnit = group.defense.map(\.id)
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index bb35fe8..c57812e 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -164,6 +164,28 @@ struct AvailableRoster {
+         return defense
+     }
+ 
++    /// The fifth coverage player keeps his slot or boundary assignment. The next
++    /// available safety or corner competes for the weak-side linebacker's job.
++    func dimeBack(behind nickel: [Athlete], against offense: [Athlete], wear: [Int: Double]) -> Athlete? {
++        guard nickel[5].position == .lb,
++              nickel[6...10].allSatisfy({ $0.position == .s || $0.position == .cb }) else { return nil }
++        let onField = Set(nickel.map(\.id))
++        let fourthCorner = firstAvailable(.cb, excluding: onField, wear: wear)
++        let thirdSafety = firstAvailable(.s, excluding: onField, wear: wear)
++        let inside = offense[9]
++        func assignment(_ player: Athlete) -> Double {
++            let skills = player.skills
++            let physical = inside.position == .te ? 0.19 : 0.09
++            let range = club.plan.defense == .quarters ? 0.31 : 0.24
++            return physical * skills.power + range * skills.speed + 0.28 * skills.technique
++                + (1 - physical - range - 0.28) * skills.awareness - 9 * wear[player.id, default: 0]
++        }
++        guard let best = [thirdSafety, fourthCorner].compactMap({ $0 }).max(by: { assignment($0) < assignment($1) })
++        else { return nil }
++        let willingness = 3 + 7 * (club.plan.defensiveAdaptation ?? 0.5)
++        return assignment(best) + willingness >= assignment(nickel[5]) ? best : nil
++    }
++
+     func specialist(_ position: Position) -> Athlete {
+         byPosition[position]?.first ?? adjacentCover(for: position, excluding: [], wear: [:])
+             ?? lastResort(for: position, excluding: [])
+@@ -253,9 +275,36 @@ extension StaffPlan {
+     }
+ }
+ 
+-/// The two variable scrimmage slots are the second tight end/third receiver and the nickel corner/third linebacker.
++/// A dime back plays the second inside coverage assignment in a four-man front.
++enum DefensivePackage {
++    case base, nickel, dime
++}
++
++extension StaffPlan {
++    func package(against offense: [Athlete], quarter: Int, seconds: Int, margin: Int,
++                 down: Int, distance: Int, spot: Int, draw: Double) -> DefensivePackage {
++        let subRate = nickelRate(against: offense, quarter: quarter, seconds: seconds, margin: margin,
++                                 down: down, distance: distance, spot: spot)
++        guard draw < subRate else { return .base }
++        let wide = offense.suffix(4).filter { $0.position == .wr }.count >= 3
++        let passingDown = down >= 3 && distance >= 4
++        let dimeRate: Double
++        if passingDown {
++            dimeRate = distance >= 7 ? (wide ? 0.43 : 0.36) : (wide ? 0.30 : 0.21)
++        } else {
++            dimeRate = wide ? 0.08 : 0.018
++        }
++        let spread = 0.48 + 0.85 * baseNickelRate
++        let latePass = (quarter == 2 || quarter >= 4) && seconds <= 100 && margin <= 0 && distance >= 4
++        let field = spot >= 95 || distance <= 2 ? 0.42 : 1.0
++        return draw < (dimeRate * spread + (latePass ? 0.07 : 0)) * field ? .dime : .nickel
++    }
++}
++
++/// The sixth back's position is absent from older gamebooks.
+ struct ScrimmagePersonnel: Codable, Equatable {
+     let twoTightEnds, nickel: Bool
++    var dimeBack: Position?
+     var emergencyPlayers: [Int]?
+     var underCenter: Bool?
+ 
+@@ -266,7 +315,18 @@ struct ScrimmagePersonnel: Codable, Equatable {
+     private static let nickelDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.cb,.cb,.cb,.s,.s]
+ 
+     var offenseSlots: [Position] { twoTightEnds ? Self.twoEndOffense : Self.threeWideOffense }
+-    var defenseSlots: [Position] { nickel ? Self.nickelDefense : Self.baseDefense }
++    var defenseSlots: [Position] {
++        guard nickel else { return Self.baseDefense }
++        guard let dimeBack else { return Self.nickelDefense }
++        var slots = Self.nickelDefense
++        slots[5] = dimeBack
++        return slots
++    }
++
++    func coverSlot(forReceiver slot: Int) -> Int {
++        if slot == 9 && dimeBack != nil { return 5 }
++        return slot >= 9 ? 6 : slot
++    }
+ 
+     mutating func recordEmergencyPlayers(offense: [Athlete], defense: [Athlete]) {
+         var ids: [Int] = []
+@@ -380,7 +440,7 @@ struct Formation {
+             guard (personnel.offenseSlots[slot] == .te) == attached else { continue }
+             ticket += max(0, min(frequency, receiverDraw - start))
+             share += frequency
+-            let marker = defense[slot >= 9 ? 6 : slot]
++            let marker = defense[personnel.coverSlot(forReceiver: slot)]
+             let receiver = offense[slot]
+             let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
+                 + receiver.skills.technique * (0.72 - speedWeight)
+@@ -395,7 +455,7 @@ struct Formation {
+             point -= weight
+             if point <= 0 || slot == choices.last?.slot {
+                 target = offense[slot]
+-                corner = defense[slot >= 9 ? 6 : slot]
++                corner = defense[personnel.coverSlot(forReceiver: slot)]
+                 return
+             }
+         }
+@@ -422,10 +482,14 @@ struct Formation {
+ 
+     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
+          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
+-         selectedOffense: [Athlete]? = nil) {
++         selectedOffense: [Athlete]? = nil, requestDime: Bool = false) {
+         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
+         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
+-        let defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
++        var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
++        if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear) {
++            defense[5] = sixth
++            personnel.dimeBack = sixth.position
++        }
+         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
+         self.personnel = personnel
+         self.offense = offense
+@@ -442,7 +506,7 @@ struct Formation {
+         }
+         target = offense[receiverIndex]
+         edge = defense[leftEdge ? 3 : 0]
+-        corner = defense[receiverIndex >= 9 ? 6 : outside]
++        corner = defense[personnel.coverSlot(forReceiver: receiverIndex)]
+         self.tackle = offense[leftEdge ? 2 : 6]
+         let tackle = self.tackle.skills
+         let interior = (offense[3].skills.power + offense[4].skills.awareness + offense[5].skills.power) / 3
+diff --git a/Sources/PersonnelCore/Football/RunFitArrival.swift b/Sources/PersonnelCore/Football/RunFitArrival.swift
+index 1f1e358..4746526 100644
+--- a/Sources/PersonnelCore/Football/RunFitArrival.swift
++++ b/Sources/PersonnelCore/Football/RunFitArrival.swift
+@@ -58,7 +58,12 @@ struct RunFitArrival {
+         }
+         if group.personnel.nickel {
+             fit(group.defense[4], width: 1.9, depth: 4.1)
+-            fit(group.defense[5], width: -2.2, depth: 4.3)
++            if group.personnel.dimeBack != nil {
++                // The inside receiver brings the extra DB wider and deeper before he can join the run.
++                fit(group.defense[5], width: -4.4, depth: 5.2)
++            } else {
++                fit(group.defense[5], width: -2.2, depth: 4.3)
++            }
+         } else {
+             fit(group.defense[4], width: 0.6, depth: 3.8)
+             fit(group.defense[5], width: -3.5, depth: 4.3)
+diff --git a/Sources/PersonnelCore/League/CoordinatorCalls.swift b/Sources/PersonnelCore/League/CoordinatorCalls.swift
+index 96afcee..dd22fee 100644
+--- a/Sources/PersonnelCore/League/CoordinatorCalls.swift
++++ b/Sources/PersonnelCore/League/CoordinatorCalls.swift
+@@ -3,6 +3,12 @@ import Foundation
+ struct DefensiveCalls: Codable, Equatable {
+     var snaps = 0, nickel = 0, dropbacks = 0, blitzes = 0
+ 
++    struct DimeUsage: Codable, Equatable {
++        var plays = 0
++        var observed = 0
++    }
++    var dime: DimeUsage?
++
+     mutating func record(_ play: PlayEvent) {
+         guard let package = play.personnel, play.spike != true else { return }
+         switch play.kind {
+@@ -10,7 +16,13 @@ struct DefensiveCalls: Codable, Equatable {
+         default: return
+         }
+         snaps += 1
+-        if package.nickel { nickel += 1 }
++        if dime == nil { dime = DimeUsage() }
++        dime?.observed += 1
++        if package.dimeBack != nil {
++            dime?.plays += 1
++        } else if package.nickel {
++            nickel += 1
++        }
+         if let pass = play.pass {
+             dropbacks += 1
+             if pass.blitz != nil { blitzes += 1 }
+@@ -20,6 +32,11 @@ struct DefensiveCalls: Codable, Equatable {
+     mutating func add(_ game: Self) {
+         snaps += game.snaps
+         nickel += game.nickel
++        if let latest = game.dime {
++            if dime == nil { dime = DimeUsage() }
++            dime?.observed += latest.observed
++            dime?.plays += latest.plays
++        }
+         dropbacks += game.dropbacks
+         blitzes += game.blitzes
+     }
+@@ -55,7 +72,8 @@ extension Career {
+             let games = "\(record.games) charted \(record.games == 1 ? "game" : "games")"
+             let calls = record.calls
+             let blitz = calls.dropbacks == 0 ? "No charted dropbacks" : "Blitz \(calls.blitzes)/\(calls.dropbacks) dropbacks"
+-            return "\(record.year) · \(clubs[record.club].name) · \(range) · \(games)\n\(blitz) · Nickel \(calls.nickel)/\(calls.snaps) snaps"
++            let extra = calls.dime.map { " · Dime \($0.plays)/\($0.observed)" } ?? ""
++            return "\(record.year) · \(clubs[record.club].name) · \(range) · \(games)\n\(blitz) · Nickel \(calls.nickel)/\(calls.snaps) snaps\(extra)"
+         }
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/CoordinatorCallRecordTests.swift b/Tests/PersonnelCoreTests/CoordinatorCallRecordTests.swift
+index f88c57c..6b8d2d5 100644
+--- a/Tests/PersonnelCoreTests/CoordinatorCallRecordTests.swift
++++ b/Tests/PersonnelCoreTests/CoordinatorCallRecordTests.swift
+@@ -20,7 +20,9 @@ final class CoordinatorCallRecordTests: XCTestCase {
+                     && [.run, .completion, .incompletion, .interception, .sack, .scramble, .fumble].contains(play.kind)
+             }
+             XCTAssertEqual(record.calls.snaps, live.count)
+-            XCTAssertEqual(record.calls.nickel, live.filter { $0.personnel?.nickel == true }.count)
++            XCTAssertEqual(record.calls.nickel, live.filter { $0.personnel?.nickel == true && $0.personnel?.dimeBack == nil }.count)
++            XCTAssertEqual(record.calls.dime?.observed, live.count)
++            XCTAssertEqual(record.calls.dime?.plays, live.filter { $0.personnel?.dimeBack != nil }.count)
+             XCTAssertEqual(record.calls.dropbacks, live.compactMap(\.pass).count)
+             XCTAssertEqual(record.calls.blitzes, live.filter { $0.pass?.blitz != nil }.count)
+         }
+diff --git a/Tests/PersonnelCoreTests/DimePersonnelTests.swift b/Tests/PersonnelCoreTests/DimePersonnelTests.swift
+new file mode 100644
+index 0000000..01c5725
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/DimePersonnelTests.swift
+@@ -0,0 +1,85 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class DimePersonnelTests: XCTestCase {
++    func testPassingDownAndEligibleReceiversAffectTheRequestedPackage() throws {
++        let clubs = Career(seed: 51_832).clubs
++        let attackers = try AvailableRoster(clubs[0])
++        var staff = clubs[1].plan
++        staff.nickelRate = 0.62
++        let wide = attackers.offensiveUnit(twoEnds: false, wear: [:])
++        let heavy = attackers.offensiveUnit(twoEnds: true, wear: [:])
++        func choice(_ players: [Athlete], _ down: Int, _ distance: Int, _ draw: Double) -> DefensivePackage {
++            staff.package(against: players, quarter: 1, seconds: 400, margin: 0,
++                          down: down, distance: distance, spot: 45, draw: draw)
++        }
++        XCTAssertEqual(choice(wide, 3, 9, 0.28), .dime)
++        XCTAssertNotEqual(choice(wide, 3, 1, 0.28), .dime)
++        XCTAssertNotEqual(choice(wide, 1, 10, 0.28), .dime)
++        XCTAssertEqual(choice(wide, 1, 10, 0.055), .dime)
++        XCTAssertNotEqual(choice(heavy, 1, 10, 0.055), .dime)
++        XCTAssertEqual(choice(heavy, 3, 9, 0.28), .dime)
++    }
++
++    func testFourthCornerAndThirdSafetyCanCoverTheInsideReceiver() throws {
++        let league = Career(seed: 51_832)
++        let attackers = try AvailableRoster(league.clubs[0])
++        for position in [Position.cb, .s] {
++            var club = league.clubs[1]
++            let depth = club.depth(at: position)
++            let entering = depth[position == .cb ? 3 : 2].id
++            let index = try XCTUnwrap(club.players.firstIndex(where: { $0.id == entering }))
++            club.players[index].skills = Skills(power: 96, speed: 96, technique: 96, awareness: 96, hands: 96, stamina: 96)
++            let defenders = try AvailableRoster(club)
++            func formation(_ dime: Bool) -> Formation {
++                Formation(attackers: attackers, defenders: defenders, nickel: true, heavy: false,
++                          targetDraw: 0.64, leftEdge: false, offensiveWear: [:], defensiveWear: [:], requestDime: dime)
++            }
++            let ordinary = formation(false)
++            let sub = formation(true)
++            XCTAssertEqual(sub.personnel.dimeBack, position)
++            XCTAssertEqual(sub.defense[5].id, entering)
++            XCTAssertEqual(ordinary.defense[5].position, .lb)
++            XCTAssertEqual(sub.defense.filter { $0.position == .cb || $0.position == .s }.count, 6)
++            XCTAssertEqual(Set(sub.defense.map(\.id)).count, 11)
++            for slot in sub.defense.indices where slot != 5 {
++                XCTAssertEqual(sub.defense[slot].id, ordinary.defense[slot].id)
++            }
++            XCTAssertEqual(sub.target.id, sub.offense[9].id)
++            XCTAssertEqual(sub.corner.id, entering)
++            var draw = RandomSource(seed: 17)
++            XCTAssertEqual(sub.coverageDuties(shell: .press, safetyDown: false, draw: &draw).short.id, entering)
++        }
++    }
++
++    func testUnavailableReservesLeaveTheNaturalNickelLineupIntact() throws {
++        let league = Career(seed: 51_832)
++        let attackers = try AvailableRoster(league.clubs[0])
++        var club = league.clubs[1]
++        let available = Set((club.depth(at: .cb).prefix(3) + club.depth(at: .s).prefix(2)).map(\.id))
++        for i in club.players.indices where [.cb, .s].contains(club.players[i].position) && !available.contains(club.players[i].id) {
++            club.players[i].weeksOut = 4
++        }
++        let sub = Formation(attackers: attackers, defenders: try AvailableRoster(club), nickel: true, heavy: false,
++                            targetDraw: 0.64, leftEdge: true, offensiveWear: [:], defensiveWear: [:], requestDime: true)
++        XCTAssertTrue(sub.personnel.nickel)
++        XCTAssertNil(sub.personnel.dimeBack)
++        XCTAssertEqual(sub.defense[5].position, .lb)
++    }
++
++    func testOldCoordinatorReportOnlyAddsDimeEvidenceForNewSnaps() throws {
++        let old = Data(#"{"snaps":100,"nickel":60,"dropbacks":45,"blitzes":11}"#.utf8)
++        var calls = try JSONDecoder().decode(DefensiveCalls.self, from: old)
++        XCTAssertNil(calls.dime)
++        var observed = DefensiveCalls()
++        observed.snaps = 50
++        observed.nickel = 28
++        observed.dime = .init(plays: 9, observed: 50)
++        calls.add(observed)
++        XCTAssertEqual(calls.nickel, 88)
++        XCTAssertEqual(calls.snaps, 150)
++        XCTAssertEqual(calls.dime?.observed, 50)
++        XCTAssertEqual(calls.dime?.plays, 9)
++    }
++}
+diff --git a/Tools/Experiments/DimePersonnel/README.md b/Tools/Experiments/DimePersonnel/README.md
+new file mode 100644
+index 0000000..ba38507
+--- /dev/null
++++ b/Tools/Experiments/DimePersonnel/README.md
+@@ -0,0 +1,15 @@
++# Who earns the sixth defensive back's assignment?
++
++A coach can replace the second linebacker in a four-man front with an available safety or corner. His first job is the attached inside receiver. The other inside defender keeps his own assignment. If the offense runs, the sixth back has to reach the ball from his wider alignment. The GM sets the depth chart. The coach chooses the package.
++
++Across two opening-roster schedules (544 games), the extra player took 5,356 regulation scrimmage snaps. A safety took 2,556 and a corner 2,800. Kenneth Little covered the first read 16 times, faced 12 throws on that assignment, blitzed 11 times and made first contact on nine runs. All 10,880 defensive-back game lines in each version matched their special-teams-adjusted box scores, including position snaps on conversions. [Schedule results and every player](regular-season-comparison.json)
++
++In the 2022–24 NFL regular seasons, six defensive backs faced three receivers on 3,684 of 8,793 third or fourth downs with seven or more yards to go (41.9%). Here the two game leagues reached 31.3% and 29.9%. Some real six-back defenses replace a lineman. This version always replaces a linebacker and retains the four-man front. For the comparison, the NFL sample uses exact listed 11 and 12 personnel. The game's second offensive bin includes emergency replacements with fewer than three listed wide receivers. [NFL analysis and participation sources](https://github.com/MPags02/sunday-personnel/tree/c3cb033f7af7b9815b0b7afb57aeccea2a1165e3/Tools/Experiments/DefensiveAssignments)
++
++To replay either league, compile the core Swift sources with the observer, then pass the opening league seed and result path. Run the observer on the control revision recorded in the JSON for the paired comparison. Each arm uses the same fixture seeds and weekly plans. The snap audit excludes kicking plays and reconciles scrimmage tries separately. The package breakdown uses regulation scrimmage plays and excludes spikes and kneels.
++
++```sh
++swiftc -O -whole-module-optimization $(find Sources/PersonnelCore -name '*.swift') Tools/Experiments/DimePersonnel/main.swift -o /tmp/dime-study
++/tmp/dime-study 76214 /tmp/dime-76214.json
++/tmp/dime-study 80856 /tmp/dime-80856.json
++```
+diff --git a/Tools/Experiments/DimePersonnel/main.swift b/Tools/Experiments/DimePersonnel/main.swift
+new file mode 100644
+index 0000000..918ea14
+--- /dev/null
++++ b/Tools/Experiments/DimePersonnel/main.swift
+@@ -0,0 +1,104 @@
++import Foundation
++#if canImport(PersonnelCore)
++@testable import PersonnelCore
++#endif
++
++struct PackageSample: Codable {
++    var plays = 0, five = 0, six = 0, sixWithThirdSafety = 0, sixWithFourthCorner = 0
++    var passes = 0, attempts = 0, catches = 0, sacks = 0, interceptions = 0
++    var designedRuns = 0, runYards = 0, totalYards = 0
++
++    mutating func add(_ play: PlayEvent, backs: [Position]) {
++        plays += 1
++        totalYards += play.yards
++        if backs.count == 5 { five += 1 }
++        if backs.count == 6 {
++            six += 1
++            if backs.filter({ $0 == .s }).count == 3 { sixWithThirdSafety += 1 }
++            if backs.filter({ $0 == .cb }).count == 4 { sixWithFourthCorner += 1 }
++        }
++        if play.pass != nil { passes += 1 }
++        if [.incompletion, .completion, .interception].contains(play.kind) { attempts += 1 }
++        if play.kind == .completion { catches += 1 }
++        if play.kind == .sack { sacks += 1 }
++        if play.kind == .interception { interceptions += 1 }
++        if play.kind == .run || (play.kind == .fumble && play.pass == nil) {
++            designedRuns += 1
++            runYards += play.yards
++        }
++    }
++}
++
++struct Assignment: Codable {
++    let name: String, position: Position, club: Int
++    var snaps = 0, firstRead = 0, targets = 0, catches = 0, blitzes = 0, runContacts = 0
++}
++
++struct Report: Codable {
++    let seed: UInt64
++    var games = 0, points = 0, reconciledDefensiveBackGameLines = 0, emergencySix = 0
++    var situations: [String: PackageSample] = [:], packages: [String: PackageSample] = [:]
++    var jobs: [Int: Assignment] = [:], teams: [Int: PackageSample] = [:]
++}
++
++let seed = UInt64(CommandLine.arguments[1])!
++var career = Career(seed: seed)
++try career.acceptJob(career.openings[0])
++var report = Report(seed: seed)
++for fixture in career.schedule where fixture.week <= 18 {
++    let home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
++    let away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
++    let roster = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++    var game = try FootballGame(home: home, away: away, seed: seed * 5_141 + UInt64(fixture.id))
++    let book = game.finish()
++    var ordinarySnaps: [Int: Int] = [:]
++    report.games += 1
++    report.points += book.homePoints + book.awayPoints
++    for play in book.events {
++        if let extra = play.scrimmageTry {
++            for id in extra.offense + extra.defense { ordinarySnaps[id, default: 0] += 1 }
++        }
++        if [.kickoff, .punt, .fieldGoal, .missedKick].contains(play.kind) { continue }
++        for id in play.offensiveUnit + play.defensiveUnit { ordinarySnaps[id, default: 0] += 1 }
++        guard play.quarter <= 4, play.spike != true, let package = play.personnel,
++              [.run, .completion, .incompletion, .interception, .sack, .scramble, .fumble].contains(play.kind) else { continue }
++        precondition(play.defensiveUnit.count == 11 && Set(play.defensiveUnit).count == 11)
++        let positions = play.defensiveUnit.map { roster[$0]!.position }
++        let backs = positions.filter { $0 == .cb || $0 == .s }
++        let side = play.offenseID == home.id ? away.id : home.id
++        let eligible = play.offensiveUnit.suffix(4).compactMap { roster[$0]?.position }
++        let offense = eligible.filter { $0 == .wr }.count >= 3 ? "threeWR" : "twoTEOrOther"
++        let down = play.down <= 2 ? "early" : (play.toGo >= 7 ? "thirdFourthLong" : "thirdFourthShortOrMedium")
++        report.situations[offense + "-" + down, default: PackageSample()].add(play, backs: backs)
++        report.packages[String(backs.count), default: PackageSample()].add(play, backs: backs)
++        report.teams[side, default: PackageSample()].add(play, backs: backs)
++        let sixthInScheme = package.defenseSlots.filter { $0 == .cb || $0 == .s }.count == 6
++        if backs.count == 6 && !sixthInScheme { report.emergencySix += 1 }
++        if sixthInScheme {
++            precondition(backs.count == 6 && [.cb, .s].contains(positions[5]))
++            let id = play.defensiveUnit[5], player = roster[id]!
++            var role = report.jobs[id] ?? Assignment(name: player.name, position: player.position, club: side)
++            role.snaps += 1
++            if play.coverID == id && play.pass != nil {
++                role.firstRead += 1
++                if let target = play.targetID, target == play.firstReadID {
++                    role.targets += 1
++                    if play.kind == .completion { role.catches += 1 }
++                }
++            }
++            if play.pass?.blitz?.rusherID == id { role.blitzes += 1 }
++            if play.firstRunContact?.defenderID == id { role.runContacts += 1 }
++            report.jobs[id] = role
++        }
++    }
++    for player in roster.values where player.position == .cb || player.position == .s {
++        let line = book.players[player.id] ?? PlayerLine()
++        precondition(ordinarySnaps[player.id, default: 0] == line.positionSnaps(at: player.position),
++                     "Fixture \(fixture.id), \(player.name), gamebook and box disagree")
++        report.reconciledDefensiveBackGameLines += 1
++    }
++}
++precondition(report.games == 272 && report.teams.count == 32)
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
++try encoder.encode(report).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+diff --git a/Tools/Experiments/DimePersonnel/regular-season-comparison.json b/Tools/Experiments/DimePersonnel/regular-season-comparison.json
+new file mode 100644
+index 0000000..4f3d833
+--- /dev/null
++++ b/Tools/Experiments/DimePersonnel/regular-season-comparison.json
+@@ -0,0 +1,4125 @@
++{
++  "matchedControl": "3472823edf837a44143c0b391d9bdf0d3f2915b7",
++  "matchedSchedules": {
++    "76214": {
++      "fourManDime": {
++        "emergencySix": 0,
++        "games": 272,
++        "jobs": {
++          "1147": {
++            "blitzes": 1,
++            "catches": 5,
++            "club": 11,
++            "firstRead": 8,
++            "name": "Cyrus Johnson",
++            "position": "CB",
++            "runContacts": 2,
++            "snaps": 55,
++            "targets": 8
++          },
++          "1244": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 12,
++            "firstRead": 0,
++            "name": "Charles Singh",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          },
++          "1245": {
++            "blitzes": 28,
++            "catches": 4,
++            "club": 12,
++            "firstRead": 5,
++            "name": "Miles Kaur",
++            "position": "CB",
++            "runContacts": 3,
++            "snaps": 100,
++            "targets": 5
++          },
++          "1347": {
++            "blitzes": 17,
++            "catches": 5,
++            "club": 13,
++            "firstRead": 9,
++            "name": "Nelson Cooper",
++            "position": "CB",
++            "runContacts": 6,
++            "snaps": 99,
++            "targets": 6
++          },
++          "1446": {
++            "blitzes": 16,
++            "catches": 4,
++            "club": 14,
++            "firstRead": 8,
++            "name": "Lance Cobb",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 73,
++            "targets": 6
++          },
++          "1448": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 14,
++            "firstRead": 1,
++            "name": "Diego Archer",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 4,
++            "targets": 1
++          },
++          "145": {
++            "blitzes": 0,
++            "catches": 4,
++            "club": 1,
++            "firstRead": 6,
++            "name": "Hayden Austin",
++            "position": "CB",
++            "runContacts": 3,
++            "snaps": 69,
++            "targets": 4
++          },
++          "1450": {
++            "blitzes": 1,
++            "catches": 1,
++            "club": 14,
++            "firstRead": 1,
++            "name": "Paul Sawyer",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 1
++          },
++          "149": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 1,
++            "firstRead": 0,
++            "name": "Emmanuel Blackwell",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "151": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 1,
++            "firstRead": 0,
++            "name": "Laurence Cooper",
++            "position": "S",
++            "runContacts": 1,
++            "snaps": 1,
++            "targets": 0
++          },
++          "1545": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 15,
++            "firstRead": 0,
++            "name": "Abraham Okafor",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "1548": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 15,
++            "firstRead": 0,
++            "name": "Isaiah Hale",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "1642": {
++            "blitzes": 15,
++            "catches": 6,
++            "club": 16,
++            "firstRead": 10,
++            "name": "Jordan Bellamy",
++            "position": "CB",
++            "runContacts": 15,
++            "snaps": 118,
++            "targets": 9
++          },
++          "1644": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 16,
++            "firstRead": 0,
++            "name": "Victor Kelley",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          },
++          "1743": {
++            "blitzes": 2,
++            "catches": 7,
++            "club": 17,
++            "firstRead": 8,
++            "name": "Drew Corbett",
++            "position": "CB",
++            "runContacts": 11,
++            "snaps": 80,
++            "targets": 8
++          },
++          "1744": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 17,
++            "firstRead": 0,
++            "name": "Pedro Cameron",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 6,
++            "targets": 0
++          },
++          "1747": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 17,
++            "firstRead": 0,
++            "name": "Rashad Nguyen",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "1749": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 17,
++            "firstRead": 0,
++            "name": "Barrett Owens",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          },
++          "1843": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 18,
++            "firstRead": 0,
++            "name": "Benjamin Clarke",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 12,
++            "targets": 0
++          },
++          "1944": {
++            "blitzes": 1,
++            "catches": 1,
++            "club": 19,
++            "firstRead": 1,
++            "name": "Landon Gates",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 4,
++            "targets": 1
++          },
++          "1950": {
++            "blitzes": 17,
++            "catches": 4,
++            "club": 19,
++            "firstRead": 9,
++            "name": "Nelson Briggs",
++            "position": "S",
++            "runContacts": 1,
++            "snaps": 84,
++            "targets": 6
++          },
++          "2047": {
++            "blitzes": 18,
++            "catches": 4,
++            "club": 20,
++            "firstRead": 8,
++            "name": "Avery Abbott",
++            "position": "CB",
++            "runContacts": 4,
++            "snaps": 91,
++            "targets": 7
++          },
++          "2051": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 20,
++            "firstRead": 0,
++            "name": "Raymond Ford",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2143": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 21,
++            "firstRead": 0,
++            "name": "Mohamed Ward",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 12,
++            "targets": 0
++          },
++          "2144": {
++            "blitzes": 7,
++            "catches": 6,
++            "club": 21,
++            "firstRead": 11,
++            "name": "Daniel Craig",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 90,
++            "targets": 9
++          },
++          "2147": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 21,
++            "firstRead": 1,
++            "name": "Abraham Blackwell",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 1
++          },
++          "2251": {
++            "blitzes": 13,
++            "catches": 3,
++            "club": 22,
++            "firstRead": 11,
++            "name": "Terrence Fox",
++            "position": "S",
++            "runContacts": 6,
++            "snaps": 116,
++            "targets": 9
++          },
++          "2348": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 23,
++            "firstRead": 0,
++            "name": "Asa James",
++            "position": "S",
++            "runContacts": 1,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2349": {
++            "blitzes": 14,
++            "catches": 4,
++            "club": 23,
++            "firstRead": 7,
++            "name": "Jesse Bryant",
++            "position": "S",
++            "runContacts": 8,
++            "snaps": 88,
++            "targets": 4
++          },
++          "2351": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 23,
++            "firstRead": 0,
++            "name": "Austin Andrade",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 0
++          },
++          "244": {
++            "blitzes": 11,
++            "catches": 12,
++            "club": 2,
++            "firstRead": 16,
++            "name": "Kenneth Little",
++            "position": "CB",
++            "runContacts": 9,
++            "snaps": 145,
++            "targets": 12
++          },
++          "2448": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 24,
++            "firstRead": 0,
++            "name": "Rafael Maxwell",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          },
++          "2449": {
++            "blitzes": 4,
++            "catches": 6,
++            "club": 24,
++            "firstRead": 9,
++            "name": "Emerson Hines",
++            "position": "S",
++            "runContacts": 1,
++            "snaps": 80,
++            "targets": 7
++          },
++          "245": {
++            "blitzes": 1,
++            "catches": 4,
++            "club": 2,
++            "firstRead": 6,
++            "name": "Owen Fields",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 19,
++            "targets": 6
++          },
++          "247": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 2,
++            "firstRead": 0,
++            "name": "Anthony Little",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          },
++          "2549": {
++            "blitzes": 2,
++            "catches": 8,
++            "club": 25,
++            "firstRead": 14,
++            "name": "Harold Johnson",
++            "position": "S",
++            "runContacts": 11,
++            "snaps": 103,
++            "targets": 8
++          },
++          "2550": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 25,
++            "firstRead": 0,
++            "name": "Gregory Watson",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2551": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 25,
++            "firstRead": 0,
++            "name": "Drew Hansen",
++            "position": "S",
++            "runContacts": 1,
++            "snaps": 9,
++            "targets": 0
++          },
++          "2648": {
++            "blitzes": 15,
++            "catches": 4,
++            "club": 26,
++            "firstRead": 9,
++            "name": "Gregory Price",
++            "position": "S",
++            "runContacts": 1,
++            "snaps": 96,
++            "targets": 8
++          },
++          "2649": {
++            "blitzes": 1,
++            "catches": 1,
++            "club": 26,
++            "firstRead": 1,
++            "name": "Cameron Hamilton",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 1
++          },
++          "2650": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 26,
++            "firstRead": 1,
++            "name": "Orlando Evans",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 0
++          },
++          "2748": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 27,
++            "firstRead": 0,
++            "name": "Diego Collins",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2750": {
++            "blitzes": 4,
++            "catches": 1,
++            "club": 27,
++            "firstRead": 5,
++            "name": "Samuel Fox",
++            "position": "S",
++            "runContacts": 5,
++            "snaps": 83,
++            "targets": 4
++          },
++          "2751": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 27,
++            "firstRead": 0,
++            "name": "Blake Park",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 11,
++            "targets": 0
++          },
++          "2843": {
++            "blitzes": 2,
++            "catches": 0,
++            "club": 28,
++            "firstRead": 2,
++            "name": "Spencer Durán",
++            "position": "CB",
++            "runContacts": 2,
++            "snaps": 15,
++            "targets": 0
++          },
++          "2846": {
++            "blitzes": 14,
++            "catches": 2,
++            "club": 28,
++            "firstRead": 7,
++            "name": "Leandro Berry",
++            "position": "CB",
++            "runContacts": 11,
++            "snaps": 104,
++            "targets": 6
++          },
++          "2848": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 28,
++            "firstRead": 0,
++            "name": "Victor Gallagher",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2849": {
++            "blitzes": 1,
++            "catches": 1,
++            "club": 28,
++            "firstRead": 1,
++            "name": "Isaac Barnes",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 1
++          },
++          "2942": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 29,
++            "firstRead": 0,
++            "name": "Devin Choi",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2948": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 29,
++            "firstRead": 0,
++            "name": "Ezra Cook",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2950": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 29,
++            "firstRead": 1,
++            "name": "Parker Blair",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 7,
++            "targets": 1
++          },
++          "3044": {
++            "blitzes": 27,
++            "catches": 2,
++            "club": 30,
++            "firstRead": 9,
++            "name": "Jamal Brooks",
++            "position": "CB",
++            "runContacts": 11,
++            "snaps": 118,
++            "targets": 3
++          },
++          "3046": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 30,
++            "firstRead": 1,
++            "name": "Wes Cortez",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 5,
++            "targets": 0
++          },
++          "3047": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 30,
++            "firstRead": 0,
++            "name": "Leandro Freeman",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "3142": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 31,
++            "firstRead": 0,
++            "name": "Marcus Buchanan",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          },
++          "348": {
++            "blitzes": 9,
++            "catches": 1,
++            "club": 3,
++            "firstRead": 3,
++            "name": "Kelvin Salazar",
++            "position": "S",
++            "runContacts": 3,
++            "snaps": 96,
++            "targets": 2
++          },
++          "444": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 4,
++            "firstRead": 1,
++            "name": "Andrés Dixon",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 6,
++            "targets": 1
++          },
++          "448": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 4,
++            "firstRead": 0,
++            "name": "Ian Cortez",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "450": {
++            "blitzes": 16,
++            "catches": 3,
++            "club": 4,
++            "firstRead": 8,
++            "name": "Devon Aldridge",
++            "position": "S",
++            "runContacts": 4,
++            "snaps": 113,
++            "targets": 3
++          },
++          "451": {
++            "blitzes": 2,
++            "catches": 0,
++            "club": 4,
++            "firstRead": 0,
++            "name": "Ellis Nash",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 4,
++            "targets": 0
++          },
++          "47": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 0,
++            "firstRead": 0,
++            "name": "Hugo O'Neill",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 0
++          },
++          "50": {
++            "blitzes": 2,
++            "catches": 0,
++            "club": 0,
++            "firstRead": 0,
++            "name": "Dallas Wynn",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 4,
++            "targets": 0
++          },
++          "51": {
++            "blitzes": 18,
++            "catches": 6,
++            "club": 0,
++            "firstRead": 8,
++            "name": "Connor Barker",
++            "position": "S",
++            "runContacts": 7,
++            "snaps": 97,
++            "targets": 7
++          },
++          "544": {
++            "blitzes": 1,
++            "catches": 1,
++            "club": 5,
++            "firstRead": 1,
++            "name": "Tristan Blackwell",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 6,
++            "targets": 1
++          },
++          "546": {
++            "blitzes": 12,
++            "catches": 0,
++            "club": 5,
++            "firstRead": 4,
++            "name": "Griffin Cross",
++            "position": "CB",
++            "runContacts": 3,
++            "snaps": 77,
++            "targets": 3
++          },
++          "643": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 6,
++            "firstRead": 1,
++            "name": "Luca Foster",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 5,
++            "targets": 1
++          },
++          "645": {
++            "blitzes": 14,
++            "catches": 3,
++            "club": 6,
++            "firstRead": 9,
++            "name": "Easton Austin",
++            "position": "CB",
++            "runContacts": 10,
++            "snaps": 97,
++            "targets": 4
++          },
++          "647": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 6,
++            "firstRead": 0,
++            "name": "Sebastian Ellington",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 5,
++            "targets": 0
++          },
++          "749": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 7,
++            "firstRead": 0,
++            "name": "Keane Duarte",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 0
++          },
++          "750": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 7,
++            "firstRead": 0,
++            "name": "Damian Conley",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 11,
++            "targets": 0
++          },
++          "751": {
++            "blitzes": 11,
++            "catches": 2,
++            "club": 7,
++            "firstRead": 4,
++            "name": "Lance Palmer",
++            "position": "S",
++            "runContacts": 3,
++            "snaps": 116,
++            "targets": 2
++          },
++          "843": {
++            "blitzes": 9,
++            "catches": 6,
++            "club": 8,
++            "firstRead": 8,
++            "name": "Harold Perry",
++            "position": "CB",
++            "runContacts": 5,
++            "snaps": 94,
++            "targets": 7
++          },
++          "847": {
++            "blitzes": 3,
++            "catches": 0,
++            "club": 8,
++            "firstRead": 1,
++            "name": "Silas Choi",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 9,
++            "targets": 0
++          },
++          "849": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 8,
++            "firstRead": 0,
++            "name": "Brett Little",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "851": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 8,
++            "firstRead": 0,
++            "name": "Xavier Hamilton",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 4,
++            "targets": 0
++          },
++          "950": {
++            "blitzes": 2,
++            "catches": 1,
++            "club": 9,
++            "firstRead": 1,
++            "name": "Grant Hernández",
++            "position": "S",
++            "runContacts": 1,
++            "snaps": 9,
++            "targets": 1
++          },
++          "951": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 9,
++            "firstRead": 0,
++            "name": "Gregory Bradford",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          }
++        },
++        "packages": {
++          "4": {
++            "attempts": 4212,
++            "catches": 2501,
++            "designedRuns": 3445,
++            "five": 0,
++            "interceptions": 104,
++            "passes": 4691,
++            "plays": 8136,
++            "runYards": 15496,
++            "sacks": 288,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 45678
++          },
++          "5": {
++            "attempts": 12591,
++            "catches": 7713,
++            "designedRuns": 9593,
++            "five": 23414,
++            "interceptions": 278,
++            "passes": 13821,
++            "plays": 23414,
++            "runYards": 44836,
++            "sacks": 758,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 131031
++          },
++          "6": {
++            "attempts": 1758,
++            "catches": 1067,
++            "designedRuns": 759,
++            "five": 0,
++            "interceptions": 50,
++            "passes": 1940,
++            "plays": 2699,
++            "runYards": 3688,
++            "sacks": 112,
++            "six": 2699,
++            "sixWithFourthCorner": 1530,
++            "sixWithThirdSafety": 1169,
++            "totalYards": 15856
++          }
++        },
++        "points": 12267,
++        "reconciledDefensiveBackGameLines": 5440,
++        "seed": 76214,
++        "situations": {
++          "threeWR-early": {
++            "attempts": 8629,
++            "catches": 5310,
++            "designedRuns": 6870,
++            "five": 14475,
++            "interceptions": 199,
++            "passes": 9405,
++            "plays": 16275,
++            "runYards": 32722,
++            "sacks": 469,
++            "six": 1033,
++            "sixWithFourthCorner": 583,
++            "sixWithThirdSafety": 450,
++            "totalYards": 90650
++          },
++          "threeWR-thirdFourthLong": {
++            "attempts": 1483,
++            "catches": 871,
++            "designedRuns": 372,
++            "five": 1328,
++            "interceptions": 39,
++            "passes": 1664,
++            "plays": 2036,
++            "runYards": 1623,
++            "sacks": 117,
++            "six": 637,
++            "sixWithFourthCorner": 382,
++            "sixWithThirdSafety": 255,
++            "totalYards": 11386
++          },
++          "threeWR-thirdFourthShortOrMedium": {
++            "attempts": 1431,
++            "catches": 925,
++            "designedRuns": 949,
++            "five": 2001,
++            "interceptions": 28,
++            "passes": 1588,
++            "plays": 2537,
++            "runYards": 3775,
++            "sacks": 112,
++            "six": 335,
++            "sixWithFourthCorner": 188,
++            "sixWithThirdSafety": 147,
++            "totalYards": 13152
++          },
++          "twoTEOrOther-early": {
++            "attempts": 5160,
++            "catches": 3064,
++            "designedRuns": 4658,
++            "five": 4746,
++            "interceptions": 126,
++            "passes": 5712,
++            "plays": 10370,
++            "runYards": 22194,
++            "sacks": 319,
++            "six": 163,
++            "sixWithFourthCorner": 90,
++            "sixWithThirdSafety": 73,
++            "totalYards": 60090
++          },
++          "twoTEOrOther-thirdFourthLong": {
++            "attempts": 964,
++            "catches": 578,
++            "designedRuns": 301,
++            "five": 325,
++            "interceptions": 17,
++            "passes": 1105,
++            "plays": 1406,
++            "runYards": 1520,
++            "sacks": 87,
++            "six": 396,
++            "sixWithFourthCorner": 221,
++            "sixWithThirdSafety": 175,
++            "totalYards": 9097
++          },
++          "twoTEOrOther-thirdFourthShortOrMedium": {
++            "attempts": 894,
++            "catches": 533,
++            "designedRuns": 647,
++            "five": 539,
++            "interceptions": 23,
++            "passes": 978,
++            "plays": 1625,
++            "runYards": 2186,
++            "sacks": 54,
++            "six": 135,
++            "sixWithFourthCorner": 66,
++            "sixWithThirdSafety": 69,
++            "totalYards": 8190
++          }
++        },
++        "teams": {
++          "0": {
++            "attempts": 589,
++            "catches": 373,
++            "designedRuns": 498,
++            "five": 744,
++            "interceptions": 9,
++            "passes": 649,
++            "plays": 1147,
++            "runYards": 2537,
++            "sacks": 31,
++            "six": 104,
++            "sixWithFourthCorner": 3,
++            "sixWithThirdSafety": 101,
++            "totalYards": 7069
++          },
++          "1": {
++            "attempts": 526,
++            "catches": 348,
++            "designedRuns": 447,
++            "five": 636,
++            "interceptions": 17,
++            "passes": 564,
++            "plays": 1011,
++            "runYards": 2858,
++            "sacks": 20,
++            "six": 71,
++            "sixWithFourthCorner": 69,
++            "sixWithThirdSafety": 2,
++            "totalYards": 7738
++          },
++          "10": {
++            "attempts": 528,
++            "catches": 341,
++            "designedRuns": 431,
++            "five": 859,
++            "interceptions": 10,
++            "passes": 579,
++            "plays": 1010,
++            "runYards": 1765,
++            "sacks": 37,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5967
++          },
++          "11": {
++            "attempts": 611,
++            "catches": 341,
++            "designedRuns": 404,
++            "five": 793,
++            "interceptions": 16,
++            "passes": 650,
++            "plays": 1054,
++            "runYards": 1849,
++            "sacks": 25,
++            "six": 55,
++            "sixWithFourthCorner": 55,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5720
++          },
++          "12": {
++            "attempts": 541,
++            "catches": 324,
++            "designedRuns": 405,
++            "five": 666,
++            "interceptions": 19,
++            "passes": 619,
++            "plays": 1024,
++            "runYards": 1757,
++            "sacks": 48,
++            "six": 102,
++            "sixWithFourthCorner": 102,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5130
++          },
++          "13": {
++            "attempts": 555,
++            "catches": 330,
++            "designedRuns": 405,
++            "five": 613,
++            "interceptions": 13,
++            "passes": 640,
++            "plays": 1045,
++            "runYards": 1639,
++            "sacks": 57,
++            "six": 99,
++            "sixWithFourthCorner": 99,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4977
++          },
++          "14": {
++            "attempts": 591,
++            "catches": 355,
++            "designedRuns": 385,
++            "five": 656,
++            "interceptions": 12,
++            "passes": 687,
++            "plays": 1072,
++            "runYards": 1674,
++            "sacks": 55,
++            "six": 80,
++            "sixWithFourthCorner": 73,
++            "sixWithThirdSafety": 7,
++            "totalYards": 5823
++          },
++          "15": {
++            "attempts": 568,
++            "catches": 320,
++            "designedRuns": 393,
++            "five": 740,
++            "interceptions": 10,
++            "passes": 646,
++            "plays": 1039,
++            "runYards": 1517,
++            "sacks": 47,
++            "six": 2,
++            "sixWithFourthCorner": 1,
++            "sixWithThirdSafety": 1,
++            "totalYards": 4941
++          },
++          "16": {
++            "attempts": 610,
++            "catches": 334,
++            "designedRuns": 493,
++            "five": 782,
++            "interceptions": 18,
++            "passes": 665,
++            "plays": 1158,
++            "runYards": 2704,
++            "sacks": 29,
++            "six": 120,
++            "sixWithFourthCorner": 120,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6838
++          },
++          "17": {
++            "attempts": 524,
++            "catches": 320,
++            "designedRuns": 456,
++            "five": 646,
++            "interceptions": 12,
++            "passes": 567,
++            "plays": 1023,
++            "runYards": 2887,
++            "sacks": 26,
++            "six": 89,
++            "sixWithFourthCorner": 87,
++            "sixWithThirdSafety": 2,
++            "totalYards": 6902
++          },
++          "18": {
++            "attempts": 546,
++            "catches": 356,
++            "designedRuns": 491,
++            "five": 841,
++            "interceptions": 12,
++            "passes": 598,
++            "plays": 1089,
++            "runYards": 2013,
++            "sacks": 38,
++            "six": 12,
++            "sixWithFourthCorner": 12,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5895
++          },
++          "19": {
++            "attempts": 546,
++            "catches": 327,
++            "designedRuns": 444,
++            "five": 654,
++            "interceptions": 15,
++            "passes": 592,
++            "plays": 1036,
++            "runYards": 2104,
++            "sacks": 27,
++            "six": 88,
++            "sixWithFourthCorner": 4,
++            "sixWithThirdSafety": 84,
++            "totalYards": 5964
++          },
++          "2": {
++            "attempts": 669,
++            "catches": 384,
++            "designedRuns": 384,
++            "five": 793,
++            "interceptions": 25,
++            "passes": 745,
++            "plays": 1129,
++            "runYards": 2039,
++            "sacks": 50,
++            "six": 166,
++            "sixWithFourthCorner": 166,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5927
++          },
++          "20": {
++            "attempts": 567,
++            "catches": 357,
++            "designedRuns": 531,
++            "five": 714,
++            "interceptions": 14,
++            "passes": 616,
++            "plays": 1147,
++            "runYards": 2460,
++            "sacks": 27,
++            "six": 92,
++            "sixWithFourthCorner": 91,
++            "sixWithThirdSafety": 1,
++            "totalYards": 6354
++          },
++          "21": {
++            "attempts": 644,
++            "catches": 380,
++            "designedRuns": 334,
++            "five": 708,
++            "interceptions": 14,
++            "passes": 692,
++            "plays": 1026,
++            "runYards": 1693,
++            "sacks": 31,
++            "six": 103,
++            "sixWithFourthCorner": 103,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5683
++          },
++          "22": {
++            "attempts": 544,
++            "catches": 330,
++            "designedRuns": 419,
++            "five": 725,
++            "interceptions": 9,
++            "passes": 594,
++            "plays": 1013,
++            "runYards": 1883,
++            "sacks": 34,
++            "six": 116,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 116,
++            "totalYards": 5687
++          },
++          "23": {
++            "attempts": 494,
++            "catches": 316,
++            "designedRuns": 537,
++            "five": 684,
++            "interceptions": 10,
++            "passes": 535,
++            "plays": 1072,
++            "runYards": 2529,
++            "sacks": 30,
++            "six": 92,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 92,
++            "totalYards": 6334
++          },
++          "24": {
++            "attempts": 568,
++            "catches": 374,
++            "designedRuns": 430,
++            "five": 803,
++            "interceptions": 11,
++            "passes": 620,
++            "plays": 1050,
++            "runYards": 1744,
++            "sacks": 32,
++            "six": 82,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 82,
++            "totalYards": 6171
++          },
++          "25": {
++            "attempts": 608,
++            "catches": 379,
++            "designedRuns": 497,
++            "five": 804,
++            "interceptions": 16,
++            "passes": 643,
++            "plays": 1140,
++            "runYards": 2589,
++            "sacks": 18,
++            "six": 113,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 113,
++            "totalYards": 7167
++          },
++          "26": {
++            "attempts": 609,
++            "catches": 372,
++            "designedRuns": 399,
++            "five": 724,
++            "interceptions": 9,
++            "passes": 690,
++            "plays": 1089,
++            "runYards": 1685,
++            "sacks": 50,
++            "six": 102,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 102,
++            "totalYards": 6442
++          },
++          "27": {
++            "attempts": 657,
++            "catches": 412,
++            "designedRuns": 411,
++            "five": 748,
++            "interceptions": 16,
++            "passes": 703,
++            "plays": 1114,
++            "runYards": 2160,
++            "sacks": 26,
++            "six": 95,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 95,
++            "totalYards": 7143
++          },
++          "28": {
++            "attempts": 588,
++            "catches": 359,
++            "designedRuns": 497,
++            "five": 769,
++            "interceptions": 13,
++            "passes": 641,
++            "plays": 1138,
++            "runYards": 2778,
++            "sacks": 31,
++            "six": 122,
++            "sixWithFourthCorner": 119,
++            "sixWithThirdSafety": 3,
++            "totalYards": 6587
++          },
++          "29": {
++            "attempts": 645,
++            "catches": 398,
++            "designedRuns": 371,
++            "five": 812,
++            "interceptions": 13,
++            "passes": 686,
++            "plays": 1057,
++            "runYards": 1550,
++            "sacks": 24,
++            "six": 9,
++            "sixWithFourthCorner": 1,
++            "sixWithThirdSafety": 8,
++            "totalYards": 6224
++          },
++          "3": {
++            "attempts": 539,
++            "catches": 322,
++            "designedRuns": 373,
++            "five": 638,
++            "interceptions": 9,
++            "passes": 602,
++            "plays": 975,
++            "runYards": 1564,
++            "sacks": 40,
++            "six": 96,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 96,
++            "totalYards": 5391
++          },
++          "30": {
++            "attempts": 641,
++            "catches": 383,
++            "designedRuns": 326,
++            "five": 714,
++            "interceptions": 15,
++            "passes": 721,
++            "plays": 1047,
++            "runYards": 1333,
++            "sacks": 47,
++            "six": 124,
++            "sixWithFourthCorner": 124,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5312
++          },
++          "31": {
++            "attempts": 627,
++            "catches": 388,
++            "designedRuns": 438,
++            "five": 967,
++            "interceptions": 20,
++            "passes": 681,
++            "plays": 1119,
++            "runYards": 2130,
++            "sacks": 37,
++            "six": 2,
++            "sixWithFourthCorner": 2,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6211
++          },
++          "4": {
++            "attempts": 533,
++            "catches": 335,
++            "designedRuns": 486,
++            "five": 696,
++            "interceptions": 13,
++            "passes": 603,
++            "plays": 1089,
++            "runYards": 1715,
++            "sacks": 41,
++            "six": 124,
++            "sixWithFourthCorner": 6,
++            "sixWithThirdSafety": 118,
++            "totalYards": 5308
++          },
++          "5": {
++            "attempts": 536,
++            "catches": 310,
++            "designedRuns": 411,
++            "five": 662,
++            "interceptions": 9,
++            "passes": 616,
++            "plays": 1027,
++            "runYards": 1713,
++            "sacks": 53,
++            "six": 83,
++            "sixWithFourthCorner": 83,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4833
++          },
++          "6": {
++            "attempts": 539,
++            "catches": 309,
++            "designedRuns": 401,
++            "five": 610,
++            "interceptions": 16,
++            "passes": 616,
++            "plays": 1017,
++            "runYards": 1956,
++            "sacks": 44,
++            "six": 107,
++            "sixWithFourthCorner": 107,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5375
++          },
++          "7": {
++            "attempts": 555,
++            "catches": 326,
++            "designedRuns": 519,
++            "five": 766,
++            "interceptions": 7,
++            "passes": 608,
++            "plays": 1127,
++            "runYards": 2247,
++            "sacks": 29,
++            "six": 130,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 130,
++            "totalYards": 5948
++          },
++          "8": {
++            "attempts": 627,
++            "catches": 383,
++            "designedRuns": 381,
++            "five": 691,
++            "interceptions": 12,
++            "passes": 686,
++            "plays": 1067,
++            "runYards": 1603,
++            "sacks": 32,
++            "six": 108,
++            "sixWithFourthCorner": 103,
++            "sixWithThirdSafety": 5,
++            "totalYards": 5730
++          },
++          "9": {
++            "attempts": 636,
++            "catches": 395,
++            "designedRuns": 400,
++            "five": 756,
++            "interceptions": 18,
++            "passes": 698,
++            "plays": 1098,
++            "runYards": 1345,
++            "sacks": 42,
++            "six": 11,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 11,
++            "totalYards": 5774
++          }
++        }
++      },
++      "nickelOnly": {
++        "emergencySix": 0,
++        "games": 272,
++        "jobs": {},
++        "packages": {
++          "4": {
++            "attempts": 4188,
++            "catches": 2479,
++            "designedRuns": 3435,
++            "five": 0,
++            "interceptions": 102,
++            "passes": 4667,
++            "plays": 8102,
++            "runYards": 15362,
++            "sacks": 294,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 44786
++          },
++          "5": {
++            "attempts": 14191,
++            "catches": 8739,
++            "designedRuns": 10402,
++            "five": 26004,
++            "interceptions": 319,
++            "passes": 15602,
++            "plays": 26004,
++            "runYards": 49099,
++            "sacks": 854,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 147532
++          }
++        },
++        "points": 12137,
++        "reconciledDefensiveBackGameLines": 5440,
++        "seed": 76214,
++        "situations": {
++          "threeWR-early": {
++            "attempts": 8533,
++            "catches": 5309,
++            "designedRuns": 6865,
++            "five": 15441,
++            "interceptions": 189,
++            "passes": 9331,
++            "plays": 16196,
++            "runYards": 33194,
++            "sacks": 484,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 91628
++          },
++          "threeWR-thirdFourthLong": {
++            "attempts": 1448,
++            "catches": 846,
++            "designedRuns": 367,
++            "five": 1924,
++            "interceptions": 39,
++            "passes": 1617,
++            "plays": 1984,
++            "runYards": 1589,
++            "sacks": 106,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 11019
++          },
++          "threeWR-thirdFourthShortOrMedium": {
++            "attempts": 1426,
++            "catches": 922,
++            "designedRuns": 969,
++            "five": 2355,
++            "interceptions": 31,
++            "passes": 1577,
++            "plays": 2546,
++            "runYards": 3872,
++            "sacks": 100,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 13431
++          },
++          "twoTEOrOther-early": {
++            "attempts": 5119,
++            "catches": 3037,
++            "designedRuns": 4678,
++            "five": 4884,
++            "interceptions": 123,
++            "passes": 5660,
++            "plays": 10338,
++            "runYards": 21996,
++            "sacks": 312,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 59094
++          },
++          "twoTEOrOther-thirdFourthLong": {
++            "attempts": 956,
++            "catches": 569,
++            "designedRuns": 307,
++            "five": 728,
++            "interceptions": 16,
++            "passes": 1103,
++            "plays": 1410,
++            "runYards": 1522,
++            "sacks": 92,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 8817
++          },
++          "twoTEOrOther-thirdFourthShortOrMedium": {
++            "attempts": 897,
++            "catches": 535,
++            "designedRuns": 651,
++            "five": 672,
++            "interceptions": 23,
++            "passes": 981,
++            "plays": 1632,
++            "runYards": 2288,
++            "sacks": 54,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 8329
++          }
++        },
++        "teams": {
++          "0": {
++            "attempts": 571,
++            "catches": 364,
++            "designedRuns": 483,
++            "five": 809,
++            "interceptions": 9,
++            "passes": 629,
++            "plays": 1112,
++            "runYards": 2487,
++            "sacks": 27,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6971
++          },
++          "1": {
++            "attempts": 546,
++            "catches": 373,
++            "designedRuns": 466,
++            "five": 744,
++            "interceptions": 13,
++            "passes": 587,
++            "plays": 1053,
++            "runYards": 2851,
++            "sacks": 26,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 8020
++          },
++          "10": {
++            "attempts": 516,
++            "catches": 330,
++            "designedRuns": 448,
++            "five": 858,
++            "interceptions": 11,
++            "passes": 572,
++            "plays": 1020,
++            "runYards": 1848,
++            "sacks": 39,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5958
++          },
++          "11": {
++            "attempts": 549,
++            "catches": 319,
++            "designedRuns": 400,
++            "five": 810,
++            "interceptions": 14,
++            "passes": 585,
++            "plays": 985,
++            "runYards": 1961,
++            "sacks": 20,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5684
++          },
++          "12": {
++            "attempts": 529,
++            "catches": 310,
++            "designedRuns": 411,
++            "five": 760,
++            "interceptions": 20,
++            "passes": 606,
++            "plays": 1017,
++            "runYards": 1763,
++            "sacks": 46,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4991
++          },
++          "13": {
++            "attempts": 546,
++            "catches": 320,
++            "designedRuns": 415,
++            "five": 687,
++            "interceptions": 15,
++            "passes": 625,
++            "plays": 1040,
++            "runYards": 1733,
++            "sacks": 50,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4979
++          },
++          "14": {
++            "attempts": 599,
++            "catches": 361,
++            "designedRuns": 388,
++            "five": 741,
++            "interceptions": 9,
++            "passes": 694,
++            "plays": 1082,
++            "runYards": 1639,
++            "sacks": 56,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5928
++          },
++          "15": {
++            "attempts": 551,
++            "catches": 321,
++            "designedRuns": 416,
++            "five": 735,
++            "interceptions": 10,
++            "passes": 633,
++            "plays": 1049,
++            "runYards": 1553,
++            "sacks": 50,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4895
++          },
++          "16": {
++            "attempts": 616,
++            "catches": 355,
++            "designedRuns": 458,
++            "five": 883,
++            "interceptions": 18,
++            "passes": 679,
++            "plays": 1137,
++            "runYards": 2579,
++            "sacks": 33,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6869
++          },
++          "17": {
++            "attempts": 549,
++            "catches": 320,
++            "designedRuns": 418,
++            "five": 744,
++            "interceptions": 8,
++            "passes": 596,
++            "plays": 1014,
++            "runYards": 2695,
++            "sacks": 29,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6734
++          },
++          "18": {
++            "attempts": 549,
++            "catches": 358,
++            "designedRuns": 503,
++            "five": 869,
++            "interceptions": 11,
++            "passes": 599,
++            "plays": 1102,
++            "runYards": 2053,
++            "sacks": 37,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5927
++          },
++          "19": {
++            "attempts": 579,
++            "catches": 339,
++            "designedRuns": 455,
++            "five": 794,
++            "interceptions": 16,
++            "passes": 625,
++            "plays": 1080,
++            "runYards": 2217,
++            "sacks": 28,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6021
++          },
++          "2": {
++            "attempts": 665,
++            "catches": 383,
++            "designedRuns": 379,
++            "five": 928,
++            "interceptions": 20,
++            "passes": 742,
++            "plays": 1121,
++            "runYards": 2128,
++            "sacks": 55,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5972
++          },
++          "20": {
++            "attempts": 565,
++            "catches": 358,
++            "designedRuns": 519,
++            "five": 796,
++            "interceptions": 15,
++            "passes": 615,
++            "plays": 1134,
++            "runYards": 2355,
++            "sacks": 27,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6172
++          },
++          "21": {
++            "attempts": 580,
++            "catches": 352,
++            "designedRuns": 346,
++            "five": 762,
++            "interceptions": 11,
++            "passes": 635,
++            "plays": 981,
++            "runYards": 1692,
++            "sacks": 32,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5414
++          },
++          "22": {
++            "attempts": 549,
++            "catches": 342,
++            "designedRuns": 441,
++            "five": 874,
++            "interceptions": 9,
++            "passes": 601,
++            "plays": 1042,
++            "runYards": 1946,
++            "sacks": 35,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6004
++          },
++          "23": {
++            "attempts": 509,
++            "catches": 323,
++            "designedRuns": 549,
++            "five": 808,
++            "interceptions": 9,
++            "passes": 551,
++            "plays": 1100,
++            "runYards": 2518,
++            "sacks": 29,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6278
++          },
++          "24": {
++            "attempts": 576,
++            "catches": 364,
++            "designedRuns": 440,
++            "five": 901,
++            "interceptions": 10,
++            "passes": 624,
++            "plays": 1064,
++            "runYards": 1890,
++            "sacks": 31,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6175
++          },
++          "25": {
++            "attempts": 585,
++            "catches": 353,
++            "designedRuns": 505,
++            "five": 906,
++            "interceptions": 17,
++            "passes": 621,
++            "plays": 1126,
++            "runYards": 2708,
++            "sacks": 22,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 7067
++          },
++          "26": {
++            "attempts": 587,
++            "catches": 354,
++            "designedRuns": 389,
++            "five": 795,
++            "interceptions": 9,
++            "passes": 660,
++            "plays": 1049,
++            "runYards": 1571,
++            "sacks": 44,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6135
++          },
++          "27": {
++            "attempts": 636,
++            "catches": 405,
++            "designedRuns": 448,
++            "five": 852,
++            "interceptions": 15,
++            "passes": 677,
++            "plays": 1125,
++            "runYards": 2305,
++            "sacks": 20,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 7412
++          },
++          "28": {
++            "attempts": 577,
++            "catches": 352,
++            "designedRuns": 438,
++            "five": 835,
++            "interceptions": 13,
++            "passes": 632,
++            "plays": 1070,
++            "runYards": 2453,
++            "sacks": 32,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6378
++          },
++          "29": {
++            "attempts": 696,
++            "catches": 426,
++            "designedRuns": 364,
++            "five": 875,
++            "interceptions": 16,
++            "passes": 741,
++            "plays": 1105,
++            "runYards": 1617,
++            "sacks": 24,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6623
++          },
++          "3": {
++            "attempts": 508,
++            "catches": 305,
++            "designedRuns": 360,
++            "five": 700,
++            "interceptions": 13,
++            "passes": 571,
++            "plays": 931,
++            "runYards": 1539,
++            "sacks": 36,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5190
++          },
++          "30": {
++            "attempts": 635,
++            "catches": 390,
++            "designedRuns": 340,
++            "five": 834,
++            "interceptions": 19,
++            "passes": 708,
++            "plays": 1048,
++            "runYards": 1356,
++            "sacks": 42,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5308
++          },
++          "31": {
++            "attempts": 620,
++            "catches": 383,
++            "designedRuns": 454,
++            "five": 976,
++            "interceptions": 17,
++            "passes": 671,
++            "plays": 1125,
++            "runYards": 2159,
++            "sacks": 32,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6110
++          },
++          "4": {
++            "attempts": 526,
++            "catches": 343,
++            "designedRuns": 472,
++            "five": 804,
++            "interceptions": 11,
++            "passes": 595,
++            "plays": 1067,
++            "runYards": 1771,
++            "sacks": 43,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5396
++          },
++          "5": {
++            "attempts": 517,
++            "catches": 313,
++            "designedRuns": 417,
++            "five": 733,
++            "interceptions": 10,
++            "passes": 596,
++            "plays": 1013,
++            "runYards": 1763,
++            "sacks": 47,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5027
++          },
++          "6": {
++            "attempts": 555,
++            "catches": 316,
++            "designedRuns": 393,
++            "five": 728,
++            "interceptions": 13,
++            "passes": 625,
++            "plays": 1018,
++            "runYards": 1898,
++            "sacks": 47,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5228
++          },
++          "7": {
++            "attempts": 554,
++            "catches": 325,
++            "designedRuns": 541,
++            "five": 908,
++            "interceptions": 11,
++            "passes": 610,
++            "plays": 1151,
++            "runYards": 2387,
++            "sacks": 30,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6125
++          },
++          "8": {
++            "attempts": 612,
++            "catches": 374,
++            "designedRuns": 378,
++            "five": 789,
++            "interceptions": 14,
++            "passes": 674,
++            "plays": 1052,
++            "runYards": 1623,
++            "sacks": 35,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5614
++          },
++          "9": {
++            "attempts": 627,
++            "catches": 387,
++            "designedRuns": 403,
++            "five": 766,
++            "interceptions": 15,
++            "passes": 690,
++            "plays": 1093,
++            "runYards": 1403,
++            "sacks": 44,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5713
++          }
++        }
++      }
++    },
++    "80856": {
++      "fourManDime": {
++        "emergencySix": 0,
++        "games": 272,
++        "jobs": {
++          "1049": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 10,
++            "firstRead": 0,
++            "name": "Levi Burton",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 0
++          },
++          "1050": {
++            "blitzes": 10,
++            "catches": 4,
++            "club": 10,
++            "firstRead": 8,
++            "name": "Osman Mensah",
++            "position": "S",
++            "runContacts": 10,
++            "snaps": 97,
++            "targets": 5
++          },
++          "1145": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 11,
++            "firstRead": 0,
++            "name": "Samir Bryant",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 4,
++            "targets": 0
++          },
++          "1146": {
++            "blitzes": 7,
++            "catches": 7,
++            "club": 11,
++            "firstRead": 11,
++            "name": "Curtis Booker",
++            "position": "CB",
++            "runContacts": 4,
++            "snaps": 128,
++            "targets": 8
++          },
++          "1249": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 12,
++            "firstRead": 0,
++            "name": "Isaiah Acosta",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          },
++          "1250": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 12,
++            "firstRead": 2,
++            "name": "Cecil Harris",
++            "position": "S",
++            "runContacts": 2,
++            "snaps": 6,
++            "targets": 2
++          },
++          "1251": {
++            "blitzes": 7,
++            "catches": 5,
++            "club": 12,
++            "firstRead": 15,
++            "name": "Dallas James",
++            "position": "S",
++            "runContacts": 9,
++            "snaps": 142,
++            "targets": 11
++          },
++          "1346": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 13,
++            "firstRead": 0,
++            "name": "Owen Jones",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "1443": {
++            "blitzes": 1,
++            "catches": 1,
++            "club": 14,
++            "firstRead": 2,
++            "name": "Rory Roberts",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 15,
++            "targets": 2
++          },
++          "1444": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 14,
++            "firstRead": 0,
++            "name": "Barrett Lindsey",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          },
++          "1446": {
++            "blitzes": 10,
++            "catches": 3,
++            "club": 14,
++            "firstRead": 8,
++            "name": "Louis Williams",
++            "position": "CB",
++            "runContacts": 8,
++            "snaps": 83,
++            "targets": 5
++          },
++          "1448": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 14,
++            "firstRead": 0,
++            "name": "Levi Banks",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 0
++          },
++          "150": {
++            "blitzes": 14,
++            "catches": 4,
++            "club": 1,
++            "firstRead": 5,
++            "name": "Jeremy Hines",
++            "position": "S",
++            "runContacts": 1,
++            "snaps": 78,
++            "targets": 4
++          },
++          "151": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 1,
++            "firstRead": 1,
++            "name": "Colby James",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 1
++          },
++          "1644": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 16,
++            "firstRead": 0,
++            "name": "Nelson Owusu",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 14,
++            "targets": 0
++          },
++          "1645": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 16,
++            "firstRead": 0,
++            "name": "Hayden Patterson",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "1646": {
++            "blitzes": 5,
++            "catches": 3,
++            "club": 16,
++            "firstRead": 7,
++            "name": "Victor Okoro",
++            "position": "CB",
++            "runContacts": 5,
++            "snaps": 113,
++            "targets": 4
++          },
++          "1744": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 17,
++            "firstRead": 0,
++            "name": "Ezra Bowen",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "1749": {
++            "blitzes": 20,
++            "catches": 3,
++            "club": 17,
++            "firstRead": 4,
++            "name": "Trevor Taylor",
++            "position": "S",
++            "runContacts": 3,
++            "snaps": 85,
++            "targets": 3
++          },
++          "1750": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 17,
++            "firstRead": 0,
++            "name": "Hayden Hayward",
++            "position": "S",
++            "runContacts": 2,
++            "snaps": 2,
++            "targets": 0
++          },
++          "1850": {
++            "blitzes": 13,
++            "catches": 7,
++            "club": 18,
++            "firstRead": 9,
++            "name": "Eli Daniels",
++            "position": "S",
++            "runContacts": 2,
++            "snaps": 86,
++            "targets": 8
++          },
++          "1948": {
++            "blitzes": 7,
++            "catches": 5,
++            "club": 19,
++            "firstRead": 11,
++            "name": "Jesse Dalton",
++            "position": "S",
++            "runContacts": 9,
++            "snaps": 113,
++            "targets": 9
++          },
++          "1950": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 19,
++            "firstRead": 1,
++            "name": "Devon Irving",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 6,
++            "targets": 1
++          },
++          "2050": {
++            "blitzes": 21,
++            "catches": 1,
++            "club": 20,
++            "firstRead": 4,
++            "name": "Grant Coleman",
++            "position": "S",
++            "runContacts": 7,
++            "snaps": 105,
++            "targets": 3
++          },
++          "2244": {
++            "blitzes": 33,
++            "catches": 4,
++            "club": 22,
++            "firstRead": 12,
++            "name": "Jared Fisher",
++            "position": "CB",
++            "runContacts": 9,
++            "snaps": 125,
++            "targets": 6
++          },
++          "2246": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 22,
++            "firstRead": 0,
++            "name": "Jacob Gilbert",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2344": {
++            "blitzes": 13,
++            "catches": 6,
++            "club": 23,
++            "firstRead": 8,
++            "name": "Spencer Phillips",
++            "position": "CB",
++            "runContacts": 2,
++            "snaps": 116,
++            "targets": 6
++          },
++          "2345": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 23,
++            "firstRead": 0,
++            "name": "Spencer Morales",
++            "position": "CB",
++            "runContacts": 2,
++            "snaps": 8,
++            "targets": 0
++          },
++          "2445": {
++            "blitzes": 2,
++            "catches": 4,
++            "club": 24,
++            "firstRead": 18,
++            "name": "Fernando Blackwell",
++            "position": "CB",
++            "runContacts": 10,
++            "snaps": 111,
++            "targets": 10
++          },
++          "2446": {
++            "blitzes": 0,
++            "catches": 2,
++            "club": 24,
++            "firstRead": 3,
++            "name": "Darnell Castillo",
++            "position": "CB",
++            "runContacts": 3,
++            "snaps": 16,
++            "targets": 2
++          },
++          "2447": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 24,
++            "firstRead": 0,
++            "name": "Nelson Davis",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2448": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 24,
++            "firstRead": 0,
++            "name": "Griffin Salazar",
++            "position": "S",
++            "runContacts": 2,
++            "snaps": 2,
++            "targets": 0
++          },
++          "2450": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 24,
++            "firstRead": 0,
++            "name": "Bryce McCall",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 0
++          },
++          "2548": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 25,
++            "firstRead": 0,
++            "name": "Carson Sawyer",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2549": {
++            "blitzes": 1,
++            "catches": 2,
++            "club": 25,
++            "firstRead": 3,
++            "name": "Keane James",
++            "position": "S",
++            "runContacts": 3,
++            "snaps": 44,
++            "targets": 2
++          },
++          "2550": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 25,
++            "firstRead": 0,
++            "name": "Luis Alston",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2650": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 26,
++            "firstRead": 1,
++            "name": "Warren Fernández",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2747": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 27,
++            "firstRead": 0,
++            "name": "Sterling Coleman",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2750": {
++            "blitzes": 5,
++            "catches": 7,
++            "club": 27,
++            "firstRead": 11,
++            "name": "Tyler Carey",
++            "position": "S",
++            "runContacts": 5,
++            "snaps": 97,
++            "targets": 8
++          },
++          "2751": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 27,
++            "firstRead": 1,
++            "name": "Ethan Maxwell",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 1
++          },
++          "2845": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 28,
++            "firstRead": 0,
++            "name": "Adrian Hart",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2851": {
++            "blitzes": 1,
++            "catches": 1,
++            "club": 28,
++            "firstRead": 1,
++            "name": "Heath Gaines",
++            "position": "S",
++            "runContacts": 1,
++            "snaps": 16,
++            "targets": 1
++          },
++          "2944": {
++            "blitzes": 7,
++            "catches": 4,
++            "club": 29,
++            "firstRead": 8,
++            "name": "Luis Craig",
++            "position": "CB",
++            "runContacts": 5,
++            "snaps": 112,
++            "targets": 7
++          },
++          "2945": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 29,
++            "firstRead": 0,
++            "name": "Amari Collins",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "2946": {
++            "blitzes": 1,
++            "catches": 0,
++            "club": 29,
++            "firstRead": 0,
++            "name": "Benjamin Kim",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 0
++          },
++          "3042": {
++            "blitzes": 11,
++            "catches": 6,
++            "club": 30,
++            "firstRead": 7,
++            "name": "Cody Duncan",
++            "position": "CB",
++            "runContacts": 7,
++            "snaps": 81,
++            "targets": 7
++          },
++          "3150": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 31,
++            "firstRead": 1,
++            "name": "Alonzo Farley",
++            "position": "S",
++            "runContacts": 2,
++            "snaps": 24,
++            "targets": 1
++          },
++          "3151": {
++            "blitzes": 5,
++            "catches": 5,
++            "club": 31,
++            "firstRead": 11,
++            "name": "Micah Delgado",
++            "position": "S",
++            "runContacts": 6,
++            "snaps": 94,
++            "targets": 7
++          },
++          "344": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 3,
++            "firstRead": 0,
++            "name": "Clayton Cortez",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          },
++          "347": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 3,
++            "firstRead": 1,
++            "name": "Drew Griffin",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 6,
++            "targets": 1
++          },
++          "350": {
++            "blitzes": 13,
++            "catches": 2,
++            "club": 3,
++            "firstRead": 8,
++            "name": "Clayton Nguyen",
++            "position": "S",
++            "runContacts": 4,
++            "snaps": 135,
++            "targets": 3
++          },
++          "351": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 3,
++            "firstRead": 0,
++            "name": "Damon Bradford",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 0
++          },
++          "42": {
++            "blitzes": 11,
++            "catches": 3,
++            "club": 0,
++            "firstRead": 7,
++            "name": "Anton Bradford",
++            "position": "CB",
++            "runContacts": 4,
++            "snaps": 95,
++            "targets": 5
++          },
++          "445": {
++            "blitzes": 0,
++            "catches": 2,
++            "club": 4,
++            "firstRead": 3,
++            "name": "Ahmad Okafor",
++            "position": "CB",
++            "runContacts": 2,
++            "snaps": 15,
++            "targets": 2
++          },
++          "446": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 4,
++            "firstRead": 1,
++            "name": "Kwame Owens",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 4,
++            "targets": 0
++          },
++          "450": {
++            "blitzes": 7,
++            "catches": 4,
++            "club": 4,
++            "firstRead": 7,
++            "name": "Garrett King",
++            "position": "S",
++            "runContacts": 6,
++            "snaps": 114,
++            "targets": 4
++          },
++          "46": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 0,
++            "firstRead": 0,
++            "name": "Reuben Cook",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 5,
++            "targets": 0
++          },
++          "546": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 5,
++            "firstRead": 1,
++            "name": "Lorenzo Vega",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 5,
++            "targets": 1
++          },
++          "645": {
++            "blitzes": 2,
++            "catches": 0,
++            "club": 6,
++            "firstRead": 0,
++            "name": "Jack Joseph",
++            "position": "CB",
++            "runContacts": 1,
++            "snaps": 5,
++            "targets": 0
++          },
++          "750": {
++            "blitzes": 12,
++            "catches": 5,
++            "club": 7,
++            "firstRead": 13,
++            "name": "Cole Reese",
++            "position": "S",
++            "runContacts": 5,
++            "snaps": 119,
++            "targets": 11
++          },
++          "751": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 7,
++            "firstRead": 1,
++            "name": "Emerson Alexander",
++            "position": "S",
++            "runContacts": 0,
++            "snaps": 2,
++            "targets": 1
++          },
++          "843": {
++            "blitzes": 0,
++            "catches": 1,
++            "club": 8,
++            "firstRead": 1,
++            "name": "Louis Chang",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 3,
++            "targets": 1
++          },
++          "847": {
++            "blitzes": 23,
++            "catches": 6,
++            "club": 8,
++            "firstRead": 8,
++            "name": "Kareem Norris",
++            "position": "CB",
++            "runContacts": 2,
++            "snaps": 92,
++            "targets": 8
++          },
++          "945": {
++            "blitzes": 9,
++            "catches": 1,
++            "club": 9,
++            "firstRead": 4,
++            "name": "Connor Boyd",
++            "position": "CB",
++            "runContacts": 11,
++            "snaps": 95,
++            "targets": 1
++          },
++          "946": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 9,
++            "firstRead": 0,
++            "name": "Jacob Fox",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 4,
++            "targets": 0
++          },
++          "947": {
++            "blitzes": 0,
++            "catches": 0,
++            "club": 9,
++            "firstRead": 0,
++            "name": "Nico Lee",
++            "position": "CB",
++            "runContacts": 0,
++            "snaps": 1,
++            "targets": 0
++          }
++        },
++        "packages": {
++          "4": {
++            "attempts": 3429,
++            "catches": 2149,
++            "designedRuns": 2832,
++            "five": 0,
++            "interceptions": 67,
++            "passes": 3833,
++            "plays": 6665,
++            "runYards": 11742,
++            "sacks": 270,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 34501
++          },
++          "5": {
++            "attempts": 12654,
++            "catches": 8014,
++            "designedRuns": 9974,
++            "five": 24054,
++            "interceptions": 297,
++            "passes": 14080,
++            "plays": 24054,
++            "runYards": 42340,
++            "sacks": 971,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 124482
++          },
++          "6": {
++            "attempts": 1701,
++            "catches": 1052,
++            "designedRuns": 752,
++            "five": 0,
++            "interceptions": 41,
++            "passes": 1905,
++            "plays": 2657,
++            "runYards": 3501,
++            "sacks": 132,
++            "six": 2657,
++            "sixWithFourthCorner": 1270,
++            "sixWithThirdSafety": 1387,
++            "totalYards": 14328
++          }
++        },
++        "points": 10532,
++        "reconciledDefensiveBackGameLines": 5440,
++        "seed": 80856,
++        "situations": {
++          "threeWR-early": {
++            "attempts": 9406,
++            "catches": 5991,
++            "designedRuns": 8148,
++            "five": 16428,
++            "interceptions": 224,
++            "passes": 10440,
++            "plays": 18588,
++            "runYards": 35441,
++            "sacks": 691,
++            "six": 1070,
++            "sixWithFourthCorner": 492,
++            "sixWithThirdSafety": 578,
++            "totalYards": 96246
++          },
++          "threeWR-thirdFourthLong": {
++            "attempts": 1771,
++            "catches": 1091,
++            "designedRuns": 510,
++            "five": 1699,
++            "interceptions": 47,
++            "passes": 2022,
++            "plays": 2532,
++            "runYards": 2184,
++            "sacks": 182,
++            "six": 756,
++            "sixWithFourthCorner": 369,
++            "sixWithThirdSafety": 387,
++            "totalYards": 13531
++          },
++          "threeWR-thirdFourthShortOrMedium": {
++            "attempts": 1735,
++            "catches": 1131,
++            "designedRuns": 1147,
++            "five": 2423,
++            "interceptions": 31,
++            "passes": 1915,
++            "plays": 3062,
++            "runYards": 4116,
++            "sacks": 121,
++            "six": 369,
++            "sixWithFourthCorner": 175,
++            "sixWithThirdSafety": 194,
++            "totalYards": 14997
++          },
++          "twoTEOrOther-early": {
++            "attempts": 3536,
++            "catches": 2190,
++            "designedRuns": 3103,
++            "five": 2912,
++            "interceptions": 72,
++            "passes": 3933,
++            "plays": 7036,
++            "runYards": 13562,
++            "sacks": 259,
++            "six": 93,
++            "sixWithFourthCorner": 40,
++            "sixWithThirdSafety": 53,
++            "totalYards": 37633
++          },
++          "twoTEOrOther-thirdFourthLong": {
++            "attempts": 740,
++            "catches": 431,
++            "designedRuns": 209,
++            "five": 233,
++            "interceptions": 19,
++            "passes": 856,
++            "plays": 1065,
++            "runYards": 935,
++            "sacks": 84,
++            "six": 293,
++            "sixWithFourthCorner": 155,
++            "sixWithThirdSafety": 138,
++            "totalYards": 5677
++          },
++          "twoTEOrOther-thirdFourthShortOrMedium": {
++            "attempts": 596,
++            "catches": 381,
++            "designedRuns": 441,
++            "five": 359,
++            "interceptions": 12,
++            "passes": 652,
++            "plays": 1093,
++            "runYards": 1345,
++            "sacks": 36,
++            "six": 76,
++            "sixWithFourthCorner": 39,
++            "sixWithThirdSafety": 37,
++            "totalYards": 5227
++          }
++        },
++        "teams": {
++          "0": {
++            "attempts": 538,
++            "catches": 334,
++            "designedRuns": 427,
++            "five": 679,
++            "interceptions": 12,
++            "passes": 606,
++            "plays": 1033,
++            "runYards": 1660,
++            "sacks": 37,
++            "six": 100,
++            "sixWithFourthCorner": 100,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5304
++          },
++          "1": {
++            "attempts": 527,
++            "catches": 329,
++            "designedRuns": 426,
++            "five": 661,
++            "interceptions": 12,
++            "passes": 586,
++            "plays": 1012,
++            "runYards": 1846,
++            "sacks": 35,
++            "six": 79,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 79,
++            "totalYards": 6085
++          },
++          "10": {
++            "attempts": 575,
++            "catches": 351,
++            "designedRuns": 468,
++            "five": 745,
++            "interceptions": 20,
++            "passes": 645,
++            "plays": 1113,
++            "runYards": 2139,
++            "sacks": 45,
++            "six": 100,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 100,
++            "totalYards": 5571
++          },
++          "11": {
++            "attempts": 585,
++            "catches": 356,
++            "designedRuns": 372,
++            "five": 718,
++            "interceptions": 22,
++            "passes": 654,
++            "plays": 1026,
++            "runYards": 1794,
++            "sacks": 47,
++            "six": 132,
++            "sixWithFourthCorner": 132,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5110
++          },
++          "12": {
++            "attempts": 603,
++            "catches": 384,
++            "designedRuns": 429,
++            "five": 829,
++            "interceptions": 10,
++            "passes": 675,
++            "plays": 1104,
++            "runYards": 1626,
++            "sacks": 55,
++            "six": 150,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 150,
++            "totalYards": 5328
++          },
++          "13": {
++            "attempts": 530,
++            "catches": 322,
++            "designedRuns": 386,
++            "five": 795,
++            "interceptions": 7,
++            "passes": 600,
++            "plays": 986,
++            "runYards": 2127,
++            "sacks": 50,
++            "six": 1,
++            "sixWithFourthCorner": 1,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6219
++          },
++          "14": {
++            "attempts": 553,
++            "catches": 336,
++            "designedRuns": 427,
++            "five": 748,
++            "interceptions": 14,
++            "passes": 622,
++            "plays": 1049,
++            "runYards": 2149,
++            "sacks": 50,
++            "six": 103,
++            "sixWithFourthCorner": 100,
++            "sixWithThirdSafety": 3,
++            "totalYards": 5879
++          },
++          "15": {
++            "attempts": 573,
++            "catches": 371,
++            "designedRuns": 411,
++            "five": 906,
++            "interceptions": 12,
++            "passes": 659,
++            "plays": 1070,
++            "runYards": 1598,
++            "sacks": 59,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5665
++          },
++          "16": {
++            "attempts": 567,
++            "catches": 377,
++            "designedRuns": 442,
++            "five": 766,
++            "interceptions": 15,
++            "passes": 625,
++            "plays": 1067,
++            "runYards": 2097,
++            "sacks": 40,
++            "six": 128,
++            "sixWithFourthCorner": 128,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6274
++          },
++          "17": {
++            "attempts": 465,
++            "catches": 290,
++            "designedRuns": 429,
++            "five": 647,
++            "interceptions": 13,
++            "passes": 522,
++            "plays": 951,
++            "runYards": 2194,
++            "sacks": 28,
++            "six": 88,
++            "sixWithFourthCorner": 1,
++            "sixWithThirdSafety": 87,
++            "totalYards": 5392
++          },
++          "18": {
++            "attempts": 525,
++            "catches": 351,
++            "designedRuns": 371,
++            "five": 646,
++            "interceptions": 7,
++            "passes": 576,
++            "plays": 947,
++            "runYards": 1063,
++            "sacks": 33,
++            "six": 86,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 86,
++            "totalYards": 4859
++          },
++          "19": {
++            "attempts": 568,
++            "catches": 343,
++            "designedRuns": 484,
++            "five": 712,
++            "interceptions": 18,
++            "passes": 610,
++            "plays": 1094,
++            "runYards": 2121,
++            "sacks": 24,
++            "six": 119,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 119,
++            "totalYards": 5365
++          },
++          "2": {
++            "attempts": 522,
++            "catches": 327,
++            "designedRuns": 523,
++            "five": 893,
++            "interceptions": 13,
++            "passes": 607,
++            "plays": 1130,
++            "runYards": 1716,
++            "sacks": 64,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4866
++          },
++          "20": {
++            "attempts": 595,
++            "catches": 389,
++            "designedRuns": 385,
++            "five": 652,
++            "interceptions": 14,
++            "passes": 677,
++            "plays": 1062,
++            "runYards": 1595,
++            "sacks": 57,
++            "six": 105,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 105,
++            "totalYards": 6055
++          },
++          "21": {
++            "attempts": 553,
++            "catches": 362,
++            "designedRuns": 400,
++            "five": 860,
++            "interceptions": 15,
++            "passes": 610,
++            "plays": 1010,
++            "runYards": 1393,
++            "sacks": 43,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5078
++          },
++          "22": {
++            "attempts": 565,
++            "catches": 365,
++            "designedRuns": 444,
++            "five": 777,
++            "interceptions": 12,
++            "passes": 629,
++            "plays": 1073,
++            "runYards": 1797,
++            "sacks": 42,
++            "six": 126,
++            "sixWithFourthCorner": 126,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5650
++          },
++          "23": {
++            "attempts": 607,
++            "catches": 365,
++            "designedRuns": 370,
++            "five": 720,
++            "interceptions": 18,
++            "passes": 680,
++            "plays": 1050,
++            "runYards": 1498,
++            "sacks": 45,
++            "six": 124,
++            "sixWithFourthCorner": 124,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5150
++          },
++          "24": {
++            "attempts": 484,
++            "catches": 312,
++            "designedRuns": 553,
++            "five": 761,
++            "interceptions": 9,
++            "passes": 532,
++            "plays": 1085,
++            "runYards": 2843,
++            "sacks": 39,
++            "six": 133,
++            "sixWithFourthCorner": 128,
++            "sixWithThirdSafety": 5,
++            "totalYards": 6113
++          },
++          "25": {
++            "attempts": 509,
++            "catches": 332,
++            "designedRuns": 499,
++            "five": 772,
++            "interceptions": 10,
++            "passes": 556,
++            "plays": 1055,
++            "runYards": 1786,
++            "sacks": 32,
++            "six": 46,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 46,
++            "totalYards": 5417
++          },
++          "26": {
++            "attempts": 554,
++            "catches": 349,
++            "designedRuns": 353,
++            "five": 727,
++            "interceptions": 12,
++            "passes": 610,
++            "plays": 963,
++            "runYards": 1216,
++            "sacks": 40,
++            "six": 1,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 1,
++            "totalYards": 4269
++          },
++          "27": {
++            "attempts": 559,
++            "catches": 344,
++            "designedRuns": 371,
++            "five": 645,
++            "interceptions": 13,
++            "passes": 605,
++            "plays": 976,
++            "runYards": 1326,
++            "sacks": 36,
++            "six": 101,
++            "sixWithFourthCorner": 1,
++            "sixWithThirdSafety": 100,
++            "totalYards": 4654
++          },
++          "28": {
++            "attempts": 565,
++            "catches": 364,
++            "designedRuns": 384,
++            "five": 866,
++            "interceptions": 8,
++            "passes": 644,
++            "plays": 1028,
++            "runYards": 1603,
++            "sacks": 62,
++            "six": 17,
++            "sixWithFourthCorner": 1,
++            "sixWithThirdSafety": 16,
++            "totalYards": 4967
++          },
++          "29": {
++            "attempts": 538,
++            "catches": 341,
++            "designedRuns": 407,
++            "five": 705,
++            "interceptions": 7,
++            "passes": 610,
++            "plays": 1017,
++            "runYards": 1360,
++            "sacks": 54,
++            "six": 116,
++            "sixWithFourthCorner": 116,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4782
++          },
++          "3": {
++            "attempts": 572,
++            "catches": 345,
++            "designedRuns": 422,
++            "five": 742,
++            "interceptions": 13,
++            "passes": 634,
++            "plays": 1056,
++            "runYards": 1995,
++            "sacks": 42,
++            "six": 144,
++            "sixWithFourthCorner": 7,
++            "sixWithThirdSafety": 137,
++            "totalYards": 5513
++          },
++          "30": {
++            "attempts": 509,
++            "catches": 325,
++            "designedRuns": 403,
++            "five": 714,
++            "interceptions": 15,
++            "passes": 574,
++            "plays": 977,
++            "runYards": 1539,
++            "sacks": 43,
++            "six": 81,
++            "sixWithFourthCorner": 81,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4875
++          },
++          "31": {
++            "attempts": 604,
++            "catches": 411,
++            "designedRuns": 331,
++            "five": 746,
++            "interceptions": 18,
++            "passes": 668,
++            "plays": 999,
++            "runYards": 1420,
++            "sacks": 41,
++            "six": 118,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 118,
++            "totalYards": 5112
++          },
++          "4": {
++            "attempts": 584,
++            "catches": 373,
++            "designedRuns": 463,
++            "five": 812,
++            "interceptions": 13,
++            "passes": 644,
++            "plays": 1107,
++            "runYards": 2216,
++            "sacks": 47,
++            "six": 133,
++            "sixWithFourthCorner": 19,
++            "sixWithThirdSafety": 114,
++            "totalYards": 5811
++          },
++          "5": {
++            "attempts": 561,
++            "catches": 356,
++            "designedRuns": 472,
++            "five": 812,
++            "interceptions": 13,
++            "passes": 604,
++            "plays": 1076,
++            "runYards": 1814,
++            "sacks": 23,
++            "six": 5,
++            "sixWithFourthCorner": 5,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5632
++          },
++          "6": {
++            "attempts": 578,
++            "catches": 367,
++            "designedRuns": 361,
++            "five": 801,
++            "interceptions": 10,
++            "passes": 659,
++            "plays": 1020,
++            "runYards": 1369,
++            "sacks": 55,
++            "six": 5,
++            "sixWithFourthCorner": 5,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4784
++          },
++          "7": {
++            "attempts": 602,
++            "catches": 371,
++            "designedRuns": 365,
++            "five": 787,
++            "interceptions": 12,
++            "passes": 641,
++            "plays": 1006,
++            "runYards": 1756,
++            "sacks": 20,
++            "six": 121,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 121,
++            "totalYards": 5459
++          },
++          "8": {
++            "attempts": 546,
++            "catches": 334,
++            "designedRuns": 455,
++            "five": 684,
++            "interceptions": 9,
++            "passes": 618,
++            "plays": 1073,
++            "runYards": 1828,
++            "sacks": 48,
++            "six": 95,
++            "sixWithFourthCorner": 95,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5475
++          },
++          "9": {
++            "attempts": 568,
++            "catches": 339,
++            "designedRuns": 525,
++            "five": 726,
++            "interceptions": 9,
++            "passes": 636,
++            "plays": 1161,
++            "runYards": 3099,
++            "sacks": 37,
++            "six": 100,
++            "sixWithFourthCorner": 100,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6598
++          }
++        }
++      },
++      "nickelOnly": {
++        "emergencySix": 0,
++        "games": 272,
++        "jobs": {},
++        "packages": {
++          "4": {
++            "attempts": 3512,
++            "catches": 2212,
++            "designedRuns": 2798,
++            "five": 0,
++            "interceptions": 67,
++            "passes": 3902,
++            "plays": 6700,
++            "runYards": 11414,
++            "sacks": 262,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 34700
++          },
++          "5": {
++            "attempts": 14287,
++            "catches": 9029,
++            "designedRuns": 10721,
++            "five": 26672,
++            "interceptions": 345,
++            "passes": 15951,
++            "plays": 26672,
++            "runYards": 45563,
++            "sacks": 1110,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 138429
++          }
++        },
++        "points": 10469,
++        "reconciledDefensiveBackGameLines": 5440,
++        "seed": 80856,
++        "situations": {
++          "threeWR-early": {
++            "attempts": 9422,
++            "catches": 5996,
++            "designedRuns": 8150,
++            "five": 17520,
++            "interceptions": 218,
++            "passes": 10464,
++            "plays": 18614,
++            "runYards": 35565,
++            "sacks": 697,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 96009
++          },
++          "threeWR-thirdFourthLong": {
++            "attempts": 1767,
++            "catches": 1104,
++            "designedRuns": 513,
++            "five": 2456,
++            "interceptions": 49,
++            "passes": 2026,
++            "plays": 2539,
++            "runYards": 2229,
++            "sacks": 176,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 14092
++          },
++          "threeWR-thirdFourthShortOrMedium": {
++            "attempts": 1710,
++            "catches": 1121,
++            "designedRuns": 1140,
++            "five": 2757,
++            "interceptions": 35,
++            "passes": 1894,
++            "plays": 3034,
++            "runYards": 3861,
++            "sacks": 125,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 14893
++          },
++          "twoTEOrOther-early": {
++            "attempts": 3557,
++            "catches": 2208,
++            "designedRuns": 3053,
++            "five": 2972,
++            "interceptions": 76,
++            "passes": 3948,
++            "plays": 7001,
++            "runYards": 12997,
++            "sacks": 253,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 37409
++          },
++          "twoTEOrOther-thirdFourthLong": {
++            "attempts": 716,
++            "catches": 418,
++            "designedRuns": 203,
++            "five": 519,
++            "interceptions": 19,
++            "passes": 838,
++            "plays": 1041,
++            "runYards": 888,
++            "sacks": 87,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5411
++          },
++          "twoTEOrOther-thirdFourthShortOrMedium": {
++            "attempts": 627,
++            "catches": 394,
++            "designedRuns": 460,
++            "five": 448,
++            "interceptions": 15,
++            "passes": 683,
++            "plays": 1143,
++            "runYards": 1437,
++            "sacks": 34,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5315
++          }
++        },
++        "teams": {
++          "0": {
++            "attempts": 543,
++            "catches": 334,
++            "designedRuns": 443,
++            "five": 793,
++            "interceptions": 9,
++            "passes": 607,
++            "plays": 1050,
++            "runYards": 1737,
++            "sacks": 32,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5400
++          },
++          "1": {
++            "attempts": 543,
++            "catches": 349,
++            "designedRuns": 405,
++            "five": 728,
++            "interceptions": 12,
++            "passes": 606,
++            "plays": 1011,
++            "runYards": 1674,
++            "sacks": 37,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6058
++          },
++          "10": {
++            "attempts": 591,
++            "catches": 368,
++            "designedRuns": 453,
++            "five": 850,
++            "interceptions": 18,
++            "passes": 658,
++            "plays": 1111,
++            "runYards": 2031,
++            "sacks": 45,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5628
++          },
++          "11": {
++            "attempts": 574,
++            "catches": 353,
++            "designedRuns": 373,
++            "five": 844,
++            "interceptions": 23,
++            "passes": 647,
++            "plays": 1020,
++            "runYards": 1801,
++            "sacks": 47,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5301
++          },
++          "12": {
++            "attempts": 589,
++            "catches": 380,
++            "designedRuns": 437,
++            "five": 952,
++            "interceptions": 12,
++            "passes": 646,
++            "plays": 1083,
++            "runYards": 1731,
++            "sacks": 43,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5435
++          },
++          "13": {
++            "attempts": 538,
++            "catches": 324,
++            "designedRuns": 395,
++            "five": 818,
++            "interceptions": 9,
++            "passes": 611,
++            "plays": 1006,
++            "runYards": 2057,
++            "sacks": 54,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6001
++          },
++          "14": {
++            "attempts": 560,
++            "catches": 348,
++            "designedRuns": 423,
++            "five": 838,
++            "interceptions": 14,
++            "passes": 628,
++            "plays": 1051,
++            "runYards": 2139,
++            "sacks": 50,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5959
++          },
++          "15": {
++            "attempts": 575,
++            "catches": 369,
++            "designedRuns": 412,
++            "five": 910,
++            "interceptions": 14,
++            "passes": 662,
++            "plays": 1074,
++            "runYards": 1616,
++            "sacks": 60,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5671
++          },
++          "16": {
++            "attempts": 574,
++            "catches": 371,
++            "designedRuns": 452,
++            "five": 901,
++            "interceptions": 13,
++            "passes": 631,
++            "plays": 1083,
++            "runYards": 2128,
++            "sacks": 38,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6117
++          },
++          "17": {
++            "attempts": 490,
++            "catches": 297,
++            "designedRuns": 422,
++            "five": 760,
++            "interceptions": 13,
++            "passes": 554,
++            "plays": 976,
++            "runYards": 2185,
++            "sacks": 33,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5372
++          },
++          "18": {
++            "attempts": 521,
++            "catches": 337,
++            "designedRuns": 373,
++            "five": 724,
++            "interceptions": 8,
++            "passes": 569,
++            "plays": 942,
++            "runYards": 1054,
++            "sacks": 30,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4581
++          },
++          "19": {
++            "attempts": 581,
++            "catches": 355,
++            "designedRuns": 500,
++            "five": 863,
++            "interceptions": 22,
++            "passes": 619,
++            "plays": 1119,
++            "runYards": 2270,
++            "sacks": 17,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5810
++          },
++          "2": {
++            "attempts": 525,
++            "catches": 333,
++            "designedRuns": 523,
++            "five": 887,
++            "interceptions": 14,
++            "passes": 618,
++            "plays": 1141,
++            "runYards": 1655,
++            "sacks": 71,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4841
++          },
++          "20": {
++            "attempts": 621,
++            "catches": 402,
++            "designedRuns": 393,
++            "five": 775,
++            "interceptions": 16,
++            "passes": 688,
++            "plays": 1081,
++            "runYards": 1433,
++            "sacks": 49,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6080
++          },
++          "21": {
++            "attempts": 557,
++            "catches": 361,
++            "designedRuns": 389,
++            "five": 852,
++            "interceptions": 17,
++            "passes": 613,
++            "plays": 1002,
++            "runYards": 1376,
++            "sacks": 42,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4998
++          },
++          "22": {
++            "attempts": 567,
++            "catches": 366,
++            "designedRuns": 440,
++            "five": 905,
++            "interceptions": 10,
++            "passes": 636,
++            "plays": 1076,
++            "runYards": 1805,
++            "sacks": 43,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5816
++          },
++          "23": {
++            "attempts": 586,
++            "catches": 352,
++            "designedRuns": 357,
++            "five": 821,
++            "interceptions": 18,
++            "passes": 662,
++            "plays": 1019,
++            "runYards": 1349,
++            "sacks": 48,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4768
++          },
++          "24": {
++            "attempts": 485,
++            "catches": 317,
++            "designedRuns": 533,
++            "five": 898,
++            "interceptions": 13,
++            "passes": 540,
++            "plays": 1073,
++            "runYards": 2773,
++            "sacks": 44,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6193
++          },
++          "25": {
++            "attempts": 494,
++            "catches": 318,
++            "designedRuns": 490,
++            "five": 818,
++            "interceptions": 8,
++            "passes": 538,
++            "plays": 1028,
++            "runYards": 1794,
++            "sacks": 30,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5267
++          },
++          "26": {
++            "attempts": 549,
++            "catches": 347,
++            "designedRuns": 336,
++            "five": 712,
++            "interceptions": 13,
++            "passes": 610,
++            "plays": 946,
++            "runYards": 1166,
++            "sacks": 39,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4284
++          },
++          "27": {
++            "attempts": 532,
++            "catches": 334,
++            "designedRuns": 360,
++            "five": 725,
++            "interceptions": 12,
++            "passes": 588,
++            "plays": 948,
++            "runYards": 1305,
++            "sacks": 47,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4436
++          },
++          "28": {
++            "attempts": 577,
++            "catches": 381,
++            "designedRuns": 405,
++            "five": 907,
++            "interceptions": 7,
++            "passes": 657,
++            "plays": 1062,
++            "runYards": 1535,
++            "sacks": 63,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4928
++          },
++          "29": {
++            "attempts": 528,
++            "catches": 331,
++            "designedRuns": 390,
++            "five": 792,
++            "interceptions": 9,
++            "passes": 601,
++            "plays": 991,
++            "runYards": 1304,
++            "sacks": 58,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4560
++          },
++          "3": {
++            "attempts": 574,
++            "catches": 351,
++            "designedRuns": 415,
++            "five": 895,
++            "interceptions": 14,
++            "passes": 645,
++            "plays": 1060,
++            "runYards": 1898,
++            "sacks": 41,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5537
++          },
++          "30": {
++            "attempts": 503,
++            "catches": 325,
++            "designedRuns": 404,
++            "five": 795,
++            "interceptions": 13,
++            "passes": 568,
++            "plays": 972,
++            "runYards": 1571,
++            "sacks": 39,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4952
++          },
++          "31": {
++            "attempts": 567,
++            "catches": 381,
++            "designedRuns": 343,
++            "five": 835,
++            "interceptions": 17,
++            "passes": 637,
++            "plays": 980,
++            "runYards": 1422,
++            "sacks": 45,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4950
++          },
++          "4": {
++            "attempts": 581,
++            "catches": 373,
++            "designedRuns": 456,
++            "five": 941,
++            "interceptions": 13,
++            "passes": 641,
++            "plays": 1097,
++            "runYards": 2177,
++            "sacks": 46,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5782
++          },
++          "5": {
++            "attempts": 568,
++            "catches": 357,
++            "designedRuns": 458,
++            "five": 806,
++            "interceptions": 13,
++            "passes": 613,
++            "plays": 1071,
++            "runYards": 1779,
++            "sacks": 25,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5556
++          },
++          "6": {
++            "attempts": 611,
++            "catches": 383,
++            "designedRuns": 378,
++            "five": 855,
++            "interceptions": 9,
++            "passes": 701,
++            "plays": 1079,
++            "runYards": 1418,
++            "sacks": 62,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 4817
++          },
++          "7": {
++            "attempts": 603,
++            "catches": 387,
++            "designedRuns": 365,
++            "five": 890,
++            "interceptions": 14,
++            "passes": 638,
++            "plays": 1003,
++            "runYards": 1702,
++            "sacks": 19,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5582
++          },
++          "8": {
++            "attempts": 538,
++            "catches": 321,
++            "designedRuns": 464,
++            "five": 766,
++            "interceptions": 8,
++            "passes": 602,
++            "plays": 1066,
++            "runYards": 1921,
++            "sacks": 41,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 5756
++          },
++          "9": {
++            "attempts": 554,
++            "catches": 336,
++            "designedRuns": 532,
++            "five": 816,
++            "interceptions": 7,
++            "passes": 619,
++            "plays": 1151,
++            "runYards": 3171,
++            "sacks": 34,
++            "six": 0,
++            "sixWithFourthCorner": 0,
++            "sixWithThirdSafety": 0,
++            "totalYards": 6693
++          }
++        }
++      }
++    }
++  },
++  "nflExactlySixBySituation2022to2024": {
++    "threeWR-early": {
++      "five": 38307,
++      "fourOrFewer": 2052,
++      "sevenOrMore": 243,
++      "six": 3380
++    },
++    "threeWR-thirdFourthLong": {
++      "five": 4837,
++      "fourOrFewer": 66,
++      "sevenOrMore": 206,
++      "six": 3684
++    },
++    "threeWR-thirdFourthShortOrMedium": {
++      "five": 7056,
++      "fourOrFewer": 333,
++      "sevenOrMore": 106,
++      "six": 1912
++    },
++    "twoTE-early": {
++      "five": 7933,
++      "fourOrFewer": 9636,
++      "sevenOrMore": 11,
++      "six": 322
++    },
++    "twoTE-thirdFourthLong": {
++      "five": 298,
++      "fourOrFewer": 46,
++      "sevenOrMore": 11,
++      "six": 224
++    },
++    "twoTE-thirdFourthShortOrMedium": {
++      "five": 821,
++      "fourOrFewer": 581,
++      "sevenOrMore": 9,
++      "six": 144
++    }
++  },
++  "scheduleMethod": "Two complete regular-season schedules. Weekly coach plans use the opening roster. Fatigue and injuries apply within each game. The roster resets between games.",
++  "sixthPlayerSnapsByListedPosition": {
++    "CB": 2800,
++    "S": 2556
++  },
++  "summary": {
++    "76214": {
++      "nickelOnlyPointsPerClubGame": 22.31,
++      "sixBackPlays": 2699,
++      "sixBackTrialPointsPerClubGame": 22.55
++    },
++    "80856": {
++      "nickelOnlyPointsPerClubGame": 19.24,
++      "sixBackPlays": 2657,
++      "sixBackTrialPointsPerClubGame": 19.36
++    }
++  }
++}
+-- 
+2.51.0.windows.1
+

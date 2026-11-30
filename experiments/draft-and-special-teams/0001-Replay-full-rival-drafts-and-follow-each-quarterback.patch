@@ -1,0 +1,238 @@
+From 483dafec3d1ddf221c4fcb353795e51cae0ae916 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 15:40:05 -0600
+Subject: [PATCH] Replay full rival drafts and follow each quarterback
+ investment
+
+---
+ Tools/TraceQuarterbackDraftRoom.swift |  79 ++++++++++++++++
+ Tools/replay_quarterback_draft.py     | 131 ++++++++++++++++++++++++++
+ 2 files changed, 210 insertions(+)
+ create mode 100644 Tools/TraceQuarterbackDraftRoom.swift
+ create mode 100644 Tools/replay_quarterback_draft.py
+
+diff --git a/Tools/TraceQuarterbackDraftRoom.swift b/Tools/TraceQuarterbackDraftRoom.swift
+new file mode 100644
+index 0000000..faf2b36
+--- /dev/null
++++ b/Tools/TraceQuarterbackDraftRoom.swift
+@@ -0,0 +1,79 @@
++// Replays the unmodified 2d90f38 rival scorer against the order and results from a normal archived draft.
++// Arguments: predraft CareerDisk directory, finished-draft CareerDisk directory, career UUID, optional pick numbers.
++// Build with swiftc -O -I <PersonnelCore module> -L <PersonnelCore library> -lPersonnelCore against the named baseline.
++// This is a diagnostic of the historical scorer. It intentionally keeps the observed selections after every pick.
++import Foundation
++@testable import PersonnelCore
++
++let source = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
++let calendar = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
++let id = UUID(uuidString: CommandLine.arguments[3])!
++var g = try CareerDisk(directory: source).load(id)
++let finished = try CareerDisk(directory: calendar).load(id)
++let actual = finished.draft!, gm = g.userClub!
++let focus = Set(CommandLine.arguments.dropFirst(4).compactMap(Int.init))
++g.userClub = actual.order[0].owner
++try g.beginDraft()
++g.userClub = gm
++var matched = 0
++for pick in actual.selected {
++    let board = g.draft!, slot = board.cursor + 1
++    let owner = board.order[board.cursor].owner, club = g.clubs[owner]
++    let scout = g.staffMember(.scouting, club: owner), quality = scout?.evaluation ?? 65
++    let depth = Dictionary(grouping: club.includingInjuredReserve(g.market?.reserves).players, by: \.position)
++    let free = g.affordableDraftAlternatives(for: club, quality: quality)
++    let nextPick = board.order.indices.dropFirst(slot).first { board.order[$0].owner == owner }.map { $0 + 1 } ?? 225
++    let available = board.board.filter { $0.teamID == nil }
++    var later: [Position: [(id: Int, grade: Int)]] = [:]
++    for p in available where (p.publicRank ?? 0) >= nextPick {
++        later[p.athlete.position, default: []].append((p.id, Evaluation.grade(p.athlete, observer: owner, scoutQuality: quality)))
++    }
++    for pos in Position.allCases {
++        later[pos]?.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
++    }
++    var floor: [Position: Int] = [:]
++    for pos in Position.allCases {
++        let grades = (depth[pos] ?? []).map { a -> Int in
++            let years = (g.market?.contracts[a.id]?.years ?? 0) + (g.market?.extensions[a.id]?.years ?? 0)
++            let reading = Evaluation.grade(a, observer: owner, scoutQuality: quality)
++            return DraftCapital.incumbent(grade: reading, age: a.age, control: years, at: pos)
++        }.sorted(by: >)
++        let seats = pos.startingJobs(in: club.plan)
++        floor[pos] = grades.count < seats ? 43 : grades[seats - 1]
++    }
++    var scored: [(score: Double, name: String, grade: Int, pos: Position, id: Int, role: Double, scarcity: Double)] = []
++    if owner != gm {
++        for p in available {
++            let pos = p.athlete.position
++            let grade = p.rivalDraftGrade(for: PlayerRole.preferred(at: pos, in: club.plan), club: owner, scout: scout)
++            let other = later[pos]?.first { $0.id != p.id }?.grade
++            let role = DraftCapital.competition(grade: grade, at: pos, seats: pos.startingJobs(in: club.plan),
++                                               incumbent: floor[pos]!, veteran: free[pos], later: other)
++            let scarcity = DraftCapital.scarcity(grade: grade, alternative: other)
++            scored.append((DraftCapital.talent(grade, at: pos) + role + scarcity + g.random.unit() * 4,
++                           p.athlete.name,grade,pos,p.id,role,scarcity))
++        }
++        scored.sort { $0.score > $1.score }
++        if scored.first?.id == pick.id { matched += 1 }
++    }
++    if focus.contains(slot) {
++        print("PICK", slot, club.name, "picked", pick.athlete.name, "consensus", pick.publicRank ?? 0, "QB incumbent", floor[.qb] ?? 0)
++        for a in depth[.qb] ?? [] {
++            let college = board.selected.first { $0.id == a.id }
++            let prior = college.map { $0.rivalDraftGrade(for: PlayerRole.preferred(at: .qb, in: club.plan), club: owner, scout: scout) }
++            print("ROOM", a.name, a.age, "years", g.market?.contracts[a.id]?.years ?? 0, "pro grade", Evaluation.grade(a, observer: owner, scoutQuality: quality), "picked as", prior ?? -1)
++        }
++        for x in scored.prefix(8) {
++            print("RANK",String(format:"%.2f",x.score),x.name,x.pos.rawValue,x.grade,
++                  "role",String(format:"%.2f",x.role),"scarcity",String(format:"%.2f",x.scarcity))
++        }
++    }
++    let index = board.board.firstIndex { $0.id == pick.id }!
++    g.draft?.board[index].teamID = owner
++    g.draft?.board[index].draftSlot = slot
++    g.draft?.selected.append(pick)
++    g.draft?.cursor += 1
++    g.clubs[owner].players.append(pick.athlete)
++    g.market?.contracts[pick.id] = finished.market?.contracts[pick.id]
++}
++print("MATCHED",matched, "of",actual.selected.filter { $0.teamID != gm }.count)
+diff --git a/Tools/replay_quarterback_draft.py b/Tools/replay_quarterback_draft.py
+new file mode 100644
+index 0000000..a25c10a
+--- /dev/null
++++ b/Tools/replay_quarterback_draft.py
+@@ -0,0 +1,131 @@
++"""Play an ordinary draft on a packaged engine, then follow the selected players and contracts through up to three seasons."""
++import argparse
++import json
++import shutil
++from pathlib import Path
++
++from audit_simulation import read_career
++from replay_scouting_choices import session
++
++
++def resolve_free_agency(send):
++    review = send("retention")
++    if not review.get("phase"):
++        send("job", key=review["rows"][0]["key"])
++    send("freeAgency")
++    for _ in range(6):
++        send("resolve")
++
++
++def select_class(send, quarterback_first, save=None, archive=None):
++    board = send("draft")
++    if archive:
++        shutil.copyfile(save, archive / "first-pick.career")
++        (archive / "on-clock.json").write_text(json.dumps(board, ensure_ascii=False), encoding="utf8")
++    choices = []
++    while board.get("phase") == "Draft":
++        available = [r for r in board["rows"] if r.get("scouting") and
++                     any(a["code"] == "pick" for a in r.get("actions", []))]
++        positions = ("QB",) if not choices and quarterback_first else ("OT", "EDGE", "WR", "CB")
++        pick = next((r for r in available if r["scouting"]["position"] in positions), available[0])
++        choices.append({"id": pick["key"], "player": pick["cells"], "board": board["subtitle"]})
++        board = send("pick", key=pick["key"], screen="Scouting")
++    return choices
++
++
++def location(state, player_id):
++    for club in state["clubs"]:
++        players = club["players"]
++        player = next((p for p in players if p["id"] == player_id), None)
++        if player:
++            position = [p["id"] for p in players if p["position"] == player["position"]]
++            return [club["name"], position.index(player_id) + 1]
++    for group in ("injured", "practice"):
++        for club, players in state["market"].get("reserves", {}).get(group, {}).items():
++            if any(p["id"] == player_id for p in players):
++                return [state["clubs"][int(club)]["name"], group]
++    return [None, "off active/reserve rosters"]
++
++
++def audit(folder, years):
++    pre = read_career(folder / "predraft.career", include_history=False)
++    drafted = read_career(folder / "drafted.career", include_history=False)
++    openings = [read_career(folder / f"year-{year}-opening.career", include_history=False) for year in range(1, years + 1)]
++    seasons = [read_career(folder / f"year-{year}-finish.career", include_history=False) for year in range(1, years + 1)]
++    rows = []
++    for selection in drafted["draft"]["selected"]:
++        player = selection["athlete"]
++        pid, key = player["id"], str(player["id"])
++        club = pre["clubs"][selection["teamID"]]
++        incumbents = [p for p in club["players"] if p["position"] == player["position"]]
++        incumbents.extend(p for p in pre["market"].get("reserves", {}).get("injured", {}).get(str(club["id"]), [])
++                          if p["position"] == player["position"])
++        room = [{"id": p["id"], "name": p["name"], "age": p["age"],
++                 "deal": pre["market"]["contracts"].get(str(p["id"])),
++                 "extension": pre["market"].get("extensions", {}).get(str(p["id"])),
++                 "previousSeason": pre["market"]["lastSeason"].get(str(p["id"]), {})} for p in incumbents]
++        rows.append({"pick": selection["draftSlot"], "publicRank": selection["publicRank"],
++                     "id": pid, "name": player["name"], "position": player["position"], "club": club["name"],
++                     "human": pre["userClub"] == club["id"], "deal": drafted["market"]["contracts"][key],
++                     "roomBeforeDraft": room, "seasons": [
++                         {"opening": location(opening, pid), "finish": location(finish, pid),
++                          "statistics": finish["statistics"].get(key, {})}
++                         for opening, finish in zip(openings, seasons)]})
++    path = folder / "draft-room-results.json"
++    path.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf8")
++    rooms = {}
++    for r in rows:
++        if r["position"] == "QB":
++            rooms.setdefault(r["club"], []).append((r["pick"], r["name"]))
++    print(f"{len(rows)} picks. {sum(map(len, rooms.values()))} QBs. Multiple-QB rooms:",
++          {club: picks for club, picks in rooms.items() if len(picks) > 1}, flush=True)
++
++
++def play(engine, folder, seed, predraft, quarterback_first, years):
++    folder.mkdir(parents=True, exist_ok=False)
++    saves = folder / "saves"
++    saves.mkdir()
++    if predraft:
++        career = read_career(predraft, include_history=False)["id"]
++        save = saves / (career + ".career")
++        shutil.copyfile(predraft, save)
++    else:
++        with session(engine, saves) as send:
++            jobs = send("new", seed=seed)
++            career = jobs["careerID"]
++            save = saves / (career + ".career")
++            send("job", key=jobs["rows"][0]["key"])
++            send("seasonEnd")
++            resolve_free_agency(send)
++    shutil.copyfile(save, folder / "predraft.career")
++    with session(engine, saves, career) as send:
++        choices = select_class(send, quarterback_first, save, folder)
++    (folder / "choices.json").write_text(json.dumps(choices, ensure_ascii=False, indent=2), encoding="utf8")
++    shutil.copyfile(save, folder / "drafted.career")
++    for year in range(1, years + 1):
++        with session(engine, saves, career) as send:
++            if year > 1:
++                resolve_free_agency(send)
++                select_class(send, False)
++            send("finishPreseason")
++            send("camp")
++            send("next")
++        shutil.copyfile(save, folder / f"year-{year}-opening.career")
++        with session(engine, saves, career) as send:
++            send("seasonEnd")
++        shutil.copyfile(save, folder / f"year-{year}-finish.career")
++        print(f"Reopened and completed season {year}.", flush=True)
++    audit(folder, years)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("output", type=Path, help="New, empty output directory for isolated saves and the full 224-player audit")
++    source = parser.add_mutually_exclusive_group(required=True)
++    source.add_argument("--seed", type=int)
++    source.add_argument("--predraft", type=Path, help="Reuse an existing save immediately before the draft opens")
++    parser.add_argument("--quarterback-first", action="store_true", help="Change the human GM's first pick to the first available quarterback")
++    parser.add_argument("--years", type=int, choices=range(4), default=1)
++    args = parser.parse_args()
++    play(args.engine.resolve(), args.output.resolve(), args.seed, args.predraft, args.quarterback_first, args.years)
+-- 
+2.51.0.windows.1
+

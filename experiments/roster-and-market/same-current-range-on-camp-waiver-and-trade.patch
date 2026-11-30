@@ -1,0 +1,118 @@
+From c4d10e2e0f886a1719038bf63a93b3408c472ef4 Mon Sep 17 00:00:00 2001
+From: Sunday Personnel playtests <playtests@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 15:34:15 -0600
+Subject: [PATCH] Use the same live scouting range before and after any
+ acquisition
+
+---
+ .../League/ProScoutingReport.swift            | 15 ++++---------
+ .../ProStaffGradeTests.swift                  | 21 +++++++++++++++++++
+ Windows/Engine/Pages.swift                    |  2 +-
+ Windows/test-offseason.py                     | 11 +++++++---
+ 4 files changed, 34 insertions(+), 15 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index 8d7b91f..3d49b83 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -83,17 +83,10 @@ public extension Career {
+                                  recentSnaps: recent, exhibitionSnaps: preseason, olderSnaps: olderSnaps, olderYear: older?.year)
+     }
+ 
+-    /// Bidding and subsequent roster screens share the report even immediately after signing.
+-    func displayedProGrade(_ player: Athlete, observer: Int, onMarket: Bool = false) -> (grade: String, label: String) {
+-        let report = proScoutingReport(for: player, observer: observer)
+-        if onMarket || market?.signings?[player.id] != nil || market?.contracts[player.id]?.developmentalPay != nil {
+-            return (report.range, "Scout range")
+-        }
+-        // Earlier practice contracts used standard salary terms. Membership still identifies the practice job.
+-        if market?.reserves?.practice.values.contains(where: { $0.contains { $0.id == player.id } }) == true {
+-            return (report.range, "Scout range")
+-        }
+-        return (String(report.assessment), "Staff grade")
++    /// The same evidence gives the same interval on every live professional player file.
++    /// Existing callers may still pass their market state.
++    func displayedProGrade(_ player: Athlete, observer: Int, onMarket _: Bool = false) -> (grade: String, label: String) {
++        (proScoutingReport(for: player, observer: observer).range, "Scout range")
+     }
+ }
+ 
+diff --git a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+index dd312b2..b04695c 100644
+--- a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
++++ b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+@@ -158,6 +158,27 @@ final class ProStaffGradeTests: XCTestCase {
+         checkFile(game)
+     }
+ 
++    func testUnchartedVeteranAndProvenStarterKeepTheirOwnClubRangesOnEitherSideOfAnAcquisition() throws {
++        var game = Career(seed: 74123)
++        let team = game.openings[0], rival = (team + 1) % game.clubs.count
++        try game.acceptJob(team)
++        let room = game.clubs[team].depth(at: .qb)
++        let starter = try XCTUnwrap(room.first), reserve = try XCTUnwrap(room.last)
++        var fullYear = PlayerLine()
++        fullYear.snaps = 920
++        game.market?.lastSeason[starter.id] = fullYear
++        for observer in [team, rival] {
++            let strongFilm = game.proScoutingReport(for: starter, observer: observer)
++            let limited = game.proScoutingReport(for: reserve, observer: observer)
++            XCTAssertLessThan(strongFilm.high - strongFilm.low, limited.high - limited.low)
++            for (player, assessment) in [(starter, strongFilm), (reserve, limited)] {
++                XCTAssertEqual(game.displayedProGrade(player, observer: observer).grade, assessment.range)
++                XCTAssertEqual(game.displayedProGrade(player, observer: observer, onMarket: true).grade, assessment.range)
++                XCTAssertEqual(game.displayedProGrade(player, observer: observer).label, "Scout range")
++            }
++        }
++    }
++
+     func testReturnerReportNamesTheRecordedAssignmentAndKeepsThePositionRange() throws {
+         var game = Career(seed: 74123)
+         let club = game.openings[0]
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index dd9253b..c02711f 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -544,7 +544,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         Position.allCases.flatMap { t.depth(at: $0) }
+     var p = Page(screen: market ? "Free agents" : "Roster", title: market ? "Free agency" : "Depth chart & contracts",
+                  subtitle: market ? "Compare the player's evidence and projected role before making an offer." : "Players appear in depth order within each position. Select a player to review film and contract terms.",
+-                 columns: ["Player", market ? "Pos" : "Depth", market ? "Range" : "Grade", market ? "Role" : "Age", market ? "Estimate / yr" : "Contract"])
++                 columns: ["Player", market ? "Pos" : "Depth", "Range", market ? "Role" : "Age", market ? "Estimate / yr" : "Contract"])
+     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
+     if !market && m.phase == .retention { p.actions.append(Choice("navigate", "Review expiring contracts", option: "Expiring contracts")) }
+     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 1cd6990..77a118a 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -826,7 +826,8 @@ def test(engine, saves):
+             college, pro = signed[row["key"]], row["card"]
+             assert college["name"] == pro["name"] and college["affiliation"] != pro["affiliation"]
+             assert identity(college["portrait"]) == identity(pro["portrait"])
+-            assert pro["gradeLabel"] == "Staff grade" and college["gradeLabel"] == "Overall estimate"
++            assert pro["gradeLabel"] == "Scout range" and college["gradeLabel"] == "Overall estimate"
++            assert pro["grade"] == row["cells"][2] and "–" in pro["grade"]
+             assert any(college["affiliation"] in note for note in row["reports"]["draft"])
+             assert any("draft-night projection" in note for note in row["reports"]["draft"])
+             if row["key"] == next(iter(signed)):
+@@ -850,10 +851,14 @@ def test(engine, saves):
+         send("load", key=career)
+         def opening_roster(page):
+             return {r["key"] for r in page["rows"] if r["cells"][2] != "Release"}
+-        displayed = opening_roster(send("view", screen="Cutdown"))
++        final_plan = send("view", screen="Cutdown")
++        displayed = opening_roster(final_plan)
++        planned_ranges = {r["key"]: r["card"]["grade"] for r in final_plan["rows"] if r["key"] in displayed}
+         assert len(displayed) == 53 and displayed == opening_roster(updated)
+         send("camp")
+-        assert {r["key"] for r in send("view", screen="Roster")["rows"]} == displayed
++        active = send("view", screen="Roster")["rows"]
++        assert {r["key"] for r in active} == displayed
++        assert {r["key"]: r["card"]["grade"] for r in active} == planned_ranges
+         page = send("next")
+         year = page["year"]
+         assert year == 2027 and page["title"] == "Week 1"
+-- 
+2.51.0.windows.1
+
