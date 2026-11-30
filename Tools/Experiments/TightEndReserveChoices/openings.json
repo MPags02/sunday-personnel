@@ -1,0 +1,342 @@
+[
+  {
+    "bestExamples" : [
+
+    ],
+    "categories" : {
+      "Other downs" : {
+        "chosenEndActuallyProtected" : 2,
+        "extraProtection" : 14,
+        "healthyThird" : 159,
+        "keptStarter" : 158,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 159,
+        "strongerReserve" : 0
+      },
+      "Short yardage or inside five" : {
+        "chosenEndActuallyProtected" : 0,
+        "extraProtection" : 0,
+        "healthyThird" : 12,
+        "keptStarter" : 10,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 12,
+        "strongerReserve" : 0
+      },
+      "Third or fourth and six-plus" : {
+        "chosenEndActuallyProtected" : 1,
+        "extraProtection" : 3,
+        "healthyThird" : 32,
+        "keptStarter" : 29,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 32,
+        "strongerReserve" : 0
+      }
+    },
+    "club" : "Golden Gate Seals",
+    "games" : 17,
+    "interview" : 1,
+    "seed" : 76214
+  },
+  {
+    "bestExamples" : [
+      {
+        "blockGain" : 17.4,
+        "down" : 2,
+        "otherEnd" : "Daniel Morgan",
+        "play" : 138,
+        "receivingCost" : 2.4000000000000057,
+        "reserve" : "Walter Duarte",
+        "reserveDepth" : 2,
+        "selected" : "Brandon Khan",
+        "selectedDepth" : 3,
+        "toGo" : 6,
+        "week" : 3
+      }
+    ],
+    "categories" : {
+      "Other downs" : {
+        "chosenEndActuallyProtected" : 16,
+        "extraProtection" : 164,
+        "healthyThird" : 553,
+        "keptStarter" : 543,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 1,
+        "snaps" : 553,
+        "strongerReserve" : 1
+      },
+      "Short yardage or inside five" : {
+        "chosenEndActuallyProtected" : 3,
+        "extraProtection" : 25,
+        "healthyThird" : 100,
+        "keptStarter" : 93,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 1,
+        "snaps" : 100,
+        "strongerReserve" : 1
+      },
+      "Third or fourth and six-plus" : {
+        "chosenEndActuallyProtected" : 8,
+        "extraProtection" : 34,
+        "healthyThird" : 73,
+        "keptStarter" : 71,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 1,
+        "snaps" : 73,
+        "strongerReserve" : 1
+      }
+    },
+    "club" : "Magnolia Forge",
+    "games" : 17,
+    "interview" : 1,
+    "seed" : 80856
+  },
+  {
+    "bestExamples" : [
+
+    ],
+    "categories" : {
+      "Other downs" : {
+        "chosenEndActuallyProtected" : 5,
+        "extraProtection" : 26,
+        "healthyThird" : 158,
+        "keptStarter" : 155,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 158,
+        "strongerReserve" : 0
+      },
+      "Short yardage or inside five" : {
+        "chosenEndActuallyProtected" : 1,
+        "extraProtection" : 1,
+        "healthyThird" : 23,
+        "keptStarter" : 22,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 23,
+        "strongerReserve" : 0
+      },
+      "Third or fourth and six-plus" : {
+        "chosenEndActuallyProtected" : 2,
+        "extraProtection" : 4,
+        "healthyThird" : 31,
+        "keptStarter" : 31,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 31,
+        "strongerReserve" : 0
+      }
+    },
+    "club" : "Port Union Beacons",
+    "games" : 17,
+    "interview" : 1,
+    "seed" : 68112
+  },
+  {
+    "bestExamples" : [
+
+    ],
+    "categories" : {
+      "Other downs" : {
+        "chosenEndActuallyProtected" : 10,
+        "extraProtection" : 84,
+        "healthyThird" : 212,
+        "keptStarter" : 210,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 503,
+        "strongerReserve" : 0
+      },
+      "Short yardage or inside five" : {
+        "chosenEndActuallyProtected" : 2,
+        "extraProtection" : 8,
+        "healthyThird" : 31,
+        "keptStarter" : 27,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 61,
+        "strongerReserve" : 0
+      },
+      "Third or fourth and six-plus" : {
+        "chosenEndActuallyProtected" : 2,
+        "extraProtection" : 17,
+        "healthyThird" : 36,
+        "keptStarter" : 35,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 86,
+        "strongerReserve" : 0
+      }
+    },
+    "club" : "Golden Gate Seals",
+    "games" : 17,
+    "interview" : 1,
+    "seed" : 95179
+  },
+  {
+    "bestExamples" : [
+
+    ],
+    "categories" : {
+      "Other downs" : {
+        "chosenEndActuallyProtected" : 7,
+        "extraProtection" : 35,
+        "healthyThird" : 154,
+        "keptStarter" : 148,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 165,
+        "strongerReserve" : 0
+      },
+      "Short yardage or inside five" : {
+        "chosenEndActuallyProtected" : 0,
+        "extraProtection" : 2,
+        "healthyThird" : 15,
+        "keptStarter" : 13,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 15,
+        "strongerReserve" : 0
+      },
+      "Third or fourth and six-plus" : {
+        "chosenEndActuallyProtected" : 1,
+        "extraProtection" : 7,
+        "healthyThird" : 20,
+        "keptStarter" : 20,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 22,
+        "strongerReserve" : 0
+      }
+    },
+    "club" : "Channel Bay Otters",
+    "games" : 17,
+    "interview" : 1,
+    "seed" : 44851
+  },
+  {
+    "bestExamples" : [
+
+    ],
+    "categories" : {
+      "Other downs" : {
+        "chosenEndActuallyProtected" : 18,
+        "extraProtection" : 163,
+        "healthyThird" : 483,
+        "keptStarter" : 482,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 483,
+        "strongerReserve" : 0
+      },
+      "Short yardage or inside five" : {
+        "chosenEndActuallyProtected" : 3,
+        "extraProtection" : 18,
+        "healthyThird" : 53,
+        "keptStarter" : 53,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 53,
+        "strongerReserve" : 0
+      },
+      "Third or fourth and six-plus" : {
+        "chosenEndActuallyProtected" : 8,
+        "extraProtection" : 50,
+        "healthyThird" : 102,
+        "keptStarter" : 102,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 102,
+        "strongerReserve" : 0
+      }
+    },
+    "club" : "Port Union Beacons",
+    "games" : 17,
+    "interview" : 1,
+    "seed" : 51902
+  },
+  {
+    "bestExamples" : [
+
+    ],
+    "categories" : {
+      "Other downs" : {
+        "chosenEndActuallyProtected" : 17,
+        "extraProtection" : 80,
+        "healthyThird" : 244,
+        "keptStarter" : 239,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 585,
+        "strongerReserve" : 0
+      },
+      "Short yardage or inside five" : {
+        "chosenEndActuallyProtected" : 2,
+        "extraProtection" : 8,
+        "healthyThird" : 31,
+        "keptStarter" : 30,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 81,
+        "strongerReserve" : 0
+      },
+      "Third or fourth and six-plus" : {
+        "chosenEndActuallyProtected" : 7,
+        "extraProtection" : 25,
+        "healthyThird" : 42,
+        "keptStarter" : 40,
+        "largerReceivingCost" : 0,
+        "smallReceivingCost" : 0,
+        "snaps" : 103,
+        "strongerReserve" : 0
+      }
+    },
+    "club" : "Redwood City Lynx",
+    "games" : 17,
+    "interview" : 1,
+    "seed" : 83610
+  },
+  {
+    "bestExamples" : [
+
+    ],
+    "categories" : {
+      "Other downs" : {
+        "chosenEndActuallyProtected" : 15,
+        "extraProtection" : 182,
+        "healthyThird" : 495,
+        "keptStarter" : 492,
+        "largerReceivingCost" : 492,
+        "smallReceivingCost" : 0,
+        "snaps" : 495,
+        "strongerReserve" : 492
+      },
+      "Short yardage or inside five" : {
+        "chosenEndActuallyProtected" : 3,
+        "extraProtection" : 16,
+        "healthyThird" : 88,
+        "keptStarter" : 84,
+        "largerReceivingCost" : 83,
+        "smallReceivingCost" : 0,
+        "snaps" : 88,
+        "strongerReserve" : 83
+      },
+      "Third or fourth and six-plus" : {
+        "chosenEndActuallyProtected" : 2,
+        "extraProtection" : 28,
+        "healthyThird" : 54,
+        "keptStarter" : 54,
+        "largerReceivingCost" : 54,
+        "smallReceivingCost" : 0,
+        "snaps" : 54,
+        "strongerReserve" : 54
+      }
+    },
+    "club" : "Prairie City Bison",
+    "games" : 17,
+    "interview" : 1,
+    "seed" : 71264
+  }
+]

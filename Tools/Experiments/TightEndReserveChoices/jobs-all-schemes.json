@@ -1,0 +1,62 @@
+[
+  {
+    "seed": 91100,
+    "interview": 1,
+    "club": "Big Bend Rooks"
+  },
+  {
+    "seed": 91101,
+    "interview": 1,
+    "club": "Port Union Beacons"
+  },
+  {
+    "seed": 91102,
+    "interview": 1,
+    "club": "Rain City Cedars"
+  },
+  {
+    "seed": 91103,
+    "interview": 1,
+    "club": "Pacific Point Terns"
+  },
+  {
+    "seed": 91104,
+    "interview": 1,
+    "club": "High Desert Owls"
+  },
+  {
+    "seed": 91105,
+    "interview": 1,
+    "club": "Cascade Ridge Stags"
+  },
+  {
+    "seed": 91106,
+    "interview": 1,
+    "club": "Gulf Landing Skippers"
+  },
+  {
+    "seed": 91107,
+    "interview": 1,
+    "club": "Eastgate Foxes"
+  },
+  {
+    "seed": 91108,
+    "interview": 1,
+    "club": "Flint Hills Copperheads"
+  },
+  {
+    "seed": 91110,
+    "interview": 1,
+    "club": "Golden Gate Seals"
+  },
+  {
+    "seed": 91111,
+    "interview": 3,
+    "club": "Port Union Beacons"
+  },
+  {
+    "seed": 91113,
+    "interview": 2,
+    "club": "Blue Ridge Lanterns"
+  }
+]
