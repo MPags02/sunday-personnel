@@ -81,6 +81,7 @@ public struct Career: Codable, Equatable, Identifiable {
     var leagueGameStats: [LeagueGameStats]?
     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
     public var injuriesByPlayer: [Int: [InjuryRecord]]?
+    var seasonInstruction: SeasonInstruction?
     public var random: RandomSource
     public var seasonEnded: Bool { week > 22 }
 
@@ -192,7 +193,10 @@ public struct Career: Codable, Equatable, Identifiable {
         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
         try finishPracticeInvitations(practice)
         if week == 9 { reviewRivalQuarterbackRooms() }
-        if week <= 18 { market?.recordTrainingWeek(year: year) }
+        if week <= 18 {
+            market?.recordTrainingWeek(year: year)
+            recordInstructionWeek()
+        }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
         var injuries: [Int: Int] = [:]
         for index in indices {
