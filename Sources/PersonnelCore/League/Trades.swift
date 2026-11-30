@@ -27,6 +27,12 @@ public struct TradeAssessment: Equatable {
     public var feasible = true
 }
 
+struct TradeArrivalRecord: Codable, Equatable {
+    let club, year, week, number: Int
+    let phase: LeaguePhase
+    let players: [Int]
+}
+
 public enum TradeError: String, LocalizedError {
     case deadline = "The regular-season trade deadline has passed."
     case ownership = "One of these assets is no longer available."
@@ -60,6 +66,26 @@ extension Deal {
 }
 
 public extension Career {
+    var recentTradeArrivals: [Athlete] {
+        guard let club = userClub, staffOffice?.retired != true, let last = lastTradeArrival,
+              last.club == club, last.year == year, last.week == week, last.phase == market?.phase else { return [] }
+        return clubs[club].players.filter { last.players.contains($0.id) }
+    }
+
+    func tradeDepth(for playerID: Int) -> SigningDepth? {
+        guard let record = lastTradeArrival,
+              let player = recentTradeArrivals.first(where: { $0.id == playerID }) else { return nil }
+        return newcomerDepth(for: player, at: record.club, context: "trade/\(record.number)") {
+            staffGrade(of: $0, for: record.club)
+        }
+    }
+
+    mutating func placeTradeArrival(_ playerID: Int, placementKey: String) throws {
+        guard let club = userClub, let placement = tradeDepth(for: playerID)?.placement,
+              placement.key == placementKey else { throw DealError.notEligible }
+        clubs[club].move(playerID, to: placement.rank)
+    }
+
     fileprivate func extensionsInTrade(_ trade: TradeProposal) -> [Int: Deal]? {
         var terms: [Int: Deal] = [:]
         for id in trade.offered.players + trade.wanted.players {
@@ -178,6 +204,24 @@ public extension Career {
         projected.players.removeAll { sending.players.contains($0.id) }
         projected.players.append(contentsOf: clubs[other].players.filter { receiving.players.contains($0.id) })
         return projected
+    }
+
+    /// The human manager's chart preserves the order of retained players and appends arrivals.
+    func tradeArrivalSlots(_ trade: TradeProposal, for club: Int) -> [Int: String] {
+        guard club == userClub, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
+              club == trade.buyer || club == trade.seller else { return [:] }
+        let buying = club == trade.buyer
+        let arrivals = buying ? trade.wanted : trade.offered
+        guard !arrivals.players.isEmpty else { return [:] }
+        let roster = tradeRoster(club, sending: buying ? trade.offered : trade.wanted, receiving: arrivals,
+                                 from: buying ? trade.seller : trade.buyer)
+        var slots: [Int: String] = [:]
+        for player in roster.players where arrivals.players.contains(player.id) {
+            if let rank = roster.depth(at: player.position).firstIndex(where: { $0.id == player.id }) {
+                slots[player.id] = "\(player.position.rawValue)\(rank + 1)"
+            }
+        }
+        return slots
     }
 
     func draftWaitAfterTrade(_ trade: TradeProposal, for club: Int) -> String? {
@@ -313,6 +357,11 @@ public extension Career {
         }
         next.transferAssets(trade)
         if next.market?.phase == .draft { try next.advanceDraft() }
+        if let club = userClub, club == trade.buyer || club == trade.seller, let phase = next.market?.phase {
+            let arrivals = club == trade.buyer ? trade.wanted.players : trade.offered.players
+            next.lastTradeArrival = TradeArrivalRecord(club: club, year: next.year, week: next.week,
+                number: (lastTradeArrival?.number ?? 0) + 1, phase: phase, players: arrivals)
+        }
         self = next
     }
 

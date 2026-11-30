@@ -166,6 +166,20 @@ struct TradeDesk: View {
             if let game = store.career {
                 if !game.tradeWindowOpen { Text("The trade window is closed.") }
                 else {
+                    if !game.recentTradeArrivals.isEmpty {
+                        Section("Acquired in last trade") {
+                            ForEach(game.recentTradeArrivals) { player in
+                                if let depth = game.tradeDepth(for: player.id) {
+                                    LabeledContent(player.name, value: depth.current)
+                                    if let placement = depth.placement {
+                                        Button(placement.action) {
+                                            store.edit { try $0.placeTradeArrival(player.id, placementKey: placement.key) }
+                                        }.disabled(store.busy)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     let inbox = game.availableTradeCalls
                     if draftPartner == nil && !inbox.isEmpty {
                         Section("Incoming calls") {
@@ -173,7 +187,8 @@ struct TradeDesk: View {
                                 VStack(alignment: .leading) {
                                     Text(game.clubs[trade.buyer].name).font(.headline)
                                     if let reason = trade.reason { Text(reason) }
-                                    Text("Receive " + assetNames(trade.offered, owner: trade.buyer, in: game))
+                                    Text("Receive " + assetNames(trade.offered, owner: trade.buyer, in: game,
+                                        slots: game.tradeArrivalSlots(trade, for: club)))
                                     Text("Send " + assetNames(trade.wanted, owner: club, in: game))
                                     ForEach(game.tradeImpact(trade, for: club), id: \.self) { Text($0).font(.subheadline) }
                                     Button("Accept offer") { store.edit { try $0.submitTrade(trade) } }
@@ -193,6 +208,8 @@ struct TradeDesk: View {
                         }
                     }
                     if game.clubs.indices.contains(partner) {
+                        let offer = TradeProposal(id: 0, buyer: club, seller: partner, offered: sending,
+                                                  wanted: asking, year: game.year, week: game.week)
                         Section("Build a proposal") {
                             NavigationLink {
                                 AssetPicker(owner: club, assets: $sending)
@@ -202,11 +219,12 @@ struct TradeDesk: View {
                             .accessibilityValue(assetNames(sending, owner: club, in: game))
                             NavigationLink {
                                 AssetPicker(owner: partner, assets: $asking)
-                            } label: { LabeledContent("Receive", value: assetNames(asking, owner: partner, in: game)) }
+                            } label: {
+                                LabeledContent("Receive", value: assetNames(asking, owner: partner, in: game,
+                                    slots: game.tradeArrivalSlots(offer, for: club)))
+                            }
                         }
                         if !sending.empty && !asking.empty {
-                            let offer = TradeProposal(id: 0, buyer: club, seller: partner, offered: sending,
-                                                      wanted: asking, year: game.year, week: game.week)
                             if let assessment = try? game.assess(offer) {
                                 Section("Front office response") {
                                     Text(assessment.reason)
@@ -230,8 +248,10 @@ struct TradeDesk: View {
             .onChange(of: partner) { _, _ in sending = TradeAssets(); asking = TradeAssets() }
     }
 
-    private func assetNames(_ assets: TradeAssets, owner: Int, in game: Career) -> String {
-        let names = game.clubs[owner].players.filter { assets.players.contains($0.id) }.map(\.name)
+    private func assetNames(_ assets: TradeAssets, owner: Int, in game: Career, slots: [Int: String] = [:]) -> String {
+        let names = game.clubs[owner].players.filter { assets.players.contains($0.id) }.map { player in
+            player.name + (slots[player.id].map { " (enters at \($0))" } ?? "")
+        }
         let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map(game.tradeOfferPickLabel)
         return (names + picks).isEmpty ? "Select assets" : (names + picks).joined(separator: ", ")
     }

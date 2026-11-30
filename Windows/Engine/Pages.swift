@@ -668,17 +668,30 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
 
 private func tradePage(_ g: Career, _ t: GameClub) -> Page {
     var p = Page(screen: "Trade calls", title: "Trade calls", subtitle: g.tradeWindowOpen ? "Review incoming calls and your club's remaining draft capital." : "The trade window is closed.", columns: ["Desk", "Source", "Package"])
+    for player in g.recentTradeArrivals {
+        guard let depth = g.tradeDepth(for: player.id) else { continue }
+        let move = depth.placement.map { Choice("placeTradeArrival", $0.action, option: $0.key) }
+        p.rows.append(Entry(key: String(player.id), cells: ["Acquired", player.name, depth.current],
+                            detail: "\(player.name) · \(depth.current)",
+                            actions: [move].compactMap { $0 } + [Choice("navigate", "Open depth chart", option: "Roster")], clubID: t.id))
+    }
+    if !p.rows.isEmpty, g.market?.phase == .draft {
+        p.actions = [Choice("navigate", "Back to draft board", option: "Scouting")]
+    }
     func selection(_ pick: PickRight) -> String {
         let round = "\(pick.year) round \(pick.round)"
         return round + (g.knownDraftSlot(pick).map { " · #\($0.slot)" } ?? "")
     }
-    func assets(_ assets: TradeAssets, club: Int) -> String {
-        let names = g.clubs[club].players.filter { assets.players.contains($0.id) }.map(\.name)
+    func assets(_ assets: TradeAssets, club: Int, slots: [Int: String] = [:]) -> String {
+        let names = g.clubs[club].players.filter { assets.players.contains($0.id) }.map { player in
+            player.name + (slots[player.id].map { " (enters at \($0))" } ?? "")
+        }
         let picks = g.availablePicks(club).filter { assets.picks.contains($0.id) }.map(g.tradeOfferPickLabel)
         return (names + picks).joined(separator: ", ")
     }
     for call in g.availableTradeCalls {
-        let offered = assets(call.offered, club: call.buyer), wanted = assets(call.wanted, club: t.id)
+        let offered = assets(call.offered, club: call.buyer, slots: g.tradeArrivalSlots(call, for: t.id))
+        let wanted = assets(call.wanted, club: t.id)
         let terms = [call.reason, "Receive  ·  \(offered)", "Send  ·  \(wanted)"].compactMap { $0 }
         let detail = (terms + g.tradeImpact(call, for: t.id)).joined(separator: "\n\n")
         p.rows.append(Entry(key: String(call.id), cells: ["Incoming call", g.clubs[call.buyer].name, offered],
