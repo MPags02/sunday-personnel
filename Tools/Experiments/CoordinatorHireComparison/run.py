@@ -1,0 +1,105 @@
+"""Replay both coordinator hires from one Week 1 checkpoint. Pass a packaged PersonnelEngine.exe."""
+from collections import Counter
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from audit_simulation import read_career
+
+
+@contextmanager
+def career(engine, folder):
+    with subprocess.Popen(
+        [str(engine)], env={**os.environ, "SUNDAY_PERSONNEL_SAVES": str(folder)},
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    ) as process:
+        def command(action, **fields):
+            process.stdin.write(json.dumps({"action": action, **fields}) + "\n")
+            process.stdin.flush()
+            reply = json.loads(process.stdout.readline())
+            if reply.get("error"):
+                raise ValueError(reply["error"])
+            return reply
+
+        try:
+            yield command
+        finally:
+            process.stdin.close()
+
+
+def season(engine, folder, coach):
+    save = next(folder.glob("*.career"))
+    totals = Counter()
+    calls = Counter()
+    extra_rushers = Counter()
+    weeks = []
+    with career(engine, folder) as command:
+        command("load", key=save.stem)
+        staff = command("view", screen="Staff")["rows"]
+        hire = next(row for row in staff if row["cells"][:3] == [coach, "Defensive coordinator", "Available"])
+        command("hire", screen="Staff", key=hire["key"], option="Defensive coordinator")
+        opening = read_career(save, include_history=False)
+        club = opening["userClub"]
+        names = {p["id"]: p["name"] for team in opening["clubs"] for p in team["players"]}
+        for week in range(1, 19):
+            command("week")
+            state = read_career(save, include_history=False)
+            fixture = next((f for f in state["schedule"] if f["week"] == week and club in (f["home"], f["away"])), None)
+            if fixture is None:
+                continue
+            book = state["latestGame"]
+            assert book["playedFixture"]["scheduled"]["fixture"] == fixture["id"]
+            counts = Counter()
+            for play in book["events"]:
+                if play["offenseID"] == club or not play.get("personnel") or play.get("spike"):
+                    continue
+                if play["kind"] not in {"run", "scramble", "sack", "completion", "incompletion", "interception", "fumble"}:
+                    continue
+                counts["defensive_snaps"] += 1
+                counts["nickel"] += int(play["personnel"]["nickel"])
+                passing = play.get("pass")
+                if passing is None:
+                    continue
+                blitz = passing.get("blitz")
+                rush = "extra rush" if blitz else "no extra rush"
+                calls[(play["coverage"], rush)] += 1
+                if blitz:
+                    extra_rushers[names[blitz["rusherID"]]] += 1
+                counts["dropbacks"] += 1
+                counts["extra_rushes"] += int(blitz is not None)
+                counts["pressures"] += int(passing["pressured"])
+                counts["sacks"] += int(play["kind"] == "sack")
+            totals.update(counts)
+            weeks.append({"week": week, **counts})
+        end = command("view", screen="Staff")["rows"]
+    with career(engine, folder) as command:
+        command("load", key=save.stem)
+        assert end == command("view", screen="Staff")["rows"]
+    return {"coach": coach, "quote": hire["detail"], "defensive_totals": totals,
+            "coverage_with_rush": {" / ".join(k): v for k,v in calls.items()},
+            "named_extra_rushers": extra_rushers, "weeks": weeks}
+
+
+if __name__ == "__main__":
+    engine = Path(sys.argv[1]).resolve()
+    with TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        before = root / "before"
+        before.mkdir()
+        with career(engine, before) as command:
+            jobs = command("new", seed=76121)
+            job = next(row for row in jobs["rows"] if row["cells"][0] == "North Sound Orcas")
+            command("job", key=job["key"])
+        results = []
+        for coach in ("Axel Curtis", "Isaiah Akins"):
+            saves = root / coach
+            shutil.copytree(before, saves)
+            results.append(season(engine, saves, coach))
+        print(json.dumps(results, indent=2))
