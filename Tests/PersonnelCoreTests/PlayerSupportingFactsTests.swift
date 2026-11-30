@@ -49,6 +49,7 @@ final class PlayerSupportingFactsTests: XCTestCase {
         XCTAssertEqual(protection[0], "14 offense · 3 special teams snaps")
         XCTAssertTrue(protection[1].contains("2 pressures allowed on 7 charted pass blocks"))
         XCTAssertTrue(protection[1].contains("comparable"))
+        XCTAssertTrue(protection[1].contains("Earlier blocks chart first pressure only"))
         var back = PlayerLine()
         back.snaps = 21; back.specialSnaps = 4; back.coverageCharted = true
         back.passBreakups = 2; back.interceptionsMade = 1; back.takeaways = 2; back.defensiveSacks = 1; back.pressures = 2

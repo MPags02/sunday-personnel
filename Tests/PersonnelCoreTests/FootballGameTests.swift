@@ -97,6 +97,7 @@ final class FootballGameTests: XCTestCase {
                 sets[inside.blockerID, default: 0] += 1
                 if let blocker = pass.blitz?.blockerID { sets[blocker, default: 0] += 1 }
                 if pass.pressured { pressures[rusher, default: 0] += 1 }
+                for additional in play.additionalPressureParticipants { pressures[additional.rusherID, default: 0] += 1 }
                 if insideFirst && pass.pressured { insideWins += 1 }
                 if let chip = pass.pickup, pass.blitz?.helperPicksUp != true {
                     let assigned = chip.lane == .interior ? inside : edge
@@ -268,7 +269,10 @@ final class FootballGameTests: XCTestCase {
             let blitzes = passes.compactMap { $0.pass?.blitz }
             XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, 2 * passes.count + blockedBlitzes)
             XCTAssertEqual(rushing.reduce(0) { $0 + $1.sets }, 2 * passes.count + blitzes.count)
-            XCTAssertEqual(rushing.reduce(0) { $0 + $1.pressures }, passes.filter { $0.pass?.pressured == true }.count)
+            let pressuredDropbacks = passes.filter { $0.pass?.pressured == true }.count
+            XCTAssertEqual(rushing.reduce(0) { $0 + $1.pressures }, pressuredDropbacks)
+            let additionalPressures = passes.reduce(0) { $0 + $1.additionalPressureParticipants.count }
+            XCTAssertEqual(game.players.values.reduce(0) { $0 + $1.pressures }, pressuredDropbacks + additionalPressures)
             let freeRush = passes.reduce(0.0) { sum, snap in
                 guard let pass = snap.pass, let blitz = pass.blitz, blitz.blockerID == nil else { return sum }
                 let reference = PressureReference(deep: pass.lookedDeep, helped: false, manPressure: snap.coverage == .press,

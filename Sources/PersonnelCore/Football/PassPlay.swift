@@ -134,6 +134,7 @@ public struct PassEvidence: Codable, Equatable {
     public var rushLane: RushLane?
     public var sackTiming: SackTiming?
     public var otherRush: RushAssignment?
+    public var additionalPressures: [RushPressure]?
     public var blitz: BlitzChart?
     public var secondRead: SecondRead?
     public var deepSafetyID: Int?
@@ -433,6 +434,12 @@ public enum Passing {
             if let call = matchup.blitz {
                 play.blitz = BlitzChart(rusherID: call.rusher.id, blockerID: call.blocker?.id, lane: call.lane,
                                         rotationID: call.replacement, helperPicksUp: call.helperPicksUp, arrivedFirst: extraFirst)
+            }
+            if pressured {
+                let first = extraFirst ? matchup.blitz?.rusher : (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
+                let cutoff = result == .scrambled ? pressure : play.actionTime
+                play.additionalPressures = matchup.additionalPressures(first: first?.id, edge: protectedEdge, inside: protectedInside,
+                                                                       extra: extra, until: cutoff)
             }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
             play.secondRead = next?.read

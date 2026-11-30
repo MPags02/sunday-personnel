@@ -332,7 +332,13 @@ def test(engine, saves):
                 assignment = ("block" if sets == 1 else "blocks") if blocking else ("rush" if sets == 1 else "rushes")
                 sample = chart["blockingReference" if blocking else "rushingReference"]
                 expected = sample["expectedHundredths"] / 100
-                summary = f"{pressures} {subject} on {sets} charted {assignment} · {expected:.1f} expected"
+                comparison = f"{expected:.1f} expected"
+                if "rushPressureSample" in chart:
+                    extra = chart["rushPressureSample"]["additionalAllowed" if blocking else "joined"]
+                    first = pressures - extra
+                    assert first == sample["pressures"], (position, row["key"], first, sample)
+                    comparison = f"{first} first, {comparison}"
+                summary = f"{pressures} {subject} on {sets} charted {assignment} · {comparison}"
                 assert summary in row["detail"], (position, row["key"], summary, row["detail"])
                 checked += 1
             assert checked > 0, position

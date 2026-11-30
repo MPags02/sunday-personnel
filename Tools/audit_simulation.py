@@ -1013,6 +1013,15 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                 throw_clock[group].append(seconds)
         if passing and passing_film.get("pressured"):
             credit("rusherID", "pressures")
+            additional = passing_film.get("additionalPressures", [])
+            first = play.get("rusherID")
+            named = {first}
+            for threat in additional:
+                defender = threat["rusherID"]
+                if defender in named or defender not in play.get("defensiveUnit", []):
+                    raise ValueError(f"Invalid additional pressure at play {play['id']}")
+                named.add(defender)
+                players[str(defender)][quarter]["pressures"] += 1
             if rush_clock is not None and "pressureTime" in passing_film:
                 onset = passing_film["pressureTime"]
                 if not math.isfinite(onset) or onset < 0:

@@ -128,7 +128,7 @@ struct CampDepth {
                 football += work.contactsAboveExpected * 14 / Double(work.sets + 12)
             }
             let expectedAllowed = f.blockingReference.expectedPressures(total: f.passBlocks, legacyRate: 1.0 / 6)
-            football += (expectedAllowed - Double(f.pressuresAllowed)) / Double(10 + f.passBlocks) * 18
+            football += (expectedAllowed - Double(f.firstPressuresAllowed)) / Double(10 + f.passBlocks) * 18
             let routes = f.assignments?.secondRoutes
             let reads = f.firstReads + (routes?.reads ?? 0)
             football += Double(2 * (f.wonWindow + (routes?.openings ?? 0)) - reads) / Double(8 + reads) * 3
@@ -138,7 +138,7 @@ struct CampDepth {
             football += (f.expectedOpenWindows(legacyRate: 0.50) - Double(f.openWindowsAllowed ?? 0)) / Double(8 + (f.coverageReads ?? 0)) * 6
             let rushes = f.rushOpportunities ?? 0
             let expectedCreated = f.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
-            football += (Double(line.pressures) - expectedCreated) / Double(8 + rushes) * 15
+            football += (Double(line.firstPressures) - expectedCreated) / Double(8 + rushes) * 15
         }
         if let p = line.punting { football += Double(p.net - p.expectedNet) / Double(12 + p.punts) * 0.35 }
         return max(-6, min(6, football))

@@ -36,6 +36,7 @@ public struct FootballGame {
         record = GameRecord(homeID: home.id, awayID: away.id)
         record.chartsPassBreakups = true
         record.chartsSackProtection = true
+        record.chartsMultiplePressures = true
     }
 
     /// Start a fourth-quarter series with the home offense in possession.

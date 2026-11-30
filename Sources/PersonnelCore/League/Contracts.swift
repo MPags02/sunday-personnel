@@ -410,19 +410,19 @@ public enum Evaluation {
         } else if let chart = film.film, chart.passBlocks > 0 {
             let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
             sample = min(1, Double(chart.passBlocks) / 120)
-            performance = min(6, max(-6, (expected - Double(chart.pressuresAllowed)) * 24 / Double(chart.passBlocks)))
+            performance = min(6, max(-6, (expected - Double(chart.firstPressuresAllowed)) * 24 / Double(chart.passBlocks)))
             let pressure = chart.pressuresAllowed == 1 ? "pressure" : "pressures"
             let blocks = chart.passBlocks == 1 ? "block" : "blocks"
             evidence = "\(chart.pressuresAllowed) \(pressure) allowed on \(chart.passBlocks) charted \(blocks)"
-                + (chart.blockingReference.map { " · " + $0.benchmark(total: chart.passBlocks) } ?? "") + "."
+                + (chart.blockingReference.map { " · " + (chart.rushPressureSample != nil ? "\(chart.firstPressuresAllowed) first, " : "") + $0.benchmark(total: chart.passBlocks) } ?? "") + "."
         } else if let chart = film.film, let rushes = chart.rushOpportunities, rushes > 0 {
             let expected = chart.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
             sample = min(1, Double(rushes) / 100)
-            performance = min(6, max(-5, (Double(film.pressures) - expected) * 23 / Double(rushes)))
+            performance = min(6, max(-5, (Double(film.firstPressures) - expected) * 23 / Double(rushes)))
             let pressure = film.pressures == 1 ? "pressure" : "pressures"
             let assignments = rushes == 1 ? "rush" : "rushes"
             evidence = "\(film.pressures) \(pressure) on \(rushes) charted \(assignments)"
-                + (chart.rushingReference.map { " · " + $0.benchmark(total: rushes) } ?? "")
+                + (chart.rushingReference.map { " · " + (chart.rushPressureSample != nil ? "\(film.firstPressures) first, " : "") + $0.benchmark(total: rushes) } ?? "")
                 + " · \(film.defensiveSacks) \(film.defensiveSacks == 1 ? "sack" : "sacks")."
         } else if player.position == .k && film.fieldGoalAttempts > 0 {
             sample = min(1, Double(film.fieldGoalAttempts) / 25)
