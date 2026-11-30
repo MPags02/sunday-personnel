@@ -49,6 +49,24 @@ extension Prospect {
         copy.earlierUnverifiedFile = nil
         return copy
     }
+
+    func rivalDraftGrade(for role: PlayerRole, club: Int, scout: StaffMember?) -> Int {
+        let own = visits.isEmpty && otherClubFiles?[club] == nil ? self : collegeCopy(for: club, previous: nil)
+        let quality = scout?.evaluation ?? 65
+        guard let assignment = own.assignment(for: role) else {
+            if !own.visits.isEmpty { return own.scoutingEstimate(observer: club, role: role).midpoint }
+            return role.estimate(athlete, baseline: Evaluation.grade(athlete, observer: club, scoutQuality: quality))
+        }
+        let testing = own.visits.filter { $0.method != .film }
+        let measurements = testing.isEmpty ? [] : own.individualRatings(observer: club, using: testing)
+        let prior = own.initialRoleReading(role, observer: club, measurements: measurements)
+        let weight = quality * 2 + (scout?.specialty == athlete.position ? 90 : 0) + (scout?.scoutingRegion == region ? 45 : 0)
+        // A filed film visit replaces the current staff's read of the same assignment. Its workout and interview refine the prior.
+        let film = own.visits.first { $0.method == .film && $0.roleName == role.name }?.filmReading
+            ?? (assignment.reps > 0 ? assignment.reading(role: role, staff: weight, observer: club, playerID: id) : nil)
+        let estimate = film?.combined(with: prior) ?? prior
+        return min(99, max(25, Int(estimate.center.rounded())))
+    }
 }
 
 extension Career {

@@ -26,6 +26,16 @@ final class ClubScoutingFileTests: XCTestCase {
         XCTAssertNil(new.boardRole)
         XCTAssertTrue(new.visits.isEmpty)
         XCTAssertEqual(new.scoutingEstimate(observer: next), starter.scoutingEstimate(observer: next))
+        let assignment = try XCTUnwrap(PlayerRole.options(at: .wr).first { $0.name == role })
+        let newScout = career.staffMember(.scouting, club: next)
+        XCTAssertEqual(new.rivalDraftGrade(for: assignment, club: next, scout: newScout),
+                       starter.rivalDraftGrade(for: assignment, club: next, scout: newScout))
+        let oldScout = career.staffMember(.scouting, club: former)
+        XCTAssertEqual(new.rivalDraftGrade(for: assignment, club: former, scout: oldScout),
+                       first.scoutingEstimate(observer: former, role: assignment).midpoint)
+        let otherRole = try XCTUnwrap(PlayerRole.options(at: .wr).first { $0.name != role })
+        XCTAssertEqual(new.rivalDraftGrade(for: otherRole, club: former, scout: oldScout),
+                       starter.rivalDraftGrade(for: otherRole, club: former, scout: oldScout))
         try career.scout(starter.id, method: .film, roleName: role)
         XCTAssertThrowsError(try career.scout(starter.id, method: .film, roleName: role))
         var picked = try prospect(career)

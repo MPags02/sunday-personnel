@@ -585,19 +585,7 @@ public extension Career {
             for p in pool {
                 let pos = p.athlete.position
                 let role = schemeRoles[pos]!
-                let estimated: Int
-                if p.otherClubFiles?[owner]?.visits.isEmpty == false {
-                    let own = p.collegeCopy(for: owner, previous: userClub)
-                    estimated = own.scoutingEstimate(observer: owner, role: role).midpoint
-                } else if let file = p.assignment(for: role) {
-                    let prior = p.initialRoleReading(role, observer: owner)
-                    let staff = (evaluator?.evaluation ?? 65) * 2 + (evaluator?.specialty == pos ? 90 : 0)
-                        + (evaluator?.scoutingRegion == p.region ? 45 : 0)
-                    let read = file.reps > 0 ? file.reading(role: role, staff: staff, observer: owner, playerID: p.id).combined(with: prior) : prior
-                    estimated = max(25, min(99, Int(read.center.rounded())))
-                } else {
-                    estimated = role.estimate(p.athlete, baseline: Evaluation.grade(p.athlete, observer: owner))
-                }
+                let estimated = p.rivalDraftGrade(for: role, club: owner, scout: evaluator)
                 let later = laterGrades[pos]?.first { $0.id != p.id }?.grade
                 let roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
                                                         incumbent: floor[pos] ?? 43, veteran: veteran[pos], later: later)
