@@ -172,7 +172,7 @@ private struct InterviewBrief: View {
             if let market = career.market {
                 let starters = Position.allCases.flatMap { team.depth(at: $0).prefix($0.startingJobs(in: team.plan)) }
                 let expiring = starters.filter { (market.contracts[$0.id]?.years ?? 0) <= 1 && market.extensions[$0.id] == nil }
-                    .sorted { $0.grade > $1.grade }
+                    .sorted { career.staffGrade(of: $0, for: club) > career.staffGrade(of: $1, for: club) }
                 Section("Roster decisions") {
                     ForEach(career.interviewQuestions(for: club), id: \.self) { Text($0) }
                     if let top = starters.max(by: { career.staffGrade(of: $0, for: club) < career.staffGrade(of: $1, for: club) }) {
