@@ -61,6 +61,9 @@ public extension PlayEvent {
             case .intercepted: film.result = "Interception"
             case .thrownAway: film.result = "Throwaway"
             }
+            if let help = pass.interiorAssist {
+                film.chart.append(FilmFact(label: "Inside help", value: "\(name(help.helperID)) joined \(name(help.primaryID)) against \(name(help.rusherID))"))
+            }
             if let response = pressureResponse {
                 film.chart.append(FilmFact(label: "Protection adjustment", value: response.rawValue))
             }

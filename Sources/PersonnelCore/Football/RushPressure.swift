@@ -32,7 +32,7 @@ extension PassMatchup {
     /// passer before the ball leaves or the tackle begins. A contain lane left behind by
     /// an escaping quarterback cannot earn a second pressure at the old pocket landmark.
     func additionalPressures(first: Int?, edge: Double, inside: Double, extra: Double, until end: Double,
-                             sackFinish: SackFinish? = nil) -> [RushPressure]? {
+                             sackFinish: SackFinish? = nil, pair: InteriorPassFront.Result? = nil) -> [RushPressure]? {
         guard let front = rushPersonnel, let first else { return nil }
         var arrivals: [RushPressure] = []
         func consider(_ id: Int, _ clock: Double) {
@@ -43,7 +43,8 @@ extension PassMatchup {
             arrivals.append(RushPressure(rusherID: id, arrival: threat))
         }
         consider(front.edge.id, edge)
-        if interiorRush != nil { consider(front.inside.id, inside) }
+        if interiorRush != nil { consider(pair?.first.rusher.id ?? front.inside.id, inside) }
+        if let pair { consider(pair.other.rusher.id, pair.otherArrival) }
         if let blitz { consider(blitz.rusher.id, extra) }
         return arrivals.isEmpty ? nil : arrivals.sorted { ($0.arrival, $0.rusherID) < ($1.arrival, $1.rusherID) }
     }
@@ -52,7 +53,7 @@ extension PassMatchup {
 extension PlayEvent {
     var additionalPressureParticipants: [RushPressure] {
         guard let pass, pass.pressured, let extra = pass.additionalPressures else { return [] }
-        let named = [pass.otherRush?.rusherID, pass.blitz?.rusherID, pass.blitz?.displaced?.rusherID]
+        let named = [pass.otherRush?.rusherID, pass.otherInterior?.rusherID, pass.blitz?.rusherID, pass.blitz?.displaced?.rusherID]
         return extra.filter { $0.rusherID != rusherID && named.contains($0.rusherID) && defensiveUnit.contains($0.rusherID) }
     }
 }

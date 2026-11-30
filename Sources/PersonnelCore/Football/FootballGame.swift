@@ -372,7 +372,8 @@ public struct FootballGame {
                                                     duties: &duties, draw: &pressureCall) : nil
         let coverage = duties.grade(duties.short, in: shell) - 9 * defensiveLearning
         var front = RandomSource(seed: random.state ^ 0x66e5d046e23493cd)
-        let inside = group.interiorMatchup(overCenter: front.unit() < 0.25)
+        let overCenter = front.unit() < 0.25
+        let inside = group.interiorMatchup(overCenter: overCenter)
         let outside = group.edgeMatchup
         var matchup = PassMatchup(quarterback: group.passer, receiver: group.target, outlet: outlet,
                                   protection: outside.protection - 9 * learning, rush: outside.rush, coverage: coverage,
@@ -399,6 +400,12 @@ public struct FootballGame {
             var screenCall = RandomSource(seed: random.state ^ 0xbad8cf6d12a1f390)
             matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside,
                                           blitz: blitzer, draw: &screenCall)
+        }
+        if matchup.screen == nil {
+            var slide = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
+            let interior = group.interiorFront(overCenter: overCenter, blitzer: blitzer, staffHelp: event.pressureResponse == .protectInside, draw: &slide)
+            matchup.interiorFront = interior
+            matchup.interiorRush = (interior.near.protection - 9 * learning, interior.near.rush)
         }
         matchup.edgeWidth = group.edge.style.vertical
         matchup.backReadAlignment = group.backReadAlignment
@@ -439,8 +446,12 @@ public struct FootballGame {
         var pass = Passing.resolve(matchup, seed: draw) { player in
             event.tackle = TackleCredit(playerID: player)
         }
-        let firstDuel = pass.rushLane == .interior ? inside : outside
-        let opposite = pass.rushLane == .interior ? outside : inside
+        let playedInside: ProtectionDuel
+        if let pair = matchup.interiorFront {
+            playedInside = pass.otherInterior?.rusherID == pair.near.rusher.id ? pair.far : pair.near
+        } else { playedInside = inside }
+        let firstDuel = pass.rushLane == .interior ? playedInside : outside
+        let opposite = pass.rushLane == .interior ? outside : playedInside
         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)
         let firstRusher: Athlete
         if pass.blitz?.arrivedFirst == true, let blitzer {
