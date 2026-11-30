@@ -1,0 +1,238 @@
+diff --git a/Sources/PersonnelCore/Football/EarlyDownPersonnel.swift b/Sources/PersonnelCore/Football/EarlyDownPersonnel.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/EarlyDownPersonnel.swift
+@@ -0,0 +1,38 @@
++import Foundation
++
++enum EarlyDownPersonnel {
++    static func applies(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int, spot: Int) -> Bool {
++        quarter <= 3 && (quarter != 2 || seconds > 120) && abs(margin) <= 8
++            && down <= 2 && distance >= 3 && spot < 80
++    }
++
++    static func nickelRate(base: Double, heavy: Bool, adaptation: Double) -> Double {
++        // The DC can live with an outside linebacker on a slot receiver or leave a defensive back over the extra end.
++        if heavy { return base * (0.79 - 0.15 * adaptation) }
++        return base + (1 - base) * (0.68 + 0.26 * adaptation)
++    }
++}
++
++public struct RunCheck: Codable, Equatable {
++    public let blockerID, defenderID: Int
++    public let sealedEdge: Bool
++
++    static func call(group: Formation, safetyDown: Bool, staff: StaffPlan, draw: inout RandomSource) -> RunCheck? {
++        guard group.personnel.twoTightEnds, group.personnel.nickel, !safetyDown, group.back.position == .rb,
++              group.offense[9].position == .te, group.offense[10].position == .te,
++              group.defense[6].position == .cb else { return nil }
++        let end = group.offense[10], nickel = group.defense[6]
++        let block = end.skills.power * 0.53 + end.skills.technique * 0.33 + end.skills.awareness * 0.14
++        let fit = nickel.skills.power * 0.36 + nickel.skills.technique * 0.35 + nickel.skills.awareness * 0.29
++        let inside = group.runBlock - group.pursuit
++        let runner = group.back.skills.technique * 0.4 + group.back.skills.speed * 0.3 + group.back.skills.awareness * 0.3
++        let opportunity = min(0.85, max(0.04, 0.50 + (block - fit) * 0.010 + inside * 0.012 + (runner - 65) * 0.008))
++        let identified = min(1, max(0.30, 0.69 + (group.passer.skills.awareness - 65) * 0.013))
++        let pairedCall = 0.62 + 0.36 * (staff.adaptation ?? 0.5)
++        guard draw.unit() < opportunity * identified * pairedCall else { return nil }
++        let sealed = draw.unit() < min(0.88, max(0.15, 0.57 + (block - fit) * 0.012))
++        return RunCheck(blockerID: end.id, defenderID: nickel.id, sealedEdge: sealed)
++    }
++
++    var laneAdjustment: Double { sealedEdge ? 0.11 : -0.12 }
++}
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -110,8 +110,13 @@
+         } else {
+             let defensivePlan = defenders.club.plan
+             let nickelBase = defensivePlan.baseNickelRate
+-            let nickel = random.unit() < nickelBase + (distance >= 8 && down >= 2 ? 0.15 : 0)
++            let nickelDraw = random.unit()
+             let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
++            let early = EarlyDownPersonnel.applies(quarter: quarter, seconds: seconds, margin: margin,
++                                                   down: down, distance: distance, spot: spot)
++            let regularNickel = min(1, nickelBase + (distance >= 8 && down >= 2 ? 0.15 : 0))
++            let nickel = nickelDraw < (FrontStudy.personnel && early ? EarlyDownPersonnel.nickelRate(base: regularNickel,
++                heavy: heavy, adaptation: defensivePlan.defensiveAdaptation ?? 0.5) : regularNickel)
+             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear, defensiveWear: wear)
+             event.personnel = group.personnel
+@@ -127,12 +132,17 @@
+             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
+             let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
+                                                  down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side])
++            let wantsPass = !kneel && random.unit() < chance(passRate)
++            if FrontStudy.check && early && wantsPass {
++                var audible = RandomSource(seed: random.state ^ 0xd855c38b48a1b423)
++                event.runCheck = RunCheck.call(group: group, safetyDown: safetyDown, staff: strength, draw: &audible)
++            }
+             if kneel {
+                 event.kind = .kneel
+                 event.carrierID = group.passer.id
+                 event.yards = -1
+                 event.detail = "\(group.passer.name) took a knee."
+-            } else if random.unit() < chance(passRate) {
++            } else if wantsPass && event.runCheck == nil {
+                 let pressuredRecently = record.events.suffix(14).filter { $0.offenseID == attackers.club.id && $0.pass?.pressured == true }.count
+                 let adjusts = pressuredRecently >= 2 && random.unit() < (strength.adaptation ?? 0.5)
+                 let attack = adjusts ? Attack.quick : strength.offense
+@@ -373,7 +383,7 @@
+         var mesh = RandomSource(seed: random.state ^ 0xd38d8ad4bcf7ec11)
+         var track = RandomSource(seed: random.state ^ 0x452821e638d01377)
+         let workload = max(0.45, 1 - wear[group.passer.id, default: 0] * 0.45)
+-        if mesh.unit() < share * workload {
++        if event.runCheck == nil && mesh.unit() < share * workload {
+             let recent = record.events.suffix(35).filter { $0.offenseID == event.offenseID && $0.readOption?.kept == true }.count
+             var option = ReadOption(group: group, offense: offense, defense: rosters[1 - side].club.plan,
+                                     safetyDown: safetyDown, priorKeeps: recent, draw: &mesh)
+@@ -401,7 +411,7 @@
+             usualLane + (laneDraw + front.lane(in: group) - usualLane) * front.alignmentWeight
+         } ?? usualLane
+         let initialLane = blockedLane + (event.readOption?.handoffLaneAdjustment ?? 0)
+-        let lane = initialLane - support
++        let lane = initialLane - support + (event.runCheck?.laneAdjustment ?? 0)
+         var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
+         var read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
+         let timingGain = read.timingYards(zone: zone)
+@@ -447,6 +457,10 @@
+         event.carrierID = back.id
+         event.yards = Int(yards.rounded())
+         finishCarry(back, recoverer: linebacker, event: &event)
++        if let check = event.runCheck {
++            let result = check.sealedEdge ? "sealed off" : "lost the edge to"
++            event.detail += " \(group.passer.name) checked to the run. \(group.offense[10].name) \(result) \(group.defense[6].name)."
++        }
+     }
+ 
+     private mutating func finishCarry(_ carrier: Athlete, recoverer: Athlete, event: inout PlayEvent) {
+@@ -517,6 +531,7 @@
+         } else { return false }
+         event.pass = nil
+         event.runRead = nil
++        event.runCheck = nil
+         event.readOption = nil
+         event.shortYardage = nil
+         event.chartedHandoff = nil
+@@ -794,6 +809,9 @@
+             case .qb: exertion = play.readOption?.kept == true && play.carrierID == player.id ? 0.38 : 0.09
+             case .ot, .og, .c: exertion = 0.09
+             case .rb: exertion = player.id == back.id && (carried || caught) ? 0.45 : 0.24
++            case .wr where FrontStudy.relief && (player.id == group.offense[7].id || player.id == group.offense[8].id
++                || (!group.personnel.twoTightEnds && player.id == group.offense[10].id)):
++                exertion = play.receiverExertion(player.id)
+             case .edge, .dt: exertion = 0.29
+             default: exertion = 0.21
+             }
+diff --git a/Sources/PersonnelCore/Football/FrontStudy.swift b/Sources/PersonnelCore/Football/FrontStudy.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/FrontStudy.swift
+@@ -0,0 +1,7 @@
++import Foundation
++enum FrontStudy {
++    static let mode = ProcessInfo.processInfo.environment["FRONT_SAMPLE"] ?? "check"
++    static let personnel = mode == "personnel" || mode == "check"
++    static let check = mode == "check"
++    static let relief = mode != "untouched"
++}
+\ No newline at end of file
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -33,6 +33,7 @@
+     public var pass: PassEvidence?
+     public var extraPointKickerID: Int?
+     public var runRead: RunRead?
++    public var runCheck: RunCheck?
+     public var readOption: ReadOption?
+     public var shortYardage: ShortYardageFront?
+     public var chartedHandoff: Bool?
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -51,11 +51,19 @@
+         }!
+     }
+ 
+-    func unit(_ slots: [Position], wear: [Int: Double]) -> [Athlete] {
++    func unit(_ slots: [Position], wear: [Int: Double], wideouts: [Athlete]? = nil) -> [Athlete] {
+         var used = Set<Int>(), result: [Athlete] = [], vacancies: [Int] = []
++        var receiverIndex = 0
+         // Preserve every natural-position assignment before borrowing cover for other jobs.
+         for position in slots {
+-            if let player = firstAvailable(position, excluding: used, wear: wear) {
++            let player: Athlete?
++            if position == .wr, let wideouts, receiverIndex < wideouts.count {
++                player = wideouts[receiverIndex]
++                receiverIndex += 1
++            } else {
++                player = firstAvailable(position, excluding: used, wear: wear)
++            }
++            if let player {
+                 result.append(player)
+                 used.insert(player.id)
+             } else {
+@@ -283,7 +291,8 @@
+     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
+          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
+         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
+-        let offense = attackers.unit(personnel.offenseSlots, wear: offensiveWear)
++        let wideouts = FrontStudy.relief ? attackers.receivers(for: heavy ? 2 : 3, wear: offensiveWear) : nil
++        let offense = attackers.unit(personnel.offenseSlots, wear: offensiveWear, wideouts: wideouts)
+         let defense = defenders.unit(personnel.defenseSlots, wear: defensiveWear)
+         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
+         self.personnel = personnel
+diff --git a/Sources/PersonnelCore/Football/ReceiverRotation.swift b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+@@ -0,0 +1,47 @@
++import Foundation
++
++extension AvailableRoster {
++    /// The healthy depth chart supplies the opening receivers. Relief replaces one assignment without shifting the other receivers across the formation.
++    func receivers(for slots: Int, wear: [Int: Double]) -> [Athlete] {
++        let group = byPosition[.wr] ?? []
++        var unit = Array(group.prefix(slots))
++        guard group.count > slots else { return unit }
++        let starters = unit
++        for relief in group.dropFirst(slots) {
++            let rested = wear[relief.id, default: 0]
++            var seat: Int?
++            var largestExcess = 0.0
++            for (index, starter) in starters.enumerated() where unit[index].id == starter.id {
++                let fatigue = wear[starter.id, default: 0]
++                guard fatigue - rested >= 0.16 else { continue }
++                let gap = Double(starter.grade - relief.grade)
++                let threshold = min(0.96, max(0.48, 0.60 + 0.012 * gap))
++                let excess = fatigue - threshold
++                if excess > largestExcess {
++                    largestExcess = excess
++                    seat = index
++                }
++            }
++            if let seat { unit[seat] = relief }
++        }
++        return unit
++    }
++}
++
++extension PlayEvent {
++    func receiverExertion(_ id: Int) -> Double {
++        guard let pass else { return 0.21 }
++        // A long-developing play takes more out of every receiver who releases.
++        let time = min(1, max(0, (pass.actionTime - 1.2) / 2))
++        var work = 0.24 + time * 0.085
++        if firstReadID == id && pass.lookedDeep {
++            work += 0.16 * min(1, pass.actionTime / max(0.1, pass.routeTime))
++        } else if let second = pass.secondRead, second.receiverID == id && second.deep {
++            work += 0.16 * min(1, pass.actionTime / max(0.1, second.readyTime))
++        }
++        if kind == .completion && targetID == id, let air = pass.targetAirYards {
++            work += min(0.18, Double(max(0, yards - air)) * 0.008)
++        }
++        return work
++    }
++}

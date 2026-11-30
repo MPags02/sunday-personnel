@@ -1,0 +1,59 @@
+diff --git a/Tests/PersonnelCoreTests/CompletedTackleTests.swift b/Tests/PersonnelCoreTests/CompletedTackleTests.swift
+--- a/Tests/PersonnelCoreTests/CompletedTackleTests.swift
++++ b/Tests/PersonnelCoreTests/CompletedTackleTests.swift
+@@ -44,6 +44,11 @@
+                     if play.kind == .run {
+                         XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
+                         XCTAssertEqual(play.firstRunContact?.escaped, false)
++                    } else if play.kind == .completion {
++                        XCTAssertEqual(play.pass?.result, .caught)
++                        XCTAssertNil(play.pass?.catchPursuit?.beatenDefenderID)
++                        XCTAssertNil(play.pass?.catchPursuit?.supportTacklerID)
++                        seen.insert("reception with help")
+                     } else {
+                         XCTAssertEqual(play.kind, .sack)
+                         XCTAssertEqual(assist, play.pass?.sackFinish?.tackleAssistID)
+@@ -101,7 +106,7 @@
+             }
+         }
+         XCTAssertEqual(seen, ["sideline", "escaped first contact", "full sack with help", "shared sack",
+-                              "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
++                              "reception with help", "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
+     }
+ 
+     func testAnOlderBreakupRunContactOrPuntDoesNotCreateANewTackleWhenTheGamebookLoads() throws {
+diff --git a/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift b/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift
+--- a/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift
++++ b/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift
+@@ -17,6 +17,12 @@
+         for x in examples {
+             var game = try FootballGame(home: clubs[x.home], away: clubs[x.away], seed: x.seed,
+                                         fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
++            var yardsWithoutHelp: Int?
++            game.observePass = { _, _, matchup, draw in
++                var solo = matchup
++                solo.catchSupport = nil
++                yardsWithoutHelp = Passing.resolve(solo, seed: draw).yards
++            }
+             let play = try XCTUnwrap(game.advance())
+             let pass = try XCTUnwrap(play.pass)
+             XCTAssertEqual(play.kind, .completion)
+@@ -25,7 +31,17 @@
+             XCTAssertEqual(pass.catchPointDefenderID, x.defender)
+             XCTAssertEqual(pass.secondRead?.targeted == true, x.second)
+             XCTAssertEqual(pass.targetAirYards, x.air)
+-            XCTAssertEqual(play.yards, x.yards)
++            XCTAssertEqual(yardsWithoutHelp, x.yards)
++            if x.seed == 84101113 {
++                XCTAssertEqual(play.yards, 17)
++                XCTAssertEqual(play.tackle?.playerID, x.defender)
++                let helper = try XCTUnwrap(play.tackle?.assistID)
++                XCTAssertNotEqual(helper, x.defender)
++                XCTAssertTrue(play.defensiveUnit.contains(helper))
++            } else {
++                XCTAssertEqual(play.yards, x.yards)
++                XCTAssertNil(play.tackle?.assistID)
++            }
+             XCTAssertEqual(pass.catchLeverage, x.leverage)
+             XCTAssertNil(pass.breakupByID)
+             XCTAssertEqual(game.record.players[x.receiver]?.receivingYards, play.yards)

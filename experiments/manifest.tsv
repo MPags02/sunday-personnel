@@ -17,6 +17,8 @@ draft-and-special-teams/distance.patch	d2febede434675b799ae3dbb183afdb557274549d
 draft-and-special-teams/draft-picks.patch	c58096a6b0f1a9aafe3b3bc6fae58653d5bd088c33df7c9b40ea8d0e841423be	3
 draft-and-special-teams/edge-coverage-and-scouting.patch	2220802d35b1914897d990b13cab0cf70e27184e41e5334aecb1bb761499640f	8
 draft-and-special-teams/edge-set-concept.patch	0fc33a528eeef3cf3aa0971d93b42e3a4562de0ef3e527f94a3b7ed8e8bfe987	7
+draft-and-special-teams/empirical-opposite-edge-counter.patch	c59311afcfdec9e4dc32f18640df7c0ccd906d0238ee8cbc93fbd97600ccdb9f	6
+draft-and-special-teams/empirical-opposite-edge-replay.patch	9db9e07a5c14b6907e3a2efc6e222f50fcb439e20b791d5bb3503ec336360711	1
 draft-and-special-teams/end-zone-on-screen.patch	ecfeff8c2e0ccab7da6ec3545ce48bd40c70a3767fa67b68718e7fe5066f348e	9
 draft-and-special-teams/end-zone-pursuit-191.patch	9179acf3287b24b00d7fe808bd4f32a5cb723115d5735e6588ade6be5bcbe559	11
 draft-and-special-teams/end-zone.patch	d61dcb892ec7b5c5811e8ffdf70559d2cdf4a990ef727b1535bec6b1fdf58f63	9
@@ -49,6 +51,7 @@ draft-and-special-teams/overtime-clock-witnesses.patch	7aba425cff18e84c19d992f13
 draft-and-special-teams/pick-six-witness.patch	ee11a9a24b01dd7f731256832e5e746b3c56ae72eaa1cf7f53a6c7fe7cee5447	1
 draft-and-special-teams/pocket-contact-clock-only.patch	5940c2dfae728b50456d0e1a3124a42e5d813d0c96fd7b9ab4616030649fe2fe	3
 draft-and-special-teams/pocket-release-over-placement.patch	aa29faadaa92adf831aa3b8db5929d5bd4e217676f528c7bbfd3ab473033c00c	4
+draft-and-special-teams/pressure-only-runtime-on-2081dab.patch	2798ab416b108ceaac335c52ad949e72231e07cb714e63c3080edcd3bdd43e7f	13
 draft-and-special-teams/public-2aaadaa-receiver-routes-catch-deployment.patch	c9aff06b4b364165b18c95c84b033dece30153d0503316032424568aca618113	18
 draft-and-special-teams/public-covered-incremental.patch	0247563866afa48b907a77bfadfb57893c889c87463753003a30186cbcabce79	11
 draft-and-special-teams/published-catch-test.patch	2752347c25c96b7fbb1b8f3c88295976060e127bb5f4777c38c9d399b278bab4	1
@@ -75,6 +78,7 @@ draft-and-special-teams/run-fit-role-report.patch	a84e5cfaa93dd7074da121ec5836ef
 draft-and-special-teams/run-front-entry.patch	3d48bef864e5379a069ae342d263936da60ebd27a2b1b8ed7f54e029831fdddc	6
 draft-and-special-teams/sack-finish-credit.patch	df0408d2c14df17071307ff31c5f634f30ad3041123de0bc256c35ebf8c3d2ed	21
 draft-and-special-teams/same-run-support-film.patch	e4e5183ccbe259f929d96b9a04ff8b0489d73667d355756f2ef4a15f64332118	2
+draft-and-special-teams/scramble-drill-extended-throw-on-820024e.patch	9ed78a66d847da8f8ea8640a32fb0ec606b080017da71114029e490f30d24c06	5
 draft-and-special-teams/short-coverage-help.patch	69b13230e053a80caaaab83c3cf031c56c2d2eb8d3518c4db3e8fe441faf09fe	6
 draft-and-special-teams/short-fourth-choice.patch	1931d74eb81303f7687bcc8e2f0b8ee47d261bb46862f2411824470f725d9ba1	7
 draft-and-special-teams/short-fourth-possession.patch	32cb2d2d31877452d50dfaa9e4848db444ffa28c185d4df9ec15da09ea2615e5	7
@@ -86,6 +90,7 @@ draft-and-special-teams/specialist-final-snap-trial.patch	bc31b12344122c95a30821
 draft-and-special-teams/specialist-first-trial.patch	d139dddabc7a8f48c274cc431c5636512f806bfbb7b3c52a1ce5934658f9753a	3
 draft-and-special-teams/specialist-refined-trial.patch	043c7a8437ee71b6e3e9ce136631fd289d358e5bc2bbcd8a11defb5117cc3b5b	3
 draft-and-special-teams/three-reads.patch	6f9f274022be5c338ad5ac48b45cc290268df1999e52cc220d36a1c4e8989141	5
+draft-and-special-teams/two-tight-end-light-box-research.patch	4e1bb0188fff7183f90e1cb8a5d1af187ac8adcfc1b3dce7097d2f6b1ac73013	6
 draft-and-special-teams/vertical-call-on-placement-pursuit.patch	843bd0a276feb2c4950308b0f6f2fd77893ac329d86ad04767c51ed58b490d66	5
 draft-and-special-teams/weekly.patch	85e079277a1756f3c4c4dab55d9fab523f2401417b7afb5ce1dd3a931789a5fc	11
 draft-and-special-teams/wr-deployment.patch	9737623b3b12ae55cb339d369001e5cdb31b9cbf98c074aa9c14df4732a9472d	3
@@ -227,6 +232,7 @@ season-and-defense/sideline-single-punt.patch	345e96093e5a6c7aaae6d29e89c143c566
 season-and-defense/spikes-and-backfield-pursuit-tests.patch	23348add8e1bdf6ee3ec489d6447fa1cd157d6bce93d39a17677aa67e6a5b6ce	2
 season-and-defense/try-pass-pylon.patch	1e9d86399a63259e22e49329f35a627933ab1b73e03dcfab6d2ad4b926cae7aa	9
 season-and-defense/use-intervening-defender-skills.patch	d09d5f77ed214a6beebbdd0cb02649fc89f2b720a58598cc5381dacf1793df0c	2
+season-and-defense/verified-reception-finish-regressions.patch	7bad702114c3acc90648f49a9fa0483faf606a800507d9d9c4f6cec029c7334c	2
 simulation/age-and-workload-audit.patch	9a11d863b1a75e86d2e64ee8c7c4fd6be2e3350467cc43754cba5826940ff7e0	3
 simulation/all-three-staff-ground-and-route-and-qb-market.patch	4f2f09111a84220f1a66d56b267ec09b194bbbe8655fff8e1af2f84d2323d6ef	25
 simulation/assign-the-called-receiver-route-to-a-real-matchup.patch	ee375c6ba841da3b286bba6c9184b9f3e76161a219e24cf34384712a22321d7c	3

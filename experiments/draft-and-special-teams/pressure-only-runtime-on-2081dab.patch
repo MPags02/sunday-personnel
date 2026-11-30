@@ -1,0 +1,624 @@
+diff --git a/Sources/PersonnelCore/Football/FieldCatchPoint.swift b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+--- a/Sources/PersonnelCore/Football/FieldCatchPoint.swift
++++ b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+@@ -11,8 +11,7 @@
+ 
+ extension Formation {
+     func routeAlignment(for receiver: Athlete) -> ReceiverAlignment? {
+-        guard [.wr, .te].contains(receiver.position),
+-              let slot = offense.firstIndex(where: { $0.id == receiver.id }) else { return nil }
++        guard let slot = offense.firstIndex(where: { $0.id == receiver.id }) else { return nil }
+         return ReceiverAlignment(slot: slot, assignment: personnel.offenseSlots[slot])
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -36,6 +36,7 @@
+         record = GameRecord(homeID: home.id, awayID: away.id)
+         record.chartsPassBreakups = true
+         record.chartsSackProtection = true
++        record.chartsMultiplePressures = true
+     }
+ 
+     /// Start a fourth-quarter series with the home offense in possession.
+@@ -361,8 +362,9 @@
+         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
+         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
+                                             draw: &assignment, rushing: blitzer?.rusher.id)
+-        matchup.primaryAlignment = group.routeAlignment(for: group.target)
+-        matchup.secondAlignment = group.routeAlignment(for: second.receiver)
++        matchup.primaryAlignment = group.routeAlignment(for: group.target) ?? .attached
++        matchup.secondAlignment = group.routeAlignment(for: second.receiver) ?? .attached
++        matchup.outletAlignment = group.routeAlignment(for: outlet) ?? .attached
+         matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id)
+         matchup.secondRoute = second
+         matchup.duties = duties
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -67,6 +67,7 @@
+     public var passBlocks = 0, pressuresAllowed = 0
+     public var coverageReads, openWindowsAllowed, timesTargeted, catchesAllowed, rushOpportunities: Int?
+     public var blockingReference, rushingReference: PressureReference?
++    public var rushPressureSample: RushPressureSample?
+     public var assignments: ProAssignments?
+     public var receivingDepth: ReceivingDepth?
+     public var outletTargets: ReceiverOutletSample?
+@@ -103,6 +104,11 @@
+         if let rushes = other.rushOpportunities { rushOpportunities = (rushOpportunities ?? 0) + rushes }
+         if let sample = other.blockingReference { blockingReference = sample.combined(with: blockingReference) }
+         if let sample = other.rushingReference { rushingReference = sample.combined(with: rushingReference) }
++        if let incoming = other.rushPressureSample {
++            var sample = rushPressureSample ?? RushPressureSample()
++            sample.add(incoming)
++            rushPressureSample = sample
++        }
+         if let work = other.assignments {
+             if assignments == nil { assignments = work } else { assignments?.add(work) }
+         }
+@@ -355,6 +361,7 @@
+     public var playedFixture: PlayedFixture?
+     public var chartsPassBreakups: Bool?
+     public var chartsSackProtection: Bool?
++    public var chartsMultiplePressures: Bool?
+     public var homePoints = 0, awayPoints = 0
+     public var events: [PlayEvent] = []
+     public var players: [Int: PlayerLine] = [:]
+@@ -369,7 +376,7 @@
+     }
+ 
+     private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
+-                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, sackAllowed: Bool?) {
++                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
+         let reference: PressureReference?
+         if let helped, let coverage {
+             reference = PressureReference(deep: deep, helped: helped, manPressure: coverage == .press,
+@@ -387,15 +394,25 @@
+                 counts.sackProtection = sample
+             }
+             if let reference { counts.blockingReference = reference.combined(with: counts.blockingReference) }
+-            if pressured { counts.pressuresAllowed += 1 }
++            if chartsMultiplePressures == true {
++                var sample = counts.rushPressureSample ?? RushPressureSample()
++                sample.record(rushing: false, additional: additional)
++                counts.rushPressureSample = sample
++            }
++            if pressured || additional { counts.pressuresAllowed += 1 }
+             players[blocker, default: PlayerLine()].film = counts
+         }
+         if let rusher {
+             var counts = players[rusher]?.film ?? FilmCounts()
+             counts.rushOpportunities = (counts.rushOpportunities ?? 0) + 1
+             if let reference { counts.rushingReference = reference.combined(with: counts.rushingReference) }
++            if chartsMultiplePressures == true {
++                var sample = counts.rushPressureSample ?? RushPressureSample()
++                sample.record(rushing: true, additional: additional)
++                counts.rushPressureSample = sample
++            }
+             players[rusher, default: PlayerLine()].film = counts
+-            if pressured { players[rusher, default: PlayerLine()].pressures += 1 }
++            if pressured || additional { players[rusher, default: PlayerLine()].pressures += 1 }
+         }
+     }
+ 
+@@ -532,6 +549,7 @@
+             let charted = chartsSackProtection == true && responsibility != .uncharted && (responsibility != .unassigned || freeRush)
+             let frontHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
+             let helpLane = pass.pickup?.lane ?? .edge
++            let additional = Set(event.additionalPressureParticipants.map(\.rusherID))
+             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
+                        deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
+                        helpLane: helpLane, coverage: event.coverage, pressured: pass.pressured,
+@@ -539,15 +557,17 @@
+             if let other = pass.otherRush, let first = pass.rushLane {
+                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
+                            deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
+-                           sackAllowed: charted ? false : nil)
++                           additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
+             }
+             if let blitz = pass.blitz {
+                 if let placed = blitz.displaced {
+                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+-                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
++                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
++                               additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
+                 } else {
+                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+-                               helped: false, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
++                               helped: false, coverage: event.coverage, pressured: false,
++                               additional: additional.contains(blitz.rusherID), sackAllowed: charted ? false : nil)
+                 }
+             }
+             if let id = event.firstReadID {
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -107,8 +107,10 @@
+     public let actionTime: Double
+     /// A sack finishes at contact. The QB abandoned his reads when the rusher threatened him.
+     var decisionTime: Double {
+-        result == .sacked || result == .scrambled ? min(pressureTime, actionTime) : actionTime
+-    }
++        result == .sacked || result == .scrambled || redirectedAtPressure == true ? min(pressureTime, actionTime) : actionTime
++    }
++    /// The QB turned away from his planned read before starting the emergency throw.
++    var redirectedAtPressure: Bool?
+     public let separated: Bool
+     public let pressured: Bool
+     public let result: PassResult
+@@ -131,6 +133,7 @@
+     public var rushLane: RushLane?
+     public var sackTiming: SackTiming?
+     public var otherRush: RushAssignment?
++    public var additionalPressures: [RushPressure]?
+     public var blitz: BlitzChart?
+     public var secondRead: SecondRead?
+     public var deepSafetyID: Int?
+@@ -213,7 +216,7 @@
+     var blitz: Blitz?
+     var duties: CoverageDuties?
+     var routeSupport: RouteSupportAssignments?
+-    var primaryAlignment, secondAlignment: ReceiverAlignment?
++    var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
+     var coverageLearning = 0.0
+ 
+     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
+@@ -390,9 +393,11 @@
+         var scrambleLane: RushLane?
+         var scrambleTackler: Int?
+         var catchDefender: Athlete?
++        var redirected = false
+         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
+             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
+                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
++            if redirected { play.redirectedAtPressure = true }
+             play.screen = matchup.screen?.kind
+             play.targetAirYards = targetAirYards
+             play.catchPointDefenderID = catchDefender?.id
+@@ -406,6 +411,12 @@
+                 play.blitz = BlitzChart(rusherID: call.rusher.id, blockerID: call.blocker?.id, lane: call.lane,
+                                         rotationID: call.replacement, helperPicksUp: call.helperPicksUp, arrivedFirst: extraFirst)
+             }
++            if pressured {
++                let first = extraFirst ? matchup.blitz?.rusher : (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
++                let cutoff = result == .scrambled ? pressure : play.actionTime
++                play.additionalPressures = matchup.additionalPressures(first: first?.id, edge: protectedEdge, inside: protectedInside,
++                                                                       extra: extra, until: cutoff)
++            }
+             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
+             play.secondRead = next?.read
+             play.secondRead?.targeted = secondTarget != nil
+@@ -440,16 +451,17 @@
+ 
+         // Pressure begins when a defender threatens the throw; reaching the QB takes another step.
+         let freePath = extraFirst && matchup.blitz?.blocker == nil
+-        let closingTime = (freePath ? 0.12 : interiorFirst ? 0.20 : 0.33)
+-            + max(-0.06, min(0.10, (qb.skills.speed - 65) * 0.003))
+-        let inMotion = open && firstRelease <= pressure + closingTime
++        let firstRusher = extraFirst ? matchup.blitz?.rusher :
++            (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
++        let closingTime = PocketRelease.contact(lane: interiorFirst ? .interior : .edge, free: freePath,
++                                               quarterback: qb, defender: firstRusher, seed: seed)
++        let plannedMotion = PocketRelease.delivery(quarterback: qb, changeTarget: false, recognitionMargin: 0, seed: seed)
++        let inMotion = open && firstRelease - plannedMotion <= pressure && firstRelease <= pressure + closingTime
+         if pressured && !inMotion {
+             actionTime = pressure
+             let recognition = chance(0.56 + (qb.skills.awareness - 65) * 0.0065
+                 + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0))
+             let sawPressure = pressureRead < recognition
+-            let firstRusher = extraFirst ? matchup.blitz?.rusher :
+-                (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
+             let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: protectedInside,
+                 extra: extra, pressure: pressure, matchup: matchup, firstRusher: firstRusher)
+             var movement = RandomSource(seed: seed ^ 0x88a3e615f9d04b27)
+@@ -457,6 +469,15 @@
+                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
+             let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
+             if sawPressure && !runsOnSight {
++                redirected = true
++                let delivery = PocketRelease.delivery(quarterback: qb, changeTarget: true,
++                                                      recognitionMargin: recognition - pressureRead, seed: seed)
++                if delivery > closingTime {
++                    target = nil
++                    actionTime = pressure + closingTime
++                    return outcome(.sacked, -3 - Int(gain * 7))
++                }
++                actionTime = pressure + delivery
+                 if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
+                     target = .outlet
+                 } else {
+@@ -475,6 +496,12 @@
+                 scrambleTackler = run.tackler
+                 return outcome(.scrambled, run.yards)
+             } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
++                guard plannedMotion <= closingTime else {
++                    target = nil
++                    actionTime = pressure + closingTime
++                    return outcome(.sacked, -3 - Int(gain * 7))
++                }
++                actionTime = pressure + plannedMotion
+                 if let read = next?.read {
+                     secondTarget = matchup.secondRoute
+                     target = read.deep ? .downfield : .underneath
+@@ -508,11 +535,11 @@
+         let air = min(routeYards, matchup.yardsToGoal)
+         targetAirYards = air
+         let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
++        let roles = matchup.routeSupport
++        let support = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)
++        let lead = secondTarget == nil ? separation - separationDraw : next?.lead ?? 0
+         if !outlet && matchup.screen == nil, let defender = secondTarget?.defender ?? assigned {
+-            let roles = matchup.routeSupport
+-            let support = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)
+             let alignment = secondTarget != nil ? matchup.secondAlignment : matchup.primaryAlignment
+-            let lead = secondTarget == nil ? separation - separationDraw : next?.lead ?? 0
+             catchDefender = FieldCatchPoint.defenderInReach(receiver: catcher, defender: defender, support: support,
+                 shell: matchup.shell, alignment: alignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow, lead: lead, seed: seed)
+         }
+@@ -526,7 +553,12 @@
+         }
+         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air)
+         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
+-        let completion = chance(base + windowEffect - penalty)
++        let routeAlignment = outlet ? matchup.outletAlignment : (secondTarget == nil ? matchup.primaryAlignment : matchup.secondAlignment)
++        let flexedBack = catcher.id == matchup.receiver.id && matchup.backReadAlignment == .slot
++        let split: ReceiverAlignment = flexedBack ? .slot : (routeAlignment ?? (catcher.position == .wr ? .outside : .attached))
++        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed)
++        let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
++        let completion = chance((base + windowEffect - penalty) * placementFactor)
+         if ball >= completion {
+             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
+                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
+@@ -534,7 +566,7 @@
+             miss.catchable = false
+             // Only a reachable, otherwise catchable throw can become a breakup. A tight
+             // window can also force a miss without the defender contacting ball or receiver.
+-            let openWindow = chance(base + (outlet ? 0.035 : 0.14) - penalty)
++            let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
+             let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
+             if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
+                let defender = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned) {
+@@ -559,7 +591,9 @@
+         let block = matchup.screen?.block(receiver: catcher, seed: seed)
+         let afterCatch: Int
+         var catchPursuit: CatchPursuit?
+-        if let screen = matchup.screen, let block {
++        if air >= matchup.yardsToGoal {
++            afterCatch = 0
++        } else if let screen = matchup.screen, let block {
+             afterCatch = screen.yardsAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
+         } else if (backRelease || outlet), let defender = pursuit, let duties = matchup.duties {
+             // The nearest other underneath assignment has the first pursuit angle to the flat.
+@@ -568,6 +602,14 @@
+                 open: catchWindow, shell: matchup.shell, rotating: duties.rotatingID == defender.id, seed: seed)
+             afterCatch = gain.yards
+             catchPursuit = gain.pursuit
++        } else if !outlet, !backRelease, air > 0, let assignedDefender = pursuit {
++            let firstTackler = catchDefender ?? assignedDefender
++            let safety = support?.defender.id == firstTackler.id ? nil : support
++            let run = RouteCatchRun.resolve(receiver: catcher, defender: firstTackler, support: safety, air: air,
++                                            vertical: longThrow, open: catchWindow && catchDefender == nil,
++                                            releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, seed: seed)
++            afterCatch = run.yards
++            catchPursuit = run.pursuit
+         } else {
+             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: pursuit?.skills.speed ?? cover,
+                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -79,6 +79,10 @@
+             } else if let fact = player("Target", targetID) { film.credits.append(fact) }
+             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
+             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
++            let joined = additionalPressureParticipants
++            if !joined.isEmpty {
++                film.chart.append(FilmFact(label: "Also pressured", value: joined.map { name($0.rusherID) }.joined(separator: ", ")))
++            }
+             if let blitz = pass.blitz {
+                 film.chart.append(FilmFact(label: "Blitz", value: "\(name(blitz.rusherID)) · \(blitz.lane.rawValue)"))
+                 film.chart.append(FilmFact(label: "Blitz protection", value: blitz.blockerID.map(name) ?? "Free rusher"))
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -101,12 +101,16 @@
+         if let summary = quarterbackReads?.pressureSummary { facts.append(summary) }
+         if passBlocks > 0 {
+             var line = "\(pressuresAllowed) \(pressuresAllowed == 1 ? "pressure" : "pressures") allowed on \(passBlocks) charted pass \(passBlocks == 1 ? "block" : "blocks")"
+-            if let reference = blockingReference { line += " · " + reference.comparison(over: passBlocks) }
++            if let sample = rushPressureSample, sample.additionalAllowed > 0 { line += " · \(sample.additionalAllowed) after the first threat" }
++            if let reference = blockingReference { line += " · " + reference.comparison(over: passBlocks, firstOnly: rushPressureSample != nil) }
++            if passBlocks > (rushPressureSample?.passBlocks ?? 0) { line += " · Earlier blocks chart first pressure only" }
+             facts.append(line)
+         } else if let reference = blockingReference { facts.append("Protection · " + reference.summary) }
+         if let rushes = rushOpportunities, rushes > 0 {
+             var line = "\(rushes) charted pass rushes"
+-            if let reference = rushingReference { line += " · " + reference.comparison(over: rushes) }
++            if let sample = rushPressureSample, sample.joined > 0 { line += " · \(sample.joined) additional \(sample.joined == 1 ? "pressure" : "pressures")" }
++            if let reference = rushingReference { line += " · " + reference.comparison(over: rushes, firstOnly: rushPressureSample != nil) }
++            if rushes > (rushPressureSample?.rushes ?? 0) { line += " · Earlier rushes chart first pressure only" }
+             facts.append(line)
+         } else if let reference = rushingReference { facts.append("Rush · " + reference.summary) }
+         if let reads = coverageReads, reads > 0 {
+@@ -125,8 +129,11 @@
+ 
+ 
+ private extension PressureReference {
+-    func comparison(over total: Int) -> String {
++    func comparison(over total: Int, firstOnly: Bool) -> String {
+         let average = String(format: "%.1f", expected)
++        if firstOnly {
++            return "\(pressures) first \(pressures == 1 ? "pressure" : "pressures") vs \(average) expected on \(sets) comparable snaps"
++        }
+         if sets == total { return "\(average) pressures expected" }
+         return "\(pressures) recorded vs \(average) expected on \(sets) comparable snaps"
+     }
+diff --git a/Sources/PersonnelCore/Football/PocketRelease.swift b/Sources/PersonnelCore/Football/PocketRelease.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PocketRelease.swift
+@@ -0,0 +1,21 @@
++/// Time available to complete a throwing motion after a rusher threatens the pocket.
++enum PocketRelease {
++    static func contact(lane: RushLane, free: Bool, quarterback: Athlete, defender: Athlete?, seed: UInt64) -> Double {
++        var motion = RandomSource(seed: seed ^ 0x8cb2d407fe64)
++        let speed = defender?.skills.speed ?? 70
++        let closingSpeed = max(2.3, (free ? 6.2 : 4.4) + (speed - 70) * 0.030
++                               - (quarterback.skills.speed - 65) * 0.018 + (motion.unit() - 0.5) * 2.4)
++        // An edge coming around a tackle has farther to travel than a defender already facing the passer.
++        let distance = (free ? 1.20 : lane == .interior ? 1.50 : 1.85) + (motion.unit() - 0.5) * 0.45
++        return distance / closingSpeed
++    }
++
++    static func delivery(quarterback: Athlete, changeTarget: Bool, recognitionMargin: Double, seed: UInt64) -> Double {
++        var movement = RandomSource(seed: seed ^ 0x376f8e84a621)
++        let arm = 0.245 - (quarterback.skills.technique - 70) * 0.0015 + (movement.unit() - 0.5) * 0.13
++        // A passer who already recognized the breakdown can start setting his feet before the threat arrives.
++        let headStart = min(0.14, max(0, recognitionMargin) * 0.22)
++        let redirect = changeTarget ? 0.14 - (quarterback.skills.awareness - 65) * 0.002 + (movement.unit() - 0.5) * 0.15 : 0
++        return max(0.05, arm + redirect - headStart)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/RouteCatchRun.swift b/Sources/PersonnelCore/Football/RouteCatchRun.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/RouteCatchRun.swift
+@@ -0,0 +1,70 @@
++enum RouteCatchRun {
++    struct Result {
++        let yards: Int
++        let pursuit: CatchPursuit?
++    }
++
++    static func resolve(receiver: Athlete, defender: Athlete, support: RouteSupport?, air: Int, vertical: Bool,
++                        open: Bool, releaseLead: Double, yardsToGoal: Int, shell: Coverage, seed: UInt64) -> Result {
++        let remaining = yardsToGoal - air
++        var run = RandomSource(seed: seed ^ 0xaf29cac698d810c1)
++        var angle = RandomSource(seed: seed ^ 0x7d30f5a10ede151f)
++        let lead = open ? min(1, max(0, releaseLead)) : 0
++        let runningPast = vertical && air >= 20
++        let cushion = open ? (runningPast ? 5.0 : 6.3) + 2.3 * lead : 2.0
++        let closingSpeed = receiver.skills.speed - defender.skills.speed
++        var firstContact = max(0, Int(run.unit() * max(1, cushion + closingSpeed * 0.05)))
++        let runner = receiver.skills.speed * 0.35 + receiver.skills.power * 0.35 + receiver.skills.technique * 0.30
++        let tackler = defender.skills.technique * 0.50 + defender.skills.awareness * 0.25 + defender.skills.power * 0.25
++
++        // A defender in phase can meet the receiver as he secures an intermediate pass.
++        let inPhase = open ? max(0, 1 - lead * 1.55) : 1
++        let readsBall = (defender.skills.awareness + defender.skills.technique - 136) * 0.002
++        if (9..<20).contains(air) && angle.unit() < max(0, (0.40 + readsBall) * inPhase) { firstContact = 0 }
++        let safety = support?.defender
++        let across = support?.acrossField == true
++        var goalLineStop: Int?
++        if let safety, yardsToGoal <= 16, remaining <= 7 {
++            // The high safety can set his feet in front of the scoring line. Someone
++            // crossing from the far side has less time to square up.
++            let reads = (shell == .quarters ? 0.86 : 0.64) + (safety.skills.awareness - 69) * 0.008 - (across ? 0.30 : 0)
++            if angle.unit() < reads {
++                let meetingPoint = max(0, remaining - 1 - Int(angle.unit() * 2))
++                let finish = safety.skills.awareness * 0.40 + safety.skills.technique * 0.40 + safety.skills.power * 0.20
++                if angle.unit() > chance(0.20 + (runner - finish) * 0.006 + lead * 0.09) { goalLineStop = meetingPoint }
++            }
++        }
++        func finish(at distance: Int, beatFirst: Bool, stoppedBySupport: Bool = false) -> Result {
++            let stop = min(distance, goalLineStop ?? Int.max)
++            let beaten = beatFirst && firstContact < min(stop, remaining) ? defender.id : nil
++            let helpStopped = stop < remaining && (stop < distance || stoppedBySupport)
++            let helper = helpStopped ? safety?.id : nil
++            let evidence = beaten == nil && helper == nil ? nil : CatchPursuit(beatenDefenderID: beaten, supportTacklerID: helper)
++            return Result(yards: min(stop, remaining), pursuit: evidence)
++        }
++        let miss = (open ? 0.115 : 0.058) + (runningPast ? 0.091 : 0) + lead * 0.092 + (runner - tackler) * 0.0035
++        guard run.unit() < max(0.015, min(0.55, miss)) else { return finish(at: firstContact, beatFirst: false) }
++
++        let readsAngle = safety.map { ($0.skills.awareness + $0.skills.speed - 140) * 0.055 } ?? 0
++        let stride = (runningPast ? 4.0 : 0) + lead * 3
++        let trailing = across || (vertical && open && (air >= 25 || shell != .quarters && air >= 18))
++        var nextAngle = (safety == nil ? 5.0 : trailing ? 6.0 : 2.0) + run.unit() * (9 + stride) - readsAngle
++        var headStart = 0.0
++        if !runningPast, open, safety != nil {
++            let safetyDepth = min(Double(yardsToGoal), shell == .quarters ? 14 : 12)
++            let space = max(0, safetyDepth - Double(air + firstContact))
++            let clearStep = min(1, max(0, (lead - 0.12) * 2.2))
++            nextAngle += clearStep * (space * 0.50 + (across ? 3.0 : 0.7))
++            headStart = clearStep * (across ? 0.22 : shell == .quarters ? 0.12 : 0.16)
++        }
++        let recovered = firstContact + max(1, Int(nextAngle))
++        let pursuitSpeed = safety?.skills.speed ?? defender.skills.speed
++        let escape = (safety == nil ? 0.21 : trailing ? 0.22 : 0.12) + (runningPast ? 0.11 : 0)
++            + (receiver.skills.speed - pursuitSpeed) * 0.004 + headStart
++        guard run.unit() < max(0.02, min(0.60, escape)) else {
++            return finish(at: recovered, beatFirst: true, stoppedBySupport: safety != nil)
++        }
++        let distance = run.unit()
++        return finish(at: recovered + 5 + Int(distance * distance * (26 + receiver.skills.speed * 0.39)), beatFirst: true)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/RushPressure.swift b/Sources/PersonnelCore/Football/RushPressure.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/RushPressure.swift
+@@ -0,0 +1,63 @@
++import Foundation
++
++public struct RushPressure: Codable, Equatable {
++    public let rusherID: Int
++    public let arrival: Double
++}
++
++/// A charted duel counts once for each participant. Older film credited only the first threat.
++public struct RushPressureSample: Codable, Equatable {
++    public private(set) var rushes = 0, joined = 0, passBlocks = 0, additionalAllowed = 0
++
++    mutating func record(rushing: Bool, additional: Bool) {
++        if rushing {
++            rushes += 1
++            if additional { joined += 1 }
++        } else {
++            passBlocks += 1
++            if additional { additionalAllowed += 1 }
++        }
++    }
++
++    mutating func add(_ other: Self) {
++        rushes += other.rushes
++        joined += other.joined
++        passBlocks += other.passBlocks
++        additionalAllowed += other.additionalAllowed
++    }
++}
++
++extension PassMatchup {
++    /// The first pressure remains the QB's decision event. Another named duel may reach the
++    /// passer before the ball leaves or the tackle begins. A contain lane left behind by
++    /// an escaping quarterback cannot earn a second pressure at the old pocket landmark.
++    func additionalPressures(first: Int?, edge: Double, inside: Double, extra: Double, until end: Double) -> [RushPressure]? {
++        guard let front = rushPersonnel, let first else { return nil }
++        var arrivals: [RushPressure] = []
++        func consider(_ id: Int, _ clock: Double) {
++            let threat = max(0.65, clock)
++            guard id != first, threat <= end, !arrivals.contains(where: { $0.rusherID == id }) else { return }
++            arrivals.append(RushPressure(rusherID: id, arrival: threat))
++        }
++        consider(front.edge.id, edge)
++        if interiorRush != nil { consider(front.inside.id, inside) }
++        if let blitz { consider(blitz.rusher.id, extra) }
++        return arrivals.isEmpty ? nil : arrivals.sorted { ($0.arrival, $0.rusherID) < ($1.arrival, $1.rusherID) }
++    }
++}
++
++extension PlayEvent {
++    var additionalPressureParticipants: [RushPressure] {
++        guard let pass, pass.pressured, let extra = pass.additionalPressures else { return [] }
++        let named = [pass.otherRush?.rusherID, pass.blitz?.rusherID, pass.blitz?.displaced?.rusherID]
++        return extra.filter { $0.rusherID != rusherID && named.contains($0.rusherID) && defensiveUnit.contains($0.rusherID) }
++    }
++}
++
++extension FilmCounts {
++    var firstPressuresAllowed: Int { pressuresAllowed - (rushPressureSample?.additionalAllowed ?? 0) }
++}
++
++extension PlayerLine {
++    var firstPressures: Int { pressures - (film?.rushPressureSample?.joined ?? 0) }
++}
+diff --git a/Sources/PersonnelCore/Football/ThrowGeometry.swift b/Sources/PersonnelCore/Football/ThrowGeometry.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ThrowGeometry.swift
+@@ -0,0 +1,34 @@
++import Foundation
++
++struct ThrowGeometry {
++    let depthBehindLine: Double
++    let lateralDistance: Double
++    let airYards: Int
++
++    var length: Double { hypot(Double(airYards) + depthBehindLine, lateralDistance) }
++
++    /// Ordinary pocket throws. Vary the receiver's landmark within his alignment and the QB's set point.
++    static func pocket(airYards: Int, alignment: ReceiverAlignment, releaseTime: Double, seed: UInt64) -> Self {
++        var draw = RandomSource(seed: seed ^ 0x948b21d0773)
++        let depth = max(1, 7.2 + (releaseTime - 2.2) * 0.60 + (draw.unit() + draw.unit() - 1) * 2.5)
++        let width: Double
++        switch alignment {
++        case .outside: width = 14.3 + 3.2 * max(0, min(1, Double(airYards - 12) / 12))
++        case .slot: width = 8.3
++        case .attached: width = airYards < 0 ? 8.7 : 6.8
++        }
++        let lateral = max(0.5, width + (draw.unit() + draw.unit() - 1) * (alignment == .outside ? 9 : 8))
++        return Self(depthBehindLine: depth, lateralDistance: lateral, airYards: airYards)
++    }
++
++    /// A small error in direction displaces the ball farther on a longer throw.
++    /// The angle and catchable window are simulation parameters fitted against targeted passes.
++    func placementFactor(technique: Double) -> Double {
++        let distance = length
++        let scatter = max(0.030, 0.050 - (technique - 70) * 0.00023)
++        let reach = 1.10 / (sqrt(2) * scatter)
++        let inReach = min(1, erf(reach / max(1, distance)) / erf(reach / 10))
++        let exposure = 0.52 + 0.24 * max(0, min(1, (distance - 17) / 17))
++        return 1 - exposure * (1 - inReach)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -124,7 +124,7 @@
+                 football += work.contactsAboveExpected * 14 / Double(work.sets + 12)
+             }
+             let expectedAllowed = f.blockingReference.expectedPressures(total: f.passBlocks, legacyRate: 1.0 / 6)
+-            football += (expectedAllowed - Double(f.pressuresAllowed)) / Double(10 + f.passBlocks) * 18
++            football += (expectedAllowed - Double(f.firstPressuresAllowed)) / Double(10 + f.passBlocks) * 18
+             let routes = f.assignments?.secondRoutes
+             let reads = f.firstReads + (routes?.reads ?? 0)
+             football += Double(2 * (f.wonWindow + (routes?.openings ?? 0)) - reads) / Double(8 + reads) * 3
+@@ -134,7 +134,7 @@
+             football += (f.expectedOpenWindows(legacyRate: 0.50) - Double(f.openWindowsAllowed ?? 0)) / Double(8 + (f.coverageReads ?? 0)) * 6
+             let rushes = f.rushOpportunities ?? 0
+             let expectedCreated = f.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
+-            football += (Double(line.pressures) - expectedCreated) / Double(8 + rushes) * 15
++            football += (Double(line.firstPressures) - expectedCreated) / Double(8 + rushes) * 15
+         }
+         if let p = line.punting { football += Double(p.net - p.expectedNet) / Double(12 + p.punts) * 0.35 }
+         return max(-6, min(6, football))
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -410,19 +410,19 @@
+         } else if let chart = film.film, chart.passBlocks > 0 {
+             let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
+             sample = min(1, Double(chart.passBlocks) / 120)
+-            performance = min(6, max(-6, (expected - Double(chart.pressuresAllowed)) * 24 / Double(chart.passBlocks)))
++            performance = min(6, max(-6, (expected - Double(chart.firstPressuresAllowed)) * 24 / Double(chart.passBlocks)))
+             let pressure = chart.pressuresAllowed == 1 ? "pressure" : "pressures"
+             let blocks = chart.passBlocks == 1 ? "block" : "blocks"
+             evidence = "\(chart.pressuresAllowed) \(pressure) allowed on \(chart.passBlocks) charted \(blocks)"
+-                + (chart.blockingReference.map { " · " + $0.benchmark(total: chart.passBlocks) } ?? "") + "."
++                + (chart.blockingReference.map { " · " + (chart.rushPressureSample != nil ? "\(chart.firstPressuresAllowed) first, " : "") + $0.benchmark(total: chart.passBlocks) } ?? "") + "."
+         } else if let chart = film.film, let rushes = chart.rushOpportunities, rushes > 0 {
+             let expected = chart.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
+             sample = min(1, Double(rushes) / 100)
+-            performance = min(6, max(-5, (Double(film.pressures) - expected) * 23 / Double(rushes)))
++            performance = min(6, max(-5, (Double(film.firstPressures) - expected) * 23 / Double(rushes)))
+             let pressure = film.pressures == 1 ? "pressure" : "pressures"
+             let assignments = rushes == 1 ? "rush" : "rushes"
+             evidence = "\(film.pressures) \(pressure) on \(rushes) charted \(assignments)"
+-                + (chart.rushingReference.map { " · " + $0.benchmark(total: rushes) } ?? "")
++                + (chart.rushingReference.map { " · " + (chart.rushPressureSample != nil ? "\(film.firstPressures) first, " : "") + $0.benchmark(total: rushes) } ?? "")
+                 + " · \(film.defensiveSacks) \(film.defensiveSacks == 1 ? "sack" : "sacks")."
+         } else if player.position == .k && film.fieldGoalAttempts > 0 {
+             sample = min(1, Double(film.fieldGoalAttempts) / 25)
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -32,7 +32,7 @@
+         func pressureRisk(_ duel: ProtectionDuel) -> Double {
+             guard let film = statistics[duel.blocker.id]?.film, film.passBlocks >= 25 else { return duel.advantage }
+             let expected = film.blockingReference.expectedPressures(total: film.passBlocks, legacyRate: 0.20)
+-            let excess = (Double(film.pressuresAllowed) - expected) / Double(film.passBlocks + 35)
++            let excess = (Double(film.firstPressuresAllowed) - expected) / Double(film.passBlocks + 35)
+             return duel.advantage + min(8, max(-8, excess * 65))
+         }
+         let matchup = matchups.max { pressureRisk($0) < pressureRisk($1) }
