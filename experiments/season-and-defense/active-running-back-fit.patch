@@ -1,0 +1,135 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -366,6 +366,11 @@
+                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
+                         gradeLabel: file.retired ? "Last filed grade" : "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                         contextLabel: file.status == nil ? "Contract" : "Status"))
++                    if let team = file.club, let observer = career.userClub,
++                       let fit = career.backfieldAssessment(for: athlete, observer: observer) {
++                        LabeledContent("Staff view", value: fit)
++                        LabeledContent("Coach assignment", value: PlayerRole.preferred(at: .rb, in: career.clubs[team].plan).name)
++                    }
+                     if let team = file.club, let decision = career.openingWeekQuarterbackDecision(for: athlete, club: team) {
+                         Text(decision)
+                     }
+@@ -455,7 +460,9 @@
+                 let depth = career.openingDepthFile(for: athlete, club: team)
+                 if !depth.isEmpty { DisclosureGroup("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
+             }
+-            if !receivesRoutes { staffObservations }
++            if !receivesRoutes && (athlete.position != .rb || store.career?.userClub == nil || store.career?.playerAffiliation(athlete.id).club == nil) {
++                staffObservations
++            }
+         }.navigationTitle("Player file")
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -293,8 +293,12 @@
+ 
+     public static func grade(_ player: Athlete, observer: Int, evidence: Int = 0, scoutQuality: Int = 65) -> Int {
+         var random = RandomSource(seed: UInt64(player.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973)
+-        let margin = max(1.5, (7.0 + Double(65 - scoutQuality) * 0.10) / (1 + Double(evidence) / 220))
++        let margin = observationMargin(evidence: evidence, scoutQuality: scoutQuality)
+         return min(99, max(30, Int((Double(player.grade) + (random.unit() * 2 - 1) * margin).rounded())))
++    }
++
++    static func observationMargin(evidence: Int, scoutQuality: Int) -> Double {
++        max(1.5, (7.0 + Double(65 - scoutQuality) * 0.10) / (1 + Double(evidence) / 220))
+     }
+ 
+     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
+diff --git a/Sources/PersonnelCore/League/BackfieldAssessment.swift b/Sources/PersonnelCore/League/BackfieldAssessment.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/League/BackfieldAssessment.swift
+@@ -0,0 +1,30 @@
++import Foundation
++
++extension Career {
++    /// A club's qualitative read on an active back. Each assignment has its own observed sample.
++    public func backfieldAssessment(for back: Athlete, observer: Int) -> String? {
++        guard back.position == .rb, clubs.indices.contains(observer) else { return nil }
++        let scout = staffMember(.scouting, club: observer)
++        let quality = (scout?.evaluation ?? 65) + (scout?.specialty == .rb ? 8 : 0)
++        let current = statistics[back.id], previous = market?.lastSeason[back.id]
++        // During retention the filed last season and the live statistics can be the same season.
++        let carries = max(current?.rushes ?? 0, previous?.rushes ?? 0)
++        let targets = max(current?.targets ?? 0, previous?.targets ?? 0)
++        let pickups = max(current?.film?.assignments?.pickups?.sets ?? 0, previous?.film?.assignments?.pickups?.sets ?? 0)
++        var eye = RandomSource(seed: UInt64(back.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973 ^ 0xdfed49b7326345b7)
++        func estimate(_ value: Double, reps: Int) -> Double {
++            let margin = Evaluation.observationMargin(evidence: reps, scoutQuality: quality)
++            return value + (eye.unit() * 2 - 1) * margin
++        }
++        let patience = estimate(back.style.patience * 100, reps: carries)
++        let running = patience >= 63 ? "Waits for the cutback" : patience <= 37 ? "Hits the first crease" : "Varies his cuts"
++        let hands = estimate(back.skills.hands, reps: targets)
++        let protection = estimate(back.passProtectionHelp, reps: pickups)
++        let job: String
++        if max(hands, protection) < 60 { job = "early-down option" }
++        else if hands >= protection + 5 { job = "checkdown option" }
++        else if protection >= hands + 5 { job = "pass protection" }
++        else { job = "can catch or protect" }
++        return "\(running) · \(job)"
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/BackfieldAssessmentTests.swift b/Tests/PersonnelCoreTests/BackfieldAssessmentTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/BackfieldAssessmentTests.swift
+@@ -0,0 +1,25 @@
++import XCTest
++@testable import PersonnelCore
++
++final class BackfieldAssessmentTests: XCTestCase {
++    func testScoutsCanDistinguishPassingDownStrengthsWithinTheSameCoachingAssignment() throws {
++        let career = Career(seed: 42611)
++        let club = career.clubs[16]
++        var back = try XCTUnwrap(club.depth(at: .rb).first)
++        let assignment = PlayerRole.preferred(at: .rb, in: club.plan).name
++        back.style.patience = 0.15
++        back.skills.hands = 94
++        back.skills.power = 45
++        back.skills.technique = 48
++        back.skills.awareness = 50
++        XCTAssertEqual(career.backfieldAssessment(for: back, observer: club.id), "Hits the first crease · checkdown option")
++        back.style.patience = 0.90
++        back.skills.hands = 46
++        back.skills.power = 90
++        back.skills.technique = 92
++        back.skills.awareness = 94
++        XCTAssertEqual(career.backfieldAssessment(for: back, observer: club.id), "Waits for the cutback · pass protection")
++        XCTAssertEqual(PlayerRole.preferred(at: .rb, in: club.plan).name, assignment)
++        XCTAssertNil(career.backfieldAssessment(for: club.depth(at: .qb)[0], observer: club.id))
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -257,7 +257,12 @@
+                                       grade: grade, gradeLabel: "Your staff grade", context: deal.map { money($0.current) } ?? "Unsigned", contextLabel: "Cap hit")
+             let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : "Available"
+             let role = PlayerRole.preferred(at: pos, in: club.plan)
+-            let context = ["\(rank) · \(role.name)", role.assignment, deal.map(offerText) ?? "Unsigned"]
++            let context: [String]
++            if let fit = g.backfieldAssessment(for: p, observer: observer) {
++                context = ["Staff view · \(fit)", "\(rank) · Coach assignment · \(role.name)", deal.map(offerText) ?? "Unsigned"]
++            } else {
++                context = ["\(rank) · \(role.name)", role.assignment, deal.map(offerText) ?? "Unsigned"]
++            }
+             let detail = g.openingDepthFile(for: p, club: club.id, with: context).joined(separator: "\n\n")
+             let seasons = g.priorSeasons(p.id).reversed().map { season in
+                 (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
+@@ -527,6 +532,9 @@
+         let assignment = "\(role.name)  ·  \(role.assignment)"
+         let hasQuarterbackFilm = market && a.position == .qb && (line.attempts > 0 || (m.lastSeason[a.id]?.attempts ?? 0) > 0)
+         var detail = hasQuarterbackFilm ? [v.evidence, assignment, v.fit] : [assignment, v.fit, v.evidence]
++        if !market, let fit = g.backfieldAssessment(for: a, observer: t.id) {
++            detail = ["Staff view · \(fit)", "Coach assignment · \(role.name)", v.evidence]
++        }
+         detail.append("\(estimateLabel)  ·  \(money(v.estimate)) per year")
+         if [.wr, .te].contains(a.position) {
+             let assignment = market ? "Projected assignment" : "Coach assignment"

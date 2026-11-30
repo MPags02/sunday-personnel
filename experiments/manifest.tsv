@@ -4,6 +4,7 @@ draft-and-special-teams/blocker-scout-report.patch	38d4e4a4f228a8f36ab51d516b476
 draft-and-special-teams/catch-credit-pursuit-regression.patch	7eaec2653f228dc66e8c144bb45f15009a21ff7735a2dc7f9e2884100279f891	1
 draft-and-special-teams/catch-point-credit-only.patch	389958c07d106da0cac517bd308fa2e975631205fab3c9f83efd65eabfaf21d6	6
 draft-and-special-teams/catch-point.patch	4a5189a72960247840820609dd2432771add55d1cdbdc8a1df61354f5e4b2222	5
+draft-and-special-teams/compressed-route-timing-first-trial.patch	7215a43f46bb30e4efe3c99c0d52c5d00652df3b0015de69014d8d644e58c23f	7
 draft-and-special-teams/confirmed-chip-help.patch	65b85ee8d180ad39527c2f8cb5ecea11ea46c1e3a86655e29ebd860de4349f15	3
 draft-and-special-teams/contact-decision-regressions.patch	ad9bf5696e2624e50a3adfa50bdf4c756b1ec1589acfc6838e4bc3dab30cd506	3
 draft-and-special-teams/contact-drive-physical.patch	1a0025ca6b903d494075ab4f8494e7a7654b741789f6e45d766aec1583519bd0	7
@@ -167,6 +168,7 @@ roster-and-market/test-actual-inquiry-with-five-higher-priority-openings.patch	c
 roster-and-market/week-one-active-practice-final.patch	12d3b56c6cacac5f957e952178ca97a6143659bacff755cd584ea486f7f67a7c	5
 roster-and-market/week-one-active-practice.patch	2ae98bb924514389517f7c89db35985a9f070dac0a535bf044e2322ffe302b5e	5
 roster-and-market/weekly-developmental-pay.patch	151d3daff461fbe768abda030f21bb252c9145f461f334eeec4a423d33403754	13
+season-and-defense/active-running-back-fit.patch	fccd4ab7b477be6485d38c786b11059dee0e9662e415132af9ffb687d850b0cc	5
 season-and-defense/archive-try-audit.patch	7c71a1afb0f98124105032b2569a4c9b0f2992c57c21964c885345de2e961287	2
 season-and-defense/arm-contact.patch	a1ca7e21e2e165ecd7f6f126a11f92dbe2bcdb6c0f148556570e55e6c579984e	2
 season-and-defense/backfield-recovery-only.patch	63a9607a3ce1f83a7d42549ca031281b63ef041036b88a03469706c0caf10423	6
@@ -270,6 +272,7 @@ simulation/coach-pressure-response-tested.patch	ef55eb2ea8613a4f44ac01383dd8e47d
 simulation/coach-uses-three-score-cushion.patch	d03c4de2a6233bcd6cb0926b3fa4627ad2dd9bd51b76518ab98d2576698785b9	2
 simulation/coached-protection.patch	1ac205efbccdb05265f0bfbc3c06787e0fe4f174eec52454c99af2901cb372b8	6
 simulation/coaches-manage-quarterback-jobs-and-the-fourth-quarter.patch	4035108dde8935cf7599f44912fbb41201ac1166042d3d504ea8d60565168b2e	12
+simulation/compare-the-first-screen-tackler-before-a-helping-defender.patch	42c3a72a605cb1d3705e5b0546310e7d3b5d1098aabd98a1f6519b8e646b29e1	1
 simulation/compile-outlet-depth.patch	97c62085f18c5e0c153232cb148fc527b57445fb9a2632fcbc71c768b8b4e0c9	1
 simulation/confirmed-unsigned-calendars-and-retired-draft-files.patch	0651b712f8fc5d30ac9066fa6ab8be280cfc14e0bc2360faa0b0c6640909a87f	7
 simulation/contain-current-release.patch	25625e7e6b6bf24aa137cb6c217b7a90f0f36f27b7cf559af012eda656f86fae	5
