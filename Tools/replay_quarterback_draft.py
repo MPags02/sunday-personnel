@@ -52,11 +52,14 @@ def audit(folder, years):
     drafted = read_career(folder / "drafted.career", include_history=False)
     openings = [read_career(folder / f"year-{year}-opening.career", include_history=False) for year in range(1, years + 1)]
     seasons = [read_career(folder / f"year-{year}-finish.career", include_history=False) for year in range(1, years + 1)]
+    previous_owners = {(r["year"], r["round"], r["original"]): r["owner"] for r in pre.get("pickRights") or []}
     rows = []
     for selection in drafted["draft"]["selected"]:
         player = selection["athlete"]
         pid, key = player["id"], str(player["id"])
         club = pre["clubs"][selection["teamID"]]
+        right = drafted["draft"]["order"][selection["draftSlot"] - 1]
+        previous_owner = previous_owners.get((right["year"], right["round"], right["original"]))
         incumbents = [p for p in club["players"] if p["position"] == player["position"]]
         incumbents.extend(p for p in pre["market"].get("reserves", {}).get("injured", {}).get(str(club["id"]), [])
                           if p["position"] == player["position"])
@@ -66,6 +69,8 @@ def audit(folder, years):
                  "previousSeason": pre["market"]["lastSeason"].get(str(p["id"]), {})} for p in incumbents]
         rows.append({"pick": selection["draftSlot"], "publicRank": selection["publicRank"],
                      "id": pid, "name": player["name"], "position": player["position"], "club": club["name"],
+                     "originatingClub": pre["clubs"][right["original"]]["name"],
+                     "ownerBeforeDraft": pre["clubs"][previous_owner]["name"] if previous_owner is not None else None,
                      "human": pre["userClub"] == club["id"], "deal": drafted["market"]["contracts"][key],
                      "roomBeforeDraft": room, "seasons": [
                          {"opening": location(opening, pid), "finish": location(finish, pid),
@@ -79,6 +84,11 @@ def audit(folder, years):
             rooms.setdefault(r["club"], []).append((r["pick"], r["name"]))
     print(f"{len(rows)} picks. {sum(map(len, rooms.values()))} QBs. Multiple-QB rooms:",
           {club: picks for club, picks in rooms.items() if len(picks) > 1}, flush=True)
+    known = [r for r in rows if r["ownerBeforeDraft"] is not None]
+    acquired = sum(r["ownerBeforeDraft"] != r["originatingClub"] for r in known)
+    moved = sum(r["ownerBeforeDraft"] != r["club"] for r in known)
+    print(f"{len(known)}/{len(rows)} rights matched. Already traded before draft: {acquired}. "
+          f"Owner changed during draft: {moved}.", flush=True)
 
 
 def play(engine, folder, seed, predraft, quarterback_first, years):
