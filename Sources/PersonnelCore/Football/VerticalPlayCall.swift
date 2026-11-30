@@ -1,5 +1,6 @@
 public enum VerticalPattern: String, Codable, Equatable {
     case go = "Go"
+    case fade = "Fade"
     case post = "Post"
     case corner = "Corner"
 }
@@ -15,10 +16,12 @@ struct VerticalPlayCall {
     let down: Int
     let distance: Int
     let primary, secondary: ReceiverAlignment?
+    let redZone: RedZoneRoutes?
 
     init?(down: Int, distance: Int, goal: Int, expedited: Bool, screen: Bool,
-          primary: ReceiverAlignment?, secondary: ReceiverAlignment?) {
-        guard goal >= 22, !expedited, !screen, primary != nil || secondary != nil else { return nil }
+          primary: ReceiverAlignment?, secondary: ReceiverAlignment?, shell: Coverage = .disguise, safetyDown: Bool = false) {
+        guard goal > 0, !expedited, !screen, primary != nil || secondary != nil else { return nil }
+        redZone = goal <= 21 ? RedZoneRoutes(goal: goal, shell: shell, safetyDown: safetyDown) : nil
         self.down = down
         self.distance = distance
         self.primary = primary
@@ -27,6 +30,7 @@ struct VerticalPlayCall {
 
     func offersPrimaryShot(_ matchup: PassMatchup, seed: UInt64) -> Bool {
         guard let primary else { return false }
+        if let redZone { return redZone.offersPrimary(matchup, split: primary, down: down, distance: distance, seed: seed) }
         let quarterback = matchup.quarterback, receiver = matchup.receiver
         let scheme: Double
         switch matchup.attack {
@@ -47,6 +51,7 @@ struct VerticalPlayCall {
 
     func landmark(for receiver: Athlete, at alignment: ReceiverAlignment?, goal: Int, seed: UInt64) -> VerticalLandmark? {
         guard let alignment else { return nil }
+        if let redZone { return redZone.landmark(for: receiver, at: alignment, seed: seed) }
         var draw = RandomSource(seed: seed ^ 0xd8d900b833761839)
         let kind = draw.unit()
         let pattern: VerticalPattern
@@ -59,7 +64,7 @@ struct VerticalPlayCall {
         let band = draw.unit(), along = draw.unit()
         let distance: Double, base: Double, perYard: Double
         switch pattern {
-        case .go:
+        case .go, .fade:
             distance = band < 0.19 ? 12 + 8 * along : (band < 0.62 ? 20 + 10 * along : 30 + 17 * along)
             (base, perYard) = (1.86, 0.035)
         case .post:

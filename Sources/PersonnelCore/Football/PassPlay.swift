@@ -302,7 +302,7 @@ public enum Passing {
                                     pressure: Double, planned: VerticalLandmark?, depthDraw: Double, seed: UInt64) -> (read: SecondRead, release: Double, lead: Double)? {
         guard let route = matchup.secondRoute, pressure > firstRelease else { return nil }
         let qb = matchup.quarterback
-        let deep = route.deep && matchup.yardsToGoal >= 12
+        let deep = planned != nil || (route.deep && matchup.yardsToGoal >= 12)
         var draw = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
         // He knows the called route and the time it usually takes, before learning whether it wins.
         let longWait = deep && !firstDeep ? 0.55 : 0
@@ -354,8 +354,11 @@ public enum Passing {
         let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
         let ordinaryDeep = matchup.screen == nil && matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
         let call = matchup.verticalCall
-        let deep = ordinaryDeep || call?.offersPrimaryShot(matchup, seed: seed) == true
-        let primary = deep ? call?.landmark(for: receiver, at: call?.primary, goal: matchup.yardsToGoal, seed: seed) : nil
+        let calledShot = call?.offersPrimaryShot(matchup, seed: seed) == true
+        let deep = ordinaryDeep || calledShot
+        // An ordinary downfield read can still be a different route from the designed end-zone shot.
+        let plannedFirst = deep && (call?.redZone == nil || calledShot)
+        let primary = plannedFirst ? call?.landmark(for: receiver, at: call?.primary, goal: matchup.yardsToGoal, seed: seed) : nil
         let secondary = matchup.secondRoute.flatMap { second in
             second.deep ? call?.landmark(for: second.receiver, at: call?.secondary, goal: matchup.yardsToGoal,
                                          seed: seed ^ 0xc5723ba4853f6e24) : nil

@@ -27,7 +27,7 @@ enum RouteCatchRun {
             let depth = min(1.0, max(0, Double(air - 12) / 16.0))
             let likelyInStride: Double
             switch pattern {
-            case .go: likelyInStride = 0.70 + 0.23 * depth
+            case .go, .fade: likelyInStride = 0.70 + 0.23 * depth
             case .post: likelyInStride = 0.50 + 0.30 * depth
             case .corner: likelyInStride = 0.47
             case nil:

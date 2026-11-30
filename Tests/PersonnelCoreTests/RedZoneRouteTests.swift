@@ -1,0 +1,80 @@
+import XCTest
+@testable import PersonnelCore
+
+final class RedZoneRouteTests: XCTestCase {
+    func testOutsideFadeAndAttachedCornerHaveTheirOwnLandmarksAndClocks() throws {
+        let club = Career(seed: 64_511).clubs[0]
+        let wideout = club.depth(at: .wr)[0], tightEnd = club.depth(at: .te)[0]
+        let press = RedZoneRoutes(goal: 8, shell: .press, safetyDown: false)
+        let quarters = RedZoneRoutes(goal: 8, shell: .quarters, safetyDown: false)
+        let safetyInBox = RedZoneRoutes(goal: 8, shell: .quarters, safetyDown: true)
+        var outsideFades = 0, attachedFades = 0, outsideCorners = 0, attachedCorners = 0
+        var safetyHighPosts = 0, safetyDownPosts = 0, depths = Set<Int>()
+        var windows = [VerticalPattern: [Double]]()
+        for seed in UInt64(1)...1024 {
+            let outside = press.landmark(for: wideout, at: .outside, seed: seed)
+            let attached = press.landmark(for: tightEnd, at: .attached, seed: seed)
+            outsideFades += outside.pattern == .fade ? 1 : 0
+            attachedFades += attached.pattern == .fade ? 1 : 0
+            outsideCorners += outside.pattern == .corner ? 1 : 0
+            attachedCorners += attached.pattern == .corner ? 1 : 0
+            safetyDownPosts += safetyInBox.landmark(for: tightEnd, at: .slot, seed: seed).pattern == .post ? 1 : 0
+            safetyHighPosts += quarters.landmark(for: tightEnd, at: .slot, seed: seed).pattern == .post ? 1 : 0
+            windows[outside.pattern, default: []].append(outside.window)
+            let fromEighteen = RedZoneRoutes(goal: 18, shell: .disguise, safetyDown: false)
+            depths.insert(fromEighteen.landmark(for: wideout, at: .outside, seed: seed).depth)
+            XCTAssertLessThan(outside.depth, 18)
+        }
+        XCTAssertGreaterThan(outsideFades, attachedFades)
+        XCTAssertGreaterThan(attachedCorners, outsideCorners)
+        XCTAssertGreaterThan(safetyDownPosts, safetyHighPosts)
+        XCTAssertLessThan(try XCTUnwrap(depths.min()), 18)
+        XCTAssertGreaterThan(try XCTUnwrap(depths.max()), 18)
+        let fades = try XCTUnwrap(windows[.fade]), posts = try XCTUnwrap(windows[.post]), corners = try XCTUnwrap(windows[.corner])
+        let averageFade = fades.reduce(0, +) / Double(fades.count)
+        XCTAssertGreaterThan(posts.reduce(0, +) / Double(posts.count), averageFade + 0.25)
+        XCTAssertGreaterThan(corners.reduce(0, +) / Double(corners.count), averageFade + 0.25)
+    }
+
+    func testTheCalledRouteCanLoseToCoverageOrPressureBeforeTheQuarterbackThrows() throws {
+        let clubs = Career(seed: 64_513).clubs
+        var callingFirst = Set<VerticalPattern>(), otherOptions = Set<PassResult>()
+        var endZoneCatch = false, secondTarget = false
+        for seed in 1...96 {
+            var game = try FootballGame(home: clubs[seed % 32], away: clubs[(seed + 7) % 32], seed: UInt64(66_000 + seed))
+            var looks = [Int: (PassMatchup, UInt64)]()
+            game.observePass = { _, index, matchup, draw in looks[index] = (matchup, draw) }
+            for play in game.finish().events {
+                guard let (look, draw) = looks[play.id], (6...20).contains(look.yardsToGoal),
+                      let call = look.verticalCall, let p = play.pass else { continue }
+                if let family = p.firstVerticalPattern {
+                    let first = try XCTUnwrap(call.landmark(for: look.receiver, at: call.primary, goal: look.yardsToGoal, seed: draw))
+                    XCTAssertEqual(family, first.pattern)
+                    XCTAssertEqual(p.routeTime, first.window, accuracy: 0.0001)
+                    callingFirst.insert(family)
+                    if play.targetID == look.receiver.id, let air = p.targetAirYards {
+                        XCTAssertEqual(air, first.depth)
+                        if air > look.yardsToGoal && p.result == .caught {
+                            XCTAssertEqual(play.yards, look.yardsToGoal)
+                            XCTAssertGreaterThanOrEqual(play.points, 6)
+                            endZoneCatch = true
+                        }
+                    } else if p.target == .outlet || p.target == nil { otherOptions.insert(p.result) }
+                }
+                if let second = p.secondRead, second.targeted, let pattern = second.verticalPattern, let receiver = look.secondRoute?.receiver {
+                    let plan = try XCTUnwrap(call.landmark(for: receiver, at: call.secondary, goal: look.yardsToGoal,
+                                                           seed: draw ^ 0xc5723ba4853f6e24))
+                    XCTAssertEqual(pattern, plan.pattern)
+                    XCTAssertEqual(play.targetID, receiver.id)
+                    XCTAssertEqual(p.targetAirYards, plan.depth)
+                    XCTAssertGreaterThanOrEqual(p.actionTime, second.readyTime)
+                    secondTarget = true
+                }
+            }
+            if callingFirst.count == 3, endZoneCatch, secondTarget, otherOptions.contains(.sacked), otherOptions.contains(.caught) { break }
+        }
+        XCTAssertEqual(callingFirst, [.fade, .post, .corner])
+        XCTAssertTrue(endZoneCatch && secondTarget)
+        XCTAssertTrue(otherOptions.contains(.sacked) && otherOptions.contains(.caught))
+    }
+}

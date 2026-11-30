@@ -21,7 +21,7 @@ final class VerticalPlayCallTests: XCTestCase {
         XCTAssertGreaterThan(outside, try opportunities(attack: .spread, split: .outside, qbTendency: 0.75, receiverTendency: 0.20))
         XCTAssertNil(VerticalPlayCall(down: 2, distance: 8, goal: 60, expedited: true, screen: false, primary: .outside, secondary: .slot))
         XCTAssertNil(VerticalPlayCall(down: 2, distance: 8, goal: 60, expedited: false, screen: true, primary: .outside, secondary: .slot))
-        XCTAssertNil(VerticalPlayCall(down: 2, distance: 8, goal: 12, expedited: false, screen: false, primary: .outside, secondary: .slot))
+        XCTAssertNotNil(VerticalPlayCall(down: 2, distance: 8, goal: 12, expedited: false, screen: false, primary: .outside, secondary: .slot))
         XCTAssertNil(VerticalPlayCall(down: 2, distance: 8, goal: 60, expedited: false, screen: false, primary: nil, secondary: nil))
     }
 
@@ -70,12 +70,12 @@ final class VerticalPlayCallTests: XCTestCase {
                     second += 1
                 }
             }
-            if first > 0 && second > 0 && rerouted > 0 && families.count == 3 && olderFile { break }
+            if first > 0 && second > 0 && rerouted > 0 && families.count == 4 && olderFile { break }
         }
         XCTAssertGreaterThan(first, 0)
         XCTAssertGreaterThan(second, 0)
         XCTAssertGreaterThan(rerouted, 0)
-        XCTAssertEqual(families, [.go, .post, .corner])
+        XCTAssertEqual(families, [.go, .post, .corner, .fade])
         XCTAssertTrue(olderFile)
     }
 }
