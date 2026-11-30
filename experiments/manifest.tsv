@@ -5,6 +5,7 @@ draft-and-special-teams/catch-credit-pursuit-regression.patch	7eaec2653f228dc66e
 draft-and-special-teams/catch-point-credit-only.patch	389958c07d106da0cac517bd308fa2e975631205fab3c9f83efd65eabfaf21d6	6
 draft-and-special-teams/catch-point.patch	4a5189a72960247840820609dd2432771add55d1cdbdc8a1df61354f5e4b2222	5
 draft-and-special-teams/compressed-route-timing-first-trial.patch	7215a43f46bb30e4efe3c99c0d52c5d00652df3b0015de69014d8d644e58c23f	7
+draft-and-special-teams/compressed-route-width-only.patch	6592223e83b9aac85fe149e64a3cc9aebf7086abe14a7e208100e1b2ebe67d08	5
 draft-and-special-teams/confirmed-chip-help.patch	65b85ee8d180ad39527c2f8cb5ecea11ea46c1e3a86655e29ebd860de4349f15	3
 draft-and-special-teams/contact-decision-regressions.patch	ad9bf5696e2624e50a3adfa50bdf4c756b1ec1589acfc6838e4bc3dab30cd506	3
 draft-and-special-teams/contact-drive-physical.patch	1a0025ca6b903d494075ab4f8494e7a7654b741789f6e45d766aec1583519bd0	7
@@ -146,6 +147,7 @@ roster-and-market/premium-offensive-tackle-pricing.patch	541373a7e26655e40e1779a
 roster-and-market/preseason-medical-clock.patch	6a9c0a552d901c6802821d10f8c3ed3695d2b91912482e96e357120c3bc6257f	3
 roster-and-market/price-premium-receiver-and-corner-veteran-deals.patch	b599bc4aa0336238735b2cb32a57a12fc2c2f79f71f94a3b468319eebc790836	2
 roster-and-market/price-real-cutdown-vacancies.patch	049d6fdc1d0542b4299ee7a8690034e2e801eb891d1dadc662885f421f3ad376	3
+roster-and-market/protect-existing-franchise-tag-when-negotiating-4d8c8a7.patch	22b970c43537255c1f9952bf0f1cee06c7dc29ecd9c5df0a0013c8cce90700ec	2
 roster-and-market/quarterback-designed-runs-and-scrambles.patch	c7b7eb0c610ec163398a3b9cd27a7a8e233ee8b7335432333c6e8650aee8f39d	5
 roster-and-market/quarterback-film-above-market-prose.patch	17ffecb05d87ebb5b163fa5ff06d253889773a0d12e30cfe0ed62d7ee00af8a4	1
 roster-and-market/receiver-read.patch	83160770894d5946810b1698f3e7b3022346c6a739432adff9874ecf2ccd853f	6
@@ -165,6 +167,7 @@ roster-and-market/spring-injured-bidders.patch	924d09dff38f52958727671108b288fe2
 roster-and-market/spring-reserve-shortlists.patch	44e9dcfdad35d5575f04bdb8430609810bba51f25eb39dcab60db77e1e7b3dd3	3
 roster-and-market/staff-results.patch	3a0f72e16d5ab39e83989c0a56380c3fa3cd6d30077e2a6e82a6caff03434ba5	6
 roster-and-market/test-actual-inquiry-with-five-higher-priority-openings.patch	c373d832f7fddf9bc7dd3de9aab9b70393a547360427e2947e181a8c43428eff	1
+roster-and-market/test-uncommitted-terms-and-competitor-releases-c29504b.patch	23cafbd458615b5447225ae0ea4732870f91ce3369e57c660e6de2df7fd1e50d	1
 roster-and-market/week-one-active-practice-final.patch	12d3b56c6cacac5f957e952178ca97a6143659bacff755cd584ea486f7f67a7c	5
 roster-and-market/week-one-active-practice.patch	2ae98bb924514389517f7c89db35985a9f070dac0a535bf044e2322ffe302b5e	5
 roster-and-market/weekly-developmental-pay.patch	151d3daff461fbe768abda030f21bb252c9145f461f334eeec4a423d33403754	13
@@ -233,18 +236,21 @@ season-and-defense/safety-live-trial.patch	ef6b161ec5544df8b4a70afdbc8fd28b423cf
 season-and-defense/score-clock.patch	729afd5323923a6fc2cfb6c2cd77456a6ec11dd4fac3a45d62baaeceea9debe0	7
 season-and-defense/scoring.patch	ceeed62e79caf32f760c8b1d292c8a68fe3130b2b403c834eb807b4e849d4ef7	16
 season-and-defense/screen-help-first-trial.patch	ffbb4fdbfad9f3d635b8b4a76b637b030a8fb8b2afff9a9b7c8c0edc983b05be	3
+season-and-defense/screen-lead-and-cut-review.patch	81695af8c27875ce1f07297b7eb0daaa53a057d1b3eb203f03ef7a98a9876cc5	1
 season-and-defense/selected-year-defensive-game-log-b59823b.patch	82a4c6ab9bed055a94d8d165691b76fb44ae845909313c43feb05dd1b522bd7b	5
 season-and-defense/shipping-context.patch	60e5f567dca261389a5d2d24bb289c22eed39a0d635d387944207b5613767ad2	16
 season-and-defense/short-yardage-front.patch	d87f209a949629368df824f987d477bafdfeeb73f3419a5aeba8dd322343864f	7
 season-and-defense/sideline-punt-placement-final.patch	d14297f938e6e542590af9a9b0262cf5e4426827b29f2a31411d5c0ccea7c8ee	10
 season-and-defense/sideline-punt-placement.patch	bb41c627a071c031d79704cebff7f652fa1dae9892e535fea368596f6e6effbf	10
 season-and-defense/sideline-single-punt.patch	345e96093e5a6c7aaae6d29e89c143c5660c28189794591c132e170376b4360e	2
+season-and-defense/skill-player-opportunities.patch	5fc22ce8790236cc4469427a2d0c60ea762f85809ecf960b28d340a4a795bd2e	2
 season-and-defense/spikes-and-backfield-pursuit-tests.patch	23348add8e1bdf6ee3ec489d6447fa1cd157d6bce93d39a17677aa67e6a5b6ce	2
 season-and-defense/try-pass-pylon.patch	1e9d86399a63259e22e49329f35a627933ab1b73e03dcfab6d2ad4b926cae7aa	9
 season-and-defense/use-intervening-defender-skills.patch	d09d5f77ed214a6beebbdd0cb02649fc89f2b720a58598cc5381dacf1793df0c	2
 season-and-defense/verified-reception-finish-regressions.patch	7bad702114c3acc90648f49a9fa0483faf606a800507d9d9c4f6cec029c7334c	2
 simulation/age-and-workload-audit.patch	9a11d863b1a75e86d2e64ee8c7c4fd6be2e3350467cc43754cba5826940ff7e0	3
 simulation/all-three-staff-ground-and-route-and-qb-market.patch	4f2f09111a84220f1a66d56b267ec09b194bbbe8655fff8e1af2f84d2323d6ef	25
+simulation/allow-the-original-screen-marker-to-arrive-later.patch	d665ed9307a14a6e86a5176edefb5ad1c674afc4b3b23d6e06ae0443f61de539	1
 simulation/assign-the-called-receiver-route-to-a-real-matchup.patch	ee375c6ba841da3b286bba6c9184b9f3e76161a219e24cf34384712a22321d7c	3
 simulation/assign-the-drive-and-spell-a-tired-back.patch	dec802b820bd22701673020282fd81c3649b58bf8628870c9c4941ac6f769655	3
 simulation/audit-drafted-four-year-workloads.patch	088daf90688a42b6043777191af86281f086df7722f2cfdefe1990282bff8147	2
@@ -258,6 +264,7 @@ simulation/breakaway-secondary-pursuit-and-filed-sideline-stops.patch	a9103a033a
 simulation/camp-veteran-production-and-opening-role.patch	97046a781caf3facae3ce5d4df173c65a682739cf2dc002fce42da623f3e6972	4
 simulation/career-leader-seasons.patch	dc6b5914e672361ecb56d2084d8aaa8ba8f07f8d9d0946236bf6faf901838730	1
 simulation/carry-the-measured-sack-loss-into-contract-and-career.patch	057386c032ee4d5f6f7e87acb370035f6a59d9f7e579e0e02173c1eb1f9fc7d4	7
+simulation/catches-sacks-and-scrambles-can-end-in-a-charted-loose-ball.patch	f9374f864ed4464f1588a9f55a8ba0c85bd5abd9ca1c113135313068f3f3c09b	12
 simulation/chart-additional-pressure-arrival-audit.patch	6d212188e78f5c000c455c63d6d3da0b81b9fdb28e40f01e96e02cd40e8fcbc4	2
 simulation/charted-defensive-contact.patch	d2f50449e4e435401585821374a030be7331025b467317eb20b7bdae426c0efc	4
 simulation/charted-pressure.patch	fb165df00521172347aca25fe947d2b782baf80b8f726a47d2ebf7b03d4913dc	13

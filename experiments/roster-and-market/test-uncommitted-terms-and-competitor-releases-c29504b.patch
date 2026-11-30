@@ -1,0 +1,55 @@
+diff --git a/Tests/PersonnelCoreTests/OpenQuarterbackFundingTests.swift b/Tests/PersonnelCoreTests/OpenQuarterbackFundingTests.swift
+new file mode 100644
+index 0000000..b6e45ed
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/OpenQuarterbackFundingTests.swift
+@@ -0,0 +1,49 @@
++import XCTest
++@testable import PersonnelCore
++
++final class OpenQuarterbackFundingTests: XCTestCase {
++    func testCompanionsUseOnlyUncommittedCapUntilThePasserHasAnswered() throws {
++        var career = Career(seed: 6026)
++        try career.acceptJob(career.openings[0])
++        let club = try XCTUnwrap(career.clubs.first { $0.id != career.userClub }?.id)
++        var market = try XCTUnwrap(career.market)
++        market.phase = .freeAgency
++        market.round = 1
++        market.contracts = [:]
++        market.dead[club] = []
++        career.draft = nil
++        career.pickRights = []
++        career.clubs[club].players.removeAll { [.qb, .wr, .edge].contains($0.position) }
++        let passer = try XCTUnwrap(market.freeAgents.first { $0.position == .qb })
++        let wideout = try XCTUnwrap(market.freeAgents.first { $0.position == .wr })
++        let rusher = try XCTUnwrap(market.freeAgents.first { $0.position == .edge })
++        let desk = PendingQuarterbackOffer(club: club, player: passer.id)
++        let players = Dictionary(uniqueKeysWithValues: [passer, wideout, rusher].map { ($0.id, $0) })
++
++        func opening(_ athlete: Athlete, _ amount: Int, _ years: Int = 1) throws -> RivalMarketSearch {
++            let terms = try Deal(annual: amount, years: years, guaranteed: amount * years, shape: .even)
++            return RivalMarketSearch(club: club, position: athlete.position, candidates: [
++                MarketOffer(playerID: athlete.id, clubID: club, deal: terms)
++            ], openings: 1)
++        }
++        let quarterback = try opening(passer, 6_000)
++        let receiver = try opening(wideout, 3_000)
++        let edge = try opening(rusher, 9_000)
++        let originalRoom = career.signingRoom(market, club: career.clubs[club], signing: .qb)
++        market.dead[club] = [originalRoom - 10_000]
++        let offers = [quarterback, receiver, edge]
++        XCTAssertEqual(desk.cofundedPositions(in: offers, pool: players, career: career, market: market, signed: []), [.wr])
++        XCTAssertNil(desk.cofundedPositions(in: offers, pool: players, career: career, market: market, signed: [passer.id]))
++
++        var answered = quarterback
++        answered.cursor = 1
++        XCTAssertNil(desk.cofundedPositions(in: [answered, receiver, edge], pool: players, career: career, market: market, signed: []))
++        let debt = try XCTUnwrap(market.dead[club]?.first)
++        market.dead[club] = [debt, market.cap]
++        let futurePromise = try opening(wideout, 3_000, 2)
++        XCTAssertEqual(desk.cofundedPositions(in: [quarterback, futurePromise], pool: players, career: career,
++                                              market: market, signed: []), [])
++        XCTAssertEqual(career.clubs[club].depth(at: .qb).count, 0)
++        XCTAssertNil(market.contracts[passer.id])
++    }
++}
