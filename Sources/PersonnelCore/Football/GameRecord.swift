@@ -340,6 +340,7 @@ public struct PlayerLine: Codable, Equatable {
     public var rushes = 0, rushYards = 0, rushTD = 0
     public var rushUsage: RushUsage?
     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
+    var partialCatchability: CatchabilitySample?
     /// Older game books store this count as a whole number. Both normalized save formats decode it as Double.
     public var defensiveSacks: Double = 0
     public var takeaways = 0, pressures = 0

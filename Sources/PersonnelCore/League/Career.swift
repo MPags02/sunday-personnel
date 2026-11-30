@@ -312,6 +312,7 @@ extension PlayerLine {
         if let sample = game.rushUsage {
             if rushUsage == nil { rushUsage = sample } else { rushUsage?.add(sample) }
         }
+        preserveReceivingCoverage(adding: game)
         targets += game.targets
         catches += game.catches
         receivingYards += game.receivingYards

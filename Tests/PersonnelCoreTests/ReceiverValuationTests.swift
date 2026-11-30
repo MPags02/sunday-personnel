@@ -78,6 +78,115 @@ final class ReceiverValuationTests: XCTestCase {
         XCTAssertNil(game.receiverValuationRead(for: passer, club: club, value: game.evaluation(of: passer, for: club)))
     }
 
+    func testPartialFilmPricesOnlyTheTrackedTargetsAndRoutes() throws {
+        var game = Career(seed: 114)
+        try game.acceptJob(game.openings[0])
+        let receiver = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .wr })
+        let club = try XCTUnwrap(game.userClub)
+        var old = PlayerLine()
+        old.targets = 100; old.catches = 65; old.receivingYards = 750
+        var current = PlayerLine()
+        current.targets = 20; current.catches = 14; current.receivingYards = 140
+        game.market?.lastSeason[receiver.id] = old
+        game.statistics[receiver.id] = current
+        let raw = game.evaluation(of: receiver, for: club)
+        var tape = FilmCounts()
+        tape.firstReads = 20; tape.wonWindow = 10; tape.catchableTargets = 14
+        current.film = tape
+        game.statistics[receiver.id] = current
+        let partial = game.evaluation(of: receiver, for: club)
+        let context = (0.68 - 0.70) * 8 + (0.50 - 0.52) * 8
+        XCTAssertEqual(partial.projectedGrade - raw.projectedGrade, context / 6, accuracy: 0.000_001)
+        XCTAssertTrue(partial.evidence.contains("14 catchable on 20 charted targets"))
+        XCTAssertEqual(game.receiverValuationRead(for: receiver, club: club, value: partial)?.opportunities,
+                       "Catchable · 14/20 targets · 100 uncharted · Limited sample")
+
+        var olderTape = FilmCounts()
+        olderTape.firstReads = 100; olderTape.wonWindow = 50; olderTape.catchableTargets = 70
+        game.market?.lastSeason[receiver.id]?.film = olderTape
+        let full = game.evaluation(of: receiver, for: club)
+        XCTAssertEqual(full.projectedGrade - raw.projectedGrade, context, accuracy: 0.000_001)
+        XCTAssertTrue(full.evidence.contains("84 catchable targets"))
+
+        game.market?.lastSeason[receiver.id]?.film = nil
+        game.statistics[receiver.id] = PlayerLine()
+        let oldBox = game.evaluation(of: receiver, for: club)
+        var routes = FilmCounts()
+        routes.firstReads = 36; routes.wonWindow = 27
+        game.statistics[receiver.id]?.film = routes
+        let routesOnly = game.evaluation(of: receiver, for: club)
+        XCTAssertEqual(routesOnly.projectedGrade - oldBox.projectedGrade, (0.75 - 0.52) * 8 * 0.2, accuracy: 0.000_001)
+        XCTAssertTrue(routesOnly.evidence.contains("Catchability uncharted"))
+    }
+
+    func testOldAndNewGamesKeepCountAcrossWeeklyTotalsAndReopening() throws {
+        var old = PlayerLine()
+        old.targets = 19; old.catches = 12
+        var readsOnly = PlayerLine()
+        var chart = FilmCounts()
+        chart.firstReads = 5
+        readsOnly.film = chart
+        var game = PlayerLine()
+        game.targets = 23; game.catches = 14
+        chart.catchableTargets = 14
+        game.film = chart
+
+        var season = old
+        season.add(readsOnly)
+        XCTAssertEqual(season.matchedCatchability.targets, 0)
+        season.add(game)
+        XCTAssertEqual(season.matchedCatchability.targets, 23)
+        XCTAssertEqual(season.targets, 42)
+        let saved = try PropertyListEncoder().encode(season)
+        let reopened = try PropertyListDecoder().decode(PlayerLine.self, from: saved)
+        var career = game
+        career.add(reopened)
+        career.add(old)
+        XCTAssertEqual(career.matchedCatchability.targets, 46)
+        XCTAssertEqual(career.targets, 84)
+        XCTAssertEqual(career.film?.catchableTargets, 28)
+        var complete = game
+        complete.add(game)
+        XCTAssertNil(complete.partialCatchability)
+        XCTAssertEqual(complete.matchedCatchability.targets, 46)
+    }
+
+    func testAlreadyBlendedLegacyLineRecoversOnlyMatchedOutcomes() throws {
+        var mixed = PlayerLine()
+        mixed.targets = 42; mixed.catches = 26
+        var film = FilmCounts(), depth = ReceivingDepth()
+        for index in 0..<23 { depth.record(airYards: 8, caught: index < 14) }
+        film.receivingDepth = depth; film.firstReads = 29; film.catchableTargets = 14
+        mixed.film = film
+        XCTAssertEqual(mixed.matchedCatchability, CatchabilitySample(targets: 23, catchable: 14))
+
+        // An older drop has no matching target bucket. Its existence is retained in the original film.
+        mixed.film?.catchableTargets = 15; mixed.film?.drops = 1
+        XCTAssertEqual(mixed.matchedCatchability, CatchabilitySample())
+        var league = Career(seed: 114)
+        let club = league.openings[0]
+        try league.acceptJob(club)
+        let receiver = try XCTUnwrap(league.clubs[club].depth(at: .wr).first)
+        league.market?.lastSeason[receiver.id] = nil
+        func read(_ line: PlayerLine) throws -> ReceiverValuationRead {
+            league.statistics[receiver.id] = line
+            return try XCTUnwrap(league.receiverValuationRead(for: receiver, club: club, value: league.evaluation(of: receiver, for: club)))
+        }
+        XCTAssertEqual(try read(mixed).opportunities, "Catchable · 15 recorded · Target coverage unknown")
+        XCTAssertTrue(try read(mixed).execution.hasSuffix("1 recorded drop"))
+        var game = PlayerLine()
+        game.targets = 5; game.catches = 2
+        game.film = FilmCounts()
+        game.film?.catchableTargets = 3; game.film?.drops = 1
+        mixed.add(game)
+        XCTAssertEqual(mixed.film?.catchableTargets, 18)
+        XCTAssertEqual(mixed.matchedCatchability, CatchabilitySample(targets: 5, catchable: 3, drops: 1))
+        XCTAssertEqual(try read(mixed).opportunities, "Catchable · 3/5 targets · 42 uncharted · Limited sample")
+        XCTAssertTrue(try read(mixed).execution.hasSuffix("1 drop"))
+        let reopened = try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(mixed))
+        XCTAssertEqual(reopened.matchedCatchability, mixed.matchedCatchability)
+    }
+
     func testUntargetedAndUntrackedFilmDoNotGradeHandsOrInventMisses() throws {
         var game = Career(seed: 114)
         try game.acceptJob(game.openings[0])

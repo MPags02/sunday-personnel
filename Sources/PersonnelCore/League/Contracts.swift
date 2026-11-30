@@ -383,14 +383,28 @@ public enum Evaluation {
             var adjustment = 0.0
             var note = "\(film.catches) catches on \(film.targets) targets for \(film.receivingYards) yards."
             if let tape = film.film, tape.firstReads + (tape.assignments?.secondRoutes?.reads ?? 0) > 0 {
-                let quality = Double(tape.catchableTargets) / Double(film.targets)
+                let matched = film.matchedCatchability
+                let tracked = matched.targets
+                let coverage = Double(tracked) / Double(film.targets)
                 let second = tape.assignments?.secondRoutes
-                let separation = Double(tape.wonWindow + (second?.openings ?? 0)) / Double(tape.firstReads + (second?.reads ?? 0))
-                let hands = Double(tape.drops) / Double(max(1, tape.catchableTargets))
-                adjustment = (0.68 - quality) * 8 + (separation - 0.52) * 8 - hands * 8
-                let targets = tape.catchableTargets == 1 ? "catchable target" : "catchable targets"
-                let drops = tape.drops == 1 ? "drop" : "drops"
-                note += " \(tape.catchableTargets) \(targets), \(tape.drops) \(drops)."
+                let reads = tape.firstReads + (second?.reads ?? 0)
+                let separation = Double(tape.wonWindow + (second?.openings ?? 0)) / Double(reads)
+                // Charted routes can describe separation even when no throw arrived. Older box scores
+                // add production, but can't make a partial chart look like a full season of bad passes.
+                let routeWeight = max(coverage, min(0.4, Double(reads) / 180))
+                adjustment = (separation - 0.52) * 8 * routeWeight
+                if tracked > 0 {
+                    let quality = Double(matched.catchable) / Double(tracked)
+                    let hands = Double(matched.drops) / Double(max(1, matched.catchable))
+                    adjustment += ((0.68 - quality) * 8 - hands * 8) * coverage
+                    let drops = matched.drops == 1 ? "drop" : "drops"
+                    if tracked == film.targets {
+                        let targets = matched.catchable == 1 ? "catchable target" : "catchable targets"
+                        note += " \(matched.catchable) \(targets), \(matched.drops) \(drops)."
+                    } else {
+                        note += " \(matched.catchable) catchable on \(tracked) charted targets, \(matched.drops) \(drops)."
+                    }
+                } else { note += tape.catchableTargets > 0 ? " Catchability sample incomplete." : " Catchability uncharted." }
                 if tape.firstReads > 0 {
                     note += " Open on \(tape.wonWindow) of \(tape.firstReads) first \(tape.firstReads == 1 ? "read" : "reads")."
                 }

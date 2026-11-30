@@ -5,6 +5,45 @@ public struct ReceiverValuationRead {
     public var lines: [String] { [production, opportunities, execution, job] }
 }
 
+struct CatchabilitySample: Codable, Equatable {
+    var targets = 0, catchable = 0, drops = 0
+
+    func adding(_ other: Self) -> Self {
+        CatchabilitySample(targets: targets + other.targets, catchable: catchable + other.catchable, drops: drops + other.drops)
+    }
+}
+
+extension PlayerLine {
+    private var hasReceivingChart: Bool {
+        guard let film else { return false }
+        return film.firstReads > 0 || (film.assignments?.secondRoutes?.reads ?? 0) > 0 ||
+            film.catchableTargets > 0 || (film.receivingDepth?.targets ?? 0) > 0 || (film.outletTargets?.chartedTargets ?? 0) > 0
+    }
+
+    var matchedCatchability: CatchabilitySample {
+        if let partialCatchability { return partialCatchability }
+        guard let film, hasReceivingChart else { return CatchabilitySample() }
+        if film.catchableTargets < catches {
+            // Some early saves already combined untracked games with tracked ones. Each depth-charted
+            // completion was catchable. With no drops and every recorded catchable throw accounted for,
+            // the depth chart supplies a matched sample even if older target counts cannot be recovered.
+            if let depth = film.receivingDepth, depth.targets <= targets, film.drops == 0, depth.catches == film.catchableTargets {
+                return CatchabilitySample(targets: depth.targets, catchable: depth.catches)
+            }
+            return CatchabilitySample()
+        }
+        return CatchabilitySample(targets: targets, catchable: film.catchableTargets, drops: film.drops)
+    }
+
+    mutating func preserveReceivingCoverage(adding other: PlayerLine) {
+        guard targets > 0 || other.targets > 0 else { return }
+        let measured = matchedCatchability.adding(other.matchedCatchability)
+        if measured.targets < targets + other.targets && (hasReceivingChart || other.hasReceivingChart) {
+            partialCatchability = measured
+        }
+    }
+}
+
 extension Career {
     func recentContractFilm(_ player: Int) -> PlayerLine {
         var film = market?.lastSeason[player] ?? PlayerLine()
@@ -35,26 +74,27 @@ extension Career {
         let openings = (tape?.wonWindow ?? 0) + (second?.openings ?? 0)
         let production = contractFilmPeriod(player.id).map { "\($0) · \(film.catches) \(film.catches == 1 ? "catch" : "catches") · \(film.receivingYards) yd" }
             ?? "No recent regular-season film"
-        // Older saves can carry box scores from before receivers had tracking.
-        let samples = [market?.lastSeason[player.id], statistics[player.id]].compactMap { $0 }
-        let tracked = samples.filter { sample in
-            guard let chart = sample.film else { return false }
-            return chart.firstReads > 0 || (chart.assignments?.secondRoutes?.reads ?? 0) > 0 ||
-                chart.catchableTargets > 0 || (chart.receivingDepth?.targets ?? 0) > 0
-        }.reduce(0) { $0 + $1.targets }
+        let sample = film.matchedCatchability
+        let tracked = sample.targets
         let opportunities: String
         if film.targets == 0 { opportunities = "Targets · None in recent film" }
+        else if tracked == 0, let tape, tape.catchableTargets > 0 {
+            opportunities = "Catchable · \(tape.catchableTargets) recorded · Target coverage unknown"
+        }
         else if tracked == 0 { opportunities = "Targets · \(film.targets) · Catchability uncharted" }
         else {
             let missing = film.targets - tracked
-            let sample = tracked < 35 ? " · Limited sample" : ""
-            opportunities = "Catchable · \(tape?.catchableTargets ?? 0)/\(tracked) targets" +
-                (missing > 0 ? " · \(missing) uncharted" : "") + sample
+            let size = tracked < 35 ? " · Limited sample" : ""
+            opportunities = "Catchable · \(sample.catchable)/\(tracked) targets" +
+                (missing > 0 ? " · \(missing) uncharted" : "") + size
         }
         let separation = reads > 0 ? "Open · \(openings)/\(reads) charted reads" : "Separation uncharted"
         let hands: String
-        if let tape, tape.catchableTargets > 0 { hands = "\(tape.drops) \(tape.drops == 1 ? "drop" : "drops")" }
-        else { hands = "Hands untested" }
+        if sample.catchable > 0 {
+            hands = "\(sample.drops) \(sample.drops == 1 ? "drop" : "drops")"
+        } else if let tape, tape.catchableTargets > 0 {
+            hands = "\(tape.drops) recorded \(tape.drops == 1 ? "drop" : "drops")"
+        } else { hands = "Hands untested" }
         let job = "\(clubs[club].name) · \(value.job) · QB \(outlook.quarterbacks)"
         return ReceiverValuationRead(production: production, opportunities: opportunities,
                                      execution: separation + " · " + hands, job: job)
