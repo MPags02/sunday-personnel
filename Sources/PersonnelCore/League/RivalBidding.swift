@@ -261,6 +261,8 @@ extension Career {
                 }
             }
         }
-        return plan
+        guard spring else { return plan }
+        let pool = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
+        return fundCompetingStarters(in: plan, pool: pool, market: m)
     }
 }
