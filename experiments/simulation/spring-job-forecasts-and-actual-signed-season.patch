@@ -1,0 +1,142 @@
+diff --git a/Tools/Experiments/FreeAgentRoles/README.md b/Tools/Experiments/FreeAgentRoles/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f586d709601c8a115045629215b391c34e4a8a12
+--- /dev/null
++++ b/Tools/Experiments/FreeAgentRoles/README.md
+@@ -0,0 +1,11 @@
++# Did the free agent play the role the club projected?
++
++Export the opening round of free agency and a later save from the same career after the season is on file. Replay all six bidding rounds and compare the official spring transactions to the later save. Each signing gets the workload and scout range its buyer would have seen entering that round. Position snaps come from the signed season. A player who changes clubs has his snaps credited to the team that received them.
++
++```shell
++python Tools/study_market.py roles spring.career roles.json --following-career next-spring.career
++```
++
++In two springs of seed 41827, the replay reproduced 420 signed contracts. Among offensive and defensive players, 174 projected starters had a median of 875.5 regular-season position snaps for the buyer. The 204 projected reserves had a median of 47. Sixteen players in the middle group had a median of 52. Kickers and punters have different opportunities and are excluded from these comparisons.
++
++Seven projected starters in those groups recorded zero position snaps for the buyer. Eastgate tackle Justin Carter suffered a 50-week injury in the preseason. Blue Ridge receiver Gregory White was released and joined another club’s practice squad. The original projected job, the subsequent roster decisions and the injury record answer different questions.
+diff --git a/Tools/Experiments/FreeAgentRoles/main.swift b/Tools/Experiments/FreeAgentRoles/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..bbdc0d3f0ad7e4bbb0a8b2b5459997f809770591
+--- /dev/null
++++ b/Tools/Experiments/FreeAgentRoles/main.swift
+@@ -0,0 +1,61 @@
++import Foundation
++@testable import PersonnelCore
++
++struct Signing: Encodable {
++    let year, round, buyer, player: Int
++    let name, position, projectedRole, scoutRange: String
++    let buyingClubPositionSnaps, otherClubsPositionSnaps: Int
++}
++
++func load(_ path: String) throws -> Career {
++    let disk = CareerDisk(directory: URL(fileURLWithPath: path))
++    guard let id = try disk.ids().first else { throw CocoaError(.fileReadCorruptFile) }
++    return try disk.load(id)
++}
++
++func reject(_ reason: String) -> NSError {
++    NSError(domain: "FreeAgentRoles", code: 1, userInfo: [NSLocalizedDescriptionKey: reason])
++}
++
++var spring = try load(CommandLine.arguments[1])
++let following = try load(CommandLine.arguments[3])
++let year = spring.personnelYear
++guard spring.id == following.id, spring.market?.phase == .freeAgency, spring.market?.round == 1,
++      following.history.contains(where: { $0.year == year }),
++      let seasonLedger = following.market?.transactionSeasons?[year],
++      following.playerHistory?.values.contains(where: { $0.contains(where: { $0.year == year }) }) == true else {
++    throw reject("Use the first round of spring bidding and a later save of that same career with the signed season on file.")
++}
++
++var results: [Signing] = []
++for round in 1...6 {
++    let before = spring
++    try spring.resolveMarketRound()
++    guard let decisions = spring.market?.lastBiddingRound, decisions.year == year, decisions.number == round else {
++        throw reject("Missing spring bidding results.")
++    }
++    for entry in decisions.entries {
++        guard let deal = entry.signing else { continue }
++        let player = entry.player
++        let value = before.evaluation(of: player, for: deal.club)
++        let saved = following.priorSeasons(player.id).first { $0.year == year }
++        let position = saved?.position ?? player.position
++        let total = saved?.line.positionSnaps(at: position) ?? 0
++        let atBuyer: Int
++        if let splits = saved?.splits {
++            atBuyer = splits[deal.club]?.positionSnaps(at: position) ?? 0
++        } else {
++            atBuyer = saved?.club == deal.club ? total : 0
++        }
++        results.append(Signing(year: year, round: round, buyer: deal.club, player: player.id, name: player.name,
++                               position: position.rawValue, projectedRole: value.job,
++                               scoutRange: before.proScoutingReport(for: player, observer: deal.club).range,
++                               buyingClubPositionSnaps: atBuyer, otherClubsPositionSnaps: total - atBuyer))
++    }
++}
++let observed = seasonLedger.filter { $0.phase == .freeAgency }
++let replay = spring.market?.transactionSeasons?[year]?.filter { $0.phase == .freeAgency }
++guard !observed.isEmpty, replay == observed else {
++    throw reject("The replay and the saved spring had different transactions. Their snap totals cannot be compared.")
++}
++try JSONEncoder().encode(results).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+diff --git a/Tools/study_market.py b/Tools/study_market.py
+index 8653b643e26bbda285561a1204796acf15698a01..dad93197be431ce3c4d16c3d299cab78dd1491db 100644
+--- a/Tools/study_market.py
++++ b/Tools/study_market.py
+@@ -11,13 +11,16 @@ from audit_simulation import read_career
+ 
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("study", choices=("grades", "shortlists"))
++    parser.add_argument("study", choices=("grades", "shortlists", "roles"))
+     parser.add_argument("career", type=Path, help="Exported .career file")
+     parser.add_argument("output", type=Path, help="A new JSON file for the observations")
+     parser.add_argument("--players", nargs="+", type=int, help="Free agent IDs for the spring shortlists study")
++    parser.add_argument("--following-career", type=Path, help="Later export after the season played by the spring signings")
+     args = parser.parse_args()
+     if (args.study == "shortlists") != bool(args.players):
+-        parser.error("The shortlists study requires --players; the grades study evaluates every available player.")
++        parser.error("Use --players with the shortlists study.")
++    if (args.study == "roles") != bool(args.following_career):
++        parser.error("Use --following-career with the roles study.")
+     if args.output.exists() or not args.output.parent.is_dir():
+         parser.error("Choose a new output filename inside an existing folder.")
+     game = read_career(args.career, include_history=False)
+@@ -26,13 +29,23 @@ def main():
+         parser.error("Take a GM job before exporting the career.")
+     if args.study == "shortlists" and (market.get("phase") != "Free agency" or market.get("round", 7) > 6):
+         parser.error("The shortlists study starts during an unresolved spring bidding round.")
+-    product = "FreeAgentGrades" if args.study == "grades" else "SpringShortlists"
++    product = {"grades": "FreeAgentGrades", "shortlists": "SpringShortlists", "roles": "FreeAgentRoles"}[args.study]
+     tools = Path(__file__).resolve().parent
+     with tempfile.TemporaryDirectory(prefix="sunday-market-study-") as scratch:
+         root = Path(scratch)
+         saves = root / "career"
+         saves.mkdir()
+-        shutil.copyfile(args.career, saves / (str(uuid.UUID(game["id"])).upper() + ".career"))
++        save_name = str(uuid.UUID(game["id"])).upper() + ".career"
++        shutil.copyfile(args.career, saves / save_name)
++        extra = [str(player) for player in args.players or []]
++        if args.following_career:
++            follow = read_career(args.following_career, include_history=False)
++            if follow["id"] != game["id"] or market.get("phase") != "Free agency" or market.get("round") != 1:
++                parser.error("The roles study needs round one and a later export of the same career.")
++            later = root / "following"
++            later.mkdir()
++            shutil.copyfile(args.following_career, later / save_name)
++            extra = [str(later)]
+         sources = root / "Sources"
+         shutil.copytree(tools.parent / "Sources" / "PersonnelCore", sources / "PersonnelCore")
+         shutil.copytree(tools / "Experiments" / product, sources / product)
+@@ -44,7 +57,7 @@ def main():
+             encoding="utf8")
+         result = root / "observations.json"
+         subprocess.run(["swift", "run", "-c", "release", "--package-path", str(root), product,
+-                        str(saves), str(result), *map(str, args.players or [])], check=True)
++                        str(saves), str(result), *extra], check=True)
+         with result.open("rb") as source, args.output.open("xb") as output:
+             shutil.copyfileobj(source, output)
+ 
