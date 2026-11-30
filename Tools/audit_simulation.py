@@ -222,6 +222,64 @@ def scramble_profiles(lines):
     return report
 
 
+def running_back_age_report(career, seasons, completed):
+    # The engine advances ages at retention. A retiree's stored age is the age reached that offseason.
+    market = career.get("market") or {}
+    offseason = market.get("phase") in ("Retention", "Free agency", "Draft", "Training camp")
+    personnel_year = career["year"] + int(offseason)
+    reserves = market.get("reserves") or {}
+    active = [p for club in career.get("clubs", []) for p in club["players"]]
+    active.extend(market.get("freeAgents", []))
+    for list_name in ("injured", "practice"):
+        for players in (reserves.get(list_name) or {}).values():
+            active.extend(players)
+    active.extend(w["athlete"] for w in reserves.get("waivers", []))
+    birth_year = {str(p["id"]): personnel_year - p["age"] for p in active if "age" in p}
+    for retired in career.get("retirees") or []:
+        player = retired["athlete"]
+        birth_year[str(player["id"])] = retired["year"] + 1 - player["age"]
+
+    identities = {(row["year"], str(player)): row for player, history in career.get("playerHistory", {}).items()
+                  for row in history if row.get("position") == "RB"}
+    result = {}
+    veteran_seasons = []
+    for year in sorted(completed):
+        groups = defaultdict(Counter)
+        for player, line in seasons.get(year, {}).items():
+            row = identities.get((year, player))
+            carries = line.get("rushes", 0)
+            if row is None or not carries:
+                continue
+            age = year - birth_year[player] if player in birth_year else None
+            if age is None:
+                band = "Age unavailable"
+            elif age <= 25:
+                band = "25 and younger"
+            elif age <= 29:
+                band = "26–29"
+            elif age <= 32:
+                band = "30–32"
+            else:
+                band = "33 and older"
+            stats = groups[band]
+            yards = line.get("rushYards", 0)
+            stats["backs_with_carries"] += 1
+            stats["carries"] += carries
+            stats["rushing_yards"] += yards
+            stats["1000_yard_seasons"] += int(yards >= 1000)
+            if age is not None and age >= 33 and yards >= 1000:
+                veteran_seasons.append({"year": year, "player_id": player, "name": row.get("name"),
+                                        "age": age, "carries": carries, "rushing_yards": yards})
+        total = sum(group["carries"] for group in groups.values())
+        for group in groups.values():
+            group["share_of_rb_carries_pct"] = round(100 * group["carries"] / total, 2)
+            group["yards_per_carry"] = round(group["rushing_yards"] / group["carries"], 2)
+        if groups:
+            result[year] = {"rb_carries": total, "age_bands": dict(groups)}
+    veteran_seasons.sort(key=lambda row: (row["year"], -row["rushing_yards"], row["player_id"]))
+    return {"seasons": result, "1000_yard_seasons_at_33_or_older": veteran_seasons}
+
+
 def team_sack_history(seasons):
     """A club's opponents supply its sack total, including sacks without a blocker charge."""
     changes = []
@@ -383,6 +441,7 @@ def audit(career):
     return {
         "completed_seasons": len(completed), "coverage": dict(coverage),
         "team_game": {k: distribution(v) for k, v in team_games.items()},
+        "running_back_usage_by_age": running_back_age_report(career, seasons, completed),
         "points_per_team_by_quarter_featured_games": {k: distribution(v) for k, v in quarters.items()},
         "single_game_individual_leader": {k: distribution(v) for k, v in single_game_highs.items()},
         "regular_season_leader": {k: distribution(v) for k, v in season_highs.items()},
