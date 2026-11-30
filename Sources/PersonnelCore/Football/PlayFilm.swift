@@ -69,6 +69,9 @@ public extension PlayEvent {
             case .intercepted: film.result = "Interception"
             case .thrownAway: film.result = "Throwaway"
             }
+            if let step = pass.pocketClimbYards {
+                film.chart.append(FilmFact(label: "Pocket", value: String(format: "Stepped up %.1f yd", step)))
+            }
             if let response = pressureResponse {
                 film.chart.append(FilmFact(label: "Protection adjustment", value: response.rawValue))
             }

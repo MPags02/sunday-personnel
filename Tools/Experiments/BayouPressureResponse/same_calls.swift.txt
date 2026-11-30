@@ -1,0 +1,38 @@
+let fixtures = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8).split(whereSeparator: { $0.isNewline }).map { try JSONDecoder().decode(Fixture.self, from: Data($0.utf8)) }
+var counts: [String:[String:Int]] = [:]
+var witnesses: [[String:String]] = []
+for fixture in fixtures {
+    for rep in 0..<8 {
+        var game = try FootballGame(home: fixture.home, away: fixture.away, seed: fixture.seed &+ UInt64(rep) &* 0x9e3779b97f4a7c15)
+        var calls: [Int:(Int, PassMatchup, UInt64)] = [:]
+        game.observePass = { club, snap, box, seed in calls[snap] = (club, box, seed) }
+        let book = game.finish()
+        for event in book.events {
+            guard let official = event.pass, let (club, box, seed) = calls[event.id] else { continue }
+            let snap = event.id
+            let original = Passing.resolve(box, seed: seed)
+            precondition(original.result == official.result)
+            var step: Double?
+            let trial = TrialPassing.resolve(box, seed: seed, onTackle: { _ in }, onStep: { step = $0 })
+            let side = club != 8 ? "opponent" : box.quarterback.id == 3_027_210 ? "bishop" : "backup"
+            let group = side + (rep == 0 ? "-original" : "-additional")
+            counts[group, default: [:]]["dropbacks", default: 0] += 1
+            if original.result == .sacked { counts[group, default: [:]]["sacks before", default: 0] += 1 }
+            if trial.result == .sacked { counts[group, default: [:]]["sacks after", default: 0] += 1 }
+            guard let step else {
+                precondition(original.result == trial.result && original.yards == trial.yards)
+                continue
+            }
+            precondition(original.pressured && trial.pressured && trial.rushLane == .edge && trial.secondRead == nil)
+            counts[group, default: [:]][original.result.rawValue + " to " + trial.result.rawValue, default: 0] += 1
+            if rep == 0 && side == "bishop" {
+                witnesses.append(["week":String(fixture.week),"snap":String(snap),"firstReceiver":box.receiver.name,"rusher":box.rushPersonnel!.edge.name,
+                       "before":original.result.rawValue,"after":trial.result.rawValue,"yardsBefore":String(original.yards),"yardsAfter":String(trial.yards),
+                       "pressureTime":String(original.pressureTime),"releaseTime":String(trial.actionTime),"step":String(step)])
+            }
+        }
+
+    }
+}
+let object: [String: Any] = ["counts":counts,"witnesses":witnesses]
+FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted,.sortedKeys]))

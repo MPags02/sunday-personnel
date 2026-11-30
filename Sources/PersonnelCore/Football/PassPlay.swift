@@ -135,6 +135,8 @@ public struct PassEvidence: Codable, Equatable {
     public var catchLeverage: CatchLeverage?
     public var sackFinish: SackFinish?
     public var releasedUnderPressure: Bool?
+    /// Forward step inside the edge while keeping a pass available behind scrimmage.
+    public var pocketClimbYards: Double?
     public var scrambleLane: RushLane?
     public var scrambleTacklerID: Int?
     public var catchable: Bool?
@@ -468,6 +470,7 @@ public enum Passing {
         var target: PassTarget? = deep ? .downfield : .underneath
         var outletChart: OutletCoverage?
         var targetAirYards: Int?
+        var pocketClimbYards: Double?
         var scrambleLane: RushLane?
         var scrambleTackler: Int?
         var arrival: FieldCatchPoint.Arrival?
@@ -497,6 +500,7 @@ public enum Passing {
             play.targetAirYards = targetAirYards
             if let air = targetAirYards, air >= matchup.yardsToGoal { play.chartedEndZoneDepth = true }
             play.catchPointDefenderID = catchDefender?.id
+            play.pocketClimbYards = pocketClimbYards
             play.scrambleLane = scrambleLane
             play.scrambleTacklerID = scrambleTackler
             play.backReadAlignment = matchup.backReadAlignment
@@ -567,7 +571,22 @@ public enum Passing {
             let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (maxProtect ? 0.14 : 0)
                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
             let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
-            if sawPressure && !runsOnSight {
+            let step = !extraFirst && matchup.screen == nil && next == nil && !runsOnSight
+                ? path.climbToThrow(quarterback: qb, edge: firstRusher, pocketDepth: depth,
+                                    pressure: pressure, closingTime: closingTime, firstRelease: firstRelease,
+                                    seed: seed) : nil
+            if let step {
+                // The QB commits his feet before discovering whether the route wins.
+                pocketClimbYards = step
+                actionTime = firstRelease
+                if !open && force > qb.style.risk {
+                    if !maxProtect { target = .outlet }
+                    else {
+                        target = nil
+                        return outcome(.thrownAway, 0)
+                    }
+                }
+            } else if sawPressure && !runsOnSight {
                 if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
                     target = .outlet
                 } else {

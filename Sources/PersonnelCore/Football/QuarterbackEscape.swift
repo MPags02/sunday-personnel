@@ -27,6 +27,25 @@ struct QuarterbackEscape {
         return isOpen && draw < chance((sawPressure ? 0.58 : 0.27) + advantage + balance + daylight)
     }
 
+    /// A stationary pocket passer can climb inside an outside arc and throw on schedule.
+    /// The interior and any additional rusher must both leave room for the release.
+    func climbToThrow(quarterback: Athlete, edge: Athlete?, pocketDepth: Double, pressure: Double,
+                      closingTime: Double, firstRelease: Double, seed: UInt64) -> Double? {
+        guard lane == .interior, let edge, pocketDepth > 3,
+              firstRelease > pressure + closingTime else { return nil }
+        let untilRelease = firstRelease - pressure
+        guard room > untilRelease + 0.12 else { return nil }
+        var feet = RandomSource(seed: seed ^ 0xb4790c83d0721567)
+        // The normal hitch starts before contact. A rusher turning sharply has less arc to lose.
+        let step = min(pocketDepth - 1, 0.8 + 1.1 * feet.unit())
+        let redirectSpeed = 3.15 + (edge.skills.speed - 68) * 0.017 + (edge.skills.technique - 68) * 0.020
+        let untilPursuit = closingTime + step / max(2.1, redirectSpeed)
+        guard untilRelease <= untilPursuit else { return nil }
+        let onTime = 0.39 + (quarterback.skills.awareness - 68) * 0.009
+            + (quarterback.skills.technique - 68) * 0.005 + (quarterback.style.patience - 0.5) * 0.16
+        return feet.unit() < chance(onTime) ? step : nil
+    }
+
     func gain(qb: Athlete, cover: Athlete?, safety: Athlete?, shell: Coverage, distanceToGoal: Int,
               seed: UInt64, onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?) {
         var draw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
