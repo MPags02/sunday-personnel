@@ -122,6 +122,8 @@ public struct PassEvidence: Codable, Equatable {
     public let yards: Int
     /// Distance from scrimmage to the intended target, before any run after the catch.
     public var targetAirYards: Int?
+    /// Earlier tape capped the measured depth at the goal line.
+    public var chartedEndZoneDepth: Bool?
     /// A designed first read for the back. Older tape does not record his alignment.
     public var backReadAlignment: BackReadAlignment?
     public var firstVerticalPattern: VerticalPattern?
@@ -320,7 +322,8 @@ public enum Passing {
                                 + matchup.coverageLearning * 0.009)
         let lead = pressure >= ready ? separation - draw.unit() : 0
         let routeDepth = planned?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: depthDraw)
-        let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: min(routeDepth, matchup.yardsToGoal),
+        let targetDepth = ReceivingPlay.inboundsTarget(routeDepth, goal: matchup.yardsToGoal, seed: seed)
+        let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: targetDepth,
                                                            readTime: ready, seed: seed) == true
         let open = pressure >= ready ? lead > 0 && !helperInLane : nil
         return (SecondRead(receiverID: route.receiver.id, defenderID: route.defender.id, deep: deep,
@@ -439,8 +442,9 @@ public enum Passing {
         let separation = chance(baseSeparation + safetyStep)
         let firstDepth = primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
             backRelease: matchup.backReadAlignment == .backfield && !deep, draw: gain)
+        let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
-            airYards: min(firstDepth, matchup.yardsToGoal), readTime: window, seed: seed) == true
+            airYards: targetDepth, readTime: window, seed: seed) == true
         let open = separationDraw < separation && !bracketClosedFirst
         let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease,
             pressure: pressure, planned: secondary, depthDraw: gain, seed: seed)
@@ -477,6 +481,7 @@ public enum Passing {
             play.firstVerticalPattern = primary?.pattern
             play.firstBreakAtMarker = marker?.depth
             play.targetAirYards = targetAirYards
+            if let air = targetAirYards, air >= matchup.yardsToGoal { play.chartedEndZoneDepth = true }
             play.catchPointDefenderID = catchDefender?.id
             play.scrambleLane = scrambleLane
             play.scrambleTacklerID = scrambleTackler
@@ -599,7 +604,7 @@ public enum Passing {
         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
         else if secondTarget == nil, let marker { routeYards = marker.depth }
         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
-        let air = min(routeYards, matchup.yardsToGoal)
+        let air = ReceivingPlay.inboundsTarget(routeYards, goal: matchup.yardsToGoal, seed: seed)
         if outlet, let bracket = matchup.bracket, !matchup.finalPassingChance,
            bracket.inThrowingLane(for: matchup.outlet, airYards: air, readTime: actionTime, seed: seed),
            bracket.quarterbackSeesOutletTrap(qb, release: actionTime, pressured: pressured, seed: seed) {
@@ -721,7 +726,7 @@ public enum Passing {
             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: targetMarker?.skills.speed ?? cover,
                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
         }
-        var reception = outcome(.caught, min(routeYards + afterCatch, matchup.yardsToGoal))
+        var reception = outcome(.caught, min(air + afterCatch, matchup.yardsToGoal))
         reception.screenBlock = block
         reception.catchPursuit = catchPursuit
         reception.catchLeverage = catchLeverage

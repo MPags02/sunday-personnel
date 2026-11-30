@@ -6,6 +6,13 @@ public struct CatchPursuit: Codable, Equatable {
 }
 
 enum ReceivingPlay {
+    /// A receiver whose route would take him beyond the end line settles in the back of the end zone.
+    static func inboundsTarget(_ depth: Int, goal: Int, seed: UInt64) -> Int {
+        guard depth >= goal + 10 else { return depth }
+        var landmark = RandomSource(seed: seed ^ 0x6ca32ae16fe4fd72)
+        return goal + landmark.integer(5...9)
+    }
+
     /// A breaking route at the line to gain has to develop before the quarterback can throw it.
     static func breakAtMarker(receiver: Athlete, distance: Int, goal: Int, attack: Attack,
                               seed: UInt64) -> (depth: Int, ready: Double)? {
@@ -22,9 +29,9 @@ enum ReceivingPlay {
         guard call.unit() < max(0, routeShare * split - stretch) else { return nil }
         let push = receiver.position == .wr && call.unit() < 0.24 + receiver.style.vertical * 0.34
         let cushion = push ? 2.5 + call.unit() * 7.5 : call.unit() * 3 + 0.5
-        let stem = min(Double(goal), Double(distance) + cushion)
+        let stem = min(Double(goal + 9), Double(distance) + cushion)
         let turn = (call.unit() - 0.30) * 2.8 - (receiver.skills.technique - 70) * 0.020
-        let depth = min(goal, max(1, Int((stem - turn).rounded())))
+        let depth = inboundsTarget(max(1, Int((stem - turn).rounded())), goal: goal, seed: seed)
         let stride = 5.8 + (receiver.skills.speed - 65) * 0.027
         let breakTime = 0.61 + call.unit() * 0.38 - (receiver.skills.technique - 65) * 0.004
         return (depth, breakTime + stem / max(4, stride))
