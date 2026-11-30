@@ -146,6 +146,7 @@ public struct Career: Codable, Equatable, Identifiable {
 
     public mutating func acceptJob(_ id: Int) throws {
         guard userClub == nil, openings.contains(id) else { throw CareerError.noVacancy }
+        changeScoutingOffice(to: id, previous: draft.flatMap { previousScoutingClub(for: $0.year) })
         userClub = id
         latestGame = nil
         openings = []

@@ -67,6 +67,9 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var visits: [ScoutVisit] = []
     public var pinned = false
     public var boardRole: String?
+    var workingClub: Int?
+    var otherClubFiles: [Int: ClubScoutingFile]?
+    var earlierUnverifiedFile: ClubScoutingFile?
     public var collegeSnaps: Int
     public var collegeNote: String
     public var collegeProduction: String?
@@ -192,6 +195,8 @@ public struct DraftOffice: Codable, Equatable {
     public var selected: [Prospect] = []
     var lastTradedSlot: Int?
     public var boardNote: [Int: String] = [:]
+    var activeScoutingClub: Int?
+    var filesBelongToClubs: Bool?
     // A draft already in progress in a historical save finishes on its original scale.
     var usesSlotPricing: Bool? = true
     var finalFirstRoundSlots: [Int]?
@@ -232,6 +237,7 @@ public struct DraftOffice: Codable, Equatable {
 
     init(year: Int, random: inout RandomSource) {
         self.year = year
+        filesBelongToClubs = true
         board = CollegeClass.generate(year: year, random: &random)
         rankPublicBoard()
     }
@@ -337,9 +343,11 @@ public extension Career {
     }
 
     func collegeFile(for id: Int) -> Prospect? {
-        if let archived = draftArchive?[id] { return archived }
-        if market?.phase == .camp { return draft?.board.first { $0.id == id } }
-        return draft?.selected.first { $0.id == id }
+        let pick = draftArchive?[id] ?? (market?.phase == .camp ? draft?.board : draft?.selected)?.first { $0.id == id }
+        guard let pick else { return nil }
+        let year = pick.collegeClassYear ?? pick.selectionProjection?.year ?? draft?.year ?? personnelYear
+        let original = pick.workingClub == nil ? previousScoutingClub(for: year) : nil
+        return pick.collegeCopy(for: userClub, previous: original)
     }
 
     func collegeEntry(for prospect: Prospect) -> String {
@@ -368,9 +376,10 @@ public extension Career {
     }
 
     mutating func setBoardRole(_ roleName: String?, for id: Int) throws {
-        guard market?.phase != .camp, userClub != nil, let index = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
+        guard market?.phase != .camp, let club = userClub, let index = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
               let position = draft?.board[index].athlete.position else { throw DraftError.unavailable }
         if let roleName, !PlayerRole.options(at: position).contains(where: { $0.name == roleName }) { throw DraftError.unavailable }
+        draft?.board[index].workingClub = club
         draft?.board[index].boardRole = roleName
     }
 
@@ -432,13 +441,15 @@ public extension Career {
                                finding: finding, weight: weight, gradeAdjustment: adjustment, roleName: focus?.name,
                                filedOn: "\(personnelYear) · \(calendarPeriod)",
                                filmReading: filmReading, observingClub: club, runTiming: runTiming, contactEvidence: contactEvidence)
+        board.board[i].workingClub = club
         board.board[i].visits.append(visit)
         board.remainingVisits -= 1
         draft = board
     }
 
     mutating func pinProspect(_ id: Int) {
-        guard market?.phase != .camp, let i = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else { return }
+        guard market?.phase != .camp, let club = userClub, let i = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else { return }
+        draft?.board[i].workingClub = club
         draft?.board[i].pinned.toggle()
     }
 
@@ -574,16 +585,7 @@ public extension Career {
             for p in pool {
                 let pos = p.athlete.position
                 let role = schemeRoles[pos]!
-                let estimated: Int
-                if let file = p.assignment(for: role) {
-                    let prior = p.initialRoleReading(role, observer: owner)
-                    let staff = (evaluator?.evaluation ?? 65) * 2 + (evaluator?.specialty == pos ? 90 : 0)
-                        + (evaluator?.scoutingRegion == p.region ? 45 : 0)
-                    let read = file.reps > 0 ? file.reading(role: role, staff: staff, observer: owner, playerID: p.id).combined(with: prior) : prior
-                    estimated = max(25, min(99, Int(read.center.rounded())))
-                } else {
-                    estimated = role.estimate(p.athlete, baseline: Evaluation.grade(p.athlete, observer: owner))
-                }
+                let estimated = p.rivalDraftGrade(for: role, club: owner, scout: evaluator)
                 let later = laterGrades[pos]?.first { $0.id != p.id }?.grade
                 let roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
                                                         incumbent: floor[pos] ?? 43, veteran: veteran[pos], later: later)
