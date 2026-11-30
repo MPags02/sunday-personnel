@@ -8,12 +8,14 @@ public struct TackleCredit: Codable, Equatable {
 public struct TackleLine: Codable, Equatable {
     public var solo = 0, withAssist = 0, assists = 0
     public var puntReturnStops = 0
+    public var puntTacklesAtTenOrMore: Int?
 
     mutating func add(_ sample: Self) {
         solo += sample.solo
         withAssist += sample.withAssist
         assists += sample.assists
         puntReturnStops += sample.puntReturnStops
+        if let longer = sample.puntTacklesAtTenOrMore { puntTacklesAtTenOrMore = (puntTacklesAtTenOrMore ?? 0) + longer }
     }
 
     var defensiveBreakdown: String? {
@@ -29,7 +31,10 @@ public struct TackleLine: Codable, Equatable {
     var statFacts: [(label: String, value: String)] {
         var rows: [(String, String)] = []
         if let defensiveBreakdown { rows.append(("Recorded tackles", defensiveBreakdown)) }
-        if puntReturnStops > 0 {
+        if let longer = puntTacklesAtTenOrMore, longer > 0 {
+            let value = puntReturnStops > 0 ? "\(longer + puntReturnStops) · \(puntReturnStops) under 10 yd" : "\(longer) · punt coverage"
+            rows.append(("Recorded special teams tackles", value))
+        } else if puntReturnStops > 0 {
             rows.append(("Recorded special teams tackles", "\(puntReturnStops) · punt returns under 10 yd"))
         }
         return rows
@@ -39,7 +44,7 @@ public struct TackleLine: Codable, Equatable {
 }
 
 extension PlayerLine {
-    enum TackleRole { case solo, primaryWithHelp, assist, puntCoverage }
+    enum TackleRole { case solo, primaryWithHelp, assist, puntCoverage, longerPuntCoverage }
 
     mutating func recordTackle(_ role: TackleRole) {
         if recordedTackles == nil { recordedTackles = TackleLine() }
@@ -48,6 +53,9 @@ extension PlayerLine {
         case .primaryWithHelp: recordedTackles?.withAssist += 1
         case .assist: recordedTackles?.assists += 1
         case .puntCoverage: recordedTackles?.puntReturnStops += 1
+        case .longerPuntCoverage:
+            let previous = recordedTackles?.puntTacklesAtTenOrMore ?? 0
+            recordedTackles?.puntTacklesAtTenOrMore = previous + 1
         }
     }
 }
@@ -96,7 +104,7 @@ extension PlayEvent {
         case .sack:
             if let finish = pass?.sackFinish { tackle = TackleCredit(playerID: finish.firstID, assistID: finish.tackleAssistID ?? finish.sharedID) }
         case .punt:
-            if let id = puntStopID, returnerID != nil { tackle = TackleCredit(playerID: id) }
+            if let id = puntChart?.pursuit?.tacklerID ?? puntStopID, returnerID != nil { tackle = TackleCredit(playerID: id) }
         default:
             tackle = nil
         }

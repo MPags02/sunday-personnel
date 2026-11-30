@@ -15,6 +15,7 @@ public struct PuntChart: Codable, Equatable {
     public var targetFromGoal: Int?
     public var placement: PuntPlacement?
     public var release: PuntRelease?
+    public var pursuit: PuntPursuit?
     public var muff: PuntMuff?
     public var ending: Ending?
 

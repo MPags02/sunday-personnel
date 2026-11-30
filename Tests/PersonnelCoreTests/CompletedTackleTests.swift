@@ -33,7 +33,8 @@ final class CompletedTackleTests: XCTestCase {
                 XCTAssertTrue(unit.contains(credit.playerID))
                 func record(_ id: Int, assisted: Bool) {
                     var line = observed[id] ?? TackleLine()
-                    if special { line.puntReturnStops += 1 }
+                    if special, (play.returnYards ?? 0) >= 10 { line.puntTacklesAtTenOrMore = (line.puntTacklesAtTenOrMore ?? 0) + 1 }
+                    else if special { line.puntReturnStops += 1 }
                     else if assisted { line.assists += 1 }
                     else if credit.assistID != nil { line.withAssist += 1 }
                     else { line.solo += 1 }
@@ -80,7 +81,9 @@ final class CompletedTackleTests: XCTestCase {
                     XCTAssertNotNil(play.returnerID)
                     XCTAssertNil(play.puntFairCatch)
                     XCTAssertNil(play.puntChart?.muff)
-                    XCTAssertEqual(credit.playerID, play.puntStopID)
+                    XCTAssertEqual(credit.playerID, play.puntChart?.pursuit?.tacklerID ?? play.puntStopID)
+                    XCTAssertEqual(play.puntStopID, (play.returnYards ?? 0) < 10 ? credit.playerID : nil)
+                    XCTAssertNotEqual(credit.playerID, play.puntChart?.pursuit?.beatenGunnerID)
                     seen.insert("punt")
                 case .sack: XCTAssertEqual(play.pass?.sackFinish?.firstID, credit.playerID)
                 default: XCTFail("A player was credited on an ineligible outcome")
