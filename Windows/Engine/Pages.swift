@@ -103,7 +103,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                 }
                 p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue], detail: detail, actions: actions,
                                     card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.personnelYear) reserve list",
-                                        grade: String(Evaluation.grade(a, observer: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status"),
+                                        grade: String(g.staffGrade(of: a, for: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status"),
                                     careerNotes: g.medicalHistory(for: a.id), reports: PlayerReports(g, player: a, observer: t.id)))
             }
         }
@@ -113,7 +113,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
                                 detail: "\(g.clubs[waiver.formerClub].name) released this player.\n\n\(offerText(waiver.contract))" + (claimed ? "\n\nYour claim is on file." : ""),
                                 actions: waiver.formerClub == t.id ? [] : [Choice("navigate", claimed ? "Review filed claim" : "Review claim", option: "Waiver/\(waiver.id)")],
                                 card: PlayerCardFace(waiver.athlete, career: g.id, affiliation: g.clubs[waiver.formerClub].name, edition: "\(g.personnelYear) waiver wire",
-                                    grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
+                                    grade: String(g.staffGrade(of: waiver.athlete, for: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
                                 careerNotes: g.medicalHistory(for: waiver.id), reports: PlayerReports(g, player: waiver.athlete, observer: t.id)))
         }
     case "Scoring plays":
@@ -251,7 +251,7 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
     let moves = g.rosterMoves(for: Set(club.players.map(\.id)))
     for pos in Position.allCases {
         for (i, p) in club.depth(at: pos).enumerated() {
-            let grade = String(Evaluation.grade(p, observer: observer))
+            let grade = String(g.staffGrade(of: p, for: observer))
             let deal = m.contracts[p.id]
             let face = PlayerCardFace(p, career: g.id, affiliation: club.name, edition: "\(g.personnelYear) club file",
                                       grade: grade, gradeLabel: "Your staff grade", context: deal.map { money($0.current) } ?? "Unsigned", contextLabel: "Cap hit")
@@ -390,7 +390,7 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
         page.rows = ordered.map { item in
             let p = item.athlete, status = item.protected ? "Protected" : item.decision.rawValue
             let face = PlayerCardFace(p, career: g.id, affiliation: team.name, edition: "\(g.year + 1) training camp",
-                                      grade: String(Evaluation.grade(p, observer: team.id)), gradeLabel: "Staff grade",
+                                      grade: String(g.staffGrade(of: p, for: team.id)), gradeLabel: "Staff grade",
                                       context: status, contextLabel: "Proposed 53")
             let actions = item.decision == .sign ? [] : [Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot")]
             return Entry(key: String(p.id), cells: [p.name,item.positionLabel,status,money(item.capHit)],
@@ -424,7 +424,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
             details.append("One-year franchise tag · \(money(market.tagPrice(player, clubs: career.clubs))) guaranteed")
         }
         let face = PlayerCardFace(player, career: career.id, affiliation: team.name, edition: "\(career.personnelYear) retention",
-                                  grade: String(Evaluation.grade(player, observer: team.id)), gradeLabel: "Staff grade",
+                                  grade: String(career.staffGrade(of: player, for: team.id)), gradeLabel: "Staff grade",
                                   context: money(value.estimate), contextLabel: "Club estimate / yr")
         page.rows.append(Entry(key: String(player.id), cells: [player.name, player.position.rawValue, workload, money(value.estimate)],
                                detail: details.joined(separator: "\n"), actions: [Choice("focus", "Review contract", option: "Roster")], card: face))
@@ -502,7 +502,7 @@ func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [Str
 private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
     let practice = market ? g.practiceRecruitment(for: t.id) : (available: [], waiting: Set<Int>())
     let practiceIDs = Set(practice.available.map(\.id))
-    let players = market ? m.freeAgents.sorted { Evaluation.grade($0, observer: t.id) > Evaluation.grade($1, observer: t.id) } :
+    let players = market ? g.freeAgentsByStaffGrade(for: t.id) :
         Position.allCases.flatMap { t.depth(at: $0) }
     var p = Page(screen: market ? "Free agents" : "Roster", title: market ? "Free agency" : "Depth chart & contracts",
                  subtitle: market ? "Compare the player's evidence and projected role before making an offer." : "Players appear in depth order within each position. Select a player to review film and contract terms.",
@@ -614,7 +614,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.append("Agent counter  ·  \(offerText(c.terms))\n\(c.reason)")
             actions.append(Choice("counter", "Use agent's terms"))
         }
-        let grade = String(Evaluation.grade(a, observer: t.id))
+        let grade = String(g.staffGrade(of: a, for: t.id))
         let face = PlayerCardFace(a, career: g.id, affiliation: market ? "Free agent" : t.name,
                                   edition: market ? "\(g.personnelYear) free agency" : "\(g.personnelYear) active roster",
                                   grade: grade, gradeLabel: "Staff grade", context: market ? money(v.estimate) : contract,
@@ -785,7 +785,7 @@ private func undraftedPage(_ game: Career, _ team: GameClub, _ market: LeagueMar
             actions = [Choice("focus", "Open club player file", option: "Club/\(club)")]
         } else { actions = [] }
         let face = PlayerCardFace(player, career: game.id, affiliation: rookie.status, edition: "\(game.personnelYear) undrafted class",
-                                  grade: String(Evaluation.grade(player, observer: team.id)), gradeLabel: "Staff grade",
+                                  grade: String(game.staffGrade(of: player, for: team.id)), gradeLabel: "Staff grade",
                                   context: prospect.school, contextLabel: "College")
         let notes = [prospect.pinned ? "Pinned on our board" : nil, prospect.boardRole]
         return Entry(key: String(rookie.id), cells: [player.name, player.position.rawValue, rookie.status, prospect.school],

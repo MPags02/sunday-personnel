@@ -175,7 +175,7 @@ private struct InterviewBrief: View {
                     .sorted { $0.grade > $1.grade }
                 Section("Roster decisions") {
                     ForEach(career.interviewQuestions(for: club), id: \.self) { Text($0) }
-                    if let top = starters.max(by: { Evaluation.grade($0, observer: club) < Evaluation.grade($1, observer: club) }) {
+                    if let top = starters.max(by: { career.staffGrade(of: $0, for: club) < career.staffGrade(of: $1, for: club) }) {
                         Text("The staff's highest-rated starter is \(top.position.rawValue) \(top.name), age \(top.age).")
                     }
                     if let due = expiring.first { Text("\(expiring.count) starters are nearing free agency, including \(due.position.rawValue) \(due.name).") }

@@ -49,14 +49,15 @@ public extension Career {
             }
             if let starter = starters.filter({ $0.age >= 29 }).max(by: { $0.age < $1.age }),
                let young = reserves.filter({ $0.age <= 25 }).max(by: { $0.grade < $1.grade }) {
-                let gap = Evaluation.grade(starter, observer: club) - Evaluation.grade(young, observer: club)
+                let starterGrade = staffGrade(of: starter, for: club), successorGrade = staffGrade(of: young, for: club)
+                let gap = starterGrade - successorGrade
                 if gap <= 12 {
                     candidates.append((63 + (starter.age - young.age) + max(0, 12 - abs(gap)), "succession", pos,
-                        "\(pos.rawValue) \(starter.name), \(starter.age), starts ahead of \(young.name), \(young.age). The club's staff grades them \(Evaluation.grade(starter, observer: club)) and \(Evaluation.grade(young, observer: club))."))
+                        "\(pos.rawValue) \(starter.name), \(starter.age), starts ahead of \(young.name), \(young.age). The club's staff grades them \(starterGrade) and \(successorGrade)."))
                 }
             }
             if let young = starters.filter({ $0.age <= 24 && (m.contracts[$0.id]?.years ?? 0) >= 2 }).max(by: { $0.grade < $1.grade }) {
-                let grade = Evaluation.grade(young, observer: club)
+                let grade = staffGrade(of: young, for: club)
                 if grade >= 75 {
                     let years = m.contracts[young.id]!.years
                     let role = PlayerRole.preferred(at: pos, in: team.plan)

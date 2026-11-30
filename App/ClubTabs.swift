@@ -361,7 +361,7 @@ struct AthleteCard: View {
                     let contract = career.market?.contracts[athlete.id]
                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
                     let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "—"
-                        : String(Evaluation.grade(athlete, observer: career.userClub ?? file.club ?? 0))
+                        : String(career.staffGrade(of: athlete, for: career.userClub ?? file.club ?? 0))
                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
                         gradeLabel: file.retired ? "Last filed grade" : "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",

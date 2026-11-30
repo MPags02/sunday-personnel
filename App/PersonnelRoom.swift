@@ -154,7 +154,7 @@ struct PlayerContract: View {
                 Section {
                     let expiring = m.rights[p.id] == club
                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
-                        edition: "\(career.personnelYear) active roster", grade: String(Evaluation.grade(p, observer: career.userClub ?? club)),
+                        edition: "\(career.personnelYear) active roster", grade: String(career.staffGrade(of: p, for: career.userClub ?? club)),
                         gradeLabel: "Staff grade", context: expiring ? "Expiring" : "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
                     if m.canExtend(p.id) {
                         NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
@@ -219,9 +219,7 @@ struct FreeAgentsRoom: View {
                 if let round = market.lastBiddingRound {
                     NavigationLink("Last bidding round") { BiddingRoundRoom(round: round, career: career, club: club) }
                 }
-                let players = market.freeAgents.filter { $0.position == position }.sorted {
-                    Evaluation.grade($0, observer: club) > Evaluation.grade($1, observer: club)
-                }
+                let players = career.freeAgentsByStaffGrade(for: club, at: position)
                 if market.phase == .freeAgency, let supply = career.draft?.remainingSupply[position] {
                     LabeledContent("Draft alternatives", value: supply.summary)
                 }
@@ -234,7 +232,7 @@ struct FreeAgentsRoom: View {
                             PlayerHeadshot(athlete: p, career: career, affiliation: "Free agent")
                             VStack(alignment: .leading) {
                                 Text(p.name).font(.headline)
-                                Text("Age \(p.age) · Staff grade \(Evaluation.grade(p, observer: club))")
+                                Text("Age \(p.age) · Staff grade \(career.staffGrade(of: p, for: club))")
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
@@ -276,7 +274,7 @@ struct DealEditor: View {
                             (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
                         FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
                             edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
-                            grade: String(Evaluation.grade(player, observer: club)), gradeLabel: "Staff grade",
+                            grade: String(career.staffGrade(of: player, for: club)), gradeLabel: "Staff grade",
                             context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
                         if let prospect = career.collegeFile(for: player.id) {
                             NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }

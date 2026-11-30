@@ -85,7 +85,7 @@ struct DesktopTradeBuilder {
             else { page.rows += pickRows }
             for player in club.players {
                 guard let deal = game.market?.contracts[player.id], deal.years > 0 else { continue }
-                let grade = Evaluation.grade(player, observer: proposal.buyer)
+                let grade = game.staffGrade(of: player, for: proposal.buyer)
                 let agreed = game.market?.extensions[player.id].map { "\n" + $0.tradeExtensionLabel } ?? ""
                 let detail = "\(player.position.rawValue) · Age \(player.age) · Your staff grade \(grade)\n\n\(offerText(deal))" + agreed
                 page.rows.append(row("player", player.id, player.name, detail, selected: assets.players.contains(player.id)))
