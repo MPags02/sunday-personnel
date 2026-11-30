@@ -328,6 +328,14 @@ try {
     ChooseBoardOption CompactBoardList Scouted
     $null = WaitControl 'No available prospects with filed reports' -ByName
     ChooseBoardOption CompactBoardList Pinned
+    $depth = WaitControl prospect-position-depth
+    $viewport = (WaitControl ReportScroll).Current.BoundingRectangle
+    $disclosure = $depth.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+    if (!$viewport.Contains($depth.Current.BoundingRectangle) -or $disclosure.Current.ExpandCollapseState -ne 'Collapsed') {
+        throw 'Current position depth should be visible and initially closed on a compact prospect card.'
+    }
+    $disclosure.Expand()
+    $disclosure.Collapse()
     ResizeDesktop $boardBounds.Width $boardBounds.Height
     Click scout-player
     Click film
