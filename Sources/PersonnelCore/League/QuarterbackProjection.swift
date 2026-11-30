@@ -3,17 +3,21 @@ import Foundation
 public struct PassingProjection: Equatable {
     public let name, scouting: String
     public let netYards, deepRate, sackRate, pickRate: Double
+    public let scrambleRate: Double
+    public let yardsPerScramble: Double?
     public let lowYards, highYards: Double
     public let insidePressureRate, edgePressureRate, secondTargetRate, latePressureRate: Double
 
     public var readings: [String] {
         func number(_ value: Double) -> String { String(format: "%.1f", value) }
         return [number(netYards), lowYards == highYards ? "—" : "\(number(lowYards))–\(number(highYards))",
-                number(deepRate), number(sackRate), number(pickRate), "\(number(insidePressureRate)) / \(number(edgePressureRate))",
+                number(deepRate), number(sackRate), number(pickRate), "\(number(scrambleRate)) / \(yardsPerScramble.map(number) ?? "—")",
+                "\(number(insidePressureRate)) / \(number(edgePressureRate))",
                 "\(number(secondTargetRate)) / \(number(latePressureRate))"]
     }
     public static let measures = ["Net yards / passing play", "Skill scenarios · net yards",
-                                  "Downfield throws / 100 dropbacks", "Sacks / 100 dropbacks", "Interceptions / 100 dropbacks", "First pressure / 100 · inside / edge",
+                                  "Downfield throws / 100 dropbacks", "Sacks / 100 dropbacks", "Interceptions / 100 dropbacks",
+                                  "Scrambles / 100 dropbacks · yards per scramble", "First pressure / 100 · inside / edge",
                                   "Second read / 100 · throws / pressures"]
 
     public func comparison(with other: Self) -> String {
@@ -32,6 +36,8 @@ private struct PracticeCall {
 
 private struct PassingRead {
     let yards, deep, sacks, picks, insidePressure, edgePressure: Double
+    let scrambleRate: Double
+    let yardsPerScramble: Double?
     let secondThrows, latePressure: Double
     let longReads, longPressures, shortReads, shortPressures: Int
     var protection: String {
@@ -54,7 +60,7 @@ public struct PassingEnvironment {
     public static let method = "Both passers get the same routes, protection and coverages. Net yards includes sack losses and excludes scrambles. The span uses the low and high skill reads in today's file. It describes scouting uncertainty under these calls."
 
     private func rates(_ passer: Athlete) -> PassingRead {
-        var yards = 0, deep = 0, sacks = 0, picks = 0, scrambles = 0
+        var yards = 0, deep = 0, sacks = 0, picks = 0, scrambles = 0, scrambleYards = 0
         var longReads = 0, longPressures = 0, shortPressures = 0
         var insidePressures = 0, secondThrows = 0, latePressures = 0
         let trials = 16
@@ -80,8 +86,10 @@ public struct PassingEnvironment {
                 if snap.target == .downfield { deep += 1 }
                 if snap.result == .sacked { sacks += 1 }
                 if snap.result == .intercepted { picks += 1 }
-                if snap.result == .scrambled { scrambles += 1 }
-                else { yards += max(look.yardsToGoal - 100, snap.yards) }
+                if snap.result == .scrambled {
+                    scrambles += 1
+                    scrambleYards += min(snap.yards, look.yardsToGoal)
+                } else { yards += max(look.yardsToGoal - 100, snap.yards) }
             }
         }
         let total = calls.count * trials
@@ -89,6 +97,8 @@ public struct PassingEnvironment {
                            sacks: 100 * Double(sacks) / Double(total), picks: 100 * Double(picks) / Double(total),
                            insidePressure: 100 * Double(insidePressures) / Double(total),
                            edgePressure: 100 * Double(longPressures + shortPressures - insidePressures) / Double(total),
+                           scrambleRate: 100 * Double(scrambles) / Double(total),
+                           yardsPerScramble: scrambles > 0 ? Double(scrambleYards) / Double(scrambles) : nil,
                            secondThrows: 100 * Double(secondThrows) / Double(total),
                            latePressure: 100 * Double(latePressures) / Double(total),
                            longReads: longReads, longPressures: longPressures, shortReads: total - longReads, shortPressures: shortPressures)
@@ -117,6 +127,7 @@ public struct PassingEnvironment {
             "Using a broad estimate for " + missing.joined(separator: ", ") + "."
         return PassingProjection(name: file.athlete.name, scouting: [read.note, evidence, middle.protection].joined(separator: " "), netYards: middle.yards,
                                  deepRate: middle.deep, sackRate: middle.sacks, pickRate: middle.picks,
+                                 scrambleRate: middle.scrambleRate, yardsPerScramble: middle.yardsPerScramble,
                                  lowYards: min(low, high, middle.yards), highYards: max(low, high, middle.yards),
                                  insidePressureRate: middle.insidePressure, edgePressureRate: middle.edgePressure,
                                  secondTargetRate: middle.secondThrows, latePressureRate: middle.latePressure)
@@ -127,6 +138,7 @@ public struct PassingEnvironment {
         let result = rates(starter)
         return PassingProjection(name: starter.name, scouting: "Current QB1 · staff practice estimate. " + result.protection, netYards: result.yards,
                                  deepRate: result.deep, sackRate: result.sacks, pickRate: result.picks,
+                                 scrambleRate: result.scrambleRate, yardsPerScramble: result.yardsPerScramble,
                                  lowYards: result.yards, highYards: result.yards,
                                  insidePressureRate: result.insidePressure, edgePressureRate: result.edgePressure,
                                  secondTargetRate: result.secondThrows, latePressureRate: result.latePressure)

@@ -227,6 +227,11 @@ def test(engine, saves):
         assert [c["portrait"] for c in projected["comparisonCards"]] == [prospect["card"]["portrait"], other["card"]["portrait"]]
         assert "practice calls against" in projected["subtitle"] and "broad estimate" in projected["context"]
         assert projected == send("projectPasser", key=prospect["key"], option=other["key"])
+        mobility = next(row for row in projected["rows"] if row["cells"][0] == "Scrambles / 100 dropbacks · yards per scramble")
+        for cell in mobility["cells"][1:]:
+            rate, gain = cell.split(" / ")
+            assert 0 <= float(rate) <= 100
+            assert float(gain) >= 0 if gain != "—" else float(rate) == 0
         late = next(row for row in projected["rows"] if row["cells"][0] == "Second read / 100 · throws / pressures")
         assert all(all(float(value) > 0 for value in pair.split(" / ")) for pair in late["cells"][1:])
         assert before_report == save_path.read_bytes()

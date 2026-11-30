@@ -12,7 +12,7 @@ struct QuarterbackFitRoom: View {
     @State private var second: PassingProjection?
 
     private let tableLabels = ["Net yards / play", "Scouting range", "Downfield throws", "Sacks",
-                               "Interceptions", "First pressure · inside / edge", "Second read · throws / pressures"]
+                               "Interceptions", "Scrambles · yards per run", "First pressure · inside / edge", "Second read · throws / pressures"]
 
     private var candidates: [Prospect] {
         (career.draft?.board ?? []).filter { $0.id != prospect.id && $0.athlete.position == .qb && $0.teamID == nil }
