@@ -86,7 +86,13 @@ public extension Career {
     /// Bidding and subsequent roster screens share the report even immediately after signing.
     func displayedProGrade(_ player: Athlete, observer: Int, onMarket: Bool = false) -> (grade: String, label: String) {
         let report = proScoutingReport(for: player, observer: observer)
-        if onMarket || market?.signings?[player.id] != nil { return (report.range, "Scout range") }
+        if onMarket || market?.signings?[player.id] != nil || market?.contracts[player.id]?.developmentalPay != nil {
+            return (report.range, "Scout range")
+        }
+        // Earlier practice contracts used standard salary terms. Membership still identifies the practice job.
+        if market?.reserves?.practice.values.contains(where: { $0.contains { $0.id == player.id } }) == true {
+            return (report.range, "Scout range")
+        }
         return (String(report.assessment), "Staff grade")
     }
 }

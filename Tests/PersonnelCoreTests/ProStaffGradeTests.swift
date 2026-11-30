@@ -132,6 +132,32 @@ final class ProStaffGradeTests: XCTestCase {
         XCTAssertEqual(game.displayedProGrade(player, observer: club).grade, observed.range)
     }
 
+    func testSigningToPracticeAndPromotingPreserveEachObserversScoutRange() throws {
+        var game = Career(seed: 74123)
+        let club = game.openings[0], rival = (club + 1) % game.clubs.count
+        try game.acceptJob(club)
+        let player = try XCTUnwrap(game.practiceRecruitment(for: club).available.first)
+        let observers = [club, rival]
+        let ranges = observers.map { game.displayedProGrade(player, observer: $0, onMarket: true).grade }
+        func checkFile(_ career: Career) {
+            for (observer, range) in zip(observers, ranges) {
+                let file = career.displayedProGrade(player, observer: observer)
+                XCTAssertEqual(file.grade, range)
+                XCTAssertEqual(file.label, "Scout range")
+            }
+        }
+        try game.signPracticePlayer(player.id)
+        checkFile(game)
+        var legacy = game
+        legacy.market?.contracts[player.id] = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        checkFile(legacy)
+        let opening = try XCTUnwrap(game.clubs[club].players.last)
+        try game.release(opening.id, from: club)
+        try game.activateReserve(player.id)
+        XCTAssertTrue(game.clubs[club].players.contains { $0.id == player.id })
+        checkFile(game)
+    }
+
     func testReturnerReportNamesTheRecordedAssignmentAndKeepsThePositionRange() throws {
         var game = Career(seed: 74123)
         let club = game.openings[0]
