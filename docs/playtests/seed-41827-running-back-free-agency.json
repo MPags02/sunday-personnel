@@ -1,0 +1,309 @@
+{
+  "seed": 41827,
+  "offseason": 2031,
+  "source": "4034550dbd5c272a707c2f009fcb40796eec0fe8",
+  "salary_unit": "thousands of dollars",
+  "rounds_and_week_one": [
+    {
+      "label": "round one as saved",
+      "year": 2030,
+      "week": 23,
+      "market_round": 2,
+      "recorded_auction": 1,
+      "backs_who_signed": [
+        {
+          "name": "Landon Finch",
+          "age": 31,
+          "club": 12,
+          "bidders": 1,
+          "annual": [
+            2076
+          ]
+        },
+        {
+          "name": "DeAndre Clemons",
+          "age": 30,
+          "club": 10,
+          "bidders": 1,
+          "annual": [
+            750,
+            750
+          ]
+        }
+      ],
+      "players": {
+        "Heath Nelson": {
+          "available": true,
+          "club": null,
+          "weeks_out": 0,
+          "signing_ledger": null
+        },
+        "Walter Hayes": {
+          "available": true,
+          "club": null,
+          "weeks_out": 14,
+          "signing_ledger": null
+        }
+      }
+    },
+    {
+      "label": "after spring round 2",
+      "year": 2030,
+      "week": 23,
+      "market_round": 3,
+      "recorded_auction": 2,
+      "backs_who_signed": [
+        {
+          "name": "Cedric Hernández",
+          "age": 33,
+          "club": 7,
+          "bidders": 2,
+          "annual": [
+            866
+          ]
+        },
+        {
+          "name": "Charles Bernard",
+          "age": 24,
+          "club": 21,
+          "bidders": 2,
+          "annual": [
+            750,
+            750
+          ]
+        },
+        {
+          "name": "Keane Davenport",
+          "age": 28,
+          "club": 1,
+          "bidders": 1,
+          "annual": [
+            5825
+          ]
+        },
+        {
+          "name": "Walter Chandler",
+          "age": 34,
+          "club": 27,
+          "bidders": 1,
+          "annual": [
+            4200
+          ]
+        },
+        {
+          "name": "Barrett Caldwell",
+          "age": 27,
+          "club": 20,
+          "bidders": 1,
+          "annual": [
+            750,
+            750
+          ]
+        }
+      ],
+      "players": {
+        "Heath Nelson": {
+          "available": true,
+          "club": null,
+          "weeks_out": 0,
+          "signing_ledger": null
+        },
+        "Walter Hayes": {
+          "available": true,
+          "club": null,
+          "weeks_out": 14,
+          "signing_ledger": null
+        }
+      }
+    },
+    {
+      "label": "after spring round 3",
+      "year": 2030,
+      "week": 23,
+      "market_round": 4,
+      "recorded_auction": 3,
+      "backs_who_signed": [
+        {
+          "name": "Keane Brooks",
+          "age": 28,
+          "club": 14,
+          "bidders": 2,
+          "annual": [
+            1574,
+            1574
+          ]
+        },
+        {
+          "name": "Clifton Patterson",
+          "age": 27,
+          "club": 19,
+          "bidders": 1,
+          "annual": [
+            750,
+            750
+          ]
+        },
+        {
+          "name": "Russell Tran",
+          "age": 30,
+          "club": 9,
+          "bidders": 1,
+          "annual": [
+            750
+          ]
+        }
+      ],
+      "players": {
+        "Heath Nelson": {
+          "available": true,
+          "club": null,
+          "weeks_out": 0,
+          "signing_ledger": null
+        },
+        "Walter Hayes": {
+          "available": true,
+          "club": null,
+          "weeks_out": 14,
+          "signing_ledger": null
+        }
+      }
+    },
+    {
+      "label": "after spring round 4",
+      "year": 2030,
+      "week": 23,
+      "market_round": 5,
+      "recorded_auction": 4,
+      "backs_who_signed": [
+        {
+          "name": "Pablo Rhodes",
+          "age": 31,
+          "club": 10,
+          "bidders": 1,
+          "annual": [
+            750
+          ]
+        },
+        {
+          "name": "Trevor Daniels",
+          "age": 32,
+          "club": 28,
+          "bidders": 1,
+          "annual": [
+            750
+          ]
+        },
+        {
+          "name": "Brian Flores",
+          "age": 25,
+          "club": 8,
+          "bidders": 1,
+          "annual": [
+            750,
+            750
+          ]
+        }
+      ],
+      "players": {
+        "Heath Nelson": {
+          "available": true,
+          "club": null,
+          "weeks_out": 0,
+          "signing_ledger": null
+        },
+        "Walter Hayes": {
+          "available": true,
+          "club": null,
+          "weeks_out": 14,
+          "signing_ledger": null
+        }
+      }
+    },
+    {
+      "label": "after spring round 5",
+      "year": 2030,
+      "week": 23,
+      "market_round": 6,
+      "recorded_auction": 5,
+      "backs_who_signed": [
+        {
+          "name": "Lorenzo Nash",
+          "age": 30,
+          "club": 8,
+          "bidders": 1,
+          "annual": [
+            750
+          ]
+        },
+        {
+          "name": "Edwin Adeyemi",
+          "age": 27,
+          "club": 24,
+          "bidders": 1,
+          "annual": [
+            750,
+            750
+          ]
+        }
+      ],
+      "players": {
+        "Heath Nelson": {
+          "available": true,
+          "club": null,
+          "weeks_out": 0,
+          "signing_ledger": null
+        },
+        "Walter Hayes": {
+          "available": true,
+          "club": null,
+          "weeks_out": 14,
+          "signing_ledger": null
+        }
+      }
+    },
+    {
+      "label": "after spring round 6",
+      "year": 2030,
+      "week": 23,
+      "market_round": 7,
+      "recorded_auction": 6,
+      "backs_who_signed": [],
+      "players": {
+        "Heath Nelson": {
+          "available": true,
+          "club": null,
+          "weeks_out": 0,
+          "signing_ledger": null
+        },
+        "Walter Hayes": {
+          "available": true,
+          "club": null,
+          "weeks_out": 14,
+          "signing_ledger": null
+        }
+      }
+    },
+    {
+      "label": "next season opener",
+      "year": 2031,
+      "week": 1,
+      "market_round": 0,
+      "recorded_auction": 6,
+      "backs_who_signed": [],
+      "players": {
+        "Heath Nelson": {
+          "available": true,
+          "club": null,
+          "weeks_out": 0,
+          "signing_ledger": null
+        },
+        "Walter Hayes": {
+          "available": true,
+          "club": null,
+          "weeks_out": 0,
+          "signing_ledger": null
+        }
+      }
+    }
+  ]
+}

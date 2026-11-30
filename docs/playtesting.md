@@ -47,6 +47,8 @@ Seed 41827 ran from 2026 through 2045. The audit reconciled 5,440 regular-season
 
 Among the 19 drafted quarterbacks who threw for 4,000 yards in their fourth season and could be followed for two more years, 13 had zero pass attempts in both. Sterling Armstrong went from 4,382 yards on 642 attempts to zero in each following season. Among 39 fourth-year 1,000-yard backs, 14 had zero carries in both following seasons. Parker Lawson went from 1,405 yards on 300 carries to zero in both. The individual histories and engine version are in the [replay data](playtests/seed-41827-twenty-seasons.json). [Quarterback employment](https://github.com/MPags02/sunday-personnel/issues/1) · [Running back employment](https://github.com/MPags02/sunday-personnel/issues/9)
 
+In the 2031 spring replay, 15 running backs signed across six rounds. Heath Nelson was healthy after a 1,088-yard season and stayed unsigned into Week 1. Walter Hayes, coming off 1,396 yards, still had 14 weeks on his recovery at the start of spring. He also remained unsigned after returning to health. The [round-by-round record](playtests/seed-41827-running-back-free-agency.json) includes the players who signed, their clubs and their contracts.
+
 ## Run a check
 
 For a fast check of the installed Windows engine, run this from the repository root. Replace the executable path with the one in your extracted Windows package. The audit creates a separate career in a temporary directory.
