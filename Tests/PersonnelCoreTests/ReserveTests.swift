@@ -2,6 +2,42 @@ import XCTest
 @testable import PersonnelCore
 
 final class ReserveTests: XCTestCase {
+    func testSpringRestoresTheManagedChartAfterIndividualDevelopmentAndRetirement() throws {
+        var career = Career(seed: 90652)
+        let club = try XCTUnwrap(career.openings.first)
+        try career.acceptJob(club)
+        let original = career.clubs[club].depth(at: .og)
+        let formerStarter = original[0], promoted = original[2]
+        for player in [original[0], original[3]] {
+            let index = try XCTUnwrap(career.clubs[club].players.firstIndex { $0.id == player.id })
+            career.clubs[club].players[index].age = 24
+            career.clubs[club].players[index].weeksOut = 6
+            try career.placeOnIR(player.id)
+        }
+        career.moveOnDepthChart(promoted.id, to: 0, for: club)
+        career.market?.reserves?.injured[club]?[0].weeksOut = 0
+        career.week = 23
+        career.market?.phase = .review
+        var unranked = career
+        unranked.market?.reserves?.depthBeforeInjury = nil
+        unranked.market?.reserves?.peersAheadOnReturn = nil
+        try unranked.openRetention()
+        try career.openRetention()
+        let after = career.clubs[club].depth(at: .og)
+        let control = unranked.clubs[club].depth(at: .og)
+        XCTAssertEqual(Array(after.prefix(2).map(\.id)), [promoted.id, formerStarter.id])
+        XCTAssertNotEqual(after.map(\.id), control.map(\.id))
+        XCTAssertEqual(after.sorted { $0.id < $1.id }, control.sorted { $0.id < $1.id })
+        XCTAssertEqual(career.random.state, unranked.random.state)
+        XCTAssertEqual(career.market?.contracts, unranked.market?.contracts)
+        XCTAssertEqual(career.injuriesByPlayer, unranked.injuriesByPlayer)
+        XCTAssertEqual(career.playerHistory, unranked.playerHistory)
+        XCTAssertEqual(career.retirees, unranked.retirees)
+        for rival in career.clubs.indices where rival != club {
+            XCTAssertEqual(career.clubs[rival].players, unranked.clubs[rival].players)
+        }
+    }
+
     func testBothReturnOrdersRestoreReceiversAcrossOldSavesAndGMDepthDecisions() throws {
         var career = Career(seed: 90654)
         let club = try XCTUnwrap(career.openings.first)

@@ -63,7 +63,14 @@ public extension Career {
         var archive = playerHistory ?? [:]
         var medical = injuriesByPlayer
         let checkup = "Spring \(year + 1) · before retention"
+        var retainedDepth: [[Int]] = []
         if let lists = m.reserves {
+            if let user = userClub {
+                let known = (lists.injured[user] ?? []).filter { lists.depthBeforeInjury?[$0.id] != nil }
+                for position in Set(known.map(\.position)) {
+                    retainedDepth.append(clubs[user].depthIncludingReserves(at: position, reserves: lists).map(\.id))
+                }
+            }
             for id in clubs.indices {
                 clubs[id].players.append(contentsOf: lists.injured[id] ?? [])
                 clubs[id].players.append(contentsOf: lists.practice[id] ?? [])
@@ -125,6 +132,15 @@ public extension Career {
                 survivors.append(p)
             }
             clubs[id].players = survivors
+            // Keep individual retirement and development draws in their original order.
+            if id == userClub, !retainedDepth.isEmpty {
+                let retained = Set(survivors.map(\.id))
+                for chart in retainedDepth {
+                    for (rank, player) in chart.filter(retained.contains).enumerated() {
+                        clubs[id].move(player, to: rank)
+                    }
+                }
+            }
         }
         playerHistory = archive
         let trainingSeed = random.state
