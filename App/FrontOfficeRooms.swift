@@ -38,6 +38,7 @@ private struct StaffSearch: View {
                     Text(career.staffProfile(for: incumbent, at: club))
                     Text(incumbent.recordSummary).font(.caption).foregroundStyle(.secondary)
                     LabeledContent("Salary", value: money(incumbent.salary))
+                    DefensiveCallHistory(records: career.recordedDefense(for: incumbent))
                     if let mentor = incumbent.mentor { Text("Previously worked under \(mentor).") }
                 }
                 if role == .head {
@@ -112,6 +113,7 @@ private struct StaffHireReview: View {
                     Text(person.role.rawValue)
                     Text(person.jobProfile)
                     Text(person.recordSummary)
+                    DefensiveCallHistory(records: game.recordedDefense(for: person))
                 }
             } else {
                 Text("This appointment is unavailable.")
@@ -119,6 +121,18 @@ private struct StaffHireReview: View {
         }
         .navigationTitle(person.name).navigationBarTitleDisplayMode(.inline)
         .onChange(of: appointed) { _, installed in if installed { dismiss() } }
+    }
+}
+
+private struct DefensiveCallHistory: View {
+    let records: [String]
+
+    var body: some View {
+        if !records.isEmpty {
+            DisclosureGroup("Defensive calls") {
+                ForEach(records, id: \.self) { Text($0) }
+            }
+        }
     }
 }
 

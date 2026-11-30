@@ -50,6 +50,7 @@ public struct StaffMember: Identifiable, Equatable, Codable {
     public var wins = 0, games = 0
     var missingTenureGames: Bool?
     public internal(set) var playoffRecord: StaffPlayoffRecord?
+    var defensiveCallRecords: [CoordinatorCallRecord]?
     public var recordSummary: String {
         let record = games == 0 ? "No regular-season games recorded" :
             "\(wins) \(wins == 1 ? "win" : "wins") in \(games) regular-season \(games == 1 ? "game" : "games") on staff"
@@ -79,6 +80,7 @@ public struct StaffOffice: Codable, Equatable {
     public var appointments: [CoachAppointment]?
     var creditsGamesAsPlayed: Bool?
     var creditsPlayoffsAsPlayed: Bool?
+    private var previousDefensiveCallers: [Int: Int]?
 
     init(clubs: [GameClub], offices: [JobOpening], random: inout RandomSource) {
         creditsGamesAsPlayed = true
@@ -106,12 +108,25 @@ public struct StaffOffice: Codable, Equatable {
         replenish(random: &random)
     }
 
-    mutating func creditRegularSeasonGame(_ fixture: Fixture) {
+    mutating func creditRegularSeasonGame(_ fixture: Fixture, year: Int, game: GameRecord) {
         guard fixture.week <= 18, fixture.homeScore != nil, fixture.awayScore != nil else { return }
+        var homeCalls = DefensiveCalls(), awayCalls = DefensiveCalls()
+        for play in game.events {
+            if play.offenseID == fixture.away { homeCalls.record(play) }
+            else if play.offenseID == fixture.home { awayCalls.record(play) }
+        }
         for club in [fixture.home, fixture.away] {
             for index in staffs[club].indices {
                 staffs[club][index].games += 1
                 if fixture.winner == club { staffs[club][index].wins += 1 }
+                if staffs[club][index].role == .defense {
+                    let coach = staffs[club][index].id
+                    let continued = previousDefensiveCallers?[club] == coach
+                    staffs[club][index].creditDefense(club == fixture.home ? homeCalls : awayCalls,
+                        year: year, club: club, week: fixture.week, continued: continued)
+                    if previousDefensiveCallers == nil { previousDefensiveCallers = [:] }
+                    previousDefensiveCallers?[club] = coach
+                }
             }
         }
     }
