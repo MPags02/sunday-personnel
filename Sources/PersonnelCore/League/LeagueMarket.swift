@@ -324,6 +324,27 @@ public extension Career {
         refreshTradeCalls()
     }
 
+    private func proScoutQuality(for position: Position, club: Int) -> Int {
+        let director = staffMember(.scouting, club: club)
+        return (director?.evaluation ?? 65) + (director?.specialty == position ? 8 : 0)
+    }
+
+    func staffGrade(of player: Athlete, for club: Int) -> Int {
+        let snaps = recentContractFilm(player.id).positionSnaps(at: player.position)
+        return Evaluation.grade(player, observer: club, evidence: snaps,
+                                scoutQuality: proScoutQuality(for: player.position, club: club))
+    }
+
+    func freeAgentsByStaffGrade(for club: Int, at position: Position? = nil) -> [Athlete] {
+        let pool = market?.freeAgents ?? []
+        return pool.compactMap { player -> (player: Athlete, grade: Int)? in
+            guard position == nil || player.position == position else { return nil }
+            return (player, staffGrade(of: player, for: club))
+        }.sorted { first, second in
+            first.grade == second.grade ? first.player.id < second.player.id : first.grade > second.grade
+        }.map(\.player)
+    }
+
     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
         var team = clubs[club].includingInjuredReserve(market?.reserves)
         if let releasing { team.players.removeAll { $0.id == releasing } }
@@ -350,8 +371,7 @@ public extension Career {
         }
         let current = statistics[p.id]
         let evidence = recentContractFilm(p.id)
-        let scout = staffMember(.scouting, club: club)
-        let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
+        let quality = proScoutQuality(for: p.position, club: club)
         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
         let priorFilm = priorSeasons(p.id)
         let hasDesignedRuns = p.position == .qb && (evidence.rushUsage?.runs[.optionKeep] != nil ||
