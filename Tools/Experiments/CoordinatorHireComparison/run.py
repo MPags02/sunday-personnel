@@ -35,23 +35,32 @@ def career(engine, folder):
             process.stdin.close()
 
 
-def season(engine, folder, coach):
+def season(engine, folder, coach, replace_on_bye=None):
     save = next(folder.glob("*.career"))
     totals = Counter()
     calls = Counter()
     extra_rushers = Counter()
+    tenures = {}
     weeks = []
     install = {}
     with career(engine, folder) as command:
         command("load", key=save.stem)
         staff = command("view", screen="Staff")["rows"]
         hire = next(row for row in staff if row["cells"][:3] == [coach, "Defensive coordinator", "Available"])
+        quotes = {coach: hire["detail"]}
         command("hire", screen="Staff", key=hire["key"], option="Defensive coordinator")
         opening = read_career(save, include_history=False)
         club = opening["userClub"]
         state = opening
         names = {p["id"]: p["name"] for team in opening["clubs"] for p in team["players"]}
         for week in range(1, 19):
+            if replace_on_bye and week == 8:
+                coach = replace_on_bye
+                staff = command("view", screen="Staff")["rows"]
+                hire = next(row for row in staff if row["cells"][:3] == [coach, "Defensive coordinator", "Available"])
+                quotes[coach] = hire["detail"]
+                command("hire", screen="Staff", key=hire["key"], option="Defensive coordinator")
+                state = read_career(save, include_history=False)
             familiarity = state["clubs"][club]["plan"].get("defensiveFamiliarity", 1)
             install[week] = round(familiarity * 100)
             command("week")
@@ -82,12 +91,14 @@ def season(engine, folder, coach):
                 counts["pressures"] += int(passing["pressured"])
                 counts["sacks"] += int(play["kind"] == "sack")
             totals.update(counts)
-            weeks.append({"week": week, **counts})
+            tenures.setdefault(coach, Counter()).update(counts)
+            weeks.append({"week": week, "coach": coach, **counts})
         end = command("view", screen="Staff")["rows"]
     with career(engine, folder) as command:
         command("load", key=save.stem)
         assert end == command("view", screen="Staff")["rows"]
-    return {"coach": coach, "quote": hire["detail"], "weekly_familiarity": install, "defensive_totals": totals,
+    return {"coach": coach, "hiring_quotes": quotes, "weekly_familiarity": install, "defensive_totals": totals,
+            "by_coordinator": tenures,
             "coverage_with_rush": {" / ".join(k): v for k, v in calls.items()},
             "named_extra_rushers": extra_rushers, "weeks": weeks}
 
@@ -95,7 +106,9 @@ def season(engine, folder, coach):
 if __name__ == "__main__":
     arguments = argparse.ArgumentParser(description=__doc__)
     arguments.add_argument("engine", type=Path)
-    arguments.add_argument("--teaching", action="store_true", help="Compare two teachers installing the same new scheme")
+    mode = arguments.add_mutually_exclusive_group()
+    mode.add_argument("--teaching", action="store_true", help="Compare two teachers installing the same new scheme")
+    mode.add_argument("--midseason", action="store_true", help="Replace the original coordinator on North Sound's Week 8 bye")
     args = arguments.parse_args()
     engine = args.engine.resolve()
     seed, coaches = (76122, ("Damon Mercer", "Kwame Burns")) if args.teaching else (76121, ("Axel Curtis", "Isaiah Akins"))
@@ -108,8 +121,8 @@ if __name__ == "__main__":
             job = next(row for row in jobs["rows"] if row["cells"][0] == "North Sound Orcas")
             command("job", key=job["key"])
         results = []
-        for coach in coaches:
+        for coach in (coaches[:1] if args.midseason else coaches):
             saves = root / coach
             shutil.copytree(before, saves)
-            results.append(season(engine, saves, coach))
+            results.append(season(engine, saves, coach, coaches[1] if args.midseason else None))
         print(json.dumps(results, indent=2))
