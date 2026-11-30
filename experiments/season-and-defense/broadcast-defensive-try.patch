@@ -1,0 +1,13 @@
+diff --git a/App/BroadcastRoom.swift b/App/BroadcastRoom.swift
+index 52170c2..dd03f67 100644
+--- a/App/BroadcastRoom.swift
++++ b/App/BroadcastRoom.swift
+@@ -8,7 +8,7 @@ struct BroadcastRoom: View {
+     private var visible: ArraySlice<PlayEvent> { game.events.prefix(cursor) }
+ 
+     private func points(_ club: Int) -> Int {
+-        visible.reduce(0) { $0 + ($1.scoringTeam == club ? $1.points : 0) }
++        visible.reduce(0) { $0 + $1.points(for: club) }
+     }
+ 
+     var body: some View {

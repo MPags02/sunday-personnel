@@ -1,0 +1,241 @@
+From d4af764c848636024a870795ca9c6bb7baa76c15 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 12:26:31 -0600
+Subject: [PATCH] Measure the tackle pressure reference on actual calls and six
+ new careers
+
+---
+ Tools/Playtest/TacklePressureReference.md    | 22 +++++++
+ Tools/Playtest/TacklePressureReference.swift | 69 ++++++++++++++++++++
+ Tools/Playtest/TackleReferenceCareers.swift  | 57 ++++++++++++++++
+ Tools/Playtest/run_protection_calendar.py    | 23 +++++--
+ 4 files changed, 167 insertions(+), 4 deletions(-)
+ create mode 100644 Tools/Playtest/TacklePressureReference.md
+ create mode 100644 Tools/Playtest/TacklePressureReference.swift
+ create mode 100644 Tools/Playtest/TackleReferenceCareers.swift
+
+diff --git a/Tools/Playtest/TacklePressureReference.md b/Tools/Playtest/TacklePressureReference.md
+new file mode 100644
+index 0000000..c4bcb8a
+--- /dev/null
++++ b/Tools/Playtest/TacklePressureReference.md
+@@ -0,0 +1,22 @@
++# Tackle pressure expectations
++
++These studies compare the staff's expected first pressures with the actual first pressures credited to each offensive tackle. The staff uses the saved reference in the player card, camp, contract negotiations and weekly preparation.
++
++```sh
++python Tools/Playtest/run_protection_calendar.py --study tackle-reference --source PATH_TO_PUBLIC_GAME --calendar-index 0
++python Tools/Playtest/run_protection_calendar.py --study tackle-years --source PATH_TO_PUBLIC_GAME
++```
++
++The fixed calendar uses the exact 272 kickoff rosters, coaches and fixtures in the protection replay. Repeat with calendar indices 1 and 2 for 816 games. For each individual play, the observer passes the event through the real gamebook, reads each actual tackle's comparable-set count and separates the first threat from later arrivals. The source for the measurements below was `0c44d4a`. Rates are reported per tackle assignment and include overtime.
++
++| Public game, 816 matchups | Tackle sets | Actual first pressures | Staff expected |
++| --- | ---: | ---: | ---: |
++| Ordinary passes, underneath first read | 42,680 | 2,348 (5.50%) | 4,493.44 (10.53%) |
++| Ordinary passes, deep first read | 11,855 | 2,668 (22.51%) | 3,092.44 (26.09%) |
++| Screens | 8,199 | 929 (11.33%) | 953.50 (11.63%) |
++
++On underneath reads without an extra blocker, the four-rusher zone front produced a first edge pressure on 1,368 of 21,409 tackle sets (6.39%) against 10.0% expected. Five-player man pressure produced 642 in 10,686 (6.01%) against 15.0% expected. Deep throws with four rushers and solo protection were much closer, 1,234 in 4,440 (27.79%) against 28.0% expected. First rush, protection and release decisions interact. Release time and whether a chip landed are retrospective descriptions of a play.
++
++The career study starts six separate leagues, accepts the first job in each and advances the actual weekly game through the full regular season. The observer uses every club’s saved first-pressure reference. Across 1,632 games there were 14,542 first pressures on 125,391 tackle sets (11.60%) against 17,711.59 expected (14.13%). Of the 314 tackle seasons with at least 250 sets, 244 beat the reference. The default seeds are 28113, 59217, 85969, 127303, 140325 and 159091. Add `--career-seeds` to choose others.
++
++Individual fortunes still differ. In seed 28113, Gabriel Avery allowed 28 first pressures on 372 sets against 62.51 expected. David Cross allowed 93 on 363 against 58.94. These two lines help check that any change preserves genuine differences in performance. The [reported issue](https://github.com/MPags02/sunday-personnel/issues/62) also includes the original Windows player-card and contract evidence.
+diff --git a/Tools/Playtest/TacklePressureReference.swift b/Tools/Playtest/TacklePressureReference.swift
+new file mode 100644
+index 0000000..a5d7190
+--- /dev/null
++++ b/Tools/Playtest/TacklePressureReference.swift
+@@ -0,0 +1,69 @@
++import Foundation
++
++@testable import PersonnelCore
++
++struct Fixture: Decodable {
++    let seed: UInt64
++    let home, away: GameClub
++}
++
++struct Rates: Codable {
++    var sets = 0
++    var observed = 0
++    var expectedHundredths = 0
++
++    mutating func record(_ reference: PressureReference) {
++        sets += reference.sets
++        observed += reference.pressures
++        expectedHundredths += Int((100 * reference.expected).rounded())
++    }
++}
++
++struct Study: Codable {
++    var games = 0
++    var rates = [String: Rates]()
++}
++
++let folder = URL(fileURLWithPath: CommandLine.arguments[1])
++let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
++    .filter { $0.lastPathComponent.contains("-match-") && $0.pathExtension == "json" }
++    .sorted { $0.lastPathComponent < $1.lastPathComponent }
++var study = Study()
++for url in files {
++    let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))
++    let players = Dictionary(uniqueKeysWithValues: (fixture.home.players + fixture.away.players).map { ($0.id, $0) })
++    var game = try FootballGame(home: fixture.home, away: fixture.away, seed: fixture.seed)
++    let book = game.finish()
++    study.games += 1
++    for play in book.events {
++        guard let pass = play.pass else { continue }
++        var snap = GameRecord(homeID: book.homeID, awayID: book.awayID)
++        snap.chartsSackProtection = book.chartsSackProtection
++        snap.chartsMultiplePressures = book.chartsMultiplePressures
++        snap.append(play)
++        for (id, line) in snap.players {
++            guard players[id]?.position == .ot, let ref = line.film?.blockingReference else { continue }
++            let call = pass.screen == nil ? "other" : "screen"
++            let depth = pass.lookedDeep ? "deep" : "underneath"
++            let pressure = pass.blitz == nil ? "four" : "five"
++            let coverage = play.coverage == .press ? "man" : "zone"
++            let assigned = pass.pickup?.opponentID
++            let helpLane = pass.pickup?.lane ?? .edge
++            let help = play.extraBlocker == true && pass.blitz?.helperPicksUp != true
++                ? (helpLane == .edge ? "edge help" : "inside help") : "no extra help"
++            let time = pass.decisionTime < 2 ? "<2" : pass.decisionTime < 2.5 ? "2–2.5"
++                : pass.decisionTime < 3 ? "2.5–3" : "3+"
++            var groups = ["all","type \(call)", "call \(call) \(depth)",
++                          "front \(call) \(pressure)", "help \(call) \(help)",
++                          "release \(call) \(time)", "coverage \(call) \(coverage)",
++                          "bucket \(call) \(depth) \(coverage) \(help)"]
++            if assigned != nil, help == "edge help" {
++                groups.append("chip \(call) \(pass.pickup?.madeContact == true ? "contact" : "missed")")
++            }
++            for category in groups { study.rates[category, default: Rates()].record(ref) }
++        }
++    }
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys]
++print(String(decoding: try encoder.encode(study), as: UTF8.self))
+diff --git a/Tools/Playtest/TackleReferenceCareers.swift b/Tools/Playtest/TackleReferenceCareers.swift
+new file mode 100644
+index 0000000..026de98
+--- /dev/null
++++ b/Tools/Playtest/TackleReferenceCareers.swift
+@@ -0,0 +1,57 @@
++import Foundation
++
++@testable import PersonnelCore
++
++struct Totals: Encodable {
++    var sets = 0
++    var first = 0
++    var expectedHundredths = 0
++
++    mutating func record(_ reference: PressureReference) {
++        sets += reference.sets
++        first += reference.pressures
++        expectedHundredths += Int((reference.expected * 100).rounded())
++    }
++}
++
++struct Year: Encodable {
++    let seed: UInt64
++    let games: Int
++    let rates: [String: Totals]
++    let starterTackles: Int
++    let startersBelowExpected: Int
++    let discrepancies: [String]
++}
++
++var years = [Year]()
++for argument in CommandLine.arguments.dropFirst() {
++    guard let seed = UInt64(argument) else { fatalError("Provide numeric career seeds") }
++    var career = Career(seed: seed)
++    try career.acceptJob(career.openings[0])
++    var players = [Int: Athlete]()
++    while career.week <= 18 {
++        for club in career.clubs { for player in club.players { players[player.id] = player } }
++        try career.advanceWeek()
++    }
++    for club in career.clubs { for player in club.players { players[player.id] = player } }
++    var rates = [String: Totals]()
++    var starters = 0, below = 0
++    var discrepancies = [(Double, String)]()
++    for (id, line) in career.statistics.sorted(by: { $0.key < $1.key }) {
++        guard let ref = line.film?.blockingReference else { continue }
++        guard let player = players[id] else { fatalError("Missing position for a graded blocker") }
++        rates[player.position.rawValue, default: Totals()].record(ref)
++        guard player.position == .ot && ref.sets >= 250 else { continue }
++        starters += 1
++        if Double(ref.pressures) < ref.expected { below += 1 }
++        let difference = abs(Double(ref.pressures) - ref.expected)
++        let entry = "\(player.name) · \(ref.pressures) first vs \(ref.expected) expected on \(ref.sets) sets"
++        discrepancies.append((difference, entry))
++    }
++    let games = career.schedule.filter { $0.week <= 18 && $0.played }.count
++    years.append(Year(seed: seed, games: games, rates: rates, starterTackles: starters,
++                      startersBelowExpected: below, discrepancies: discrepancies.sorted { $0.0 > $1.0 }.prefix(3).map { $0.1 }))
++}
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys]
++print(String(decoding: try encoder.encode(years), as: UTF8.self))
+diff --git a/Tools/Playtest/run_protection_calendar.py b/Tools/Playtest/run_protection_calendar.py
+index 061f8b8..33b1636 100644
+--- a/Tools/Playtest/run_protection_calendar.py
++++ b/Tools/Playtest/run_protection_calendar.py
+@@ -30,24 +30,34 @@ def build_folder():
+ def main():
+     here = Path(__file__).resolve().parent
+     parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("--study", choices=("help", "ledger"), default="help")
++    studies = {"help": "ExistingInteriorHelp.swift", "ledger": "ProtectionLedger.swift",
++               "tackle-reference": "TacklePressureReference.swift", "tackle-years": "TackleReferenceCareers.swift"}
++    parser.add_argument("--study", choices=studies, default="help")
+     parser.add_argument("--source", type=Path, default=here.parents[1],
+                         help="repository root providing the PersonnelCore source")
+     parser.add_argument("--fixture-directory", type=Path, help="override the frozen 272-game calendar")
+     parser.add_argument("--calendar-index", type=int, default=0,
+                         help="replay the same matchups with alternate game seeds")
++    parser.add_argument("--career-seeds", type=int, nargs="+",
++                        help="run whole opening seasons through the ordinary weekly career API")
+     args = parser.parse_args()
++    if args.career_seeds and args.study != "tackle-years":
++        parser.error("Career seeds require --study tackle-years")
++    if any(seed < 0 or seed >= 1 << 64 for seed in args.career_seeds or []):
++        parser.error("Career seeds must fit an unsigned 64-bit integer")
++    if args.study == "tackle-years" and (args.fixture_directory or args.calendar_index):
++        parser.error("The career study generates its own weekly schedule")
+     if args.calendar_index < 0 or (args.fixture_directory and args.calendar_index):
+         parser.error("An alternate calendar requires the bundled fixtures and a nonnegative index")
+     with build_folder() as package:
+         fixtures = args.fixture_directory
+-        if fixtures is None:
++        if args.study != "tackle-years" and fixtures is None:
+             fixtures = package / "fixtures"
+             expand(here / "fictional_2027_protection_calendar.json.gz", fixtures, args.calendar_index)
+         snapshot = package / "Sources"
+         shutil.copytree(args.source / "Sources" / "PersonnelCore", snapshot / "PersonnelCore")
+         (snapshot / "Observer").mkdir()
+-        observer = {"help": "ExistingInteriorHelp.swift", "ledger": "ProtectionLedger.swift"}[args.study]
++        observer = studies[args.study]
+         shutil.copyfile(here / observer, snapshot / "Observer" / "main.swift")
+         (package / "Package.swift").write_text("""// swift-tools-version: 5.9
+ import PackageDescription
+@@ -60,7 +70,12 @@ let package = Package(name: "ProtectionStudy", targets: [
+                         "-Xswiftc", "-enable-testing", "--product", "Observer"], check=True, stdout=sys.stderr)
+         name = "Observer.exe" if os.name == "nt" else "Observer"
+         executable = next(p for p in (package / ".build").rglob(name) if p.is_file())
+-        subprocess.run([str(executable), str(fixtures.resolve())], check=True)
++        if args.study == "tackle-years":
++            seeds = args.career_seeds or [28113, 59217, 85969, 127303, 140325, 159091]
++            arguments = [str(seed) for seed in seeds]
++        else:
++            arguments = [str(fixtures.resolve())]
++        subprocess.run([str(executable), *arguments], check=True)
+ 
+ 
+ if __name__ == "__main__":
+-- 
+2.51.0.windows.1
+

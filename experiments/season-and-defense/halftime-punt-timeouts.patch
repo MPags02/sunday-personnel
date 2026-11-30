@@ -1,0 +1,132 @@
+diff --git a/Sources/PersonnelCore/Football/ClockPlayCalling.swift b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+index ac1d99a..8f9e3ae 100644
+--- a/Sources/PersonnelCore/Football/ClockPlayCalling.swift
++++ b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+@@ -1,6 +1,18 @@
+ import Foundation
+ 
+ extension StaffPlan {
++    /// The receiving coach can buy a possession before halftime if there is enough time to use it.
++    func stopBeforePunt(secondsAtWhistle: Int, expectedStart: Double, kicker: Placekicking,
++                        margin: Int, opponentTimeouts: Int) -> Bool {
++        let yardsToKick = max(0, 117 - Double(kicker.range) - expectedStart)
++        let timeForPunt = 8.0
++        let timeForDrive = 5 + yardsToKick * 0.29 + (1 - aggression) * 6
++        // When protecting a lead, a short possession pinned deep can leave the opponent one more drive.
++        let secondPuntRisk = min(1, Double(max(0, margin)) / 10) * max(0, 28 - expectedStart)
++            * (0.30 + 0.20 * Double(opponentTimeouts))
++        return Double(secondsAtWhistle) >= timeForPunt + timeForDrive + secondPuntRisk
++    }
++
+     /// A field goal while down four to six only helps if a defensive stop leaves time for another kick.
+     func needsTouchdownOnThisDrive(quarter: Int, seconds: Int, margin: Int, down: Int, toGo: Int, timeouts: Int) -> Bool {
+         guard quarter >= 4, seconds <= 120, (-8 ... -4).contains(margin) else { return false }
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index f589499..6233fac 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -270,7 +270,21 @@ public struct FootballGame {
+             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
+             if !outOfBounds || !sidelineStopsClock {
+                 let clockManager = trailing || quarter == 2 ? side : 1 - side
+-                if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
++                let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
++                    && event.injuredID == nil && [.run, .scramble, .sack, .completion].contains(event.kind)
++                if puntingBeforeHalf {
++                    let atWhistle = max(0, seconds - elapsed)
++                    let start = strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart
++                    if timeouts[1 - side] > 0 && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
++                        expectedStart: start, kicker: Placekicking(defenders.placekicker), margin: -margin, opponentTimeouts: timeouts[side]) {
++                        timeouts[1 - side] -= 1
++                        event.timeoutTeam = defenders.club.id
++                        event.receivingTimeoutAt = atWhistle
++                    } else {
++                        elapsed += min(39, atWhistle)
++                        clockRunning = true
++                    }
++                } else if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
+                                                       atWhistle: seconds - elapsed, distance: 117 - spot,
+                                                       range: event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker).range : kickRange) {
+                     elapsed = seconds - stopAt
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index d8b67ff..e3a2ca6 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -54,6 +54,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var firstDown = false
+     public var timeoutTeam: Int?
+     public var timeoutClock: Int?
++    public var receivingTimeoutAt: Int?
+     public var twoMinuteWarningClock: Int?
+     public var detail = ""
+ 
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 005afe3..74a8b4c 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -377,6 +377,11 @@ public extension PlayEvent {
+         }
+         if let clock = timeoutClock, timeoutTeam == offenseID {
+             film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · Field goal setup", clock / 60, clock % 60)))
++        } else if let team = timeoutTeam {
++            let offensive = team == offenseID
++            let club = clubName?(team) ?? (offensive ? "Offense" : "Defense")
++            let at = receivingTimeoutAt.map { String(format: " · %d:%02d", $0 / 60, $0 % 60) } ?? ""
++            film.credits.append(FilmFact(label: "Timeout", value: club + at))
+         }
+         if let injury = player("Injured", injuredID) { film.credits.append(injury) }
+         if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }
+diff --git a/Tests/PersonnelCoreTests/ReceivingTimeoutTests.swift b/Tests/PersonnelCoreTests/ReceivingTimeoutTests.swift
+new file mode 100644
+index 0000000..855522c
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceivingTimeoutTests.swift
+@@ -0,0 +1,48 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceivingTimeoutTests: XCTestCase {
++    func testReceivingStaffCanUseThePossessionOrLetHalftimeArrive() throws {
++        let club = Career(seed: 69504).clubs[4]
++        let kicker = Placekicking(try XCTUnwrap(club.depth(at: .k).first))
++        XCTAssertTrue(club.plan.stopBeforePunt(secondsAtWhistle: 70, expectedStart: 32, kicker: kicker, margin: -6, opponentTimeouts: 1))
++        XCTAssertFalse(club.plan.stopBeforePunt(secondsAtWhistle: 10, expectedStart: 18, kicker: kicker, margin: -6, opponentTimeouts: 1))
++        let open = (15...45).first { club.plan.stopBeforePunt(secondsAtWhistle: $0, expectedStart: 34, kicker: kicker, margin: -7, opponentTimeouts: 1) }
++        let pinned = (15...60).first { club.plan.stopBeforePunt(secondsAtWhistle: $0, expectedStart: 8, kicker: kicker, margin: 7, opponentTimeouts: 3) }
++        XCTAssertLessThan(try XCTUnwrap(open), try XCTUnwrap(pinned))
++    }
++
++    func testTheReceivingClubPaysForTimeAndThePuntingOffenseKeepsFourthDown() throws {
++        let clubs = Career(seed: 69504).clubs
++        var receivingClubs = Set<Int>()
++        for round in 0..<160 {
++            let home = round % 32, away = (home + 1 + round / 32) % 32
++            var match = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(69_500 + round))
++            let game = match.finish()
++            var remaining = [home: 3, away: 3]
++            for (index, play) in game.events.enumerated() where play.quarter <= 2 {
++                if let at = play.receivingTimeoutAt {
++                    let receiver = play.offenseID == home ? away : home
++                    XCTAssertGreaterThan(remaining[receiver]!, 0)
++                    XCTAssertEqual(play.quarter, 2); XCTAssertEqual(play.down, 3)
++                    XCTAssertNil(play.injuredID); XCTAssertNil(play.ranOutOfBounds)
++                    XCTAssertEqual(play.timeoutTeam, receiver); XCTAssertNil(play.timeoutClock)
++                    XCTAssertTrue((4...9).contains(play.seconds - at))
++                    let next = game.events[index + 1]
++                    XCTAssertEqual(next.seconds, at); XCTAssertEqual(next.quarter, 2); XCTAssertEqual(next.down, 4)
++                    XCTAssertEqual(next.kind, .punt); XCTAssertEqual(next.offenseID, play.offenseID)
++                    XCTAssertEqual(next.spot, play.spot + play.yards)
++                    let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
++                    let displayed = saved.film(name: String.init, clubName: { clubs[$0].name }).credits.filter { $0.label == "Timeout" }
++                    XCTAssertEqual(displayed.map(\.value), [clubs[receiver].name + String(format: " · %d:%02d", at / 60, at % 60)])
++                    var older = saved; older.receivingTimeoutAt = nil
++                    XCTAssertEqual(older.film(name: String.init, clubName: { clubs[$0].name }).credits.filter { $0.label == "Timeout" }.map(\.value), [clubs[receiver].name])
++                    receivingClubs.insert(receiver)
++                }
++                if let team = play.timeoutTeam { remaining[team, default: 0] -= 1 }
++            }
++            if receivingClubs.count >= 4 { break }
++        }
++        XCTAssertGreaterThanOrEqual(receivingClubs.count, 4)
++    }
++}
