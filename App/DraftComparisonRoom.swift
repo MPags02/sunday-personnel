@@ -112,14 +112,17 @@ struct DraftComparisonRoom: View {
                         }
                     }.accessibilityIdentifier("draft-comparator")
                     ForEach([prospect, rival]) { p in
+                        let role = p.evaluationRole(in: career.clubs[club].plan)
+                        let grade = p.scoutingEstimate(observer: club, role: role)
                         HStack {
                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
                             VStack(alignment: .leading) {
                                 Text(p.athlete.name).font(.headline)
-                                Text(p.scoutingBrief(for: p.evaluationRole(in: career.clubs[club].plan), observer: club).takeaway)
+                                Text(p.scoutingBrief(for: role, observer: club).takeaway)
                                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                                Text("\(role.name) · \(grade.confidence)").font(.caption).foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("comparison-role-confidence-\(p.id)")
                                 Text("\(p.school) · \(p.projectedRound)").font(.subheadline).foregroundStyle(.secondary)
-                                if let role = p.boardRole { Text("Our board role · \(role)").font(.caption) }
                             }
                         }
                     }

@@ -384,6 +384,10 @@ namespace SundayPersonnel {
                 identity.Children.Add(name);
                 profile.Children.Add(identity);
                 if (player.brief != null) profile.Children.Add(Copy(player.brief.takeaway,14,"Ink",false));
+                var role = player.BoardFit;
+                var confidence = Copy(role.name + " · " + role.confidence,12,"Muted",false);
+                AutomationProperties.SetAutomationId(confidence,side + "-role-confidence");
+                profile.Children.Add(confidence);
                 Grid.SetColumn(profile,column++);
                 overviewGrid.Children.Add(profile);
             }
