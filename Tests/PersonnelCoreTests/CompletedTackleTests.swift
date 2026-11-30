@@ -44,6 +44,11 @@ final class CompletedTackleTests: XCTestCase {
                     if play.kind == .run {
                         XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
                         XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    } else if play.kind == .completion {
+                        XCTAssertEqual(play.pass?.result, .caught)
+                        XCTAssertNil(play.pass?.catchPursuit?.beatenDefenderID)
+                        XCTAssertNil(play.pass?.catchPursuit?.supportTacklerID)
+                        seen.insert("reception with help")
                     } else {
                         XCTAssertEqual(play.kind, .sack)
                         XCTAssertEqual(assist, play.pass?.sackFinish?.tackleAssistID)
@@ -101,7 +106,7 @@ final class CompletedTackleTests: XCTestCase {
             }
         }
         XCTAssertEqual(seen, ["sideline", "escaped first contact", "full sack with help", "shared sack",
-                              "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
+                              "reception with help", "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
     }
 
     func testAnOlderBreakupRunContactOrPuntDoesNotCreateANewTackleWhenTheGamebookLoads() throws {

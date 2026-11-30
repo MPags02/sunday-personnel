@@ -17,6 +17,12 @@ final class CatchPursuitAngleTests: XCTestCase {
         for x in examples {
             var game = try FootballGame(home: clubs[x.home], away: clubs[x.away], seed: x.seed,
                                         fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
+            var yardsWithoutHelp: Int?
+            game.observePass = { _, _, matchup, draw in
+                var solo = matchup
+                solo.catchSupport = nil
+                yardsWithoutHelp = Passing.resolve(solo, seed: draw).yards
+            }
             let play = try XCTUnwrap(game.advance())
             let pass = try XCTUnwrap(play.pass)
             XCTAssertEqual(play.kind, .completion)
@@ -25,7 +31,17 @@ final class CatchPursuitAngleTests: XCTestCase {
             XCTAssertEqual(pass.catchPointDefenderID, x.defender)
             XCTAssertEqual(pass.secondRead?.targeted == true, x.second)
             XCTAssertEqual(pass.targetAirYards, x.air)
-            XCTAssertEqual(play.yards, x.yards)
+            XCTAssertEqual(yardsWithoutHelp, x.yards)
+            if x.seed == 84101113 {
+                XCTAssertEqual(play.yards, 17)
+                XCTAssertEqual(play.tackle?.playerID, x.defender)
+                let helper = try XCTUnwrap(play.tackle?.assistID)
+                XCTAssertNotEqual(helper, x.defender)
+                XCTAssertTrue(play.defensiveUnit.contains(helper))
+            } else {
+                XCTAssertEqual(play.yards, x.yards)
+                XCTAssertNil(play.tackle?.assistID)
+            }
             XCTAssertEqual(pass.catchLeverage, x.leverage)
             XCTAssertNil(pass.breakupByID)
             XCTAssertEqual(game.record.players[x.receiver]?.receivingYards, play.yards)
