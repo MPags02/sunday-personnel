@@ -348,6 +348,36 @@ def drafted_receiver_careers(career, weekly_years):
     return {"by_position_and_pick": bands, "players": players}
 
 
+def drafted_retirements(career):
+    drafts = career.get("draftArchive") or {}
+    result = {}
+    for record in career.get("retirees") or []:
+        athlete = record["athlete"]
+        player = str(athlete["id"])
+        draft = drafts.get(player) or {}
+        first, last = draft.get("collegeClassYear"), record.get("year")
+        if draft.get("draftSlot") and first is not None and last is not None and first <= last:
+            result[player] = (athlete, first, last)
+    return result
+
+
+def completed_retired_careers(retirements, seasons, verified_years):
+    """Follow identified draft picks through their filed retirement, including seasons spent out of football."""
+    players = {}
+    for player, (athlete, first, last) in retirements.items():
+        years = range(first, last + 1)
+        if any(year not in verified_years or player in verified_years[year] for year in years):
+            continue
+        history = [seasons.get(year, {}).get(player, {}) for year in years]
+        last_snap = max((year for year, line in zip(years, history) if line.get("snaps", 0) > 0), default=None)
+        totals = {key: sum(line.get(field, 0) for line in history) for key, field in STATS.items()}
+        players[player] = {"name": athlete.get("name"), "position_at_retirement": athlete.get("position"),
+                           "draft_year": first, "retirement_year": last, "last_recorded_snap_year": last_snap,
+                           "seasons_with_recorded_snaps": sum(line.get("snaps", 0) > 0 for line in history),
+                           "regular_season_totals": totals}
+    return {"players": players, "verified_player_seasons": sum(p["retirement_year"] - p["draft_year"] + 1 for p in players.values())}
+
+
 def drafted_workloads(career, weekly_years):
     """Follow all known drafted QBs and backs, including zero-work years, through four complete seasons."""
     players = {}
@@ -835,6 +865,8 @@ def audit(career):
     club_names = {club["id"]: club.get("name") for club in career.get("clubs", []) if "id" in club}
     weekly_workloads = {}
     weekly_receiving = {}
+    retirements = drafted_retirements(career)
+    retirement_checks = {}
     passer_opponents = {}
     passer_work_by_result = {}
     position_game_years = {}
@@ -968,6 +1000,13 @@ def audit(career):
             continue
         coverage["seasons_with_all_weekly_records"] += 1
         if year in completed:
+            # A duplicate or stripped game log cannot establish a zero-work season.
+            if len(games) == len(seen) and any(row["passAttempts"] for row in by_player.values()):
+                retirement_checks[year] = {
+                    player for player, (_, first, last) in retirements.items() if first <= year <= last
+                    and any(by_player.get(player, {}).get(key, 0) != lines.get(player, {}).get(field, 0)
+                            for key, field in STATS.items())
+                }
             rusher_game_years[year] = rusher_games
             position_game_years[year] = position_games
             passer_opponents[year] = passer_schedule_context(year, passing_by_defense, identities)
@@ -1040,6 +1079,7 @@ def audit(career):
         "leading_pass_rushers_in_completed_seasons": pass_rusher_careers(rusher_leaders, seasons, completed, rusher_game_years, identities),
         "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
         "first_six_seasons_of_drafted_receivers": drafted_receiver_careers(career, weekly_receiving),
+        "drafted_players_through_filed_retirement": completed_retired_careers(retirements, seasons, retirement_checks),
         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
         "passer_work_by_final_margin_200_attempts": passer_work_by_result,
         "rushing_and_receiving_yardage_by_position": yardage_by_position(position_game_years),
