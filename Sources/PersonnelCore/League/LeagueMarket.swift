@@ -313,6 +313,8 @@ public extension Career {
         if staffOffice == nil {
             staffOffice = StaffOffice(clubs: clubs, offices: offices, random: &random)
             for id in clubs.indices { refreshScheme(id) }
+        } else {
+            staffOffice?.restoreDefensivePreferences(from: clubs)
         }
         if pickRights == nil {
             pickRights = ((year + 1)...(year + 3)).flatMap { season in

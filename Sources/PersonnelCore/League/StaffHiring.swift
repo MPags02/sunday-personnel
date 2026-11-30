@@ -8,7 +8,19 @@ extension StaffMember {
     }
 
     var baseNickelRate: Double {
-        (defense == .quarters ? 0.73 : 0.51) + Double(teaching - 65) / 200
+        preferredNickelRate ?? generatedNickelRate
+    }
+
+    // A stable identity lets older unsigned coaches receive a preference without advancing the career's random state.
+    var generatedNickelRate: Double {
+        let identity = name.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+        var choice = RandomSource(seed: identity ^ UInt64(bitPattern: Int64(id)))
+        let preference = choice.unit() + choice.unit() - 1
+        return (defense == .quarters ? 0.75 : 0.53) + preference * 0.19
+    }
+
+    var defensiveInstallStep: Double {
+        0.07 + 0.014 * min(1, max(-1, Double(teaching - 70) / 24))
     }
 
     fileprivate func defensiveProfile(scheme: Coverage, blitz: Double, nickel: Double) -> String {
@@ -125,7 +137,8 @@ public struct StaffHirePreview {
         }
         if hire.role == .head || hire.role == .defense {
             let change = installedPlan.defense != defensiveCoordinator.defense
-            let install = schemeRead(changing: change, familiarity: installedPlan.defensiveFamiliarity)
+            let install = schemeRead(changing: change, familiarity: installedPlan.defensiveFamiliarity,
+                                     weeklyStep: defensiveCoordinator.defensiveInstallStep)
             lines.append("Defense · \(defensiveCoordinator.defense.rawValue) (\(install)) · DC \(defensiveCoordinator.name)")
         }
         if let replacement, let replacementClub {
@@ -134,9 +147,12 @@ public struct StaffHirePreview {
         return lines
     }
 
-    private func schemeRead(changing: Bool, familiarity: Double?) -> String {
+    private func schemeRead(changing: Bool, familiarity: Double?, weeklyStep: Double? = nil) -> String {
         let start = changing ? StaffPlan.newSchemeFamiliarity : familiarity ?? 1
-        return "\(changing ? "new scheme" : "same scheme"), \(percent(start)) familiar"
+        let status = "\(changing ? "new scheme" : "same scheme"), \(percent(start)) familiar"
+        guard start < 1, let weeklyStep else { return status }
+        let weeks = Int(ceil((1 - start) / weeklyStep - 1e-9))
+        return "\(status), ~\(weeks) \(weeks == 1 ? "week" : "weeks") to install"
     }
 }
 

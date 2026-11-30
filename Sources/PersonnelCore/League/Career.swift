@@ -278,7 +278,8 @@ public struct Career: Codable, Equatable, Identifiable {
         recoverMedicalTime(ending: date)
         for club in clubs.indices {
             clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
-            clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)
+            let defensiveStep = staffMember(.defense, club: club)?.defensiveInstallStep ?? 0.07
+            clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + defensiveStep)
             for index in clubs[club].players.indices {
                 if let weeks = injuries[clubs[club].players[index].id] { clubs[club].players[index].weeksOut = weeks }
             }

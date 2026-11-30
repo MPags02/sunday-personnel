@@ -42,6 +42,7 @@ public struct StaffMember: Identifiable, Equatable, Codable {
     public var attack: Attack
     public var defense: Coverage
     public var teaching, adaptation, evaluation: Int
+    var preferredNickelRate: Double?
     public var specialty: Position
     public var callsOffense: Bool
     public var directionalPunts: Bool
@@ -59,11 +60,13 @@ public struct StaffMember: Identifiable, Equatable, Codable {
     public var salary: Int { role.base + (teaching + adaptation + evaluation - 150) * role.base / 150 }
 
     static func generate(_ id: Int, _ role: StaffRole, random: inout RandomSource) -> Self {
-        StaffMember(id: id, name: RosterFactory.name(using: &random), role: role,
+        var member = StaffMember(id: id, name: RosterFactory.name(using: &random), role: role,
                    attack: Attack.allCases[random.integer(0...3)], defense: Coverage.allCases[random.integer(0...2)],
                    teaching: random.integer(46...93), adaptation: random.integer(46...93), evaluation: random.integer(46...93),
                    specialty: Position.allCases[random.integer(0...(Position.allCases.count - 1))],
                    callsOffense: random.unit() < 0.45, directionalPunts: random.unit() < 0.5)
+        if role == .defense { member.preferredNickelRate = member.generatedNickelRate }
+        return member
     }
 }
 
@@ -94,7 +97,10 @@ public struct StaffOffice: Codable, Equatable {
             staff[0].name = offices[club.id].coach
             for i in staff.indices {
                 if [.head,.offense].contains(staff[i].role) { staff[i].attack = club.plan.offense }
-                if staff[i].role == .defense { staff[i].defense = club.plan.defense }
+                if staff[i].role == .defense {
+                    staff[i].defense = club.plan.defense
+                    staff[i].preferredNickelRate = staff[i].generatedNickelRate
+                }
             }
             staffs.append(staff)
             budgets.append(staff.reduce(0) { $0 + $1.salary } + random.integer(1_000...3_700))
@@ -134,6 +140,17 @@ public struct StaffOffice: Codable, Equatable {
                 candidates.append(StaffMember.generate(nextID, role, random: &random))
                 nextID += 1
             }
+        }
+    }
+
+    mutating func restoreDefensivePreferences(from clubs: [GameClub]) {
+        for club in clubs {
+            guard let dc = staffs[club.id].firstIndex(where: { $0.role == .defense }),
+                  staffs[club.id][dc].preferredNickelRate == nil else { continue }
+            staffs[club.id][dc].preferredNickelRate = club.plan.baseNickelRate
+        }
+        for index in candidates.indices where candidates[index].role == .defense && candidates[index].preferredNickelRate == nil {
+            candidates[index].preferredNickelRate = candidates[index].generatedNickelRate
         }
     }
 
