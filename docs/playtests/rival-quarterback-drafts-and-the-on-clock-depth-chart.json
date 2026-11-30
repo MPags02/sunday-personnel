@@ -1,0 +1,575 @@
+{
+  "source": "b3c1bbdeba3c99ba4347037caead3204a182e8b9",
+  "windowsZipSha256": "b6b37bc7651ac3739c5c361e653f24c6b6d95b742a4368553d786ce8ccbcc2cc",
+  "verification": {
+    "fullNativeTests": 521,
+    "skipped": 0,
+    "packagedWindowsOffseasonDraftPicks": 6,
+    "privateDesktopDraftPicks": 9,
+    "reopenedAfterCampAndRetired": true
+  },
+  "tenMatchedFullDrafts": {
+    "before": {
+      "picks": 2240,
+      "rivalClubClasses": 310,
+      "rivalQuarterbacks": 160,
+      "rivalFirstRoundQuarterbacks": 30,
+      "clubsDraftingTwoQuarterbacks": 26,
+      "clubsDraftingThreeOrMoreQuarterbacks": 6,
+      "clubsDraftingMultipleWideReceivers": 51,
+      "clubsDraftingMultipleCorners": 70,
+      "classes": [
+        {
+          "seed": 92741,
+          "rivalQuarterbacks": 19,
+          "teamsWithThreeOrMoreQuarterbacks": 1
+        },
+        {
+          "seed": 92867,
+          "rivalQuarterbacks": 15,
+          "teamsWithThreeOrMoreQuarterbacks": 1
+        },
+        {
+          "seed": 92743,
+          "rivalQuarterbacks": 9,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92761,
+          "rivalQuarterbacks": 16,
+          "teamsWithThreeOrMoreQuarterbacks": 1
+        },
+        {
+          "seed": 92783,
+          "rivalQuarterbacks": 16,
+          "teamsWithThreeOrMoreQuarterbacks": 1
+        },
+        {
+          "seed": 92801,
+          "rivalQuarterbacks": 19,
+          "teamsWithThreeOrMoreQuarterbacks": 1
+        },
+        {
+          "seed": 92821,
+          "rivalQuarterbacks": 17,
+          "teamsWithThreeOrMoreQuarterbacks": 1
+        },
+        {
+          "seed": 92843,
+          "rivalQuarterbacks": 18,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92881,
+          "rivalQuarterbacks": 17,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92903,
+          "rivalQuarterbacks": 14,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        }
+      ]
+    },
+    "candidate": {
+      "picks": 2240,
+      "rivalClubClasses": 310,
+      "rivalQuarterbacks": 138,
+      "rivalFirstRoundQuarterbacks": 30,
+      "clubsDraftingTwoQuarterbacks": 11,
+      "clubsDraftingThreeOrMoreQuarterbacks": 0,
+      "clubsDraftingMultipleWideReceivers": 57,
+      "clubsDraftingMultipleCorners": 67,
+      "classes": [
+        {
+          "seed": 92741,
+          "rivalQuarterbacks": 17,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92867,
+          "rivalQuarterbacks": 13,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92743,
+          "rivalQuarterbacks": 9,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92761,
+          "rivalQuarterbacks": 13,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92783,
+          "rivalQuarterbacks": 13,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92801,
+          "rivalQuarterbacks": 17,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92821,
+          "rivalQuarterbacks": 14,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92843,
+          "rivalQuarterbacks": 13,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92881,
+          "rivalQuarterbacks": 17,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        },
+        {
+          "seed": 92903,
+          "rivalQuarterbacks": 12,
+          "teamsWithThreeOrMoreQuarterbacks": 0
+        }
+      ]
+    }
+  },
+  "twoPairedThreeYearReplays": {
+    "Kelvin Lane": {
+      "before": {
+        "name": "Kelvin Lane",
+        "club": "Cascade Ridge Stags",
+        "pick": 33,
+        "position": "QB",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Cascade Ridge Stags",
+              2
+            ],
+            "snaps": 10,
+            "specialSnaps": 0,
+            "attempts": 2,
+            "passingYards": 0,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Cascade Ridge Stags",
+              2
+            ],
+            "snaps": 3,
+            "specialSnaps": 0,
+            "attempts": 3,
+            "passingYards": 30,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Cascade Ridge Stags",
+              1
+            ],
+            "snaps": 1018,
+            "specialSnaps": 0,
+            "attempts": 605,
+            "passingYards": 3445,
+            "catches": 0
+          }
+        ]
+      },
+      "candidate": {
+        "name": "Kelvin Lane",
+        "club": "Cascade Ridge Stags",
+        "pick": 33,
+        "position": "QB",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Cascade Ridge Stags",
+              2
+            ],
+            "snaps": 64,
+            "specialSnaps": 2,
+            "attempts": 28,
+            "passingYards": 198,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Cascade Ridge Stags",
+              3
+            ],
+            "snaps": 0,
+            "specialSnaps": 0,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Cascade Ridge Stags",
+              1
+            ],
+            "snaps": 1120,
+            "specialSnaps": 0,
+            "attempts": 625,
+            "passingYards": 4133,
+            "catches": 0
+          }
+        ]
+      }
+    },
+    "Kofi Walker": {
+      "before": {
+        "name": "Kofi Walker",
+        "club": "Rain City Cedars",
+        "pick": 42,
+        "position": "QB",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              1
+            ],
+            "snaps": 1034,
+            "specialSnaps": 0,
+            "attempts": 470,
+            "passingYards": 2567,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              1
+            ],
+            "snaps": 1038,
+            "specialSnaps": 0,
+            "attempts": 505,
+            "passingYards": 2985,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              1
+            ],
+            "snaps": 1084,
+            "specialSnaps": 0,
+            "attempts": 486,
+            "passingYards": 3686,
+            "catches": 0
+          }
+        ]
+      },
+      "candidate": {
+        "name": "Kofi Walker",
+        "club": "Rain City Cedars",
+        "pick": 42,
+        "position": "QB",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              1
+            ],
+            "snaps": 1122,
+            "specialSnaps": 0,
+            "attempts": 521,
+            "passingYards": 2857,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              2
+            ],
+            "snaps": 11,
+            "specialSnaps": 0,
+            "attempts": 4,
+            "passingYards": 9,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              1
+            ],
+            "snaps": 1058,
+            "specialSnaps": 0,
+            "attempts": 435,
+            "passingYards": 2650,
+            "catches": 0
+          }
+        ]
+      }
+    },
+    "Jesse Jones": {
+      "before": {
+        "name": "Jesse Jones",
+        "club": "Rain City Cedars",
+        "pick": 74,
+        "position": "QB",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              2
+            ],
+            "snaps": 19,
+            "specialSnaps": 5,
+            "attempts": 9,
+            "passingYards": 21,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              2
+            ],
+            "snaps": 40,
+            "specialSnaps": 0,
+            "attempts": 23,
+            "passingYards": 89,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              2
+            ],
+            "snaps": 30,
+            "specialSnaps": 8,
+            "attempts": 7,
+            "passingYards": 37,
+            "catches": 0
+          }
+        ]
+      },
+      "candidate": {
+        "name": "Jesse Jones",
+        "club": "Rain City Cedars",
+        "pick": 74,
+        "position": "QB",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              2
+            ],
+            "snaps": 10,
+            "specialSnaps": 0,
+            "attempts": 7,
+            "passingYards": 96,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              1
+            ],
+            "snaps": 987,
+            "specialSnaps": 0,
+            "attempts": 416,
+            "passingYards": 2641,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              2
+            ],
+            "snaps": 4,
+            "specialSnaps": 0,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 0
+          }
+        ]
+      }
+    },
+    "Terrence Adeyemi": {
+      "before": {
+        "name": "Terrence Adeyemi",
+        "club": "Rain City Cedars",
+        "pick": 106,
+        "position": "QB",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              4
+            ],
+            "snaps": 0,
+            "specialSnaps": 0,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              4
+            ],
+            "snaps": 0,
+            "specialSnaps": 0,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              3
+            ],
+            "snaps": 0,
+            "specialSnaps": 0,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 0
+          }
+        ]
+      },
+      "candidate": {
+        "name": "Terrence Adeyemi",
+        "club": "Iron Harbor Riveters",
+        "pick": 112,
+        "position": "QB",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Iron Harbor Riveters",
+              2
+            ],
+            "snaps": 26,
+            "specialSnaps": 0,
+            "attempts": 14,
+            "passingYards": 41,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Iron Harbor Riveters",
+              2
+            ],
+            "snaps": 0,
+            "specialSnaps": 0,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 0
+          },
+          {
+            "openingClubAndDepth": [
+              "Iron Harbor Riveters",
+              3
+            ],
+            "snaps": 0,
+            "specialSnaps": 0,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 0
+          }
+        ]
+      }
+    },
+    "Alexander Akins": {
+      "before": {
+        "name": "Alexander Akins",
+        "club": "Port Union Beacons",
+        "pick": 120,
+        "position": "TE",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Port Union Beacons",
+              1
+            ],
+            "snaps": 1091,
+            "specialSnaps": 64,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 65
+          },
+          {
+            "openingClubAndDepth": [
+              "Port Union Beacons",
+              3
+            ],
+            "snaps": 487,
+            "specialSnaps": 252,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 8
+          },
+          {
+            "openingClubAndDepth": [
+              "Port Union Beacons",
+              3
+            ],
+            "snaps": 171,
+            "specialSnaps": 152,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 0
+          }
+        ]
+      },
+      "candidate": {
+        "name": "Alexander Akins",
+        "club": "Rain City Cedars",
+        "pick": 106,
+        "position": "TE",
+        "seasons": [
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              2
+            ],
+            "snaps": 649,
+            "specialSnaps": 388,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 14
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              2
+            ],
+            "snaps": 612,
+            "specialSnaps": 392,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 6
+          },
+          {
+            "openingClubAndDepth": [
+              "Rain City Cedars",
+              2
+            ],
+            "snaps": 605,
+            "specialSnaps": 372,
+            "attempts": 0,
+            "passingYards": 0,
+            "catches": 9
+          }
+        ]
+      }
+    }
+  },
+  "smallWindow": {
+    "width": 760,
+    "height": 545,
+    "userScroll": 0,
+    "quarterback": "Owen Liu, age 31; one of two signed past this season",
+    "guards": [
+      "Esteban Sawyer",
+      "Spencer Walker"
+    ],
+    "guardsUnderContractBeyondThisYear": 0,
+    "ordinaryDraftActionsVisible": 4,
+    "activePracticeNote": "Your practices · 14 wk this season",
+    "activePracticeNoteTop": 209.86,
+    "activePracticeNoteBottom": 228.48,
+    "activeFileVisibleHeight": 263.96
+  }
+}
