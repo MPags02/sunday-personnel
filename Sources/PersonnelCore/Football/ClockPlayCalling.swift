@@ -73,7 +73,12 @@ extension StaffPlan {
 
         // With the lead, converting third and long can keep the opponent off the field.
         let conversion = down >= 3 && distance >= 4 ? 0.52 : 1.0
-        let urgency = exp(-remaining / (multipleScores ? 650 : 285))
+        // Three or four scoring possessions buy a coach time to lean on the run
+        // earlier. Once either lead can be run out, the game clocks converge.
+        let additionalScores = max(0, min(2, (margin - 1) / 8 - 1))
+        let timeToProtect = (multipleScores ? 650.0 : 285.0)
+            + 250 * Double(additionalScores) * min(1, remaining / 900)
+        let urgency = exp(-remaining / timeToProtect)
         return base * (1 - conversion * response * urgency)
     }
 }

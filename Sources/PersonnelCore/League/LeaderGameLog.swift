@@ -51,6 +51,28 @@ struct LeagueGameStats: Codable, Equatable {
         try? PropertyListDecoder().decode([String: [Int: Int]].self, from: counts)
     }
 
+    func quarterbackWork() -> [QuarterbackOpponentWork] {
+        guard let counts = read() else { return [] }
+        func offense(_ players: [Int], defenders: [Int], club: Int, opponent: Int) -> QuarterbackOpponentWork? {
+            let passing = counts["passAttempts"] ?? [:]
+            let passers = players.filter { passing[$0, default: 0] > 0 }
+            let attempts = passers.reduce(0) { $0 + passing[$1, default: 0] }
+            guard attempts > 0 else { return nil }
+            func sum(_ stat: String) -> Int { passers.reduce(0) { $0 + (counts[stat]?[$1] ?? 0) } }
+            let sacks = defenders.reduce(0.0) { total, player in
+                if let halves = counts["halfSackUnits"]?[player] { return total + Double(halves) / 2 }
+                return total + Double(counts["sacks"]?[player] ?? 0)
+            }
+            // Use the club's existing film scale for sack losses and lost possessions.
+            let interceptions = defenders.reduce(0) { $0 + (counts["defensiveInterceptions"]?[$1] ?? 0) }
+            return QuarterbackOpponentWork(club: club, opponent: opponent,
+                plays: Double(attempts + sum("carries")) + sacks,
+                yards: Double(sum("passing") + sum("rushing") - 40 * interceptions) - 6 * sacks)
+        }
+        return [offense(homePlayers, defenders: awayPlayers, club: home, opponent: away),
+                offense(awayPlayers, defenders: homePlayers, club: away, opponent: home)].compactMap { $0 }
+    }
+
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.id == rhs.id && lhs.week == rhs.week && lhs.home == rhs.home && lhs.away == rhs.away
             && lhs.homePoints == rhs.homePoints && lhs.awayPoints == rhs.awayPoints

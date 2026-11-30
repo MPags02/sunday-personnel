@@ -2,6 +2,18 @@ import XCTest
 @testable import PersonnelCore
 
 final class ClockPlayCallingTests: XCTestCase {
+    func testCoordinatorProtectsAThreeScoreLeadEarlierButCanStillThrowOnThirdAndLong() {
+        let coach = StaffPlan(offense: .spread, defense: .quarters)
+        func rate(lead: Int, down: Int = 1, timeouts: Int = 3) -> Double {
+            coach.passCallRate(quarter: 3, seconds: 550, margin: lead, down: down, distance: 8, trailingTimeouts: timeouts)
+        }
+        XCTAssertEqual(rate(lead: 9), rate(lead: 16))
+        XCTAssertLessThan(rate(lead: 17), rate(lead: 16))
+        XCTAssertLessThan(rate(lead: 25), rate(lead: 24))
+        XCTAssertGreaterThan(rate(lead: 25, down: 3), rate(lead: 25))
+        XCTAssertGreaterThan(rate(lead: 17, timeouts: 3), rate(lead: 17, timeouts: 0))
+    }
+
     func testScoreTimeDistanceAndTimeoutsChangeTheSameOffensesCall() {
         let coach = StaffPlan(offense: .spread, defense: .quarters)
         func rate(_ margin: Int, _ seconds: Int = 100, _ down: Int = 1, _ timeouts: Int = 1) -> Double {

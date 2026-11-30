@@ -15,6 +15,8 @@ public struct FootballGame {
     private var timeouts = [3, 3]
     private var overtimePossessions: Set<Int> = []
     private var pendingKickoff = true
+    private var openingDriveSnap = true
+    private var quarterbacks: [QuarterbackRotation]
     private var clockRunning = false
     private var overtimeDefensiveScore = false
     private var pendingTry: Double?
@@ -28,6 +30,7 @@ public struct FootballGame {
 
     public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
         rosters = try [AvailableRoster(home), AvailableRoster(away)]
+        quarterbacks = rosters.map { QuarterbackRotation(starterID: $0.byPosition[.qb]?.first?.id) }
         var source = RandomSource(seed: seed)
         openingReceiver = source.integer(0...1)
         side = openingReceiver
@@ -142,7 +145,11 @@ public struct FootballGame {
             let defensivePlan = defenders.club.plan
             let nickelDraw = random.unit()
             let heavy = random.unit() < strength.twoTightEndRate
-            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
+            let relief = quarterbacks[side].passer(in: attackers, openingDrive: openingDriveSnap, quarter: quarter,
+                seconds: seconds, margin: margin, chasingTimeouts: timeouts[margin > 0 ? 1-side : side],
+                seed: random.state, event: &event)
+            openingDriveSnap = false
+            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief)
             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
                                                                 margin: margin, down: down, distance: distance, spot: spot)
@@ -1017,6 +1024,7 @@ public struct FootballGame {
     }
 
     private mutating func resetSeries(at yard: Int) {
+        openingDriveSnap = true
         spot = min(99, max(1, yard))
         down = 1
         lineToGain = min(100, spot + 10)

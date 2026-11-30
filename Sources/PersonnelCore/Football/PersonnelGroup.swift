@@ -97,9 +97,10 @@ struct AvailableRoster {
         return result
     }
 
-    func offensiveUnit(twoEnds: Bool, wear: [Int: Double]) -> [Athlete] {
+    func offensiveUnit(twoEnds: Bool, wear: [Int: Double], quarterback: Athlete? = nil) -> [Athlete] {
         let slots = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false).offenseSlots
-        return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear))
+        return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear),
+                    assigned: quarterback.map { [0: $0] })
     }
 
     func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double]) -> [Athlete] {

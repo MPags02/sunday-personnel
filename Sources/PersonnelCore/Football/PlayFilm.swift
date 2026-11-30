@@ -324,6 +324,10 @@ public extension PlayEvent {
             }
             if !changes.isEmpty { film.chart.append(FilmFact(label: "Emergency cover", value: changes.joined(separator: ", "))) }
         }
+        if let change = quarterbackChange {
+            film.chart.append(FilmFact(label: change.starterReturning ? "Starter returns" : "QB relief",
+                value: "\(name(change.incomingID)) for \(name(change.outgoingID))"))
+        }
         if let staffReview { film.chart.append(FilmFact(label: "Staff review", value: staffReview)) }
         if let clock = twoMinuteWarningClock {
             film.chart.append(FilmFact(label: "Two-minute warning", value: String(format: "%d:%02d", clock / 60, clock % 60)))
