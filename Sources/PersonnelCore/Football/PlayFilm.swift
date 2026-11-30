@@ -133,7 +133,8 @@ public extension PlayEvent {
             if let pickup = pass.pickup {
                 let result = pickup.boughtRelease ? "bought time" : (pickup.madeContact ? "contact" : "missed")
                 let opponent = pickupOpponentID.map { " vs. \(name($0))" } ?? ""
-                let fact = FilmFact(label: "Pickup", value: "\(name(pickup.playerID))\(opponent) · \(result)")
+                let label = pickup.outletReadyTime == nil ? "Pickup" : "Chip and release"
+                let fact = FilmFact(label: label, value: "\(name(pickup.playerID))\(opponent) · \(result)")
                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
             }
             let firstRead = firstReadID.map { id in

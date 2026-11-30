@@ -82,6 +82,7 @@ public struct ProtectionPickup: Codable, Equatable {
     let expectedContact: Int
     var opponentID: Int?
     var lane: RushLane?
+    var outletReadyTime: Double?
 }
 
 public struct OutletCoverage: Codable, Equatable {
@@ -221,6 +222,7 @@ public struct PassMatchup {
     var screen: ScreenPass?
     var interiorRush: (protection: Double, rush: Double)?
     var frontHelpLane: RushLane = .edge
+    var releaseAfterEdgeChip = false
     var interiorShade: Bool?
     var rushPersonnel: (edge: Athlete, inside: Athlete)?
     var scrambleSupport: (edge: Athlete, middle: Athlete)?
@@ -391,7 +393,13 @@ public enum Passing {
         let opponentRush = matchup.blitz.flatMap { $0.helperPicksUp ? $0.rush : nil } ?? frontOpponent
         let matchupEdge = matchup.outlet.passProtectionHelp - opponentRush - (blitz ? 4 : 0)
         let contacted = maxProtect && pickup.unit() < chance(0.76 + matchupEdge * 0.009)
-        let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
+        let chips = matchup.releaseAfterEdgeChip && !picksUpBlitz && !helpsInside
+        // A chip redirects the edge once. A protector who stays can sustain a longer engagement.
+        let helpTime = contacted ? min(chips ? 0.55 : 0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
+        let chipReady: Double? = chips && contacted ? matchup.outlet.chipOutletTime : nil
+        func outletAvailable(at time: Double) -> Bool {
+            !maxProtect || (chipReady.map { time >= $0 } ?? false)
+        }
         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
             - overload - (matchup.edgeWidth - 0.5) * 0.40
@@ -512,6 +520,9 @@ public enum Passing {
                                                boughtRelease: contacted && !pressured && max(0.65, min(inside, edge, third)) <= plannedRelease,
                                                expectedContact: Int((neutral * 100).rounded()),
                                                lane: picksUpBlitz ? matchup.blitz?.lane : matchup.frontHelpLane)
+                if let chipReady, play.actionTime >= chipReady {
+                    play.pickup?.outletReadyTime = chipReady
+                }
             }
             let defender: String
             switch assigned?.position {
@@ -545,11 +556,11 @@ public enum Passing {
             let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: protectedInside,
                 extra: extra, pressure: pressure, matchup: matchup, firstRusher: firstRusher)
             var movement = RandomSource(seed: seed ^ 0x88a3e615f9d04b27)
-            let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (maxProtect ? 0.14 : 0)
+            let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (outletAvailable(at: pressure) ? 0 : 0.14)
                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
             let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
             if sawPressure && !runsOnSight {
-                if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
+                if outletAvailable(at: pressure) && matchup.screen == nil && pressure >= 1.35 {
                     target = .outlet
                 } else {
                     target = nil
@@ -580,13 +591,13 @@ public enum Passing {
             if read.open == true || force < qb.style.risk {
                 secondTarget = matchup.secondRoute
                 target = read.deep ? .downfield : .underneath
-            } else if !maxProtect {
+            } else if outletAvailable(at: actionTime) {
                 target = .outlet
             } else {
                 target = nil
                 return outcome(.thrownAway, 0)
             }
-        } else if deep && !open && !maxProtect && force > qb.style.risk {
+        } else if deep && !open && outletAvailable(at: actionTime) && force > qb.style.risk {
             target = .outlet
         }
 
@@ -595,7 +606,14 @@ public enum Passing {
         let backRelease = matchup.backReadAlignment == .backfield && !outlet && !longThrow && secondTarget == nil
         let routeYards: Int
         if let screenDepth { routeYards = screenDepth }
-        else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
+        else if outlet {
+            let depth = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain)
+            if let chipReady {
+                let initialDepth = matchup.outlet.position == .rb ? -1 : 0
+                let distance = Int(max(0, actionTime - chipReady) * (3.5 + matchup.outlet.skills.speed * 0.026))
+                routeYards = min(depth, initialDepth + distance)
+            } else { routeYards = depth }
+        }
         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
         else if secondTarget == nil, let marker { routeYards = marker.depth }
         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }

@@ -404,6 +404,10 @@ public struct FootballGame {
         matchup.primaryAlignment = firstSplit ?? .attached
         matchup.secondAlignment = secondSplit ?? .attached
         matchup.outletAlignment = group.routeAlignment(for: outlet) ?? .attached
+        if help && matchup.frontHelpLane == .edge && blitzer?.helperPicksUp != true && event.pressureResponse != .protectInside {
+            var chipCall = RandomSource(seed: random.state ^ 0x9384d0a4c7162e5b)
+            matchup.releaseAfterEdgeChip = outlet.calledToChipAndRelease(in: attack, draw: chipCall.unit())
+        }
         let bracket = group.bracketReceiver(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id,
                                             shell: shell, plan: rosters[1 - side].club.plan, recent: recentDropbacks[side], seed: random.state)
         matchup.bracket = bracket

@@ -16,6 +16,42 @@ final class PassingTests: XCTestCase {
         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
     }
 
+    func testAChipOutletCannotBeTargetedUntilTheHelperHasContactedAndClearedTheEdge() throws {
+        var held = matchup()
+        held.holdsOutlet = true
+        var chip = held
+        chip.releaseAfterEdgeChip = true
+        var outletTargets = 0, early = 0, missed = 0
+        for seed in 0..<4096 {
+            XCTAssertNotEqual(Passing.resolve(held, seed: UInt64(seed)).target, .outlet)
+            let play = Passing.resolve(chip, seed: UInt64(seed))
+            let pickup = try XCTUnwrap(play.pickup)
+            if !pickup.madeContact { missed += 1 }
+            if play.actionTime < chip.outlet.chipOutletTime { early += 1 }
+            if !pickup.madeContact || play.actionTime < chip.outlet.chipOutletTime {
+                XCTAssertNil(pickup.outletReadyTime)
+                XCTAssertNotEqual(play.target, .outlet)
+            }
+            if play.target == .outlet {
+                outletTargets += 1
+                let ready = try XCTUnwrap(pickup.outletReadyTime)
+                XCTAssertGreaterThanOrEqual(play.actionTime, ready)
+                XCTAssertEqual(pickup.playerID, chip.outlet.id)
+                let maxDepth = -1 + Int((play.actionTime - ready) * (3.5 + chip.outlet.skills.speed * 0.026))
+                XCTAssertLessThanOrEqual(try XCTUnwrap(play.targetAirYards), maxDepth)
+            }
+        }
+        XCTAssertGreaterThan(outletTargets, 0)
+        XCTAssertGreaterThan(early, 0)
+        XCTAssertGreaterThan(missed, 0)
+        chip.interiorRush = (protection: 65, rush: 80)
+        chip.frontHelpLane = .interior
+        for play in series(chip) {
+            XCTAssertNil(play.pickup?.outletReadyTime)
+            XCTAssertNotEqual(play.target, .outlet)
+        }
+    }
+
     func testSecondRushCanCloseEscapeAndScrambleCanBeatTheFirstTenYards() throws {
         var pass = matchup()
         pass.quarterback.skills.speed = 92
