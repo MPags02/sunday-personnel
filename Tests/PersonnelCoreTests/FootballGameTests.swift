@@ -481,6 +481,7 @@ final class FootballGameTests: XCTestCase {
         var points = 0
         var totalSnaps = 0
         var observed: Set<PlayKind> = []
+        var rushingRecoverySides = Set<Bool>()
         var fairCatches = 0, coverageStops = 0
         for seed in 0..<160 {
             var game = try FootballGame(home: home, away: away, seed: UInt64(seed), playoff: true)
@@ -528,6 +529,7 @@ final class FootballGameTests: XCTestCase {
             }
             for snap in plays {
                 observed.insert(snap.kind)
+                if snap.kind == .run, let loose = snap.contactFumble { rushingRecoverySides.insert(loose.lost) }
                 XCTAssertTrue((1...4).contains(snap.down))
                 XCTAssertTrue((1...99).contains(snap.spot))
                 XCTAssertGreaterThan(snap.toGo, 0)
@@ -547,7 +549,8 @@ final class FootballGameTests: XCTestCase {
         XCTAssertGreaterThan(gamesInOvertime, 0)
         XCTAssertGreaterThan(coverageStops, 0)
         XCTAssertGreaterThan(fairCatches, 0)
-        XCTAssertTrue(observed.isSuperset(of: [.punt, .fieldGoal, .missedKick, .interception, .fumble,
+        XCTAssertEqual(rushingRecoverySides, [false, true])
+        XCTAssertTrue(observed.isSuperset(of: [.punt, .fieldGoal, .missedKick, .interception,
                                                .defensivePenalty, .offensivePenalty, .scramble, .kneel, .sack]))
     }
 

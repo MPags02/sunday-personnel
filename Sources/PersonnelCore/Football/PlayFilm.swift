@@ -73,7 +73,9 @@ public extension PlayEvent {
                 film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
             } else if pass.target == .outlet { film.result += " · checkdown" }
             if let beaten = player("Missed tackle", pass.catchPursuit?.beatenDefenderID) { film.chart.append(beaten) }
-            if contactFumble == nil, let stop = player("Pursuit tackle", pass.catchPursuit?.supportTacklerID) { film.chart.append(stop) }
+            if let id = pass.catchPursuit?.supportTacklerID, contactFumble == nil || tackle?.playerID == id || tackle?.assistID == id {
+                film.chart.append(FilmFact(label: "Pursuit tackle", value: name(id)))
+            }
             let receivingTD = points >= 6 && kind == .completion
             let pickSix = points >= 6 && kind == .interception
             if receivingTD {
@@ -159,7 +161,9 @@ public extension PlayEvent {
             if pass.pressured, let lane = pass.rushLane { film.chart.append(FilmFact(label: "Rush lane", value: lane.rawValue)) }
             if pass.pressured { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.pressureTime))) }
             if let lane = pass.scrambleLane { film.chart.append(FilmFact(label: "Escape lane", value: lane.rawValue)) }
-            if contactFumble == nil, let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }
+            if let id = pass.scrambleTacklerID, contactFumble == nil || tackle?.playerID == id || tackle?.assistID == id {
+                film.chart.append(FilmFact(label: "Pursuit tackle", value: name(id)))
+            }
         } else if let kick = onside {
             film.result = "Onside kick · \(kick.distance) yards"
             film.credits = [FilmFact(label: "Recovery", value: name(kick.recovererID)), FilmFact(label: "Kicker", value: name(kick.kickerID))]
