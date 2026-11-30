@@ -213,7 +213,7 @@ public struct PassMatchup {
     var blitz: Blitz?
     var duties: CoverageDuties?
     var routeSupport: RouteSupportAssignments?
-    var primaryAlignment, secondAlignment: ReceiverAlignment?
+    var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
     var coverageLearning = 0.0
 
     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
@@ -508,11 +508,11 @@ public enum Passing {
         let air = min(routeYards, matchup.yardsToGoal)
         targetAirYards = air
         let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
+        let roles = matchup.routeSupport
+        let support = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)
+        let lead = secondTarget == nil ? separation - separationDraw : next?.lead ?? 0
         if !outlet && matchup.screen == nil, let defender = secondTarget?.defender ?? assigned {
-            let roles = matchup.routeSupport
-            let support = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)
             let alignment = secondTarget != nil ? matchup.secondAlignment : matchup.primaryAlignment
-            let lead = secondTarget == nil ? separation - separationDraw : next?.lead ?? 0
             catchDefender = FieldCatchPoint.defenderInReach(receiver: catcher, defender: defender, support: support,
                 shell: matchup.shell, alignment: alignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow, lead: lead, seed: seed)
         }
@@ -526,7 +526,12 @@ public enum Passing {
         }
         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air)
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
-        let completion = chance(base + windowEffect - penalty)
+        let routeAlignment = outlet ? matchup.outletAlignment : (secondTarget == nil ? matchup.primaryAlignment : matchup.secondAlignment)
+        let flexedBack = catcher.id == matchup.receiver.id && matchup.backReadAlignment == .slot
+        let split: ReceiverAlignment = flexedBack ? .slot : (routeAlignment ?? (catcher.position == .wr ? .outside : .attached))
+        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed)
+        let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
+        let completion = chance((base + windowEffect - penalty) * placementFactor)
         if ball >= completion {
             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
@@ -534,7 +539,7 @@ public enum Passing {
             miss.catchable = false
             // Only a reachable, otherwise catchable throw can become a breakup. A tight
             // window can also force a miss without the defender contacting ball or receiver.
-            let openWindow = chance(base + (outlet ? 0.035 : 0.14) - penalty)
+            let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
             let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
             if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
                let defender = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned) {
@@ -559,7 +564,9 @@ public enum Passing {
         let block = matchup.screen?.block(receiver: catcher, seed: seed)
         let afterCatch: Int
         var catchPursuit: CatchPursuit?
-        if let screen = matchup.screen, let block {
+        if air >= matchup.yardsToGoal {
+            afterCatch = 0
+        } else if let screen = matchup.screen, let block {
             afterCatch = screen.yardsAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
         } else if (backRelease || outlet), let defender = pursuit, let duties = matchup.duties {
             // The nearest other underneath assignment has the first pursuit angle to the flat.
@@ -568,6 +575,14 @@ public enum Passing {
                 open: catchWindow, shell: matchup.shell, rotating: duties.rotatingID == defender.id, seed: seed)
             afterCatch = gain.yards
             catchPursuit = gain.pursuit
+        } else if !outlet, !backRelease, air > 0, let assignedDefender = pursuit {
+            let firstTackler = catchDefender ?? assignedDefender
+            let safety = support?.defender.id == firstTackler.id ? nil : support
+            let run = RouteCatchRun.resolve(receiver: catcher, defender: firstTackler, support: safety, air: air,
+                                            vertical: longThrow, open: catchWindow && catchDefender == nil,
+                                            releaseLead: lead, yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, seed: seed)
+            afterCatch = run.yards
+            catchPursuit = run.pursuit
         } else {
             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: pursuit?.skills.speed ?? cover,
                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
