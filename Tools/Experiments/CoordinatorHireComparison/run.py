@@ -1,4 +1,5 @@
 """Replay both coordinator hires from one Week 1 checkpoint. Pass a packaged PersonnelEngine.exe."""
+import argparse
 from collections import Counter
 from contextlib import contextmanager
 import json
@@ -40,6 +41,7 @@ def season(engine, folder, coach):
     calls = Counter()
     extra_rushers = Counter()
     weeks = []
+    install = {}
     with career(engine, folder) as command:
         command("load", key=save.stem)
         staff = command("view", screen="Staff")["rows"]
@@ -47,8 +49,11 @@ def season(engine, folder, coach):
         command("hire", screen="Staff", key=hire["key"], option="Defensive coordinator")
         opening = read_career(save, include_history=False)
         club = opening["userClub"]
+        state = opening
         names = {p["id"]: p["name"] for team in opening["clubs"] for p in team["players"]}
         for week in range(1, 19):
+            familiarity = state["clubs"][club]["plan"].get("defensiveFamiliarity", 1)
+            install[week] = round(familiarity * 100)
             command("week")
             state = read_career(save, include_history=False)
             fixture = next((f for f in state["schedule"] if f["week"] == week and club in (f["home"], f["away"])), None)
@@ -82,23 +87,28 @@ def season(engine, folder, coach):
     with career(engine, folder) as command:
         command("load", key=save.stem)
         assert end == command("view", screen="Staff")["rows"]
-    return {"coach": coach, "quote": hire["detail"], "defensive_totals": totals,
-            "coverage_with_rush": {" / ".join(k): v for k,v in calls.items()},
+    return {"coach": coach, "quote": hire["detail"], "weekly_familiarity": install, "defensive_totals": totals,
+            "coverage_with_rush": {" / ".join(k): v for k, v in calls.items()},
             "named_extra_rushers": extra_rushers, "weeks": weeks}
 
 
 if __name__ == "__main__":
-    engine = Path(sys.argv[1]).resolve()
+    arguments = argparse.ArgumentParser(description=__doc__)
+    arguments.add_argument("engine", type=Path)
+    arguments.add_argument("--teaching", action="store_true", help="Compare two teachers installing the same new scheme")
+    args = arguments.parse_args()
+    engine = args.engine.resolve()
+    seed, coaches = (76122, ("Damon Mercer", "Kwame Burns")) if args.teaching else (76121, ("Axel Curtis", "Isaiah Akins"))
     with TemporaryDirectory() as scratch:
         root = Path(scratch)
         before = root / "before"
         before.mkdir()
         with career(engine, before) as command:
-            jobs = command("new", seed=76121)
+            jobs = command("new", seed=seed)
             job = next(row for row in jobs["rows"] if row["cells"][0] == "North Sound Orcas")
             command("job", key=job["key"])
         results = []
-        for coach in ("Axel Curtis", "Isaiah Akins"):
+        for coach in coaches:
             saves = root / coach
             shutil.copytree(before, saves)
             results.append(season(engine, saves, coach))
