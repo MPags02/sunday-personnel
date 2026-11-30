@@ -33,6 +33,10 @@ public extension PlayEvent {
 public struct SackProtection: Codable, Equatable {
     public private(set) var sets = 0, sacksAllowed = 0
 
+    var sacksAllowedLabel: String {
+        "\(sacksAllowed) \(sacksAllowed == 1 ? "sack" : "sacks") allowed"
+    }
+
     mutating func record(sack: Bool) {
         sets += 1
         if sack { sacksAllowed += 1 }
@@ -52,9 +56,28 @@ public extension PlayerLine {
         guard let sample = film.sackProtection, sample.sets > 0 else {
             return "Sacks allowed uncharted · \(film.passBlocks) pass \(film.passBlocks == 1 ? "block" : "blocks")"
         }
-        let sacks = "\(sample.sacksAllowed) \(sample.sacksAllowed == 1 ? "sack" : "sacks") allowed"
         let blocks = "\(sample.sets) charted pass \(sample.sets == 1 ? "block" : "blocks")"
         let uncharted = film.passBlocks - sample.sets
-        return "\(sacks) · \(blocks)" + (uncharted > 0 ? " · \(uncharted) uncharted" : "")
+        return "\(sample.sacksAllowedLabel) · \(blocks)" + (uncharted > 0 ? " · \(uncharted) uncharted" : "")
+    }
+}
+
+extension PlayerLine {
+    var rookieProtectionEvidence: String? {
+        if let film, film.passBlocks > 0 {
+            guard let sacks = film.sackProtection, sacks.sets == film.passBlocks else { return protectionHeadline }
+            // Older film charted only the first threat. That count remains comparable in mixed seasons.
+            let allPressures = film.rushPressureSample?.passBlocks == film.passBlocks
+            let pressures = allPressures ? film.pressuresAllowed : film.firstPressuresAllowed
+            let pressureLabel = (allPressures ? "" : "first ") + (pressures == 1 ? "pressure" : "pressures")
+            let matchups = film.passBlocks == 1 ? "matchup" : "matchups"
+            return "\(sacks.sacksAllowedLabel) · \(pressures) \(pressureLabel) on \(film.passBlocks) charted \(matchups)"
+        }
+        guard snaps > 0 else { return nil }
+        if specialSnaps == snaps { return "No offensive snaps" }
+        if let linePassSnaps, linePassSnaps > 0 {
+            return "No individual matchup charted on \(linePassSnaps) pass-blocking \(linePassSnaps == 1 ? "snap" : "snaps")"
+        }
+        return "Individual pass-block results uncharted"
     }
 }

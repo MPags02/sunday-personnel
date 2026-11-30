@@ -316,11 +316,11 @@ public struct ProAssignments: Codable, Equatable {
         let made = chipContact?.made ?? 0, missed = chipContact?.missed ?? 0
         let unknown = max(0, aidedSets - made - missed)
         if made + missed == 0 && unknown > 0 {
-            return "\(soloSets)/\(total) sets called without help · chip contact uncharted"
+            return "\(soloSets)/\(total) sets with no chip assigned · contact uncharted"
         }
-        let withoutHelp = soloSets + missed
-        let known = withoutHelp + made
-        var report = "\(withoutHelp)/\(known) charted pass sets without help"
+        let withoutContact = soloSets + missed
+        let known = withoutContact + made
+        var report = "\(withoutContact)/\(known) charted pass sets without chip contact"
         if missed > 0 { report += " · \(missed) missed \(missed == 1 ? "chip" : "chips")" }
         if unknown > 0 { report += " · \(unknown) other \(unknown == 1 ? "chip" : "chips") uncharted" }
         return report
