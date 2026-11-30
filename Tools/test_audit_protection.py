@@ -63,8 +63,31 @@ class ProtectionAccountingTests(unittest.TestCase):
 
     def test_team_sack_changes_require_the_same_club_in_consecutive_seasons(self):
         report = team_sack_history({(2027, 5): 96, (2028, 5): 13, (2030, 5): 58, (2028, 8): 28})
+        self.assertEqual(report["stat"], "sacks_taken")
         self.assertEqual(report["consecutive_team_seasons"], 1)
         self.assertEqual(report["largest_year_to_year_changes"][0]["change"], -83)
+
+    def test_team_sack_leaders_attribute_a_shared_sack_to_one_defense_and_its_opponent(self):
+        games = []
+        for index in range(272):
+            counts = {}
+            if index == 0:
+                counts = {"passAttempts": {"11": 20, "21": 30}, "halfSackUnits": {"13": 1, "14": 1},
+                          "chartedPassBlocks": {"22": 19}, "sacksAllowed": {"22": 1}}
+            games.append({"year": 2030, "week": index % 18 + 1, "fixture": index, "home": 1, "away": 2,
+                          "homePlayers": [11, 13, 14], "awayPlayers": [21, 22], "homePoints": 0, "awayPoints": 0,
+                          "counts": plistlib.dumps(counts)})
+        career = {"year": 2031, "history": [{"year": 2030}], "schedule": [], "leagueGameStats": games,
+                  "playerHistory": {"11": [{"year": 2030, "line": {"attempts": 20}}]}}
+        report = audit(career)["team_sack_leaders_by_season"][2030]
+        offense, defense = report["sacks_taken"][0], report["sacks_made"][0]
+        self.assertEqual((offense["club"], defense["club"]), (2, 1))
+        self.assertEqual((offense["sacks_taken"], defense["sacks_made"], offense["pass_attempts"]), (1, 1, 30))
+        self.assertEqual(offense["sack_pct"], defense["sack_pct"])
+        self.assertEqual(offense["games"][0]["blocker_sacks_charged"], {"22": 1})
+        self.assertNotIn("blocker_sacks_charged", defense["games"][0])
+        games.pop()
+        self.assertNotIn(2030, audit(career)["team_sack_leaders_by_season"])
 
 
 if __name__ == "__main__":

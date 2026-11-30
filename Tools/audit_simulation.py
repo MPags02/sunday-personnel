@@ -584,7 +584,7 @@ def offensive_return_workloads(seasons, completed, identities):
 
 
 def team_sack_history(seasons):
-    """A club's opponents supply its sack total, including sacks without a blocker charge."""
+    """Track offensive sacks taken, including sacks without an individual blocker charge."""
     changes = []
     for (year, club), count in seasons.items():
         if (year - 1, club) in seasons:
@@ -592,8 +592,28 @@ def team_sack_history(seasons):
             changes.append({"club": club, "year": year, "previous_sacks": previous, "sacks": count,
                             "change": count - previous})
     changes.sort(key=lambda row: (-abs(row["change"]), row["club"], row["year"]))
-    return {"sacks_per_team_season": distribution(seasons.values()),
+    return {"stat": "sacks_taken", "sacks_per_team_season": distribution(seasons.values()),
             "consecutive_team_seasons": len(changes), "largest_year_to_year_changes": changes[:5]}
+
+
+def club_sack_leaders(games, names):
+    """Keep the opponents, passing volume and credited blockers behind both kinds of season leader."""
+    totals = {club: {stat: sum(game[stat] for game in log)
+                     for stat in ("sacks_made", "sacks_taken", "pass_attempts", "opponent_attempts")}
+              for club, log in games.items()}
+    result = {}
+    for stat in ("sacks_made", "sacks_taken"):
+        high = max((row[stat] for row in totals.values()), default=0)
+        leaders = []
+        for club, row in sorted(totals.items()):
+            if not high or row[stat] != high:
+                continue
+            attempts = row["opponent_attempts" if stat == "sacks_made" else "pass_attempts"]
+            leaders.append({"club": club, "name": names.get(club), **row,
+                            "sack_pct": round(100 * high / (attempts + high), 2),
+                            "games": sorted(games[club], key=lambda game: (game["week"], game["fixture"]))})
+        result[stat] = leaders
+    return result
 
 
 def scoring_credits(play, club_field):
@@ -638,6 +658,8 @@ def audit(career):
     sack_positions = Counter()
     coverage = Counter()
     team_sack_totals = {}
+    team_sack_leaders = {}
+    club_names = {club["id"]: club.get("name") for club in career.get("clubs", []) if "id" in club}
     weekly_workloads = {}
     passer_volume = defaultdict(lambda: defaultdict(Counter))
     big_passing_games = []
@@ -672,7 +694,7 @@ def audit(career):
         club_attempts = Counter()
         player_targets = defaultdict(Counter)
         by_player = defaultdict(Counter)
-        sacks_by_club = Counter()
+        club_sack_games = defaultdict(list)
         rusher_games = defaultdict(Counter)
         seen = set()
         for game in games:
@@ -703,9 +725,7 @@ def audit(career):
                     single_game_highs[stat].append(max(counts.values(), default=0))
             sides = [set(map(str, game[side + "Players"])) for side in ["home", "away"]]
             check("player on both teams", len(sides[0] & sides[1]), 0, where)
-            for club, defenders in ((game["away"], sides[0]), (game["home"], sides[1])):
-                sacks_by_club[club] += sum(box.get("sacks", {}).get(player, 0) for player in defenders)
-            for side, players in zip(["home", "away"], sides):
+            for index, (side, players) in enumerate(zip(["home", "away"], sides)):
                 def total(stat):
                     return sum(value for player, value in box.get(stat, {}).items() if str(player) in players)
                 points = game[side + "Points"]
@@ -713,11 +733,21 @@ def audit(career):
                 attempts = total("passAttempts")
                 team_games["pass_attempts"].append(attempts)
                 club = game[side]
+                opponent = game["away"] if side == "home" else game["home"]
+                opponents = sides[1 - index]
+                if year in completed:
+                    log = {"week": game["week"], "fixture": game["fixture"], "opponent": opponent,
+                           "pass_attempts": attempts, "sacks_made": total("sacks"),
+                           "opponent_attempts": sum(box.get("passAttempts", {}).get(p, 0) for p in opponents),
+                           "sacks_taken": sum(box.get("sacks", {}).get(p, 0) for p in opponents)}
+                    if players.intersection(box.get("chartedPassBlocks", {})):
+                        log["blocker_sacks_charged"] = {p: n for p, n in box.get("sacksAllowed", {}).items()
+                                                        if p in players and n}
+                    club_sack_games[club].append(log)
                 record_lead_passer(passer_volume, big_passing_games, year, game, club, players, box, identities)
                 if year in completed:
                     record_rusher_games(rusher_games, rusher_ids, players, box.get("sacks", {}))
                 for player in yearly_rushers.keys() & players:
-                    opponent = game["away"] if side == "home" else game["home"]
                     yearly_rushers[player]["game_log"].append({
                         "week": game["week"], "fixture": game["fixture"], "club": club, "opponent": opponent,
                         "sacks": box.get("sacks", {}).get(player, 0), "club_sacks": total("sacks"),
@@ -748,7 +778,9 @@ def audit(career):
         coverage["seasons_with_all_weekly_records"] += 1
         if year in completed:
             rusher_game_years[year] = rusher_games
-            team_sack_totals.update({(year, club): sacks for club, sacks in sacks_by_club.items()})
+            team_sack_totals.update({(year, club): sum(game["sacks_taken"] for game in log)
+                                     for club, log in club_sack_games.items()})
+            team_sack_leaders[year] = club_sack_leaders(club_sack_games, club_names)
             weekly_workloads[year] = {player: (row["passAttempts"], row["carries"], row["passing"], row["rushing"])
                                       for player, row in by_player.items() if row["passAttempts"] or row["carries"]}
             for player, row in leaders.items():
@@ -811,6 +843,7 @@ def audit(career):
         "lead_passer_games_by_official_attempts": dict(passer_volume),
         "lead_passer_400_yard_games": big_passing_games,
         "team_sack_history": team_sack_history(team_sack_totals),
+        "team_sack_leaders_by_season": team_sack_leaders,
         "career_highs_in_observed_seasons": {stat: max((line[stat] for line in career_totals.values()), default=0) for stat in LEADERS},
         "season_lines_of_career_leaders": career_leader_seasons(career, seasons, career_totals),
         "credited_regular_season_sacks_by_position": {k: v for k, v in sack_positions.items() if v},
