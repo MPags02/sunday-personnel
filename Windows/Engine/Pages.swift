@@ -425,11 +425,19 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
     return page
 }
 
+struct AlignmentSection: Encodable {
+    let title: String
+    let rows: [String]
+}
+
 struct PlayerReports: Encodable {
     var development, draft, draftOverview, valuation, seasonStats: [String]?
+    var receivingAlignment: [AlignmentSection]?
     var gameLog, playoffLog: String?
 
     init(_ g: Career, player: Athlete, observer: Int?) {
+        let alignment = g.receivingAlignmentFile(for: player.id)
+        if !alignment.isEmpty { receivingAlignment = alignment.map { AlignmentSection(title: $0.title, rows: $0.rows) } }
         if g.hasPlayedPlayoffs { playoffLog = "Player playoffs/\(player.id)/career" }
         if let season = g.latestStatSeason(for: player.id) {
             gameLog = "Player games/\(player.id)/\(season.year)"

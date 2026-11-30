@@ -43,6 +43,12 @@ struct LeagueLeaders: View {
                                     AthleteCard(athlete: athlete, line: game.statistics[row.id])
                                 }
                             }
+                            if stat == .receiving {
+                                let alignment = game.receivingAlignmentRows(for: row.id, season: season)
+                                if !alignment.isEmpty {
+                                    DisclosureGroup("Receiving alignment") { ForEach(alignment, id: \.self) { Text($0) } }
+                                }
+                            }
                             Section("By season and club") {
                                 ForEach(Array(row.contributions.enumerated()), id: \.offset) { _, part in
                                     let name = part.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }

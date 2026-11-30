@@ -53,7 +53,8 @@ func leagueLeaderPage(_ game: Career, room: String) -> Page {
             return "\(part.year) · \(team) · \(part.total.formatted())"
         }
         return Entry(key: String(row.id), cells: [row.name, String(row.rank), row.total.formatted()], detail: facts.joined(separator: "\n"),
-                     actions: [Choice("navigate", "Games", option: base + "/games/\(row.id)")], card: card)
+                     actions: [Choice("navigate", "Games", option: base + "/games/\(row.id)")], card: card,
+                     additionalStats: stat == .receiving ? game.receivingAlignmentRows(for: row.id, season: year) : nil)
     }
     return page
 }

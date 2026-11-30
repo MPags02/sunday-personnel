@@ -489,6 +489,12 @@ struct AthleteCard: View {
         List {
             Text(line.headline(at: athlete.position)).font(.headline)
             gameLogLink(year: year, career: career)
+            let alignment = career.receivingAlignmentFile(for: athlete.id)
+            if !alignment.isEmpty {
+                NavigationLink("Receiving alignment") {
+                    ReceivingAlignmentRoom(periods: alignment)
+                }
+            }
             if !splits.isEmpty {
                 Section("By club") { ForEach(splits, id: \.self) { Text($0) } }
             }
@@ -540,6 +546,22 @@ struct AthleteCard: View {
                 }
             }
         }.navigationTitle("Career history")
+    }
+}
+
+private struct ReceivingAlignmentRoom: View {
+    let periods: [ReceivingAlignmentPeriod]
+    @State private var selected = 0
+
+    var body: some View {
+        List {
+            if periods.count > 1 {
+                Picker("Period", selection: $selected) {
+                    ForEach(periods.indices, id: \.self) { index in Text(periods[index].title).tag(index) }
+                }.pickerStyle(.menu)
+            } else { Text(periods[0].title).font(.headline) }
+            ForEach(periods[selected].rows, id: \.self) { Text($0) }
+        }.navigationTitle("Receiving alignment")
     }
 }
 

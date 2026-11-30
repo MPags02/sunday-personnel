@@ -54,6 +54,11 @@ namespace SundayPersonnel {
         public string[] draftOverview { get; set; }
         public string[] valuation { get; set; }
         public string[] seasonStats { get; set; }
+        public AlignmentSection[] receivingAlignment { get; set; }
+    }
+    public class AlignmentSection {
+        public string title { get; set; }
+        public string[] rows { get; set; }
     }
     public class OfferCheck {
         public string summary { get; set; }
@@ -411,6 +416,7 @@ namespace SundayPersonnel {
                 sections.Add("Season statistics", row.reports.seasonStats);
                 Control<TextBlock>("Detail").Text = row.reports.seasonStats[0] + "\n\n" + row.detail;
             }
+            if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
             if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);
             if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
@@ -432,6 +438,10 @@ namespace SundayPersonnel {
                 Control<TextBlock>("Detail").Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
                 report.Children.Clear();
                 if (notes == null) return;
+                if (selectedFile == "Receiving alignment") {
+                    ShowReceivingAlignment(report, row.reports.receivingAlignment);
+                    return;
+                }
                 if (selectedFile == "Original scouting file" && row.reports.draftOverview != null) {
                     var overview = row.reports.draftOverview;
                     for (int i = 0; i < overview.Length; i++) {
@@ -470,6 +480,24 @@ namespace SundayPersonnel {
                 Control<ScrollViewer>("ReportScroll").ScrollToTop();
             };
             show();
+        }
+
+        void ShowReceivingAlignment(StackPanel report, AlignmentSection[] periods) {
+            var facts = new StackPanel();
+            Action<int> select = index => {
+                facts.Children.Clear();
+                foreach (var note in periods[index].rows) facts.Children.Add(Copy(note, 14, "Ink", false));
+            };
+            if (periods.Length > 1) {
+                var period = new ComboBox { ItemsSource = periods.Select(p => p.title).ToArray(), SelectedIndex = 0,
+                    HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 4) };
+                AutomationProperties.SetName(period, "Receiving period");
+                AutomationProperties.SetAutomationId(period, "receiving-period");
+                period.SelectionChanged += delegate { if (period.SelectedIndex >= 0) select(period.SelectedIndex); };
+                report.Children.Add(period);
+            } else { report.Children.Add(Copy(periods[0].title, 14, "Ink", true)); }
+            report.Children.Add(facts);
+            select(0);
         }
 
         Button MakeButton(string text, string id, bool primary, Action action) {

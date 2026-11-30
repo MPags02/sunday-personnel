@@ -73,6 +73,7 @@ public struct FilmCounts: Codable, Equatable {
     public var blockingReference, rushingReference: PressureReference?
     public var rushPressureSample: RushPressureSample?
     public var assignments: ProAssignments?
+    public var receivingAlignment: ReceivingAlignmentTotals?
     public var receivingDepth: ReceivingDepth?
     public var outletTargets: ReceiverOutletSample?
     public var sackProtection: SackProtection?
@@ -88,6 +89,9 @@ public struct FilmCounts: Codable, Equatable {
         }
         if let sample = other.sackProtection {
             if sackProtection == nil { sackProtection = sample } else { sackProtection?.add(sample) }
+        }
+        if let sample = other.receivingAlignment {
+            if receivingAlignment == nil { receivingAlignment = sample } else { receivingAlignment?.add(sample) }
         }
         if let sample = other.receivingDepth {
             if receivingDepth == nil { receivingDepth = sample } else { receivingDepth?.add(sample) }
@@ -665,6 +669,12 @@ public struct GameRecord: Codable, Equatable {
         }
         if let target = event.targetID {
             players[target, default: PlayerLine()].targets += 1
+            if let alignment = TargetAlignment(event, target: target) {
+                var film = players[target]?.film ?? FilmCounts()
+                if film.receivingAlignment == nil { film.receivingAlignment = ReceivingAlignmentTotals() }
+                film.receivingAlignment?.record(alignment, caught: event.kind == .completion, yards: event.yards)
+                players[target, default: PlayerLine()].film = film
+            }
             if event.kind == .completion {
                 players[target, default: PlayerLine()].catches += 1
                 players[target, default: PlayerLine()].receivingYards += event.yards

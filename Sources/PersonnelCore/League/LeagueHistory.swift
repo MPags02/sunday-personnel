@@ -11,6 +11,12 @@ public struct PlayerSeason: Equatable, Codable, Identifiable {
     public var development: DevelopmentReview?
 }
 
+public struct ReceivingAlignmentPeriod {
+    public let year: Int?
+    public let title: String
+    public let rows: [String]
+}
+
 public struct LeagueHonors: Equatable, Codable, Identifiable {
     public var id: Int { year }
     public let year, mvp, defender, rookie: Int
@@ -64,6 +70,48 @@ public extension Career {
         var lines = ["\(season.year) · " + label, season.line.headlineWithSnaps(at: position)] + splits
         if position == .qb, let rush = season.line.historicalQBRushLine { lines.append(rush) }
         return lines
+    }
+
+    func receivingAlignmentFile(for id: Int) -> [ReceivingAlignmentPeriod] {
+        let history = priorSeasons(id)
+        let live = history.last?.year == year ? nil : statistics[id]
+        guard live?.film?.receivingAlignment != nil || history.contains(where: { $0.line.film?.receivingAlignment != nil }) else { return [] }
+        var combined = PlayerLine()
+        var periods: [ReceivingAlignmentPeriod] = []
+        var seasonsWithTargets = 0
+        func rows(_ line: PlayerLine) -> [String] {
+            let known = line.receivingAlignmentRows
+            return known.isEmpty ? ["Alignment uncharted · \(line.catches)/\(line.targets) caught · \(line.receivingYards) yd"] : known
+        }
+        func append(_ period: Int, _ line: PlayerLine, club: Int?, splits: [Int: PlayerLine]?) {
+            guard line.targets > 0 else { return }
+            combined.add(line)
+            seasonsWithTargets += 1
+            let teams = splits?.filter { $0.value.targets > 0 } ?? [:]
+            let onlyTeam = teams.count == 1 ? teams.first : nil
+            let completeClub = onlyTeam.flatMap { team, part in
+                part.targets == line.targets && part.catches == line.catches && part.receivingYards == line.receivingYards ? team : nil
+            }
+            let knownClub = completeClub ?? (splits == nil ? club : nil)
+            let team = knownClub.flatMap { clubs.indices.contains($0) ? clubs[$0].name : nil }
+            periods.append(ReceivingAlignmentPeriod(year: period, title: String(period) + (team.map { " · " + $0 } ?? ""), rows: rows(line)))
+            if !teams.isEmpty && completeClub == nil {
+                for id in teams.keys.sorted() {
+                    guard clubs.indices.contains(id), let part = teams[id] else { continue }
+                    periods.append(ReceivingAlignmentPeriod(year: period, title: "\(period) · \(clubs[id].name)", rows: rows(part)))
+                }
+            }
+        }
+        if let live { append(year, live, club: nil, splits: teamStatistics?.compactMapValues { $0[id] }) }
+        for item in history.reversed() { append(item.year, item.line, club: item.club, splits: item.splits) }
+        guard seasonsWithTargets > 1 else { return periods }
+        return [ReceivingAlignmentPeriod(year: nil, title: "Career regular seasons", rows: rows(combined))] + periods
+    }
+
+    func receivingAlignmentRows(for id: Int, season: Int?) -> [String] {
+        let file = receivingAlignmentFile(for: id)
+        if let season { return file.first { $0.year == season }?.rows ?? [] }
+        return file.first?.rows ?? []
     }
 
     func priorSeasons(_ playerID: Int) -> [PlayerSeason] { playerHistory?[playerID] ?? [] }
