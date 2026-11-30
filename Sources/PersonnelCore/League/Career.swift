@@ -227,6 +227,8 @@ public struct Career: Codable, Equatable, Identifiable {
                     let team = home.contains(id) ? fixture.home : fixture.away
                     teamStatistics?[team, default: [:]][id, default: PlayerLine()].add(line)
                 }
+            } else {
+                staffOffice?.creditPlayoffGame(schedule[index])
             }
         }
         if week <= 18 {
