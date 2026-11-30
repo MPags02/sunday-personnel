@@ -26,8 +26,8 @@ final class ProStaffGradeTests: XCTestCase {
         let byGrade = game.freeAgentsByStaffGrade(for: club, at: .wr)
         XCTAssertEqual(Set(byGrade.map(\.id)), Set(receivers.map(\.id)))
         let expected = receivers.sorted { a, b in
-            let gradeA = game.staffGrade(of: a, for: club), gradeB = game.staffGrade(of: b, for: club)
-            return gradeA == gradeB ? a.id < b.id : gradeA > gradeB
+            let x = game.proScoutingReport(for: a, observer: club), y = game.proScoutingReport(for: b, observer: club)
+            return (x.low + x.high, x.low, -a.id) > (y.low + y.high, y.low, -b.id)
         }
         XCTAssertEqual(byGrade.map(\.id), expected.map(\.id))
 
@@ -39,5 +39,82 @@ final class ProStaffGradeTests: XCTestCase {
         game.staffOffice = nil
         XCTAssertEqual(game.staffGrade(of: receiver, for: club),
                        Evaluation.grade(receiver, observer: club, evidence: 220, scoutQuality: 65))
+    }
+
+    func testDatedFilmKeepsItsSeasonAndDoesNotBorrowAnotherScoutsGrade() throws {
+        var game = Career(seed: 41827)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let player = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .wr })
+        let state = game.random
+        let lastYear = game.personnelYear - 1
+        func report() -> ProScoutingReport { game.proScoutingReport(for: player, observer: club) }
+        let empty = report()
+        XCTAssertEqual(empty.film, "No pro position snaps on file")
+        var line = PlayerLine()
+        line.snaps = 1_050
+        line.specialSnaps = 50
+        var prior = PlayerSeason(year: lastYear - 1, club: club, line: line, position: .wr, grade: 99)
+        game.playerHistory = [player.id: [prior]]
+        let dated = report()
+        XCTAssertEqual(dated.film, "1000 position snaps in \(lastYear - 1)")
+        XCTAssertLessThan(dated.high - dated.low, empty.high - empty.low)
+        prior.grade = 30
+        game.playerHistory?[player.id] = [prior]
+        XCTAssertEqual(report().range, dated.range)
+        prior.abilityOnFilm = player.grade - 12
+        game.playerHistory?[player.id] = [prior]
+        XCTAssertLessThan(report().assessment, dated.assessment)
+        XCTAssertGreaterThan(report().high - report().low, dated.high - dated.low)
+
+        // Last season also exists in the archive after an offseason. Count it once.
+        game.market?.lastSeason[player.id] = line
+        game.playerHistory?[player.id] = [PlayerSeason(year: lastYear, club: club, line: line, position: .wr)]
+        let recent = report()
+        XCTAssertEqual(recent.film, "1000 recent position snaps")
+        XCTAssertNil(recent.olderYear)
+        XCTAssertLessThan(recent.high - recent.low, dated.high - dated.low)
+        XCTAssertEqual(game.random, state)
+    }
+
+    func testOnlyRecordedPositionWorkImprovesTheFreeAgentEstimate() throws {
+        var game = Career(seed: 74123)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let player = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .cb })
+        var returns = PlayerLine()
+        returns.snaps = 85
+        returns.specialSnaps = 85
+        game.preseasonStatistics = [player.id: returns]
+        game.playerHistory = [player.id: [PlayerSeason(year: game.year - 3, club: club, line: returns, position: .cb)]]
+        let unknown = game.proScoutingReport(for: player, observer: club)
+        XCTAssertEqual(unknown.film, "No pro position snaps on file")
+        returns.specialSnaps = 5
+        game.preseasonStatistics?[player.id] = returns
+        let observed = game.proScoutingReport(for: player, observer: club)
+        XCTAssertEqual(observed.film, "80 preseason snaps")
+        XCTAssertEqual(game.displayedProGrade(player, observer: club, onMarket: true).grade, observed.range)
+        let deal = try Deal(annual: 1200, years: 1, guaranteed: 900, shape: .even)
+        game.market?.signings = [player.id: SigningReport(year: game.year, week: game.week, club: club,
+                                 bidders: 1, terms: deal, reason: "Playing opportunity")]
+        XCTAssertEqual(game.displayedProGrade(player, observer: club).grade, observed.range)
+    }
+
+    func testBiddingFileKeepsOnlyTheSubmittingClubsDatedOpinion() throws {
+        var game = Career(seed: 21184)
+        let club = game.openings[0], other = (club + 1) % 32
+        try game.acceptJob(club)
+        let athlete = try XCTUnwrap(game.market?.freeAgents.first)
+        let signed = try Deal(annual: 1200, years: 2, guaranteed: 900, shape: .even)
+        let signing = SigningReport(year: game.year, week: 23, club: club, bidders: 1, terms: signed, reason: "Playing time")
+        var ledger = try XCTUnwrap(game.market)
+        ledger.signings = [athlete.id: signing]
+        let round = SpringBiddingRound.capture(ledger, year: game.year + 1, user: club, agents: [athlete.id: athlete],
+                                               signed: [athlete.id], outcomes: [:]) { _ in "70–78" }
+        let restored = try JSONDecoder().decode(SpringBiddingRound.self, from: JSONEncoder().encode(round))
+        let entry = try XCTUnwrap(restored.entries.first)
+        XCTAssertEqual(entry.card(in: game, year: round.year, observer: club, showBid: true).grade, "70–78")
+        XCTAssertEqual(entry.card(in: game, year: round.year, observer: other, showBid: false).grade,
+                       game.proScoutingReport(for: athlete, observer: other).range)
     }
 }

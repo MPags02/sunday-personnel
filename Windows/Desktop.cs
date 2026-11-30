@@ -283,7 +283,8 @@ namespace SundayPersonnel {
                 else if (page.screen.StartsWith("Trade/")) widths = new[] {2.1, 1.9, 0.95};
                 else if (page.screen == "Standings") widths = new[] {3.1, 1.0, 1.0, 1.1};
                 else if (page.screen == "Undrafted rookies") widths = new[] {3.1, 0.7, 2.6, 1.7};
-                else if (page.screen == "Roster" || page.screen == "Free agents") widths = new[] {3.45, 0.94, 0.94, 0.78, 2.22};
+                else if (page.screen == "Roster") widths = new[] {3.45, 0.94, 0.94, 0.78, 2.22};
+                else if (page.screen == "Free agents") widths = new[] {3.1, 0.7, 1.05, 2.2, 1.7};
                 else if (page.screen == "Bidding results") widths = new[] {2.1, 0.52, 2.65, 0.55, 1.05};
                 else if (page.screen == "Pending offers") widths = new[] {2.4, 0.85, 0.55, 1.0, 1.1};
                 else if (page.screen == "Expiring contracts") widths = new[] {2.43, 0.93, 1.54, 1.50};

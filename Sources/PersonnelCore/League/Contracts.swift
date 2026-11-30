@@ -292,9 +292,13 @@ public enum Evaluation {
     }
 
     public static func grade(_ player: Athlete, observer: Int, evidence: Int = 0, scoutQuality: Int = 65) -> Int {
-        var random = RandomSource(seed: UInt64(player.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973)
         let margin = observationMargin(evidence: evidence, scoutQuality: scoutQuality)
-        return min(99, max(30, Int((Double(player.grade) + (random.unit() * 2 - 1) * margin).rounded())))
+        return scoutEstimate(Double(player.grade), player: player.id, observer: observer, margin: margin)
+    }
+
+    static func scoutEstimate(_ baseline: Double, player: Int, observer: Int, margin: Double) -> Int {
+        var random = RandomSource(seed: UInt64(player) &* 313_373 &+ UInt64(observer + 1) &* 9_973)
+        return min(99, max(30, Int((baseline + (random.unit() * 2 - 1) * margin).rounded())))
     }
 
     static func observationMargin(evidence: Int, scoutQuality: Int) -> Double {
@@ -304,9 +308,9 @@ public enum Evaluation {
     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
-                             quarterbackRuns: QuarterbackRunContext? = nil) -> Valuation {
+                             quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil) -> Valuation {
         let film = line ?? PlayerLine()
-        let observed = Double(grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
+        let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
         let seats = player.position.startingJobs(in: club.plan)
         let depth = projectedDepth ?? club.depth(at: player.position)
         let peers = depth.filter { $0.id != player.id }.map { (player: $0, grade: grade($0, observer: club.id)) }

@@ -34,10 +34,16 @@ def test_free_agent_grades_after_hiring_a_scout(send):
 
     def displayed_grades():
         rows = send("view", screen="Free agents")["rows"]
-        grades = [int(row["cells"][2]) for row in rows]
-        assert grades == sorted(grades, reverse=True)
-        assert all(row["cells"][2] == row["card"]["grade"] for row in rows)
-        return {row["key"]: int(row["card"]["grade"]) for row in rows}
+        ranks = []
+        for row in rows:
+            grade = row["cells"][2]
+            low, high = map(int, grade.split("–"))
+            assert 30 <= low < high <= 99 and grade == row["card"]["grade"]
+            assert row["card"]["gradeLabel"] == "Scout range"
+            assert row["detail"].startswith(row["cells"][3] + " · ")
+            ranks.append((low + high, low, -int(row["key"])))
+        assert ranks == sorted(ranks, reverse=True)
+        return {row["key"]: row["card"]["grade"] for row in rows}
 
     before = displayed_grades()
     staff = send("view", screen="Staff")["rows"]

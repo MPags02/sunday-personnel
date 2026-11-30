@@ -25,13 +25,10 @@ for club in career.clubs {
     for player in market.freeAgents {
         let snaps = career.recentContractFilm(player.id).positionSnaps(at: player.position)
         let quality = (director?.evaluation ?? 65) + (director?.specialty == player.position ? 8 : 0)
-        let estimate = career.staffGrade(of: player, for: club.id)
-        let error = Evaluation.observationMargin(evidence: snaps, scoutQuality: quality)
-        // Trial a likely interval around the scout's assessment, without reading the player's underlying grade.
-        let radius = max(1, Int((0.85 * error).rounded()))
+        let report = career.proScoutingReport(for: player, observer: club.id)
         rows.append(Sample(player: player.id, name: player.name, position: player.position.rawValue,
-                           observer: club.id, scout: quality, snaps: snaps, grade: player.grade, estimated: estimate,
-                           low: max(30, estimate - radius), high: min(99, estimate + radius)))
+                           observer: club.id, scout: quality, snaps: snaps, grade: player.grade, estimated: report.assessment,
+                           low: report.low, high: report.high))
     }
 }
 let encoder = JSONEncoder()

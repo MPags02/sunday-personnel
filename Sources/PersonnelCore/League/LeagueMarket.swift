@@ -324,24 +324,25 @@ public extension Career {
         refreshTradeCalls()
     }
 
-    private func proScoutQuality(for position: Position, club: Int) -> Int {
+    internal func proScoutQuality(for position: Position, club: Int) -> Int {
         let director = staffMember(.scouting, club: club)
         return (director?.evaluation ?? 65) + (director?.specialty == position ? 8 : 0)
     }
 
     func staffGrade(of player: Athlete, for club: Int) -> Int {
-        let snaps = recentContractFilm(player.id).positionSnaps(at: player.position)
-        return Evaluation.grade(player, observer: club, evidence: snaps,
-                                scoutQuality: proScoutQuality(for: player.position, club: club))
+        proScoutingReport(for: player, observer: club).assessment
     }
 
     func freeAgentsByStaffGrade(for club: Int, at position: Position? = nil) -> [Athlete] {
         let pool = market?.freeAgents ?? []
-        return pool.compactMap { player -> (player: Athlete, grade: Int)? in
+        return pool.compactMap { player -> (player: Athlete, report: ProScoutingReport)? in
             guard position == nil || player.position == position else { return nil }
-            return (player, staffGrade(of: player, for: club))
+            return (player, proScoutingReport(for: player, observer: club))
         }.sorted { first, second in
-            first.grade == second.grade ? first.player.id < second.player.id : first.grade > second.grade
+            let firstSum = first.report.low + first.report.high, secondSum = second.report.low + second.report.high
+            if firstSum != secondSum { return firstSum > secondSum }
+            if first.report.low != second.report.low { return first.report.low > second.report.low }
+            return first.player.id < second.player.id
         }.map(\.player)
     }
 
@@ -380,7 +381,7 @@ public extension Career {
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
                                      scoutQuality: quality,
                                      priorSeasons: priorFilm, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
-                                     quarterbackRuns: running)
+                                     quarterbackRuns: running, assessedGrade: proScoutingReport(for: p, observer: club, quality: quality).assessment)
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
@@ -658,7 +659,8 @@ public extension Career {
         m.unsignedSpringMarket?.players.subtract(signed)
         if freeAgency {
             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
-                                                            agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs, earlierResponses: earlierResponses)
+                                                            agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs,
+                                                            earlierResponses: earlierResponses) { proScoutingReport(for: $0, observer: user).range }
             m.round += 1
         }
         if !holdOffers { m.offers = [] }

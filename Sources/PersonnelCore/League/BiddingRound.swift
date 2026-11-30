@@ -20,6 +20,8 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
     public let player: Athlete
     public let signing: SigningReport?
     public let bid: SpringBid?
+    var filedRange: String?
+    var rangeObserver: Int?
 
     public func canRevisitInterest(in market: LeagueMarket?) -> Bool {
         bid?.outcome == .waiting && market?.phase == .freeAgency && market?.freeAgents.contains { $0.id == id } == true
@@ -28,8 +30,9 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
     public func card(in career: Career, year: Int, observer: Int, showBid: Bool) -> PlayerCardFace {
         let terms = signing?.terms ?? (showBid ? bid?.terms : nil)
         let salary = terms.map { String(format: "$%.2fM", Double($0.originalAnnual) / 1_000) } ?? "—"
+        let filed = rangeObserver == observer ? filedRange : nil
         return PlayerCardFace(player, career: career.id, affiliation: signing.map { career.clubs[$0.club].name } ?? "Free agent",
-            edition: "\(year) free agency", grade: String(Evaluation.grade(player, observer: observer)), gradeLabel: "Staff grade",
+            edition: "\(year) free agency", grade: filed ?? career.proScoutingReport(for: player, observer: observer).range, gradeLabel: "Scout range",
             context: salary, contextLabel: signing == nil ? "Offered per year" : "Signed per year")
     }
 
@@ -88,7 +91,7 @@ public struct SpringBiddingRound: Codable, Equatable {
 
     static func capture(_ market: LeagueMarket, year: Int, user: Int, agents: [Int: Athlete],
                         signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:],
-                        earlierResponses: [Int: BidOutcome] = [:]) -> Self {
+                        earlierResponses: [Int: BidOutcome] = [:], scoutRange: (Athlete) -> String) -> Self {
         let own: [SpringMarketEntry] = market.offers.compactMap { offer in
             let id = offer.playerID
             guard offer.clubID == user, let player = agents[id], let outcome = outcomes[id] else { return nil }
@@ -107,7 +110,13 @@ public struct SpringBiddingRound: Codable, Equatable {
             if a.terms.originalAnnual != b.terms.originalAnnual { return a.terms.originalAnnual > b.terms.originalAnnual }
             return $0.id < $1.id
         }
-        return Self(year: year, number: market.round, managedClub: user, entries: own + others)
+        let entries = (own + others).map { entry in
+            var filed = entry
+            filed.filedRange = scoutRange(entry.player)
+            filed.rangeObserver = user
+            return filed
+        }
+        return Self(year: year, number: market.round, managedClub: user, entries: entries)
     }
 }
 
