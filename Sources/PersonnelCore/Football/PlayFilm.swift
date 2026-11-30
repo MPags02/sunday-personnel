@@ -180,9 +180,14 @@ public extension PlayEvent {
                 }
                 if let contact = firstRunContact {
                     let result = contact.escaped ? "tackle broken" : "tackle made"
-                    film.chart.append(FilmFact(label: "First contact", value: "\(name(contact.defenderID)) · \(result)"))
+                    let value = "\(name(contact.defenderID)) · \(result)"
+                    if focus == .runSupport && runSupportID == contact.defenderID {
+                        film.credits.append(FilmFact(label: "Run support", value: value))
+                    } else {
+                        film.chart.append(FilmFact(label: "First contact", value: value))
+                    }
                 }
-                if let fact = player("Run support", runSupportID) {
+                if runSupportID != firstRunContact?.defenderID, let fact = player("Run support", runSupportID) {
                     if focus == .runSupport { film.credits.append(fact) } else { film.chart.append(fact) }
                 }
             case .punt, .kickoff:
