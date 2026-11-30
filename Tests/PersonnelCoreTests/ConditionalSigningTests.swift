@@ -2,6 +2,63 @@ import XCTest
 @testable import PersonnelCore
 
 final class ConditionalSigningTests: XCTestCase {
+    func testAnAffordableStarterCanReplaceAnEligibleHigherPaidReserveInTheSameRoom() throws {
+        var (game, user, pool, _) = try setupMarket()
+        let team = (user + 1) % game.clubs.count
+        let incoming = pool[0]
+        game.week = 1
+        let minimum = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        let flexible = try Deal(annual: 38_000, years: 1, guaranteed: 1_000, shape: .even)
+        var ledger = try XCTUnwrap(game.market)
+        for player in game.clubs[team].players { ledger.contracts[player.id] = minimum }
+        let guards = game.clubs[team].players.indices.filter { game.clubs[team].players[$0].position == .og }
+        XCTAssertEqual(guards.count, 4)
+        func skills(_ grade: Double) -> Skills {
+            Skills(power: grade, speed: grade, technique: grade, awareness: grade, hands: grade, stamina: grade)
+        }
+        for (index, grade) in zip(guards, [67.0, 67.0, 45.0, 62.0]) {
+            game.clubs[team].players[index].skills = skills(grade)
+        }
+        let ordinary = game.clubs[team].players[guards[2]], paid = game.clubs[team].players[guards[3]]
+        ledger.contracts[paid.id] = flexible
+        ledger.freeAgents = [incoming]
+        ledger.dead[team] = []
+        ledger.dead[team] = [ledger.cap - ledger.committed(game.clubs[team])]
+        game.market = ledger
+        func proposal(_ g: Career) throws -> MarketOffer? {
+            try g.rivalReplacementSearches(in: XCTUnwrap(g.market), priority: [incoming], user: user)
+                .first { $0.club == team }?.candidates.first
+        }
+        let standard = game.expendableReserve(at: .og, healthy: game.clubs[team].depth(at: .og), seats: 2,
+                                              club: game.clubs[team], ledger: ledger)
+        XCTAssertEqual(standard?.id, ordinary.id)
+        let offer = try XCTUnwrap(proposal(game))
+        XCTAssertEqual(offer.playerID, incoming.id)
+        XCTAssertEqual(offer.releasing, paid.id)
+
+        var fullyPaid = game
+        fullyPaid.market?.contracts[paid.id] = try Deal(annual: 38_000, years: 1, guaranteed: 38_000, shape: .even)
+        XCTAssertNil(try proposal(fullyPaid))
+        var extended = game
+        extended.market?.extensions[paid.id] = minimum
+        XCTAssertNil(try proposal(extended))
+        var betterReserve = game
+        betterReserve.clubs[team].players[guards[3]].skills = skills(99)
+        XCTAssertNil(try proposal(betterReserve))
+        var affordableWithoutHim = game
+        affordableWithoutHim.market?.dead[team] = []
+        XCTAssertEqual(try proposal(affordableWithoutHim)?.releasing, ordinary.id)
+
+        let order = game.clubs[user].players.map(\.id)
+        try game.resolveMarketRound()
+        XCTAssertEqual(game.market?.signings?[incoming.id]?.releasedPlayerID, paid.id)
+        XCTAssertEqual(game.clubs[team].players.count, 53)
+        XCTAssertTrue(game.clubs[team].players.contains { $0.id == ordinary.id })
+        XCTAssertEqual(game.market?.dead[team]?.first, ledger.dead[team]!.first! + 1_000)
+        XCTAssertLessThanOrEqual(game.market!.committed(game.clubs[team]), ledger.cap)
+        XCTAssertEqual(game.clubs[user].players.map(\.id), order)
+    }
+
     func testFundedCrossPositionStarterKeepsInsuranceAndConsidersAnAvailableTeammate() throws {
         var (game, user, pool, _) = try setupMarket()
         let team = (user + 1) % game.clubs.count
