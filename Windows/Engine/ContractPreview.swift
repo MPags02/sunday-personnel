@@ -2,6 +2,7 @@ import Foundation
 
 func agentView(_ player: Athlete, value: Valuation, includePractice: Bool = false) -> String {
     var lines = ["Agent priority · " + value.agentFocus(for: player), "Projected job · " + value.job]
+    if let incumbent = value.coachPrefers { lines.append("Coach leans toward " + incumbent) }
     if let note = value.unsignedMarketNote { lines.append(note) }
     if let room = value.receiving {
         lines.append("Projected QB · " + room.quarterbacks)
@@ -49,6 +50,6 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal,
     page.subtitle = over.isEmpty ? "These terms fit the club's signing budget in every season." :
         "The offer exceeds the club's signing budget in " + over.joined(separator: ", ") + "."
     if outlook.needsRosterSpot { page.subtitle += " Choose a player to release if the offer wins." }
-    page.context = agentView(player, value: game.evaluation(of: player, for: id, releasing: releasing, extensionMarket: extending ? game.market : nil), includePractice: true)
+    page.context = agentView(player, value: game.scoutedContractValue(of: player, for: id, releasing: releasing, extensionMarket: extending ? game.market : nil), includePractice: true)
     return page
 }

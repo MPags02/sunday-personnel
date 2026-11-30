@@ -58,6 +58,36 @@ public extension Career {
 }
 
 extension Career {
+    /// The GM can use the coach's view of current competition before making a spring offer.
+    public func scoutedContractValue(of player: Athlete, for club: Int, releasing: Int? = nil,
+                                     extensionMarket: LeagueMarket? = nil) -> Valuation {
+        var value = evaluation(of: player, for: club, releasing: releasing, extensionMarket: extensionMarket)
+        guard extensionMarket == nil, let market, market.phase == .freeAgency, value.expectedRole >= 0.80,
+              player.position != .k, player.position != .p,
+              market.freeAgents.contains(where: { $0.id == player.id }) else { return value }
+        var team = clubs[club].includingInjuredReserve(market.reserves)
+        team.players.removeAll { $0.position != player.position || $0.id == releasing || $0.id == player.id }
+        team.players.append(player)
+        let recovery = MedicalCalendar.beforeContract(phase: .freeAgency, week: week, played: completedPreseasonGames, offset: 0)
+        for i in team.players.indices where team.players[i].weeksOut > 0 {
+            team.players[i].weeksOut = max(0, team.players[i].weeksOut - recovery)
+        }
+        let ranked = rankedOpeningCandidates(in: team, at: player.position, previousSeason: market.lastSeason)
+            .filter { $0.player.weeksOut == 0 }
+        let seats = player.position.startingJobs(in: team.plan)
+        guard let rank = ranked.firstIndex(where: { $0.player.id == player.id }), rank >= seats,
+              let incumbent = ranked.prefix(seats).last else { return value }
+        value.coachPrefers = incumbent.player.name
+        return value
+    }
+
+    private func rankedOpeningCandidates(in team: GameClub, at position: Position,
+                                         previousSeason: [Int: PlayerLine]) -> [OpeningCandidate] {
+        openingCandidates(in: team, at: position, previousSeason: previousSeason).sorted {
+            $0.score == $1.score ? $0.previousRank < $1.previousRank : $0.score > $1.score
+        }
+    }
+
     private func openingCandidates(in team: GameClub, at position: Position,
                                    previousSeason: [Int: PlayerLine]) -> [OpeningCandidate] {
         let evaluator = staffMember(.scouting, club: team.id)
@@ -79,8 +109,7 @@ extension Career {
             let seats = pos.startingJobs(in: team.plan)
             guard slots.count >= 2 else { continue }
             let role = PlayerRole.preferred(at: pos, in: team.plan)
-            var ranked = openingCandidates(in: team, at: pos, previousSeason: previousSeason)
-            ranked.sort { $0.score == $1.score ? $0.previousRank < $1.previousRank : $0.score > $1.score }
+            let ranked = rankedOpeningCandidates(in: team, at: pos, previousSeason: previousSeason)
             for (index, candidate) in zip(slots, ranked) { team.players[index] = candidate.player }
             let available = ranked.filter { $0.player.weeksOut == 0 }
             let previous = Set(available.sorted { $0.previousRank < $1.previousRank }.prefix(seats).map(\.player.id))

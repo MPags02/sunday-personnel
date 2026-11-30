@@ -142,12 +142,14 @@ public struct Valuation: Equatable {
     public internal(set) var receiving: ReceivingOutlook?
     public internal(set) var undraftedOffer: Deal?
     var unsignedSpringRound: Int?
+    public internal(set) var coachPrefers: String?
     public var unsignedMarketNote: String? {
         unsignedSpringRound == nil ? nil : "Unsigned since spring · still considering late-market terms"
     }
 
     public var job: String {
-        expectedRole >= 0.80 ? "Starter workload" : expectedRole >= 0.60 ? "Competing to start" : "Reserve workload"
+        if coachPrefers != nil { return "Competing to start" }
+        return expectedRole >= 0.80 ? "Starter workload" : expectedRole >= 0.60 ? "Competing to start" : "Reserve workload"
     }
 
     public func agentFocus(for player: Athlete) -> String {
