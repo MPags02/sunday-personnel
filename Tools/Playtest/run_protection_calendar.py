@@ -31,7 +31,8 @@ def main():
     here = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
     studies = {"help": "ExistingInteriorHelp.swift", "ledger": "ProtectionLedger.swift",
-               "tackle-reference": "TacklePressureReference.swift", "tackle-years": "TackleReferenceCareers.swift"}
+               "tackle-reference": "TacklePressureReference.swift", "tackle-years": "TackleReferenceCareers.swift",
+               "edge-opportunities": "EdgePressureOpportunities.swift"}
     parser.add_argument("--study", choices=studies, default="help")
     parser.add_argument("--source", type=Path, default=here.parents[1],
                         help="repository root providing the PersonnelCore source")
@@ -40,18 +41,21 @@ def main():
                         help="replay the same matchups with alternate game seeds")
     parser.add_argument("--career-seeds", type=int, nargs="+",
                         help="run whole opening seasons through the ordinary weekly career API")
+    parser.add_argument("--years", type=int, default=1, help="years to follow in the edge-opportunities career study")
     args = parser.parse_args()
-    if args.career_seeds and args.study != "tackle-years":
-        parser.error("Career seeds require --study tackle-years")
+    if args.years < 1 or (args.years != 1 and not (args.career_seeds and args.study == "edge-opportunities")):
+        parser.error("Use positive multi-year counts with an edge-opportunities career study")
+    if args.career_seeds and args.study not in ("tackle-years", "edge-opportunities"):
+        parser.error("Career seeds require a career study")
     if any(seed < 0 or seed >= 1 << 64 for seed in args.career_seeds or []):
         parser.error("Career seeds must fit an unsigned 64-bit integer")
-    if args.study == "tackle-years" and (args.fixture_directory or args.calendar_index):
+    if (args.study == "tackle-years" or args.career_seeds) and (args.fixture_directory or args.calendar_index):
         parser.error("The career study generates its own weekly schedule")
     if args.calendar_index < 0 or (args.fixture_directory and args.calendar_index):
         parser.error("An alternate calendar requires the bundled fixtures and a nonnegative index")
     with build_folder() as package:
         fixtures = args.fixture_directory
-        if args.study != "tackle-years" and fixtures is None:
+        if args.study != "tackle-years" and not args.career_seeds and fixtures is None:
             fixtures = package / "fixtures"
             expand(here / "fictional_2027_protection_calendar.json.gz", fixtures, args.calendar_index)
         snapshot = package / "Sources"
@@ -73,6 +77,9 @@ let package = Package(name: "ProtectionStudy", targets: [
         if args.study == "tackle-years":
             seeds = args.career_seeds or [28113, 59217, 85969, 127303, 140325, 159091]
             arguments = [str(seed) for seed in seeds]
+        elif args.study == "edge-opportunities":
+            arguments = (["careers", str(args.years), *map(str, args.career_seeds)]
+                         if args.career_seeds else ["fixtures", str(fixtures.resolve())])
         else:
             arguments = [str(fixtures.resolve())]
         subprocess.run([str(executable), *arguments], check=True)
