@@ -19,7 +19,7 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
                 let picks = game.events.filter { $0.kind == .interception && $0.defenderID == id }
                 let defended = game.events.filter { $0.kind == .incompletion && $0.pass?.breakupByID == id }
                 if let pd = line.passesDefended { XCTAssertEqual(pd, picks.count + defended.count) }
-                XCTAssertEqual(LeaderStat.defensiveInterceptions.count(line), picks.count)
+                XCTAssertEqual(LeaderStat.defensiveInterceptions.count(line), Double(picks.count))
                 let tries = game.events.filter { $0.extraPointKickerID == id }
                 let returnedPicks = picks.filter { $0.returnerID == id }
                 XCTAssertEqual(line.returnBreakdown?.interceptions.attempts ?? 0, returnedPicks.count)

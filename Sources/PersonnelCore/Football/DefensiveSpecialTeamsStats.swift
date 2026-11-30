@@ -74,7 +74,7 @@ extension PlayerLine {
         switch position {
         case .edge, .dt:
             guard defensiveSacks > 0 || pressures > 0 || positionSnaps(at: position) > 0 else { return nil }
-            facts.append("\(defensiveSacks) \(defensiveSacks == 1 ? "sack" : "sacks")")
+            facts.append("\(defensiveSacks.formatted()) \(defensiveSacks == 1 ? "sack" : "sacks")")
             facts.append("\(pressures) \(pressures == 1 ? "pressure" : "pressures")")
         case .lb, .cb, .s:
             if position == .lb, let stops = runContacts, stops.contacts > 0 {
@@ -88,7 +88,7 @@ extension PlayerLine {
                 if let picks = interceptionsMade { facts.append("\(picks) \(qualifier)INT") }
                 if let breakups = passBreakups { facts.append("\(breakups) \(qualifier)\(breakups == 1 ? "breakup" : "breakups")") }
             }
-            if defensiveSacks > 0 { facts.append("\(defensiveSacks) \(defensiveSacks == 1 ? "sack" : "sacks")") }
+            if defensiveSacks > 0 { facts.append("\(defensiveSacks.formatted()) \(defensiveSacks == 1 ? "sack" : "sacks")") }
             if facts.isEmpty, takeaways > 0 { facts.append("\(takeaways) \(takeaways == 1 ? "takeaway" : "takeaways")") }
             if facts.isEmpty, let reads = film?.coverageReads, reads > 0 { facts.append("\(reads) coverage reads") }
             if facts.isEmpty, let runs = film?.assignments?.runsFaced, runs > 0 { facts.append("On field for \(runs) runs") }

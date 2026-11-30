@@ -26,7 +26,7 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
         page.rows.append(player(duel.blocker, role: "Blocker", file: "Roster", facts: blocking))
         var rush = [matchup]
         if let line = game.statistics[duel.rusher.id], let reps = line.film?.rushOpportunities, reps > 0 {
-            rush.append("\(line.defensiveSacks) sacks · \(line.pressures) pressures on \(reps) rushes")
+            rush.append("\(line.defensiveSacks.formatted()) sacks · \(line.pressures) pressures on \(reps) rushes")
         }
         page.rows.append(player(duel.rusher, role: "Rusher", file: rivalFile, facts: rush))
     }

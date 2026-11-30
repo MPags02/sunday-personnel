@@ -78,6 +78,11 @@ public extension PlayEvent {
                 film.chart += [player("Intended target", targetID)].compactMap { $0 }
             } else if let fact = player("Target", targetID) { film.credits.append(fact) }
             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
+            if pass.result == .sacked, let finisher = defenderID {
+                if let partner = pass.sackFinish?.sharedID {
+                    film.credits.append(FilmFact(label: "Shared sack", value: "\(name(finisher)) and \(name(partner))"))
+                } else if finisher != rusherID, let fact = player("Sack", finisher) { film.credits.append(fact) }
+            }
             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
             let joined = additionalPressureParticipants
             if !joined.isEmpty {

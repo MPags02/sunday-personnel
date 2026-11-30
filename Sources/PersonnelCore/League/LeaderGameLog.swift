@@ -22,7 +22,9 @@ struct LeagueGameStats: Codable, Equatable {
         for (id, line) in played {
             for stat in LeaderStat.allCases {
                 let value = stat.count(line)
-                if value != 0 { totals[stat.rawValue, default: [:]][id] = value }
+                if stat == .sacks && value != value.rounded(.down) {
+                    totals["halfSackUnits", default: [:]][id] = Int(value * 2)
+                } else if value != 0 { totals[stat.rawValue, default: [:]][id] = Int(value) }
             }
             if let sets = line.film?.sackProtection?.sets, sets > 0 {
                 totals["chartedPassBlocks", default: [:]][id] = sets
@@ -58,8 +60,12 @@ struct LeagueGameStats: Codable, Equatable {
         guard let totals = read() else { return nil }
         let sets = totals["chartedPassBlocks"]?[player]
         guard stat != .sacksAllowed || sets != nil else { return nil }
+        func recorded(_ stat: LeaderStat) -> Double? {
+            if stat == .sacks, let units = totals["halfSackUnits"]?[player] { return Double(units) / 2 }
+            return totals[stat.rawValue]?[player].map(Double.init)
+        }
         var game = LeaderGameLine(year: year, week: week, fixture: fixture, home: home, away: away, homePoints: homePoints,
-                                  awayPoints: awayPoints, club: club, value: stat.flatMap { totals[$0.rawValue]?[player] } ?? 0, passBlocks: sets)
+                                  awayPoints: awayPoints, club: club, value: stat.flatMap(recorded) ?? 0, passBlocks: sets)
         func count(_ key: String) -> Int { totals[key]?[player] ?? 0 }
         if count("passAttempts") > 0 { game.facts.append(("Passing", "\(count("completions"))/\(count("passAttempts")) for \(count("passing")) yd")) }
         if count("carries") > 0 { game.facts.append(("Rushing", "\(count("carries")) \(count("carries") == 1 ? "carry" : "carries") for \(count("rushing")) yd")) }
@@ -72,7 +78,7 @@ struct LeagueGameStats: Codable, Equatable {
         }
         for other in LeaderStat.allCases where other != stat && ![.passing, .rushing, .receiving, .fieldGoals, .puntsInside20].contains(other) {
             if other == .sacksAllowed && stat == nil && sets != nil { continue }
-            if let recorded = totals[other.rawValue]?[player] { game.facts.append((other.label, recorded.formatted())) }
+            if let recorded = recorded(other) { game.facts.append((other.label, recorded.formatted())) }
         }
         if let position {
             let first: String
@@ -117,7 +123,8 @@ struct ArchivedLeagueGames: Codable, Equatable {
 
 public struct LeaderGameLine: Identifiable {
     public var id: Int { year * 1000 + fixture }
-    public let year, week, fixture, home, away, homePoints, awayPoints, club, value: Int
+    public let year, week, fixture, home, away, homePoints, awayPoints, club: Int
+    public let value: Double
     public let passBlocks: Int?
     fileprivate var facts: [(label: String, value: String)] = []
     fileprivate var boxHeadline: String?
@@ -142,7 +149,7 @@ public struct LeaderGameLine: Identifiable {
                 ? "\(first.label) · \(first.value)" : first.value
         }
         if stat == .sacksAllowed, let sets = passBlocks {
-            return Self.protectionLine(sacks: value, sets: sets)
+            return Self.protectionLine(sacks: Int(value), sets: sets)
         }
         return value.formatted()
     }

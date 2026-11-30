@@ -15,6 +15,9 @@ final class MultiplePressureTests: XCTestCase {
         func arrivals(until time: Double) -> [RushPressure] {
             matchup.additionalPressures(first: edge.id, edge: 2.1, inside: 2.3, extra: 2.45, until: time) ?? []
         }
+        let finish = SackFinish(firstID: edge.id, sharedID: blitzer.id, firstContact: 2.28, sharedContact: 2.47, securedAt: 2.53)
+        let onSack = matchup.additionalPressures(first: edge.id, edge: 2.1, inside: 2.3, extra: 2.45, until: 2.28, sackFinish: finish)
+        XCTAssertEqual(onSack?.map(\.rusherID), [blitzer.id])
         XCTAssertTrue(arrivals(until: 2.1).isEmpty)
         XCTAssertEqual(arrivals(until: 2.35).map(\.rusherID), [inside.id])
         XCTAssertEqual(arrivals(until: 2.45).map(\.rusherID), [inside.id, blitzer.id])

@@ -148,7 +148,7 @@ public extension Career {
                 grade: Evaluation.grade(p, observer: observer, evidence: line.positionSnaps(at: p.position)), splits: splits.count > 1 ? splits : nil))
             let passing = Double(line.passYards) / 64 + Double(line.passTD * 3 - line.interceptions * 2)
             let skill = Double(line.rushYards + line.receivingYards) / 15 + Double(line.rushTD + line.receivingTD) * 4
-            let defensive = Double(line.defensiveSacks * 4 + line.takeaways * 7) + Double(line.pressures) * 0.38
+            let defensive = line.defensiveSacks * 4 + Double(line.takeaways * 7) + Double(line.pressures) * 0.38
             let value = max(skill, passing)
             if value > (offense?.1 ?? -.infinity) { offense = (p,value) }
             if defensive > (defense?.1 ?? -.infinity) { defense = (p,defensive) }

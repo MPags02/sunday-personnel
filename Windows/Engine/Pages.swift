@@ -560,7 +560,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
         } else if let f = line.film {
             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
-            if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks) sacks") }
+            if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks.formatted()) sacks") }
             if let reads = f.coverageReads, reads > 1 { detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) takeaways") }
         }
         var actions: [Choice] = []

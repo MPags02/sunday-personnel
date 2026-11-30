@@ -23,22 +23,22 @@ public enum LeaderStat: String, CaseIterable {
         }
     }
 
-    func count(_ line: PlayerLine) -> Int {
+    func count(_ line: PlayerLine) -> Double {
         switch self {
-        case .passing: return line.passYards
-        case .rushing: return line.rushYards
-        case .receiving: return line.receivingYards
-        case .touchdowns: return line.rushTD + line.receivingTD
-        case .sacksAllowed: return line.sacksAllowed ?? 0
+        case .passing: return Double(line.passYards)
+        case .rushing: return Double(line.rushYards)
+        case .receiving: return Double(line.receivingYards)
+        case .touchdowns: return Double(line.rushTD + line.receivingTD)
+        case .sacksAllowed: return Double(line.sacksAllowed ?? 0)
         case .sacks: return line.defensiveSacks
-        case .pressures: return line.pressures
-        case .takeaways: return line.takeaways
-        case .defensiveInterceptions: return line.interceptionsMade ?? 0
-        case .passesDefended: return (line.passBreakups ?? 0) + (line.interceptionsMade ?? 0)
-        case .fieldGoals: return line.fieldGoals
-        case .puntsInside20: return line.punting?.insideTwenty ?? 0
-        case .kickReturnYards: return line.returnBreakdown?.kickoffs.yards ?? 0
-        case .puntReturnYards: return line.returnBreakdown?.punts.yards ?? 0
+        case .pressures: return Double(line.pressures)
+        case .takeaways: return Double(line.takeaways)
+        case .defensiveInterceptions: return Double(line.interceptionsMade ?? 0)
+        case .passesDefended: return Double((line.passBreakups ?? 0) + (line.interceptionsMade ?? 0))
+        case .fieldGoals: return Double(line.fieldGoals)
+        case .puntsInside20: return Double(line.punting?.insideTwenty ?? 0)
+        case .kickReturnYards: return Double(line.returnBreakdown?.kickoffs.yards ?? 0)
+        case .puntReturnYards: return Double(line.returnBreakdown?.punts.yards ?? 0)
         }
     }
 }
@@ -46,11 +46,12 @@ public enum LeaderStat: String, CaseIterable {
 public struct LeaderContribution {
     public let year: Int
     public let club: Int?
-    public let total: Int
+    public let total: Double
 }
 
 public struct LeagueLeader: Identifiable {
-    public let id, rank, total: Int
+    public let id, rank: Int
+    public let total: Double
     public let name: String
     public let athlete: Athlete?
     public let contributions: [LeaderContribution]
@@ -60,7 +61,7 @@ public extension Career {
     /// A nil season spans every regular season in this universe.
     func leagueLeaders(in season: Int?, for stat: LeaderStat) -> [LeagueLeader] {
         let archive = playerHistory ?? [:]
-        var totals: [Int: Int] = [:]
+        var totals: [Int: Double] = [:]
         for (id, rows) in archive {
             for row in rows where season == nil || row.year == season {
                 totals[id, default: 0] += stat.count(row.line)
@@ -81,7 +82,7 @@ public extension Career {
             let player = people[id]?.player ?? retirees?.last(where: { $0.id == id })?.athlete
             var contributions: [LeaderContribution] = []
 
-            func appendSeason(_ seasonYear: Int, total: Int, club: Int?, splits: [Int: PlayerLine]?) {
+            func appendSeason(_ seasonYear: Int, total: Double, club: Int?, splits: [Int: PlayerLine]?) {
                 var remainder = total
                 if let splits {
                     for team in splits.keys.sorted() {

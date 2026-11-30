@@ -31,12 +31,15 @@ extension PassMatchup {
     /// The first pressure remains the QB's decision event. Another named duel may reach the
     /// passer before the ball leaves or the tackle begins. A contain lane left behind by
     /// an escaping quarterback cannot earn a second pressure at the old pocket landmark.
-    func additionalPressures(first: Int?, edge: Double, inside: Double, extra: Double, until end: Double) -> [RushPressure]? {
+    func additionalPressures(first: Int?, edge: Double, inside: Double, extra: Double, until end: Double,
+                             sackFinish: SackFinish? = nil) -> [RushPressure]? {
         guard let front = rushPersonnel, let first else { return nil }
         var arrivals: [RushPressure] = []
         func consider(_ id: Int, _ clock: Double) {
             let threat = max(0.65, clock)
-            guard id != first, threat <= end, !arrivals.contains(where: { $0.rusherID == id }) else { return }
+            // A shared finisher can still affect the QB while the first defender is securing him.
+            let cutoff = id == sackFinish?.sharedID ? (sackFinish?.sharedContact ?? end) : end
+            guard id != first, threat <= cutoff, !arrivals.contains(where: { $0.rusherID == id }) else { return }
             arrivals.append(RushPressure(rusherID: id, arrival: threat))
         }
         consider(front.edge.id, edge)

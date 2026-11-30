@@ -454,7 +454,7 @@ public enum Evaluation {
             let assignments = rushes == 1 ? "rush" : "rushes"
             evidence = "\(film.pressures) \(pressure) on \(rushes) charted \(assignments)"
                 + (chart.rushingReference.map { " · " + (chart.rushPressureSample != nil ? "\(film.firstPressures) first, " : "") + $0.benchmark(total: rushes) } ?? "")
-                + " · \(film.defensiveSacks) \(film.defensiveSacks == 1 ? "sack" : "sacks")."
+                + " · \(film.defensiveSacks.formatted()) \(film.defensiveSacks == 1 ? "sack" : "sacks")."
         } else if player.position == .k && film.fieldGoalAttempts > 0 {
             sample = min(1, Double(film.fieldGoalAttempts) / 25)
             performance = min(5, max(-6, (Double(film.fieldGoals) / Double(film.fieldGoalAttempts) - 0.77) * 18))

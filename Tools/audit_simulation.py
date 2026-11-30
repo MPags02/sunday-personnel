@@ -663,6 +663,8 @@ def audit(career):
             seen.add(key)
             where = list(key)
             box = plistlib.loads(game["counts"])
+            for defender, units in box.pop("halfSackUnits", {}).items():
+                box.setdefault("sacks", {})[defender] = units / 2
             sets = box.get("chartedPassBlocks", {})
             sacks = box.get("sacksAllowed", {})
             for player in sets.keys() | sacks.keys():
@@ -971,10 +973,41 @@ def joining_pressures(play):
         defender, arrival = extra.get("rusherID"), extra.get("arrival")
         if defender not in defense or defender not in assignments or defender in seen:
             raise ValueError(f"Invalid additional rusher at play {play['id']}")
-        if arrival is None or not math.isfinite(arrival) or not onset <= arrival <= end:
+        finish = film.get("sackFinish") or {}
+        cutoff = finish.get("sharedContact", end) if defender == finish.get("sharedID") else end
+        if (not isinstance(cutoff, (int, float)) or not math.isfinite(cutoff) or
+                arrival is None or not math.isfinite(arrival) or not onset <= arrival <= cutoff):
             raise ValueError(f"Additional rusher arrived outside the play at {play['id']}")
         seen.add(defender)
     return extras
+
+
+def sack_credits(play):
+    film = play.get("pass") or {}
+    finish = film.get("sackFinish")
+    first = play.get("defenderID")
+    if finish is None:
+        return {first: 1} if first is not None else {}
+    defense = play.get("defensiveUnit", [])
+    if first != finish.get("firstID") or first not in defense:
+        raise ValueError(f"Invalid first sack defender at play {play['id']}")
+    threat, contact, secured = film.get("pressureTime"), finish.get("firstContact"), finish.get("securedAt")
+    if not all(isinstance(t, (float, int)) and math.isfinite(t) for t in (threat, contact, secured)) or not (
+            threat <= contact < secured and film.get("actionTime") == contact):
+        raise ValueError(f"Invalid sack timing at play {play['id']}")
+    partner = finish.get("sharedID")
+    involved = {play.get("rusherID")} | {r["rusherID"] for r in joining_pressures(play)}
+    if first not in involved:
+        raise ValueError(f"Sack finisher did not pressure the passer at play {play['id']}")
+    if partner is None:
+        if finish.get("sharedContact") is not None:
+            raise ValueError(f"Sack contact without a partner at play {play['id']}")
+        return {first: 1}
+    joined = finish.get("sharedContact")
+    if (partner == first or partner not in defense or partner not in involved or
+            not isinstance(joined, (float, int)) or not contact <= joined < secured):
+        raise ValueError(f"Invalid shared sack at play {play['id']}")
+    return {first: 0.5, partner: 0.5}
 
 
 def record_catch_point(groups, play):
@@ -1181,12 +1214,15 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                     rush_clock["pressure_to_sack"].append(finish - onset)
         if kind == "sack":
             credit("passerID", "sacksTaken")
-            credit("defenderID", "defensiveSacks")
+            for defender, value in sack_credits(play).items():
+                players[str(defender)][quarter]["defensiveSacks"] += value
             if game.get("chartsSackProtection") and passing_film.get("sackTiming") == "beforeFirstRelease":
                 # Only charge the recorded blocker if this defender beat his assignment on the field.
                 blocker, rusher = play.get("blockerID"), play.get("rusherID")
-                if (passing_film.get("rushLane") and blocker in play.get("offensiveUnit", [])
-                        and rusher in play.get("defensiveUnit", []) and rusher == play.get("defenderID")):
+                finisher = play.get("defenderID")
+                if (finisher is not None and passing_film.get("rushLane") and blocker in play.get("offensiveUnit", [])
+                        and rusher in play.get("defensiveUnit", []) and (rusher == finisher
+                        or (passing_film.get("sackFinish") or {}).get("firstID") == finisher)):
                     credit("blockerID", "sacksAllowed")
         if kind in ("run", "fumble", "scramble", "kneel"):
             credit("carrierID", "rushes")

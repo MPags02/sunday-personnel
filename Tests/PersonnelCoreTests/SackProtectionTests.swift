@@ -102,14 +102,15 @@ final class SackProtectionTests: XCTestCase {
                 let players = club == game.homeID ? archived.home : archived.away
                 let defense = club == game.homeID ? archived.away : archived.home
                 XCTAssertEqual(players.reduce(0) { $0 + $1.line.sacksTaken }, sacks.count)
-                XCTAssertEqual(defense.reduce(0) { $0 + $1.line.defensiveSacks }, sacks.count)
+                XCTAssertEqual(defense.reduce(0) { $0 + $1.line.defensiveSacks }, Double(sacks.count))
                 var onBlocker = 0, afterRead = 0, unblocked = 0
                 for play in sacks {
                     switch play.sackResponsibility {
                     case .blocker(let blocker):
                         XCTAssertTrue(play.offensiveUnit[2...6].contains(blocker) ||
                                       (play.pass?.blitz?.helperPicksUp == true && play.pass?.pickup?.playerID == blocker))
-                        XCTAssertEqual(play.rusherID, play.defenderID)
+                        XCTAssertTrue(play.defensiveUnit.contains(try XCTUnwrap(play.rusherID)))
+                        XCTAssertEqual(play.defenderID, try XCTUnwrap(play.pass?.sackFinish).firstID)
                         XCTAssertNil(play.pass?.secondRead)
                         onBlocker += 1
                         if play.pass?.rushLane == .edge { edges += 1 } else { interior += 1 }

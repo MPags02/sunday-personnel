@@ -340,7 +340,9 @@ public struct PlayerLine: Codable, Equatable {
     public var rushes = 0, rushYards = 0, rushTD = 0
     public var rushUsage: RushUsage?
     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
-    public var defensiveSacks = 0, takeaways = 0, pressures = 0
+    /// Older game books store this count as a whole number. Both normalized save formats decode it as Double.
+    public var defensiveSacks: Double = 0
+    public var takeaways = 0, pressures = 0
     public var passBreakups, interceptionsMade: Int?
     public var coverageCharted: Bool?
     public var runContacts: RunContactLine?
@@ -718,7 +720,12 @@ public struct GameRecord: Codable, Equatable {
         }
         if let defender = event.defenderID {
             if event.kind == .interception { players[defender, default: PlayerLine()].interceptionsMade = (players[defender]?.interceptionsMade ?? 0) + 1 }
-            if event.kind == .sack { players[defender, default: PlayerLine()].defensiveSacks += 1 }
+            if event.kind == .sack {
+                if let partner = event.pass?.sackFinish?.sharedID, partner != defender {
+                    players[defender, default: PlayerLine()].defensiveSacks += 0.5
+                    players[partner, default: PlayerLine()].defensiveSacks += 0.5
+                } else { players[defender, default: PlayerLine()].defensiveSacks += 1 }
+            }
             if [.interception,.fumble].contains(event.kind) { players[defender, default: PlayerLine()].takeaways += 1 }
         }
     }

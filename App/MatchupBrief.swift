@@ -21,7 +21,7 @@ struct MatchupBrief: View {
                         }
                     }
                     if let line = game.statistics[duel.rusher.id], let reps = line.film?.rushOpportunities, reps > 0 {
-                        LabeledContent("Pass rush", value: "\(line.defensiveSacks) sacks · \(line.pressures) pressures")
+                        LabeledContent("Pass rush", value: "\(line.defensiveSacks.formatted()) sacks · \(line.pressures) pressures")
                     }
                     NavigationLink("Review \(duel.blocker.name)’s file") { AthleteCard(athlete: duel.blocker, line: game.statistics[duel.blocker.id]) }
                 }

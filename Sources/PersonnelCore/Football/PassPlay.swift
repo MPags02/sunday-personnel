@@ -106,7 +106,7 @@ public struct PassEvidence: Codable, Equatable {
     public let routeTime: Double
     public let pressureTime: Double
     public let actionTime: Double
-    /// A sack finishes at contact. The QB abandoned his reads when the rusher threatened him.
+    /// The QB stops reading at the threat. On a sack the action clock records the first contact.
     var decisionTime: Double {
         result == .sacked || result == .scrambled ? min(pressureTime, actionTime) : actionTime
     }
@@ -123,6 +123,7 @@ public struct PassEvidence: Codable, Equatable {
     public var screen: ScreenKind?
     public var screenBlock: ScreenBlock?
     public var catchPursuit: CatchPursuit?
+    public var sackFinish: SackFinish?
     public var releasedUnderPressure: Bool?
     public var scrambleLane: RushLane?
     public var scrambleTacklerID: Int?
@@ -418,9 +419,24 @@ public enum Passing {
         var scrambleTackler: Int?
         var arrival: FieldCatchPoint.Arrival?
         var catchDefender: Athlete? { arrival?.defender }
+        func travelToQB(lane: RushLane, unblocked: Bool = false) -> Double {
+            let path = unblocked ? 0.12 : lane == .interior ? 0.20 : 0.33
+            return path + max(-0.06, min(0.10, (qb.skills.speed - 65) * 0.003))
+        }
+
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
+            var finish: SackFinish?
+            if result == .sacked, let front = matchup.rushPersonnel {
+                func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> SackFinish.Approach {
+                    .init(player: rusher, contact: max(0.65, threat) + travelToQB(lane: lane, unblocked: free))
+                }
+                var arrivals = [approach(front.edge, .edge, protectedEdge)]
+                if matchup.interiorRush != nil { arrivals.append(approach(front.inside, .interior, protectedInside)) }
+                if let blitz = matchup.blitz { arrivals.append(approach(blitz.rusher, blitz.lane, extra, free: blitz.blocker == nil)) }
+                finish = SackFinish.resolve(quarterback: qb, rushers: arrivals, seed: seed)
+            }
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
-                         actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+                         actionTime: finish?.firstContact ?? actionTime, separated: open, pressured: pressured, result: result, yards: yards)
             play.screen = matchup.screen?.kind
             play.firstVerticalPattern = primary?.pattern
             play.firstBreakAtMarker = marker?.depth
@@ -430,7 +446,10 @@ public enum Passing {
             play.scrambleTacklerID = scrambleTackler
             play.backReadAlignment = matchup.backReadAlignment
             if pressured && target != nil && actionTime > pressure { play.releasedUnderPressure = true }
-            if result == .sacked { play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay }
+            if result == .sacked {
+                play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay
+                play.sackFinish = finish
+            }
             if matchup.interiorRush != nil { play.rushLane = interiorFirst ? .interior : .edge }
             if let call = matchup.blitz {
                 play.blitz = BlitzChart(rusherID: call.rusher.id, blockerID: call.blocker?.id, lane: call.lane,
@@ -440,7 +459,7 @@ public enum Passing {
                 let first = extraFirst ? matchup.blitz?.rusher : (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
                 let cutoff = result == .scrambled ? pressure : play.actionTime
                 play.additionalPressures = matchup.additionalPressures(first: first?.id, edge: protectedEdge, inside: protectedInside,
-                                                                       extra: extra, until: cutoff)
+                                                                       extra: extra, until: cutoff, sackFinish: finish)
             }
             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
             play.secondRead = next?.read
@@ -477,8 +496,7 @@ public enum Passing {
 
         // Pressure begins when a defender threatens the throw; reaching the QB takes another step.
         let freePath = extraFirst && matchup.blitz?.blocker == nil
-        let closingTime = (freePath ? 0.12 : interiorFirst ? 0.20 : 0.33)
-            + max(-0.06, min(0.10, (qb.skills.speed - 65) * 0.003))
+        let closingTime = travelToQB(lane: interiorFirst ? .interior : .edge, unblocked: freePath)
         let inMotion = open && firstRelease <= pressure + closingTime
         if pressured && !inMotion {
             actionTime = pressure

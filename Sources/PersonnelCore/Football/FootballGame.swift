@@ -432,7 +432,13 @@ public struct FootballGame {
             description = "\(interceptor.name) intercepted \(group.passer.name)"
         case .sacked:
             event.kind = .sack
-            description = "\(firstRusher.name) sacked \(group.passer.name)"
+            let finisher = pass.sackFinish.flatMap { finish in group.defense.first { $0.id == finish.firstID } } ?? firstRusher
+            event.defenderID = finisher.id
+            if let shared = pass.sackFinish?.sharedID, let partner = group.defense.first(where: { $0.id == shared }) {
+                description = "\(finisher.name) and \(partner.name) sacked \(group.passer.name)"
+            } else {
+                description = "\(finisher.name) sacked \(group.passer.name)"
+            }
         case .scrambled:
             event.kind = .scramble
             event.carrierID = group.passer.id

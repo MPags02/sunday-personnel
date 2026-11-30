@@ -33,7 +33,8 @@ final class BlitzTests: XCTestCase {
                     XCTAssertEqual(snap.blockerID, call.blockerID)
                     if call.blockerID == nil { XCTAssertNil(snap.sackAllowedBy); free += 1 }
                     if snap.kind == .sack {
-                        XCTAssertEqual(snap.defenderID, call.rusherID)
+                        XCTAssertEqual(snap.defenderID, try XCTUnwrap(pass.sackFinish).firstID)
+                        XCTAssertTrue(snap.defensiveUnit.contains(try XCTUnwrap(snap.defenderID)))
                         if let pos = positions[call.rusherID] { rushPositions.insert(pos) }
                         let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(snap))
                         XCTAssertEqual(saved.sackResponsibility, snap.sackResponsibility)

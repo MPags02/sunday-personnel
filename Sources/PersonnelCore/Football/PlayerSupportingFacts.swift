@@ -44,7 +44,7 @@ extension PlayerLine {
         let front = lead == .dt || lead == .edge
         let coverage = lead == .lb || lead == .cb || lead == .s
         if !front {
-            if !coverage && defensiveSacks > 0 { facts.append("\(defensiveSacks) defensive \(defensiveSacks == 1 ? "sack" : "sacks")") }
+            if !coverage && defensiveSacks > 0 { facts.append("\(defensiveSacks.formatted()) defensive \(defensiveSacks == 1 ? "sack" : "sacks")") }
             if pressures > 0 { facts.append("\(pressures) \(pressures == 1 ? "pressure" : "pressures")") }
         }
         if !coverage, let picks = interceptionsMade { facts.append("\(picks) " + (coverageCharted == false ? "charted defensive INT" : "defensive INT")) }
