@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from itertools import groupby
 from pathlib import Path
+from statistics import median
 
 
 def records(path):
@@ -17,6 +18,7 @@ def records(path):
 
 def compare(directory):
     result={}
+    modern_returns=[]
     for year in range(2021,2026):
         jobs={r["gsis_id"]:r["position"] for r in records(directory/f"roster_{year}.csv")}
         kicks=[]
@@ -34,6 +36,9 @@ def compare(directory):
                 following=next((r for r in live[1:] if r["yardline_100"] not in ("NA","","0")
                                 and r["posteam"]==kick["posteam"]),None)
                 from20=re.search(r'kicks (\d+) yards from [A-Z]+ 20',kick["desc"])
+                if year>=2024 and from20 and kick["penalty"]!="1" and kick["return_yards"] not in ("NA","","0"):
+                    gained=int(kick["return_yards"])
+                    modern_returns.append((gained,80-int(from20[1])+gained))
                 kicks.append(dict(game=game_id, play=kick["play_id"], description=kick["desc"],
                     flight=int(from20[1]) if from20 else None,
                     position=jobs.get(kick["kicker_player_id"]),
@@ -42,6 +47,8 @@ def compare(directory):
             at35=sum(k["nextSpot"]==35 for k in kicks),
             directSpecialists=Counter(k["position"] for k in kicks if k["flight"] is not None),
             flights=sorted(k["flight"] for k in kicks if k["flight"] is not None))
+    result["cleanModernReturns"]=dict(count=len(modern_returns),
+        medianReturn=median(r[0] for r in modern_returns),medianStart=median(r[1] for r in modern_returns))
     return result
 
 
