@@ -356,6 +356,13 @@ final class CareerFlowTests: XCTestCase {
             XCTAssertTrue(app.frame.contains(pick.frame))
             if selections == 0 {
                 capture("Draft decision", in: app)
+                let depth = app.buttons["prospect-position-depth"]
+                XCTAssertTrue(depth.isHittable)
+                XCTAssertLessThan(depth.frame.maxY, pick.frame.minY)
+                depth.tap()
+                let supply = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Draft supply ·'")).firstMatch
+                XCTAssertTrue(supply.waitForExistence(timeout: 5))
+                depth.tap()
                 let menu = app.buttons["prospect-board-role"]
                 XCTAssertTrue(menu.isHittable)
                 XCTAssertLessThan(menu.frame.maxY, pick.frame.minY)

@@ -784,7 +784,7 @@ struct RoleRead: Encodable {
 }
 
 struct ScoutCard: Encodable {
-    let name, position, school, round, confidence, collegeNote, depthNote: String
+    let name, position, school, round, confidence, collegeNote, depthTitle, depthNote: String
     let production: String?
     let rank: Int?
     let age, snaps, low, high: Int
@@ -891,12 +891,8 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
         return (a.publicRank ?? a.id) < (b.publicRank ?? b.id)
     }
     let supply = board.remainingSupply
-    let depthNotes = Dictionary(uniqueKeysWithValues: Position.allCases.map { pos -> (Position, String) in
-        let group = t.depth(at: pos)
-        let signed = group.filter { (m.contracts[$0.id]?.years ?? 0) > 1 || m.extensions[$0.id] != nil }.count
-        let lead = group.first.map { "\($0.name), age \($0.age), leads your \(pos.rawValue) depth chart. \(signed) of \(group.count) are signed beyond the current contract year." }
-            ?? "No active \(pos.rawValue) on the depth chart."
-        return (pos, lead + "\n\nDraft supply · " + (supply[pos] ?? DraftSupply()).summary)
+    let depthNotes = Dictionary(uniqueKeysWithValues: Position.allCases.map { pos in
+        (pos, ProspectPositionDepth(position: pos, club: t, market: m, supply: supply[pos] ?? DraftSupply()))
     })
     for prospect in pool {
         let a = prospect.athlete, estimate = prospect.scoutingEstimate(observer: t.id)
@@ -930,7 +926,8 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                             finding: visit.displayFinding, filedOn: visit.dateLabel, timing: visit.runTiming?.reads, contactEvidence: visit.contactEvidence)
         }
         let card = ScoutCard(name: a.name, position: a.position.rawValue, school: prospect.school, round: prospect.projectedRound,
-                             confidence: estimate.confidence, collegeNote: prospect.collegeNote, depthNote: depthNotes[a.position] ?? "",
+                             confidence: estimate.confidence, collegeNote: prospect.collegeNote,
+                             depthTitle: depthNotes[a.position]!.title, depthNote: depthNotes[a.position]!.details,
                              production: prospect.collegeProduction,
                              rank: prospect.publicRank, age: a.age, snaps: prospect.collegeSnaps, low: estimate.low, high: estimate.high,
                              pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles,

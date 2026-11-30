@@ -863,6 +863,15 @@ struct ProspectCard: View {
                             }
                         }.disabled(store.busy).accessibilityIdentifier("prospect-board-role")
                     }
+                    let brief = p.scoutingBrief(for: boardRole, observer: club)
+                    Text(p.selectionProjection?.takeaway ?? brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
+                    if openFile, let market = career.market {
+                        let pos = p.athlete.position
+                        let room = ProspectPositionDepth(position: pos, club: career.clubs[club], market: market,
+                                                         supply: board.remainingSupply[pos] ?? DraftSupply())
+                        DisclosureGroup(room.title) { Text(room.details).font(.subheadline) }
+                            .accessibilityIdentifier("prospect-position-depth")
+                    }
                     if let owner = p.teamID, let slot = p.draftSlot {
                         LabeledContent("Pick #\(slot)", value: career.clubs[owner].name)
                         if let call = p.selectionProjection { Text(call.summary).accessibilityIdentifier("draft-role-projection") }
@@ -877,8 +886,6 @@ struct ProspectCard: View {
                     NavigationLink("Individual ratings") {
                         ProspectRatings(prospect: p, observer: club)
                     }.accessibilityIdentifier("individual-ratings")
-                    let brief = p.scoutingBrief(for: boardRole, observer: club)
-                    Text(p.selectionProjection?.takeaway ?? brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
                     DisclosureGroup("Scout’s evidence") {
                         if let strength = brief.strength { Text("Strength · " + strength) }
                         if let concern = brief.concern { Text("Concern · " + concern) }

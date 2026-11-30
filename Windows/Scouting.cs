@@ -55,6 +55,7 @@ namespace SundayPersonnel {
         public string round { get; set; }
         public string confidence { get; set; }
         public string collegeNote { get; set; }
+        public string depthTitle { get; set; }
         public string depthNote { get; set; }
         public string production { get; set; }
         public int? rank { get; set; }
@@ -224,11 +225,21 @@ namespace SundayPersonnel {
             boardSelection = row.key;
             var s = row.scouting;
             SetActions(actions, row.actions.Where(a => a.code == "pin" || a.code == "pick").ToArray(), row.key);
+            foreach (Button button in actions.Children) {
+                var fullLabel = (string)button.Content;
+                AutomationProperties.SetName(button, fullLabel);
+                button.ToolTip = fullLabel;
+                button.Content = AutomationProperties.GetAutomationId(button) == "pick" ? "Draft" : (s.pinned ? "Unpin" : "Pin");
+            }
             var reference = page.rows.FirstOrDefault(r => r.key == compareKey);
             if (s.position == "QB") {
                 bool pair = reference != null && reference.key != row.key && reference.scouting.position == "QB";
-                actions.Children.Add(MakeButton(pair ? "Compare in our offense" : "Project in our offense", "project-passer", false, () =>
-                    Execute("projectPasser", page.screen, row.key, pair ? new Dictionary<string, object> { { "option", reference.key } } : null)));
+                var project = MakeButton(pair ? "Compare QB outlook" : "QB outlook", "project-passer", false, () =>
+                    Execute("projectPasser", page.screen, row.key, pair ? new Dictionary<string, object> { { "option", reference.key } } : null));
+                string projectLabel = pair ? "Compare in our offense" : "Project in our offense";
+                AutomationProperties.SetName(project, projectLabel);
+                project.ToolTip = projectLabel;
+                actions.Children.Add(project);
             }
             actions.Children.Add(MakeButton(showRatings ? "Back to report" : "Individual ratings", "individual-ratings", showRatings, () => {
                 showRatings = !showRatings; compareKey = null; Control<ScrollViewer>("ReportScroll").ScrollToTop(); ShowSelection();
@@ -260,10 +271,16 @@ namespace SundayPersonnel {
             var scout = MakeButton("Scout…","scout-player",false,() => assignments.BringIntoView());
             int draftActionCount = row.actions.Count(a => a.code == "pin" || a.code == "pick");
             actions.Children.Insert(draftActionCount,scout);
+            var room = new Expander { Header = s.depthTitle, Content = Copy(s.depthNote,13,"Muted",false) };
+            AutomationProperties.SetAutomationId(room, "prospect-position-depth");
+            AutomationProperties.SetName(room, s.depthTitle);
+            room.Expanded += delegate { room.Dispatcher.BeginInvoke(new Action(() => room.BringIntoView())); };
+            if (s.brief == null) actions.Children.Insert(0,room);
             if (s.brief != null) {
                 var quick = new StackPanel { Margin = new Thickness(0,0,0,4) };
                 quick.SetBinding(FrameworkElement.WidthProperty,new Binding("ActualWidth") { Source = actions });
-                quick.Children.Add(Copy(s.brief.role,13,"Muted",true));
+                room.Header = Copy(s.brief.role + "  ·  " + s.depthTitle,13,"Muted",true);
+                quick.Children.Add(room);
                 quick.Children.Add(Copy(s.brief.takeaway,15,"Ink",true));
                 actions.Children.Insert(0,quick);
                 var evidence = new StackPanel();
@@ -311,8 +328,6 @@ namespace SundayPersonnel {
             if (!string.IsNullOrEmpty(s.production)) body.Children.Add(Copy(s.production,14,"Ink",true));
             body.Children.Add(Copy(s.snaps + " snaps. " + s.collegeNote,13,"Muted",false));
             body.Children.Add(assignments);
-            Section(body,"Your depth chart");
-            body.Children.Add(Copy(s.depthNote,13,"Muted",false));
         }
         static void AddRatingLine(Grid grid, string[] values, bool header) {
             int row = grid.RowDefinitions.Count;
