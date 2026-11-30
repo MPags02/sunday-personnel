@@ -173,6 +173,7 @@ roster-and-market/funded-retention-counter.patch	1460ad6177a4eb13c740ebb5c0477fa
 roster-and-market/honor-uninterrupted-spring-offers.patch	a7b98a976b0a233ff5c51ede1572b1da3ae8de1e582ba7b7faf59d7270186fe3	9
 roster-and-market/injury-broad-initial.patch	1c6a68192aaa2ac81d3f967b5a60446365b8df30c81087c9f445076d6c16efa2	9
 roster-and-market/ir-payroll.patch	48e5a383bf7731cac1e2815299ec0abf7d543ac59aaa05b515f4e404cab08159	3
+roster-and-market/keep-range-on-practice-signing-and-promotion.patch	2f9fe634dabd4a3b5dd8972e4c2cce3eabf8c76786c6962b3188e2a8e44328d3	3
 roster-and-market/legacy-receiving-valuation.patch	fbe23ea7558d135001007fe338d0b5685f9877549aebc14093d0de1f1f365674	4
 roster-and-market/medical-cover.patch	c8de29e8430dba37e32c47ba21ee8dac2005c5eca08a3b64fa08b544d581c89f	6
 roster-and-market/medical-games-after-transfer.patch	af04a98312a9d338910c12d1647c5541d24109bcd04c2b65bc2570c7e9af56b3	2
@@ -241,6 +242,7 @@ season-and-defense/coordinator-calls-minimum-window.patch	55140983384b379bd92bcb
 season-and-defense/coordinator-personnel-and-teaching.patch	281b63b9bf5f903d4884ecbd9b91dd071a8725dfed4e2edafe0b18555ea5fefe	6
 season-and-defense/coordinator-personnel-study.patch	4476721583683d3f5f3d5d733c26e0bd60cde20819002934d11ec1e8ed6b5d8c	3
 season-and-defense/coordinator-season-calls.patch	7aa16648e1736692d566250bb67933ddc9b3f792a052e630edbe51d90e226edd	7
+season-and-defense/corner-deployment-on-kicks.patch	a3eefb34fab4aeb62d851c937eeae302379a58f8b6c5ac0fc66e8bfa7952267a	3
 season-and-defense/covered-recovery-trial.patch	9ed86079fb0055c771164fc6d43e84ba2a29d0e27a8da92e0a8d57627dda9d1c	2
 season-and-defense/deep-held-runner-progress-after-helpers.patch	4aedcc09e44241e7b91219e83b077cdbf9ce1d3affcff3b3b1f7a9ecfa667e80	3
 season-and-defense/deep-held-runner-uses-real-linebacker-slot.patch	79189a65e10d72cb3fecf97f018cd04f845bf1ca8323eb3ce17e3192a523590f	3
@@ -261,6 +263,7 @@ season-and-defense/goal-to-go-film.patch	d8ef423bca245999264994bb6c2ac023aa34119
 season-and-defense/halftime-kick-setup.patch	246d726a3f0124f0036f581332e4c13373e0075e397155d2e4a3e1f8b521fbcd	2
 season-and-defense/halftime-kick-trial.patch	d45ae07832747616a538bd37ffbdde660078ecb3c4a62b8e5d12d45356cba505	1
 season-and-defense/halftime-punt-timeouts.patch	882c960f4b67e94b37165f265d639e2481b7a22f389410b3b5fbe147690b36d1	5
+season-and-defense/held-lighter-outside-duty.patch	195b4639ab544b1ce5c098078fb1beb87b07799341c54f325db50f666aa871cb	3
 season-and-defense/held-receptions-and-pursuit.patch	38e41b9e61adf485e4b52468c2eb8150d9bd86a2ad420ddd28e23197a367ba17	7
 season-and-defense/held-run-film-regression-4605b64.patch	25a20a2ba35956281ef95c5c1ace0171a64114bc224d1ea2ee9802a865b095b7	1
 season-and-defense/held-runs-finished-by-two-defenders-4605b64.patch	bf9c34003e14fb981cec9ae5ba81c273145ae1bd84f22571a89213f6544acf62	9
@@ -278,6 +281,7 @@ season-and-defense/one-context.patch	5ad0815ce980728241621110c04a1f24ef257dc7840
 season-and-defense/overtime-clock.patch	590c9a6b9908e7d43bb36ae1983137e0bb3f754fbc91774bd782a6d5a778d06a	2
 season-and-defense/overtime-reply.patch	09faee574da8e65b21900949639288ae3dc4488fdc01ac976b491fb0156c6fa6	2
 season-and-defense/pat-book-participants.patch	3150eb3284934dc3790bce7aeecdae654a681ad7df6702d316a868dee4dd55f4	2
+season-and-defense/placekick-corners-study.patch	62b7ac0613c9df31bae6cd1a062b24c0881c1fd2977c65bac6daa81c930841be	3
 season-and-defense/playoffs.patch	433125230f9c12a6542673271c4d620bee454c8768a6a9b07fbd98969efb625d	9
 season-and-defense/positive-defensive-game-log.patch	82ee05f60bac2e45706ebdde4e7865bd2fe38dc9560ab80a639b864da7f5f260	2
 season-and-defense/postseason-record.patch	3855163104ad66bcd96216e70ba896fe0e2a656bfd86f1314b38d0ca420d7151	12

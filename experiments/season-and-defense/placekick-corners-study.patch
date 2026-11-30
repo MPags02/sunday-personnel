@@ -1,0 +1,118 @@
+diff --git a/Tools/Experiments/CornerKickingUnits/README.md b/Tools/Experiments/CornerKickingUnits/README.md
+index 917ba9e986bc124cdc24d09f4d8a3302204322ca..e2ade781e3bd8af497a3539c24eb0647d90a9ba2 100644
+--- a/Tools/Experiments/CornerKickingUnits/README.md
++++ b/Tools/Experiments/CornerKickingUnits/README.md
+@@ -8,3 +8,5 @@
+ - `python reference.py CHART ROSTERS SNAPS [output.json]` reads the NFL Big Data Bowl 2022 files `plays.csv` and `PFFScoutingData.csv`, the nflverse schedule `games.csv`, weekly rosters saved as `rosters-2018.csv` through `rosters-2020.csv`, and game participation `snap_counts_2018.csv` through `snap_counts_2025.csv`. It joins each charted gunner to week, team and jersey, requires a matching special-teams appearance by player ID or normalized name, and excludes ambiguous pairs. The defensive workload benchmark uses 2021–25 regular-season games with the player listed as a CB.
+ 
+ [NFL competition data](https://www.kaggle.com/competitions/nfl-big-data-bowl-2022/data) · [Weekly rosters](https://github.com/nflverse/nflverse-data/releases/tag/weekly_rosters) · [Game participation](https://github.com/nflverse/nflverse-data/releases/tag/snap_counts) · [Schedule](https://github.com/nflverse/nfldata/blob/master/data/games.csv)
++
++`kickrush.swift` uses the same eight complete calendars. For corners who played at least 80% of their club's defensive scrimmage results, it checks whether they faced each opponent field goal or kicked extra point. `python kickrush-nfl.py PBP_DIRECTORY SNAP_COUNTS_2024_CSV` makes the comparison using the 2024 regular-season play-by-play and the named participation file. The PBP directory should hold `play_by_play_2024.csv.gz` and `pbp_participation_2024.csv`. A team-game counts only if all of its opponent's placekicks have 11 unique recorded defensive players. The source also counts confirmed zero special-teams appearances independently of individual name matching. [Play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) · [Participation](https://github.com/nflverse/nflverse-data/releases/tag/pbp_participation)
+diff --git a/Tools/Experiments/CornerKickingUnits/kickrush-nfl.py b/Tools/Experiments/CornerKickingUnits/kickrush-nfl.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2018b4902eed3b6c46b15b09160a9618c624436b
+--- /dev/null
++++ b/Tools/Experiments/CornerKickingUnits/kickrush-nfl.py
+@@ -0,0 +1,56 @@
++import csv
++import gzip
++import collections
++import sys
++import unicodedata
++from pathlib import Path
++
++root=Path(sys.argv[1])
++def name(s):
++    return "".join(ch for ch in unicodedata.normalize("NFKD",s.casefold()) if ch.isalnum())
++def rows(p):
++    read = gzip.open if p.suffix==".gz" else open
++    with read(p,"rt",encoding="utf-8-sig",newline="") as h:yield from csv.DictReader(h)
++
++plays={}
++needed=collections.Counter()
++for p in rows(root/"play_by_play_2024.csv.gz"):
++    if p["season_type"]=="REG" and p["play_type"] in ("extra_point","field_goal") and p["defteam"]:
++        ident=(p["game_id"],p["defteam"])
++        needed[ident]+=1
++        plays[p["game_id"],p["play_id"]]=ident
++available=collections.Counter()
++work=collections.Counter()
++known=set()
++for r in rows(root/"pbp_participation_2024.csv"):
++    game=r["nflverse_game_id"]
++    for n in r["defense_names"].split(";"):
++        if n.strip():known.add((game,name(n)))
++    ident=plays.get((r["nflverse_game_id"],r["play_id"]))
++    if not ident:continue
++    names=[name(n) for n in r["defense_names"].split(";") if n.strip()]
++    if len(set(names))!=11:continue
++    available[ident]+=1
++    for n in names:work[ident,n]+=1
++
++totals=collections.Counter()
++witness={}
++for r in rows(Path(sys.argv[2])):
++    if r["game_type"]!="REG" or r["position"]!="CB" or float(r["defense_pct"])<.8:continue
++    ident=r["game_id"],r["team"]
++    if not needed[ident] or needed[ident]!=available[ident]:continue
++    if (ident[0],name(r["player"])) not in known and int(r["st_snaps"])>0:continue
++    total=needed[ident];snaps=work[ident,name(r["player"])]
++    # A zero official special-snap count independently verifies a true zero on every kicked try and field goal.
++    if not snaps and int(r["st_snaps"])>0:
++        totals["zeroWithOtherTeams"]+=1
++    totals["exposed"]+=1;totals["chances"]+=total;totals["took"]+=snaps
++    if not snaps:
++        totals["zero"]+=1
++        if not int(r["st_snaps"]):
++            totals["officialZero"]+=1
++            witness.setdefault("zero",(ident,r["player"],r["defense_snaps"],total))
++    if snaps==total:
++        totals["all"]+=1
++        witness.setdefault("all",(ident,r["player"],r["defense_snaps"],total))
++print(totals,witness)
+diff --git a/Tools/Experiments/CornerKickingUnits/kickrush.swift b/Tools/Experiments/CornerKickingUnits/kickrush.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b2575685ac6b702a2094cfcecd2d2eba4adc195
+--- /dev/null
++++ b/Tools/Experiments/CornerKickingUnits/kickrush.swift
+@@ -0,0 +1,40 @@
++import Foundation
++#if canImport(PersonnelCore)
++import PersonnelCore
++#endif
++
++var exposed = 0, chances = 0, deployed = 0, zero = 0, every = 0
++for seed in [76214, 76121, 76122, 75211, 75213, 78210, 78218, 78221] {
++    var career = Career(seed: UInt64(seed))
++    try career.acceptJob(career.openings[0])
++    for fixture in career.schedule where fixture.week <= 18 {
++        let home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
++        var game = try FootballGame(home: home, away: away, seed: UInt64(seed * 5141 + fixture.id))
++        let book = game.finish()
++        for club in [home, away] {
++            var defense = 0, snaps = [Int: Int](), kicks = 0, rushes = [Int: Int]()
++            for event in book.events {
++                var unit: [Int]?
++                if event.offenseID != club.id {
++                    if event.kind == .fieldGoal || event.kind == .missedKick { unit = event.defensiveUnit }
++                    if event.defensiveUnit.count == 11, event.spike != true,
++                       [.run,.scramble,.fumble,.sack,.interception,.completion,.incompletion].contains(event.kind) {
++                        defense += 1
++                        for id in event.defensiveUnit { snaps[id, default: 0] += 1 }
++                    }
++                }
++                if let pat = event.extraPointPersonnel, event.scoringTeam != club.id { unit = pat.rushing }
++                if let unit { kicks += 1; for id in unit { rushes[id, default: 0] += 1 } }
++            }
++            guard kicks > 0 else { continue }
++            for player in club.depth(at: .cb) where Double(snaps[player.id, default: 0]) >= 0.8 * Double(defense) {
++                let actual = rushes[player.id, default: 0]
++                exposed += 1; chances += kicks; deployed += actual
++                if actual == 0 { zero += 1 }
++                if actual == kicks { every += 1 }
++            }
++        }
++    }
++}
++print("Heavy-CB player-games",exposed,"possible rushes",chances,"took",deployed,"zero",zero,"all",every)

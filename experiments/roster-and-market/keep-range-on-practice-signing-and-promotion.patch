@@ -1,0 +1,89 @@
+From 6c8d9a309f399c128ad4b5734a352d9fc75c2dd4 Mon Sep 17 00:00:00 2001
+From: Sunday Personnel playtests <playtests@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 15:13:38 -0600
+Subject: [PATCH] Preserve the scout range on a developmental signing and
+ promotion
+
+---
+ .../League/ProScoutingReport.swift            |  8 +++++-
+ .../ProStaffGradeTests.swift                  | 26 +++++++++++++++++++
+ Windows/test-offseason.py                     |  6 +++++
+ 3 files changed, 39 insertions(+), 1 deletion(-)
+
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index 50708f8..8d7b91f 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -86,7 +86,13 @@ public extension Career {
+     /// Bidding and subsequent roster screens share the report even immediately after signing.
+     func displayedProGrade(_ player: Athlete, observer: Int, onMarket: Bool = false) -> (grade: String, label: String) {
+         let report = proScoutingReport(for: player, observer: observer)
+-        if onMarket || market?.signings?[player.id] != nil { return (report.range, "Scout range") }
++        if onMarket || market?.signings?[player.id] != nil || market?.contracts[player.id]?.developmentalPay != nil {
++            return (report.range, "Scout range")
++        }
++        // Earlier practice contracts used standard salary terms. Membership still identifies the practice job.
++        if market?.reserves?.practice.values.contains(where: { $0.contains { $0.id == player.id } }) == true {
++            return (report.range, "Scout range")
++        }
+         return (String(report.assessment), "Staff grade")
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+index 52e70ce..dd312b2 100644
+--- a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
++++ b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+@@ -132,6 +132,32 @@ final class ProStaffGradeTests: XCTestCase {
+         XCTAssertEqual(game.displayedProGrade(player, observer: club).grade, observed.range)
+     }
+ 
++    func testSigningToPracticeAndPromotingPreserveEachObserversScoutRange() throws {
++        var game = Career(seed: 74123)
++        let club = game.openings[0], rival = (club + 1) % game.clubs.count
++        try game.acceptJob(club)
++        let player = try XCTUnwrap(game.practiceRecruitment(for: club).available.first)
++        let observers = [club, rival]
++        let ranges = observers.map { game.displayedProGrade(player, observer: $0, onMarket: true).grade }
++        func checkFile(_ career: Career) {
++            for (observer, range) in zip(observers, ranges) {
++                let file = career.displayedProGrade(player, observer: observer)
++                XCTAssertEqual(file.grade, range)
++                XCTAssertEqual(file.label, "Scout range")
++            }
++        }
++        try game.signPracticePlayer(player.id)
++        checkFile(game)
++        var legacy = game
++        legacy.market?.contracts[player.id] = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        checkFile(legacy)
++        let opening = try XCTUnwrap(game.clubs[club].players.last)
++        try game.release(opening.id, from: club)
++        try game.activateReserve(player.id)
++        XCTAssertTrue(game.clubs[club].players.contains { $0.id == player.id })
++        checkFile(game)
++    }
++
+     func testReturnerReportNamesTheRecordedAssignmentAndKeepsThePositionRange() throws {
+         var game = Career(seed: 74123)
+         let club = game.openings[0]
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index ed98758..1cd6990 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -158,7 +158,13 @@ def test_injury_return(send, saves):
+         state = plistlib.loads(save_path.read_bytes())["career"]
+         send("ir", key=key)
+         send("practice", key=fill["key"])
++        def check_signing_range(screen):
++            card = next(row["card"] for row in send("view", screen=screen)["rows"] if row["key"] == fill["key"])
++            assert card["gradeLabel"] == "Scout range" and card["grade"] == fill["card"]["grade"]
++
++        check_signing_range("Reserves")
+         send("activate", key=fill["key"])
++        check_signing_range("Roster")
+         # Recovery estimates can slip. Check the Office on the actual clearance week.
+         for _ in range(18 - state["week"]):
+             office = send("week")
+-- 
+2.51.0.windows.1
+

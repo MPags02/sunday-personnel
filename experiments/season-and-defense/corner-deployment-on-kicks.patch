@@ -1,0 +1,165 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 4bdef3172f15d03aecaffce3dde542d8d0c08ca1..5901e943cf5b4a379d1728fa8a3cde4590c33067 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -862,8 +862,8 @@ public struct FootballGame {
+     private mutating func resolvePunt(_ event: inout PlayEvent) {
+         let punter = rosters[side].specialist(.p), receiver = 1 - side
+         let runner = rosters[receiver].returner(for: .punt, wear: wear, nearGoal: spot >= 45)
+-        let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
+-        let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
++        let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter, wear: wear)
++        let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner, wear: wear)
+         let directional = rosters[side].club.plan.directionalPunts == true
+         let flight = rosters[side].club.plan.puntFlight(for: punter, toGoal: 100 - spot)
+         let aimsToPin = random.unit() < flight.placementChance
+@@ -1027,8 +1027,8 @@ public struct FootballGame {
+         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
+                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
+                               kind: .kickoff, yards: 0)
+-        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist, partner: deep.partner)
+-        let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker)
++        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist, partner: deep.partner, wear: wear)
++        let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker, wear: wear)
+         event.offensiveUnit = returning.map(\.id)
+         event.defensiveUnit = coverage.map(\.id)
+         if OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds, deficit: lead, timeouts: timeouts[1 - side],
+diff --git a/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift b/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift
+index 5c16cd5ff9fab43316d689983589eaedddca23f7..85648c6b307cec1de54bb78b6fe654948c87705c 100644
+--- a/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift
++++ b/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift
+@@ -18,7 +18,8 @@ enum SpecialTeamsUnit {
+ }
+ 
+ extension AvailableRoster {
+-    func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil, partner: Athlete? = nil) -> [Athlete] {
++    func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil, partner: Athlete? = nil,
++                      wear: [Int: Double] = [:]) -> [Athlete] {
+         var assigned: [Int: Athlete] = [:]
+         if let specialist { assigned[0] = specialist }
+         if duty == .kickProtection {
+@@ -34,21 +35,58 @@ extension AvailableRoster {
+             let available = (byPosition[.c] ?? []).filter { center in !assigned.values.contains { $0.id == center.id } }
+             assigned[duty == .kickProtection ? 2 : 1] = available.dropFirst().first ?? available.first
+         }
++        if duty == .kickoffReturn, let partner { assigned[1] = partner }
++        let traveling = duty != .kickProtection && duty != .kickRush
++        let corners = byPosition[.cb] ?? []
++        func cornerCost(_ rank: Int, _ player: Athlete) -> Double {
++            // The two outside starters are due back on the next defensive series.
++            // The third corner's actual work varies with the opponent and injuries.
++            let nextSeries = rank < 2 ? 22.0 : (rank == 2 ? 3 : 0)
++            let recent = club.plan.scrimmageLoad?[player.id] ?? 0
++            return nextSeries + 6 * recent + 8 * wear[player.id, default: 0]
++        }
++        if traveling {
++            var scores: [Int: Double] = [:]
++            for (rank, player) in corners.enumerated() { scores[player.id] = duty.cornerFit(player) - cornerCost(rank, player) }
++            var candidates = corners.filter { player in !assigned.values.contains { $0.id == player.id } }
++            candidates.sort { scores[$0.id, default: 0] > scores[$1.id, default: 0] }
++            for slot in duty.slots.indices where duty.slots[slot] == .cb && assigned[slot] == nil {
++                if !candidates.isEmpty { assigned[slot] = candidates.removeFirst() }
++            }
++        }
+         if duty == .kickoffReturn {
+-            if let partner { assigned[1] = partner }
+             let alreadyDeep = Set(assigned.values.map(\.id))
+             // One setup blocker can cross-train when he can reach and block defenders in space.
+-            let eligible: [Position] = [.rb, .wr, .te, .lb, .s, .cb, .edge, .og, .ot]
++            let eligible: [Position] = [.rb, .wr, .te, .lb, .s, .edge, .og, .ot]
+             let reserves = eligible.flatMap { position in
+                 (byPosition[position] ?? []).dropFirst(position.startingJobs(in: club.plan))
+             }.filter { !alreadyDeep.contains($0.id) }
+             func openFieldBlocking(_ player: Athlete) -> Double {
+                 0.65 * player.skills.speed + 0.25 * player.skills.technique + 0.10 * player.skills.power
+             }
+-            assigned[10] = reserves.max { openFieldBlocking($0) < openFieldBlocking($1) }
++            var blocker = reserves.max { openFieldBlocking($0) < openFieldBlocking($1) }
++            var best = blocker.map(openFieldBlocking) ?? -.infinity
++            for (rank, corner) in corners.enumerated() where !alreadyDeep.contains(corner.id) {
++                let fit = openFieldBlocking(corner) - cornerCost(rank, corner)
++                if fit > best { best = fit; blocker = corner }
++            }
++            assigned[10] = blocker
+         }
+         return unit(duty.slots, wear: [:], assigned: assigned,
+-                    reservesFirst: duty != .kickProtection && duty != .kickRush)
++                    reservesFirst: traveling)
++    }
++}
++
++private extension SpecialTeamsUnit {
++    func cornerFit(_ player: Athlete) -> Double {
++        let skills = player.skills
++        switch self {
++        case .puntCoverage: return 0.40 * skills.speed + 0.40 * skills.technique + 0.20 * skills.power
++        case .puntReturn: return 0.50 * skills.technique + 0.30 * skills.power + 0.20 * skills.speed
++        case .kickoffCoverage: return 0.60 * skills.speed + 0.25 * skills.awareness + 0.15 * skills.technique
++        case .kickoffReturn: return 0.55 * skills.technique + 0.30 * skills.speed + 0.15 * skills.power
++        case .kickProtection, .kickRush: return 0
++        }
+     }
+ }
+ 
+diff --git a/Tests/PersonnelCoreTests/KickingCornerTests.swift b/Tests/PersonnelCoreTests/KickingCornerTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..95604da3f54f279bf1418018044c583282650d35
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/KickingCornerTests.swift
+@@ -0,0 +1,56 @@
++import XCTest
++@testable import PersonnelCore
++
++final class KickingCornerTests: XCTestCase {
++    func testTravelingUnitsChooseTheCornerForTheJobAcrossTheNickelThreshold() throws {
++        var club = Career(seed: 76_214).clubs[0]
++        let corners = club.depth(at: .cb)
++        XCTAssertGreaterThanOrEqual(corners.count, 4)
++        let outside = corners[0], gunner = corners[2], jammer = corners[3]
++        for i in club.players.indices where club.players[i].position == .cb {
++            let s: Skills
++            switch club.players[i].id {
++            case gunner.id: s = Skills(power: 68, speed: 96, technique: 76, awareness: 98, hands: 70, stamina: 70)
++            case jammer.id: s = Skills(power: 90, speed: 72, technique: 78, awareness: 60, hands: 70, stamina: 70)
++            default: s = Skills(power: 55, speed: 55, technique: 55, awareness: 55, hands: 55, stamina: 70)
++            }
++            club.players[i].skills = s
++        }
++        let four: [SpecialTeamsUnit] = [.puntCoverage, .puntReturn, .kickoffCoverage, .kickoffReturn]
++        func unit(_ duty: SpecialTeamsUnit, _ roster: AvailableRoster, wear: [Int: Double] = [:]) -> [Athlete] {
++            let specialist: Athlete
++            switch duty {
++            case .puntCoverage: specialist = roster.specialist(.p)
++            case .kickoffCoverage: specialist = roster.specialist(.k)
++            default: specialist = roster.byPosition[.wr]![0]
++            }
++            return roster.specialTeams(duty, specialist: specialist, wear: wear)
++        }
++        club.plan.nickelRate = 0.619
++        let lower = try AvailableRoster(club)
++        club.plan.nickelRate = 0.621
++        var higher = try AvailableRoster(club)
++        for duty in four {
++            let a = unit(duty, lower), b = unit(duty, higher)
++            XCTAssertEqual(a.map(\.id), b.map(\.id))
++            XCTAssertEqual(Set(a.map(\.id)).count, 11)
++        }
++        XCTAssertEqual(unit(.puntCoverage, higher)[2].id, gunner.id)
++        XCTAssertEqual(unit(.kickoffCoverage, higher)[1].id, gunner.id)
++        XCTAssertEqual(unit(.puntReturn, higher)[1].id, jammer.id)
++        XCTAssertEqual(unit(.kickoffReturn, higher)[9].id, jammer.id)
++        XCTAssertEqual(unit(.puntCoverage, higher, wear: [gunner.id: 0.9])[2].id, jammer.id)
++        club.plan.scrimmageLoad = [gunner.id: 1]
++        XCTAssertEqual(unit(.puntCoverage, try AvailableRoster(club))[2].id, jammer.id)
++        // Losing an outside corner promotes the former nickel. Losing his relief can require double duty.
++        XCTAssertTrue(higher.withdraw(outside))
++        XCTAssertEqual(unit(.puntCoverage, higher)[2].id, jammer.id)
++        XCTAssertTrue(higher.withdraw(jammer))
++        for duty in four {
++            let after = unit(duty, higher)
++            XCTAssertFalse(after.contains { $0.id == outside.id || $0.id == jammer.id })
++            XCTAssertEqual(Set(after.map(\.id)).count, 11)
++        }
++        XCTAssertEqual(unit(.puntCoverage, higher)[2].id, gunner.id)
++    }
++}
