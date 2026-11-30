@@ -4,6 +4,7 @@ draft-and-special-teams/blocker-scout-report.patch	38d4e4a4f228a8f36ab51d516b476
 draft-and-special-teams/catch-credit-pursuit-regression.patch	7eaec2653f228dc66e8c144bb45f15009a21ff7735a2dc7f9e2884100279f891	1
 draft-and-special-teams/catch-point-credit-only.patch	389958c07d106da0cac517bd308fa2e975631205fab3c9f83efd65eabfaf21d6	6
 draft-and-special-teams/catch-point.patch	4a5189a72960247840820609dd2432771add55d1cdbdc8a1df61354f5e4b2222	5
+draft-and-special-teams/compressed-route-boundary-and-break-travel.patch	c0fc8bdf2facc53ccad80404f10ec890a7bd0cc1f3ae4565ed6360ff5ebc172a	7
 draft-and-special-teams/compressed-route-timing-first-trial.patch	7215a43f46bb30e4efe3c99c0d52c5d00652df3b0015de69014d8d644e58c23f	7
 draft-and-special-teams/compressed-route-width-only.patch	6592223e83b9aac85fe149e64a3cc9aebf7086abe14a7e208100e1b2ebe67d08	5
 draft-and-special-teams/confirmed-chip-help.patch	65b85ee8d180ad39527c2f8cb5ecea11ea46c1e3a86655e29ebd860de4349f15	3
@@ -260,6 +261,7 @@ simulation/back-role-recovery-joint.patch	fb51b44caa9d542be29560400146b781533828
 simulation/better-pin-punts-and-competing-funded-bids-after-rotation.patch	a47bdeaace0a9616272b4ecd3343480f6fa710a2824f49d1aec49830448ae29d	17
 simulation/blitz2.patch	499f4808c736bc5262053c41ab468fa4010ac62f0b87d47d45b79f4e73114172	12
 simulation/blocker-retained-before-approach.patch	101f8af0f6079a72cd721b3b4117c1c6ab1dc655e916c871641fccb288945bd2	9
+simulation/both-actual-scramble-stops-can-cause-a-fumble.patch	6df2393ff4e8746c7fc5757106df6718e8b7ff81f0a81b6504804956a0c4719e	3
 simulation/breakaway-secondary-pursuit-and-filed-sideline-stops.patch	a9103a033a430a7d434fd7cdefca49ff2a6e8be38d66149bb486fcd6df124b7c	12
 simulation/camp-veteran-production-and-opening-role.patch	97046a781caf3facae3ce5d4df173c65a682739cf2dc002fce42da623f3e6972	4
 simulation/career-leader-seasons.patch	dc6b5914e672361ecb56d2084d8aaa8ba8f07f8d9d0946236bf6faf901838730	1

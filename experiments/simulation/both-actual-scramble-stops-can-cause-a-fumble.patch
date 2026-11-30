@@ -1,0 +1,114 @@
+diff --git a/Sources/PersonnelCore/Football/ContactFumble.swift b/Sources/PersonnelCore/Football/ContactFumble.swift
+index a178a60573a65faa93bcdf597cbf896d902cee38..d2020f89d2c9f1424a7546e3f84d40b12e7f9624 100644
+--- a/Sources/PersonnelCore/Football/ContactFumble.swift
++++ b/Sources/PersonnelCore/Football/ContactFumble.swift
+@@ -23,7 +23,9 @@ public struct ContactFumble: Equatable, Codable {
+             risk = 0.12
+         case .scramble:
+             ball = event.carrierID
+-            first = event.pass?.scrambleTacklerID
++            // A safety arriving in pursuit and a defender stopping the first cut
++            // are recorded by separate paths in QuarterbackEscape.gain.
++            first = event.pass?.scrambleTacklerID ?? event.tackle?.playerID
+             partner = nil
+             risk = 0.015
+         default: return nil
+diff --git a/Tests/PersonnelCoreTests/ContactFumbleTests.swift b/Tests/PersonnelCoreTests/ContactFumbleTests.swift
+index 5a577e9ce19c6e26b8367da04f98319c1c5a0250..b1164450a8518c0cc8c654112527400321a922a6 100644
+--- a/Tests/PersonnelCoreTests/ContactFumbleTests.swift
++++ b/Tests/PersonnelCoreTests/ContactFumbleTests.swift
+@@ -45,7 +45,7 @@ final class ContactFumbleTests: XCTestCase {
+ 
+     func testLiveStripsPreservePossessionSpotAndTheOriginalStatThroughGames() throws {
+         let clubs = Career(seed: 64513).clubs
+-        var kinds = Set<String>(), own = false, lost = false
++        var kinds = Set<String>(), own = false, lost = false, firstScrambleContact = false
+         for seed in UInt64(1)...320 {
+             var game = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
+             let book = game.finish()
+@@ -58,6 +58,7 @@ final class ContactFumbleTests: XCTestCase {
+                 XCTAssertEqual(play.points, 0)
+                 XCTAssertNotEqual(play.ranOutOfBounds, true)
+                 XCTAssertEqual(play.turnoverLostBy, loose.lost ? play.offenseID : nil)
++                if play.kind == .scramble && play.pass?.scrambleTacklerID == nil { firstScrambleContact = true }
+                 kinds.insert(play.kind.rawValue)
+                 own = own || !loose.lost
+                 lost = lost || loose.lost
+@@ -71,9 +72,10 @@ final class ContactFumbleTests: XCTestCase {
+                     }
+                 }
+             }
+-            if kinds.count == 3 && own && lost { break }
++            if kinds.count == 3 && own && lost && firstScrambleContact { break }
+         }
+         XCTAssertEqual(kinds, ["completion", "sack", "scramble"])
+         XCTAssertTrue(own && lost)
++        XCTAssertTrue(firstScrambleContact)
+     }
+ }
+diff --git a/Tools/Experiments/ContactFumbleCohorts/main.swift b/Tools/Experiments/ContactFumbleCohorts/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..d18954ac936386111cf2ba2d298e198b2abafd35
+--- /dev/null
++++ b/Tools/Experiments/ContactFumbleCohorts/main.swift
+@@ -0,0 +1,60 @@
++import Foundation
++import PersonnelCore
++
++struct Fixture: Decodable {
++    let home, away: GameClub
++    let seed: UInt64
++}
++
++struct Counts: Codable {
++    var plays = 0
++    var namedContact = 0
++    var fumbles = 0
++    var own = 0
++    var opponent = 0
++    var forcerRecoveries = 0
++}
++
++let dir = URL(fileURLWithPath: CommandLine.arguments[1])
++let destination = URL(fileURLWithPath: CommandLine.arguments[2])
++var totals = [String: Counts]()
++var games = 0
++for week in 1...18 {
++    let name = CommandLine.arguments[3] + "-\(week).plist"
++    let fixtures = try PropertyListDecoder().decode([Fixture].self, from: Data(contentsOf: dir.appendingPathComponent(name)))
++    for fixture in fixtures {
++        var game = try FootballGame(home: fixture.home, away: fixture.away, seed: fixture.seed)
++        let book = game.finish()
++        games += 1
++        var forces = [Int: Int](), recoveries = [Int: Int](), fumbles = [Int: Int]()
++        for play in book.events {
++            guard [.run, .fumble, .completion, .scramble, .sack].contains(play.kind) else { continue }
++            let group = (play.kind == .fumble ? PlayKind.run : play.kind).rawValue
++            totals[group, default: Counts()].plays += 1
++            if play.tackle != nil || play.contactFumble != nil { totals[group, default: Counts()].namedContact += 1 }
++            if play.kind == .fumble {
++                totals[group, default: Counts()].fumbles += 1
++                totals[group, default: Counts()].opponent += 1
++            }
++            guard let loose = play.contactFumble else { continue }
++            totals[group, default: Counts()].fumbles += 1
++            fumbles[loose.carrierID, default: 0] += 1
++            forces[loose.forcedBy, default: 0] += 1
++            if loose.lost {
++                totals[group, default: Counts()].opponent += 1
++                recoveries[loose.recoveredBy, default: 0] += 1
++                if loose.forcedBy == loose.recoveredBy { totals[group, default: Counts()].forcerRecoveries += 1 }
++            } else { totals[group, default: Counts()].own += 1 }
++        }
++        for (id, line) in book.players {
++            precondition(line.contactFumbles?.fumbles ?? 0 == fumbles[id, default: 0])
++            precondition(line.contactFumbles?.forced ?? 0 == forces[id, default: 0])
++            precondition(line.contactFumbles?.opponentRecoveries ?? 0 == recoveries[id, default: 0])
++        }
++    }
++}
++precondition(games == 272)
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++try encoder.encode(totals).write(to: destination)
++print("Reconciled every charted fumbler, forcer and opposing recoverer in \(games) regular-season gamebooks.")
