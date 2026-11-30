@@ -35,7 +35,7 @@ def assigned_blockers(chart_file, play_file):
     return chart[KEY].drop_duplicates(), blockers
 
 
-def close_frames(play, pairs, radius):
+def close_frames(play, pairs, radius, minimum_frames):
     """Compare each charted guard/center pair on its named rusher before the play's resolution."""
     starts = play[play.event.isin({"ball_snap", "autoevent_ballsnap"})].frameId
     ends = play[play.event.isin(FRONT_END)].frameId
@@ -60,7 +60,18 @@ def close_frames(play, pairs, radius):
             distances = [np.hypot(xy["x"][blocker] - xy["x"][rusher], xy["y"][blocker] - xy["y"][rusher]) for blocker in ids[:2]]
             farther = np.maximum(*distances)
             longest = max((sum(1 for _ in run) for within, run in groupby(farther <= radius) if within), default=0)
-            results.append({"rusher": int(rusher), "blockers": [int(left.nflId), int(right.nflId)], "longest_frames": longest})
+            pair = {"rusher": int(rusher), "blockers": [int(left.nflId), int(right.nflId)], "longest_frames": longest}
+            if longest >= minimum_frames:
+                def arrival(distance):
+                    stretch = (distance <= radius).rolling(minimum_frames).sum() == minimum_frames
+                    return int(stretch[stretch].index[0] - minimum_frames + 1)
+                first_a, first_b = (arrival(distance) for distance in distances)
+                joint = arrival(farther)
+                pair["first_blocker_seconds"] = (min(first_a, first_b) - start) / 10
+                pair["between_arrivals_seconds"] = abs(first_a - first_b) / 10
+                pair["joint_seconds"] = (joint - start) / 10
+                pair["seconds_until_resolution"] = (end - joint) / 10
+            results.append(pair)
     return results
 
 
@@ -86,23 +97,29 @@ def main():
         seen = set()
         checked = joint = 0
         positive = negative = None
+        timing = []
         for path in args.tracking:
             tracking = pd.read_csv(path, usecols=KEY + ["nflId", "frameId", "x", "y", "event"])
             for key, play in tracking.groupby(KEY, sort=False):
                 if key not in pairs.indices or key in seen:
                     continue
                 seen.add(key)
-                for pair in close_frames(play, pairs.get_group(key), args.radius):
+                for pair in close_frames(play, pairs.get_group(key), args.radius, args.frames):
                     checked += 1
                     both = pair["longest_frames"] >= args.frames
                     joint += int(both)
+                    if both:
+                        timing.append([pair["first_blocker_seconds"], pair["between_arrivals_seconds"],
+                                       pair["joint_seconds"], pair["seconds_until_resolution"]])
                     if both and positive is None:
                         positive = dict(game=int(key[0]), play=int(key[1]), **pair)
                     if pair["longest_frames"] == 0 and negative is None:
                         negative = dict(game=int(key[0]), play=int(key[1]), **pair)
+        metrics = ["first_blocker_seconds", "between_arrivals_seconds", "joint_seconds", "seconds_until_resolution"]
+        medians = dict(zip(metrics, np.median(timing, axis=0))) if timing else {}
         result["unassisted_by_non_line_blocker_center_guard_pairs"] = {
             "checked": checked, "jointly_close": joint, "yards": args.radius, "consecutive_frames": args.frames,
-            "jointly_close_example": positive, "never_jointly_close_example": negative,
+            "median_timing_when_jointly_close": medians, "jointly_close_example": positive, "never_jointly_close_example": negative,
         }
     print(json.dumps(result, indent=2))
 
