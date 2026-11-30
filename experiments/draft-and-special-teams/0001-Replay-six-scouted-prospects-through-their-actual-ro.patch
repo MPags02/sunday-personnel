@@ -1,0 +1,177 @@
+From d4c594565fa9450920c5e3641b07e71fccf9cda9 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 13:41:40 -0600
+Subject: [PATCH] Replay six scouted prospects through their actual rookie jobs
+
+---
+ Tools/ReplayScoutingChoices.md   |  16 ++++
+ Tools/replay_scouting_choices.py | 134 +++++++++++++++++++++++++++++++
+ 2 files changed, 150 insertions(+)
+ create mode 100644 Tools/ReplayScoutingChoices.md
+ create mode 100644 Tools/replay_scouting_choices.py
+
+diff --git a/Tools/ReplayScoutingChoices.md b/Tools/ReplayScoutingChoices.md
+new file mode 100644
+index 0000000..707668b
+--- /dev/null
++++ b/Tools/ReplayScoutingChoices.md
+@@ -0,0 +1,16 @@
++# Replay the six-prospect 2027 Blue Ridge class
++
++From the repository root, run `python Tools/replay_scouting_choices.py PATH/TO/PersonnelEngine.exe NEW_FOLDER`. The study requires Python 3 and a Windows game package. It isolates the game’s saves and reopens them between stages. The new output directory contains `report.json` and five ordinary career files that can be imported into the desktop game. Every pre-draft decision uses only the public board and the team’s filed reports. The reader looks up professional statistics only after each draft and regular-season checkpoint.
++
++The baseline is the authenticated package from [a9fa942](https://github.com/MPags02/sunday-personnel/commit/a9fa9423db1c8a575064c94b3d5978f6f2079cc1). Seed 69347, first job opening, original depth order. File a workout, role film and interview for each player in the order in the script. Blue Ridge’s first selection is No. 49, where it prefers Pierce to higher-ranked Frost. At its later picks it takes the first remaining prospect on the public board. It plays preseason and the rookie season with normal coach usage.
++
++| Player | Filed role and evidence | Rookie role and recorded opportunity |
++|---|---|---|
++| Malachi Collins | Pass rusher, 337 college isolated rushes, well-supported 78–90 | Bayou Port EDGE1, 30 pressures and 3 sacks on 262 charted rushes |
++| Luis Liu | Pass rusher, 102 college isolated rushes, developing 83–99 | Eastgate EDGE1, 37 pressures and 5 sacks on 247 charted rushes |
++| Brennan Martin | In-line blocker, 19 college protection reps, 61–79 | Blue Ridge TE3, 4/5 pass-protection pickups |
++| Jalen Patterson | In-line blocker, 12 college protection reps, 70–88 | Golden Gate TE1, 37/48 pass-protection pickups |
++| André Pierce | Power runner, 139 college carries on role film, 77–89 power | Blue Ridge RB3, 17 carries for 57 yards and one TD; 14 of 17 runs outside wide zone |
++| Emmanuel Frost | Power runner, 122 college carries on role film, 54–66 power | Columbia Narrows RB1, 246 carries for 819 yards and four TDs; 126 of 246 runs outside wide zone |
++
++The saved Week 8 file records three offensive snaps and 41 special-teams snaps for Pierce, zero carries and 10 kickoff returns for 200 yards. It exercises [issue 71](https://github.com/MPags02/sunday-personnel/issues/71). The scouted file has Collins and Liu’s identical pass-rush takeaway but different certainty, for [issue 73](https://github.com/MPags02/sunday-personnel/issues/73). The unscouted file can also be used to reproduce [issue 72](https://github.com/MPags02/sunday-personnel/issues/72). Research into the strengths and limits of positional workouts should keep the coach’s source, the player’s role and that player’s actual rookie opportunities separate. [Eagles combine interviews](https://www.philadelphiaeagles.com/news/eagles-inside-the-making-of-an-nfl-scouting-combine-interview), [Eagles tight ends coach on Dallas Goedert’s college film](https://www.philadelphiaeagles.com/news/film-study-peelle-breaks-down-goedert-20600788).
+diff --git a/Tools/replay_scouting_choices.py b/Tools/replay_scouting_choices.py
+new file mode 100644
+index 0000000..6299e43
+--- /dev/null
++++ b/Tools/replay_scouting_choices.py
+@@ -0,0 +1,134 @@
++"""Replay Blue Ridge's 2027 prospect decisions and reopen the rookie files."""
++from contextlib import contextmanager
++from pathlib import Path
++import argparse
++import json
++import os
++import shutil
++import subprocess
++
++from audit_simulation import read_career
++
++
++PROSPECTS = {
++    "3027191": "Pass rusher", "3027269": "Pass rusher",
++    "3027043": "In-line blocker", "3027070": "In-line blocker",
++    "3027091": "Power runner", "3027257": "Power runner",
++}
++
++
++@contextmanager
++def session(executable, saves, career_id=None):
++    with subprocess.Popen([str(executable)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++                          encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
++                          env={**os.environ, "SUNDAY_PERSONNEL_SAVES": str(saves)}) as process:
++        def send(action, **fields):
++            process.stdin.write(json.dumps({"action": action, **fields}) + "\n")
++            process.stdin.flush()
++            response = json.loads(process.stdout.readline())
++            if response.get("error"):
++                raise ValueError(f"{action}, {fields}: {response['error']}")
++            return response
++
++        try:
++            if career_id:
++                send("load", key=career_id)
++            yield send
++        finally:
++            process.stdin.close()
++
++
++def board_row(page, key):
++    return next(row for row in page["rows"] if row["key"] == key)
++
++
++def files(send, save):
++    game = read_career(save, include_history=False)
++    pages, result = {}, {}
++    for club in game["clubs"]:
++        for person in club["players"]:
++            key = str(person["id"])
++            if key not in PROSPECTS:
++                continue
++            screen = "Roster" if club["id"] == game["userClub"] else f"Club/{club['id']}"
++            if screen not in pages:
++                pages[screen] = send("view", screen=screen)
++            player = board_row(pages[screen], key)
++            line = game.get("statistics", {}).get(key, {})
++            result[key] = {
++                "name": person["name"], "club": club["name"], "depth": player["cells"][1],
++                "draft_file": player.get("reports", {}).get("draftOverview"),
++                "line": line,
++            }
++    return result
++
++
++def replay(executable, folder):
++    saves = folder / "saves"
++    saves.mkdir()
++    report = {"seed": 69347, "prospects": {}, "picks": []}
++    with session(executable, saves) as send:
++        jobs = send("new", seed=report["seed"])
++        career_id = jobs["careerID"]
++        save = saves / (career_id + ".career")
++        send("job", key=jobs["rows"][0]["key"])
++        board = send("view", screen="Scouting")
++        shutil.copyfile(save, folder / "unscouted.career")
++        for key, role in PROSPECTS.items():
++            board = send("boardRole", key=key, option=role, screen="Scouting")
++            report["prospects"][key] = {"role": role, "before": board_row(board, key)["scouting"]}
++            for method in ("workout", "film", "interview"):
++                if not any(a["code"] == method for a in board_row(board, key)["actions"]):
++                    send("week")
++                    board = send("view", screen="Scouting")
++                fields = {"option": role} if method == "film" else {}
++                board = send(method, key=key, screen="Scouting", **fields)
++                report["prospects"][key][method] = board_row(board, key)["scouting"]
++            board = send("pin", key=key, screen="Scouting")
++    shutil.copyfile(save, folder / "filed.career")
++
++    with session(executable, saves, career_id) as send:
++        send("seasonEnd")
++        review = send("retention")
++        if not review.get("phase"):
++            send("job", key=review["rows"][0]["key"])
++        send("freeAgency")
++        for _ in range(6):
++            send("resolve")
++        board = send("draft")
++        while board["phase"] == "Draft":
++            # Our first owned selection is 49. Choose Pierce over publicly higher-ranked Frost.
++            pick = board["rows"][0] if report["picks"] else board_row(board, "3027091")
++            report["picks"].append({"key": pick["key"], "name": pick["scouting"]["name"], "clock": board["subtitle"]})
++            board = send("pick", key=pick["key"], screen="Scouting")
++        report["camp"] = files(send, save)
++        send("finishPreseason")
++        send("camp")
++        send("next")
++    shutil.copyfile(save, folder / "rookie-opening.career")
++
++    with session(executable, saves, career_id) as send:
++        report["opening"] = files(send, save)
++        for _ in range(8):
++            send("week")
++    shutil.copyfile(save, folder / "week-8.career")
++
++    with session(executable, saves, career_id) as send:
++        report["week8"] = files(send, save)
++        send("seasonEnd")
++    shutil.copyfile(save, folder / "rookie-season.career")
++
++    with session(executable, saves, career_id) as send:
++        report["season"] = files(send, save)
++    (folder / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path, help="Path to a built PersonnelEngine executable")
++    parser.add_argument("output", type=Path, help="New folder for reports and fictional career checkpoints")
++    args = parser.parse_args()
++    if not args.engine.is_file() or args.output.exists():
++        parser.error("Provide an existing engine and a new output folder")
++    args.output.mkdir()
++    replay(args.engine.resolve(), args.output.resolve())
+-- 
+2.51.0.windows.1
+

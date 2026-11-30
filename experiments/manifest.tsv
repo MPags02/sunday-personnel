@@ -14,8 +14,10 @@ draft-and-special-teams/0001-Preserve-the-held-four-rusher-protection-trial-and-
 draft-and-special-teams/0001-Preserve-the-rejected-interior-pass-calendar-and-sam.patch	9694c09c4a97d3e2c72cb82b47435144256efeba4b8888e769f4d15227d50457	2
 draft-and-special-teams/0001-Record-held-broad-failures-and-clean-long-Windows-re.patch	72ebf50d7b12f9cd53ddb5e3ee95d8729d2c20b9c88bd205e84b7112ca3ea36f	2
 draft-and-special-teams/0001-Replay-existing-interior-line-help-against-matched-p.patch	d2f68077ed3ebe1cde99b97abe29e12bae82e766cba137e251177f1ed0ac2b2a	6
+draft-and-special-teams/0001-Replay-six-scouted-prospects-through-their-actual-ro.patch	4c41649114a6e97370e77bd212fc19b44240b5540d6eb47ebf076d14abe4dc37	2
 draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
 draft-and-special-teams/0001-Show-how-certain-the-scout-is-about-each-compared-ro.patch	bf1906a7857410aa3a08ed993efeb63fa9b7d82bd664e0455c4c65a76b7a223f	4
+draft-and-special-teams/0001-Show-rookie-rushing-opportunities-separately-from-re.patch	49965a3671adc53963faebdd61b2dc0810499088f18b9114d0b630226f714417	2
 draft-and-special-teams/0001-Trial-two-interior-rushes-with-a-timed-adjacent-line.patch	b4468836c074967ffea665bbe27cebf39c543f1b3ff024d10369a12632e1b37c	6
 draft-and-special-teams/0002-Date-joint-protection-from-contact-by-both-linemen.patch	f44b4718288bceca22a9512ca032071ae442470d16efe124b0bb2a24b7788584	3
 draft-and-special-teams/adjacent-interior-line-help-on-0c44d4a.patch	421b218582f5507a691ff0fd9c53f27a34998de1321b7a137a15a01106d338ad	6
@@ -220,6 +222,8 @@ season-and-defense/club-owned-draft-files.patch	05c4f7ed7e2989c1eb84cad25be55cd6
 season-and-defense/coach-try-final.patch	2a4dc3d18471860ff90d4e7a90f75a22633803633c4b3b3844fcebb407040e98	8
 season-and-defense/coach-try-preview.patch	d8440a83f794f3847e86cb4a48e71a6249693077d35181c57505ed14820d46fc	8
 season-and-defense/coach-try-release.patch	13843b3692925dfe76f5ea8876174d2c321525f65176defbc5ef2c871eb0c614	8
+season-and-defense/coordinator-calls-minimum-window.patch	55140983384b379bd92bcb7cf5c937b5a1fad9435671874da6823beace4abb16	2
+season-and-defense/coordinator-season-calls.patch	7aa16648e1736692d566250bb67933ddc9b3f792a052e630edbe51d90e226edd	7
 season-and-defense/covered-recovery-trial.patch	9ed86079fb0055c771164fc6d43e84ba2a29d0e27a8da92e0a8d57627dda9d1c	2
 season-and-defense/deep-held-runner-progress-after-helpers.patch	4aedcc09e44241e7b91219e83b077cdbf9ce1d3affcff3b3b1f7a9ecfa667e80	3
 season-and-defense/deep-held-runner-uses-real-linebacker-slot.patch	79189a65e10d72cb3fecf97f018cd04f845bf1ca8323eb3ce17e3192a523590f	3
@@ -352,6 +356,7 @@ simulation/field-placement-and-pursuit-verified.patch	13aa904705dd8fb92f6e494d12
 simulation/field-placement-and-pursuit.patch	ad50b242f360a85f7d1a3f82c46970d24e7f4bf1ff73f683be9dcbf386544ee1	8
 simulation/filed-goal-drive-catch-credit.patch	9b67ed9fd52473c459dae521fae2c4a44c428a511a188fff11d03e15ad935715	1
 simulation/filed-tied-overtime-clock.patch	6902b2b3a9d8d60ea2e05cad7909d9e78c2ee26da2780774bb9ea98980346ced	1
+simulation/filter-the-veteran-market-by-position.patch	c564bc6e5d95f51b728be64e1f4fbd5a445ce8bebc323f61c931c7fc57b487f3	3
 simulation/flat-ball-flight.patch	901d3aa058a917f609902522b7489bfb02cca462a225c205e9f900d636c3f0e7	3
 simulation/flat-pursuit-independent.patch	d9a4b22c64b1f049660c32d838f44d3383fa4ec0376cd1f751efde2af382b805	4
 simulation/flat-safety-pursuit-assertions.patch	d3a435a1e9e57a7f0e60ae3edfc7f15268b37213ee47edc0c0cc69875612759d	1

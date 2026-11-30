@@ -1,0 +1,95 @@
+From 857b448e65614c1df644ce609329e432757dbb39 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 13:41:16 -0600
+Subject: [PATCH] Show rookie rushing opportunities separately from returns
+
+---
+ .../League/CareerPlayerFile.swift             | 20 ++++++++++--
+ .../CareerPlayerFileTests.swift               | 31 ++++++++++++++++++-
+ 2 files changed, 47 insertions(+), 4 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+index b6675a6..c831b52 100644
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -84,11 +84,25 @@ public extension Prospect {
+             guard let work = duties?.pickups else { return nil }
+             return "\(work.contacts)/\(work.sets) pass-protection pickups made"
+         case (.rb, "Zone runner"), (.rb, "Power runner"):
+-            guard let duties, duties.blocks == 0, duties.runsFaced == 0, duties.wideZone <= duties.carries else { return nil }
++            guard let duties, duties.blocks == 0, duties.runsFaced == 0,
++                  duties.carries > 0, duties.wideZone <= duties.carries else {
++                if line.rushes > 0 {
++                    return "\(role) · \(line.rushes) \(line.rushes == 1 ? "carry" : "carries") · Run scheme uncharted"
++                }
++                guard line.snaps > 0 else { return nil }
++                if let special = line.specialSnaps {
++                    if special == line.snaps { return "\(role) · No offensive snaps" }
++                    let offense = line.positionSnaps(at: .rb)
++                    return "\(role) · No carries on \(offense) offensive \(offense == 1 ? "snap" : "snaps")"
++                }
++                return "\(role) · No carries"
++            }
+             let zone = role == "Zone runner"
+             let count = zone ? duties.wideZone : duties.carries - duties.wideZone
+-            sample = duties.carries > 0 ? "\(count)/\(duties.carries) charted carries \(zone ? "in wide zone" : "outside wide zone")"
+-                                       : "No designed carries charted"
++            let uncharted = max(0, line.rushes - duties.carries)
++            let attempts = duties.carries == 1 ? "charted carry" : "charted carries"
++            let known = "\(count)/\(duties.carries) \(attempts) \(zone ? "in wide zone" : "outside wide zone")"
++            sample = uncharted > 0 ? "\(known) · \(uncharted) other \(uncharted == 1 ? "carry" : "carries") uncharted" : known
+         case (.wr, "Field stretcher"), (.wr, "Possession receiver"):
+             guard let depth = line.film?.receivingDepth, depth.targets > 0 else { return nil }
+             let deep = role == "Field stretcher"
+diff --git a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+index 9f56218..d303e49 100644
+--- a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
++++ b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+@@ -2,6 +2,35 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class CareerPlayerFileTests: XCTestCase {
++    func testRookieRunningRoleSeparatesReturnsFromUnchartedAndSmallOffensiveSamples() throws {
++        var career = Career(seed: 69347)
++        try career.acceptJob(XCTUnwrap(career.openings.first))
++        var runner = try XCTUnwrap(career.draft?.board.first { $0.athlete.name == "André Pierce" })
++        runner.collegeClassYear = 2027
++        runner.boardRole = "Power runner"
++        career.year = 2027
++        career.week = 9
++        var line = PlayerLine()
++        line.snaps = 44
++        line.specialSnaps = 41
++        line.returns = 10
++        line.returnYards = 200
++        career.statistics[runner.id] = line
++        XCTAssertEqual(career.rookieRoleCheck(for: runner), "Rookie season through Week 8 · No carries on 3 offensive snaps")
++        XCTAssertNotNil(line.specialTeamsReturnSummary)
++        line.specialSnaps = 44
++        XCTAssertEqual(runner.professionalRoleSample(in: line), "Power runner · No offensive snaps")
++        line.specialSnaps = nil
++        XCTAssertEqual(runner.professionalRoleSample(in: line), "Power runner · No carries")
++        line.rushes = 2
++        XCTAssertEqual(runner.professionalRoleSample(in: line), "Power runner · 2 carries · Run scheme uncharted")
++        var assignments = ProAssignments()
++        assignments.carries = 1
++        line.film = FilmCounts()
++        line.film?.assignments = assignments
++        XCTAssertEqual(runner.professionalRoleSample(in: line), "Power runner · 1/1 charted carry outside wide zone · 1 other carry uncharted")
++    }
++
+     func testCareerProtectionUsesKnownSetsOnceAcrossTheLiveYearAndTrades() throws {
+         var game = Career(seed: 95351)
+         let tackle = try XCTUnwrap(game.clubs[0].players.first { $0.position == .ot })
+@@ -173,7 +202,7 @@ final class CareerPlayerFileTests: XCTestCase {
+         XCTAssertNil(runner.professionalRoleSample(in: line))
+         line.film = nil
+         line.rushes = 20
+-        XCTAssertNil(runner.professionalRoleSample(in: line))
++        XCTAssertEqual(runner.professionalRoleSample(in: line), "Zone runner · 20 carries · Run scheme uncharted")
+ 
+         var receiver = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .wr })
+         receiver.boardRole = "Field stretcher"
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,80 @@
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index b4039125a0339e5b09742ed985bbaa947d643892..23b21d101737e050809f255823b7d02bbd731048 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -90,6 +90,8 @@ namespace SundayPersonnel {
+         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
+         readonly DataGrid records;
+         readonly TextBox filter;
++        readonly ComboBox marketPosition;
++        string marketCareer;
+         readonly TextBlock status;
+         readonly Button careers;
+         Page page;
+@@ -134,6 +136,10 @@ namespace SundayPersonnel {
+                 window = (Window)XamlReader.Load(xaml);
+             records = Control<DataGrid>("Entries");
+             filter = Control<TextBox>("Filter");
++            marketPosition = Control<ComboBox>("MarketPosition");
++            marketPosition.SelectionChanged += delegate {
++                if (!drawing && page != null && page.screen == "Free agents") FilterRows(SelectedKey());
++            };
+             status = Control<TextBlock>("Status");
+             careers = Control<Button>("Careers");
+             InitializeAppearance(saves);
+@@ -253,6 +259,14 @@ namespace SundayPersonnel {
+             bool importReview = page.screen == "Import career";
+             ArrangeRecords(jobOffers, importReview);
+             ConfigureBoard(changed);
++            marketPosition.Visibility = page.screen == "Free agents" ? Visibility.Visible : Visibility.Collapsed;
++            if (page.screen == "Free agents") {
++                var previousPosition = marketCareer == page.careerID && !openSelectedPlayer ? marketPosition.SelectedItem as string : null;
++                marketCareer = page.careerID;
++                var available = new[] { "All positions" }.Concat(page.rows.Select(r => r.cells[1]).Distinct().OrderBy(position => position)).ToArray();
++                marketPosition.ItemsSource = available;
++                marketPosition.SelectedItem = previousPosition != null && available.Contains(previousPosition) ? previousPosition : available[0];
++            }
+             if (openSelectedPlayer) filter.Clear();
+             if (openSelectedPlayer && IsScouting) {
+                 boardList = BoardList.All;
+@@ -368,7 +382,8 @@ namespace SundayPersonnel {
+             if (page == null) return;
+             string query = filter.Text.Trim();
+             var words = query.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+-            var rows = IsScouting ? BoardRows(query) : page.rows.Where(row => words.All(word => {
++            var exactPosition = page.screen == "Free agents" && marketPosition.SelectedIndex > 0 ? marketPosition.SelectedItem as string : null;
++            var rows = IsScouting ? BoardRows(query) : page.rows.Where(row => (exactPosition == null || row.cells[1] == exactPosition) && words.All(word => {
+                 if (page.screen == "Archive" && word.All(char.IsDigit))
+                     return row.cells[0].Split(' ').Contains(word);
+                 return row.cells.Any(cell => cell.IndexOf(word, StringComparison.CurrentCultureIgnoreCase) >= 0);
+diff --git a/Windows/Desktop.xaml b/Windows/Desktop.xaml
+index 0b0cd4bf0816356613c27fa461c0e0953b001ea7..20f8d5b59e2c00fafe1fc1fbb521137a9e570679 100644
+--- a/Windows/Desktop.xaml
++++ b/Windows/Desktop.xaml
+@@ -98,6 +98,8 @@
+           <DockPanel>
+             <StackPanel x:Name="RecordFilters" DockPanel.Dock="Top" Margin="12,9,12,9">
+               <DockPanel><Label x:Name="FilterLabel" Content="_Filter" Target="{Binding ElementName=Filter}" VerticalAlignment="Center" Padding="0,0,9,0"/>
++                <ComboBox x:Name="MarketPosition" AutomationProperties.Name="Free agent position" DockPanel.Dock="Right"
++                          Visibility="Collapsed" MinWidth="92" Margin="6,0,0,0"/>
+                 <TextBox x:Name="Filter" AutomationProperties.Name="Filter list" BorderThickness="1"/></DockPanel>
+               <WrapPanel x:Name="BoardFilters" Visibility="Collapsed" Margin="0,7,0,0">
+                 <ComboBox x:Name="PositionFilter" AutomationProperties.Name="Filter by position" MinWidth="88" Margin="0,2,5,2"/>
+diff --git a/Windows/test-desktop.ps1 b/Windows/test-desktop.ps1
+index 4ff2bcea93950ebedb6d7a63bfa36a7369ee514b..a77559e6b8c434e55f44e135dd0c0676fb3ea341 100644
+--- a/Windows/test-desktop.ps1
++++ b/Windows/test-desktop.ps1
+@@ -213,6 +213,13 @@ try {
+     $beforeOffer = $owner.Current.BoundingRectangle
+     ResizeDesktop 760 545
+     Click 'room-Free agents'
++    $marketGrid = (WaitControl Entries).GetCurrentPattern([System.Windows.Automation.GridPattern]::Pattern)
++    $wholeMarket = $marketGrid.Current.RowCount
++    ChooseBoardOption MarketPosition 'S'
++    $atSafety = $marketGrid.Current.RowCount
++    if ($atSafety -lt 1 -or $atSafety -ge $wholeMarket) { throw "Expected only safeties in the free-agent list." }
++    ChooseBoardOption MarketPosition 'All positions'
++    if ($marketGrid.Current.RowCount -ne $wholeMarket) { throw "Clearing the position filter lost available free agents." }
+     Click offer
+     $impact = WaitControl 'offer-cap-impact'
+     $deadline = [DateTime]::UtcNow.AddSeconds(10)

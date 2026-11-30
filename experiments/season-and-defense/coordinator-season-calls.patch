@@ -1,0 +1,275 @@
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index bee4a8c..a91965a 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -38,6 +38,7 @@ private struct StaffSearch: View {
+                     Text(career.staffProfile(for: incumbent, at: club))
+                     Text(incumbent.recordSummary).font(.caption).foregroundStyle(.secondary)
+                     LabeledContent("Salary", value: money(incumbent.salary))
++                    DefensiveCallHistory(records: career.recordedDefense(for: incumbent))
+                     if let mentor = incumbent.mentor { Text("Previously worked under \(mentor).") }
+                 }
+                 if role == .head {
+@@ -112,6 +113,7 @@ private struct StaffHireReview: View {
+                     Text(person.role.rawValue)
+                     Text(person.jobProfile)
+                     Text(person.recordSummary)
++                    DefensiveCallHistory(records: game.recordedDefense(for: person))
+                 }
+             } else {
+                 Text("This appointment is unavailable.")
+@@ -122,6 +124,18 @@ private struct StaffHireReview: View {
+     }
+ }
+ 
++private struct DefensiveCallHistory: View {
++    let records: [String]
++
++    var body: some View {
++        if !records.isEmpty {
++            DisclosureGroup("Defensive calls") {
++                ForEach(records, id: \.self) { Text($0) }
++            }
++        }
++    }
++}
++
+ struct DraftTradePartnersRoom: View {
+     @EnvironmentObject var store: FrontOffice
+     let pick: PickRight
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index a5af672..132fe6a 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -222,7 +222,7 @@ public struct Career: Codable, Equatable, Identifiable {
+             if fixture.includes(userClub) { latestGame = game }
+             fileGame(game, fixture: fixture)
+             if week <= 18 {
+-                staffOffice?.creditRegularSeasonGame(schedule[index])
++                staffOffice?.creditRegularSeasonGame(schedule[index], year: year, game: game)
+                 let home = Set(clubs[fixture.home].players.map(\.id))
+                 if let record = LeagueGameStats(game, year: year, fixture: fixture, homeRoster: home) {
+                     if leagueGameStats == nil { leagueGameStats = [] }
+diff --git a/Sources/PersonnelCore/League/CoordinatorCalls.swift b/Sources/PersonnelCore/League/CoordinatorCalls.swift
+new file mode 100644
+index 0000000..96afcee
+--- /dev/null
++++ b/Sources/PersonnelCore/League/CoordinatorCalls.swift
+@@ -0,0 +1,61 @@
++import Foundation
++
++struct DefensiveCalls: Codable, Equatable {
++    var snaps = 0, nickel = 0, dropbacks = 0, blitzes = 0
++
++    mutating func record(_ play: PlayEvent) {
++        guard let package = play.personnel, play.spike != true else { return }
++        switch play.kind {
++        case .run, .scramble, .sack, .completion, .incompletion, .interception, .fumble: break
++        default: return
++        }
++        snaps += 1
++        if package.nickel { nickel += 1 }
++        if let pass = play.pass {
++            dropbacks += 1
++            if pass.blitz != nil { blitzes += 1 }
++        }
++    }
++
++    mutating func add(_ game: Self) {
++        snaps += game.snaps
++        nickel += game.nickel
++        dropbacks += game.dropbacks
++        blitzes += game.blitzes
++    }
++}
++
++struct CoordinatorCallRecord: Codable, Equatable {
++    let year, club, firstWeek: Int
++    var lastWeek: Int
++    var games = 0
++    var calls = DefensiveCalls()
++}
++
++extension StaffMember {
++    mutating func creditDefense(_ calls: DefensiveCalls, year: Int, club: Int, week: Int, continued: Bool) {
++        guard calls.snaps > 0 else { return }
++        var records = defensiveCallRecords ?? []
++        if !continued || records.last?.year != year || records.last?.club != club {
++            records.append(CoordinatorCallRecord(year: year, club: club, firstWeek: week, lastWeek: week))
++        }
++        let slot = records.count - 1
++        records[slot].lastWeek = week
++        records[slot].games += 1
++        records[slot].calls.add(calls)
++        defensiveCallRecords = records
++    }
++}
++
++extension Career {
++    public func recordedDefense(for coach: StaffMember) -> [String] {
++        (coach.defensiveCallRecords ?? []).reversed().compactMap { record in
++            guard clubs.indices.contains(record.club) else { return nil }
++            let range = record.firstWeek == record.lastWeek ? "W\(record.firstWeek)" : "W\(record.firstWeek)–\(record.lastWeek)"
++            let games = "\(record.games) charted \(record.games == 1 ? "game" : "games")"
++            let calls = record.calls
++            let blitz = calls.dropbacks == 0 ? "No charted dropbacks" : "Blitz \(calls.blitzes)/\(calls.dropbacks) dropbacks"
++            return "\(record.year) · \(clubs[record.club].name) · \(range) · \(games)\n\(blitz) · Nickel \(calls.nickel)/\(calls.snaps) snaps"
++        }
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 9833072..37f48ca 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -50,6 +50,7 @@ public struct StaffMember: Identifiable, Equatable, Codable {
+     public var wins = 0, games = 0
+     var missingTenureGames: Bool?
+     public internal(set) var playoffRecord: StaffPlayoffRecord?
++    var defensiveCallRecords: [CoordinatorCallRecord]?
+     public var recordSummary: String {
+         let record = games == 0 ? "No regular-season games recorded" :
+             "\(wins) \(wins == 1 ? "win" : "wins") in \(games) regular-season \(games == 1 ? "game" : "games") on staff"
+@@ -79,6 +80,7 @@ public struct StaffOffice: Codable, Equatable {
+     public var appointments: [CoachAppointment]?
+     var creditsGamesAsPlayed: Bool?
+     var creditsPlayoffsAsPlayed: Bool?
++    private var previousDefensiveCallers: [Int: Int]?
+ 
+     init(clubs: [GameClub], offices: [JobOpening], random: inout RandomSource) {
+         creditsGamesAsPlayed = true
+@@ -106,12 +108,25 @@ public struct StaffOffice: Codable, Equatable {
+         replenish(random: &random)
+     }
+ 
+-    mutating func creditRegularSeasonGame(_ fixture: Fixture) {
++    mutating func creditRegularSeasonGame(_ fixture: Fixture, year: Int, game: GameRecord) {
+         guard fixture.week <= 18, fixture.homeScore != nil, fixture.awayScore != nil else { return }
++        var homeCalls = DefensiveCalls(), awayCalls = DefensiveCalls()
++        for play in game.events {
++            if play.offenseID == fixture.away { homeCalls.record(play) }
++            else if play.offenseID == fixture.home { awayCalls.record(play) }
++        }
+         for club in [fixture.home, fixture.away] {
+             for index in staffs[club].indices {
+                 staffs[club][index].games += 1
+                 if fixture.winner == club { staffs[club][index].wins += 1 }
++                if staffs[club][index].role == .defense {
++                    let coach = staffs[club][index].id
++                    let continued = previousDefensiveCallers?[club] == coach
++                    staffs[club][index].creditDefense(club == fixture.home ? homeCalls : awayCalls,
++                        year: year, club: club, week: fixture.week, continued: continued)
++                    if previousDefensiveCallers == nil { previousDefensiveCallers = [:] }
++                    previousDefensiveCallers?[club] = coach
++                }
+             }
+         }
+     }
+diff --git a/Tests/PersonnelCoreTests/CoordinatorCallRecordTests.swift b/Tests/PersonnelCoreTests/CoordinatorCallRecordTests.swift
+new file mode 100644
+index 0000000..f88c57c
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CoordinatorCallRecordTests.swift
+@@ -0,0 +1,75 @@
++import XCTest
++@testable import PersonnelCore
++
++final class CoordinatorCallRecordTests: XCTestCase {
++    func testEachCoordinatorKeepsOnlyHisOwnGamesIncludingAReturnToTheClub() throws {
++        var career = Career(seed: 76_121)
++        let club = career.openings[2]
++        try career.acceptJob(club)
++        let options = try XCTUnwrap(career.staffOffice).candidates
++        let curtis = try XCTUnwrap(options.first { $0.name == "Axel Curtis" })
++        let akins = try XCTUnwrap(options.first { $0.name == "Isaiah Akins" })
++        try career.hire(curtis.id, for: .defense)
++        try career.advanceWeek()
++        let book = try XCTUnwrap(career.latestGame)
++        for team in [book.homeID, book.awayID] {
++            let coach = try XCTUnwrap(career.staffMember(.defense, club: team))
++            let record = try XCTUnwrap(coach.defensiveCallRecords?.first)
++            let live = book.events.filter { play in
++                play.offenseID != team && play.personnel != nil && play.spike != true
++                    && [.run, .completion, .incompletion, .interception, .sack, .scramble, .fumble].contains(play.kind)
++            }
++            XCTAssertEqual(record.calls.snaps, live.count)
++            XCTAssertEqual(record.calls.nickel, live.filter { $0.personnel?.nickel == true }.count)
++            XCTAssertEqual(record.calls.dropbacks, live.compactMap(\.pass).count)
++            XCTAssertEqual(record.calls.blitzes, live.filter { $0.pass?.blitz != nil }.count)
++        }
++        try career.advanceWeek()
++        try career.hire(akins.id, for: .defense)
++        try career.advanceWeek()
++        try career.hire(curtis.id, for: .defense)
++        try career.advanceWeek()
++
++        let loaded = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(career))
++        let current = try XCTUnwrap(loaded.staffMember(.defense, club: club))
++        let prior = try XCTUnwrap(loaded.staffOffice?.candidates.first { $0.id == akins.id })
++        XCTAssertEqual(current.defensiveCallRecords?.map(\.games), [2, 1])
++        XCTAssertEqual(current.defensiveCallRecords?.map(\.firstWeek), [1, 4])
++        XCTAssertEqual(prior.defensiveCallRecords?.map(\.games), [1])
++        XCTAssertEqual(prior.defensiveCallRecords?.first?.firstWeek, 3)
++        XCTAssertTrue(loaded.recordedDefense(for: current)[0].contains("W4 · 1 charted game"))
++        XCTAssertTrue(loaded.recordedDefense(for: current)[1].contains("W1–2 · 2 charted games"))
++        XCTAssertTrue(loaded.recordedDefense(for: prior)[0].contains("W3 · 1 charted game"))
++        XCTAssertTrue(loaded.recordedDefense(for: curtis).isEmpty)
++        let beforePostseason = loaded.staffOffice
++        var front = try XCTUnwrap(beforePostseason)
++        let playoff = Fixture(id: 982, week: 19, home: book.homeID, away: book.awayID, homeScore: 24, awayScore: 20)
++        front.creditRegularSeasonGame(playoff, year: loaded.year, game: book)
++        XCTAssertEqual(front, beforePostseason)
++    }
++
++    func testOnlyPlayedDefensiveAssignmentsCanAddToTheSample() throws {
++        var game = Career(seed: 122)
++        try game.acceptJob(game.openings[0])
++        try game.advanceWeek()
++        let book = try XCTUnwrap(game.latestGame)
++        var play = try XCTUnwrap(book.events.first { $0.personnel != nil && $0.pass?.blitz != nil })
++        var calls = DefensiveCalls()
++        for kind: PlayKind in [.kneel, .punt, .kickoff, .fieldGoal, .missedKick, .offensivePenalty, .defensivePenalty] {
++            play.kind = kind
++            calls.record(play)
++        }
++        play.kind = .incompletion
++        play.spike = true
++        calls.record(play)
++        XCTAssertEqual(calls, DefensiveCalls())
++        play.spike = nil
++        calls.record(play)
++        XCTAssertEqual(calls.snaps, 1)
++        XCTAssertEqual(calls.dropbacks, 1)
++        XCTAssertEqual(calls.blitzes, 1)
++        play.personnel = nil
++        calls.record(play)
++        XCTAssertEqual(calls.snaps, 1)
++    }
++}
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index b403912..5fee533 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -397,6 +397,7 @@ namespace SundayPersonnel {
+             chart.IsExpanded = false;
+             var facts = row == null ? null : row.additionalStats ?? row.snapChart;
+             chart.Header = row != null && row.additionalStats != null ? "More statistics" : "Snap chart";
++            if (page.screen == "Staff" && row != null && row.additionalStats != null) chart.Header = "Defensive calls";
+             chart.Visibility = facts != null && facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+             Control<TextBlock>("SnapChartFacts").Text = facts == null ? "" : String.Join("\n", facts);
+             ShowCard(row == null ? null : row.card);
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 4c1a773..cedb99f 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -658,8 +658,10 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+         }
+         let teaching = person.role == .defense ? "" : "Teaching \(person.teaching) · "
+         detail.append("\(teaching)Adaptation \(person.adaptation) · Evaluation \(person.evaluation)")
++        let calls = g.recordedDefense(for: person)
+         return Entry(key: String(person.id), cells: [person.name, person.role.rawValue, employer, money(person.salary)],
+-                     detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [])
++                     detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [],
++                     additionalStats: calls.isEmpty ? nil : calls)
+     }
+     let coordinators: [StaffRole] = [.offense, .defense, .special]
+     for member in office.staffs[t.id] {

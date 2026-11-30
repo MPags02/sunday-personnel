@@ -1,0 +1,40 @@
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index 5fee533..1babd2d 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -397,7 +397,10 @@ namespace SundayPersonnel {
+             chart.IsExpanded = false;
+             var facts = row == null ? null : row.additionalStats ?? row.snapChart;
+             chart.Header = row != null && row.additionalStats != null ? "More statistics" : "Snap chart";
+-            if (page.screen == "Staff" && row != null && row.additionalStats != null) chart.Header = "Defensive calls";
++            bool staffCalls = page.screen == "Staff" && row != null && row.additionalStats != null;
++            if (staffCalls) chart.Header = "Defensive calls";
++            Grid.SetRow(chart, staffCalls ? 0 : 1);
++            Grid.SetRow(Control<TextBlock>("Detail"), staffCalls ? 1 : 0);
+             chart.Visibility = facts != null && facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+             Control<TextBlock>("SnapChartFacts").Text = facts == null ? "" : String.Join("\n", facts);
+             ShowCard(row == null ? null : row.card);
+diff --git a/Windows/Desktop.xaml b/Windows/Desktop.xaml
+index 0b0cd4b..a71bf6a 100644
+--- a/Windows/Desktop.xaml
++++ b/Windows/Desktop.xaml
+@@ -157,11 +157,14 @@
+             </Border>
+             <TextBlock x:Name="DetailTitle" FontFamily="Georgia" FontSize="25" FontWeight="Bold" TextWrapping="Wrap"/>
+             <WrapPanel x:Name="ItemActions" Margin="0,6,0,5"/>
+-            <TextBlock x:Name="Detail" TextWrapping="Wrap" LineHeight="21"/>
+-            <Expander x:Name="SnapChart" Header="Snap chart" Visibility="Collapsed" Foreground="{DynamicResource Ink}"
+-                      Margin="0,9,0,0" AutomationProperties.AutomationId="SnapChart">
+-              <TextBlock x:Name="SnapChartFacts" TextWrapping="Wrap" Foreground="{DynamicResource Ink}" LineHeight="21" Margin="8,5,0,0"/>
+-            </Expander>
++            <Grid>
++              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
++              <TextBlock x:Name="Detail" TextWrapping="Wrap" LineHeight="21"/>
++              <Expander x:Name="SnapChart" Grid.Row="1" Header="Snap chart" Visibility="Collapsed" Foreground="{DynamicResource Ink}"
++                        Margin="0,9,0,0" AutomationProperties.AutomationId="SnapChart">
++                <TextBlock x:Name="SnapChartFacts" TextWrapping="Wrap" Foreground="{DynamicResource Ink}" LineHeight="21" Margin="8,5,0,0"/>
++              </Expander>
++            </Grid>
+             <StackPanel x:Name="ScoutReport"/>
+           </StackPanel></ScrollViewer>
+         </Border>
