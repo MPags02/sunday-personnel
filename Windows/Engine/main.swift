@@ -215,9 +215,10 @@ func respond(_ r: Request) throws -> Page {
         } else {
             second = room.startingProjection()
             if let starter = game.clubs[club].depth(at: .qb).first(where: { $0.weeksOut == 0 }) {
+                let grade = game.displayedProGrade(starter, observer: club)
                 cards.append(PlayerCardFace(starter, career: game.id, affiliation: game.clubs[club].name,
-                                            edition: "Starting quarterback", grade: String(game.staffGrade(of: starter, for: club)),
-                                            gradeLabel: "Staff grade", context: "QB1", contextLabel: "Depth"))
+                                            edition: "Starting quarterback", grade: grade.grade,
+                                            gradeLabel: grade.label, context: "QB1", contextLabel: "Depth"))
             }
         }
         page.comparisonCards = cards

@@ -360,11 +360,12 @@ struct AthleteCard: View {
                     let file = career.playerAffiliation(athlete.id)
                     let contract = career.market?.contracts[athlete.id]
                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
+                    let assessment = career.displayedProGrade(athlete, observer: career.userClub ?? file.club ?? 0, onMarket: file.club == nil)
                     let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "—"
-                        : String(career.staffGrade(of: athlete, for: career.userClub ?? file.club ?? 0))
+                        : assessment.grade
                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
-                        gradeLabel: file.retired ? "Last filed grade" : "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                        gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
                     if let team = file.club, let observer = career.userClub,
                        let fit = career.backfieldAssessment(for: athlete, observer: observer) {

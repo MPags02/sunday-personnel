@@ -153,9 +153,10 @@ struct PlayerContract: View {
                let deal = m.contracts[p.id] {
                 Section {
                     let expiring = m.rights[p.id] == club
+                    let grade = career.displayedProGrade(p, observer: career.userClub ?? club)
                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
-                        edition: "\(career.personnelYear) active roster", grade: String(career.staffGrade(of: p, for: career.userClub ?? club)),
-                        gradeLabel: "Staff grade", context: expiring ? "Expiring" : "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
+                        edition: "\(career.personnelYear) active roster", grade: grade.grade,
+                        gradeLabel: grade.label, context: expiring ? "Expiring" : "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
                     if m.canExtend(p.id) {
                         NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
                     }
@@ -232,7 +233,8 @@ struct FreeAgentsRoom: View {
                             PlayerHeadshot(athlete: p, career: career, affiliation: "Free agent")
                             VStack(alignment: .leading) {
                                 Text(p.name).font(.headline)
-                                Text("Age \(p.age) · Staff grade \(career.staffGrade(of: p, for: club))")
+                                let report = career.proScoutingReport(for: p, observer: club)
+                                Text("\(report.range) OVR · \(career.evaluation(of: p, for: club).job)")
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
@@ -270,12 +272,18 @@ struct DealEditor: View {
                 Form {
                     Section {
                         let signedClub = market.signings?[player.id]?.club
+                        let grade = career.displayedProGrade(player, observer: club, onMarket: !extending)
                         let affiliation = extending ? career.clubs[club].name :
                             (market.freeAgents.contains { $0.id == player.id } ? "Free agent" : signedClub.map { career.clubs[$0].name } ?? "Free agent")
                         FootballPlayerCard(face: PlayerCardFace(player, career: career.id, affiliation: affiliation,
                             edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
-                            grade: String(career.staffGrade(of: player, for: club)), gradeLabel: "Staff grade",
+                            grade: grade.grade, gradeLabel: grade.label,
                             context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
+                        if !extending {
+                            let report = career.proScoutingReport(for: player, observer: club)
+                            Text("\(value.job) · \(report.film)").font(.subheadline)
+                            if let assignment = career.proAssignmentFilm(for: player) { Text(assignment).font(.caption) }
+                        }
                         if let prospect = career.collegeFile(for: player.id) {
                             NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                         }
