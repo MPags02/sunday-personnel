@@ -1030,7 +1030,7 @@ public struct FootballGame {
         let specialist = deep.fielding
         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
-                              offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
+                              offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: afterSafety ? 35 : 25,
                               kind: .kickoff, yards: 0)
         let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist, partner: deep.partner, wear: wear)
         let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker, wear: wear)
@@ -1055,7 +1055,7 @@ public struct FootballGame {
         } else if safetyLanding.map({ $0 <= 0 }) ??
                     (random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25)) {
             event.detail = afterSafety ? "\(kicker.name)'s safety kick landed in the end zone for a touchback." : "\(kicker.name) kicked a touchback."
-            resetSeries(at: afterSafety ? 35 : 25)
+            resetSeries(at: event.spot)
         } else {
             let start = safetyLanding ?? random.integer(1...8)
             let blocking = random.unit()
