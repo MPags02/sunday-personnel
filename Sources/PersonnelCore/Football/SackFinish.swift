@@ -4,6 +4,8 @@ import Foundation
 public struct SackFinish: Codable, Equatable {
     public let firstID: Int
     public let sharedID: Int?
+    /// A second rusher may help stop the passer without earning half of the sack.
+    public var tackleAssistID: Int? = nil
     public let firstContact: Double
     public let sharedContact: Double?
     public let securedAt: Double
@@ -32,7 +34,7 @@ public struct SackFinish: Codable, Equatable {
             let partnerShare = jointWork * force / wrapTime
             // A small assist can shorten the finish without sharing equal responsibility for the sack.
             let shared = partnerShare >= 0.30
-            return Self(firstID: first.player.id, sharedID: shared ? rush.player.id : nil, firstContact: first.contact,
+            return Self(firstID: first.player.id, sharedID: shared ? rush.player.id : nil, tackleAssistID: rush.player.id, firstContact: first.contact,
                         sharedContact: shared ? rush.contact : nil, securedAt: secured)
         }
         return Self(firstID: first.player.id, sharedID: nil, firstContact: first.contact, sharedContact: nil, securedAt: alone)

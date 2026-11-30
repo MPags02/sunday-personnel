@@ -28,7 +28,7 @@ struct QuarterbackEscape {
     }
 
     func gain(qb: Athlete, cover: Athlete?, safety: Athlete?, shell: Coverage, distanceToGoal: Int,
-              seed: UInt64) -> (yards: Int, tackler: Int?) {
+              seed: UInt64, onFirstTackle: (Int) -> Void = { _ in }) -> (yards: Int, tackler: Int?) {
         var draw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
         let cushion = shell == .quarters ? 3.1 : shell == .disguise ? 2.2 : 1.6
         let rally = cover.map { ($0.skills.awareness - 68) * 0.027 } ?? 0
@@ -36,7 +36,10 @@ struct QuarterbackEscape {
         let pursuit = cover?.skills.speed ?? firstPursuit
         let speedEdge = qb.skills.speed - pursuit
         let outside = lane == .edge ? 0.065 : 0.0
-        guard draw.unit() < chance(0.28 + speedEdge * 0.005 + outside) else { return (min(distanceToGoal, first), nil) }
+        guard draw.unit() < chance(0.28 + speedEdge * 0.005 + outside) else {
+            if first < distanceToGoal, let cover { onFirstTackle(cover.id) }
+            return (min(distanceToGoal, first), nil)
+        }
         let stride = draw.unit()
         let openGain = first + 2 + Int(stride * stride * max(9, 21 + speedEdge * 0.14))
         let freeRun = draw.unit() < chance(0.075 + speedEdge * 0.003)

@@ -243,6 +243,7 @@ public struct FootballGame {
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
             let outOfBounds = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
+            if outOfBounds { event.ranOutOfBounds = true }
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
@@ -273,6 +274,7 @@ public struct FootballGame {
         }
         finishTouchdown(&event, at: max(0, seconds - elapsed))
         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
+        event.finishTackleChart()
         if event.pass != nil {
             if recentDropbacks[originalSide].count == 5 { recentDropbacks[originalSide].removeFirst() }
             recentDropbacks[originalSide].append(event)
@@ -400,7 +402,9 @@ public struct FootballGame {
         event.extraBlocker = help
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
-        var pass = Passing.resolve(matchup, seed: draw)
+        var pass = Passing.resolve(matchup, seed: draw) { player in
+            event.tackle = TackleCredit(playerID: player)
+        }
         let firstDuel = pass.rushLane == .interior ? inside : outside
         let opposite = pass.rushLane == .interior ? outside : inside
         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)

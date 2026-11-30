@@ -18,7 +18,7 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
                 }
                 XCTAssertEqual(line.runContacts?.contacts ?? 0, contacts.count)
                 let stops = contacts.filter { play, contact in
-                    !contact.escaped && !(play.spot + play.yards >= 100 && play.scoringTeam == play.offenseID)
+                    play.kind == .run && play.points == 0 && play.ranOutOfBounds != true && play.readOption?.slid != true && !contact.escaped
                 }
                 XCTAssertEqual(line.runContacts?.stops ?? 0, stops.count)
                 observedContact = observedContact || !contacts.isEmpty

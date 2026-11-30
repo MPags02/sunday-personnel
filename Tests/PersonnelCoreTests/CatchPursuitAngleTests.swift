@@ -5,13 +5,14 @@ import XCTest
 final class CatchPursuitAngleTests: XCTestCase {
     func testTheMarkedReceiverCanTurnUpfieldWhileAWellPositionedDefenderStillStopsHim() throws {
         let clubs = Career(seed: 64513).clubs
-        // Filed opening snaps from four ordinary drives with 1:18 remaining.
+        // Filed opening snaps from five ordinary drives with 1:18 remaining.
         let examples: [(home: Int, away: Int, seed: UInt64, receiver: Int, defender: Int,
                         air: Int, yards: Int, leverage: CatchLeverage, second: Bool)] = [
             (6, 10, 84100038, 610, 1042, 10, 10, .inFront, false),       // Maxwell Beasley in front of Luis Jackson.
             (17, 27, 84100241, 1716, 2749, 23, 23, .alongside, false),  // Donovan Reed stayed with Clayton Ward.
             (25, 2, 84101113, 2510, 245, 10, 18, .trailing, false),     // Everett Khan turned upfield.
-            (27, 5, 84107419, 2710, 543, 25, 35, .trailing, true)       // Alexander Nelson won his second-read go.
+            (27, 5, 84107419, 2710, 543, 25, 35, .trailing, true),      // Nelson beat his man and reached the sideline.
+            (27, 5, 84190907, 2710, 543, 25, 31, .trailing, true)       // Here the support defender stayed in play.
         ]
         for x in examples {
             var game = try FootballGame(home: clubs[x.home], away: clubs[x.away], seed: x.seed,
@@ -34,8 +35,15 @@ final class CatchPursuitAngleTests: XCTestCase {
             XCTAssertTrue((film.credits + film.chart).contains { $0.label == "In coverage" && $0.value == String(x.defender) })
             if x.second {
                 XCTAssertEqual(pass.catchPursuit?.beatenDefenderID, x.defender)
-                XCTAssertEqual(pass.catchPursuit?.supportTacklerID, 550)
-                XCTAssertTrue(play.defensiveUnit.contains(550))
+                if x.seed == 84107419 {
+                    XCTAssertEqual(play.ranOutOfBounds, true)
+                    XCTAssertNil(play.tackle)
+                    XCTAssertNil(pass.catchPursuit?.supportTacklerID)
+                } else {
+                    XCTAssertEqual(pass.catchPursuit?.supportTacklerID, 548)
+                    XCTAssertEqual(play.tackle?.playerID, 548)
+                    XCTAssertTrue(play.defensiveUnit.contains(548))
+                }
             }
 
             let encoded = try PropertyListEncoder().encode(play)

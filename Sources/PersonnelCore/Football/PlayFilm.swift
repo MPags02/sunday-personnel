@@ -187,7 +187,14 @@ public extension PlayEvent {
                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
                 }
                 if let contact = firstRunContact {
-                    let result = carriedTackleAcrossGoal ? "through contact for TD" : (contact.escaped ? "tackle broken" : "tackle made")
+                    let result: String
+                    if carriedTackleAcrossGoal { result = "through contact for TD" }
+                    else if contact.escaped { result = "tackle broken" }
+                    else if ranOutOfBounds == true { result = "contact before exit" }
+                    else if kind == .fumble { result = "contact before fumble" }
+                    else if points > 0 { result = "contact before score" }
+                    else if readOption?.slid == true { result = "contact before slide" }
+                    else { result = "tackle made" }
                     let gain = contact.yardsFromLine.map { " · \(yards - $0) yd after" } ?? ""
                     let value = "\(name(contact.defenderID)) · \(result)\(gain)"
                     if focus == .runSupport && runSupportID == contact.defenderID {
@@ -281,6 +288,19 @@ public extension PlayEvent {
             else if detail.contains("Two-point try failed") && scrimmageTry?.passWindow == nil { film.chart.append(FilmFact(label: "Two-point try", value: "Failed")) }
         }
         else if points == 2 && kind != .fieldGoal { film.result += " · safety" }
+        if ranOutOfBounds == true && (kind != .run || firstRunContact?.escaped != false) {
+            film.chart.append(FilmFact(label: "Finish", value: "Out of bounds"))
+        }
+        if let tackle, tackleEligible {
+            // Run contact, pursuit stops, sacks and punt coverage already name their finisher.
+            if kind == .completion && tackle.playerID != pass?.catchPursuit?.supportTacklerID
+                || kind == .scramble && tackle.playerID != pass?.scrambleTacklerID {
+                film.chart.append(FilmFact(label: "Tackle", value: name(tackle.playerID)))
+            }
+            if let assist = tackle.assistID, assist != pass?.sackFinish?.sharedID {
+                film.chart.append(FilmFact(label: "Tackle assist", value: name(assist)))
+            }
+        }
         if let attack {
             let snap = personnel?.underCenter.map { $0 ? " · under center" : " · shotgun" } ?? ""
             film.chart.append(FilmFact(label: "Offense", value: attack.rawValue + snap))

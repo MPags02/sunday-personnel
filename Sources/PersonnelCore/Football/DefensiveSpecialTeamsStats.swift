@@ -106,6 +106,10 @@ extension PlayerLine {
     }
 
     mutating func addDefensiveSpecialTeamsStats(_ game: Self) {
+        if let sample = game.recordedTackles {
+            if recordedTackles == nil { recordedTackles = sample }
+            else { recordedTackles?.add(sample) }
+        }
         let previousFieldSnaps = max(0, snaps - (specialSnaps ?? 0))
         let newFieldSnaps = max(0, game.snaps - (game.specialSnaps ?? 0))
         if let tracked = game.coverageCharted {

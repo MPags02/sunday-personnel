@@ -22,6 +22,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var injuredID, recoveryWeeks: Int?
     public var returnerID, returnYards: Int?
     public var puntStopID: Int?
+    public var tackle: TackleCredit?
+    public var ranOutOfBounds: Bool?
     public var puntFairCatch: PuntFairCatch?
     public var puntChart: PuntChart?
     public var onside: OnsideKick?
@@ -347,6 +349,7 @@ public struct PlayerLine: Codable, Equatable {
     public var passBreakups, interceptionsMade: Int?
     public var coverageCharted: Bool?
     public var runContacts: RunContactLine?
+    public var recordedTackles: TackleLine?
     public var kickScoring: KickScoringLine?
     public var defensiveTryReturns: Int?
     public var returnBreakdown: ReturnBreakdown?
@@ -430,6 +433,17 @@ public struct GameRecord: Codable, Equatable {
 
     mutating func append(_ event: PlayEvent) {
         events.append(event)
+        if let tackle = event.tackle, event.tackleEligible {
+            if let assist = tackle.assistID {
+                // Equal sack partners each assist. A smaller contribution leaves the first
+                // rusher with the primary tackle and the second with the assist.
+                let first: PlayerLine.TackleRole = event.pass?.sackFinish?.sharedID == assist ? .assist : .primaryWithHelp
+                players[tackle.playerID, default: PlayerLine()].recordTackle(first)
+                players[assist, default: PlayerLine()].recordTackle(.assist)
+            } else {
+                players[tackle.playerID, default: PlayerLine()].recordTackle(event.kind == .punt ? .puntCoverage : .solo)
+            }
+        }
         homePoints += event.points(for: homeID)
         awayPoints += event.points(for: awayID)
         for id in event.offensiveUnit + event.defensiveUnit {
@@ -447,7 +461,7 @@ public struct GameRecord: Codable, Equatable {
         if let contact = event.firstRunContact, event.kind == .run || event.kind == .fumble {
             var work = players[contact.defenderID]?.runContacts ?? RunContactLine()
             work.contacts += 1
-            if !contact.escaped && !event.carriedTackleAcrossGoal { work.stops += 1 }
+            if event.firstRunTacklerID != nil { work.stops += 1 }
             players[contact.defenderID, default: PlayerLine()].runContacts = work
         }
         if let unit = event.scrimmageTry {

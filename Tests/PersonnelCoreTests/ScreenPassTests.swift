@@ -70,8 +70,8 @@ final class ScreenPassTests: XCTestCase {
             let improved = second.block(receiver: receiver, seed: seed).sealed
             weakSeals += original ? 1 : 0
             strongSeals += improved ? 1 : 0
-            weakYards += first.yardsAfterCatch(receiver: receiver, air: -4, sealed: original, seed: seed)
-            strongYards += second.yardsAfterCatch(receiver: receiver, air: -4, sealed: improved, seed: seed)
+            weakYards += first.runAfterCatch(receiver: receiver, air: -4, sealed: original, seed: seed).yards
+            strongYards += second.runAfterCatch(receiver: receiver, air: -4, sealed: improved, seed: seed).yards
         }
         XCTAssertGreaterThan(strongSeals, weakSeals)
         XCTAssertGreaterThan(strongYards, weakYards)

@@ -40,11 +40,11 @@ struct ScreenPass {
                            sealed: draw.unit() < chance(0.58 + (escort - contain) * 0.012 + angle))
     }
 
-    func yardsAfterCatch(receiver: Athlete, air: Int, sealed: Bool, seed: UInt64) -> Int {
+    func runAfterCatch(receiver: Athlete, air: Int, sealed: Bool, seed: UInt64) -> (yards: Int, tackler: Int?) {
         var draw = RandomSource(seed: seed ^ 0xafdac074c8e93251)
         if !sealed {
             let recognition = chance(0.29 + (force.skills.awareness - blocker.skills.technique) * 0.009)
-            if draw.unit() < recognition { return Int(draw.unit() * 3) }
+            if draw.unit() < recognition { return (Int(draw.unit() * 3), force.id) }
         }
         let defender = sealed ? pursuit : force
         // The next defender has to close from the secondary if the escort turns the edge.
@@ -53,7 +53,8 @@ struct ScreenPass {
         let approach = max(0, Int((forceDepth - Double(air) - downhill).rounded()))
         let escape = chance(0.085 + (receiver.skills.speed - defender.skills.speed) * 0.003
                             + (receiver.skills.power - defender.skills.technique) * 0.0015)
-        return approach + (draw.unit() < escape ? 3 + Int(pow(draw.unit(), 2) * 31) : 0)
+        if draw.unit() < escape { return (approach + 3 + Int(pow(draw.unit(), 2) * 31), nil) }
+        return (approach, defender.id)
     }
 }
 

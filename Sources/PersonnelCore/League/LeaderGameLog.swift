@@ -26,6 +26,12 @@ struct LeagueGameStats: Codable, Equatable {
                     totals["halfSackUnits", default: [:]][id] = Int(value * 2)
                 } else if value != 0 { totals[stat.rawValue, default: [:]][id] = Int(value) }
             }
+            if let tackles = line.recordedTackles {
+                for (key, count) in [("soloStops", tackles.solo), ("primaryStopsWithHelp", tackles.withAssist),
+                                     ("tackleAssists", tackles.assists), ("recordedPuntStops", tackles.puntReturnStops)] where count > 0 {
+                    totals[key, default: [:]][id] = count
+                }
+            }
             if let sets = line.film?.sackProtection?.sets, sets > 0 {
                 totals["chartedPassBlocks", default: [:]][id] = sets
             }
@@ -72,6 +78,9 @@ struct LeagueGameStats: Codable, Equatable {
         if count("targets") > 0 { game.facts.append(("Receiving", "\(count("catches"))/\(count("targets")) for \(count("receiving")) yd")) }
         if count("fgAttempts") > 0 { game.facts.append(("Field goals", "\(count("fieldGoals"))/\(count("fgAttempts")) FG")) }
         if count("punts") > 0 { game.facts.append(("Punting", "\(count("punts")) \(count("punts") == 1 ? "punt" : "punts") · \(count("puntsInside20")) inside the 20")) }
+        let tackles = TackleLine(solo: count("soloStops"), withAssist: count("primaryStopsWithHelp"),
+                                 assists: count("tackleAssists"), puntReturnStops: count("recordedPuntStops"))
+        game.facts += tackles.statFacts
         if stat == nil, let sets {
             let sacks = count(LeaderStat.sacksAllowed.rawValue)
             game.facts.append(("Pass protection", LeaderGameLine.protectionLine(sacks: sacks, sets: sets)))

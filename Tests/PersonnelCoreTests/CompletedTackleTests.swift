@@ -1,0 +1,131 @@
+import Foundation
+import XCTest
+@testable import PersonnelCore
+
+final class CompletedTackleTests: XCTestCase {
+    func testRecordedTacklesFollowTheLiveFinishAndReconcileToTheGameAndPlayerFile() throws {
+        let clubs = Career(seed: 64513).clubs
+        var seen = Set<String>()
+        for fixture in 0..<80 {
+            var game = try FootballGame(home: clubs[fixture % 32], away: clubs[(fixture + 7) % 32],
+                                        seed: UInt64(1_086_230 + fixture))
+            let book = game.finish()
+            var observed = [Int: TackleLine]()
+            for play in book.events {
+                let excluded = play.points > 0 || play.ranOutOfBounds == true || play.readOption?.slid == true ||
+                    [.fumble, .kneel, .incompletion, .interception, .kickoff, .offensivePenalty, .defensivePenalty].contains(play.kind)
+                if excluded {
+                    XCTAssertNil(play.tackle)
+                    if play.ranOutOfBounds == true {
+                        XCTAssertNil(play.pass?.scrambleTacklerID)
+                        XCTAssertNil(play.pass?.catchPursuit?.supportTacklerID)
+                        seen.insert("sideline")
+                    }
+                    continue
+                }
+                guard let credit = play.tackle else {
+                    if play.firstRunContact?.escaped == true { seen.insert("escaped first contact") }
+                    continue
+                }
+                let special = play.kind == .punt
+                let unit = special ? play.offensiveUnit : play.defensiveUnit
+                XCTAssertTrue(unit.contains(credit.playerID))
+                func record(_ id: Int, assisted: Bool) {
+                    var line = observed[id] ?? TackleLine()
+                    if special { line.puntReturnStops += 1 }
+                    else if assisted { line.assists += 1 }
+                    else if credit.assistID != nil { line.withAssist += 1 }
+                    else { line.solo += 1 }
+                    observed[id] = line
+                }
+                if let assist = credit.assistID {
+                    XCTAssertNotEqual(assist, credit.playerID)
+                    XCTAssertEqual(play.kind, .sack)
+                    XCTAssertTrue(unit.contains(assist))
+                    XCTAssertEqual(assist, play.pass?.sackFinish?.tackleAssistID)
+                    seen.insert(play.pass?.sackFinish?.sharedID == nil ? "full sack with help" : "shared sack")
+                    record(assist, assisted: true)
+                }
+                record(credit.playerID, assisted: credit.assistID != nil && play.pass?.sackFinish?.sharedID != nil)
+                switch play.kind {
+                case .completion:
+                    if let support = play.pass?.catchPursuit?.supportTacklerID {
+                        XCTAssertEqual(credit.playerID, support)
+                        XCTAssertNotEqual(play.pass?.catchPursuit?.beatenDefenderID, credit.playerID)
+                        seen.insert("second defender")
+                    } else if let block = play.pass?.screenBlock {
+                        if block.sealed { XCTAssertNotEqual(credit.playerID, block.defenderID) }
+                        seen.insert("screen")
+                    } else if play.pass?.target == .outlet {
+                        seen.insert("outlet")
+                    } else { seen.insert("receiving") }
+                case .run:
+                    XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
+                    XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    seen.insert("run")
+                case .scramble: seen.insert("scramble")
+                case .punt:
+                    XCTAssertNotNil(play.returnerID)
+                    XCTAssertNil(play.puntFairCatch)
+                    XCTAssertNil(play.puntChart?.muff)
+                    XCTAssertEqual(credit.playerID, play.puntStopID)
+                    seen.insert("punt")
+                case .sack: XCTAssertEqual(play.pass?.sackFinish?.firstID, credit.playerID)
+                default: XCTFail("A player was credited on an ineligible outcome")
+                }
+            }
+            XCTAssertEqual(book.players.compactMapValues(\.recordedTackles), observed)
+            if fixture == 0 {
+                let game = Fixture(id: 23, week: 3, home: book.homeID, away: book.awayID)
+                let roster = Set(clubs[book.homeID].players.map(\.id))
+                let dated = try XCTUnwrap(LeagueGameStats(book, year: 2032, fixture: game, homeRoster: roster))
+                let reopened = try PropertyListDecoder().decode(LeagueGameStats.self, from: PropertyListEncoder().encode(dated))
+                for (id, tackles) in observed {
+                    let player = try XCTUnwrap(reopened.contribution(for: id, stat: nil, position: nil))
+                    let facts = player.gameFacts(for: nil).filter { $0.label.hasPrefix("Recorded") }
+                    XCTAssertEqual(facts.map(\.label), tackles.statFacts.map(\.label))
+                    XCTAssertEqual(facts.map(\.value), tackles.statFacts.map(\.value))
+                }
+            }
+            if let (id, line) = book.players.first(where: { ($0.value.recordedTackles?.solo ?? 0) > 0 }) {
+                var season = PlayerLine()
+                season.add(line)
+                season.add(PlayerLine())
+                XCTAssertEqual(season.recordedTackles, observed[id])
+                XCTAssertFalse(season.recordedTackles?.facts.isEmpty ?? true)
+            }
+        }
+        XCTAssertEqual(seen, ["sideline", "escaped first contact", "full sack with help", "shared sack",
+                              "second defender", "screen", "outlet", "receiving", "run", "scramble", "punt"])
+    }
+
+    func testAnOlderBreakupRunContactOrPuntDoesNotCreateANewTackleWhenTheGamebookLoads() throws {
+        var punt = PlayEvent(id: 1, quarter: 3, seconds: 650, offenseID: 0, down: 4, toGo: 5,
+                             spot: 25, kind: .punt, yards: 45)
+        punt.puntStopID = 44
+        punt.returnerID = 122
+        punt.returnYards = 4
+        let oldData = try PropertyListEncoder().encode(punt)
+        let oldPlay = try PropertyListDecoder().decode(PlayEvent.self, from: oldData)
+        XCTAssertNil(oldPlay.tackle)
+        var book = GameRecord(homeID: 0, awayID: 1)
+        book.append(oldPlay)
+        XCTAssertNil(book.players[44]?.recordedTackles)
+        XCTAssertEqual(book.players[44]?.puntStops, 1)
+
+        // A stale credit cannot survive a scoring terminal outcome.
+        var score = oldPlay
+        score.tackle = TackleCredit(playerID: 44)
+        score.points = 6
+        book.append(score)
+        XCTAssertNil(book.players[44]?.recordedTackles)
+
+        var line = PlayerLine()
+        line.snaps = 34 // An older season row with no tackle chart.
+        let oldLine = try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(line))
+        XCTAssertNil(oldLine.recordedTackles)
+        line.recordTackle(.solo)
+        line.add(oldLine)
+        XCTAssertEqual(line.recordedTackles?.facts, ["Recorded tackles · 1 · 1 solo"])
+    }
+}

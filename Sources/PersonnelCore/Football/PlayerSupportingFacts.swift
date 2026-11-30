@@ -41,6 +41,7 @@ extension PlayerLine {
         if let depth = receivingDepthSummary { facts.append("Catches/targets · " + depth) }
         if lead != .ot && lead != .og && lead != .c, let protectionHeadline { facts.append(protectionHeadline) }
 
+        if let tackles = recordedTackles { facts += tackles.facts }
         let front = lead == .dt || lead == .edge
         let coverage = lead == .lb || lead == .cb || lead == .s
         if !front {
@@ -72,7 +73,7 @@ extension PlayerLine {
         if let picks = returnBreakdown?.interceptions.summary("Interception returns") { facts.append(picks) }
         if returns == nil, let returnYards { facts.append("\(returnYards) return yards") }
         if let downed = puntsDowned, downed > 0 { facts.append("\(downed) \(downed == 1 ? "punt" : "punts") downed in coverage") }
-        if let stops = puntStops, stops > 0 { facts.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards") }
+        if let stops = puntStops, stops > 0, stops != recordedTackles?.puntReturnStops { facts.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards") }
         if let count = onsideRecoveries, count > 0 { facts.append("\(count) onside \(count == 1 ? "recovery" : "recoveries")") }
         if let film {
             let sneaks = rushUsage?.runs[.sneak]?.carries ?? 0
