@@ -49,27 +49,41 @@ def test_injury_return(send, saves):
                         return player, fill
         return None
 
-    eligible = find_injured_starter()
+    def find_returning_starter():
+        eligible = find_injured_starter()
+        if not eligible:
+            return None
+        starter, fill = eligible
+        key = starter["key"]
+        save_path = saves / (save + ".career")
+        state = plistlib.loads(save_path.read_bytes())["career"]
+        send("ir", key=key)
+        send("practice", key=fill["key"])
+        send("activate", key=fill["key"])
+        # Recovery estimates can slip. Check the Office on the actual clearance week.
+        for _ in range(18 - state["week"]):
+            office = send("week")
+            state = plistlib.loads(save_path.read_bytes())["career"]
+            reserves = state["market"]["reserves"]["injured"][str(state["userClub"])]
+            recovering = next(p for p in reserves if str(p["id"]) == key)
+            if recovering["weeksOut"] == 0:
+                assert office["actions"][0].get("option") == "IR return/" + key
+                return starter, fill
+        return None
+
+    eligible = find_returning_starter()
     for seed in range(83802, 83807):
         if eligible:
             break
         page = send("new", seed=seed)
         save = page["careerID"]
         send("job", key=page["rows"][0]["key"])
-        eligible = find_injured_starter()
-    assert eligible, "No IR-eligible starter with a practice-squad replacement in six opening schedules"
+        eligible = find_returning_starter()
+    assert eligible, "No IR starter cleared in-season with a practice-squad replacement in six opening schedules"
     starter, fill = eligible
     key, slot = starter["key"], starter["cells"][1]
     position = slot[:-1]
-    send("ir", key=key)
-    send("practice", key=fill["key"])
-    send("activate", key=fill["key"])
     route = "IR return/" + key
-    for _ in range(10):
-        office = send("week")
-        if any(a.get("option") == route for a in office["actions"]):
-            break
-    assert office["actions"][0].get("option") == route
     healthy = next(r for r in send("view", screen="Reserves")["rows"] if r["key"] == key)
     assert healthy["actions"][0].get("option") == route
     save_path = saves / (save + ".career")

@@ -81,8 +81,9 @@ function ChooseBoardOption([string]$id,[string]$value) {
     throw "Missing board option '$value'."
 }
 function Confirm([switch]$DraftNotes, [switch]$RecoveryNotice) {
-    # A native message box can be exposed as a top-level window or an owned child.
-    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    # A damaged save must finish loading its backup before the recovery notice can appear.
+    $waitSeconds = if ($RecoveryNotice) { 150 } else { 10 }
+    $deadline = [DateTime]::UtcNow.AddSeconds($waitSeconds)
     $buttonID = if ($RecoveryNotice) { '2' } else { '6' }
     $yesMatch = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $buttonID)
     do {
@@ -104,6 +105,7 @@ function Confirm([switch]$DraftNotes, [switch]$RecoveryNotice) {
         }
         Start-Sleep -Milliseconds 80
     } until ([DateTime]::UtcNow -gt $deadline)
+    if ($RecoveryNotice) { throw 'The restored career did not display its recovery notice.' }
     throw 'Could not confirm the action.'
 }
 Add-Type -TypeDefinition @"
