@@ -1,0 +1,759 @@
+diff --git a/Sources/PersonnelCore/Football/ContactFumble.swift b/Sources/PersonnelCore/Football/ContactFumble.swift
+index da8b58cad37360b4cb19ba4ac57950ad9b1880ca..c9453f6634189f0d1108214c19d4e650b67dcc37 100644
+--- a/Sources/PersonnelCore/Football/ContactFumble.swift
++++ b/Sources/PersonnelCore/Football/ContactFumble.swift
+@@ -3,7 +3,9 @@ import Foundation
+ /// A defender dislodged a live ball. Charted pocket recoveries also record
+ /// where the quarterback lost it, who reached it and where the play ended.
+ public struct ContactFumble: Equatable, Codable {
+-    public let carrierID, forcedBy, recoveredBy: Int
++    public let carrierID: Int
++    public let forcedBy: Int?
++    public let recoveredBy: Int
+     public let lost: Bool
+     public var pocket: PocketFumble? = nil
+ 
+@@ -62,8 +64,10 @@ extension GameRecord {
+         players[fumble.carrierID, default: PlayerLine()].contactFumbles = players[fumble.carrierID]?.contactFumbles ?? ContactFumbleLine()
+         players[fumble.carrierID]?.contactFumbles?.fumbles += 1
+         if fumble.lost { players[fumble.carrierID]?.contactFumbles?.lost += 1 }
+-        players[fumble.forcedBy, default: PlayerLine()].contactFumbles = players[fumble.forcedBy]?.contactFumbles ?? ContactFumbleLine()
+-        players[fumble.forcedBy]?.contactFumbles?.forced += 1
++        if let forcer = fumble.forcedBy {
++            players[forcer, default: PlayerLine()].contactFumbles = players[forcer]?.contactFumbles ?? ContactFumbleLine()
++            players[forcer]?.contactFumbles?.forced += 1
++        }
+         players[fumble.recoveredBy, default: PlayerLine()].contactFumbles = players[fumble.recoveredBy]?.contactFumbles ?? ContactFumbleLine()
+         if fumble.lost {
+             players[fumble.recoveredBy]?.contactFumbles?.opponentRecoveries += 1
+diff --git a/Sources/PersonnelCore/Football/DesignedRunFumble.swift b/Sources/PersonnelCore/Football/DesignedRunFumble.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..342a1a64b18bee2c6f6b425800743c8b6bfd758c
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/DesignedRunFumble.swift
+@@ -0,0 +1,86 @@
++import Foundation
++
++/// A runner can lose an established carry at contact or while handling the ball.
++/// This in-field recovery is down at the yard line of the fumble.
++enum DesignedRunFumble {
++    static func resolve(_ play: PlayEvent, carrier: Athlete, group: Formation, chance: Double, seed: UInt64) -> ContactFumble? {
++        guard (1..<100).contains(play.spot + play.yards), play.readOption?.slid != true,
++              play.runRead?.openStop?.forcedOut != true else { return nil }
++        let first = play.firstRunContact
++        let finisher = play.tackle?.playerID ?? play.runRead?.openStop?.defenderID ?? first.flatMap { $0.escaped ? nil : $0.defenderID }
++        let defender = group.defense.first { $0.id == finisher }
++        // 2021–23 ordinary designed carries: 224 fumbles / 34,949 for RB,
++        // 50 / 2,443 for QB. The underlying exchange has already been completed.
++        let keeper = carrier.id == group.passer.id
++        let baseline = keeper ? 0.0205 : 0.0064
++        let handling = baseline * (keeper ? 0.27 : 0.045) * max(0.55, 1 + (75 - carrier.skills.hands) * 0.025)
++        let strip = defender.map { player in
++            baseline * (keeper ? 0.95 : 1.20) * min(1.65, max(0.55, 1 + (player.skills.technique - carrier.skills.hands) * 0.014))
++        } ?? 0
++        guard chance < handling + strip else { return nil }
++        let forcer = chance < handling ? nil : defender
++        var draw = RandomSource(seed: seed ^ 0xd75a39c04f5e18b2)
++        let spot = Double(play.yards)
++        let left = group.tackle.id == group.offense[2].id
++        let side = left ? -1.0 : 1.0
++        let width: Double
++        switch play.runRead?.fitTrack {
++        case .cutback: width = -1.9 * side
++        case .outside: width = 4.5 * side
++        case .inside: width = 1.1 * side
++        case nil:
++            if play.sneak != nil { width = 0.65 * side }
++            else if play.readOption?.kept == true || play.runRead?.openStop != nil { width = 6.0 * side }
++            else { width = (play.shortYardage?.track == .outside ? 4.4 : 1.7) * side }
++        }
++        let looseWidth = width + (draw.unit() - 0.5) * 4.8
++        var visited = Set<Int>()
++        var winner = carrier.id, lost = false, best = Double.infinity
++        func reach(_ player: Athlete, x: Double, y: Double, reaction: Double, onDefense: Bool) {
++            guard visited.insert(player.id).inserted else { return }
++            let speed = max(2.6, 4.1 + (player.skills.speed - 65) * 0.044)
++            let movement = max(0, hypot(x - looseWidth, y - spot) - 0.8) / speed
++            let response = max(0.06, reaction + (75 - player.skills.awareness) * 0.005 + draw.unit() * 0.52)
++            let secure = max(0.03, 0.14 + (70 - player.skills.hands) * 0.003)
++            let arrival = movement + response + secure
++            if arrival < best { best = arrival; winner = player.id; lost = onDefense }
++        }
++        // Both participants can fall on their own side of the contact.
++        reach(carrier, x: width, y: spot, reaction: 0.30 + draw.unit() * 0.75, onDefense: false)
++        if let defender {
++            reach(defender, x: width + side * 0.35, y: spot + 0.45, reaction: 0.36 + draw.unit() * 0.82, onDefense: true)
++        }
++        if let assist = group.defense.first(where: { $0.id == play.tackle?.assistID }) {
++            reach(assist, x: width - side * 0.70, y: spot + 0.60, reaction: 0.34, onDefense: true)
++        }
++        let lead = play.sneak?.guardID ?? play.shortYardage?.blockerID ?? play.firstRunContact?.block?.blockerID
++        if let blocker = group.offense.first(where: { $0.id == lead }) {
++            reach(blocker, x: width - side, y: min(spot, 3.8), reaction: 0.28, onDefense: false)
++        }
++        for slot in 2...6 {
++            let x = Double(slot - 4) * 1.95
++            let y = min(spot, max(0.2, 3.6 - abs(width - x) * 0.65))
++            reach(group.offense[slot], x: x, y: max(-1.4, y), reaction: 0.30, onDefense: false)
++        }
++        if keeper {
++            reach(group.back, x: side * 2.6, y: -1.4, reaction: 0.24, onDefense: false)
++        } else {
++            reach(group.passer, x: -side, y: -3.5, reaction: 0.28, onDefense: false)
++        }
++        for slot in 7..<group.offense.count {
++            let receiver = group.offense[slot]
++            let sign = slot == 7 || slot == 9 ? -1.0 : 1.0
++            let x = sign * (receiver.position == .te ? 4.8 : 9.8)
++            reach(receiver, x: x, y: min(spot, 1.0 + max(0, spot) * 0.65), reaction: 0.28, onDefense: false)
++        }
++        for (slot, x) in [4.6, 1.5, -1.5, -4.6].enumerated() {
++            reach(group.defense[slot], x: x, y: min(2.5, max(-1.0, spot + 0.9)), reaction: 0.20, onDefense: true)
++        }
++        for (index, x) in [2.9, -2.9, 6.0, -9.0, 9.0, -4.0, 4.0].enumerated() {
++            let front = index < 3 ? 4.0 : index < 5 ? 6.0 : 9.0
++            let y = max(front - 1.5, min(spot + 1.7, front + max(0, spot - front) * 0.78))
++            reach(group.defense[index + 4], x: x, y: y, reaction: 0.18, onDefense: true)
++        }
++        return ContactFumble(carrierID: carrier.id, forcedBy: forcer?.id, recoveredBy: winner, lost: lost)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 033cab59929e30a7c4570559c552af9bc4843423..5322cb25a57fd80154ece849b11ef3ea0ab69cb6 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -224,7 +224,9 @@ public struct FootballGame {
+                     event.runSupportID = group.defense[9].id
+                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
+                 }
+-                event.contactFumble = ContactFumble.resolve(event, group: group, playoff: playoff, seed: random.state)
++                if event.kind != .run {
++                    event.contactFumble = ContactFumble.resolve(event, group: group, playoff: playoff, seed: random.state)
++                }
+                 if let loose = event.contactFumble {
+                     let recoverer = (loose.lost ? group.defense : group.offense).first { $0.id == loose.recoveredBy }
+                     if let recoverer { event.detail += " \(recoverer.name) recovered the fumble." }
+@@ -560,7 +562,7 @@ public struct FootballGame {
+             event.carrierID = group.passer.id
+             event.yards = sneak.yards
+             event.detail = "\(group.passer.name) followed \(gap.center.name) on the quarterback sneak."
+-            finishCarry(group.passer, recoverer: gap.tackle, event: &event)
++            finishCarry(group.passer, group: group, event: &event)
+             return true
+         }
+         return false
+@@ -588,7 +590,7 @@ public struct FootballGame {
+                                                 toGo: lineToGain - spot, down: down, front: event.shortYardage, draw: &mesh)
+                 event.readOption = option
+                 event.detail = "\(group.passer.name) kept the read option against \(group.edge.name)."
+-                if !option.slid { finishCarry(group.passer, recoverer: group.defense[4], event: &event) }
++                if !option.slid { finishCarry(group.passer, group: group, event: &event) }
+                 return
+             }
+             event.readOption = option
+@@ -726,21 +728,20 @@ public struct FootballGame {
+         event.runRead = read
+         event.carrierID = back.id
+         event.yards = Int(yards.rounded())
+-        finishCarry(back, recoverer: group.defense[4], event: &event)
+-        if event.kind == .fumble { event.runRead?.openStop = nil }
+-        if event.kind == .run, let jointFinish {
++        if let jointFinish {
+             event.yards = Int(jointFinish.spot.rounded())
+             event.tackle = jointFinish.credit
+         }
++        finishCarry(back, group: group, event: &event)
+     }
+ 
+-    private mutating func finishCarry(_ carrier: Athlete, recoverer: Athlete, event: inout PlayEvent) {
+-        if random.unit() < max(0.002, 0.011 - (carrier.skills.hands - 65) * 0.00035) {
+-            event.kind = .fumble
+-            event.defenderID = recoverer.id
+-            event.detail += " \(recoverer.name) recovered a fumble."
+-        } else {
+-            event.kind = .run
++    private mutating func finishCarry(_ carrier: Athlete, group: Formation, event: inout PlayEvent) {
++        event.kind = .run
++        let chance = random.unit()
++        event.contactFumble = DesignedRunFumble.resolve(event, carrier: carrier, group: group, chance: chance, seed: random.state)
++        if let loose = event.contactFumble, loose.forcedBy == nil {
++            event.runRead?.openStop = nil
++            event.tackle = nil
+         }
+     }
+ 
+@@ -794,7 +795,7 @@ public struct FootballGame {
+         let targetOpen = event.pass?.targetOpen
+         let interfered = event.pass?.target != nil && targetOpen == true
+             && [.incompletion,.interception].contains(originalKind)
+-        if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
++        if contact < holding && ![.interception,.fumble].contains(originalKind) && event.contactFumble?.lost != true && event.yards > -10 {
+             event.kind = .offensivePenalty
+             event.yards = -min(10, spot / 2)
+             event.detail = "Holding on \(group.tackle.name) during the block. The down is replayed."
+@@ -808,6 +809,7 @@ public struct FootballGame {
+         } else { return false }
+         event.pass = nil
+         event.pressureResponse = nil
++        event.contactFumble = nil
+         event.extraBlocker = nil
+         event.runRead = nil
+         event.handoffConcept = nil
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 52026a624e2461e657c2275c9959890196693ddd..89c617255874b3ae26b6a4a0ae50f6c55a4e8236 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -380,7 +380,9 @@ public extension PlayEvent {
+         }
+         if let loose = contactFumble {
+             film.result += loose.lost ? " · fumble lost" : " · fumble retained"
+-            film.credits.append(FilmFact(label: "Forced fumble", value: name(loose.forcedBy)))
++            if let forcer = loose.forcedBy {
++                film.credits.append(FilmFact(label: "Forced fumble", value: name(forcer)))
++            }
+             film.credits.append(FilmFact(label: "Recovered by", value: name(loose.recoveredBy)))
+             if let pocket = loose.pocket {
+                 film.chart.append(FilmFact(label: "Fumble spot", value: yardLine(pocket.fumbleSpot)))
+diff --git a/Sources/PersonnelCore/Football/TackleCredit.swift b/Sources/PersonnelCore/Football/TackleCredit.swift
+index 7f2143f872e8f514453b7c9efa24407a14018e32..af8b46cf5b7987bc535ba1c1c572b5c8773fe7f4 100644
+--- a/Sources/PersonnelCore/Football/TackleCredit.swift
++++ b/Sources/PersonnelCore/Football/TackleCredit.swift
+@@ -54,7 +54,8 @@ extension PlayerLine {
+ 
+ extension PlayEvent {
+     var tackleEligible: Bool {
+-        guard points == 0, readOption?.slid != true, contactFumble == nil || kind == .sack else { return false }
++        guard points == 0, readOption?.slid != true else { return false }
++        if let loose = contactFumble, kind != .sack, loose.forcedBy == nil { return false }
+         if ranOutOfBounds == true {
+             guard kind == .run, readOption == nil, shortYardage == nil, sneak == nil,
+                   let stop = runRead?.openStop, stop.forcedOut, defensiveUnit.contains(stop.defenderID) else { return false }
+@@ -85,6 +86,12 @@ extension PlayEvent {
+             tackle = nil
+             return
+         }
++        // The defender who dislodges the ball earns a tackle or an assist.
++        // Falling on a loose ball adds no separate tackle after the recovery.
++        if kind != .sack, let forcer = contactFumble?.forcedBy, defensiveUnit.contains(forcer) {
++            if tackle?.playerID != forcer && tackle?.assistID != forcer { tackle = TackleCredit(playerID: forcer) }
++            return
++        }
+         switch kind {
+         case .completion:
+             break // The actual receiving-run resolver provided the player who completed the stop.
+diff --git a/Tests/PersonnelCoreTests/ContactFumbleTests.swift b/Tests/PersonnelCoreTests/ContactFumbleTests.swift
+index 73874be9acd31100446810d5e524ae7fde84905e..6948a3b50489559dd5c477912c3f24a876e50a58 100644
+--- a/Tests/PersonnelCoreTests/ContactFumbleTests.swift
++++ b/Tests/PersonnelCoreTests/ContactFumbleTests.swift
+@@ -2,6 +2,35 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ContactFumbleTests: XCTestCase {
++    func testStripperCanAssistWhileAnUnforcedCarryHasNoDefensiveStop() throws {
++        var play = PlayEvent(id: 1, quarter: 1, seconds: 240, offenseID: 8, down: 1, toGo: 10,
++                             spot: 37, kind: .run, yards: 4)
++        play.carrierID = 22
++        play.offensiveUnit = [22, 70]
++        play.defensiveUnit = [91, 52]
++        play.tackle = TackleCredit(playerID: 91, assistID: 52)
++        play.contactFumble = ContactFumble(carrierID: 22, forcedBy: 52, recoveredBy: 70, lost: false)
++        play.finishTackleChart()
++        XCTAssertEqual(play.tackle, TackleCredit(playerID: 91, assistID: 52))
++        XCTAssertNil(play.turnoverLostBy)
++        var handled = play
++        handled.contactFumble = ContactFumble(carrierID: 22, forcedBy: nil, recoveredBy: 91, lost: true)
++        handled.finishTackleChart()
++        XCTAssertNil(handled.tackle)
++        XCTAssertEqual(handled.turnoverLostBy, 8)
++        var game = GameRecord(homeID: 8, awayID: 3)
++        game.append(play)
++        game.append(handled)
++        let saved = try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(game))
++        XCTAssertEqual(saved.players[22]?.rushes, 2)
++        XCTAssertEqual(saved.players[22]?.rushYards, 8)
++        XCTAssertEqual(saved.players[22]?.contactFumbles?.lost, 1)
++        XCTAssertEqual(saved.players[52]?.contactFumbles?.forced, 1)
++        XCTAssertEqual(saved.players[70]?.contactFumbles?.ownRecoveries, 1)
++        XCTAssertEqual(saved.players[91]?.contactFumbles?.opponentRecoveries, 1)
++        XCTAssertFalse(handled.film(name: String.init).credits.contains { $0.label == "Forced fumble" })
++    }
++
+     func testStripKeepsTheUnderlyingPlayAndCreditsThePlayersWhoHandledTheBall() throws {
+         for kind in [PlayKind.completion, .sack, .scramble] {
+             for lost in [false, true] {
+@@ -65,10 +94,17 @@ final class ContactFumbleTests: XCTestCase {
+             let book = game.finish()
+             for (offset, play) in book.events.enumerated() {
+                 guard let loose = play.contactFumble else { continue }
+-                XCTAssertTrue(play.defensiveUnit.contains(loose.forcedBy))
++                if let forcer = loose.forcedBy {
++                    XCTAssertTrue(play.defensiveUnit.contains(forcer))
++                    XCTAssertTrue(play.tackle?.playerID == forcer || play.tackle?.assistID == forcer)
++                } else {
++                    XCTAssertEqual(play.kind, .run)
++                    XCTAssertNil(play.tackle)
++                }
+                 XCTAssertTrue((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(loose.recoveredBy))
+                 XCTAssertTrue(play.offensiveUnit.contains(loose.carrierID))
+-                XCTAssertEqual(play.kind == .completion ? play.targetID : play.passerID, loose.carrierID)
++                let ballCarrier = play.kind == .run ? play.carrierID : play.kind == .completion ? play.targetID : play.passerID
++                XCTAssertEqual(ballCarrier, loose.carrierID)
+                 if let pocket = loose.pocket {
+                     XCTAssertEqual(play.kind, .sack)
+                     XCTAssertEqual(play.yards, min(0, pocket.deadSpot - play.spot))
+@@ -91,9 +127,9 @@ final class ContactFumbleTests: XCTestCase {
+                     }
+                 }
+             }
+-            if kinds.count == 3 && own && lost && firstScrambleContact { break }
++            if kinds.count == 4 && own && lost && firstScrambleContact { break }
+         }
+-        XCTAssertEqual(kinds, ["completion", "sack", "scramble"])
++        XCTAssertEqual(kinds, ["completion", "sack", "scramble", "run"])
+         XCTAssertTrue(own && lost)
+         XCTAssertTrue(firstScrambleContact)
+     }
+diff --git a/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift b/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
+index c77f1304d44926b37fa84b821147303b23df3d22..fe91b4ae039d6ac1e8120308bbbbba5225cf18a9 100644
+--- a/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
++++ b/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
+@@ -21,6 +21,7 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
+                     let forcedByFirst = play.runRead?.openStop?.forcedOut == true && play.runRead?.openStop?.defenderID == contact.defenderID
+                     return play.kind == .run && play.points == 0 && (play.ranOutOfBounds != true || forcedByFirst)
+                         && play.readOption?.slid != true && !contact.escaped
++                        && (play.contactFumble == nil || play.contactFumble?.forcedBy != nil)
+                 }
+                 XCTAssertEqual(line.runContacts?.stops ?? 0, stops.count)
+                 observedContact = observedContact || !contacts.isEmpty
+diff --git a/Tools/Experiments/CaptureFumbleFixtures/main.swift b/Tools/Experiments/CaptureFumbleFixtures/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..f209ee19c94a9ea35eaf371b90dce6a8657692cc
+--- /dev/null
++++ b/Tools/Experiments/CaptureFumbleFixtures/main.swift
+@@ -0,0 +1,52 @@
++import Foundation
++@testable import PersonnelCore
++
++struct FiledGame: Codable {
++    let home: GameClub
++    let away: GameClub
++    let seed: UInt64
++}
++
++let directory = URL(fileURLWithPath: CommandLine.arguments[1])
++let seed = UInt64(CommandLine.arguments[2])!
++var career = Career(seed: seed)
++try career.acceptJob(career.openings[0])
++let encoder = PropertyListEncoder()
++encoder.outputFormat = .binary
++
++for week in 1...18 {
++    // Capture the game inputs after the same roster actions as Career.playWeek.
++    // The score check below catches a new action or a changed random draw.
++    var prepared = career
++    prepared.settleWaivers()
++    let invitations = prepared.openingPracticeRecruitment ? try prepared.fillRivalPracticeSquads() : []
++    let vacancy = try prepared.prepareRivalRosters()
++    if week.isMultiple(of: 2) && week <= 9 { prepared.runTradeDesk() }
++    if vacancy || prepared.dueForUpgradeReview || prepared.market?.offers.isEmpty == false {
++        try prepared.resolveMarketRound(settlingWaivers: false)
++    }
++    try prepared.finishPracticeInvitations(invitations)
++    if week == 9 { prepared.reviewRivalQuarterbackRooms() }
++    prepared.market?.recordTrainingWeek(year: prepared.year)
++
++    var fixtures: [FiledGame] = []
++    var scores: [Int: [Int]] = [:]
++    for game in prepared.schedule where game.week == week && !game.played {
++        let home = prepared.weeklyPlan(for: game.home, against: game.away)
++        let away = prepared.weeklyPlan(for: game.away, against: game.home)
++        let draw = prepared.random.next()
++        var match = try FootballGame(home: home.team, away: away.team, seed: draw)
++        let book = match.finish()
++        fixtures.append(FiledGame(home: home.team, away: away.team, seed: draw))
++        scores[game.id] = [book.homePoints, book.awayPoints]
++    }
++    try career.advanceWeek()
++    for game in career.schedule where game.week == week {
++        guard let home = game.homeScore, let away = game.awayScore,
++              scores[game.id] == [home, away] else {
++            fatalError("The fixture capture disagrees with the career in week \(week), game \(game.id)")
++        }
++    }
++    let file = directory.appendingPathComponent("\(seed)-\(week).plist")
++    try encoder.encode(fixtures).write(to: file, options: .withoutOverwriting)
++}
+diff --git a/Tools/Experiments/ContactFumbleCohorts/main.swift b/Tools/Experiments/ContactFumbleCohorts/main.swift
+index 04bbaa00e809cbea8be758f8b04866cf7feb8e72..90930298a2273780f46815cf698f14d8f5b9fecf 100644
+--- a/Tools/Experiments/ContactFumbleCohorts/main.swift
++++ b/Tools/Experiments/ContactFumbleCohorts/main.swift
+@@ -10,10 +10,12 @@ struct Counts: Codable {
+     var plays = 0
+     var namedContact = 0
+     var fumbles = 0
++    var knownForces = 0, creditedTacklesOrAssists = 0
+     var own = 0
+     var opponent = 0
+     var forcerRecoveries = 0
+     var fumblerRecoveries = 0, forwardRecoveryRestricted = 0, chartedPockets = 0
++    var carrierOpportunities = [String: Int](), carrierFumbles = [String: Int]()
+     var travel = [Int: Int](), losses = [Int: Int](), recovererPositions = [String: Int]()
+ }
+ 
+@@ -35,6 +37,13 @@ for week in 1...18 {
+             guard [.run, .fumble, .completion, .scramble, .sack].contains(play.kind) else { continue }
+             let group = (play.kind == .fumble ? PlayKind.run : play.kind).rawValue
+             totals[group, default: Counts()].plays += 1
++            let position = play.carrierID.flatMap { roster[$0] } ?? "unknown"
++            if group == "run" {
++                totals[group, default: Counts()].carrierOpportunities[position, default: 0] += 1
++                if play.contactFumble != nil || play.kind == .fumble {
++                    totals[group, default: Counts()].carrierFumbles[position, default: 0] += 1
++                }
++            }
+             if play.tackle != nil || play.contactFumble != nil { totals[group, default: Counts()].namedContact += 1 }
+             if play.kind == .fumble {
+                 totals[group, default: Counts()].fumbles += 1
+@@ -45,7 +54,7 @@ for week in 1...18 {
+             if loose.carrierID == loose.recoveredBy { totals[group, default: Counts()].fumblerRecoveries += 1 }
+             if let pocket = loose.pocket {
+                 precondition(play.kind == .sack && play.yards == min(0, pocket.deadSpot - play.spot))
+-                precondition(play.offensiveUnit.contains(loose.carrierID) && play.defensiveUnit.contains(loose.forcedBy))
++                precondition(play.offensiveUnit.contains(loose.carrierID) && loose.forcedBy.map(play.defensiveUnit.contains) == true)
+                 precondition((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(loose.recoveredBy))
+                 if offset + 1 < book.events.count {
+                     let next = book.events[offset + 1]
+@@ -65,7 +74,24 @@ for week in 1...18 {
+                 }
+             }
+             fumbles[loose.carrierID, default: 0] += 1
+-            forces[loose.forcedBy, default: 0] += 1
++            if let forcer = loose.forcedBy {
++                forces[forcer, default: 0] += 1
++                totals[group, default: Counts()].knownForces += 1
++                precondition(play.tackle?.playerID == forcer || play.tackle?.assistID == forcer)
++                totals[group, default: Counts()].creditedTacklesOrAssists += 1
++            } else { precondition(play.tackle == nil) }
++            if play.kind == .run {
++                totals[group, default: Counts()].recovererPositions[roster[loose.recoveredBy] ?? "unknown", default: 0] += 1
++                precondition((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(loose.recoveredBy))
++                if offset + 1 < book.events.count {
++                    let next = book.events[offset + 1]
++                    if next.quarter == play.quarter && next.kind != .kickoff {
++                        let changed = loose.lost || (play.down == 4 && !play.firstDown)
++                        precondition((play.offenseID != next.offenseID) == changed)
++                        precondition(next.spot == (changed ? 100 - play.spot - play.yards : play.spot + play.yards))
++                    }
++                }
++            }
+             if loose.lost {
+                 totals[group, default: Counts()].opponent += 1
+                 recoveries[loose.recoveredBy, default: 0] += 1
+diff --git a/Tools/Experiments/ForcedFumbleTackleCohorts/main.swift b/Tools/Experiments/ForcedFumbleTackleCohorts/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..168631feb01efdf05271a63110fe726c315d3ba2
+--- /dev/null
++++ b/Tools/Experiments/ForcedFumbleTackleCohorts/main.swift
+@@ -0,0 +1,39 @@
++import Foundation
++import PersonnelCore
++
++struct Fixture: Decodable { let home, away: GameClub; let seed: UInt64 }
++struct Totals: Encodable {
++    var fumbles = 0, creditedForce = 0, stopsByForcer = 0, assistsByForcer = 0, unforcedWithTackle = 0
++}
++let folder = URL(fileURLWithPath: CommandLine.arguments[1])
++let output = URL(fileURLWithPath: CommandLine.arguments[2])
++let cohort = CommandLine.arguments[3]
++var totals = [String: Totals]()
++var examples = [String]()
++for week in 1...18 {
++    let data = try Data(contentsOf: folder.appendingPathComponent("\(cohort)-\(week).plist"))
++    for fixture in try PropertyListDecoder().decode([Fixture].self, from: data) {
++        var simulator = try FootballGame(home: fixture.home, away: fixture.away, seed: fixture.seed)
++        let game = simulator.finish()
++        let roster = Dictionary(uniqueKeysWithValues: (fixture.home.players + fixture.away.players).map { ($0.id, $0.name) })
++        for play in game.events {
++            guard let loose = play.contactFumble else { continue }
++            let k = play.kind.rawValue
++            totals[k, default: Totals()].fumbles += 1
++            // The original experimental schema requires this ID. Later sources
++            // also support a loose ball with no credited forcing defender.
++            let forcingID: Int? = loose.forcedBy
++            if let id = forcingID {
++                totals[k, default: Totals()].creditedForce += 1
++                if play.tackle?.playerID == id { totals[k, default: Totals()].stopsByForcer += 1 }
++                else if play.tackle?.assistID == id { totals[k, default: Totals()].assistsByForcer += 1 }
++                else if examples.count < 3 {
++                    examples.append("\(k) Q\(play.quarter) \(play.seconds)s, \(roster[id] ?? "?") forced \(roster[loose.carrierID] ?? "?") to fumble; recovered by \(roster[loose.recoveredBy] ?? "?")")
++                }
++            } else if play.tackle != nil { totals[k, default: Totals()].unforcedWithTackle += 1 }
++        }
++    }
++}
++let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++try encoder.encode(totals).write(to: output)
++print(cohort, examples.joined(separator: " | "))
+diff --git a/Tools/Experiments/replay_fumbles.py b/Tools/Experiments/replay_fumbles.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..045d7be94c7c34a36476356f668dcc17a39bf024
+--- /dev/null
++++ b/Tools/Experiments/replay_fumbles.py
+@@ -0,0 +1,54 @@
++"""Replay a full regular season against the gamebook, box score and next possession."""
++import argparse
++from pathlib import Path
++import shutil
++import subprocess
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[2]
++TOOLS = ROOT / "Tools" / "Experiments"
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("output", type=Path, help="New folder for the JSON reports")
++    parser.add_argument("--seed", type=int, default=64513)
++    parser.add_argument("--fixtures", type=Path, help="Existing folder with 18 weekly input files")
++    parser.add_argument("--calendar", help="Filename prefix with --fixtures (defaults to seed)")
++    args = parser.parse_args()
++    if not 0 <= args.seed < 2**64:
++        parser.error("The seed must fit in an unsigned 64-bit integer")
++    if args.calendar and (not args.fixtures or Path(args.calendar).name != args.calendar or args.calendar in (".", "..")):
++        parser.error("--calendar requires an input folder and a filename prefix")
++    output = args.output.resolve()
++    if output.exists():
++        parser.error("Choose a new output folder")
++    fixtures = args.fixtures.resolve() if args.fixtures else output / "fixtures"
++    calendar = args.calendar or str(args.seed)
++    if args.fixtures and not all((fixtures / f"{calendar}-{week}.plist").is_file() for week in range(1, 19)):
++        parser.error("All 18 weeks of fixtures must be present")
++    output.mkdir(parents=True)
++    with tempfile.TemporaryDirectory(prefix="personnel-fumbles-") as scratch:
++        package = Path(scratch)
++        source = package / "Sources"
++        shutil.copytree(ROOT / "Sources" / "PersonnelCore", source / "PersonnelCore")
++        products = ["CaptureFumbleFixtures", "ContactFumbleCohorts", "ForcedFumbleTackleCohorts"]
++        for name in products:
++            shutil.copytree(TOOLS / name, source / name)
++        targets = ['.target(name: "PersonnelCore", swiftSettings: [.unsafeFlags(["-enable-testing"])])']
++        targets.extend(f'.executableTarget(name: "{name}", dependencies: ["PersonnelCore"])' for name in products)
++        (package / "Package.swift").write_text(
++            "// swift-tools-version: 5.9\nimport PackageDescription\n"
++            + 'let package = Package(name: "FootballReplay", platforms: [.macOS(.v13)], targets: [\n'
++            + ",\n".join(targets) + "\n])\n", encoding="utf8")
++        def run(name, *arguments):
++            subprocess.run(["swift", "run", "-c", "release", "--package-path", str(package),
++                            name, *map(str, arguments)], check=True)
++        if not args.fixtures:
++            fixtures.mkdir()
++            run("CaptureFumbleFixtures", fixtures, args.seed)
++        run("ContactFumbleCohorts", fixtures, output / "fumbles.json", calendar)
++        run("ForcedFumbleTackleCohorts", fixtures, output / "tackle-credits.json", calendar)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 81dfb5bfcd7f3cf904dd59ba25c821ea7e430e46..66dd43a8e95d1d89e8e05f02ac764364c1837e93 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -1310,17 +1310,18 @@ def record_scrimmage_fumbles(ledger, game):
+             row["opponent_recovery"] += 1
+         elif chart := play.get("contactFumble"):
+             lost = chart["lost"]
+-            carrier, forcer, recoverer = (chart[k] for k in ("carrierID", "forcedBy", "recoveredBy"))
+-            if carrier not in play["offensiveUnit"] or forcer not in play["defensiveUnit"]:
++            carrier, forcer, recoverer = chart["carrierID"], chart.get("forcedBy"), chart["recoveredBy"]
++            if carrier not in play["offensiveUnit"] or (forcer is not None and forcer not in play["defensiveUnit"]):
+                 raise ValueError(f"Fumble assigned outside the participating units on play {play['id']}")
+             if recoverer not in play["defensiveUnit" if lost else "offensiveUnit"]:
+                 raise ValueError(f"Recovery credited to the wrong club on play {play['id']}")
+             row["fumbles"] += 1
+-            row["named_force"] += 1
++            if forcer is not None:
++                row["named_force"] += 1
++                expected[str(forcer)]["forced"] += 1
+             row["opponent_recovery" if lost else "own_recovery"] += 1
+             expected[str(carrier)]["fumbles"] += 1
+             expected[str(carrier)]["lost"] += int(lost)
+-            expected[str(forcer)]["forced"] += 1
+             expected[str(recoverer)]["opponentRecoveries" if lost else "ownRecoveries"] += 1
+     for player in set(expected) | {str(p) for p, line in game["players"].items() if line.get("contactFumbles")}:
+         actual = game["players"].get(player, {}).get("contactFumbles") or {}
+@@ -1513,6 +1514,10 @@ def recorded_tackle_credits(play):
+     unit = play.get("offensiveUnit" if kind == "punt" else "defensiveUnit", [])
+     if first not in unit or (helper is not None and (helper not in unit or helper == first)):
+         raise ValueError(f"Invalid tackle participants at play {play['id']}")
++    if loose := play.get("contactFumble"):
++        forcer = loose.get("forcedBy")
++        if forcer is None or forcer not in (first, helper):
++            raise ValueError(f"Tackle disagrees with the forcing defender at play {play['id']}")
+     if kind == "punt":
+         if first != play.get("puntStopID") or helper is not None or play.get("returnerID") is None or play.get("puntFairCatch"):
+             raise ValueError(f"Invalid punt return stop at play {play['id']}")
+@@ -1715,12 +1720,14 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+                     rush_clock["pressure_to_sack"].append(finish - onset)
+         if kind == "sack":
+             credit("passerID", "sacksTaken")
+-            loss = -play["yards"]
+-            if loss < 0:
+-                raise ValueError(f"A sack advanced the ball at play {play['id']}")
+-            credit("passerID", "sackYardsLost", loss)
+-            if sack_losses is not None and not play.get("contactFumble") and not play.get("fumble") and not play.get("penalty"):
+-                sack_losses.append(loss)
++            if play.get("yards") is not None:
++                loss = -play["yards"]
++                if loss < 0:
++                    raise ValueError(f"A sack advanced the ball at play {play['id']}")
++                credit("passerID", "sacksWithYardage")
++                credit("passerID", "sackYardsLost", loss)
++                if sack_losses is not None and not any(play.get(field) for field in ("contactFumble", "fumble", "penalty")):
++                    sack_losses.append(loss)
+             for defender, value in sack_credits(play).items():
+                 players[str(defender)][quarter]["defensiveSacks"] += value
+             if game.get("chartsSackProtection") and passing_film.get("sackTiming") == "beforeFirstRelease":
+@@ -1762,11 +1769,12 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+             # Games resumed from an older build can contain sacks whose yardage was never filed.
+             total = sum(row["sacksTaken"] for row in quarters.values())
+             lost = sum(row["sackYardsLost"] for row in quarters.values())
+-            if not 0 <= loss_line["count"] <= total or not 0 <= loss_line["yards"] <= lost:
++            measured = sum(row["sacksWithYardage"] for row in quarters.values())
++            if not 0 <= loss_line["count"] <= total or loss_line["yards"] < 0 or (measured == total and loss_line["yards"] > lost):
+                 raise ValueError(f"{fixture}, player {player}: invalid measured sack totals")
+             if loss_line["count"] == 0 and loss_line["yards"] != 0:
+                 raise ValueError(f"{fixture}, player {player}: yardage filed without a measured sack")
+-            if loss_line["count"] == total and loss_line["yards"] != lost:
++            if loss_line["count"] == total and (loss_line["yards"] < lost or (measured == total and loss_line["yards"] != lost)):
+                 raise ValueError(f"{fixture}, player {player}: sacks lost {lost} yards, box shows {loss_line['yards']}")
+         tackle_line = official.get("recordedTackles") or {}
+         for stat in TACKLE_STATS:
+@@ -1792,16 +1800,19 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+     if passer_periods is not None or touch_periods is not None:
+         last_period = max(4, max((play["quarter"] for play in game["events"]), default=4))
+         reports = (
+-            (passer_periods, passer_clubs, ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken", "sackYardsLost")),
++            (passer_periods, passer_clubs, ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken", "sacksWithYardage", "sackYardsLost")),
+             (touch_periods, touch_clubs, ("rushes", "rushYards", "rushTD", "targets", "catches", "receivingYards", "receivingTD")),
+         )
+         for output, clubs, fields in reports:
+             for player, club in clubs.items():
+-                output[player] = {
+-                    "club": club,
+-                    "quarters": [{stat: players[player][quarter][stat] for stat in fields}
+-                                 for quarter in range(1, last_period + 1)],
+-                }
++                periods = []
++                for quarter in range(1, last_period + 1):
++                    source = players[player][quarter]
++                    line = {stat: source[stat] for stat in fields}
++                    if "sackYardsLost" in line and line["sacksWithYardage"] < line["sacksTaken"]:
++                        line["sackYardsLost"] = None
++                    periods.append(line)
++                output[player] = {"club": club, "quarters": periods}
+     return len(game["players"])
+ 
+ 
+diff --git a/Tools/test_audit_carry_fumble_credits.py b/Tools/test_audit_carry_fumble_credits.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c82f04a57536de2b12fc5e5b182d4c44c36c9da5
+--- /dev/null
++++ b/Tools/test_audit_carry_fumble_credits.py
+@@ -0,0 +1,28 @@
++import unittest
++from collections import Counter
++from audit_simulation import record_scrimmage_fumbles, recorded_tackle_credits
++
++
++class CarryFumbleCredits(unittest.TestCase):
++    def test_offensive_recovery_on_an_unforced_run(self):
++        event = {"kind": "run", "id": 8, "offensiveUnit": [22, 70],
++                 "defensiveUnit": [91], "contactFumble":
++                 {"carrierID": 22, "recoveredBy": 70, "lost": False}}
++        players = {"22": {"contactFumbles": {"fumbles": 1}},
++                   "70": {"contactFumbles": {"ownRecoveries": 1}}}
++        ledger = {}
++        record_scrimmage_fumbles(ledger, {"events": [event], "players": players})
++        self.assertEqual(ledger["designed_run"], Counter(opportunities=1, fumbles=1, own_recovery=1))
++        self.assertEqual(recorded_tackle_credits(event), ())
++        event["tackle"] = {"playerID": 91}
++        with self.assertRaisesRegex(ValueError, "forcing defender"):
++            recorded_tackle_credits(event)
++
++    def test_forcing_defender_can_assist_another_tackler(self):
++        event = {"kind": "run", "id": 6, "defensiveUnit": [91, 52, 93],
++                 "contactFumble": {"carrierID": 22, "forcedBy": 52, "recoveredBy": 93,
++                                   "lost": True}, "tackle": {"playerID": 91, "assistID": 52}}
++        self.assertEqual(recorded_tackle_credits(event), ((91, "withAssist"), (52, "assists")))
++        event["tackle"] = {"playerID": 93}
++        with self.assertRaisesRegex(ValueError, "forcing defender"):
++            recorded_tackle_credits(event)
+diff --git a/Tools/test_audit_quarterback.py b/Tools/test_audit_quarterback.py
+index 118f66d220e45e99c7ea349c4a54c4b9c559ee12..6a71a77df6c261e267bc0cb7ef0d23de9ae599f0 100644
+--- a/Tools/test_audit_quarterback.py
++++ b/Tools/test_audit_quarterback.py
+@@ -109,6 +109,22 @@ class QuarterbackFilmTests(unittest.TestCase):
+         self.assertEqual([row["attempts"] for row in relief], [0, 0, 0, 1, 1])
+         self.assertEqual(relief[4]["interceptions"], 1)
+ 
++    def test_unmeasured_sacks_remain_distinct_from_a_measured_zero(self):
++        events = [{"id": i, "offenseID": 0, "quarter": q, "seconds": 70, "kind": "sack", "passerID": 7, **details}
++                  for i, (q, details) in enumerate([(1, {}), (1, {"yards": -4}), (2, {"yards": 0})])]
++        game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "events": events,
++                "playedFixture": {"scheduled": 1}, "players": {"7": {"sacksTaken": 3, "sackLoss": {"count": 3, "yards": 10}}}}
++        stats, distribution = {}, []
++        audit_plays(game, defaultdict(Counter), defaultdict(Counter), passer_periods=stats, sack_losses=distribution)
++        first, second, idle, _ = stats["7"]["quarters"]
++        self.assertEqual((first["sacksTaken"], first["sacksWithYardage"], first["sackYardsLost"]), (2, 1, None))
++        self.assertEqual((second["sacksTaken"], second["sacksWithYardage"], second["sackYardsLost"]), (1, 1, 0))
++        self.assertEqual((idle["sacksTaken"], idle["sacksWithYardage"], idle["sackYardsLost"]), (0, 0, 0))
++        self.assertEqual(distribution, [4, 0])
++        game["players"]["7"]["sackLoss"]["yards"] = 3
++        with self.assertRaisesRegex(ValueError, "sacks lost"):
++            audit_plays(game, defaultdict(Counter), defaultdict(Counter))
++
+     def test_two_way_back_and_untouched_target_keep_their_real_quarters(self):
+         def snap(period, kind, **fields):
+             return {"id": period, "offenseID": 0, "kind": kind, "quarter": period,
+diff --git a/docs/forced-fumble-replay.md b/docs/forced-fumble-replay.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..1cb51748d8fa32efe6942266372c65509d640a7c
+--- /dev/null
++++ b/docs/forced-fumble-replay.md
+@@ -0,0 +1,36 @@
++# Forced fumbles and rushing recoveries
++
++This experiment records who forced a fumble, who recovered it, and which team starts the next play. A runner who drops the ball without contact can recover it himself, have a teammate recover it, or lose it. The underlying play remains a rush, catch, scramble or sack.
++
++## Repeat a season
++
++With Python 3 and a Swift development toolchain, run this from the repository root. On Windows use Developer PowerShell for Visual Studio with the Swift SDK on the path.
++
++```sh
++python Tools/Experiments/replay_fumbles.py season-64513 --seed 64513
++```
++
++The command starts a temporary game, captures the two actual lineups and the random seed for every game, and compares both scores with the career's ordinary advance-week action. It writes 18 weekly fixture files plus two JSON reports. To test another version against identical inputs, pass `--fixtures season-64513/fixtures --calendar 64513` and a new output folder.
++
++## Six matched regular seasons
++
++Four opening calendars and two later-career calendars provided 1,632 games on each engine. The replays use the same weekly lineups and seeds. A changed possession can alter the subsequent game.
++
++| Play | Previous forced fumbles with a tackle or assist for the forcer | Trial |
++| --- | ---: | ---: |
++| Completion | 0 of 611 | 615 of 615 |
++| Scramble | 0 of 46 | 41 of 41 |
++| Sack | 971 of 971 | 949 of 949 |
++| Designed run | Earlier gamebooks only charted the lost rushing fumble | 513 of 513 |
++
++A further 32 designed-run fumbles had no forcing defender and awarded no defensive tackle. In this sample the forcing defender was always the primary tackler. In the 2024–25 NFL reference the defender who forced the fumble received an assist on 81 of 200 qualifying designed runs and 57 of 197 catches. The trial still needs on-field interactions that let a second defender dislodge the ball. [Real tackle-role comparison](https://github.com/MPags02/sunday-personnel/commit/b1e8442) · [Scoring investigation](https://github.com/MPags02/sunday-personnel/issues/53)
++
++| Designed-run result | Six game seasons | NFL 2024–25 ordinary carries |
++| --- | ---: | ---: |
++| RB fumbles / carries | 488 / 77,496 | 170 / 23,340 |
++| QB fumbles / carries | 57 / 4,927 | 34 / 1,414 |
++| Own recovery | 283 | 83 |
++| Opponent recovery | 262 | 125 |
++| Recovery side unknown | 0 | 11 |
++
++The game sample has relatively few QB fumbles and gives the offense more recoveries. Each modeled recovery ends the play at the fumble spot. The trial does not model an aborted exchange, a live return, an end-zone recovery or a ball going through the sideline. All fumble, loss, force and recovery counts were reconciled to the individual boxes. Each same-period next play after a running fumble was checked for possession and starting yard line. [NFL reference and phase definitions](https://github.com/MPags02/sunday-personnel/commit/f49ab52) · [Loose-ball investigation](https://github.com/MPags02/sunday-personnel/issues/35)

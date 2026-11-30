@@ -1,0 +1,79 @@
+diff --git a/Sources/PersonnelCore/League/CareerDecisions.swift b/Sources/PersonnelCore/League/CareerDecisions.swift
+index f93282a..bc9015e 100644
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -156,7 +156,21 @@ public extension Career {
+ 
+     mutating func retireGM() {
+         guard let club = userClub, staffOffice?.retired == false else { return }
+-        staffOffice?.jobs.append("\(year) · Retired as GM of \(clubs[club].name).")
++        let entry = retirementEntry(for: club, in: personnelYear)
++        staffOffice?.jobs.append(entry)
+         staffOffice?.retired = true
+     }
++
++    private func retirementEntry(for club: Int, in year: Int) -> String {
++        "\(year) · Retired as GM of \(clubs[club].name)."
++    }
++
++    internal mutating func restoreSpringRetirementDate() {
++        // A retired career freezes the calendar at the moment the GM left.
++        guard personnelYear != year, let club = userClub, staffOffice?.retired == true,
++              let last = staffOffice?.jobs.indices.last,
++              staffOffice?.jobs[last] == retirementEntry(for: club, in: year) else { return }
++        let entry = retirementEntry(for: club, in: personnelYear)
++        staffOffice?.jobs[last] = entry
++    }
+ }
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+index c729bd7..9044fb9 100644
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -330,6 +330,7 @@ public struct CareerDisk {
+         career.restoreLatestFixture()
+         career.restoreActivePayroll()
+         career.restoreUnsignedSpringMarket()
++        career.restoreSpringRetirementDate()
+         return (career, history, envelope.savedAt)
+     }
+ 
+diff --git a/Tests/PersonnelCoreTests/CareerDecisionTests.swift b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+index c10dcc6..54a58a6 100644
+--- a/Tests/PersonnelCoreTests/CareerDecisionTests.swift
++++ b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+@@ -54,6 +54,35 @@ final class CareerDecisionTests: XCTestCase {
+         XCTAssertTrue(game.staffOffice!.jobs.contains { $0.contains("Dismissed") })
+         game.retireGM()
+         XCTAssertEqual(game.staffOffice?.retired, true)
++        XCTAssertEqual(game.staffOffice?.jobs.suffix(2), ["\(game.personnelYear) · Hired by \(game.clubs[second].name).",
++                                                        "\(game.personnelYear) · Retired as GM of \(game.clubs[second].name)."])
++    }
++
++    func testRetiredArchiveKeepsThePersonnelYearAndOnlyRepairsAProvenSpringDate() throws {
++        var game = Career(seed: 115)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: directory) }
++        let disk = CareerDisk(directory: directory)
++        for phase in [LeaguePhase.season, .review, .retention, .freeAgency, .draft, .camp] {
++            var retired = game
++            retired.market?.phase = phase
++            retired.retireGM()
++            let spring = ![LeaguePhase.season, .review].contains(phase)
++            let expected = "\(game.year + (spring ? 1 : 0)) · Retired as GM of \(game.clubs[club].name)."
++            XCTAssertEqual(retired.staffOffice?.jobs.last, expected)
++            if spring { retired.staffOffice?.jobs[1] = "\(game.year) · Retired as GM of \(game.clubs[club].name)." }
++            try disk.save(retired)
++            let reopened = try disk.load(retired.id)
++            XCTAssertEqual(reopened.staffOffice?.jobs, [game.staffOffice!.jobs[0], expected])
++        }
++        var partial = game
++        partial.market?.phase = .camp
++        partial.staffOffice?.retired = true
++        partial.staffOffice?.jobs.append("Earlier appointment date unavailable.")
++        partial.restoreSpringRetirementDate()
++        XCTAssertEqual(partial.staffOffice?.jobs.last, "Earlier appointment date unavailable.")
+     }
+ 
+     func testTagExtensionReplacesTenderAndPreservesOneTagLimit() throws {

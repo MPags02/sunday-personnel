@@ -1,0 +1,133 @@
+From 0225e32a12e086b3bed484dbba753902513cc570 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 11:06:33 -0600
+Subject: [PATCH] Keep both inside rushes on the same pocket path and verify
+ named assists
+
+---
+ Sources/PersonnelCore/Football/PassPlay.swift |  4 +-
+ .../InteriorLineAssistTests.swift             | 83 +++++++++++++++++++
+ 2 files changed, 86 insertions(+), 1 deletion(-)
+ create mode 100644 Tests/PersonnelCoreTests/InteriorLineAssistTests.swift
+
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 3189de6..80d9f89 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -403,6 +403,7 @@ public enum Passing {
+             - overload - (matchup.edgeWidth - 0.5) * 0.40
+         var edge = edgeTime
+         var inside = Double.infinity
++        var insidePathDelay = 0.0
+         if let lane = matchup.interiorRush {
+             var leverage = RandomSource(seed: seed ^ 0x812405a45b17892b)
+             let insideTime = rushArrival(protection: lane.protection, rush: lane.rush, draw: protectionDraw) - overload
+@@ -414,6 +415,7 @@ public enum Passing {
+             let clocks = RushClocks(edge: edgeTime, inside: insideTime, leverage: path)
+             edge = clocks.edge
+             inside = clocks.inside
++            insidePathDelay = clocks.inside - insideTime
+         }
+         let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed).depthBehindLine
+         if let front = matchup.rushPersonnel {
+@@ -437,7 +439,7 @@ public enum Passing {
+             // The two guards share a pocket and the draw for this snap. The far tackle still
+             // has to travel from his own alignment before he can threaten the passer.
+             let travel = RushApproach.firstApproach(width: plan.farWidth, depth: depth, rusher: far.rusher, seed: seed ^ 0xf492b1)
+-            let farTime = max(travel, engagement)
++            let farTime = max(travel, engagement + insidePathDelay)
+             pair = plan.resolve(nearTime: inside, farTime: farTime, chip: helpsInside ? helpTime : 0, seed: seed)
+         }
+         let insideRusher = pair?.first.rusher ?? matchup.rushPersonnel?.inside
+diff --git a/Tests/PersonnelCoreTests/InteriorLineAssistTests.swift b/Tests/PersonnelCoreTests/InteriorLineAssistTests.swift
+new file mode 100644
+index 0000000..622aaf9
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/InteriorLineAssistTests.swift
+@@ -0,0 +1,83 @@
++import XCTest
++@testable import PersonnelCore
++
++final class InteriorLineAssistTests: XCTestCase {
++    private func formation(left: Bool) throws -> Formation {
++        let clubs = Career(seed: 84681).clubs
++        return try Formation(attackers: AvailableRoster(clubs[28]), defenders: AvailableRoster(clubs[29]),
++                             nickel: true, heavy: false, targetDraw: 0.3, leftEdge: left,
++                             offensiveWear: [:], defensiveWear: [:])
++    }
++
++    func testSlideReservesAnyGuardWhoAlreadyHasABlitzAndNamesBothInsideOpponents() throws {
++        for left in [true, false] {
++            let f = try formation(left: left)
++            let nearGuard = f.offense[left ? 3 : 5], farGuard = f.offense[left ? 5 : 3], center = f.offense[4]
++            let blitzer = Blitz(rusher: f.defense[4], lane: .interior, blocker: farGuard, helperPicksUp: false,
++                                replacement: nil, alignment: BlitzAlignment(width: 1.2, depth: 1.5))
++            for overCenter in [false, true] {
++                var draw = RandomSource(seed: 23)
++                let occupied = f.interiorFront(overCenter: overCenter, blitzer: blitzer, staffHelp: true, draw: &draw)
++                XCTAssertEqual(occupied.near.blocker.id, nearGuard.id)
++                XCTAssertEqual(occupied.far.blocker.id, center.id)
++                XCTAssertNil(occupied.helper)
++                XCTAssertNotEqual(occupied.near.rusher.id, occupied.far.rusher.id)
++                XCTAssertEqual(Set([occupied.near.rusher.id, occupied.far.rusher.id]), Set([f.defense[1].id, f.defense[2].id]))
++            }
++        }
++    }
++
++    func testSupportCanSwitchTheFirstRusherAndCannotRetroactivelyStopAnEarlyWin() throws {
++        let f = try formation(left: true)
++        var draw = RandomSource(seed: 456)
++        let base = f.interiorFront(overCenter: false, blitzer: nil, staffHelp: false, draw: &draw)
++        let helper = try XCTUnwrap(base.helper)
++        func call(arrival: Double) -> InteriorPassFront {
++            InteriorPassFront(near: base.near, far: base.far, helper: helper, helpRusher: base.near.rusher.id,
++                              helpArrival: arrival, nearWidth: base.nearWidth, farWidth: base.farWidth)
++        }
++        let trial = call(arrival: 0.85)
++        let safe = try XCTUnwrap((1...32).map { trial.resolve(nearTime: 2.60, farTime: 2.66, chip: 0, seed: UInt64($0)) }
++            .first { $0.assist != nil })
++        XCTAssertEqual(safe.first.rusher.id, base.far.rusher.id)
++        XCTAssertEqual(safe.other.rusher.id, base.near.rusher.id)
++        XCTAssertEqual(safe.assist?.helperID, helper.id)
++        XCTAssertEqual(safe.assist?.primaryID, base.near.blocker.id)
++        XCTAssertEqual(safe.assist?.rusherID, base.near.rusher.id)
++        let late = call(arrival: 1.70).resolve(nearTime: 1.75, farTime: 2.66, chip: 0, seed: 4)
++        XCTAssertNil(late.assist)
++        XCTAssertEqual(late.first.rusher.id, base.near.rusher.id)
++        XCTAssertEqual(late.arrival, 1.75)
++    }
++
++    func testActualFilmCreditsARealHelperWithoutGivingHimTheOtherGuardsSack() throws {
++        let clubs = Career(seed: 84681).clubs
++        var sawHelp = false, sawFarPressure = false, sawSack = false
++        for i in 0..<12 {
++            var game = try FootballGame(home: clubs[i], away: clubs[31 - i], seed: UInt64(41004 + i))
++            let book = game.finish()
++            for event in book.events {
++                guard let pass = event.pass, let other = pass.otherInterior else { continue }
++                XCTAssertTrue(event.offensiveUnit[2..<7].contains(other.blockerID))
++                XCTAssertTrue(event.defensiveUnit.contains(other.rusherID))
++                if event.additionalPressureParticipants.contains(where: { $0.rusherID == other.rusherID }) { sawFarPressure = true }
++                guard let assist = pass.interiorAssist else { continue }
++                sawHelp = true
++                XCTAssertTrue(event.offensiveUnit[2..<7].contains(assist.helperID))
++                XCTAssertTrue(event.offensiveUnit[2..<7].contains(assist.primaryID))
++                XCTAssertTrue(event.defensiveUnit.contains(assist.rusherID))
++                XCTAssertNotEqual(assist.helperID, assist.primaryID)
++                XCTAssertLessThanOrEqual(assist.arrival, pass.decisionTime)
++                if let charged = event.sackAllowedBy {
++                    sawSack = true
++                    XCTAssertNotEqual(charged, assist.helperID)
++                }
++                let reopened = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(event))
++                XCTAssertEqual(reopened.pass?.interiorAssist, assist)
++                XCTAssertEqual(reopened.pass?.otherInterior, other)
++                XCTAssertEqual(reopened.film(name: String.init).chart, event.film(name: String.init).chart)
++            }
++        }
++        XCTAssertTrue(sawHelp && sawFarPressure && sawSack)
++    }
++}
+-- 
+2.51.0.windows.1
+

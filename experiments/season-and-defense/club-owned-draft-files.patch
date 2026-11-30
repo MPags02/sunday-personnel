@@ -1,0 +1,354 @@
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index e50e46a..5b98294 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -145,6 +145,7 @@ public struct Career: Codable, Equatable, Identifiable {
+ 
+     public mutating func acceptJob(_ id: Int) throws {
+         guard userClub == nil, openings.contains(id) else { throw CareerError.noVacancy }
++        changeScoutingOffice(to: id, previous: draft.flatMap { previousScoutingClub(for: $0.year) })
+         userClub = id
+         latestGame = nil
+         openings = []
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+index c729bd7..7c6c708 100644
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -327,6 +327,7 @@ public struct CareerDisk {
+         career.restoreStaffRecords()
+         career.restoreActiveLinebackerTape()
+         career.restorePublicDraftBoard()
++        career.restoreScoutingOffice()
+         career.restoreLatestFixture()
+         career.restoreActivePayroll()
+         career.restoreUnsignedSpringMarket()
+diff --git a/Sources/PersonnelCore/League/ClubScoutingFile.swift b/Sources/PersonnelCore/League/ClubScoutingFile.swift
+new file mode 100644
+index 0000000..de1262d
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ClubScoutingFile.swift
+@@ -0,0 +1,101 @@
++import Foundation
++
++struct ClubScoutingFile: Codable, Equatable {
++    var visits: [ScoutVisit] = []
++    var pinned = false
++    var role: String?
++    var isEmpty: Bool { visits.isEmpty && !pinned && role == nil }
++}
++
++extension Prospect {
++    /// Keep the existing working-board fields ready for the active club. Inactive files stay with the prospect through the draft.
++    mutating func openScoutingFile(for destination: Int?, previous: Int?) {
++        var files = otherClubFiles ?? [:]
++        let knownAuthors = Set(visits.compactMap(\.observingClub))
++        let owner = workingClub ?? previous ?? (knownAuthors.count == 1 ? knownAuthors.first : nil)
++            ?? (selectionProjection != nil ? teamID : nil)
++        var current = ClubScoutingFile(pinned: pinned, role: boardRole)
++        var unknown = earlierUnverifiedFile ?? ClubScoutingFile()
++        for visit in visits {
++            if let author = visit.observingClub ?? owner {
++                if author == owner { current.visits.append(visit) }
++                else { files[author, default: ClubScoutingFile()].visits.append(visit) }
++            } else { unknown.visits.append(visit) }
++        }
++        if let owner {
++            if !current.isEmpty { files[owner] = current }
++        } else {
++            unknown.pinned = unknown.pinned || pinned
++            if let boardRole { unknown.role = boardRole }
++        }
++        let visible = destination.flatMap { files.removeValue(forKey: $0) } ?? ClubScoutingFile()
++        visits = visible.visits
++        pinned = visible.pinned
++        boardRole = visible.role
++        workingClub = destination
++        otherClubFiles = files.isEmpty ? nil : files
++        earlierUnverifiedFile = unknown.isEmpty ? nil : unknown
++    }
++
++    func collegeCopy(for club: Int?, previous: Int?) -> Self {
++        var copy = self
++        copy.openScoutingFile(for: club, previous: previous)
++        if teamID != club {
++            copy.selectionProjection = nil
++            copy.selectionRationale = nil
++            copy.openQuestion = nil
++        }
++        copy.otherClubFiles = nil
++        copy.earlierUnverifiedFile = nil
++        return copy
++    }
++
++    func rivalDraftGrade(for role: PlayerRole, club: Int, scout: StaffMember?) -> Int {
++        let own = visits.isEmpty && otherClubFiles?[club] == nil ? self : collegeCopy(for: club, previous: nil)
++        let quality = scout?.evaluation ?? 65
++        guard let assignment = own.assignment(for: role) else {
++            if !own.visits.isEmpty { return own.scoutingEstimate(observer: club, role: role).midpoint }
++            return role.estimate(athlete, baseline: Evaluation.grade(athlete, observer: club, scoutQuality: quality))
++        }
++        let testing = own.visits.filter { $0.method != .film }
++        let measurements = testing.isEmpty ? [] : own.individualRatings(observer: club, using: testing)
++        let prior = own.initialRoleReading(role, observer: club, measurements: measurements)
++        let weight = quality * 2 + (scout?.specialty == athlete.position ? 90 : 0) + (scout?.scoutingRegion == region ? 45 : 0)
++        // A filed film visit replaces the current staff's read of the same assignment. Its workout and interview refine the prior.
++        let film = own.visits.first { $0.method == .film && $0.roleName == role.name }?.filmReading
++            ?? (assignment.reps > 0 ? assignment.reading(role: role, staff: weight, observer: club, playerID: id) : nil)
++        let estimate = film?.combined(with: prior) ?? prior
++        return min(99, max(25, Int(estimate.center.rounded())))
++    }
++}
++
++extension Career {
++    /// Earlier saves stored an appointment year but no date for pins and board roles.
++    /// A switch during the class year leaves those notes unattributed unless the visit itself names its club.
++    func previousScoutingClub(for classYear: Int) -> Int? {
++        var previous: Int?, current: Int?
++        for event in staffOffice?.jobs ?? [] {
++            guard let separator = event.firstIndex(of: " "), let date = Int(event[..<separator]), date <= classYear,
++                  let club = clubs.first(where: { event == "\(date) · Hired by \($0.name)." }) else { continue }
++            if date < classYear { previous = club.id }
++            current = club.id
++        }
++        if let previous, let current, previous != current { return nil }
++        return current ?? userClub
++    }
++
++    mutating func changeScoutingOffice(to destination: Int?, previous: Int?) {
++        guard var office = draft else { return }
++        let former = office.activeScoutingClub ?? previous
++        for index in office.board.indices { office.board[index].openScoutingFile(for: destination, previous: former) }
++        for index in office.selected.indices { office.selected[index].openScoutingFile(for: destination, previous: former) }
++        office.activeScoutingClub = destination
++        office.filesBelongToClubs = true
++        draft = office
++    }
++
++    mutating func restoreScoutingOffice() {
++        guard let office = draft, office.filesBelongToClubs != true else { return }
++        changeScoutingOffice(to: userClub, previous: previousScoutingClub(for: office.year))
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index 7c116aa..6bbe4d1 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -67,6 +67,9 @@ public struct Prospect: Identifiable, Codable, Equatable {
+     public var visits: [ScoutVisit] = []
+     public var pinned = false
+     public var boardRole: String?
++    var workingClub: Int?
++    var otherClubFiles: [Int: ClubScoutingFile]?
++    var earlierUnverifiedFile: ClubScoutingFile?
+     public var collegeSnaps: Int
+     public var collegeNote: String
+     public var collegeProduction: String?
+@@ -192,6 +195,8 @@ public struct DraftOffice: Codable, Equatable {
+     public var selected: [Prospect] = []
+     var lastTradedSlot: Int?
+     public var boardNote: [Int: String] = [:]
++    var activeScoutingClub: Int?
++    var filesBelongToClubs: Bool?
+     // A draft already in progress in a historical save finishes on its original scale.
+     var usesSlotPricing: Bool? = true
+     var finalFirstRoundSlots: [Int]?
+@@ -232,6 +237,7 @@ public struct DraftOffice: Codable, Equatable {
+ 
+     init(year: Int, random: inout RandomSource) {
+         self.year = year
++        filesBelongToClubs = true
+         board = CollegeClass.generate(year: year, random: &random)
+         rankPublicBoard()
+     }
+@@ -337,9 +343,11 @@ public extension Career {
+     }
+ 
+     func collegeFile(for id: Int) -> Prospect? {
+-        if let archived = draftArchive?[id] { return archived }
+-        if market?.phase == .camp { return draft?.board.first { $0.id == id } }
+-        return draft?.selected.first { $0.id == id }
++        let pick = draftArchive?[id] ?? (market?.phase == .camp ? draft?.board : draft?.selected)?.first { $0.id == id }
++        guard let pick else { return nil }
++        let year = pick.collegeClassYear ?? pick.selectionProjection?.year ?? draft?.year ?? personnelYear
++        let original = pick.workingClub == nil ? previousScoutingClub(for: year) : nil
++        return pick.collegeCopy(for: userClub, previous: original)
+     }
+ 
+     func collegeEntry(for prospect: Prospect) -> String {
+@@ -368,9 +376,10 @@ public extension Career {
+     }
+ 
+     mutating func setBoardRole(_ roleName: String?, for id: Int) throws {
+-        guard market?.phase != .camp, userClub != nil, let index = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
++        guard market?.phase != .camp, let club = userClub, let index = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
+               let position = draft?.board[index].athlete.position else { throw DraftError.unavailable }
+         if let roleName, !PlayerRole.options(at: position).contains(where: { $0.name == roleName }) { throw DraftError.unavailable }
++        draft?.board[index].workingClub = club
+         draft?.board[index].boardRole = roleName
+     }
+ 
+@@ -432,13 +441,15 @@ public extension Career {
+                                finding: finding, weight: weight, gradeAdjustment: adjustment, roleName: focus?.name,
+                                filedOn: "\(personnelYear) · \(calendarPeriod)",
+                                filmReading: filmReading, observingClub: club, runTiming: runTiming, contactEvidence: contactEvidence)
++        board.board[i].workingClub = club
+         board.board[i].visits.append(visit)
+         board.remainingVisits -= 1
+         draft = board
+     }
+ 
+     mutating func pinProspect(_ id: Int) {
+-        guard market?.phase != .camp, let i = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else { return }
++        guard market?.phase != .camp, let club = userClub, let i = draft?.board.firstIndex(where: { $0.id == id && $0.teamID == nil }) else { return }
++        draft?.board[i].workingClub = club
+         draft?.board[i].pinned.toggle()
+     }
+ 
+@@ -574,16 +585,7 @@ public extension Career {
+             for p in pool {
+                 let pos = p.athlete.position
+                 let role = schemeRoles[pos]!
+-                let estimated: Int
+-                if let file = p.assignment(for: role) {
+-                    let prior = p.initialRoleReading(role, observer: owner)
+-                    let staff = (evaluator?.evaluation ?? 65) * 2 + (evaluator?.specialty == pos ? 90 : 0)
+-                        + (evaluator?.scoutingRegion == p.region ? 45 : 0)
+-                    let read = file.reps > 0 ? file.reading(role: role, staff: staff, observer: owner, playerID: p.id).combined(with: prior) : prior
+-                    estimated = max(25, min(99, Int(read.center.rounded())))
+-                } else {
+-                    estimated = role.estimate(p.athlete, baseline: Evaluation.grade(p.athlete, observer: owner))
+-                }
++                let estimated = p.rivalDraftGrade(for: role, club: owner, scout: evaluator)
+                 let later = laterGrades[pos]?.first { $0.id != p.id }?.grade
+                 let roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
+                                                         incumbent: floor[pos] ?? 43, veteran: veteran[pos], later: later)
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 0891097..802c8da 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -315,6 +315,7 @@ public extension Career {
+         schedule = CalendarMaker.regularSeason(year: year, finish: Self.divisionFinish(finish.standings))
+         latestGame = nil
+         draft = DraftOffice(year: year + 1, random: &random)
++        changeScoutingOffice(to: user, previous: nil)
+         pickRights?.removeAll { $0.year <= year }
+         let future = year + 3
+         for r in 1...7 { for id in clubs.indices {
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 41adc11..77bf3b3 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -219,6 +219,7 @@ public extension Career {
+         }
+         if vacancies.contains(user) {
+             front.jobs.append(dismissalEvent(club: user, record: finish.standings[user].label, season: finish.year))
++            changeScoutingOffice(to: nil, previous: user)
+             userClub = nil
+             let available = vacancies.filter { $0 != user }
+             openings = Array(available.prefix(3))
+diff --git a/Tests/PersonnelCoreTests/ClubScoutingFileTests.swift b/Tests/PersonnelCoreTests/ClubScoutingFileTests.swift
+new file mode 100644
+index 0000000..962ff5c
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ClubScoutingFileTests.swift
+@@ -0,0 +1,100 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ClubScoutingFileTests: XCTestCase {
++    func testASecondOfficeCanEvaluateTheSameProspectAndBothFilesSurviveTheDraft() throws {
++        var career = Career(seed: 38370)
++        let former = career.openings[0], next = career.openings[1]
++        try career.acceptJob(former)
++        let starter = try XCTUnwrap(career.draft?.board.first { $0.athlete.position == .wr })
++        let role = try XCTUnwrap(starter.collegeAssignments?.first { $0.reps > 0 }?.roleName)
++        func prospect(_ career: Career) throws -> Prospect {
++            try XCTUnwrap(career.draft?.board.first { $0.id == starter.id })
++        }
++        try career.setBoardRole(role, for: starter.id)
++        career.pinProspect(starter.id)
++        try career.scout(starter.id, method: .film, roleName: role)
++        let first = try prospect(career)
++        career.changeScoutingOffice(to: nil, previous: former)
++        career.userClub = nil
++        career.openings = [next]
++        try career.acceptJob(next)
++        let new = try prospect(career)
++        XCTAssertEqual(new.publicRank, starter.publicRank)
++        XCTAssertEqual(new.collegeAssignments, starter.collegeAssignments)
++        XCTAssertFalse(new.pinned)
++        XCTAssertNil(new.boardRole)
++        XCTAssertTrue(new.visits.isEmpty)
++        XCTAssertEqual(new.scoutingEstimate(observer: next), starter.scoutingEstimate(observer: next))
++        let assignment = try XCTUnwrap(PlayerRole.options(at: .wr).first { $0.name == role })
++        let newScout = career.staffMember(.scouting, club: next)
++        XCTAssertEqual(new.rivalDraftGrade(for: assignment, club: next, scout: newScout),
++                       starter.rivalDraftGrade(for: assignment, club: next, scout: newScout))
++        let oldScout = career.staffMember(.scouting, club: former)
++        XCTAssertEqual(new.rivalDraftGrade(for: assignment, club: former, scout: oldScout),
++                       first.scoutingEstimate(observer: former, role: assignment).midpoint)
++        let otherRole = try XCTUnwrap(PlayerRole.options(at: .wr).first { $0.name != role })
++        XCTAssertEqual(new.rivalDraftGrade(for: otherRole, club: former, scout: oldScout),
++                       starter.rivalDraftGrade(for: otherRole, club: former, scout: oldScout))
++        try career.scout(starter.id, method: .film, roleName: role)
++        XCTAssertThrowsError(try career.scout(starter.id, method: .film, roleName: role))
++        var picked = try prospect(career)
++        XCTAssertEqual(picked.visits.first?.observingClub, next)
++        picked.teamID = former
++        picked.draftSlot = 1
++        picked.selectionRationale = "Our first-round pass catcher."
++        picked.openQuestion = "How will he handle press coverage?"
++        career.draftArchive = [picked.id: picked]
++        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: directory) }
++        let disk = CareerDisk(directory: directory)
++        try disk.save(career)
++        var reopened = try disk.load(career.id)
++        let away = try XCTUnwrap(reopened.collegeFile(for: picked.id))
++        XCTAssertEqual(away.visits.map(\.source), picked.visits.map(\.source))
++        XCTAssertNil(away.selectionRationale)
++        XCTAssertNil(away.openQuestion)
++        XCTAssertNil(away.otherClubFiles)
++        reopened.changeScoutingOffice(to: nil, previous: next)
++        reopened.userClub = nil
++        reopened.openings = [former]
++        try reopened.acceptJob(former)
++        let returned = try prospect(reopened)
++        XCTAssertTrue(returned.pinned)
++        XCTAssertEqual(returned.boardRole, role)
++        XCTAssertEqual(returned.visits, first.visits)
++        let original = try XCTUnwrap(reopened.collegeFile(for: picked.id))
++        XCTAssertEqual(original.visits, first.visits)
++        XCTAssertEqual(original.selectionRationale, picked.selectionRationale)
++        XCTAssertEqual(original.draftSlot, away.draftSlot)
++    }
++
++    func testALegacyVisitCanIdentifyItsClubAfterTheGMHasAlreadyMoved() throws {
++        var career = Career(seed: 27)
++        let old = career.openings[0], new = career.openings[1]
++        try career.acceptJob(old)
++        let player = try XCTUnwrap(career.draft?.board.first)
++        try career.scout(player.id, method: .workout)
++        let oldSource = try XCTUnwrap(career.draft?.board.first?.visits.first?.source)
++        career.draft?.filesBelongToClubs = nil
++        career.draft?.activeScoutingClub = nil
++        career.draft?.board[0].workingClub = nil
++        career.draft?.board[0].pinned = true
++        career.userClub = new
++        career.staffOffice?.jobs.append("\(career.year + 1) · Hired by \(career.clubs[new].name).")
++        career.restoreScoutingOffice()
++        career.restoreScoutingOffice()
++        let incoming = try XCTUnwrap(career.draft?.board.first)
++        XCTAssertTrue(incoming.visits.isEmpty)
++        XCTAssertFalse(incoming.pinned)
++        let home = incoming.collegeCopy(for: old, previous: nil)
++        XCTAssertTrue(home.pinned)
++        XCTAssertEqual(home.visits.map(\.source), [oldSource])
++        var uncertain = player
++        uncertain.workingClub = nil
++        uncertain.boardRole = "Historical assignment"
++        uncertain.openScoutingFile(for: new, previous: nil)
++        XCTAssertNil(uncertain.boardRole)
++        XCTAssertEqual(uncertain.earlierUnverifiedFile?.role, "Historical assignment")
++    }
++}
