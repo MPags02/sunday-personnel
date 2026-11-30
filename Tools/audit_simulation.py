@@ -89,6 +89,29 @@ def career_leader_seasons(career, seasons, totals):
     return results
 
 
+def receiving_leaders(lines):
+    """Follow every tied leader and every 2,000-yard season."""
+    high = max((line.get("receivingYards", 0) for line in lines.values()), default=0)
+    if high <= 0:
+        return {}
+    leaders = {}
+    for player, line in lines.items():
+        yards = line.get("receivingYards", 0)
+        if yards != high and yards < 2_000:
+            continue
+        targets, catches = line.get("targets", 0), line.get("catches", 0)
+        leaders[player] = {"yards": yards, "season_leader": yards == high, "targets": targets, "catches": catches,
+                           "yards_per_target": round(yards / targets, 2) if targets else None,
+                           "yards_per_catch": round(yards / catches, 2) if catches else None,
+                           "catch_pct": round(100 * catches / targets, 1) if targets else None}
+        depth = (line.get("film") or {}).get("receivingDepth")
+        if depth:
+            leaders[player]["charted_targets"] = depth["targets"]
+            leaders[player]["targets_20_plus_air_yards"] = depth["deepTargets"]
+            leaders[player]["catches_20_plus_air_yards"] = depth["deepCatches"]
+    return leaders
+
+
 def season_profiles(career, seasons, completed):
     """Keep production by opportunity and position, including low-output regulars."""
     positions = {(row["year"], str(player)): row["position"]
@@ -216,6 +239,9 @@ def audit(career):
     single_game_highs = defaultdict(list)
     season_highs = defaultdict(list)
     career_totals = defaultdict(Counter)
+    receiver_seasons = {}
+    identities = {(row["year"], str(player)): (row.get("name"), row.get("position"))
+                  for player, rows in career.get("playerHistory", {}).items() for row in rows}
     sack_positions = Counter()
     coverage = Counter()
     team_sack_totals = {}
@@ -228,6 +254,14 @@ def audit(career):
             for stat in LEADERS:
                 season_highs[stat].append(max((line.get(STATS[stat], 0) for line in lines.values()), default=0))
         games = season_games(career, year)
+        leaders = receiving_leaders(lines) if year in completed else {}
+        if leaders:
+            receiver_seasons[year] = leaders
+        for player, row in leaders.items():
+            row["name"], row["position"] = identities.get((year, player), (None, None))
+        weekly_yards = defaultdict(list)
+        club_attempts = Counter()
+        player_targets = defaultdict(Counter)
         by_player = defaultdict(Counter)
         sacks_by_club = Counter()
         seen = set()
@@ -262,7 +296,13 @@ def audit(career):
                     return sum(value for player, value in box.get(stat, {}).items() if str(player) in players)
                 points = game[side + "Points"]
                 team_games["points"].append(points)
-                team_games["pass_attempts"].append(total("passAttempts"))
+                attempts = total("passAttempts")
+                team_games["pass_attempts"].append(attempts)
+                club = game[side]
+                club_attempts[club] += attempts
+                for player in leaders.keys() & players:
+                    weekly_yards[player].append(box.get("receiving", {}).get(player, 0))
+                    player_targets[player][club] += box.get("targets", {}).get(player, 0)
                 team_games["carries"].append(total("carries"))
                 team_games["defensive_sacks"].append(total("sacks"))
                 check("pass yards / receiving yards", total("passing"), total("receiving"), where + [side])
@@ -277,6 +317,14 @@ def audit(career):
         coverage["seasons_with_all_weekly_records"] += 1
         if year in completed:
             team_sack_totals.update({(year, club): sacks for club, sacks in sacks_by_club.items()})
+            for player, row in leaders.items():
+                yards = weekly_yards[player]
+                row["highest_game_yards"] = max(yards, default=None)
+                row["games_with_100_yards"] = sum(value >= 100 for value in yards)
+                row["by_club"] = {club: {"targets": targets, "full_season_team_attempts": club_attempts[club],
+                                         "pct_of_team_attempts": round(100 * targets / club_attempts[club], 1)
+                                         if club_attempts[club] else None}
+                                  for club, targets in player_targets[player].items()}
         for player in lines.keys() | by_player.keys():
             line = lines.get(player, {})
             for stat, field in STATS.items():
@@ -310,6 +358,7 @@ def audit(career):
         "points_per_team_by_quarter_featured_games": {k: distribution(v) for k, v in quarters.items()},
         "single_game_individual_leader": {k: distribution(v) for k, v in single_game_highs.items()},
         "regular_season_leader": {k: distribution(v) for k, v in season_highs.items()},
+        "receiving_leaders_and_2000_yard_seasons": receiver_seasons,
         "completed_season_passing_and_usage": rates, "individual_player_seasons_by_opportunity": cohorts,
         "quarterbacks_by_scramble_frequency_250_dropbacks": scrambling,
         "team_sack_history": team_sack_history(team_sack_totals),
@@ -595,12 +644,12 @@ def main():
     failed = False
     for path in args.saves:
         result = audit(read_career(path))
-        print(json.dumps({"save": path.name, **result}, ensure_ascii=False), flush=True)
+        print(json.dumps({"save": path.name, **result}), flush=True)
         failed |= bool(result["accounting_errors"])
     if args.engine:
         for seed in args.seed or [64511]:
             result = audit_fresh_season(args.engine, seed, args.play_by_play)
-            print(json.dumps({"seed": seed, **result}, ensure_ascii=False), flush=True)
+            print(json.dumps({"seed": seed, **result}), flush=True)
             failed |= bool(result["accounting_errors"])
     raise SystemExit(int(failed))
 
