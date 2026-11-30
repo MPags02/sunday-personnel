@@ -91,5 +91,14 @@
   },
   "offseason": "Six picks, camp cutdown, second season, returning injured tackle, retirement and reopened read-only archive passed.",
   "iPhone": "SwiftUI inputs are contained in the source. Native iPhone rendering was not verified locally.",
-  "windowsDesktop": "Used the installed build’s Windows controls on an isolated desktop. Played seven club picks, completed camp, resumed the career in a fresh process, imported a save, retired and reopened the archive."
+  "windowsDesktop": "Used the installed build’s Windows controls on an isolated desktop. Played seven club picks, completed camp, resumed the career in a fresh process, imported a save, retired and reopened the archive.",
+  "fullNativeSuite": {
+    "passed": 500,
+    "failed": 0,
+    "skipped": 0,
+    "includes": [
+      "Thirty-year dynasty with solvent clubs and continuous history",
+      "Historic binary save through the next season"
+    ]
+  }
 }
