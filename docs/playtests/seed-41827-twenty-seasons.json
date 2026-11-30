@@ -1,0 +1,2618 @@
+{
+  "game_source": "4034550dbd5c272a707c2f009fcb40796eec0fe8",
+  "engine_sha256": "f92b84e58d9afea2a6861dfd4763029358c422aea4d7623c7f0c1ad6f6284118",
+  "season_years": [
+    2026,
+    2045
+  ],
+  "replay_arguments": [
+    "--seed",
+    "41827",
+    "--seasons",
+    "20",
+    "--play-by-play"
+  ],
+  "seed": 41827,
+  "completed_seasons": 20,
+  "coverage": {
+    "league_games": 5440,
+    "seasons_with_all_weekly_records": 20,
+    "featured_games_with_scoring_sequence": 340
+  },
+  "accounting_errors": {},
+  "team_game": {
+    "points": {
+      "n": 10880,
+      "min": 0,
+      "median": 19.0,
+      "p90": 31,
+      "max": 61
+    },
+    "pass_attempts": {
+      "n": 10880,
+      "min": 9,
+      "median": 33.0,
+      "p90": 43,
+      "max": 69
+    },
+    "carries": {
+      "n": 10880,
+      "min": 5,
+      "median": 27.0,
+      "p90": 38,
+      "max": 56
+    },
+    "defensive_sacks": {
+      "n": 10880,
+      "min": 0,
+      "median": 2.0,
+      "p90": 4,
+      "max": 14
+    }
+  },
+  "season_lines_of_career_leaders": {
+    "passing": [
+      {
+        "id": "1501",
+        "name": "Solomon Lam",
+        "position": "QB",
+        "total": 82298,
+        "seasons": [
+          {
+            "year": 2026,
+            "value": 1644
+          },
+          {
+            "year": 2027,
+            "value": 4169
+          },
+          {
+            "year": 2028,
+            "value": 4154
+          },
+          {
+            "year": 2029,
+            "value": 4245
+          },
+          {
+            "year": 2030,
+            "value": 4268
+          },
+          {
+            "year": 2031,
+            "value": 3596
+          },
+          {
+            "year": 2032,
+            "value": 4581
+          },
+          {
+            "year": 2033,
+            "value": 4429
+          },
+          {
+            "year": 2034,
+            "value": 5130
+          },
+          {
+            "year": 2035,
+            "value": 4769
+          },
+          {
+            "year": 2036,
+            "value": 5108
+          },
+          {
+            "year": 2037,
+            "value": 5029
+          },
+          {
+            "year": 2038,
+            "value": 4946
+          },
+          {
+            "year": 2039,
+            "value": 4645
+          },
+          {
+            "year": 2040,
+            "value": 3924
+          },
+          {
+            "year": 2041,
+            "value": 4468
+          },
+          {
+            "year": 2042,
+            "value": 4462
+          },
+          {
+            "year": 2043,
+            "value": 4374
+          },
+          {
+            "year": 2044,
+            "value": 4357
+          }
+        ]
+      },
+      {
+        "id": "3027054",
+        "name": "Sebastian Miller",
+        "position": "QB",
+        "total": 64943,
+        "seasons": [
+          {
+            "year": 2027,
+            "value": 5000
+          },
+          {
+            "year": 2028,
+            "value": 4983
+          },
+          {
+            "year": 2029,
+            "value": 4956
+          },
+          {
+            "year": 2030,
+            "value": 4822
+          },
+          {
+            "year": 2031,
+            "value": 4370
+          },
+          {
+            "year": 2032,
+            "value": 4652
+          },
+          {
+            "year": 2033,
+            "value": 3891
+          },
+          {
+            "year": 2034,
+            "value": 4688
+          },
+          {
+            "year": 2035,
+            "value": 3856
+          },
+          {
+            "year": 2036,
+            "value": 4599
+          },
+          {
+            "year": 2037,
+            "value": 4488
+          },
+          {
+            "year": 2038,
+            "value": 5046
+          },
+          {
+            "year": 2039,
+            "value": 3367
+          },
+          {
+            "year": 2040,
+            "value": 2907
+          },
+          {
+            "year": 2041,
+            "value": 3318
+          }
+        ]
+      },
+      {
+        "id": "3027001",
+        "name": "Clayton Gao",
+        "position": "QB",
+        "total": 55877,
+        "seasons": [
+          {
+            "year": 2027,
+            "value": 3680
+          },
+          {
+            "year": 2028,
+            "value": 4997
+          },
+          {
+            "year": 2029,
+            "value": 4552
+          },
+          {
+            "year": 2030,
+            "value": 4086
+          },
+          {
+            "year": 2031,
+            "value": 4522
+          },
+          {
+            "year": 2032,
+            "value": 4116
+          },
+          {
+            "year": 2033,
+            "value": 3196
+          },
+          {
+            "year": 2034,
+            "value": 4337
+          },
+          {
+            "year": 2039,
+            "value": 3762
+          },
+          {
+            "year": 2040,
+            "value": 3074
+          },
+          {
+            "year": 2041,
+            "value": 3254
+          },
+          {
+            "year": 2042,
+            "value": 3440
+          },
+          {
+            "year": 2043,
+            "value": 4157
+          },
+          {
+            "year": 2044,
+            "value": 4704
+          }
+        ]
+      },
+      {
+        "id": "3031209",
+        "name": "Easton Aguilar",
+        "position": "QB",
+        "total": 50682,
+        "seasons": [
+          {
+            "year": 2031,
+            "value": 1626
+          },
+          {
+            "year": 2032,
+            "value": 3693
+          },
+          {
+            "year": 2033,
+            "value": 4408
+          },
+          {
+            "year": 2034,
+            "value": 4140
+          },
+          {
+            "year": 2035,
+            "value": 4083
+          },
+          {
+            "year": 2036,
+            "value": 2943
+          },
+          {
+            "year": 2037,
+            "value": 3753
+          },
+          {
+            "year": 2038,
+            "value": 4359
+          },
+          {
+            "year": 2039,
+            "value": 4024
+          },
+          {
+            "year": 2040,
+            "value": 4259
+          },
+          {
+            "year": 2041,
+            "value": 4404
+          },
+          {
+            "year": 2042,
+            "value": 4058
+          },
+          {
+            "year": 2043,
+            "value": 3933
+          },
+          {
+            "year": 2044,
+            "value": 999
+          }
+        ]
+      },
+      {
+        "id": "2803",
+        "name": "Devin Conley",
+        "position": "QB",
+        "total": 47189,
+        "seasons": [
+          {
+            "year": 2026,
+            "value": 4808
+          },
+          {
+            "year": 2027,
+            "value": 3454
+          },
+          {
+            "year": 2028,
+            "value": 4716
+          },
+          {
+            "year": 2029,
+            "value": 4240
+          },
+          {
+            "year": 2030,
+            "value": 4015
+          },
+          {
+            "year": 2031,
+            "value": 4548
+          },
+          {
+            "year": 2032,
+            "value": 4297
+          },
+          {
+            "year": 2033,
+            "value": 4137
+          },
+          {
+            "year": 2034,
+            "value": 4551
+          },
+          {
+            "year": 2035,
+            "value": 4540
+          },
+          {
+            "year": 2036,
+            "value": 3883
+          }
+        ]
+      }
+    ],
+    "rushing": [
+      {
+        "id": "3030271",
+        "name": "Ronan Malone",
+        "position": "RB",
+        "total": 20580,
+        "seasons": [
+          {
+            "year": 2030,
+            "value": 1627
+          },
+          {
+            "year": 2031,
+            "value": 1883
+          },
+          {
+            "year": 2032,
+            "value": 1464
+          },
+          {
+            "year": 2033,
+            "value": 1871
+          },
+          {
+            "year": 2034,
+            "value": 1603
+          },
+          {
+            "year": 2035,
+            "value": 1219
+          },
+          {
+            "year": 2036,
+            "value": 907
+          },
+          {
+            "year": 2037,
+            "value": 1480
+          },
+          {
+            "year": 2038,
+            "value": 1537
+          },
+          {
+            "year": 2039,
+            "value": 1753
+          },
+          {
+            "year": 2040,
+            "value": 1565
+          },
+          {
+            "year": 2041,
+            "value": 1358
+          },
+          {
+            "year": 2042,
+            "value": 1309
+          },
+          {
+            "year": 2043,
+            "value": 1004
+          }
+        ]
+      },
+      {
+        "id": "3033126",
+        "name": "Colby Hughes",
+        "position": "RB",
+        "total": 19534,
+        "seasons": [
+          {
+            "year": 2033,
+            "value": 1159
+          },
+          {
+            "year": 2034,
+            "value": 0
+          },
+          {
+            "year": 2035,
+            "value": 1618
+          },
+          {
+            "year": 2036,
+            "value": 1451
+          },
+          {
+            "year": 2037,
+            "value": 1319
+          },
+          {
+            "year": 2038,
+            "value": 1786
+          },
+          {
+            "year": 2039,
+            "value": 1416
+          },
+          {
+            "year": 2040,
+            "value": 1892
+          },
+          {
+            "year": 2041,
+            "value": 2375
+          },
+          {
+            "year": 2042,
+            "value": 1866
+          },
+          {
+            "year": 2043,
+            "value": 1714
+          },
+          {
+            "year": 2044,
+            "value": 1486
+          },
+          {
+            "year": 2045,
+            "value": 1452
+          }
+        ]
+      },
+      {
+        "id": "3030202",
+        "name": "Tristan Perry",
+        "position": "RB",
+        "total": 17778,
+        "seasons": [
+          {
+            "year": 2030,
+            "value": 921
+          },
+          {
+            "year": 2031,
+            "value": 999
+          },
+          {
+            "year": 2032,
+            "value": 1051
+          },
+          {
+            "year": 2033,
+            "value": 977
+          },
+          {
+            "year": 2034,
+            "value": 1418
+          },
+          {
+            "year": 2035,
+            "value": 1465
+          },
+          {
+            "year": 2036,
+            "value": 1161
+          },
+          {
+            "year": 2037,
+            "value": 1267
+          },
+          {
+            "year": 2038,
+            "value": 1322
+          },
+          {
+            "year": 2039,
+            "value": 1346
+          },
+          {
+            "year": 2040,
+            "value": 1388
+          },
+          {
+            "year": 2041,
+            "value": 1270
+          },
+          {
+            "year": 2042,
+            "value": 899
+          },
+          {
+            "year": 2043,
+            "value": 917
+          },
+          {
+            "year": 2044,
+            "value": 775
+          },
+          {
+            "year": 2045,
+            "value": 602
+          }
+        ]
+      },
+      {
+        "id": "3030097",
+        "name": "Brennan Vega",
+        "position": "RB",
+        "total": 17146,
+        "seasons": [
+          {
+            "year": 2030,
+            "value": 1662
+          },
+          {
+            "year": 2031,
+            "value": 1760
+          },
+          {
+            "year": 2032,
+            "value": 807
+          },
+          {
+            "year": 2033,
+            "value": 1358
+          },
+          {
+            "year": 2034,
+            "value": 1245
+          },
+          {
+            "year": 2035,
+            "value": 2244
+          },
+          {
+            "year": 2036,
+            "value": 1434
+          },
+          {
+            "year": 2037,
+            "value": 507
+          },
+          {
+            "year": 2038,
+            "value": 1178
+          },
+          {
+            "year": 2039,
+            "value": 1369
+          },
+          {
+            "year": 2040,
+            "value": 949
+          },
+          {
+            "year": 2041,
+            "value": 127
+          },
+          {
+            "year": 2042,
+            "value": 959
+          },
+          {
+            "year": 2043,
+            "value": 942
+          },
+          {
+            "year": 2044,
+            "value": 605
+          }
+        ]
+      },
+      {
+        "id": "505",
+        "name": "Hayden Gallagher",
+        "position": "RB",
+        "total": 16840,
+        "seasons": [
+          {
+            "year": 2026,
+            "value": 1410
+          },
+          {
+            "year": 2027,
+            "value": 1022
+          },
+          {
+            "year": 2028,
+            "value": 1284
+          },
+          {
+            "year": 2029,
+            "value": 1566
+          },
+          {
+            "year": 2030,
+            "value": 1665
+          },
+          {
+            "year": 2031,
+            "value": 254
+          },
+          {
+            "year": 2032,
+            "value": 1729
+          },
+          {
+            "year": 2033,
+            "value": 1261
+          },
+          {
+            "year": 2034,
+            "value": 1170
+          },
+          {
+            "year": 2035,
+            "value": 1217
+          },
+          {
+            "year": 2036,
+            "value": 1330
+          },
+          {
+            "year": 2037,
+            "value": 1284
+          },
+          {
+            "year": 2038,
+            "value": 1007
+          },
+          {
+            "year": 2039,
+            "value": 641
+          }
+        ]
+      }
+    ],
+    "receiving": [
+      {
+        "id": "2814",
+        "name": "Brennan Torres",
+        "position": "TE",
+        "total": 19663,
+        "seasons": [
+          {
+            "year": 2026,
+            "value": 1339
+          },
+          {
+            "year": 2027,
+            "value": 1051
+          },
+          {
+            "year": 2028,
+            "value": 1188
+          },
+          {
+            "year": 2029,
+            "value": 1767
+          },
+          {
+            "year": 2030,
+            "value": 1711
+          },
+          {
+            "year": 2031,
+            "value": 1482
+          },
+          {
+            "year": 2032,
+            "value": 1670
+          },
+          {
+            "year": 2033,
+            "value": 1449
+          },
+          {
+            "year": 2034,
+            "value": 1404
+          },
+          {
+            "year": 2035,
+            "value": 1462
+          },
+          {
+            "year": 2036,
+            "value": 1221
+          },
+          {
+            "year": 2037,
+            "value": 999
+          },
+          {
+            "year": 2038,
+            "value": 1121
+          },
+          {
+            "year": 2039,
+            "value": 350
+          },
+          {
+            "year": 2040,
+            "value": 1449
+          }
+        ]
+      },
+      {
+        "id": "3027219",
+        "name": "Levi Porter",
+        "position": "WR",
+        "total": 18979,
+        "seasons": [
+          {
+            "year": 2027,
+            "value": 1749
+          },
+          {
+            "year": 2028,
+            "value": 1762
+          },
+          {
+            "year": 2029,
+            "value": 459
+          },
+          {
+            "year": 2030,
+            "value": 1304
+          },
+          {
+            "year": 2031,
+            "value": 2035
+          },
+          {
+            "year": 2032,
+            "value": 734
+          },
+          {
+            "year": 2033,
+            "value": 1930
+          },
+          {
+            "year": 2034,
+            "value": 2403
+          },
+          {
+            "year": 2035,
+            "value": 1819
+          },
+          {
+            "year": 2036,
+            "value": 2198
+          },
+          {
+            "year": 2037,
+            "value": 588
+          },
+          {
+            "year": 2038,
+            "value": 1175
+          },
+          {
+            "year": 2039,
+            "value": 823
+          }
+        ]
+      },
+      {
+        "id": "3027006",
+        "name": "Kareem Park",
+        "position": "WR",
+        "total": 16268,
+        "seasons": [
+          {
+            "year": 2027,
+            "value": 1176
+          },
+          {
+            "year": 2028,
+            "value": 1108
+          },
+          {
+            "year": 2029,
+            "value": 1151
+          },
+          {
+            "year": 2030,
+            "value": 751
+          },
+          {
+            "year": 2031,
+            "value": 989
+          },
+          {
+            "year": 2032,
+            "value": 1548
+          },
+          {
+            "year": 2033,
+            "value": 901
+          },
+          {
+            "year": 2034,
+            "value": 1122
+          },
+          {
+            "year": 2035,
+            "value": 1290
+          },
+          {
+            "year": 2036,
+            "value": 1127
+          },
+          {
+            "year": 2037,
+            "value": 1386
+          },
+          {
+            "year": 2038,
+            "value": 1407
+          },
+          {
+            "year": 2039,
+            "value": 1177
+          },
+          {
+            "year": 2040,
+            "value": 1135
+          }
+        ]
+      },
+      {
+        "id": "3032237",
+        "name": "Bennett Abbott",
+        "position": "WR",
+        "total": 16168,
+        "seasons": [
+          {
+            "year": 2032,
+            "value": 1380
+          },
+          {
+            "year": 2033,
+            "value": 1320
+          },
+          {
+            "year": 2034,
+            "value": 1342
+          },
+          {
+            "year": 2035,
+            "value": 1307
+          },
+          {
+            "year": 2036,
+            "value": 1400
+          },
+          {
+            "year": 2037,
+            "value": 1376
+          },
+          {
+            "year": 2038,
+            "value": 1142
+          },
+          {
+            "year": 2039,
+            "value": 1376
+          },
+          {
+            "year": 2040,
+            "value": 1044
+          },
+          {
+            "year": 2041,
+            "value": 1150
+          },
+          {
+            "year": 2042,
+            "value": 1076
+          },
+          {
+            "year": 2043,
+            "value": 888
+          },
+          {
+            "year": 2044,
+            "value": 552
+          },
+          {
+            "year": 2045,
+            "value": 815
+          }
+        ]
+      },
+      {
+        "id": "3034004",
+        "name": "Jordan Daniels",
+        "position": "WR",
+        "total": 15989,
+        "seasons": [
+          {
+            "year": 2034,
+            "value": 1371
+          },
+          {
+            "year": 2035,
+            "value": 1333
+          },
+          {
+            "year": 2036,
+            "value": 1613
+          },
+          {
+            "year": 2037,
+            "value": 1838
+          },
+          {
+            "year": 2038,
+            "value": 1578
+          },
+          {
+            "year": 2039,
+            "value": 1390
+          },
+          {
+            "year": 2040,
+            "value": 1671
+          },
+          {
+            "year": 2041,
+            "value": 1792
+          },
+          {
+            "year": 2042,
+            "value": 822
+          },
+          {
+            "year": 2043,
+            "value": 1188
+          },
+          {
+            "year": 2044,
+            "value": 840
+          },
+          {
+            "year": 2045,
+            "value": 553
+          }
+        ]
+      }
+    ],
+    "catches": [
+      {
+        "id": "3030202",
+        "name": "Tristan Perry",
+        "position": "RB",
+        "total": 1592,
+        "seasons": [
+          {
+            "year": 2030,
+            "value": 86
+          },
+          {
+            "year": 2031,
+            "value": 109
+          },
+          {
+            "year": 2032,
+            "value": 100
+          },
+          {
+            "year": 2033,
+            "value": 102
+          },
+          {
+            "year": 2034,
+            "value": 98
+          },
+          {
+            "year": 2035,
+            "value": 107
+          },
+          {
+            "year": 2036,
+            "value": 112
+          },
+          {
+            "year": 2037,
+            "value": 127
+          },
+          {
+            "year": 2038,
+            "value": 126
+          },
+          {
+            "year": 2039,
+            "value": 115
+          },
+          {
+            "year": 2040,
+            "value": 94
+          },
+          {
+            "year": 2041,
+            "value": 113
+          },
+          {
+            "year": 2042,
+            "value": 93
+          },
+          {
+            "year": 2043,
+            "value": 59
+          },
+          {
+            "year": 2044,
+            "value": 87
+          },
+          {
+            "year": 2045,
+            "value": 64
+          }
+        ]
+      },
+      {
+        "id": "3027219",
+        "name": "Levi Porter",
+        "position": "WR",
+        "total": 1562,
+        "seasons": [
+          {
+            "year": 2027,
+            "value": 125
+          },
+          {
+            "year": 2028,
+            "value": 131
+          },
+          {
+            "year": 2029,
+            "value": 37
+          },
+          {
+            "year": 2030,
+            "value": 109
+          },
+          {
+            "year": 2031,
+            "value": 162
+          },
+          {
+            "year": 2032,
+            "value": 83
+          },
+          {
+            "year": 2033,
+            "value": 154
+          },
+          {
+            "year": 2034,
+            "value": 207
+          },
+          {
+            "year": 2035,
+            "value": 157
+          },
+          {
+            "year": 2036,
+            "value": 172
+          },
+          {
+            "year": 2037,
+            "value": 54
+          },
+          {
+            "year": 2038,
+            "value": 93
+          },
+          {
+            "year": 2039,
+            "value": 78
+          }
+        ]
+      },
+      {
+        "id": "2814",
+        "name": "Brennan Torres",
+        "position": "TE",
+        "total": 1460,
+        "seasons": [
+          {
+            "year": 2026,
+            "value": 101
+          },
+          {
+            "year": 2027,
+            "value": 92
+          },
+          {
+            "year": 2028,
+            "value": 100
+          },
+          {
+            "year": 2029,
+            "value": 125
+          },
+          {
+            "year": 2030,
+            "value": 117
+          },
+          {
+            "year": 2031,
+            "value": 91
+          },
+          {
+            "year": 2032,
+            "value": 134
+          },
+          {
+            "year": 2033,
+            "value": 104
+          },
+          {
+            "year": 2034,
+            "value": 105
+          },
+          {
+            "year": 2035,
+            "value": 88
+          },
+          {
+            "year": 2036,
+            "value": 94
+          },
+          {
+            "year": 2037,
+            "value": 72
+          },
+          {
+            "year": 2038,
+            "value": 87
+          },
+          {
+            "year": 2039,
+            "value": 26
+          },
+          {
+            "year": 2040,
+            "value": 124
+          }
+        ]
+      },
+      {
+        "id": "3027006",
+        "name": "Kareem Park",
+        "position": "WR",
+        "total": 1372,
+        "seasons": [
+          {
+            "year": 2027,
+            "value": 105
+          },
+          {
+            "year": 2028,
+            "value": 87
+          },
+          {
+            "year": 2029,
+            "value": 97
+          },
+          {
+            "year": 2030,
+            "value": 64
+          },
+          {
+            "year": 2031,
+            "value": 71
+          },
+          {
+            "year": 2032,
+            "value": 131
+          },
+          {
+            "year": 2033,
+            "value": 80
+          },
+          {
+            "year": 2034,
+            "value": 95
+          },
+          {
+            "year": 2035,
+            "value": 104
+          },
+          {
+            "year": 2036,
+            "value": 97
+          },
+          {
+            "year": 2037,
+            "value": 126
+          },
+          {
+            "year": 2038,
+            "value": 124
+          },
+          {
+            "year": 2039,
+            "value": 93
+          },
+          {
+            "year": 2040,
+            "value": 98
+          }
+        ]
+      },
+      {
+        "id": "3027165",
+        "name": "Mario Jones",
+        "position": "WR",
+        "total": 1321,
+        "seasons": [
+          {
+            "year": 2027,
+            "value": 64
+          },
+          {
+            "year": 2028,
+            "value": 54
+          },
+          {
+            "year": 2029,
+            "value": 93
+          },
+          {
+            "year": 2030,
+            "value": 102
+          },
+          {
+            "year": 2032,
+            "value": 69
+          },
+          {
+            "year": 2034,
+            "value": 103
+          },
+          {
+            "year": 2035,
+            "value": 63
+          },
+          {
+            "year": 2036,
+            "value": 105
+          },
+          {
+            "year": 2037,
+            "value": 56
+          },
+          {
+            "year": 2038,
+            "value": 129
+          },
+          {
+            "year": 2039,
+            "value": 79
+          },
+          {
+            "year": 2040,
+            "value": 124
+          },
+          {
+            "year": 2041,
+            "value": 74
+          },
+          {
+            "year": 2042,
+            "value": 90
+          },
+          {
+            "year": 2043,
+            "value": 50
+          },
+          {
+            "year": 2044,
+            "value": 66
+          }
+        ]
+      }
+    ],
+    "sacks": [
+      {
+        "id": "3029257",
+        "name": "Orlando Clay",
+        "position": "EDGE",
+        "total": 176.0,
+        "seasons": [
+          {
+            "year": 2029,
+            "value": 2.0
+          },
+          {
+            "year": 2030,
+            "value": 7.5
+          },
+          {
+            "year": 2031,
+            "value": 8.5
+          },
+          {
+            "year": 2032,
+            "value": 5.5
+          },
+          {
+            "year": 2033,
+            "value": 3.5
+          },
+          {
+            "year": 2034,
+            "value": 3.5
+          },
+          {
+            "year": 2035,
+            "value": 24.5
+          },
+          {
+            "year": 2036,
+            "value": 20.0
+          },
+          {
+            "year": 2037,
+            "value": 7.0
+          },
+          {
+            "year": 2038,
+            "value": 11.0
+          },
+          {
+            "year": 2039,
+            "value": 14.0
+          },
+          {
+            "year": 2040,
+            "value": 11.0
+          },
+          {
+            "year": 2041,
+            "value": 18.5
+          },
+          {
+            "year": 2042,
+            "value": 16.5
+          },
+          {
+            "year": 2044,
+            "value": 14.0
+          },
+          {
+            "year": 2045,
+            "value": 9.0
+          }
+        ]
+      },
+      {
+        "id": "3032154",
+        "name": "Ezra Alexander",
+        "position": "DT",
+        "total": 157.0,
+        "seasons": [
+          {
+            "year": 2032,
+            "value": 2.0
+          },
+          {
+            "year": 2033,
+            "value": 9.0
+          },
+          {
+            "year": 2034,
+            "value": 8.0
+          },
+          {
+            "year": 2035,
+            "value": 8.0
+          },
+          {
+            "year": 2036,
+            "value": 15.0
+          },
+          {
+            "year": 2037,
+            "value": 17.5
+          },
+          {
+            "year": 2038,
+            "value": 10.0
+          },
+          {
+            "year": 2039,
+            "value": 15.5
+          },
+          {
+            "year": 2040,
+            "value": 12.0
+          },
+          {
+            "year": 2041,
+            "value": 11.0
+          },
+          {
+            "year": 2042,
+            "value": 8.0
+          },
+          {
+            "year": 2043,
+            "value": 13.0
+          },
+          {
+            "year": 2044,
+            "value": 14.0
+          },
+          {
+            "year": 2045,
+            "value": 14.0
+          }
+        ]
+      },
+      {
+        "id": "3036062",
+        "name": "Jordan Evans",
+        "position": "EDGE",
+        "total": 151.5,
+        "seasons": [
+          {
+            "year": 2036,
+            "value": 11.0
+          },
+          {
+            "year": 2037,
+            "value": 17.5
+          },
+          {
+            "year": 2038,
+            "value": 8.0
+          },
+          {
+            "year": 2039,
+            "value": 19.0
+          },
+          {
+            "year": 2040,
+            "value": 13.5
+          },
+          {
+            "year": 2041,
+            "value": 16.5
+          },
+          {
+            "year": 2042,
+            "value": 16.0
+          },
+          {
+            "year": 2043,
+            "value": 17.0
+          },
+          {
+            "year": 2044,
+            "value": 16.0
+          },
+          {
+            "year": 2045,
+            "value": 17.0
+          }
+        ]
+      },
+      {
+        "id": "3034104",
+        "name": "Wes Lewis",
+        "position": "EDGE",
+        "total": 127.5,
+        "seasons": [
+          {
+            "year": 2034,
+            "value": 8.0
+          },
+          {
+            "year": 2035,
+            "value": 3.0
+          },
+          {
+            "year": 2036,
+            "value": 10.0
+          },
+          {
+            "year": 2037,
+            "value": 7.5
+          },
+          {
+            "year": 2038,
+            "value": 4.5
+          },
+          {
+            "year": 2039,
+            "value": 17.0
+          },
+          {
+            "year": 2040,
+            "value": 12.0
+          },
+          {
+            "year": 2041,
+            "value": 17.0
+          },
+          {
+            "year": 2042,
+            "value": 14.5
+          },
+          {
+            "year": 2043,
+            "value": 14.0
+          },
+          {
+            "year": 2044,
+            "value": 13.5
+          },
+          {
+            "year": 2045,
+            "value": 6.5
+          }
+        ]
+      },
+      {
+        "id": "3036208",
+        "name": "Landon Gibbs",
+        "position": "DT",
+        "total": 126.5,
+        "seasons": [
+          {
+            "year": 2036,
+            "value": 13.5
+          },
+          {
+            "year": 2037,
+            "value": 15.5
+          },
+          {
+            "year": 2038,
+            "value": 5.5
+          },
+          {
+            "year": 2039,
+            "value": 17.0
+          },
+          {
+            "year": 2040,
+            "value": 24.0
+          },
+          {
+            "year": 2041,
+            "value": 13.0
+          },
+          {
+            "year": 2042,
+            "value": 10.0
+          },
+          {
+            "year": 2043,
+            "value": 13.0
+          },
+          {
+            "year": 2044,
+            "value": 15.0
+          }
+        ]
+      }
+    ]
+  },
+  "quarterbacks_after_a_4000_yard_fourth_season": {
+    "players": {
+      "3032000": {
+        "name": "Sterling Armstrong",
+        "draft_year": 2032,
+        "pick": 10,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          642,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4382,
+          0,
+          0
+        ]
+      },
+      "3028123": {
+        "name": "Cecil Watson",
+        "draft_year": 2028,
+        "pick": 8,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          544,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4032,
+          0,
+          0
+        ]
+      },
+      "3027001": {
+        "name": "Clayton Gao",
+        "draft_year": 2027,
+        "pick": 1,
+        "year_five_recorded_snaps": 1060,
+        "attempts_years_4_to_6": [
+          498,
+          499,
+          530
+        ],
+        "passing_yards_years_4_to_6": [
+          4086,
+          4522,
+          4116
+        ]
+      },
+      "3031225": {
+        "name": "Chris Okafor",
+        "draft_year": 2031,
+        "pick": 35,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          657,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4252,
+          0,
+          0
+        ]
+      },
+      "3035164": {
+        "name": "Abel Mack",
+        "draft_year": 2035,
+        "pick": 62,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          687,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4237,
+          0,
+          0
+        ]
+      },
+      "3034071": {
+        "name": "Carter Byrd",
+        "draft_year": 2034,
+        "pick": 73,
+        "year_five_recorded_snaps": 1053,
+        "attempts_years_4_to_6": [
+          664,
+          624,
+          584
+        ],
+        "passing_yards_years_4_to_6": [
+          4067,
+          3327,
+          3405
+        ]
+      },
+      "3027054": {
+        "name": "Sebastian Miller",
+        "draft_year": 2027,
+        "pick": 4,
+        "year_five_recorded_snaps": 1031,
+        "attempts_years_4_to_6": [
+          561,
+          586,
+          599
+        ],
+        "passing_yards_years_4_to_6": [
+          4822,
+          4370,
+          4652
+        ]
+      },
+      "3031209": {
+        "name": "Easton Aguilar",
+        "draft_year": 2031,
+        "pick": 24,
+        "year_five_recorded_snaps": 1029,
+        "attempts_years_4_to_6": [
+          541,
+          551,
+          370
+        ],
+        "passing_yards_years_4_to_6": [
+          4140,
+          4083,
+          2943
+        ]
+      },
+      "3029248": {
+        "name": "Esteban Banks",
+        "draft_year": 2029,
+        "pick": 48,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          529,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4138,
+          0,
+          0
+        ]
+      },
+      "3031117": {
+        "name": "Warren Ingram",
+        "draft_year": 2031,
+        "pick": 8,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          538,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4204,
+          0,
+          0
+        ]
+      },
+      "3033192": {
+        "name": "Hayden Johnson",
+        "draft_year": 2033,
+        "pick": 17,
+        "year_five_recorded_snaps": 1088,
+        "attempts_years_4_to_6": [
+          649,
+          673,
+          670
+        ],
+        "passing_yards_years_4_to_6": [
+          4464,
+          4976,
+          4340
+        ]
+      },
+      "3029134": {
+        "name": "Blake Rhodes-Smith",
+        "draft_year": 2029,
+        "pick": 36,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          656,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4941,
+          0,
+          0
+        ]
+      },
+      "3031270": {
+        "name": "Remy Joseph",
+        "draft_year": 2031,
+        "pick": 1,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          565,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4416,
+          0,
+          0
+        ]
+      },
+      "3037047": {
+        "name": "James Davis",
+        "draft_year": 2037,
+        "pick": 34,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          664,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4356,
+          0,
+          0
+        ]
+      },
+      "3031044": {
+        "name": "Lance Young",
+        "draft_year": 2031,
+        "pick": 81,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          530,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4148,
+          0,
+          0
+        ]
+      },
+      "3033113": {
+        "name": "Tomas Kelley",
+        "draft_year": 2033,
+        "pick": 84,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          596,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4535,
+          0,
+          0
+        ]
+      },
+      "3038001": {
+        "name": "Mateo Rollins",
+        "draft_year": 2038,
+        "pick": 130,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          633,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4679,
+          0,
+          0
+        ]
+      },
+      "3040051": {
+        "name": "Gavin Avery",
+        "draft_year": 2040,
+        "pick": 3,
+        "year_five_recorded_snaps": 0,
+        "attempts_years_4_to_6": [
+          638,
+          0,
+          0
+        ],
+        "passing_yards_years_4_to_6": [
+          4545,
+          0,
+          0
+        ]
+      },
+      "3028085": {
+        "name": "Matthew Lindsey",
+        "draft_year": 2028,
+        "pick": 12,
+        "year_five_recorded_snaps": 1081,
+        "attempts_years_4_to_6": [
+          654,
+          643,
+          572
+        ],
+        "passing_yards_years_4_to_6": [
+          4650,
+          4705,
+          4304
+        ]
+      }
+    },
+    "eligible_quarterbacks": 19,
+    "no_attempts_in_year_five": 13,
+    "no_attempts_in_either_following_season": 13,
+    "year_five_attempt_distribution": {
+      "n": 19,
+      "min": 0,
+      "median": 0,
+      "p90": 643,
+      "max": 673
+    }
+  },
+  "running_backs_after_a_1000_yard_fourth_season": {
+    "players": {
+      "3033202": {
+        "name": "Marcus Ibrahim",
+        "draft_year": 2033,
+        "pick": 43,
+        "year_five_recorded_snaps": 487,
+        "carries_years_4_to_6": [
+          237,
+          152,
+          201
+        ],
+        "rushing_yards_years_4_to_6": [
+          1107,
+          619,
+          1006
+        ]
+      },
+      "3040160": {
+        "name": "Brandon Norris",
+        "draft_year": 2040,
+        "pick": 16,
+        "year_five_recorded_snaps": 821,
+        "carries_years_4_to_6": [
+          384,
+          408,
+          271
+        ],
+        "rushing_yards_years_4_to_6": [
+          1442,
+          1504,
+          1144
+        ]
+      },
+      "3037003": {
+        "name": "Kenneth Malone",
+        "draft_year": 2037,
+        "pick": 37,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          310,
+          0,
+          229
+        ],
+        "rushing_yards_years_4_to_6": [
+          1276,
+          0,
+          1001
+        ]
+      },
+      "3037038": {
+        "name": "Parker Lawson",
+        "draft_year": 2037,
+        "pick": 53,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          300,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1405,
+          0,
+          0
+        ]
+      },
+      "3031197": {
+        "name": "Brennan Davenport",
+        "draft_year": 2031,
+        "pick": 104,
+        "year_five_recorded_snaps": 816,
+        "carries_years_4_to_6": [
+          323,
+          302,
+          249
+        ],
+        "rushing_yards_years_4_to_6": [
+          1382,
+          1324,
+          1160
+        ]
+      },
+      "3038243": {
+        "name": "Rory Reese",
+        "draft_year": 2038,
+        "pick": 38,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          277,
+          0,
+          116
+        ],
+        "rushing_yards_years_4_to_6": [
+          1123,
+          0,
+          587
+        ]
+      },
+      "3030097": {
+        "name": "Brennan Vega",
+        "draft_year": 2030,
+        "pick": 8,
+        "year_five_recorded_snaps": 626,
+        "carries_years_4_to_6": [
+          288,
+          297,
+          444
+        ],
+        "rushing_yards_years_4_to_6": [
+          1358,
+          1245,
+          2244
+        ]
+      },
+      "3030052": {
+        "name": "Roman Tanner",
+        "draft_year": 2030,
+        "pick": 41,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          368,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1466,
+          0,
+          0
+        ]
+      },
+      "3030271": {
+        "name": "Ronan Malone",
+        "draft_year": 2030,
+        "pick": 15,
+        "year_five_recorded_snaps": 795,
+        "carries_years_4_to_6": [
+          463,
+          407,
+          316
+        ],
+        "rushing_yards_years_4_to_6": [
+          1871,
+          1603,
+          1219
+        ]
+      },
+      "3038044": {
+        "name": "Edgar Moore",
+        "draft_year": 2038,
+        "pick": 86,
+        "year_five_recorded_snaps": 218,
+        "carries_years_4_to_6": [
+          233,
+          64,
+          139
+        ],
+        "rushing_yards_years_4_to_6": [
+          1180,
+          316,
+          504
+        ]
+      },
+      "3028148": {
+        "name": "Walter Dawson",
+        "draft_year": 2028,
+        "pick": 34,
+        "year_five_recorded_snaps": 865,
+        "carries_years_4_to_6": [
+          275,
+          243,
+          131
+        ],
+        "rushing_yards_years_4_to_6": [
+          1175,
+          1034,
+          412
+        ]
+      },
+      "3028235": {
+        "name": "Blake Garza",
+        "draft_year": 2028,
+        "pick": 31,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          325,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1148,
+          0,
+          0
+        ]
+      },
+      "3040246": {
+        "name": "Diego Felton",
+        "draft_year": 2040,
+        "pick": 30,
+        "year_five_recorded_snaps": 805,
+        "carries_years_4_to_6": [
+          312,
+          269,
+          331
+        ],
+        "rushing_yards_years_4_to_6": [
+          1265,
+          1027,
+          1699
+        ]
+      },
+      "3038102": {
+        "name": "Amari Hawkins",
+        "draft_year": 2038,
+        "pick": 89,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          267,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1094,
+          0,
+          0
+        ]
+      },
+      "3035161": {
+        "name": "Solomon McKenzie",
+        "draft_year": 2035,
+        "pick": 60,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          260,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1165,
+          0,
+          0
+        ]
+      },
+      "3033083": {
+        "name": "Casey Malone",
+        "draft_year": 2033,
+        "pick": 10,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          275,
+          0,
+          1
+        ],
+        "rushing_yards_years_4_to_6": [
+          1383,
+          0,
+          1
+        ]
+      },
+      "3028102": {
+        "name": "Warren Clarke",
+        "draft_year": 2028,
+        "pick": 17,
+        "year_five_recorded_snaps": 642,
+        "carries_years_4_to_6": [
+          236,
+          211,
+          108
+        ],
+        "rushing_yards_years_4_to_6": [
+          1354,
+          829,
+          402
+        ]
+      },
+      "3038073": {
+        "name": "Troy Fowler",
+        "draft_year": 2038,
+        "pick": 98,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          330,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1240,
+          0,
+          0
+        ]
+      },
+      "3028097": {
+        "name": "Alec Salazar",
+        "draft_year": 2028,
+        "pick": 25,
+        "year_five_recorded_snaps": 780,
+        "carries_years_4_to_6": [
+          238,
+          316,
+          277
+        ],
+        "rushing_yards_years_4_to_6": [
+          1109,
+          1223,
+          1175
+        ]
+      },
+      "3040235": {
+        "name": "Cecil Kaur",
+        "draft_year": 2040,
+        "pick": 46,
+        "year_five_recorded_snaps": 73,
+        "carries_years_4_to_6": [
+          235,
+          5,
+          158
+        ],
+        "rushing_yards_years_4_to_6": [
+          1037,
+          8,
+          864
+        ]
+      },
+      "3027003": {
+        "name": "Walter Hayes",
+        "draft_year": 2027,
+        "pick": 30,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          316,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1396,
+          0,
+          0
+        ]
+      },
+      "3032200": {
+        "name": "Gavin Soto",
+        "draft_year": 2032,
+        "pick": 81,
+        "year_five_recorded_snaps": 652,
+        "carries_years_4_to_6": [
+          264,
+          168,
+          124
+        ],
+        "rushing_yards_years_4_to_6": [
+          1075,
+          741,
+          409
+        ]
+      },
+      "3028047": {
+        "name": "Christian Foster",
+        "draft_year": 2028,
+        "pick": 15,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          364,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1525,
+          0,
+          0
+        ]
+      },
+      "3027052": {
+        "name": "Heath Nelson",
+        "draft_year": 2027,
+        "pick": 44,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          265,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1088,
+          0,
+          0
+        ]
+      },
+      "3033126": {
+        "name": "Colby Hughes",
+        "draft_year": 2033,
+        "pick": 29,
+        "year_five_recorded_snaps": 713,
+        "carries_years_4_to_6": [
+          354,
+          290,
+          400
+        ],
+        "rushing_yards_years_4_to_6": [
+          1451,
+          1319,
+          1786
+        ]
+      },
+      "3030116": {
+        "name": "Pablo Shah",
+        "draft_year": 2030,
+        "pick": 56,
+        "year_five_recorded_snaps": 675,
+        "carries_years_4_to_6": [
+          362,
+          367,
+          377
+        ],
+        "rushing_yards_years_4_to_6": [
+          1868,
+          1787,
+          1569
+        ]
+      },
+      "3037108": {
+        "name": "Matthew Ingram",
+        "draft_year": 2037,
+        "pick": 41,
+        "year_five_recorded_snaps": 7,
+        "carries_years_4_to_6": [
+          280,
+          3,
+          287
+        ],
+        "rushing_yards_years_4_to_6": [
+          1074,
+          5,
+          1354
+        ]
+      },
+      "3031058": {
+        "name": "Connor Nelson",
+        "draft_year": 2031,
+        "pick": 69,
+        "year_five_recorded_snaps": 734,
+        "carries_years_4_to_6": [
+          237,
+          222,
+          208
+        ],
+        "rushing_yards_years_4_to_6": [
+          1018,
+          801,
+          936
+        ]
+      },
+      "3028075": {
+        "name": "Amari Bradford",
+        "draft_year": 2028,
+        "pick": 59,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          364,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1399,
+          0,
+          0
+        ]
+      },
+      "3040113": {
+        "name": "Ethan Frost",
+        "draft_year": 2040,
+        "pick": 9,
+        "year_five_recorded_snaps": 840,
+        "carries_years_4_to_6": [
+          238,
+          313,
+          298
+        ],
+        "rushing_yards_years_4_to_6": [
+          1157,
+          1493,
+          1467
+        ]
+      },
+      "3038095": {
+        "name": "Asa Shah",
+        "draft_year": 2038,
+        "pick": 80,
+        "year_five_recorded_snaps": 470,
+        "carries_years_4_to_6": [
+          270,
+          172,
+          131
+        ],
+        "rushing_yards_years_4_to_6": [
+          1083,
+          610,
+          498
+        ]
+      },
+      "3036245": {
+        "name": "Brett Rhodes-Smith",
+        "draft_year": 2036,
+        "pick": 82,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          350,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1053,
+          0,
+          0
+        ]
+      },
+      "3032070": {
+        "name": "Damian Fernández",
+        "draft_year": 2032,
+        "pick": 21,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          370,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1438,
+          0,
+          0
+        ]
+      },
+      "3028069": {
+        "name": "Abraham Shah",
+        "draft_year": 2028,
+        "pick": 58,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          307,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1249,
+          0,
+          0
+        ]
+      },
+      "3033065": {
+        "name": "Quentin Patel",
+        "draft_year": 2033,
+        "pick": 54,
+        "year_five_recorded_snaps": 821,
+        "carries_years_4_to_6": [
+          397,
+          310,
+          52
+        ],
+        "rushing_yards_years_4_to_6": [
+          1805,
+          1608,
+          285
+        ]
+      },
+      "3038200": {
+        "name": "Keane Stokes",
+        "draft_year": 2038,
+        "pick": 82,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          255,
+          0,
+          5
+        ],
+        "rushing_yards_years_4_to_6": [
+          1146,
+          0,
+          25
+        ]
+      },
+      "3028191": {
+        "name": "Jay Mason",
+        "draft_year": 2028,
+        "pick": 24,
+        "year_five_recorded_snaps": 0,
+        "carries_years_4_to_6": [
+          232,
+          0,
+          0
+        ],
+        "rushing_yards_years_4_to_6": [
+          1031,
+          0,
+          0
+        ]
+      },
+      "3040218": {
+        "name": "Ahmad Kaur",
+        "draft_year": 2040,
+        "pick": 39,
+        "year_five_recorded_snaps": 887,
+        "carries_years_4_to_6": [
+          255,
+          355,
+          114
+        ],
+        "rushing_yards_years_4_to_6": [
+          1049,
+          1555,
+          448
+        ]
+      },
+      "3030074": {
+        "name": "Noel Francis",
+        "draft_year": 2030,
+        "pick": 92,
+        "year_five_recorded_snaps": 882,
+        "carries_years_4_to_6": [
+          386,
+          423,
+          361
+        ],
+        "rushing_yards_years_4_to_6": [
+          1279,
+          1610,
+          1410
+        ]
+      }
+    },
+    "eligible_backs": 39,
+    "no_carries_in_year_five": 18,
+    "no_carries_in_either_following_season": 14,
+    "year_five_carry_distribution": {
+      "n": 39,
+      "min": 0,
+      "median": 5,
+      "p90": 367,
+      "max": 423
+    }
+  },
+  "featured_game_boxes": 29514,
+  "retired_draftees": {
+    "players": 1442,
+    "verified_player_seasons": 16324
+  }
+}

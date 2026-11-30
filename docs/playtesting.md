@@ -41,6 +41,12 @@ In one WR market, 92-rated Theo Marín could accept $9.05M from Red Mesa or $7.2
 
 Each candidate linked from an issue can be reviewed on its own branch. Earlier experiments, including superseded versions, are preserved as original patches with SHA-256 digests. [Candidate branches](https://github.com/MPags02/sunday-personnel/branches/all) · [Historical patch manifest](https://github.com/MPags02/sunday-personnel/blob/playtest/source-history/experiments/manifest.tsv)
 
+## Twenty-season career replay
+
+Seed 41827 ran from 2026 through 2045. The audit reconciled 5,440 regular-season games, 340 full featured gamebooks and 29,514 player boxes. It followed 1,442 drafted players to retirement. Career leader Solomon Lam accumulated 82,298 passing yards across 19 recorded seasons.
+
+Among the 19 drafted quarterbacks who threw for 4,000 yards in their fourth season and could be followed for two more years, 13 had zero pass attempts in both. Sterling Armstrong went from 4,382 yards on 642 attempts to zero in each following season. Among 39 fourth-year 1,000-yard backs, 14 had zero carries in both following seasons. Parker Lawson went from 1,405 yards on 300 carries to zero in both. The individual histories and engine version are in the [replay data](playtests/seed-41827-twenty-seasons.json). [Quarterback employment](https://github.com/MPags02/sunday-personnel/issues/1) · [Running back employment](https://github.com/MPags02/sunday-personnel/issues/9)
+
 ## Run a check
 
 For a fast check of the installed Windows engine, run this from the repository root. Replace the executable path with the one in your extracted Windows package. The audit creates a separate career in a temporary directory.
