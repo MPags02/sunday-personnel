@@ -23,6 +23,21 @@ class ReceivingLeaderTests(unittest.TestCase):
         self.assertEqual(report["1"]["charted_targets"], 100)
         self.assertEqual(receiving_leaders({"0": {"receivingYards": 0}}), {})
 
+    def test_underneath_windows_and_checkdowns_have_distinct_denominators(self):
+        line = {"receivingYards": 1555, "targets": 179, "catches": 163, "film": {
+            "firstReads": 175, "wonWindow": 152, "catchableTargets": 164, "drops": 1,
+            "assignments": {"secondRoutes": {"reads": 14, "openings": 12, "targets": 13, "catches": 12}},
+            "outletTargets": {"chartedTargets": 179, "outlets": 0, "catches": 0}}}
+        leader = receiving_leaders({"11": line})["11"]
+        self.assertEqual((leader["first_read_windows_won"], leader["first_read_opportunities"]), (152, 175))
+        self.assertEqual((leader["second_read_windows_won"], leader["second_read_opportunities"]), (12, 14))
+        self.assertEqual((leader["second_read_targets"], leader["second_read_catches"]), (13, 12))
+        self.assertEqual((leader["outlet_targets"], leader["targets_charted_for_outlets"]), (0, 179))
+        self.assertEqual((leader["catchable_targets"], leader["drops"]), (164, 1))
+        del line["film"]
+        for field in ("first_read_opportunities", "second_read_opportunities", "outlet_targets", "catchable_targets"):
+            self.assertNotIn(field, receiving_leaders({"11": line})["11"])
+
     def test_a_traded_receiver_has_a_separate_denominator_for_each_club(self):
         games = []
         for index in range(272):

@@ -107,7 +107,23 @@ def receiving_leaders(lines):
                            "yards_per_target": round(yards / targets, 2) if targets else None,
                            "yards_per_catch": round(yards / catches, 2) if catches else None,
                            "catch_pct": round(100 * catches / targets, 1) if targets else None}
-        depth = (line.get("film") or {}).get("receivingDepth")
+        film = line.get("film") or {}
+        if "firstReads" in film and "wonWindow" in film:
+            leaders[player]["first_read_opportunities"] = film["firstReads"]
+            leaders[player]["first_read_windows_won"] = film["wonWindow"]
+        if second := (film.get("assignments") or {}).get("secondRoutes"):
+            leaders[player]["second_read_opportunities"] = second["reads"]
+            leaders[player]["second_read_windows_won"] = second["openings"]
+            leaders[player]["second_read_targets"] = second["targets"]
+            leaders[player]["second_read_catches"] = second["catches"]
+        if outlets := film.get("outletTargets"):
+            leaders[player]["targets_charted_for_outlets"] = outlets["chartedTargets"]
+            leaders[player]["outlet_targets"] = outlets["outlets"]
+            leaders[player]["outlet_catches"] = outlets["catches"]
+        if "catchableTargets" in film and "drops" in film:
+            leaders[player]["catchable_targets"] = film["catchableTargets"]
+            leaders[player]["drops"] = film["drops"]
+        depth = film.get("receivingDepth")
         if depth:
             leaders[player]["charted_targets"] = depth["targets"]
             leaders[player]["targets_20_plus_air_yards"] = depth["deepTargets"]
@@ -152,6 +168,15 @@ def season_profiles(career, seasons, completed):
                 group = cohorts[pos + ", 60+ targets"]
                 for field in ("targets", "catches", "receivingYards", "receivingTD"):
                     group[field].append(line.get(field, 0))
+            if pos == "WR" and line.get("targets", 0) >= 140:
+                group = cohorts["WR, 140+ targets"]
+                group["catch_pct"].append(round(100 * line.get("catches", 0) / line["targets"], 2))
+                film = line.get("film") or {}
+                if film.get("firstReads", 0) > 0 and "wonWindow" in film:
+                    group["first_read_open_pct"].append(round(100 * film["wonWindow"] / film["firstReads"], 2))
+                depth = film.get("receivingDepth") or {}
+                if depth.get("targets", 0) > 0:
+                    group["targets_20_plus_air_yards_pct"].append(round(100 * depth["deepTargets"] / depth["targets"], 2))
             if pos == "RB" and line.get("rushes", 0) >= 100:
                 group = cohorts["RB, 100+ carries"]
                 for field in ("rushes", "rushYards", "rushTD"):

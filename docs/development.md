@@ -2,7 +2,7 @@
 
 ## Testing the football simulation
 
-For each completed season, the career audit lists the receiving yardage leader, anyone tied for the lead, and every other 2,000-yard receiver. Each line includes targets, catch rate and yards per catch. Complete weekly records also supply the best game, the number of 100-yard games, and each club’s share of full-season pass attempts thrown to the player. Players who change clubs get one share for each club. Deep target and catch counts include only throws with recorded air yards.
+For each completed season, the career audit lists every receiving yardage leader and every other 2,000-yard receiver. Each line includes targets, catch rate and yards per catch. Complete weekly records supply the best game, the number of 100-yard games and the player's share of pass attempts at each club. Where film exists, the report shows first- and second-read windows won and their opportunities, checkdowns, catchable balls and drops. Deep targets include only throws with recorded air yards. A separate distribution covers catch rates, first-read wins and deep target shares for receivers with at least 140 targets.
 
 The Windows build plays two seeded league seasons and reconciles all 544 regular-season games across the offseason and a save reload. Run `python Tools/audit_simulation.py --engine path/to/PersonnelEngine.exe --seed 64511 --seasons 2 --play-by-play` to repeat it. For the GM’s 17 regular-season games each year, the audit rebuilds individual box scores by quarter, including sacks allowed, pressures and snaps. It also counts runs and passes by score margin and game clock. Scrambles and sacks count as called passes. Kneels are excluded from play selection.
 
