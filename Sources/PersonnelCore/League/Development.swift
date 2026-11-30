@@ -35,6 +35,7 @@ public struct DevelopmentReview: Equatable, Codable {
     let gain, loss: PersonnelSkill?
     let clubReps: Int
     var waitsLonger: Bool?
+    var instructionSample: String?
 
     public func observations(at position: Position, observer: Int?) -> [String] {
         guard observer == club else { return [] }
@@ -67,6 +68,7 @@ public struct DevelopmentReview: Equatable, Codable {
         var notes: [String] = []
         if observer == club {
             notes.append("\(coach) · \(role.lowercased())")
+            if let instructionSample { notes.append(instructionSample) }
             if let sample = (season.splits?[club] ?? (season.club == club && season.splits == nil ? line : nil))?.film?.assignments?.progressions?.timing {
                 notes.append("Club film · " + sample.summary)
             }
@@ -128,7 +130,8 @@ enum DevelopmentWork {
 
     @discardableResult
     static func train(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, plan: StaffPlan?,
-                      coach: StaffMember?, shareAway: Double, recovering: Bool, random: inout RandomSource) -> Int {
+                      coach: StaffMember?, instruction: PlayerInstruction? = nil,
+                      shareAway: Double, recovering: Bool, random: inout RandomSource) -> Int {
         let before = player.skills, pos = player.position
         let role = plan.map { PlayerRole.preferred(at: pos, in: $0) }
         let teams = season.specialSnaps ?? 0
@@ -139,7 +142,10 @@ enum DevelopmentWork {
         let assignmentReps = assignment(pos, local).count
         let roleWork = specialist ? min(1, Double(ownReps) / 100)
             : min(1, Double(ownReps) / 900 + Double(assignmentReps) / 180)
-        let teaching = Double((coach?.teaching ?? 65) + (coach?.specialty == pos ? 7 : 0)) / 65
+        let strength: (ClubInstruction) -> Double = { staff in
+            Double((staff.teaching ?? 65) + (staff.specialty == pos ? 7 : 0)) / 65
+        }
+        let teaching = instruction?.average(strength) ?? Double((coach?.teaching ?? 65) + (coach?.specialty == pos ? 7 : 0)) / 65
         let practiceAccess = recovering ? 0.55 : 1.0
         let preparation = random.unit()
         let clubWork = (player.age < 27 ? 1.6 + workload * 2.6 : 0.9) * preparation * teaching
@@ -160,13 +166,21 @@ enum DevelopmentWork {
             (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85 - physicalLoss)
         ]
         for (skill, change) in changes {
-            let roleDrills = (role?.filmWeight(for: skill.key) ?? 0) * roleWork * teaching * practiceAccess
+            let weightedRole = instruction?.average { staff in
+                let weight = staff.plan.map { PlayerRole.preferred(at: pos, in: $0).filmWeight(for: skill.key) } ?? 0
+                return weight * strength(staff)
+            } ?? (role?.filmWeight(for: skill.key) ?? 0) * teaching
+            let roleDrills = weightedRole * roleWork * practiceAccess
             let floor = skill == .speed ? 25.0 : 30.0
             player.skills[keyPath: skill.key] = min(99, max(min(before[keyPath: skill.key], floor), before[keyPath: skill.key] + change + roleDrills))
         }
-        if pos == .qb, let plan {
-            let philosophy = [Attack.spread,.protected].contains(plan.offense) ? 0.74 : 0.31
-            player.style.vertical += (philosophy - player.style.vertical) * min(1, Double(ownReps) / 600) * teaching * 0.075
+        if pos == .qb, plan != nil || instruction != nil {
+            func preference(_ scheme: StaffPlan) -> Double { [.spread, .protected].contains(scheme.offense) ? 0.74 : 0.31 }
+            let vertical = player.style.vertical
+            let direction = instruction?.average { staff in
+                staff.plan.map { (preference($0) - vertical) * strength(staff) } ?? 0
+            } ?? plan.map { (preference($0) - vertical) * teaching } ?? 0
+            player.style.vertical += direction * min(1, Double(ownReps) / 600) * 0.075
             if ownReps > 0, let film = local.film?.assignments?.progressions?.timing, film.reads >= 8 {
                 // League calibration: clean windows minus reads cut short averages 0.20 per progression.
                 let balance = (Double(film.cleanWindows - film.interrupted) - 0.20 * Double(film.reads)) / Double(film.reads + 32)
@@ -182,18 +196,23 @@ enum DevelopmentWork {
     }
 
     static func progress(_ player: inout Athlete, season: PlayerLine, local: PlayerLine, club: Int,
-                         plan: StaffPlan, coach: StaffMember?, onPracticeSquad: Bool, recovering: Bool,
+                         plan: StaffPlan, coach: StaffMember?, instruction: PlayerInstruction? = nil,
+                         onPracticeSquad: Bool, recovering: Bool,
                          shareAway: Double = 0, random: inout RandomSource) -> DevelopmentReview {
         let before = player.skills, pos = player.position, priorTiming = player.style.patience
-        let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, shareAway: shareAway,
+        let ownReps = train(&player, season: season, local: local, plan: plan, coach: coach, instruction: instruction, shareAway: shareAway,
                             recovering: recovering, random: &random)
-        let role = PlayerRole.preferred(at: pos, in: plan)
+        let staff = instruction?.reportingStaff(at: club)
+        let observedPlan = staff == nil ? plan : staff?.plan
+        let role = observedPlan.map { PlayerRole.preferred(at: pos, in: $0).name } ?? "Assignment uncharted"
+        let teacher = staff == nil ? coach?.name : staff?.name
         let tracked = PersonnelSkill.report(at: pos).map { skill, _ in (skill, player.skills[keyPath: skill.key] - before[keyPath: skill.key]) }
         let threshold = recovering || ownReps < 80 ? 1.75 : 1.0
         let gain = tracked.filter { $0.1 >= threshold }.max { $0.1 < $1.1 }?.0
         let loss = tracked.filter { $0.1 <= -threshold }.min { $0.1 < $1.1 }?.0
-        return DevelopmentReview(club: club, coach: coach?.name ?? "The development staff", role: role.name,
+        return DevelopmentReview(club: staff?.club ?? club, coach: teacher ?? "Development staff", role: role,
                                  practiceSquad: onPracticeSquad, recovering: recovering, gain: gain, loss: loss, clubReps: ownReps,
-                                 waitsLonger: abs(player.style.patience - priorTiming) >= 0.015 ? player.style.patience > priorTiming : nil)
+                                 waitsLonger: abs(player.style.patience - priorTiming) >= 0.015 ? player.style.patience > priorTiming : nil,
+                                 instructionSample: instruction?.sample(at: staff?.club ?? club, position: pos))
     }
 }

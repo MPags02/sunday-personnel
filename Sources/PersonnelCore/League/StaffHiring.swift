@@ -141,6 +141,7 @@ extension Career {
         guard let club = userClub else { throw StaffError.unavailable }
         var plan = try plannedStaffJob(route)
         guard plan.blockedClub == nil else { throw StaffError.budget }
+        prepareSeasonInstruction()
         plan.office.replenish(random: &random)
         staffOffice = plan.office
         if let source = route.source, source != club { refreshScheme(source) }

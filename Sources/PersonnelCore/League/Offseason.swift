@@ -34,6 +34,7 @@ public extension Career {
         }
         if market?.phase == .review { updateComparables() }
         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
+        prepareSeasonInstruction()
         m.phase = .retention
         m.unsignedSpringMarket = nil
         m.newsYear = year + 1
@@ -102,10 +103,12 @@ public extension Career {
                     retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: id, year: year)]
                     continue
                 }
-                let local = teamStatistics == nil ? line : teamStatistics?[id]?[p.id] ?? PlayerLine()
+                let instruction = seasonInstruction?.instruction(for: p.id)
+                let teachingClub = instruction?.reportingStaff(at: id).club ?? id
+                let local = teamStatistics == nil ? line : teamStatistics?[teachingClub]?[p.id] ?? PlayerLine()
                 let practice = practicePlayers.contains(p.id)
                 let progress = DevelopmentWork.progress(&p, season: line, local: local, club: id, plan: seasonPlans[id],
-                                                        coach: teachers[id], onPracticeSquad: practice, recovering: recovering,
+                                                        coach: teachers[id], instruction: instruction, onPracticeSquad: practice, recovering: recovering,
                                                         shareAway: away, random: &random)
                 let review = away == 1 && local.snaps == 0 ? nil : progress
                 if let last = archive[p.id]?.indices.last, archive[p.id]?[last].year == year {
@@ -145,11 +148,12 @@ public extension Career {
                 return nil
             }
             DevelopmentWork.train(&p, season: line, local: local, plan: formerClub.map { seasonPlans[$0] },
-                                  coach: formerClub.flatMap { teachers[$0] }, shareAway: away,
+                                  coach: formerClub.flatMap { teachers[$0] }, instruction: seasonInstruction?.instruction(for: p.id), shareAway: away,
                                   recovering: recovering, random: &preparation)
             return p
         }
         statistics = [:]
+        seasonInstruction = nil
         injuriesByPlayer = medical
         teamStatistics = [:]
         draft?.remainingVisits = 6
