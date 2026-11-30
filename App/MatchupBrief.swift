@@ -14,8 +14,14 @@ struct MatchupBrief: View {
                     LabeledContent("Rush lane", value: duel.lane.rawValue)
                     LabeledContent("Blocker", value: duel.blocker.name)
                     LabeledContent("Rusher", value: duel.rusher.name)
-                    if let film = game.statistics[duel.blocker.id]?.film, film.passBlocks > 0 {
-                        LabeledContent("Pressures allowed", value: "\(film.pressuresAllowed) in \(film.passBlocks) blocks")
+                    if let line = game.statistics[duel.blocker.id], let headline = line.protectionHeadline {
+                        Text(headline).font(.headline)
+                        if let film = line.film {
+                            LabeledContent("Pressures allowed", value: String(film.pressuresAllowed))
+                        }
+                    }
+                    if let line = game.statistics[duel.rusher.id], let reps = line.film?.rushOpportunities, reps > 0 {
+                        LabeledContent("Pass rush", value: "\(line.defensiveSacks) sacks · \(line.pressures) pressures")
                     }
                     NavigationLink("Review \(duel.blocker.name)’s file") { AthleteCard(athlete: duel.blocker, line: game.statistics[duel.blocker.id]) }
                 }
@@ -33,7 +39,7 @@ struct MatchupBrief: View {
                 if let note = plan.readOptionNote { LabeledContent("Read option", value: note) }
                 LabeledContent("Opposing defense", value: defense.plan.defense.rawValue)
                 Text(plan.protectionNote)
-                LabeledContent("Planned extra protection", value: (plan.team.plan.extraProtection ?? 0.2).formatted(.percent.precision(.fractionLength(0))))
+                LabeledContent("Planned extra protection", value: plan.team.plan.baseProtectionShare.formatted(.percent.precision(.fractionLength(0))))
                 Text(opposing.coverageNote)
                 LabeledContent("Opponent pressure calls", value: (opposing.team.plan.blitzRate ?? 0.25).formatted(.percent.precision(.fractionLength(0))))
             }

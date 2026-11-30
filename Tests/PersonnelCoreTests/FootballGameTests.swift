@@ -9,6 +9,64 @@ final class FootballGameTests: XCTestCase {
         return (home, away)
     }
 
+    func testCoachRespondsToTheOffensesOwnDropbacksAcrossPossessions() throws {
+        var (home, away) = clubs()
+        home.plan.offense = .spread
+        away.plan.offense = .protected
+        home.plan.adaptation = 1
+        away.plan.adaptation = 1
+        home.plan.extraProtection = 0.10
+        away.plan.extraProtection = 0.15
+        var afterLongDrive = 0
+        var responses: Set<String> = []
+        for seed in 1...48 {
+            var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
+            var history = [Int: [PlayEvent]]()
+            for event in match.finish().events {
+                guard event.pass != nil else {
+                    XCTAssertNil(event.pressureResponse)
+                    continue
+                }
+                let recent = history[event.offenseID, default: []]
+                let pressures = recent.filter { $0.pass?.pressured == true && $0.pass?.screen == nil }
+                XCTAssertEqual(event.pressureResponse != nil, pressures.count >= 2)
+                if let call = event.pressureResponse {
+                    responses.insert(call.rawValue)
+                    XCTAssertEqual(event.extraBlocker, call != .quickRelease)
+                    if call == .quickRelease {
+                        XCTAssertEqual(event.attack, .quick)
+                    } else if let pass = event.pass {
+                        let lane: RushLane = call == .protectInside ? .interior : .edge
+                        let firstFrontRusher = pass.blitz?.arrivedFirst == true ? pass.blitz?.displaced?.rusherID : event.rusherID
+                        let repeatedRusher = try XCTUnwrap(pass.rushLane == lane ? firstFrontRusher : pass.otherRush?.rusherID)
+                        XCTAssertTrue(event.defensiveUnit.contains(repeatedRusher))
+                        let previousLosses = pressures.filter {
+                            $0.rusherID == repeatedRusher && $0.pickupOpponentID != repeatedRusher && $0.pass?.blitz?.arrivedFirst != true
+                        }
+                        XCTAssertGreaterThanOrEqual(previousLosses.count, 2)
+                    }
+                    if let previous = recent.last, event.id - previous.id > 14 { afterLongDrive += 1 }
+                    let film = event.film(name: String.init)
+                    XCTAssertTrue(film.chart.contains(FilmFact(label: "Protection adjustment", value: call.rawValue)))
+                }
+                history[event.offenseID] = Array((recent + [event]).suffix(5))
+            }
+        }
+        XCTAssertEqual(responses, Set([PressureResponse.quickRelease, .protectInside, .protectEdge].map(\.rawValue)))
+        XCTAssertGreaterThan(afterLongDrive, 0)
+    }
+
+    func testProtectionShareRespectsCoachPreferencesAndLegacySchemeDefaults() {
+        var plan = clubs().0.plan
+        plan.offense = .protected
+        plan.extraProtection = nil
+        XCTAssertEqual(plan.baseProtectionShare, 0.77)
+        XCTAssertEqual(plan.protectionShare(for: .quick), 0.20)
+        plan.extraProtection = 0.13
+        XCTAssertEqual(plan.baseProtectionShare, 0.13)
+        XCTAssertEqual(plan.protectionShare(for: .quick), 0.13)
+    }
+
     func testTheChipAndFirstPressureCanHaveDifferentOpponents() throws {
         var (home, away) = clubs()
         home.plan.extraProtection = 0.90

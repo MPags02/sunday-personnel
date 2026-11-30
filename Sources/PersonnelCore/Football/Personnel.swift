@@ -100,6 +100,11 @@ public enum Coverage: String, Codable, CaseIterable {
 
 public struct StaffPlan: Equatable, Codable {
     var baseNickelRate: Double { nickelRate ?? (defense == .quarters ? 0.76 : 0.53) }
+    public var baseProtectionShare: Double { protectionShare(for: offense) }
+
+    func protectionShare(for attack: Attack) -> Double {
+        extraProtection ?? (attack == .protected ? 0.77 : 0.20)
+    }
 
     public var offense: Attack
     public var defense: Coverage

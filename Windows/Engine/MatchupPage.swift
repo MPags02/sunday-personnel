@@ -18,14 +18,15 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
     if let duel = own.protectionMatchup {
         let matchup = "\(duel.lane.rawValue) · \(duel.blocker.name) vs. \(duel.rusher.name)"
         var blocking = [matchup]
-        if let film = game.statistics[duel.blocker.id]?.film, film.passBlocks > 0 {
-            blocking.append("Season film · \(film.pressuresAllowed) pressures allowed on \(film.passBlocks) pass blocks")
+        if let line = game.statistics[duel.blocker.id], let headline = line.protectionHeadline {
+            blocking.append(headline)
+            if let film = line.film { blocking.append("Pressures allowed · \(film.pressuresAllowed)") }
         }
         blocking.append(own.protectionNote)
         page.rows.append(player(duel.blocker, role: "Blocker", file: "Roster", facts: blocking))
         var rush = [matchup]
         if let line = game.statistics[duel.rusher.id], let reps = line.film?.rushOpportunities, reps > 0 {
-            rush.append("Season film · \(line.pressures) pressures on \(reps) rushes")
+            rush.append("\(line.defensiveSacks) sacks · \(line.pressures) pressures on \(reps) rushes")
         }
         page.rows.append(player(duel.rusher, role: "Rusher", file: rivalFile, facts: rush))
     }
@@ -48,7 +49,7 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
     if let note = own.readOptionNote {
         page.rows.append(Entry(key: "read-option", cells: ["Run package", "Read option"], detail: note))
     }
-    let extra = offense.extraProtection ?? (offense.offense == .protected ? 0.77 : 0.20)
+    let extra = offense.baseProtectionShare
     let blitz = defense.blitzRate ?? (defense.defense == .press ? 0.54 : 0.20)
     page.rows.append(Entry(key: "offense", cells: ["Our offense", offense.offense.rawValue],
                            detail: "Planned extra protection · \(Int((extra * 100).rounded()))%\n\(own.protectionNote)"))

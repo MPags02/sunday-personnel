@@ -101,7 +101,7 @@ public struct ReceivingOutlook: Equatable {
         let shortValue = 7.5 * (1 - verticalWeight), longValue = 22.5 * verticalWeight
         let reference = 0.30 * shortValue + 0.05 * longValue
         let receiving = min(1.65, max(0.45, (early * shortValue + deep * longValue) / reference + 0.55 * open))
-        let helps = club.plan.extraProtection ?? (club.plan.offense == .protected ? 0.77 : 0.20)
+        let helps = club.plan.baseProtectionShare
         let blockingShare = receiver.position == .te ? helps * 0.60 : 0
         let blocking = max(0.65, min(1.45, 1 + (receiver.passProtectionHelp - 70) / 65))
         support = receiving * (1 - blockingShare) + blocking * blockingShare

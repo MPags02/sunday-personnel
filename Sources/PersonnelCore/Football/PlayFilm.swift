@@ -53,6 +53,9 @@ public extension PlayEvent {
             case .intercepted: film.result = "Interception"
             case .thrownAway: film.result = "Throwaway"
             }
+            if let response = pressureResponse {
+                film.chart.append(FilmFact(label: "Protection adjustment", value: response.rawValue))
+            }
             if let screen = pass.screen { film.result += " · " + screen.rawValue.lowercased() }
             if let block = pass.screenBlock {
                 let result = block.sealed ? "sealed the edge" : "edge held"

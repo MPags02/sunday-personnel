@@ -71,7 +71,7 @@ public struct PlayerRole {
         let primary: Bool
         switch position {
         case .qb,.wr: primary = [.spread,.protected].contains(plan.offense)
-        case .te: primary = (plan.extraProtection ?? 0.2) >= 0.45
+        case .te: primary = plan.baseProtectionShare >= 0.45
         case .rb: primary = plan.offense == .zone
         case .ot,.og,.c: primary = plan.offense != .zone
         case .edge,.dt: primary = (plan.blitzRate ?? 0.25) >= 0.30

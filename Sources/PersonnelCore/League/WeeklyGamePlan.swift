@@ -48,11 +48,11 @@ public extension Career {
                     protection = "\(rusher.name) threatens \(blocker.name) inside. The coach wants an earlier first read, giving up some downfield shots."
                 } else if team.plan.offense == .quick {
                     team.plan.verticalReadAdjustment = -0.10 * adjustment
-                    team.plan.extraProtection = max(0.04, (team.plan.extraProtection ?? 0.2) - 0.09 * adjustment)
+                    team.plan.extraProtection = max(0.04, team.plan.baseProtectionShare - 0.09 * adjustment)
                     protection = "To help \(blocker.name) against \(rusher.name), the coach wants earlier throws and an available outlet."
                 } else {
                     let extra = (quarterback.style.vertical > 0.55 ? 0.24 : 0.16) * adjustment
-                    team.plan.extraProtection = min(0.94, (team.plan.extraProtection ?? 0.2) + extra)
+                    team.plan.extraProtection = min(0.94, team.plan.baseProtectionShare + extra)
                     protection = "The coach will keep a back or tight end in more often to help \(blocker.name) against \(rusher.name). That costs \(quarterback.name) an outlet."
                 }
             } else if risk < -6 && quarterback.style.vertical > 0.55 {

@@ -20,6 +20,7 @@ public struct FootballGame {
     private var wear: [Int: Double] = [:]
     private var workloadFloor: [Int: Double] = [:]
     private var recentRushes: [[Int?]] = [[], []]
+    private var recentDropbacks: [[PlayEvent]] = [[], []]
     public private(set) var record: GameRecord
     /// Capture the staff's calls for a scouting exercise without consuming another random draw.
     var observePass: ((Int, Int, PassMatchup, UInt64) -> Void)?
@@ -142,13 +143,16 @@ public struct FootballGame {
                 event.detail = "\(group.passer.name) took a knee."
             } else if random.unit() < chance(passRate) {
                 if !chooseSneak(group, front: shortFront, inPlaceOfPass: true, event: &event) {
-                    let pressuredRecently = record.events.suffix(14).filter { $0.offenseID == attackers.club.id && $0.pass?.pressured == true }.count
-                    let adjusts = pressuredRecently >= 2 && random.unit() < (strength.adaptation ?? 0.5)
-                    let attack = adjusts ? Attack.quick : strength.offense
+                    let pressures = recentDropbacks[originalSide].filter { $0.pass?.pressured == true && $0.pass?.screen == nil }
+                    let adjusts = pressures.count >= 2 && random.unit() < (strength.adaptation ?? 0.5)
+                    let response = adjusts ? group.protectionResponse(to: pressures, scheme: strength.offense) : nil
+                    event.pressureResponse = response
+                    let attack = response == .quickRelease ? Attack.quick : strength.offense
                     let pressureRate = defensivePlan.blitzRate ?? (defensivePlan.defense == .press ? 0.54 : 0.20)
                     let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
                     let shell: Coverage = blitz ? .press : (defensivePlan.defense == .press ? .disguise : defensivePlan.defense)
-                    let help = random.unit() < (strength.extraProtection ?? (attack == .protected ? 0.77 : 0.20))
+                    let usualHelp = random.unit() < strength.protectionShare(for: attack)
+                    let help = response.map { $0 != .quickRelease } ?? usualHelp
                     let learning = 1 - (strength.offensiveFamiliarity ?? 1)
                     let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
                     resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
@@ -226,6 +230,10 @@ public struct FootballGame {
         }
         finishTouchdown(&event, at: max(0, seconds - elapsed))
         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
+        if event.pass != nil {
+            if recentDropbacks[originalSide].count == 5 { recentDropbacks[originalSide].removeFirst() }
+            recentDropbacks[originalSide].append(event)
+        }
         record.append(event)
         seconds = max(0, seconds - elapsed)
         if quarter >= 5 && record.homePoints != record.awayPoints
@@ -275,7 +283,9 @@ public struct FootballGame {
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         group.callBackfieldRoute(for: attack, draw: &concept)
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
-        let outlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
+        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
+        let backCanStay = group.back.position == .rb && group.back.id != group.target.id
+        let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
         var pressureCall = RandomSource(seed: random.state ^ 0xb374c69e1025a83d)
         let blitzer = shell == .press ? group.blitz(helper: help ? outlet : nil, safetyDown: safetyDown,
@@ -300,7 +310,8 @@ public struct FootballGame {
             // The back scans the front before either rush gets home. An attached end chips outside.
             let recognition = (front.unit() - 0.5) * max(4, (100 - outlet.skills.awareness) * 0.40)
             let frontThreat = insideShade ? 18.0 : -27.0
-            if inside.advantage - outside.advantage + frontThreat + recognition > 3 {
+            let sidelineCall = event.pressureResponse?.insideHelpBias ?? 0
+            if inside.advantage - outside.advantage + frontThreat + sidelineCall + recognition > 3 {
                 matchup.frontHelpLane = .interior
             }
         }
@@ -582,6 +593,8 @@ public struct FootballGame {
             event.detail = "Pass interference on \(name). Ball at the foul and an automatic first down."
         } else { return false }
         event.pass = nil
+        event.pressureResponse = nil
+        event.extraBlocker = nil
         event.runRead = nil
         event.readOption = nil
         event.shortYardage = nil

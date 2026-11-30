@@ -278,7 +278,7 @@ public enum Evaluation {
         }
         let fit: Double
         let description: String
-        let protectionShare = club.plan.extraProtection ?? (club.plan.offense == .protected ? 0.77 : 0.20)
+        let protectionShare = club.plan.baseProtectionShare
         switch player.position {
         case .qb:
             let deep = [.spread, .protected].contains(club.plan.offense)

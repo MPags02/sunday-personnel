@@ -32,6 +32,39 @@ public enum RushLane: String, Codable {
     case interior = "Interior"
 }
 
+public enum PressureResponse: String, Codable {
+    case quickRelease = "Quicker throw with an outlet"
+    case protectInside = "Help inside"
+    case protectEdge = "Help on the edge"
+
+    var insideHelpBias: Double {
+        switch self {
+        case .protectInside: return 18
+        case .protectEdge: return -18
+        case .quickRelease: return 0
+        }
+    }
+}
+
+extension Formation {
+    func protectionResponse(to pressures: [PlayEvent], scheme: Attack) -> PressureResponse {
+        guard scheme == .protected || scheme == .spread else { return .quickRelease }
+        let interior = interiorMatchup(overCenter: false).rusher
+        var losses = [Int: Int]()
+        for play in pressures {
+            guard let pass = play.pass, let rusher = play.rusherID,
+                  pass.blitz?.arrivedFirst != true, play.pickupOpponentID != rusher else { continue }
+            let release = play.passerID == passer.id ? Passing.releaseTime(passer, window: pass.routeTime) : pass.routeTime
+            if pass.pressureTime <= release || pass.sackTiming == .beforeFirstRelease {
+                losses[rusher, default: 0] += 1
+            }
+        }
+        if losses[interior.id, default: 0] >= 2 && back.position == .rb && back.id != target.id { return .protectInside }
+        if losses[edge.id, default: 0] >= 2 { return .protectEdge }
+        return .quickRelease
+    }
+}
+
 public struct RushAssignment: Codable, Equatable {
     public let blockerID, rusherID: Int
 }
