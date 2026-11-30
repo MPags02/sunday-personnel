@@ -4,6 +4,7 @@ draft-and-special-teams/0001-Compare-shared-interior-pass-assignments-with-actua
 draft-and-special-teams/0001-Judge-rookie-coverage-on-first-reads-the-quarterback.patch	7be4ca5d429eea7fc9b364546728418af708c85e59fad5068513ca79d7ac3087	4
 draft-and-special-teams/0001-Keep-both-inside-rushes-on-the-same-pocket-path-and-.patch	ea732a55b2facb680bdcc955ce87d08c75aa5166785367cdf828609f9c262e54	2
 draft-and-special-teams/0001-Measure-when-the-second-interior-blocker-reaches-the.patch	a2c17f704d9a67a2db4c927f912d11194369edcb5b53860ecd24fc5f0e89b61b	1
+draft-and-special-teams/0001-Preserve-the-held-four-rusher-protection-trial-and-r.patch	054e626866763822e068b76b123d1f4382b1cdfc61a3898e0127491436c5b204	14
 draft-and-special-teams/0001-Preserve-the-rejected-interior-pass-calendar-and-sam.patch	9694c09c4a97d3e2c72cb82b47435144256efeba4b8888e769f4d15227d50457	2
 draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
 draft-and-special-teams/0001-Trial-two-interior-rushes-with-a-timed-adjacent-line.patch	b4468836c074967ffea665bbe27cebf39c543f1b3ff024d10369a12632e1b37c	6
@@ -40,6 +41,7 @@ draft-and-special-teams/end-zone.patch	d61dcb892ec7b5c5811e8ffdf70559d2cdf4a990e
 draft-and-special-teams/field-pursuit-on-cec0c3f.patch	24112dc7c7564e53740111967a9b0275588ded674c238bfb3c61440916af0a86	3
 draft-and-special-teams/film-credit-test.patch	adaa91592f822da8ea2ba21757aebd883355dc2d2df0488406a4d2f631e34274	1
 draft-and-special-teams/film-period.patch	93b40241447909892480d8bff167ad224e03160a8a0e69224b6a605caeb5740b	3
+draft-and-special-teams/four-rusher-runtime-and-tests.patch	b62745a60412d56eda2b78e57649bae72bd2f21f3cf1d1d3415b7ec01b94178a	7
 draft-and-special-teams/fourth-down-kicking-c84a1f4.patch	9677dfdb1c4c17c8d967237f1ef0cd88ff85dd6e452fe1f5ac0c56d1b9ac59cf	3
 draft-and-special-teams/fourth-down-possession.patch	14f4130960bbd87316d67722457c949e8afb8d0242f773a9037ddacb80bbab33	8
 draft-and-special-teams/fourth-down-whistle.patch	5b87ce65a0e897da91e041cacf4e396e944fca7776229d48fec4e0b6e8e6be3b	2
@@ -125,6 +127,7 @@ roster-and-market/conditional-receiver-forecast.patch	9143831dc498bd20df5238252c
 roster-and-market/credible-prove-it-pay-and-reason-final.patch	fd144e6ef17c753705b2ab73c179b9c5d72eaf3345aed71b126d44eceb834268	2
 roster-and-market/credible-prove-it-pay-and-reason.patch	0f109e0ea6e7d3b5dceb5d77ff4849b6083f4b2e82e214cca7e4e9310997afed	2
 roster-and-market/credible-prove-it-pay.patch	fa09036051cb8a7c43701454b50d80ec0d0eb81b74990fcd9f70d10989d57998	2
+roster-and-market/deadline-trade-portable-reproducer-e750ce2.patch	c138472dcc4822b8deae8aaa3b9d984d0fc7fc9f0b58c07014bd949e4535692c	1
 roster-and-market/deadline-trial.patch	147ca7aa651045b4064055d71c28f5f812ed7096a929390002bb0529e056124c	7
 roster-and-market/draft-capital.patch	dce9c2d185bdc48bf2ff1dcff82b6a712b0ca2b76b6076a2d8a897927cbf83e5	4
 roster-and-market/earned-salary-and-postseason-offers.patch	40d644fdc9b9fa71a18869a3be1dcd3a85914744ccb9b5f9679ca44886a69f58	18
@@ -186,6 +189,7 @@ roster-and-market/staff-results.patch	3a0f72e16d5ab39e83989c0a56380c3fa3cd6d3007
 roster-and-market/test-actual-inquiry-with-five-higher-priority-openings.patch	c373d832f7fddf9bc7dd3de9aab9b70393a547360427e2947e181a8c43428eff	1
 roster-and-market/test-uncommitted-terms-and-competitor-releases-c29504b.patch	23cafbd458615b5447225ae0ea4732870f91ce3369e57c660e6de2df7fd1e50d	1
 roster-and-market/test-visible-windows-staff-grades-across-a-real-hire-2269923.patch	0bab23d7a0c295ad3ce4d42388f015c5e4b405ee202dff460b31b5d82113c350	1
+roster-and-market/trade-depth-actions-and-core-6c20e5b.patch	7f52b1634a8752ce1db54d3dec9c2ca171908715af5699ee894086b1739888d6	8
 roster-and-market/week-one-active-practice-final.patch	12d3b56c6cacac5f957e952178ca97a6143659bacff755cd584ea486f7f67a7c	5
 roster-and-market/week-one-active-practice.patch	2ae98bb924514389517f7c89db35985a9f070dac0a535bf044e2322ffe302b5e	5
 roster-and-market/weekly-developmental-pay.patch	151d3daff461fbe768abda030f21bb252c9145f461f334eeec4a423d33403754	13
