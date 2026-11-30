@@ -12,6 +12,7 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 | Personnel and offensive outcomes | [Defensive front rotation](https://github.com/MPags02/sunday-personnel/issues/18), [pass-rusher alignment](https://github.com/MPags02/sunday-personnel/issues/21), [intermediate passing depth](https://github.com/MPags02/sunday-personnel/issues/24), [running back workload and yardage](https://github.com/MPags02/sunday-personnel/issues/29), [two-TE run check](https://github.com/MPags02/sunday-personnel/issues/31), [how often second down leaves one yard](https://github.com/MPags02/sunday-personnel/issues/32), [red-zone route choices](https://github.com/MPags02/sunday-personnel/issues/37), [end-zone coverage](https://github.com/MPags02/sunday-personnel/issues/38) |
 | Defense and player records | [Assists after a catch](https://github.com/MPags02/sunday-personnel/issues/8), [first tackle on a screen](https://github.com/MPags02/sunday-personnel/issues/33), [late help on a screen](https://github.com/MPags02/sunday-personnel/issues/11), [deep pursuit](https://github.com/MPags02/sunday-personnel/issues/12), [two tacklers arriving together](https://github.com/MPags02/sunday-personnel/issues/14), [open-field pursuit on screens](https://github.com/MPags02/sunday-personnel/issues/39), [tackles and assists on forced fumbles](https://github.com/MPags02/sunday-personnel/issues/53) |
 | Fumbles and possession | [Fumbles after catches, sacks and scrambles](https://github.com/MPags02/sunday-personnel/issues/34), [recovery by either team](https://github.com/MPags02/sunday-personnel/issues/35) |
+| Coach clock management | [Receiving team’s timeout before a halftime punt](https://github.com/MPags02/sunday-personnel/issues/59), [preserving a first-half kick](https://github.com/MPags02/sunday-personnel/issues/60), [saving time to answer a go-ahead field goal](https://github.com/MPags02/sunday-personnel/issues/61) |
 | Special teams | [Fair catches](https://github.com/MPags02/sunday-personnel/issues/22), [return pursuit](https://github.com/MPags02/sunday-personnel/issues/23), [full-season punt volume](https://github.com/MPags02/sunday-personnel/issues/25), [final-snap kicks](https://github.com/MPags02/sunday-personnel/issues/27) |
 
 ## What has reached the game
@@ -53,6 +54,8 @@ Among the 19 drafted quarterbacks who threw for 4,000 yards in their fourth seas
 
 In the 2031 spring replay, 15 running backs signed across six rounds. Heath Nelson was healthy after a 1,088-yard season and stayed unsigned into Week 1. Walter Hayes, coming off 1,396 yards, still had 14 weeks on his recovery at the start of spring. He also remained unsigned after returning to health. The [round-by-round record](playtests/seed-41827-running-back-free-agency.json) includes the players who signed, their clubs and their contracts.
 
+Before the first bids, four clubs projected a starting workload for Heath Nelson and could fund a one-year deal he would accept. Three could do the same for Walter Hayes. None listed either back in that first search. By the second round only Sun Valley still had such a deal for each. The club signed WR Quentin Rivera for $7.7M, then RB Keane Brooks for $1.574M in the next round. All 15 actual running back signings matched the Windows market. [Round-by-round roles, prices and competing needs](playtests/seed-41827-rb-offers-and-spending.json)
+
 ## Free-agent scouting proposal
 
 In the 2031 market, a trial range built from the club’s current report had a median span of ten points for 683 players with no recent position snaps and two points for 160 players with at least 400. Seventy-three of those 683 had played at least 350 position snaps the preceding season. Oliver Hawkins had started for years, including 1,023 position snaps in 2029, but a season without work produced a 79–93 trial estimate. His earlier tape belongs in the report alongside the date and the current uncertainty. The [three market samples](playtests/free-agent-range-calibration.json) measure display calibration against the underlying game grade. Actual future football production remains a separate test. [Scouting design discussion](https://github.com/MPags02/sunday-personnel/issues/57)
@@ -68,6 +71,13 @@ python Tools/audit_simulation.py --engine "C:/path/to/SundayPersonnel/engine/Per
 ```
 
 For a career study, use `--seasons 25`. Add `--keep-careers "C:/path/to/new-audit-folder"` to keep the resulting save. To check an already exported career, run `python Tools/audit_simulation.py "C:/path/to/exported.career"`. The JSON report distinguishes league-wide weekly records from the 17 featured regular-season gamebooks per season. See the [simulation testing notes](development.md#testing-the-football-simulation) for other checks and NFL comparisons.
+
+With a Swift toolchain available, each command below studies a copy of an exported career. The first records every club’s free-agent estimates for calibration. The second replays remaining spring auctions and records actual alternatives at the requested players’ positions. The example IDs are from the 2031 seed 41827 free-agent pool.
+
+```powershell
+python Tools/study_market.py grades exported.career scout-ranges.json
+python Tools/study_market.py shortlists exported.career rival-offers.json --players 3027003 3027052
+```
 
 For a real-world comparison, the following command downloads public NFL regular-season statistics and draft records. It prints each drafted quarterback's fourth-year passing yards and his attempts in years five and six. Use `--cache <directory>` to reuse downloads.
 

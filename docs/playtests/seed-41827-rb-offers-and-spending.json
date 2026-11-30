@@ -1,0 +1,433 @@
+{
+  "seed": 41827,
+  "season": 2031,
+  "salary_unit": "thousands of dollars",
+  "source": "4034550dbd5c272a707c2f009fcb40796eec0fe8",
+  "method": "Replay the 2026–30 league through the first spring bid. The original round-two market, RNG and all 1,360 regular-season game boxes match. For each CPU club projecting at least 0.60 role share, test the cheapest fully guaranteed one-year offer that clears the agent threshold within protected cap room and the current valuation. This is one possible term. Other term structures can differ. The actual market then advances with the original random state.",
+  "rounds": [
+    {
+      "round": 1,
+      "running_backs_signed": [
+        "Landon Finch",
+        "DeAndre Clemons"
+      ],
+      "targets": {
+        "Heath Nelson": {
+          "weeks_out": 0,
+          "potential_starting_roles": 8,
+          "funded_options": [
+            {
+              "club": "Iron Harbor Riveters",
+              "available_room": 26149,
+              "accepted_annual": 7550,
+              "first_target_at_position": null,
+              "target_priority": null
+            },
+            {
+              "club": "Sun Valley Kestrels",
+              "available_room": 55366,
+              "accepted_annual": 9350,
+              "first_target_at_position": null,
+              "target_priority": null
+            },
+            {
+              "club": "Piedmont Copperwings",
+              "available_room": 14822,
+              "accepted_annual": 9500,
+              "first_target_at_position": null,
+              "target_priority": null
+            },
+            {
+              "club": "Laurel City Swifts",
+              "available_room": 44068,
+              "accepted_annual": 7750,
+              "first_target_at_position": null,
+              "target_priority": null
+            }
+          ]
+        },
+        "Walter Hayes": {
+          "weeks_out": 14,
+          "potential_starting_roles": 8,
+          "funded_options": [
+            {
+              "club": "Sun Valley Kestrels",
+              "available_room": 55366,
+              "accepted_annual": 7000,
+              "first_target_at_position": null,
+              "target_priority": null
+            },
+            {
+              "club": "Piedmont Copperwings",
+              "available_room": 14822,
+              "accepted_annual": 5600,
+              "first_target_at_position": null,
+              "target_priority": null
+            },
+            {
+              "club": "Laurel City Swifts",
+              "available_room": 44068,
+              "accepted_annual": 6950,
+              "first_target_at_position": null,
+              "target_priority": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "round": 2,
+      "running_backs_signed": [
+        "Cedric Hernández",
+        "Charles Bernard",
+        "Keane Davenport",
+        "Walter Chandler",
+        "Barrett Caldwell"
+      ],
+      "targets": {
+        "Heath Nelson": {
+          "weeks_out": 0,
+          "potential_starting_roles": 8,
+          "funded_options": [
+            {
+              "club": "Sun Valley Kestrels",
+              "available_room": 8524,
+              "accepted_annual": 8524,
+              "first_target_at_position": "Malcolm Knight",
+              "target_priority": null
+            }
+          ]
+        },
+        "Walter Hayes": {
+          "weeks_out": 14,
+          "potential_starting_roles": 8,
+          "funded_options": [
+            {
+              "club": "Sun Valley Kestrels",
+              "available_room": 8524,
+              "accepted_annual": 6250,
+              "first_target_at_position": "Malcolm Knight",
+              "target_priority": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "round": 3,
+      "running_backs_signed": [
+        "Keane Brooks",
+        "Clifton Patterson",
+        "Russell Tran"
+      ],
+      "targets": {
+        "Heath Nelson": {
+          "weeks_out": 0,
+          "potential_starting_roles": 7,
+          "funded_options": []
+        },
+        "Walter Hayes": {
+          "weeks_out": 14,
+          "potential_starting_roles": 8,
+          "funded_options": []
+        }
+      }
+    },
+    {
+      "round": 4,
+      "running_backs_signed": [
+        "Pablo Rhodes",
+        "Trevor Daniels",
+        "Brian Flores"
+      ],
+      "targets": {
+        "Heath Nelson": {
+          "weeks_out": 0,
+          "potential_starting_roles": 7,
+          "funded_options": []
+        },
+        "Walter Hayes": {
+          "weeks_out": 14,
+          "potential_starting_roles": 8,
+          "funded_options": []
+        }
+      }
+    },
+    {
+      "round": 5,
+      "running_backs_signed": [
+        "Lorenzo Nash",
+        "Edwin Adeyemi"
+      ],
+      "targets": {
+        "Heath Nelson": {
+          "weeks_out": 0,
+          "potential_starting_roles": 7,
+          "funded_options": []
+        },
+        "Walter Hayes": {
+          "weeks_out": 14,
+          "potential_starting_roles": 8,
+          "funded_options": []
+        }
+      }
+    },
+    {
+      "round": 6,
+      "running_backs_signed": [],
+      "targets": {
+        "Heath Nelson": {
+          "weeks_out": 0,
+          "potential_starting_roles": 7,
+          "funded_options": []
+        },
+        "Walter Hayes": {
+          "weeks_out": 14,
+          "potential_starting_roles": 8,
+          "funded_options": []
+        }
+      }
+    }
+  ],
+  "first_round_other_signings_by_clubs_with_a_funded_starting_job": [
+    {
+      "club": "Sun Valley Kestrels",
+      "name": "Raymond Carroll",
+      "position": "WR",
+      "salaries": [
+        27158
+      ],
+      "guaranteed": 9505
+    },
+    {
+      "club": "Sun Valley Kestrels",
+      "name": "Barrett Navarro",
+      "position": "TE",
+      "salaries": [
+        21184,
+        21184
+      ],
+      "guaranteed": 15252
+    },
+    {
+      "club": "Laurel City Swifts",
+      "name": "Tariq Hayes",
+      "position": "S",
+      "salaries": [
+        20679,
+        20679
+      ],
+      "guaranteed": 22333
+    },
+    {
+      "club": "Laurel City Swifts",
+      "name": "Alonzo Gaines",
+      "position": "OG",
+      "salaries": [
+        20679,
+        20679
+      ],
+      "guaranteed": 18197
+    },
+    {
+      "club": "Iron Harbor Riveters",
+      "name": "Patrick Clemons",
+      "position": "LB",
+      "salaries": [
+        20324,
+        20324
+      ],
+      "guaranteed": 30486
+    },
+    {
+      "club": "Piedmont Copperwings",
+      "name": "Connor Walker",
+      "position": "CB",
+      "salaries": [
+        13600
+      ],
+      "guaranteed": 13600
+    }
+  ],
+  "sun_valley_spending": [
+    {
+      "round": 2,
+      "club": "Sun Valley Kestrels",
+      "signed": [
+        {
+          "name": "Quentin Rivera",
+          "position": "WR",
+          "salary_by_year": [
+            7700
+          ],
+          "guarantee": 7700
+        }
+      ],
+      "subjects": [
+        {
+          "name": "Malcolm Knight",
+          "player": 2306,
+          "club": null,
+          "available": true,
+          "injury_weeks_in_spring": 0,
+          "prior_carries": 0,
+          "prior_rushing_yards": 0
+        },
+        {
+          "name": "Heath Nelson",
+          "player": 3027052,
+          "club": null,
+          "available": true,
+          "injury_weeks_in_spring": 0,
+          "prior_carries": 265,
+          "prior_rushing_yards": 1088
+        },
+        {
+          "name": "Walter Hayes",
+          "player": 3027003,
+          "club": null,
+          "available": true,
+          "injury_weeks_in_spring": 14,
+          "prior_carries": 316,
+          "prior_rushing_yards": 1396
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "club": "Sun Valley Kestrels",
+      "signed": [
+        {
+          "name": "Keane Brooks",
+          "position": "RB",
+          "salary_by_year": [
+            1574,
+            1574
+          ],
+          "guarantee": 818
+        }
+      ],
+      "subjects": [
+        {
+          "name": "Malcolm Knight",
+          "player": 2306,
+          "club": null,
+          "available": true,
+          "injury_weeks_in_spring": 0,
+          "prior_carries": 0,
+          "prior_rushing_yards": 0
+        },
+        {
+          "name": "Heath Nelson",
+          "player": 3027052,
+          "club": null,
+          "available": true,
+          "injury_weeks_in_spring": 0,
+          "prior_carries": 265,
+          "prior_rushing_yards": 1088
+        },
+        {
+          "name": "Walter Hayes",
+          "player": 3027003,
+          "club": null,
+          "available": true,
+          "injury_weeks_in_spring": 14,
+          "prior_carries": 316,
+          "prior_rushing_yards": 1396
+        }
+      ]
+    }
+  ],
+  "former_clubs": {
+    "Heath Nelson": {
+      "club": "Magnolia Forge",
+      "projected_role_at_retention": 0.356,
+      "protected_room": 74517,
+      "least_accepted_fully_guaranteed_year": 8050,
+      "previous_carries": 265,
+      "previous_yards": 1088,
+      "already_contracted_backs_following_season": [
+        {
+          "club": "Magnolia Forge",
+          "name": "Abraham Shah",
+          "id": 3028069,
+          "under_contract_in_2031": true,
+          "next_club": 11,
+          "spring_position": "RB",
+          "next_rushes": 307,
+          "next_yards": 1249
+        },
+        {
+          "club": "Magnolia Forge",
+          "name": "Corey Alvarez",
+          "id": 3030263,
+          "under_contract_in_2031": true,
+          "next_club": 11,
+          "spring_position": "RB",
+          "next_rushes": 38,
+          "next_yards": 126
+        },
+        {
+          "club": "Magnolia Forge",
+          "name": "Zachary Collins",
+          "id": 3028003,
+          "under_contract_in_2031": true,
+          "next_club": 11,
+          "spring_position": "RB",
+          "next_rushes": 4,
+          "next_yards": 7
+        }
+      ]
+    },
+    "Walter Hayes": {
+      "club": "Cascade Ridge Stags",
+      "projected_role_at_retention": 0.484,
+      "protected_room": 43091,
+      "least_accepted_fully_guaranteed_year": 5500,
+      "previous_carries": 316,
+      "previous_yards": 1396,
+      "already_contracted_backs_following_season": [
+        {
+          "club": "Cascade Ridge Stags",
+          "name": "Amari Bradford",
+          "id": 3028075,
+          "under_contract_in_2031": true,
+          "next_club": 18,
+          "spring_position": "RB",
+          "next_rushes": 364,
+          "next_yards": 1399
+        },
+        {
+          "club": "Cascade Ridge Stags",
+          "name": "Noel Francis",
+          "id": 3030074,
+          "under_contract_in_2031": true,
+          "next_club": 18,
+          "spring_position": "RB",
+          "next_rushes": 205,
+          "next_yards": 840
+        },
+        {
+          "club": "Cascade Ridge Stags",
+          "name": "Malcolm Francis",
+          "id": 3029133,
+          "under_contract_in_2031": true,
+          "next_club": 18,
+          "spring_position": "RB",
+          "next_rushes": 24,
+          "next_yards": 67
+        },
+        {
+          "club": "Cascade Ridge Stags",
+          "name": "Pablo Campbell",
+          "id": 3028149,
+          "under_contract_in_2031": true,
+          "next_club": 18,
+          "spring_position": "RB",
+          "next_rushes": 0,
+          "next_yards": 0
+        }
+      ]
+    }
+  }
+}
