@@ -1,0 +1,102 @@
+{
+  "seeds": [
+    75210,
+    75211,
+    75212,
+    75213,
+    75214,
+    75215,
+    75216,
+    75217
+  ],
+  "fixturesPerArm": 2176,
+  "baseline": {
+    "regulationDefensiveSnaps": 268102,
+    "threeWRNickel": [
+      145353,
+      191449
+    ],
+    "twoTENickel": [
+      46036,
+      76653
+    ],
+    "allNickel": [
+      191389,
+      268102
+    ],
+    "completionsAndAttempts": [
+      89781,
+      143204
+    ],
+    "passingYards": 944634,
+    "sacks": 9560,
+    "interceptions": 3276,
+    "rushYardsAndCarries": [
+      512799,
+      114508
+    ],
+    "pointsIncludingOvertime": 84336,
+    "emergencyPersonnelSnaps": 86
+  },
+  "candidate": {
+    "regulationDefensiveSnaps": 268123,
+    "threeWRNickel": [
+      180457,
+      191379
+    ],
+    "twoTENickel": [
+      34919,
+      76744
+    ],
+    "allNickel": [
+      215376,
+      268123
+    ],
+    "completionsAndAttempts": [
+      89552,
+      143358
+    ],
+    "passingYards": 943858,
+    "sacks": 9490,
+    "interceptions": 3338,
+    "rushYardsAndCarries": [
+      512309,
+      114461
+    ],
+    "pointsIncludingOvertime": 84074,
+    "emergencyPersonnelSnaps": 77
+  },
+  "candidateSource": "48c48d02bde800c371382ee595f8f4888e915c41",
+  "status": "Experiment",
+  "holdout": {
+    "seeds": [
+      75240,
+      75241
+    ],
+    "fixturesPerArm": 544,
+    "baseline": {
+      "threeWRNickel": [
+        36706,
+        47377
+      ],
+      "twoTENickel": [
+        12599,
+        20336
+      ],
+      "sacks": 2525,
+      "pointsIncludingOvertime": 22119
+    },
+    "candidate": {
+      "threeWRNickel": [
+        44834,
+        47324
+      ],
+      "twoTENickel": [
+        9538,
+        20427
+      ],
+      "sacks": 2530,
+      "pointsIncludingOvertime": 22311
+    }
+  }
+}
