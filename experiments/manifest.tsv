@@ -336,11 +336,13 @@ season-and-defense/record-actual-tackle-finishes-b1f67ed.patch	0ac2f59022edbcf11
 season-and-defense/record-actual-tackle-finishes.patch	c6acf48a79300ebda84cfded2abfb64d606929eec8ca23f39aea17544ca8e43f	18
 season-and-defense/record-completed-tackles-current.patch	d6c466b92f11887dddc1f436e7739955139511edf9533e35609f6eec50fb61a9	18
 season-and-defense/record-completed-tackles.patch	191a72a163b83e310fe5d93215bc9ffd79fdfa1da31e092599cb35d389219792	17
+season-and-defense/record-score-safety-kick-and-next-possession.patch	9816bb312f89cce3b78ed5d6f4733571a3eadbc19ced16c593b3f799a45d10dd	13
 season-and-defense/release-sneak.patch	7c7e3d0d0243b1145890428afdeefcc9352db4a173ab4060d50b02dd26a51060	18
 season-and-defense/return-deployment-public.patch	8c09ce87ffd8e0ae4023c60976b7f763a020c6950ba66631989a8a7e19bd216f	10
 season-and-defense/return-deployment-reviewed.patch	2808663df741146fabad323b9d48c329e8bc8077358559c19ac751bde38b5d06	10
 season-and-defense/running-back-recovery.patch	57aa4c237d015c46f76f508a2855384ba4eacbb3adb05ed270457f7be93199aa	7
 season-and-defense/safety-drive-in-flight-review.patch	6db518ba88d7528afd921ebac63d14f870c5b2d2cd098bf2fec4833349b7468d	4
+season-and-defense/safety-free-kick-runtime-and-tests.patch	83f7bd264a0875618f214a76adf54a1f2c3663efe8de755744599498fc921b7d	7
 season-and-defense/safety-live-trial.patch	ef6b161ec5544df8b4a70afdbc8fd28b423cf483d597847cb6aff3ff544b99ef	2
 season-and-defense/score-clock.patch	729afd5323923a6fc2cfb6c2cd77456a6ec11dd4fac3a45d62baaeceea9debe0	7
 season-and-defense/scoring.patch	ceeed62e79caf32f760c8b1d292c8a68fe3130b2b403c834eb807b4e849d4ef7	16
@@ -364,6 +366,7 @@ season-and-defense/verified-reception-finish-regressions.patch	7bad702114c3acc90
 simulation/0001-Choose-protection-and-the-primary-route-together-in-.patch	af892d970a4850cbfbabeea3beee0bbae1d07f013fdc6ccd7ead45c4b0ba977f	5
 simulation/0001-Follow-receiving-and-protection-assignments-in-twent.patch	7ba82db2e6cfdb8d0bafd0880b9d3312094367226e467109f6ebf94b271631f3	4
 simulation/0001-Measure-defensive-back-usage-against-two-established.patch	3e4f51f116e17f8baf6dcac43e8e2c481c85a6457a532548523d86da290f7dc2	4
+simulation/0001-Record-where-twenty-two-tight-end-careers-diverged-f.patch	6f04b169d5dff65eaaffd6dc5a0b5e6bcddc33e32e9fb0e4dd25479abdbed1c5	2
 simulation/0001-Scout-the-two-tight-ends-on-the-field-using-prior-ga.patch	8f39bee11e1e5a00dcd3da48077f3118da4eaf947b8b2bc466315582ec52cedb	10
 simulation/0001-Verify-the-measured-goal-line-in-two-reopened-Window.patch	14c130ace232161bec2ebf3ac20e1003936b3fea6b244cf7172eb1e3d6bc828a	1
 simulation/actual-rusher-and-underneath-coverage-recovery-approaches.patch	3c838e2b623c08a33966524f0ae1822856ab2250f92cbb2f134cdf1cb50d8a26	2
