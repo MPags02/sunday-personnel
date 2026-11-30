@@ -32,6 +32,13 @@ public struct QuarterbackReadSample: Codable, Equatable {
         attempts += other.attempts
     }
 
+    var oftenPressuredOnDownfieldReads: Bool {
+        guard deep >= 20, short >= 20, Double(deep) / Double(deep + short) >= 0.40 else { return false }
+        let downfieldRate = Double(deepPressures) / Double(deep)
+        let shortRate = Double(shortPressures) / Double(short)
+        return downfieldRate >= 0.50 && downfieldRate - shortRate >= 0.15
+    }
+
     public var pressureSummary: String? {
         var reads: [String] = []
         if deep > 0 { reads.append("Downfield \(deepPressures)/\(deep)") }
@@ -41,6 +48,13 @@ public struct QuarterbackReadSample: Codable, Equatable {
 }
 
 public extension PlayerLine {
+    /// In a partial chart the recorded throws establish a lower bound, even if older attempts lack routes.
+    internal var frequentlyThrowsDownfield: Bool? {
+        guard attempts >= 30, let film else { return nil }
+        if Double(film.deepAttempts) / Double(attempts) > 0.24 { return true }
+        return film.quarterbackReads?.attempts == attempts ? false : nil
+    }
+
     var downfieldThrowEvidence: String? {
         guard attempts > 0 else { return nil }
         guard let film else { return "Route film unavailable · \(attempts) total attempts" }

@@ -61,10 +61,12 @@ public extension Career {
             }
         }
         if let passer = starter(opponent, .qb) {
-            let film = statistics[passer.id]?.film
-            let attempts = statistics[passer.id]?.attempts ?? 0
-            let vertical = attempts >= 30 ? Double(film?.deepAttempts ?? 0) / Double(attempts) > 0.24 : passer.style.vertical > 0.64
-            if vertical && team.plan.defense == .press {
+            let line = statistics[passer.id]
+            let chartedThrows = line?.frequentlyThrowsDownfield
+            let vertical = chartedThrows ?? (passer.style.vertical > 0.64)
+            let reads = line?.film?.quarterbackReads
+            let attackFirstRead = team.plan.defense == .press && reads?.oftenPressuredOnDownfieldReads == true
+            if team.plan.defense == .press && (vertical || attackFirstRead) {
                 team.plan.blitzRate = min(0.85, (team.plan.blitzRate ?? 0.48) + 0.12 * defensiveAdjustment)
                 coverage = "More five-man rushes against \(passer.name). Corners get less help outside."
             } else if vertical {
@@ -74,10 +76,13 @@ public extension Career {
             } else {
                 coverage = "Base pressure and coverage calls against \(passer.name)."
             }
-            if attempts >= 30, let evidence = statistics[passer.id]?.downfieldThrowEvidence {
-                coverage += "\n" + evidence
+            if attackFirstRead, let pressure = reads?.pressureSummary {
+                coverage += "\n" + pressure
             } else {
-                coverage += "\nScouting · " + passer.style.firstReadPreference
+                if let line, line.attempts >= 30, let evidence = line.downfieldThrowEvidence {
+                    coverage += "\n" + evidence
+                }
+                if chartedThrows == nil { coverage += "\nScouting · " + passer.style.firstReadPreference }
             }
         }
         if let back = starter(opponent, .rb), let line = statistics[back.id], line.rushes >= 18, line.rushYards >= line.rushes * 5 {

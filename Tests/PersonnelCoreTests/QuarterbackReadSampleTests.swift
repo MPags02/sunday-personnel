@@ -2,7 +2,12 @@ import XCTest
 @testable import PersonnelCore
 
 final class QuarterbackReadSampleTests: XCTestCase {
-    func testStyleDescribesPreferenceAndTheCoordinatorSwitchesToObservedThrows() {
+    private func sample(deep: Int, short: Int, deepPressures: Int, shortPressures: Int, attempts: Int) throws -> QuarterbackReadSample {
+        let fields = ["deep": deep, "short": short, "deepPressures": deepPressures, "shortPressures": shortPressures, "attempts": attempts]
+        return try JSONDecoder().decode(QuarterbackReadSample.self, from: JSONEncoder().encode(fields))
+    }
+
+    func testStyleDescribesPreferenceAndTheCoordinatorSwitchesToObservedThrows() throws {
         var game = Career(seed: 18059)
         let offense = 2, defense = 5
         let qb = game.clubs[offense].depth(at: .qb).first!
@@ -21,15 +26,56 @@ final class QuarterbackReadSampleTests: XCTestCase {
         line.attempts = 30
         game.statistics[qb.id] = line
         let fromFilm = game.weeklyPlan(for: defense, against: offense)
-        XCTAssertTrue(fromFilm.coverageNote.contains("Base pressure"))
+        XCTAssertTrue(fromFilm.coverageNote.contains("More five-man rushes"))
+        XCTAssertTrue(fromFilm.coverageNote.contains("Scouting · Looks downfield first"))
         XCTAssertTrue(fromFilm.coverageNote.contains("3 · 30 total attempts (charted attempt count unavailable)"))
+        line.film?.quarterbackReads = try sample(deep: 20, short: 14, deepPressures: 8, shortPressures: 2, attempts: 30)
+        game.statistics[qb.id] = line
+        let complete = game.weeklyPlan(for: defense, against: offense)
+        XCTAssertTrue(complete.coverageNote.contains("Base pressure"))
+        XCTAssertTrue(complete.coverageNote.contains("3/30 attempts"))
+        line.film?.quarterbackReads = try sample(deep: 8, short: 6, deepPressures: 3, shortPressures: 1, attempts: 12)
+        game.statistics[qb.id] = line
+        let partial = game.weeklyPlan(for: defense, against: offense)
+        XCTAssertTrue(partial.coverageNote.contains("partial route chart"))
+        XCTAssertTrue(partial.coverageNote.contains("Scouting · Looks downfield first"))
+        game.clubs[offense].players[i].style.vertical = 0.15
         line.film?.deepAttempts = 8
         game.statistics[qb.id] = line
         XCTAssertTrue(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("More five-man rushes"))
         line.film = nil
         game.statistics[qb.id] = line
         XCTAssertTrue(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("Route film unavailable"))
+        XCTAssertTrue(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("Scouting · Prefers a quick first read"))
         XCTAssertFalse(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("0/30"))
+    }
+
+    func testPressureCoachUsesFirstReadFilmEvenWhenFewThrowsReachTheDownfieldRoute() throws {
+        var game = Career(seed: 18059)
+        let qb = game.clubs[2].depth(at: .qb).first!
+        var line = PlayerLine()
+        line.attempts = 315
+        line.film = FilmCounts()
+        line.film?.deepAttempts = 72
+        // Cole Briggs' season: pressure on 97 of 159 downfield reads and 25 of 216 short reads.
+        line.film?.quarterbackReads = try sample(deep: 159, short: 216, deepPressures: 97, shortPressures: 25, attempts: 315)
+        game.statistics[qb.id] = line
+        game.clubs[5].plan.defense = .press
+        let pressure = game.weeklyPlan(for: 5, against: 2)
+        XCTAssertTrue(pressure.coverageNote.contains("Downfield 97/159 · Short 25/216"))
+        XCTAssertGreaterThan(pressure.team.plan.blitzRate ?? 0, game.clubs[5].plan.blitzRate ?? 0.48)
+        game.clubs[5].plan.defense = .quarters
+        XCTAssertTrue(game.weeklyPlan(for: 5, against: 2).coverageNote.contains("Base pressure"))
+        game.clubs[5].plan.defense = .press
+        for reads in [
+            try sample(deep: 11, short: 14, deepPressures: 9, shortPressures: 1, attempts: 20),
+            try sample(deep: 159, short: 216, deepPressures: 42, shortPressures: 25, attempts: 315),
+            try sample(deep: 159, short: 216, deepPressures: 97, shortPressures: 125, attempts: 315)
+        ] {
+            line.film?.quarterbackReads = reads
+            game.statistics[qb.id] = line
+            XCTAssertFalse(game.weeklyPlan(for: 5, against: 2).coverageNote.contains("Charted pressures by first read"))
+        }
     }
 
     func testPressureByFirstReadIncludesSacksAndOutletsAndSurvivesTotalsAndLegacyMerges() throws {
