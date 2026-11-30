@@ -2,6 +2,71 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerPlayerFileTests: XCTestCase {
+    func testFiledDefensiveLineRolesUseTheirOwnRecordedRushAndRunOutcomes() throws {
+        var career = Career(seed: 69347)
+        try career.acceptJob(XCTUnwrap(career.openings.first))
+        career.year = 2027
+        career.week = 9
+        let edge = try XCTUnwrap(career.draft?.board.first { $0.athlete.name == "Malachi Collins" })
+        let tackle = try XCTUnwrap(career.draft?.board.first { $0.athlete.position == .dt })
+        for var player in [edge, tackle] {
+            player.boardRole = "Run defender"
+            player.collegeClassYear = 2027
+            var line = PlayerLine()
+            line.snaps = 40
+            line.specialSnaps = 4
+            line.runContacts = RunContactLine(contacts: 8, stops: 5)
+            line.pressures = 2
+            var reference = PressureReference(deep: false, helped: false, manPressure: false, pressured: true)
+            let clean = PressureReference(deep: true, helped: false, manPressure: true, pressured: false)
+            reference = clean.combined(with: clean.combined(with: reference))
+            var credited = RushPressureSample()
+            for joined in [false, true, false] { credited.record(rushing: true, additional: joined) }
+            var film = FilmCounts()
+            film.rushingReference = reference
+            film.rushPressureSample = credited
+            film.rushOpportunities = 3
+            line.film = film
+            career.statistics[player.id] = line
+            XCTAssertEqual(career.rookieRoleCheck(for: player), "Rookie season through Week 8 · 5/8 first-contact stops against the run")
+            player.selectionProjection = DraftRoleProjection(year: 2027, low: 74, high: 90, role: "Pass rusher")
+            XCTAssertEqual(career.rookieRoleCheck(for: player), "Rookie season through Week 8 · 2 pressures on 3 charted rushes")
+            line.film?.rushOpportunities = 5
+            XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · 1 first pressure on 3 charted rushes")
+            line.film?.rushPressureSample = nil
+            XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · 1 first pressure on 3 charted rushes")
+            line.film?.rushingReference = nil
+            XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · 5 charted rushes · Outcomes by matchup uncharted")
+            line.film = nil
+            XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · 2 pressures · Rush outcomes by matchup uncharted")
+        }
+    }
+
+    func testDefensiveLineRoleSeparatesKnownExposureUnchartedHistoryAndSpecialTeams() throws {
+        var career = Career(seed: 69347)
+        try career.acceptJob(XCTUnwrap(career.openings.first))
+        var player = try XCTUnwrap(career.draft?.board.first { $0.athlete.position == .dt })
+        var line = PlayerLine()
+        player.boardRole = "Run defender"
+        XCTAssertNil(player.professionalRoleSample(in: line))
+        line.snaps = 21
+        line.specialSnaps = 21
+        XCTAssertEqual(player.professionalRoleSample(in: line), "Run defender · No defensive snaps")
+        player.boardRole = "Pass rusher"
+        XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · No defensive snaps")
+        line.specialSnaps = nil
+        XCTAssertEqual(player.professionalRoleSample(in: line), "Pass rusher · Individual rush outcomes uncharted")
+        player.boardRole = "Run defender"
+        XCTAssertEqual(player.professionalRoleSample(in: line), "Run defender · Individual run contacts uncharted")
+        line.film = FilmCounts()
+        var duties = ProAssignments()
+        duties.runsFaced = 9
+        line.film?.assignments = duties
+        XCTAssertEqual(player.professionalRoleSample(in: line), "Run defender · 9 runs faced · No individual first contact recorded")
+        line.runContacts = RunContactLine(contacts: 1, stops: 0)
+        XCTAssertEqual(player.professionalRoleSample(in: line), "Run defender · 0/1 first-contact stops against the run")
+    }
+
     func testRookieRunningRoleSeparatesReturnsFromUnchartedAndSmallOffensiveSamples() throws {
         var career = Career(seed: 69347)
         try career.acceptJob(XCTUnwrap(career.openings.first))

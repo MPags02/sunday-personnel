@@ -47,10 +47,13 @@ extension PlayerLine {
         return film?.assignments == nil ? "Run-blocking assignments uncharted" : "No run-blocking assignments recorded"
     }
 
+    var firstRunContactResult: String? {
+        guard let contact = runContacts, contact.contacts > 0 else { return nil }
+        return "\(contact.stops)/\(contact.contacts) first-contact stops against the run"
+    }
+
     var linebackerContactEvidence: String? {
-        if let contact = runContacts, contact.contacts > 0 {
-            return "\(contact.stops)/\(contact.contacts) first-contact stops against the run"
-        }
+        if let result = firstRunContactResult { return result }
         guard snaps > 0 else { return nil }
         guard specialSnaps != nil else { return "No first contacts recorded against the run" }
         let defense = positionSnaps(at: .lb)
@@ -108,6 +111,36 @@ public extension Prospect {
             let deep = role == "Field stretcher"
             let count = deep ? depth.deepTargets : depth.targets - depth.deepTargets
             sample = "\(count)/\(depth.targets) charted targets \(deep ? "at 20+ air yards" : "under 20 air yards")"
+        case (.edge, "Run defender"), (.dt, "Run defender"):
+            if let result = line.firstRunContactResult {
+                sample = result
+            } else if line.snaps > 0, line.specialSnaps == line.snaps {
+                sample = "No defensive snaps"
+            } else if let runs = duties?.runsFaced, runs > 0 {
+                sample = "\(runs) \(runs == 1 ? "run" : "runs") faced · No individual first contact recorded"
+            } else {
+                guard line.snaps > 0 else { return nil }
+                sample = "Individual run contacts uncharted"
+            }
+        case (.edge, "Pass rusher"), (.dt, "Pass rusher"):
+            if let reference = line.film?.rushingReference, reference.sets > 0 {
+                let joined = line.film?.rushPressureSample
+                let allPressures = joined?.rushes == reference.sets
+                    && line.film?.rushOpportunities == reference.sets
+                    && reference.pressures + (joined?.joined ?? 0) == line.pressures
+                let count = allPressures ? line.pressures : reference.pressures
+                let label = allPressures ? "pressure" : "first pressure"
+                sample = "\(count) \(label)\(count == 1 ? "" : "s") on \(reference.sets) charted \(reference.sets == 1 ? "rush" : "rushes")"
+            } else if let rushes = line.film?.rushOpportunities, rushes > 0 {
+                sample = "\(rushes) charted \(rushes == 1 ? "rush" : "rushes") · Outcomes by matchup uncharted"
+            } else if line.pressures > 0 {
+                sample = "\(line.pressures) \(line.pressures == 1 ? "pressure" : "pressures") · Rush outcomes by matchup uncharted"
+            } else if line.snaps > 0, line.specialSnaps == line.snaps {
+                sample = "No defensive snaps"
+            } else {
+                guard line.snaps > 0 else { return nil }
+                sample = "Individual rush outcomes uncharted"
+            }
         case (.lb, "Run-fit linebacker"):
             guard let contact = line.linebackerContactEvidence else { return nil }
             sample = contact
