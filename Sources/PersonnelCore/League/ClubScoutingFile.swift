@@ -51,11 +51,16 @@ extension Prospect {
     }
 
     func rivalDraftGrade(for role: PlayerRole, club: Int, scout: StaffMember?) -> Int {
+        rivalDraftEstimate(for: role, club: club, scout: scout).midpoint
+    }
+
+    func rivalDraftEstimate(for role: PlayerRole, club: Int, scout: StaffMember?) -> ScoutingEstimate {
         let own = visits.isEmpty && otherClubFiles?[club] == nil ? self : collegeCopy(for: club, previous: nil)
         let quality = scout?.evaluation ?? 65
         guard let assignment = own.assignment(for: role) else {
-            if !own.visits.isEmpty { return own.scoutingEstimate(observer: club, role: role).midpoint }
-            return role.estimate(athlete, baseline: Evaluation.grade(athlete, observer: club, scoutQuality: quality))
+            if !own.visits.isEmpty { return own.scoutingEstimate(observer: club, role: role) }
+            let grade = role.estimate(athlete, baseline: Evaluation.grade(athlete, observer: club, scoutQuality: quality))
+            return ScoutingEstimate(midpoint: grade, uncertainty: 12)
         }
         let testing = own.visits.filter { $0.method != .film }
         let measurements = testing.isEmpty ? [] : own.individualRatings(observer: club, using: testing)
@@ -65,7 +70,8 @@ extension Prospect {
         let film = own.visits.first { $0.method == .film && $0.roleName == role.name }?.filmReading
             ?? (assignment.reps > 0 ? assignment.reading(role: role, staff: weight, observer: club, playerID: id) : nil)
         let estimate = film?.combined(with: prior) ?? prior
-        return min(99, max(25, Int(estimate.center.rounded())))
+        return ScoutingEstimate(midpoint: min(99, max(25, Int(estimate.center.rounded()))),
+                                uncertainty: max(2, Int(ceil(1.5 * sqrt(estimate.variance)))))
     }
 }
 
