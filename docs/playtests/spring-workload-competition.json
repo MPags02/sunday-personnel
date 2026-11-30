@@ -1,0 +1,238 @@
+{
+  "years": [
+    2027,
+    2028
+  ],
+  "firstLeague": 41827,
+  "additionalLeagues": [
+    81351,
+    14029
+  ],
+  "unit": "One free-agent signing. The official six bidding rounds must reproduce the signed transactions.",
+  "insideAtSigning": "Within the scheme’s starting positions when the coach ranks a copy of the available signed roster plus the free agent. Only film and recovery known at that bidding round are used.",
+  "insideInSeason": "Positive regular-season position snaps ranked within the same number of starting spots for that club. Tied snap counts share rank. Offense and defense only. Specialists are outside this comparison.",
+  "groupsByLeagueAndYear": {
+    "41827": {
+      "2027": {
+        "signings": 210,
+        "offense_and_defense": 195,
+        "groups": {
+          "Starter workload / inside": {
+            "signed": 110,
+            "inside_season_starting_group": 88,
+            "zero_snaps": 3
+          },
+          "Starter workload / outside": {
+            "signed": 10,
+            "inside_season_starting_group": 1,
+            "zero_snaps": 4
+          },
+          "Reserve workload / inside": {
+            "signed": 3,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 0
+          },
+          "Reserve workload / outside": {
+            "signed": 65,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 14
+          },
+          "Competing to start / inside": {
+            "signed": 3,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 0
+          },
+          "Competing to start / outside": {
+            "signed": 4,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 2
+          }
+        }
+      },
+      "2028": {
+        "signings": 210,
+        "offense_and_defense": 199,
+        "groups": {
+          "Starter workload / inside": {
+            "signed": 51,
+            "inside_season_starting_group": 40,
+            "zero_snaps": 0
+          },
+          "Reserve workload / outside": {
+            "signed": 128,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 31
+          },
+          "Starter workload / outside": {
+            "signed": 3,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 0
+          },
+          "Reserve workload / inside": {
+            "signed": 8,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 2
+          },
+          "Competing to start / inside": {
+            "signed": 5,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 1
+          },
+          "Competing to start / outside": {
+            "signed": 4,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 2
+          }
+        }
+      }
+    },
+    "81351": {
+      "2027": {
+        "signings": 207,
+        "offense_and_defense": 198,
+        "groups": {
+          "Starter workload / inside": {
+            "signed": 104,
+            "inside_season_starting_group": 85,
+            "zero_snaps": 4
+          },
+          "Starter workload / outside": {
+            "signed": 15,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 4
+          },
+          "Reserve workload / outside": {
+            "signed": 51,
+            "inside_season_starting_group": 1,
+            "zero_snaps": 18
+          },
+          "Competing to start / outside": {
+            "signed": 9,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 2
+          },
+          "Competing to start / inside": {
+            "signed": 7,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 0
+          },
+          "Reserve workload / inside": {
+            "signed": 12,
+            "inside_season_starting_group": 7,
+            "zero_snaps": 2
+          }
+        }
+      },
+      "2028": {
+        "signings": 208,
+        "offense_and_defense": 194,
+        "groups": {
+          "Starter workload / inside": {
+            "signed": 60,
+            "inside_season_starting_group": 44,
+            "zero_snaps": 2
+          },
+          "Starter workload / outside": {
+            "signed": 7,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 3
+          },
+          "Reserve workload / outside": {
+            "signed": 112,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 25
+          },
+          "Competing to start / outside": {
+            "signed": 6,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 1
+          },
+          "Reserve workload / inside": {
+            "signed": 7,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 2
+          },
+          "Competing to start / inside": {
+            "signed": 2,
+            "inside_season_starting_group": 1,
+            "zero_snaps": 0
+          }
+        }
+      }
+    },
+    "14029": {
+      "2027": {
+        "signings": 212,
+        "offense_and_defense": 195,
+        "groups": {
+          "Starter workload / inside": {
+            "signed": 99,
+            "inside_season_starting_group": 79,
+            "zero_snaps": 2
+          },
+          "Starter workload / outside": {
+            "signed": 9,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 3
+          },
+          "Competing to start / inside": {
+            "signed": 10,
+            "inside_season_starting_group": 3,
+            "zero_snaps": 1
+          },
+          "Reserve workload / outside": {
+            "signed": 68,
+            "inside_season_starting_group": 3,
+            "zero_snaps": 19
+          },
+          "Reserve workload / inside": {
+            "signed": 2,
+            "inside_season_starting_group": 1,
+            "zero_snaps": 0
+          },
+          "Competing to start / outside": {
+            "signed": 7,
+            "inside_season_starting_group": 1,
+            "zero_snaps": 0
+          }
+        }
+      },
+      "2028": {
+        "signings": 199,
+        "offense_and_defense": 188,
+        "groups": {
+          "Starter workload / inside": {
+            "signed": 41,
+            "inside_season_starting_group": 31,
+            "zero_snaps": 1
+          },
+          "Competing to start / inside": {
+            "signed": 5,
+            "inside_season_starting_group": 3,
+            "zero_snaps": 0
+          },
+          "Reserve workload / outside": {
+            "signed": 122,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 24
+          },
+          "Competing to start / outside": {
+            "signed": 7,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 0
+          },
+          "Reserve workload / inside": {
+            "signed": 11,
+            "inside_season_starting_group": 2,
+            "zero_snaps": 0
+          },
+          "Starter workload / outside": {
+            "signed": 2,
+            "inside_season_starting_group": 0,
+            "zero_snaps": 0
+          }
+        }
+      }
+    }
+  }
+}

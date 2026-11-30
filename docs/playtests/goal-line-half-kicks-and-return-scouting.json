@@ -1,0 +1,100 @@
+{
+  "tallies": {
+    "archived": {
+      "games": 1,
+      "goal": 5,
+      "short_of_goal_inside_ten": 3,
+      "kickoff": 9,
+      "own": 73,
+      "opponent": 65,
+      "halftime_spikes": 1,
+      "kicks_after_spike": 1
+    },
+    "live": {
+      "games": 34,
+      "goal": 225,
+      "short_of_goal_inside_ten": 94,
+      "kickoff": 305,
+      "own": 2843,
+      "opponent": 1733,
+      "halftime_spikes": 11,
+      "kicks_after_spike": 6
+    }
+  },
+  "examples": {
+    "archived": {
+      "situation": "Q2 0:04 · 2 & Goal · Opponent 2 · Gulf Landing Skippers",
+      "outcome": "Bennett Monroe made a 19-yard field goal.",
+      "score": [
+        16,
+        12
+      ]
+    },
+    "live": {
+      "situation": "Q2 0:08 · 2 & 2 · Opponent 37 · Silver Basin Comets",
+      "outcome": "Aaron Nguyen made a 54-yard field goal.",
+      "score": [
+        3,
+        30
+      ]
+    }
+  },
+  "windowsBuild": "4407f899281619294790c0e4b88c41ee5aa369dc",
+  "windowsReleaseSha256": "a44b8358b44a7df0d696bf6849e0721aa2c7cf51dbde89fc6b479ce926a4422b",
+  "returner": {
+    "name": "Rashad Fields",
+    "range": [
+      61,
+      73
+    ],
+    "recentRunningBackSnaps": 6,
+    "kickReturns": 14,
+    "returnYards": 305,
+    "filmYear": 2030
+  },
+  "scoutedReceiver": {
+    "name": "Darius Singh",
+    "range": [
+      77,
+      85
+    ],
+    "deepCatches": 2,
+    "deepTargets": 10,
+    "filmYear": 2029,
+    "checked": [
+      "market",
+      "offer",
+      "signing",
+      "reopened roster"
+    ]
+  },
+  "broadcastReplay": [
+    {
+      "snaps": 129,
+      "returnedConversion": true,
+      "before": [
+        27,
+        21
+      ],
+      "after": [
+        29,
+        27
+      ],
+      "final": [
+        29,
+        27
+      ],
+      "incorrectScoreFrames": 0
+    },
+    {
+      "snaps": 175,
+      "returnedConversion": false,
+      "final": [
+        27,
+        30
+      ],
+      "incorrectScoreFrames": 0
+    }
+  ],
+  "broadcastVerification": "Compiled broadcast score reconstruction from the Apple source against saved play sequences. Native iPhone layout remains unverified."
+}

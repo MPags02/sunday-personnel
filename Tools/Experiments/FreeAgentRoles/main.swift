@@ -5,6 +5,9 @@ struct Signing: Encodable {
     let year, round, buyer, player: Int
     let name, position, projectedRole, scoutRange: String
     let buyingClubPositionSnaps, otherClubsPositionSnaps: Int
+    let startingJobs: Int
+    let springDepthRank, seasonWorkloadRank: Int?
+    let projectedStarters: [String]
 }
 
 func load(_ path: String) throws -> Career {
@@ -28,6 +31,18 @@ guard spring.id == following.id, spring.market?.phase == .freeAgency, spring.mar
 }
 
 var results: [Signing] = []
+var linesByClub: [Int: [Position: [Int: Int]]] = [:]
+var clubsWithUnidentifiedPositions = Set<Int>()
+for (id, seasons) in following.playerHistory ?? [:] {
+    guard let record = seasons.first(where: { $0.year == year }) else { continue }
+    for (club, line) in record.splits ?? [record.club: record.line] {
+        guard let position = record.position else {
+            if line.snaps > 0 { clubsWithUnidentifiedPositions.insert(club) }
+            continue
+        }
+        linesByClub[club, default: [:]][position, default: [:]][id] = line.positionSnaps(at: position)
+    }
+}
 for round in 1...6 {
     let before = spring
     try spring.resolveMarketRound()
@@ -38,6 +53,17 @@ for round in 1...6 {
         guard let deal = entry.signing else { continue }
         let player = entry.player
         let value = before.evaluation(of: player, for: deal.club)
+        var projectedTeam = before.clubs[deal.club].includingInjuredReserve(before.market?.reserves)
+        projectedTeam.players.append(player)
+        let recovery = MedicalCalendar.beforeContract(phase: .freeAgency, week: before.week, played: before.completedPreseasonGames, offset: 0)
+        for i in projectedTeam.players.indices where projectedTeam.players[i].weeksOut > 0 {
+            projectedTeam.players[i].weeksOut = max(0, projectedTeam.players[i].weeksOut - recovery)
+        }
+        // Run the coach's opening-depth evaluation using only information held before this bid.
+        // The projected team is a copy and has no future rookies, camp reps or injuries.
+        _ = before.setRivalOpeningDepth(&projectedTeam, previousSeason: before.market?.lastSeason ?? [:])
+        let depth = projectedTeam.depth(at: player.position).filter { $0.weeksOut == 0 }
+        let seats = player.position.startingJobs(in: projectedTeam.plan)
         let saved = following.priorSeasons(player.id).first { $0.year == year }
         let position = saved?.position ?? player.position
         let total = saved?.line.positionSnaps(at: position) ?? 0
@@ -47,10 +73,15 @@ for round in 1...6 {
         } else {
             atBuyer = saved?.club == deal.club ? total : 0
         }
+        let workload = linesByClub[deal.club]?[position]
+        let playedRank = !clubsWithUnidentifiedPositions.contains(deal.club) && atBuyer > 0
+            ? workload.map { 1 + $0.values.filter { $0 > atBuyer }.count } : nil
         results.append(Signing(year: year, round: round, buyer: deal.club, player: player.id, name: player.name,
                                position: position.rawValue, projectedRole: value.job,
                                scoutRange: before.proScoutingReport(for: player, observer: deal.club).range,
-                               buyingClubPositionSnaps: atBuyer, otherClubsPositionSnaps: total - atBuyer))
+                               buyingClubPositionSnaps: atBuyer, otherClubsPositionSnaps: total - atBuyer,
+                               startingJobs: seats, springDepthRank: depth.firstIndex { $0.id == player.id }.map { $0 + 1 },
+                               seasonWorkloadRank: playedRank, projectedStarters: depth.prefix(seats).map(\.name)))
     }
 }
 let observed = seasonLedger.filter { $0.phase == .freeAgency }
