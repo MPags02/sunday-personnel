@@ -421,6 +421,15 @@ public extension Career {
         market = m
     }
 
+    private func extensionReservation(for player: Athlete, club: GameClub, value: Valuation, market: LeagueMarket)
+        -> (target: Double, tender: Deal?) {
+        let marketTarget = Double(value.estimate) * 1.02
+        guard market.phase == .retention, market.taggedPlayers?[club.id] == player.id,
+              let tender = market.contracts[player.id] else { return (marketTarget, nil) }
+        let keepTender = Evaluation.appeal(of: tender, to: player, club: club, value: value)
+        return (max(marketTarget, keepTender), tender)
+    }
+
     mutating func offerExtension(_ playerID: Int, deal: Deal) throws {
         guard let id = userClub, var m = market, let p = clubs[id].players.first(where: { $0.id == playerID }),
               let old = m.contracts[p.id] else { throw DealError.notEligible }
@@ -429,7 +438,8 @@ public extension Career {
         guard try contractOutlook(for: p, club: id, deal: deal, extending: true).fitsCap else { throw DealError.overCap }
         let value = evaluation(of: p, for: id, extensionMarket: market)
         let appeal = Evaluation.appeal(of: deal, to: p, club: clubs[id], value: value)
-        guard appeal >= Double(value.estimate) * 1.02 else { throw NegotiationError.moreSecurity }
+        let reservation = extensionReservation(for: p, club: clubs[id], value: value, market: m)
+        guard appeal >= reservation.target else { throw NegotiationError.moreSecurity }
         if old.years == 0 || replacesTag {
             m.contracts[p.id] = deal
             m.rights[p.id] = nil
@@ -461,13 +471,17 @@ public extension Career {
                 throw DealError.notEligible
             }
             let value = evaluation(of: player, for: id, extensionMarket: m)
+            let reservation = extensionReservation(for: player, club: clubs[id], value: value, market: m)
             guard let counter = Evaluation.counter(to: deal, player: player, club: clubs[id], value: value,
-                                                   target: Double(value.estimate) * 1.02, cap: m.cap) else {
+                                                   target: reservation.target, cap: m.cap) else {
                 throw NegotiationError.moreSecurity
             }
+            let reason = reservation.tender.map {
+                String(format: "He can keep his $%.2fM guaranteed franchise tender.", Double($0.guaranteed) / 1_000)
+            } ?? counter.reason
             if m.counters == nil { m.counters = [:] }
             m.counters?[playerID] = AgentCounter(club: id, year: year, week: week, round: m.round, phase: m.phase,
-                extensionOffer: true, terms: counter.terms, reason: counter.reason)
+                extensionOffer: true, terms: counter.terms, reason: reason)
             market = m
         }
     }

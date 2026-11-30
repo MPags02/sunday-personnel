@@ -74,7 +74,35 @@ final class CareerDecisionTests: XCTestCase {
         XCTAssertEqual(afterReview.tagStatus, "Used on \(player.name)")
         XCTAssertEqual(afterReview.players.map(\.id), beforeReview.players.map(\.id).filter { $0 != player.id })
         let before = game.market!.committed(game.clubs[id])
-        let salary = max(2_000, game.evaluation(of: player, for: id).estimate * 2)
+        let value = game.evaluation(of: player, for: id, extensionMarket: game.market)
+        let tender = try XCTUnwrap(game.market?.contracts[player.id])
+        let lowerPay = try Deal(annual: tag - 100, years: 1, guaranteed: tag - 100, shape: .even)
+        let ordinaryTarget = Double(value.estimate) * 1.02
+        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: lowerPay, to: player, club: game.clubs[id], value: value), ordinaryTarget)
+        XCTAssertThrowsError(try game.offerExtension(player.id, deal: lowerPay))
+        try game.negotiateExtension(player.id, deal: lowerPay)
+        let counter = try XCTUnwrap(game.agentCounter(for: player.id, extending: true))
+        XCTAssertTrue(counter.reason.contains("guaranteed franchise tender"))
+        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: counter.terms, to: player, club: game.clubs[id], value: value),
+                                    Evaluation.appeal(of: tender, to: player, club: game.clubs[id], value: value))
+        XCTAssertEqual(game.market?.contracts[player.id], tender)
+        XCTAssertEqual(game.market?.committed(game.clubs[id]), before)
+        XCTAssertEqual(game.market?.taggedPlayers?[id], player.id)
+
+        let tenderAppeal = Evaluation.appeal(of: tender, to: player, club: game.clubs[id], value: value)
+        let multiyear = try XCTUnwrap(Evaluation.leastExpensiveTerms(upTo: tag - 1, terms: { annual in
+            try! Deal(annual: annual, years: 3, guaranteed: annual * 3, shape: .even)
+        }, accepted: {
+            Evaluation.appeal(of: $0, to: player, club: game.clubs[id], value: value) >= max(ordinaryTarget, tenderAppeal)
+        }))
+        var longerContract = game
+        try longerContract.offerExtension(player.id, deal: multiyear)
+        XCTAssertEqual(longerContract.market?.contracts[player.id], multiyear)
+        XCTAssertLessThan(multiyear.originalAnnual, tag)
+        XCTAssertGreaterThan(multiyear.guaranteed, tag)
+        XCTAssertTrue(longerContract.market!.tagged.contains(id))
+
+        let salary = max(tag + 100, value.estimate * 2)
         let extensionDeal = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
         let outlook = try game.contractOutlook(for: player, club: id, deal: extensionDeal, extending: true)
         XCTAssertEqual(outlook.seasons.first?.year, game.personnelYear)
