@@ -453,6 +453,7 @@ struct AlignmentSection: Encodable {
 struct PlayerReports: Encodable {
     var development, draft, draftOverview, valuation, contractEvidence, seasonStats: [String]?
     var careerProtection, profileHeadline: String?
+    var includesProfileHeadline: Bool?
     var receivingAlignment: [AlignmentSection]?
     var gameLog, playoffLog: String?
 
@@ -597,8 +598,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
-        if defender?.showsSpecialSnaps != true, let snaps = line.specialSnaps, snaps > 0 {
-            detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
+        if defender?.showsSpecialSnaps != true, let teams = line.specialTeamsFile(at: a.position, market: market) {
+            detail.append(teams)
         }
         if let d, !market && d.years > 0 { detail.append("Current contract  ·  " + offerText(d)) }
         if cornerFilm == nil, defender == nil, var assignments = line.film?.assignments {
@@ -679,8 +680,15 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         if market {
             let scouting = "\(v.job) · \(g.proScoutingReport(for: a, observer: t.id).film)"
-            let summary = [scouting, g.proAssignmentFilm(for: a)].compactMap { $0 }.joined(separator: "\n")
-            detail.insert(summary, at: 0)
+            let assignments = g.proAssignmentFacts(for: a)
+            let summary = ([scouting] + assignments).joined(separator: "\n")
+            if assignments.count > 1, let headline = reports.profileHeadline ?? reports.seasonStats?.first {
+                // The profile has less space above the fold than the receiver valuation.
+                let profile = (Array(assignments.dropFirst()) + [scouting, assignments[0]]).joined(separator: "\n")
+                detail.insert(headline, at: 0)
+                detail.insert(profile, at: 0)
+                reports.includesProfileHeadline = true
+            } else { detail.insert(summary, at: 0) }
             reports.valuation?.insert(summary, at: 0)
         }
         p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade.grade, market ? v.job : String(a.age), market ? money(v.estimate) : contract],
