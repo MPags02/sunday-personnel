@@ -531,7 +531,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let rank = depth.firstIndex(where: { $0.id == a.id }) ?? 0
         let d = m.contracts[a.id]
         let canExtend = !market && m.canExtend(a.id)
-        let v = g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
+        let v = market ? g.scoutedContractValue(of: a, for: t.id) :
+            g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
         let line = g.statistics[a.id] ?? m.lastSeason[a.id] ?? PlayerLine()
         var contract = d.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned"
         if m.rights[a.id] == t.id { contract = "Expiring" }

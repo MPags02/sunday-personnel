@@ -234,7 +234,7 @@ struct FreeAgentsRoom: View {
                             VStack(alignment: .leading) {
                                 Text(p.name).font(.headline)
                                 let report = career.proScoutingReport(for: p, observer: club)
-                                Text("\(report.range) OVR · \(career.evaluation(of: p, for: club).job)")
+                                Text("\(report.range) OVR · \(career.scoutedContractValue(of: p, for: club).job)")
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
@@ -262,7 +262,7 @@ struct DealEditor: View {
     var body: some View {
         Group {
             if let career = store.career, let market = career.market {
-                let value = career.evaluation(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
+                let value = career.scoutedContractValue(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
                 let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
                                      guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
                 let preview = deal.map { terms in
@@ -287,6 +287,7 @@ struct DealEditor: View {
                             LabeledContent("Agent priority", value: value.agentFocus(for: player))
                         } else {
                             DisclosureGroup {
+                                if let incumbent = value.coachPrefers { Text("Coach leans toward " + incumbent) }
                                 Text(career.proScoutingReport(for: player, observer: club).film)
                                 if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
                             } label: {
