@@ -270,7 +270,21 @@ public struct FootballGame {
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
                 let clockManager = trailing || quarter == 2 ? side : 1 - side
-                if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
+                let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
+                    && event.injuredID == nil && [.run, .scramble, .sack, .completion].contains(event.kind)
+                if puntingBeforeHalf {
+                    let atWhistle = max(0, seconds - elapsed)
+                    let start = strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart
+                    if timeouts[1 - side] > 0 && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
+                        expectedStart: start, kicker: Placekicking(defenders.placekicker), margin: -margin, opponentTimeouts: timeouts[side]) {
+                        timeouts[1 - side] -= 1
+                        event.timeoutTeam = defenders.club.id
+                        event.receivingTimeoutAt = atWhistle
+                    } else {
+                        elapsed += min(39, atWhistle)
+                        clockRunning = true
+                    }
+                } else if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
                                                       atWhistle: seconds - elapsed, distance: 117 - spot,
                                                       range: event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker).range : kickRange) {
                     elapsed = seconds - stopAt

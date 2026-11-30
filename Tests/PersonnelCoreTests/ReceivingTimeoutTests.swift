@@ -1,0 +1,48 @@
+import XCTest
+@testable import PersonnelCore
+
+final class ReceivingTimeoutTests: XCTestCase {
+    func testReceivingStaffCanUseThePossessionOrLetHalftimeArrive() throws {
+        let club = Career(seed: 69504).clubs[4]
+        let kicker = Placekicking(try XCTUnwrap(club.depth(at: .k).first))
+        XCTAssertTrue(club.plan.stopBeforePunt(secondsAtWhistle: 70, expectedStart: 32, kicker: kicker, margin: -6, opponentTimeouts: 1))
+        XCTAssertFalse(club.plan.stopBeforePunt(secondsAtWhistle: 10, expectedStart: 18, kicker: kicker, margin: -6, opponentTimeouts: 1))
+        let open = (15...45).first { club.plan.stopBeforePunt(secondsAtWhistle: $0, expectedStart: 34, kicker: kicker, margin: -7, opponentTimeouts: 1) }
+        let pinned = (15...60).first { club.plan.stopBeforePunt(secondsAtWhistle: $0, expectedStart: 8, kicker: kicker, margin: 7, opponentTimeouts: 3) }
+        XCTAssertLessThan(try XCTUnwrap(open), try XCTUnwrap(pinned))
+    }
+
+    func testTheReceivingClubPaysForTimeAndThePuntingOffenseKeepsFourthDown() throws {
+        let clubs = Career(seed: 69504).clubs
+        var receivingClubs = Set<Int>()
+        for round in 0..<160 {
+            let home = round % 32, away = (home + 1 + round / 32) % 32
+            var match = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(69_500 + round))
+            let game = match.finish()
+            var remaining = [home: 3, away: 3]
+            for (index, play) in game.events.enumerated() where play.quarter <= 2 {
+                if let at = play.receivingTimeoutAt {
+                    let receiver = play.offenseID == home ? away : home
+                    XCTAssertGreaterThan(remaining[receiver]!, 0)
+                    XCTAssertEqual(play.quarter, 2); XCTAssertEqual(play.down, 3)
+                    XCTAssertNil(play.injuredID); XCTAssertNil(play.ranOutOfBounds)
+                    XCTAssertEqual(play.timeoutTeam, receiver); XCTAssertNil(play.timeoutClock)
+                    XCTAssertTrue((4...9).contains(play.seconds - at))
+                    let next = game.events[index + 1]
+                    XCTAssertEqual(next.seconds, at); XCTAssertEqual(next.quarter, 2); XCTAssertEqual(next.down, 4)
+                    XCTAssertEqual(next.kind, .punt); XCTAssertEqual(next.offenseID, play.offenseID)
+                    XCTAssertEqual(next.spot, play.spot + play.yards)
+                    let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
+                    let displayed = saved.film(name: String.init, clubName: { clubs[$0].name }).credits.filter { $0.label == "Timeout" }
+                    XCTAssertEqual(displayed.map(\.value), [clubs[receiver].name + String(format: " · %d:%02d", at / 60, at % 60)])
+                    var older = saved; older.receivingTimeoutAt = nil
+                    XCTAssertEqual(older.film(name: String.init, clubName: { clubs[$0].name }).credits.filter { $0.label == "Timeout" }.map(\.value), [clubs[receiver].name])
+                    receivingClubs.insert(receiver)
+                }
+                if let team = play.timeoutTeam { remaining[team, default: 0] -= 1 }
+            }
+            if receivingClubs.count >= 4 { break }
+        }
+        XCTAssertGreaterThanOrEqual(receivingClubs.count, 4)
+    }
+}
