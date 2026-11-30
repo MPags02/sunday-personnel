@@ -839,7 +839,8 @@ def test(engine, saves):
         gm = send("view", screen=next(a["option"] for a in standings["actions"] if a["title"] == "GM career"))
         assert next(a for a in gm["actions"] if a["code"] == "retire")["confirm"]
         retired = send("retire", screen=gm["screen"])
-        assert retired["phase"] == "Retired" and any("Retired as GM" in r["cells"][0] for r in retired["rows"])
+        assert retired["phase"] == "Retired" and any("Retired as GM" in r["detail"] for r in retired["rows"])
+        assert retired["columns"][2] == "Regular season" and retired["rows"][0]["cells"][2] == gm["rows"][0]["cells"][2]
         history = send("view", screen="History")
         directory_route = next(a["option"] for a in history["actions"] if a["title"] == "Retired players")
         directory = send("view", screen=directory_route)

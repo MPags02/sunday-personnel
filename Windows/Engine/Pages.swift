@@ -172,12 +172,16 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
 
 private func gmCareerPage(_ career: Career) -> Page {
     let retired = career.staffOffice?.retired == true
-    let jobs = career.staffOffice?.jobs ?? []
+    let history = career.gmHistory
     var page = Page(screen: "GM career", title: retired ? "Career archive" : "GM career",
                     subtitle: retired ? "\(career.history.count) completed league \(career.history.count == 1 ? "season" : "seasons")" : "Front-office appointments",
-                    columns: ["Career history"])
-    page.rows = jobs.indices.reversed().map { i in
-        Entry(key: String(i), cells: [jobs[i]], detail: jobs[i])
+                    columns: ["Club", "Tenure", "Regular season", "Championships"])
+    page.rows = history.tenures.map { tenure in
+        Entry(key: String(tenure.id), cells: [career.clubs[tenure.club].name, tenure.years, tenure.regularSeason, tenure.championships ?? ""],
+              detail: tenure.events.joined(separator: "\n"))
+    }
+    for (index, note) in history.otherEvents.enumerated() {
+        page.rows.append(Entry(key: "event-\(index)", cells: [note, "", "", ""], detail: note))
     }
     if !retired {
         page.actions = [Choice("navigate", "League history", option: "History"), Choice("navigate", "Film archive", option: "Archive")]

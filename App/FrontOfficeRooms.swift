@@ -312,10 +312,24 @@ struct LeagueHistoryRoom: View {
                         .navigationTitle("Award winners")
                     }
                 }
-                if let jobs = game.staffOffice?.jobs, !jobs.isEmpty {
-                    NavigationLink("GM appointments") {
-                        List(Array(jobs.reversed().enumerated()), id: \.offset) { _, item in Text(item) }
-                            .navigationTitle("GM appointments")
+                if game.staffOffice?.jobs.isEmpty == false {
+                    NavigationLink("GM career") {
+                        let history = game.gmHistory
+                        List {
+                            ForEach(history.tenures) { tenure in
+                                NavigationLink {
+                                    List(tenure.events, id: \.self) { Text($0) }
+                                        .navigationTitle(game.clubs[tenure.club].name)
+                                } label: {
+                                    VStack(alignment: .leading) {
+                                        Text(game.clubs[tenure.club].name).font(.headline)
+                                        Text("\(tenure.years) · Regular season \(tenure.regularSeason)").font(.subheadline)
+                                        if let titles = tenure.championships { Text(titles).font(.caption) }
+                                    }
+                                }
+                            }
+                            ForEach(Array(history.otherEvents.enumerated()), id: \.offset) { _, event in Text(event) }
+                        }.navigationTitle("GM career")
                     }
                 }
                 if let seasons = game.market?.transactionSeasons, !seasons.isEmpty {
