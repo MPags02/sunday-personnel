@@ -361,6 +361,7 @@ public enum Passing {
         // An ordinary downfield read can still be a different route from the designed end-zone shot.
         let plannedFirst = deep && (call?.redZone == nil || calledShot)
         let primary = plannedFirst ? call?.landmark(for: receiver, at: call?.primary, goal: matchup.yardsToGoal, seed: seed) : nil
+        let firstStep = primary.flatMap { OneStepFade(landmark: $0, split: call?.primary, matchup: matchup) }
         let secondary = matchup.secondRoute.flatMap { second in
             second.deep ? call?.landmark(for: second.receiver, at: call?.secondary, goal: matchup.yardsToGoal,
                                          seed: seed ^ 0xc5723ba4853f6e24) : nil
@@ -388,7 +389,7 @@ public enum Passing {
                 let anticipation = min(0.88, max(0.08, 0.50 + (qb.skills.awareness - 70) * 0.009
                     + (receiver.skills.technique - 70) * 0.005))
                 window = max(ordinary, marker.ready - flight * anticipation)
-            } else { window = primary?.window ?? ordinary }
+            } else { window = (primary?.window ?? ordinary) - (firstStep?.leadTime ?? 0) }
         }
         let firstRelease = releaseTime(qb, window: window)
         let blitz = matchup.shell == .press
@@ -444,7 +445,8 @@ public enum Passing {
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
             + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
-        let separation = chance(baseSeparation + safetyStep)
+        let firstOpening = firstStep.map { $0.opening(baseSeparation, against: $0.markerGrade - matchup.coverageLearning) } ?? baseSeparation
+        let separation = chance(firstOpening + safetyStep)
         let firstDepth = primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
             backRelease: matchup.backReadAlignment == .backfield && !deep, draw: gain)
         let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
@@ -514,7 +516,8 @@ public enum Passing {
             play.outletCoverage = outletChart
             play.bracket = matchup.bracket.map { BracketAssignment(receiverID: $0.receiver.id, safetyID: $0.safety.id) }
             if assigned != nil {
-                play.expectedFirstReadHundredths = window <= play.decisionTime ? Int((chance(neutralSeparation + safetyStep) * 100).rounded()) : 0
+                let expected = firstStep?.opening(neutralSeparation, against: 70) ?? neutralSeparation
+                play.expectedFirstReadHundredths = window <= play.decisionTime ? Int((chance(expected + safetyStep) * 100).rounded()) : 0
             }
             if maxProtect {
                 let neutral = chance(0.76 + (70 - opponentRush - (blitz ? 4 : 0)) * 0.009)
@@ -529,7 +532,7 @@ public enum Passing {
             case .lb: defender = "linebacker"
             default: defender = "corner"
             }
-            if deep && matchup.safetyInRunSupport && open && separationDraw >= chance(baseSeparation) {
+            if deep && matchup.safetyInRunSupport && open && separationDraw >= chance(firstOpening) {
                 play.matchupNote = "The first downfield read opened behind the safety who stepped toward the run."
             } else if cornerGamble > 0.27 && deep && open && matchup.shell != .quarters {
                 play.matchupNote = "The \(defender) drove on the early break and lost leverage on the vertical route."

@@ -2,6 +2,45 @@ import XCTest
 @testable import PersonnelCore
 
 final class RedZoneRouteTests: XCTestCase {
+    func testOneStepOutsideFadeReadsTheActualReleaseBeforeTheFullRouteDevelops() throws {
+        let clubs = Career(seed: 64_511).clubs
+        let receiver = clubs[0].depth(at: .wr)[0], passer = clubs[0].depth(at: .qb)[0]
+        let corner = clubs[1].depth(at: .cb)[0], outlet = clubs[0].depth(at: .rb)[0]
+        var look = PassMatchup(quarterback: passer, receiver: receiver, outlet: outlet, protection: 83, rush: 60,
+                              coverage: 70, attack: .spread, shell: .press, yardsToGoal: 2)
+        look.duties = CoverageDuties(short: corner, deep: corner, outlet: clubs[1].depth(at: .lb)[0])
+        let call = try XCTUnwrap(VerticalPlayCall(down: 1, distance: 2, goal: 2, expedited: false, screen: false,
+                                                 primary: .outside, secondary: .slot, shell: .press))
+        look.verticalCall = call
+        var wonAgainstPress = 0, wonAgainstBackup = 0, samples = 0
+        for seed in UInt64(1)...512 where call.offersPrimaryShot(look, seed: seed) {
+            let route = try XCTUnwrap(call.landmark(for: receiver, at: .outside, goal: 2, seed: seed))
+            guard route.pattern == .fade else {
+                XCTAssertNil(OneStepFade(landmark: route, split: .outside, matchup: look))
+                continue
+            }
+            var strong = look, weak = look
+            strong.duties?.deep.skills.technique = 92
+            strong.duties?.deep.skills.power = 89
+            weak.duties?.deep.skills.technique = 46
+            weak.duties?.deep.skills.power = 48
+            let first = Passing.resolve(strong, seed: seed), second = Passing.resolve(weak, seed: seed)
+            XCTAssertEqual(first.routeTime, second.routeTime, accuracy: 0.0001)
+            XCTAssertLessThan(first.routeTime, route.window - 0.35)
+            XCTAssertNil(OneStepFade(landmark: route, split: .slot, matchup: look))
+            weak.quarterback.skills.awareness = 42
+            strong.quarterback.skills.awareness = 90
+            XCTAssertLessThan(Passing.resolve(strong, seed: seed).routeTime, Passing.resolve(weak, seed: seed).routeTime)
+            weak.yardsToGoal = 11
+            XCTAssertNil(OneStepFade(landmark: route, split: .outside, matchup: weak))
+            wonAgainstPress += first.separated ? 1 : 0
+            wonAgainstBackup += second.separated ? 1 : 0
+            samples += 1
+        }
+        XCTAssertGreaterThan(samples, 35)
+        XCTAssertGreaterThan(wonAgainstBackup, wonAgainstPress)
+    }
+
     func testOutsideFadeAndAttachedCornerHaveTheirOwnLandmarksAndClocks() throws {
         let club = Career(seed: 64_511).clubs[0]
         let wideout = club.depth(at: .wr)[0], tightEnd = club.depth(at: .te)[0]
@@ -87,7 +126,8 @@ final class RedZoneRouteTests: XCTestCase {
                 if let family = p.firstVerticalPattern {
                     let first = try XCTUnwrap(call.landmark(for: look.receiver, at: call.primary, goal: look.yardsToGoal, seed: draw))
                     XCTAssertEqual(family, first.pattern)
-                    XCTAssertEqual(p.routeTime, first.window, accuracy: 0.0001)
+                    let lead = OneStepFade(landmark: first, split: call.primary, matchup: look)?.leadTime ?? 0
+                    XCTAssertEqual(p.routeTime, first.window - lead, accuracy: 0.0001)
                     callingFirst.insert(family)
                     if play.targetID == look.receiver.id, let air = p.targetAirYards {
                         XCTAssertEqual(air, first.depth)

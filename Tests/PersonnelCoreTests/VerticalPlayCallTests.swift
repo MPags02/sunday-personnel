@@ -37,7 +37,8 @@ final class VerticalPlayCallTests: XCTestCase {
                 guard let pass = play.pass, let (matchup, draw) = draws[play.id], let call = matchup.verticalCall else { continue }
                 if let family = pass.firstVerticalPattern {
                     let planned = try XCTUnwrap(call.landmark(for: matchup.receiver, at: call.primary, goal: matchup.yardsToGoal, seed: draw))
-                    XCTAssertEqual(pass.routeTime, planned.window, accuracy: 0.0001)
+                    let lead = OneStepFade(landmark: planned, split: call.primary, matchup: matchup)?.leadTime ?? 0
+                    XCTAssertEqual(pass.routeTime, planned.window - lead, accuracy: 0.0001)
                     XCTAssertEqual(family, planned.pattern)
                     families.insert(family)
                     let facts = play.film(name: String.init).chart

@@ -1,5 +1,34 @@
 import Foundation
 
+/// On the first read the quarterback can release a close outside fade as the receiver takes his first steps.
+/// A receiver still fighting the corner's hands hasn't earned the same window as one who cleared the jam.
+struct OneStepFade {
+    let leadTime: Double
+    let releaseGrade: Double
+    let markerGrade: Double
+
+    init?(landmark: VerticalLandmark, split: ReceiverAlignment?, matchup: PassMatchup) {
+        guard landmark.pattern == .fade, split == .outside, (1...9).contains(matchup.yardsToGoal),
+              let defender = matchup.duties?.deep else { return nil }
+        let receiver = matchup.receiver.skills
+        let pressureAtLine = matchup.shell == .press && defender.position == .cb
+        let handStrength = pressureAtLine ? 0.28 : 0.10
+        releaseGrade = receiver.technique * (0.80 - handStrength) + receiver.power * handStrength + receiver.speed * 0.20
+        let cover = defender.skills
+        markerGrade = cover.technique * (0.80 - handStrength) + cover.power * handStrength + cover.awareness * 0.20
+        let recognition = 0.76 + (matchup.quarterback.skills.awareness - 70) * 0.007
+            + (receiver.technique - 70) * 0.004
+        let close = Double(10 - matchup.yardsToGoal) / 9
+        leadTime = close * max(0.24, min(0.92, recognition)) * (pressureAtLine ? 1 : 0.90)
+    }
+
+    func opening(_ developed: Double, against marker: Double) -> Double {
+        // In the first two strides the read is the outside release, before full-speed separation develops.
+        let firstStep = 0.50 + (releaseGrade - marker) * 0.014
+        return developed + min(1, leadTime / 0.75) * (firstStep - developed)
+    }
+}
+
 /// Routes built for the space between the line of scrimmage and the back boundary.
 struct RedZoneRoutes {
     let goal: Int
