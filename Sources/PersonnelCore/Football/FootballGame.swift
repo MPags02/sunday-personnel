@@ -169,11 +169,11 @@ public struct FootballGame {
             let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
                                                     continuingBack: seriesBackID, sustainedWork: seriesLoad)
             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
-            let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
-                                                                margin: margin, down: down, distance: distance, spot: spot)
-            var group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+            let package = defensivePlan.package(against: offense, quarter: quarter, seconds: seconds, margin: margin,
+                                                down: down, distance: distance, spot: spot, draw: nickelDraw)
+            var group = Formation(attackers: attackers, defenders: defenders, nickel: package != .base, heavy: heavy,
                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
-                                  defensiveWear: wear, selectedOffense: offense)
+                                  defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime)
             event.personnel = group.personnel
             event.offensiveUnit = group.offense.map(\.id)
             event.defensiveUnit = group.defense.map(\.id)

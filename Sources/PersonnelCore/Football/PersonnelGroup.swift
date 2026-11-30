@@ -164,6 +164,28 @@ struct AvailableRoster {
         return defense
     }
 
+    /// The fifth coverage player keeps his slot or boundary assignment. The next
+    /// available safety or corner competes for the weak-side linebacker's job.
+    func dimeBack(behind nickel: [Athlete], against offense: [Athlete], wear: [Int: Double]) -> Athlete? {
+        guard nickel[5].position == .lb,
+              nickel[6...10].allSatisfy({ $0.position == .s || $0.position == .cb }) else { return nil }
+        let onField = Set(nickel.map(\.id))
+        let fourthCorner = firstAvailable(.cb, excluding: onField, wear: wear)
+        let thirdSafety = firstAvailable(.s, excluding: onField, wear: wear)
+        let inside = offense[9]
+        func assignment(_ player: Athlete) -> Double {
+            let skills = player.skills
+            let physical = inside.position == .te ? 0.19 : 0.09
+            let range = club.plan.defense == .quarters ? 0.31 : 0.24
+            return physical * skills.power + range * skills.speed + 0.28 * skills.technique
+                + (1 - physical - range - 0.28) * skills.awareness - 9 * wear[player.id, default: 0]
+        }
+        guard let best = [thirdSafety, fourthCorner].compactMap({ $0 }).max(by: { assignment($0) < assignment($1) })
+        else { return nil }
+        let willingness = 3 + 7 * (club.plan.defensiveAdaptation ?? 0.5)
+        return assignment(best) + willingness >= assignment(nickel[5]) ? best : nil
+    }
+
     func specialist(_ position: Position) -> Athlete {
         byPosition[position]?.first ?? adjacentCover(for: position, excluding: [], wear: [:])
             ?? lastResort(for: position, excluding: [])
@@ -253,9 +275,36 @@ extension StaffPlan {
     }
 }
 
-/// The two variable scrimmage slots are the second tight end/third receiver and the nickel corner/third linebacker.
+/// A dime back plays the second inside coverage assignment in a four-man front.
+enum DefensivePackage {
+    case base, nickel, dime
+}
+
+extension StaffPlan {
+    func package(against offense: [Athlete], quarter: Int, seconds: Int, margin: Int,
+                 down: Int, distance: Int, spot: Int, draw: Double) -> DefensivePackage {
+        let subRate = nickelRate(against: offense, quarter: quarter, seconds: seconds, margin: margin,
+                                 down: down, distance: distance, spot: spot)
+        guard draw < subRate else { return .base }
+        let wide = offense.suffix(4).filter { $0.position == .wr }.count >= 3
+        let passingDown = down >= 3 && distance >= 4
+        let dimeRate: Double
+        if passingDown {
+            dimeRate = distance >= 7 ? (wide ? 0.43 : 0.36) : (wide ? 0.30 : 0.21)
+        } else {
+            dimeRate = wide ? 0.08 : 0.018
+        }
+        let spread = 0.48 + 0.85 * baseNickelRate
+        let latePass = (quarter == 2 || quarter >= 4) && seconds <= 100 && margin <= 0 && distance >= 4
+        let field = spot >= 95 || distance <= 2 ? 0.42 : 1.0
+        return draw < (dimeRate * spread + (latePass ? 0.07 : 0)) * field ? .dime : .nickel
+    }
+}
+
+/// The sixth back's position is absent from older gamebooks.
 struct ScrimmagePersonnel: Codable, Equatable {
     let twoTightEnds, nickel: Bool
+    var dimeBack: Position?
     var emergencyPlayers: [Int]?
     var underCenter: Bool?
 
@@ -266,7 +315,18 @@ struct ScrimmagePersonnel: Codable, Equatable {
     private static let nickelDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.cb,.cb,.cb,.s,.s]
 
     var offenseSlots: [Position] { twoTightEnds ? Self.twoEndOffense : Self.threeWideOffense }
-    var defenseSlots: [Position] { nickel ? Self.nickelDefense : Self.baseDefense }
+    var defenseSlots: [Position] {
+        guard nickel else { return Self.baseDefense }
+        guard let dimeBack else { return Self.nickelDefense }
+        var slots = Self.nickelDefense
+        slots[5] = dimeBack
+        return slots
+    }
+
+    func coverSlot(forReceiver slot: Int) -> Int {
+        if slot == 9 && dimeBack != nil { return 5 }
+        return slot >= 9 ? 6 : slot
+    }
 
     mutating func recordEmergencyPlayers(offense: [Athlete], defense: [Athlete]) {
         var ids: [Int] = []
@@ -380,7 +440,7 @@ struct Formation {
             guard (personnel.offenseSlots[slot] == .te) == attached else { continue }
             ticket += max(0, min(frequency, receiverDraw - start))
             share += frequency
-            let marker = defense[slot >= 9 ? 6 : slot]
+            let marker = defense[personnel.coverSlot(forReceiver: slot)]
             let receiver = offense[slot]
             let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
                 + receiver.skills.technique * (0.72 - speedWeight)
@@ -395,7 +455,7 @@ struct Formation {
             point -= weight
             if point <= 0 || slot == choices.last?.slot {
                 target = offense[slot]
-                corner = defense[slot >= 9 ? 6 : slot]
+                corner = defense[personnel.coverSlot(forReceiver: slot)]
                 return
             }
         }
@@ -422,10 +482,14 @@ struct Formation {
 
     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
-         selectedOffense: [Athlete]? = nil) {
+         selectedOffense: [Athlete]? = nil, requestDime: Bool = false) {
         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
-        let defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
+        var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
+        if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear) {
+            defense[5] = sixth
+            personnel.dimeBack = sixth.position
+        }
         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
         self.personnel = personnel
         self.offense = offense
@@ -442,7 +506,7 @@ struct Formation {
         }
         target = offense[receiverIndex]
         edge = defense[leftEdge ? 3 : 0]
-        corner = defense[receiverIndex >= 9 ? 6 : outside]
+        corner = defense[personnel.coverSlot(forReceiver: receiverIndex)]
         self.tackle = offense[leftEdge ? 2 : 6]
         let tackle = self.tackle.skills
         let interior = (offense[3].skills.power + offense[4].skills.awareness + offense[5].skills.power) / 3
