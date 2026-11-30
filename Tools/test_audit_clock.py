@@ -1,6 +1,29 @@
 import unittest
 
-from audit_simulation import late_game_possessions
+from audit_simulation import late_game_possessions, record_conversion_downs
+
+
+class ConversionDownTests(unittest.TestCase):
+    def test_target_depth_conversion_and_fourth_down_choices_follow_the_actual_snap(self):
+        def snap(down, distance, kind, **fields):
+            return {"quarter": 2, "offenseID": 1, "down": down, "toGo": distance,
+                    "spot": 50, "kind": kind, **fields}
+        game = {"homeID": 1, "awayID": 2, "events": [
+            snap(3, 7, "completion", targetID=9, firstDown=True, **{"pass": {"targetAirYards": 3}}),
+            snap(3, 10, "incompletion", targetID=9, **{"pass": {"targetAirYards": 10}}),
+            snap(3, 7, "incompletion", targetID=9), snap(3, 7, "incompletion"),
+            snap(3, 7, "incompletion", spike=True), snap(3, 7, "defensivePenalty", firstDown=True),
+            snap(4, 3, "completion", points=7, scoringTeam=1), snap(4, 3, "punt"),
+            snap(4, 3, "missedKick"), snap(4, 3, "fieldGoal", scoringTeam=1, points=3),
+            snap(4, 3, "run", quarter=4, spot=30)]}
+        ledger = {"third_down": {}, "fourth_down": {}}
+        record_conversion_downs(ledger, game)
+        self.assertEqual(ledger["third_down"]["7–10"], {"plays": 4, "converted": 1, "targets_with_depth": 2,
+                         "targets_at_sticks_or_beyond": 1, "converted_on_target_short_of_sticks": 1,
+                         "targets_without_depth": 1})
+        self.assertEqual(ledger["fourth_down"]["Q1–3 within 10"]["Own 40 to opponent 35"]["3–6"],
+                         {"attempted_conversions": 1, "converted": 1, "punts": 1, "field_goal_attempts": 2})
+        self.assertEqual(ledger["fourth_down"]["Other"]["Own 1–39"]["3–6"]["converted"], 0)
 
 
 class LatePossessionTests(unittest.TestCase):
