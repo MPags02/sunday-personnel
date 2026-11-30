@@ -572,7 +572,12 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             if let evidence = line.downfieldThrowEvidence { reads.append(evidence) }
             detail.append(reads.joined(separator: "\n"))
         } else if [.wr,.te,.rb].contains(a.position) {
-            detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
+            if let production = g.statistics[a.id]?.skillPositionHeadline(at: a.position) {
+                detail.append("\(g.year) · \(production)")
+            } else if let prior = m.lastSeason[a.id]?.skillPositionHeadline(at: a.position) {
+                let year = m.phase.preparesNextSeason ? g.year : g.year - 1
+                detail.append("\(year) · \(prior)")
+            }
         } else if let f = line.film {
             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
             if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks.formatted()) sacks") }

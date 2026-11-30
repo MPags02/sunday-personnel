@@ -8,6 +8,26 @@ import sys
 import tempfile
 
 
+def check_skill_production(rows, lines, year):
+    displayed = 0
+    for row in rows:
+        if row["card"]["position"] not in ("RB", "TE", "WR"):
+            continue
+        stats = lines.get(row["key"], {})
+        carries, targets = stats.get("rushes", 0), stats.get("targets", 0)
+        summary = [part for part in row["detail"].splitlines() if part.startswith(f"{year} · ")]
+        assert "0 targets · 0 catches · 0 receiving yards · 0 rushing yards" not in row["detail"]
+        if not (carries or targets):
+            assert not summary
+            continue
+        assert len(summary) == 1
+        assert (f'{stats.get("rushYards", 0)} rush yd' in summary[0]) == bool(carries)
+        assert (f'{stats.get("catches", 0)}/{targets} rec/tgt' in summary[0]) == bool(targets)
+        assert (f'{stats.get("receivingYards", 0)} rec yd' in summary[0]) == bool(targets)
+        displayed += 1
+    return displayed
+
+
 def test_role_confidence(send):
     jobs = send("new", seed=85391)
     send("job", key=jobs["rows"][0]["key"])
@@ -165,6 +185,8 @@ def test(engine, saves):
         assert len(send("view", screen="Office")["rows"]) == 3
         page = send("job", screen=f"Interview/{user}", option=str(user))
         assert page["phase"] == "Season"
+        for room in ("Roster", "Free agents"):
+            assert check_skill_production(send("view", screen=room)["rows"], {}, page["year"]) == 0
         matchup_link = next(a for row in page["rows"] for a in row["actions"] if a["title"] == "Open matchup brief")
         matchup = send("view", screen=matchup_link["option"])
         assert matchup["subtitle"].endswith(page["subtitle"].split(" · ")[-1].strip())
@@ -324,6 +346,7 @@ def test(engine, saves):
         with (saves / (career + ".career")).open("rb") as file:
             saved_game = plistlib.load(file)["career"]
             played = saved_game["latestGame"]
+        assert check_skill_production(roster_film, saved_game["statistics"], saved_game["year"]) > 0
         receivers = [row for row in roster_film if row["cells"][1].startswith("WR")]
         assert receivers and any("Catches/targets" in row["detail"] for row in receivers)
         for row in receivers:
@@ -777,6 +800,9 @@ def test(engine, saves):
         page = send("load", key=career)
         assert page["year"] == year and page["title"] == "Week 1" and page["careerID"] == career
         assert page.get("notice") is None
+        prior = plistlib.loads(save_path.read_bytes())["career"]["market"]["lastSeason"]
+        assert check_skill_production(send("view", screen="Roster")["rows"], prior, year - 1) > 0
+        check_skill_production(send("view", screen="Free agents")["rows"], prior, year - 1)
         assert send("view", screen=playoff_route)["rows"] == record["rows"]
         assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]
         duplicate = subprocess.run([engine], input='{"action":"shelf"}\n', capture_output=True,
