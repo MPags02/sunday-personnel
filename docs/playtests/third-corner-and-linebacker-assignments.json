@@ -1,0 +1,218 @@
+{
+  "seeds": [
+    75240,
+    75241
+  ],
+  "fixturesPerArm": 544,
+  "publicBase": "9cb771a09075514e468efbeef5fcd1e366d80f74",
+  "candidate": "48c48d02bde800c371382ee595f8f4888e915c41",
+  "source": {
+    "CB": {
+      "players": 64,
+      "fixturePlayerLines": 1088,
+      "positionSnaps": 51755,
+      "specialTeamsSnaps": 8222,
+      "medianPositionSnaps": 794.5,
+      "byOffense": {
+        "threeWR": {
+          "coveringFirstRead": 7276,
+          "defendingDesignedRuns": 14458,
+          "defendingDropbacks": 22500,
+          "defense": 36958,
+          "firstReadCatches": 3763,
+          "firstReadTargets": 5506,
+          "individualFirstContacts": 35
+        },
+        "twoTE": {
+          "coveringFirstRead": 2382,
+          "defendingDesignedRuns": 5161,
+          "defendingDropbacks": 7634,
+          "defense": 12795,
+          "firstReadCatches": 1185,
+          "firstReadTargets": 1795,
+          "individualFirstContacts": 4
+        }
+      }
+    },
+    "LB": {
+      "players": 64,
+      "fixturePlayerLines": 1088,
+      "positionSnaps": 22744,
+      "specialTeamsSnaps": 24269,
+      "medianPositionSnaps": 370.0,
+      "byOffense": {
+        "threeWR": {
+          "coveringFirstRead": 2173,
+          "defendingDesignedRuns": 5174,
+          "defendingDropbacks": 7963,
+          "defense": 13137,
+          "firstReadCatches": 1113,
+          "firstReadTargets": 1638,
+          "individualFirstContacts": 524
+        },
+        "twoTE": {
+          "coveringFirstRead": 1451,
+          "defendingDesignedRuns": 3601,
+          "defendingDropbacks": 5071,
+          "defense": 8672,
+          "firstReadCatches": 738,
+          "firstReadTargets": 1093,
+          "individualFirstContacts": 212
+        }
+      }
+    }
+  },
+  "trial": {
+    "CB": {
+      "players": 64,
+      "fixturePlayerLines": 1088,
+      "positionSnaps": 56105,
+      "specialTeamsSnaps": 8227,
+      "medianPositionSnaps": 881.5,
+      "byOffense": {
+        "threeWR": {
+          "coveringFirstRead": 8525,
+          "defendingDesignedRuns": 17086,
+          "defendingDropbacks": 26725,
+          "defense": 43811,
+          "firstReadCatches": 4433,
+          "firstReadTargets": 6419,
+          "individualFirstContacts": 46
+        },
+        "twoTE": {
+          "coveringFirstRead": 1808,
+          "defendingDesignedRuns": 4054,
+          "defendingDropbacks": 5981,
+          "defense": 10035,
+          "firstReadCatches": 892,
+          "firstReadTargets": 1362,
+          "individualFirstContacts": 4
+        }
+      }
+    },
+    "LB": {
+      "players": 64,
+      "fixturePlayerLines": 1088,
+      "positionSnaps": 18178,
+      "specialTeamsSnaps": 24258,
+      "medianPositionSnaps": 279.0,
+      "byOffense": {
+        "threeWR": {
+          "coveringFirstRead": 480,
+          "defendingDesignedRuns": 2449,
+          "defendingDropbacks": 3495,
+          "defense": 5944,
+          "firstReadCatches": 244,
+          "firstReadTargets": 361,
+          "individualFirstContacts": 491
+        },
+        "twoTE": {
+          "coveringFirstRead": 2036,
+          "defendingDesignedRuns": 4757,
+          "defendingDropbacks": 6752,
+          "defense": 11509,
+          "firstReadCatches": 1043,
+          "firstReadTargets": 1540,
+          "individualFirstContacts": 256
+        }
+      }
+    }
+  },
+  "changeByPlayer": {
+    "CB": {
+      "higher": 51,
+      "lower": 13,
+      "equal": 0,
+      "medianChange": 72.5
+    },
+    "LB": {
+      "higher": 9,
+      "lower": 55,
+      "equal": 0,
+      "medianChange": -58.5
+    }
+  },
+  "nflRegularSeasons": [
+    2022,
+    2023,
+    2024
+  ],
+  "nflDefensiveBacksBySituation": {
+    "threeWR": {
+      "all": {
+        "five": 50200,
+        "six": 8976,
+        "sevenOrMore": 555,
+        "fourOrFewer": 2451
+      },
+      "earlyMediumOrLong": {
+        "five": 35559,
+        "six": 3149,
+        "sevenOrMore": 234,
+        "fourOrFewer": 1834
+      },
+      "earlyShort": {
+        "five": 2748,
+        "six": 231,
+        "fourOrFewer": 218,
+        "sevenOrMore": 9
+      },
+      "lateLong": {
+        "five": 4837,
+        "six": 3684,
+        "sevenOrMore": 206,
+        "fourOrFewer": 66
+      },
+      "lateMedium": {
+        "five": 3145,
+        "fourOrFewer": 65,
+        "six": 1416,
+        "sevenOrMore": 64
+      },
+      "lateShort": {
+        "five": 3911,
+        "six": 496,
+        "fourOrFewer": 268,
+        "sevenOrMore": 42
+      }
+    },
+    "twoTE": {
+      "all": {
+        "five": 9052,
+        "fourOrFewer": 10263,
+        "six": 690,
+        "sevenOrMore": 31
+      },
+      "earlyMediumOrLong": {
+        "five": 7370,
+        "fourOrFewer": 8749,
+        "six": 298,
+        "sevenOrMore": 9
+      },
+      "lateMedium": {
+        "five": 285,
+        "six": 98,
+        "fourOrFewer": 59,
+        "sevenOrMore": 6
+      },
+      "earlyShort": {
+        "five": 563,
+        "fourOrFewer": 887,
+        "six": 24,
+        "sevenOrMore": 2
+      },
+      "lateLong": {
+        "six": 224,
+        "fourOrFewer": 46,
+        "five": 298,
+        "sevenOrMore": 11
+      },
+      "lateShort": {
+        "five": 536,
+        "fourOrFewer": 522,
+        "six": 46,
+        "sevenOrMore": 3
+      }
+    }
+  }
+}
