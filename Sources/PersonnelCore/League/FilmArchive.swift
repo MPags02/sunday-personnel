@@ -86,7 +86,7 @@ public extension Career {
         for play in game.events {
             if let matchup = Matchup(play) { matchups[matchup, default: []].append(play) }
             let margin = abs(homeScore - awayScore)
-            let turnover = play.kind == .interception || play.kind == .fumble
+            let turnover = play.turnoverLostBy != nil
             let fromScrimmage = [.run,.completion,.scramble].contains(play.kind)
             let gain = fromScrimmage ? play.yards : play.returnYards ?? 0
             if play.points > 0 || turnover || gain >= 20 || play.onside != nil {
@@ -105,7 +105,7 @@ public extension Career {
         }
         var study: (score: Int, play: PlayEvent, matchup: Matchup, count: Int)?
         for (matchup, plays) in matchups {
-            for play in plays where play.points == 0 && play.kind != .interception && play.kind != .fumble {
+            for play in plays where play.points == 0 && play.turnoverLostBy == nil {
                 let cost = play.kind == .sack ? 6 : play.pass?.lookedDeep == true ? 3 : 0
                 let score = min(6, plays.count) * 2 + cost + (play.down >= 3 ? 3 : 0)
                 if let best = study, (score, play.id) <= (best.score, best.play.id) { continue }

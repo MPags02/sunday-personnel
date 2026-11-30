@@ -62,6 +62,13 @@ extension PlayerLine {
             facts.append("\(punt.yards) gross punt yd · \(punt.net) net yd")
         }
         if !hideReturns, let returns = specialTeamsReturnSummary { facts.append(returns) }
+        if let handling = puntMuffs {
+            if handling.fumbles > 0 { facts.append("Muffed punts · \(handling.fumbles) · \(handling.lost) lost") }
+            if handling.ownRecoveries > 0 { facts.append("Loose punts recovered for the receiving team · \(handling.ownRecoveries)") }
+            if handling.opponentRecoveries > 0 {
+                facts.append("Loose punts recovered in coverage · \(handling.opponentRecoveries)" + (handling.recoveryTD > 0 ? " · \(handling.recoveryTD) TD" : ""))
+            }
+        }
         if let picks = returnBreakdown?.interceptions.summary("Interception returns") { facts.append(picks) }
         if returns == nil, let returnYards { facts.append("\(returnYards) return yards") }
         if let downed = puntsDowned, downed > 0 { facts.append("\(downed) \(downed == 1 ? "punt" : "punts") downed in coverage") }

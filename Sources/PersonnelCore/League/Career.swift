@@ -331,6 +331,11 @@ extension PlayerLine {
         if let special = game.specialSnaps { specialSnaps = (specialSnaps ?? 0) + special }
         if let downed = game.puntsDowned { puntsDowned = (puntsDowned ?? 0) + downed }
         if let stops = game.puntStops { puntStops = (puntStops ?? 0) + stops }
+        if let handling = game.puntMuffs {
+            var total = puntMuffs ?? PuntMuffLine()
+            total.add(handling)
+            puntMuffs = total
+        }
         if let recoveries = game.onsideRecoveries { onsideRecoveries = (onsideRecoveries ?? 0) + recoveries }
         if let count = game.returns {
             returns = (returns ?? 0) + count

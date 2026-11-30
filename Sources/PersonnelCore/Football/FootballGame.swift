@@ -225,7 +225,7 @@ public struct FootballGame {
         let change = originalSide != side
         let liveSeconds = event.spike == true ? 1 : random.integer(4...9)
         var elapsed = liveSeconds
-        let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+        let deadBall = change || event.points > 0 || [.punt, .incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
             let outOfBounds = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
@@ -708,7 +708,29 @@ public struct FootballGame {
             changePossession(at: loose.spot == 0 ? 20 : loose.spot)
             return
         }
-        if space + (runner.style.risk - 0.5) * 12 < -4 {
+        let callsFair = space + (runner.style.risk - 0.5) * 12 < -4
+        let teammate = returning[gunner.id == coverage[SpecialTeamsUnit.puntGunnerSlots.lowerBound].id ? 1 : 2]
+        if let muff = PuntMuff.field(at: start, receiver: runner, teammate: teammate, gunner: gunner,
+                                     space: space, fairSignal: callsFair, seed: random.state) {
+            event.puntChart?.muff = muff
+            event.returnerID = runner.id
+            event.returnYards = muff.advance
+            event.yards = 100 - muff.looseSpot - spot
+            let who = muff.recovererID.flatMap { id in (returning + coverage).first { $0.id == id }?.name }
+            event.detail = "\(runner.name) muffed \(punter.name)’s punt. " +
+                (who.map { "\($0) recovered." } ?? "The loose ball went out of bounds.")
+            if muff.lost {
+                if quarter >= 5 { overtimePossessions.formUnion([side, receiver]) }
+                if muff.looseSpot == 0 { touchdown(for: side, event: &event) }
+                else { resetSeries(at: 100 - muff.looseSpot) }
+            } else if muff.looseSpot + muff.advance == 100 {
+                touchdown(for: receiver, event: &event)
+            } else {
+                changePossession(at: muff.looseSpot == 0 ? 20 : muff.looseSpot + muff.advance)
+            }
+            return
+        }
+        if callsFair {
             event.puntFairCatch = PuntFairCatch(receiverID: runner.id, gunnerID: gunner.id)
             let field = start == 50 ? "midfield" : (start < 50 ? "his own \(start)" : "the opponent’s \(100 - start)")
             event.detail = "\(runner.name) called for a fair catch at \(field) with \(gunner.name) closing."

@@ -344,8 +344,12 @@ def test(engine, saves):
             receiving = saved_game["clubs"][chart["receivingClub"]]["name"]
             assert f"Score at kick: {kicking} {chart['kickingScore']} · {receiving} {chart['receivingScore']}" in row["snapChart"]
             if not punt["points"]:
-                label = "Receiving spot" if chart.get("ending") else "Receiving start"
-                assert f"{label}: {receiving} ·" in row["detail"]
+                lost = chart.get("muff", {}).get("finish") == "coverage"
+                if lost:
+                    label = "Recovery spot" if chart.get("ending") else "Kicking team's ball"
+                else:
+                    label = "Receiving spot" if chart.get("ending") else "Receiving start"
+                assert f"{label}: {kicking if lost else receiving} ·" in row["detail"]
             gunner = chart.get("bounce", {}).get("downedBy")
             if gunner is not None:
                 assert f"Downed by: {names[gunner]}" in row["detail"] and "Returner:" not in row["detail"]

@@ -182,17 +182,28 @@ public extension PlayEvent {
                 }
             case .punt, .kickoff:
                 let kick = kind == .punt ? "Punt" : "Kickoff"
-                if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
+                if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
+                else if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
                 else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
                 else if let bounce = puntChart?.bounce { film.result = bounce.downedBy == nil ? "Punt · rolled dead" : "Punt · downed" }
                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
                 else { film.result = kick }
                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
+                if let muff = puntChart?.muff {
+                    film.credits = [player("Muffed by", returnerID), player("Recovered by", muff.recovererID)].compactMap { $0 }
+                    let touch = yardLine(muff.firstTouch) + (muff.fairSignal ? " · signaled fair catch" : "")
+                    film.chart.append(FilmFact(label: "First touch", value: touch))
+                    if muff.finish == .sideline { film.chart.append(FilmFact(label: "Loose ball", value: "Out of bounds")) }
+                    if muff.advance > 0 { film.chart.append(FilmFact(label: "After recovery", value: "\(muff.advance) return yards")) }
+                }
                 if let position = puntFieldPosition {
                     let chart = puntChart
                     let receiver = chart.flatMap { clubName?($0.receivingClub) }
-                    let receivingSpot = [receiver, yardLine(position.receivingSpot)].compactMap { $0 }.joined(separator: " · ")
-                    let label = chart != nil && chart?.ending == nil ? "Receiving start" : "Receiving spot"
+                    let lost = chart?.muff?.lost == true
+                    let next = lost ? clubName?(offenseID) : receiver
+                    let receivingSpot = [next, yardLine(lost ? 100 - position.receivingSpot : position.receivingSpot)].compactMap { $0 }.joined(separator: " · ")
+                    let label = lost ? (chart?.ending == nil ? "Kicking team's ball" : "Recovery spot") :
+                        (chart != nil && chart?.ending == nil ? "Receiving start" : "Receiving spot")
                     let field = points >= 6 ? FilmFact(label: "Net punt", value: "\(position.netYards) yd") :
                         FilmFact(label: label, value: "\(receivingSpot) · \(position.netYards) yd net")
                     if points >= 6 { film.chart.append(field) } else { film.credits.insert(field, at: 0) }

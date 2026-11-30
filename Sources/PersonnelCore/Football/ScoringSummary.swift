@@ -22,6 +22,7 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
     public private(set) var conversionKicker: Int?
     public private(set) var conversionFinisher: Int?
     public private(set) var defensiveTryReturn: DefensiveTryReturn?
+    public private(set) var muffedPuntRecovery: Bool?
     public fileprivate(set) var drive: ScoringDrive?
 
     init(_ play: PlayEvent, club: Int, awayScore: Int, homeScore: Int) {
@@ -41,7 +42,10 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
             case .completion: action = .receiving; scorer = play.targetID; yards = play.yards
             case .run, .scramble, .kneel: action = .rushing; scorer = play.carrierID; yards = play.yards
             case .kickoff: action = .kickoff; scorer = play.returnerID; yards = play.returnYards
-            case .punt: action = .punt; scorer = play.returnerID; yards = play.returnYards
+            case .punt:
+                if let muff = play.puntChart?.muff, muff.lost {
+                    action = .recovery; scorer = muff.recovererID; yards = nil; muffedPuntRecovery = true
+                } else { action = .punt; scorer = play.returnerID; yards = play.returnYards }
             case .interception: action = .pick; scorer = play.returnerID ?? play.defenderID; yards = play.returnYards
             case .fumble: action = .recovery; scorer = play.returnerID ?? (club == play.offenseID ? nil : play.defenderID); yards = play.returnYards
             default: action = .touchdown; scorer = nil; yards = nil
@@ -122,7 +126,8 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
     }
 
     public func description(name: (Int) -> String) -> String {
-        var facts = [scorer.map(name), (yards.map { "\($0)-yard " + action.rawValue.prefix(1).lowercased() + action.rawValue.dropFirst() } ?? action.rawValue)].compactMap { $0 }
+        let label = muffedPuntRecovery == true ? "Muffed punt recovery TD" : action.rawValue
+        var facts = [scorer.map(name), (yards.map { "\($0)-yard " + label.prefix(1).lowercased() + label.dropFirst() } ?? label)].compactMap { $0 }
         if let passer { facts.append("from " + name(passer)) }
         return facts.joined(separator: " · ")
     }
@@ -250,6 +255,7 @@ public struct GameScoringSummary: Codable, Equatable {
         if row.points > 6 && margin.afterSix <= 0 {
             return row.points == 7 ? .extraPoint : .twoPoint
         }
+        if row.muffedPuntRecovery == true { return .touchdown }
         switch row.action {
         case .fieldGoal: return .fieldGoal
         case .kickoff, .punt, .pick, .recovery: return .scoringReturn

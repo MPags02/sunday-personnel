@@ -81,8 +81,9 @@ final class PuntChartTests: XCTestCase {
                     if e.points == 0 {
                         let next = (i + 1 < game.events.count) ? game.events[i + 1] : nil
                         if let next, next.kind != .kickoff {
-                            XCTAssertEqual(next.offenseID, receiver)
-                            XCTAssertEqual(next.spot, position.receivingSpot)
+                            let kickingRecovered = chart.muff?.lost == true
+                            XCTAssertEqual(next.offenseID, kickingRecovered ? e.offenseID : receiver)
+                            XCTAssertEqual(next.spot, kickingRecovered ? 100 - position.receivingSpot : position.receivingSpot)
                             XCTAssertEqual(next.down, 1)
                             XCTAssertNil(chart.ending)
                         } else if next == nil { XCTAssertEqual(chart.ending, .game) }

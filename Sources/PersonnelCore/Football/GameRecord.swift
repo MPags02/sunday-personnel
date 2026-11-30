@@ -55,6 +55,10 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
 
     var puntFieldPosition: (receivingSpot: Int, netYards: Int)? {
         guard kind == .punt else { return nil }
+        if let muff = puntChart?.muff {
+            let spotAfter = muff.looseSpot == 0 && !muff.lost ? 20 : muff.looseSpot + muff.advance
+            return (spotAfter, 100 - spot - spotAfter)
+        }
         let landing = 100 - spot - yards
         let receivingSpot = landing <= 0 ? 20 : landing + (returnYards ?? 0)
         return (receivingSpot, 100 - spot - receivingSpot)
@@ -341,6 +345,7 @@ public struct PlayerLine: Codable, Equatable {
     public var specialSnaps: Int?
     public var onsideRecoveries: Int?
     public var puntStops: Int?
+    public var puntMuffs: PuntMuffLine?
     public var puntsDowned: Int?
     public var punting: PuntingLine?
     func positionSnaps(at position: Position) -> Int {
@@ -450,10 +455,25 @@ public struct GameRecord: Codable, Equatable {
         if let id = event.onside?.recovererID {
             players[id, default: PlayerLine()].onsideRecoveries = (players[id]?.onsideRecoveries ?? 0) + 1
         }
+        if let muff = event.puntChart?.muff, let id = event.returnerID {
+            var handling = players[id]?.puntMuffs ?? PuntMuffLine()
+            handling.fumbles += 1
+            if muff.lost { handling.lost += 1 }
+            players[id, default: PlayerLine()].puntMuffs = handling
+            if let recoverer = muff.recovererID {
+                var recovery = players[recoverer]?.puntMuffs ?? PuntMuffLine()
+                if muff.lost {
+                    recovery.opponentRecoveries += 1
+                    if event.points >= 6 { recovery.recoveryTD += 1 }
+                } else { recovery.ownRecoveries += 1 }
+                players[recoverer, default: PlayerLine()].puntMuffs = recovery
+            }
+        }
         if let returner = event.returnerID {
             var line = players[returner] ?? PlayerLine()
             var split = line.returnBreakdown ?? ReturnBreakdown()
-            let result = ReturnLine(attempts: 1, yards: event.returnYards ?? 0, touchdowns: event.points >= 6 ? 1 : 0)
+            let scores = event.points >= 6 && event.puntChart?.muff?.lost != true
+            let result = ReturnLine(attempts: 1, yards: event.returnYards ?? 0, touchdowns: scores ? 1 : 0)
             switch event.kind {
             case .kickoff: split.kickoffs.add(result)
             case .punt: split.punts.add(result)
@@ -463,7 +483,7 @@ public struct GameRecord: Codable, Equatable {
             line.returnBreakdown = split
             line.returns = (line.returns ?? 0) + 1
             line.returnYards = (line.returnYards ?? 0) + (event.returnYards ?? 0)
-            if event.points >= 6 { line.returnTD = (line.returnTD ?? 0) + 1 }
+            if scores { line.returnTD = (line.returnTD ?? 0) + 1 }
             players[returner] = line
         }
         if let attack = event.attack, event.kind == .run || event.kind == .fumble,

@@ -12,6 +12,7 @@ public struct PuntChart: Codable, Equatable {
 
     public let receivingClub, kickingScore, receivingScore: Int
     public var bounce: Bounce?
+    public var muff: PuntMuff?
     public var ending: Ending?
 
     /// A returner may leave a difficult kick alone, especially near his goal line.

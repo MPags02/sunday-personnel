@@ -24,15 +24,23 @@ public extension GameRecord {
 }
 
 public extension PlayEvent {
+    var turnoverLostBy: Int? {
+        if kind == .interception || kind == .fumble { return offenseID }
+        guard let chart = puntChart, chart.muff?.lost == true else { return nil }
+        return chart.receivingClub
+    }
+
     var filmClubID: Int { (points > 0 ? scoringTeam : nil) ?? onside?.recoveringClub ?? offenseID }
     var showsOffensiveDown: Bool { kind != .kickoff && filmClubID == offenseID }
     var filmResult: String {
+        if let muff = puntChart?.muff { return muff.lost ? "Muffed punt lost" : "Muffed punt retained" }
         if onside != nil { return "Onside recovery" }
         if sneak != nil { return kind == .fumble ? "QB sneak fumble" : "QB sneak" }
         if let readOption { return (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " fumble" : "") }
         return kind.rawValue
     }
     var filmYards: String {
+        if puntChart?.muff?.lost == true { return "\(yards) punt" }
         if let onside { return "\(onside.distance) kick" }
         if kind == .fieldGoal || kind == .missedKick { return "\(117 - spot) kick" }
         if points >= 6, [.punt, .kickoff, .interception, .fumble].contains(kind), let returnYards { return "\(returnYards) return" }
@@ -119,6 +127,7 @@ public enum BoxStat: String, CaseIterable {
             guard let kick = play.onside, kick.kickingClub == club else { return nil }
             return kick.recoveringClub == club ? 1 : 0
         }
+        if self == .turnovers { return play.turnoverLostBy == club ? 1 : nil }
         if self == .penalties {
             let offense = play.offenseID == club
             return (offense && play.kind == .offensivePenalty) || (!offense && play.kind == .defensivePenalty) ? 1 : nil
@@ -130,13 +139,12 @@ public enum BoxStat: String, CaseIterable {
         case .firstDowns: return play.firstDown || (play.scoringTeam == club && play.points >= 6 &&
             [.run,.scramble,.completion].contains(play.kind)) ? 1 : nil
         case .sacks: return play.kind == .sack ? 1 : nil
-        case .turnovers: return [.interception,.fumble].contains(play.kind) ? 1 : nil
         case .pressured: return play.pass?.pressured == true ? 1 : nil
         case .runSupport: return play.runSupportID == nil ? nil : 1
         case .pickups: return play.pass?.pickup == nil ? nil : 1
         case .progressions: return play.pass?.secondRead != nil ? 1 : nil
         case .deep: return play.pass?.target == .downfield ? 1 : nil
-        case .points,.penalties,.deepSafety,.checkdowns,.onside,.passesDefended: return nil
+        case .points,.penalties,.deepSafety,.checkdowns,.onside,.passesDefended,.turnovers: return nil
         }
     }
 }
