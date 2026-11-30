@@ -2,10 +2,23 @@ import unittest
 from collections import Counter, defaultdict
 
 from audit_simulation import (audit, audit_plays, defensive_sack_seasons, quarterback_pressure_by_experience,
-                              quarterback_read_history, record_lead_passer, record_passing_depth)
+                              high_passing_seasons, quarterback_read_history, record_lead_passer, record_passing_depth)
 
 
 class QuarterbackFilmTests(unittest.TestCase):
+    def test_high_passing_seasons_keep_actual_attempts_and_break_streaks_across_missing_years(self):
+        weekly = {2030: {"1": (625, 0, 5000, 0), "2": (640, 0, 4999, 0)},
+                  2031: {"1": (610, 0, 5020, 0), "3": (467, 0, 4499, 0)},
+                  2033: {"1": (575, 0, 5100, 0)}, 2034: {}}
+        names = {(year, "1"): ("Test Passer", "QB") for year in weekly}
+        stats = high_passing_seasons(weekly, names)
+        self.assertEqual(stats["by_year"][2030]["players_with_4500_yards"], 2)
+        self.assertEqual(stats["by_year"][2030]["five_thousand_yard_passers"],
+                         [{"player": "1", "name": "Test Passer", "passing_yards": 5000, "attempts": 625, "yards_per_attempt": 8.0}])
+        self.assertEqual(stats["consecutive_five_thousand_yard_seasons"], [{"player": "1", "name": "Test Passer", "years": [2030, 2031]}])
+        self.assertEqual(stats["by_year"][2034]["five_thousand_yard_passers"], [])
+        self.assertNotIn(2032, stats["by_year"])
+
     def test_named_targets_use_air_depth_and_keep_yards_after_catch_signed(self):
         def snap(qb, kind, target=None, air=None, yards=0, spot=50):
             film = {} if air is None else {"targetAirYards": air, "pressured": False}

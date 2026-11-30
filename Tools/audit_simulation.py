@@ -274,6 +274,31 @@ def drafted_workloads(career, weekly_years):
     return {"by_position_and_pick": bands, "players": players}
 
 
+def high_passing_seasons(weekly_years, identities):
+    """Separate passing volume from efficiency in complete seasons and follow repeated 5,000-yard years."""
+    by_year = {}
+    runs = defaultdict(list)
+    for year, totals in sorted(weekly_years.items()):
+        above_4500 = 0
+        above_5000 = []
+        for player, (attempts, _, yards, _) in totals.items():
+            if yards >= 4500:
+                above_4500 += 1
+            if yards < 5000:
+                continue
+            above_5000.append({"player": player, "name": identities.get((year, player), (None, None))[0],
+                               "passing_yards": yards, "attempts": attempts,
+                               "yards_per_attempt": round(yards / attempts, 2) if attempts else None})
+            if not runs[player] or runs[player][-1][-1] != year - 1:
+                runs[player].append([])
+            runs[player][-1].append(year)
+        by_year[year] = {"players_with_4500_yards": above_4500,
+                         "five_thousand_yard_passers": sorted(above_5000, key=lambda row: (-row["passing_yards"], row["player"]))}
+    streaks = [{"player": player, "name": identities.get((years[-1], player), (None, None))[0], "years": years}
+               for player, sequences in sorted(runs.items()) for years in sequences if len(years) >= 2]
+    return {"by_year": by_year, "consecutive_five_thousand_yard_seasons": streaks}
+
+
 def defensive_sack_seasons(seasons, completed):
     rows = {}
     for year in sorted(completed):
@@ -664,6 +689,7 @@ def audit(career):
         "quarterback_pressure_by_experience_200_attempts": quarterback_pressure_by_experience(career, seasons, completed, identities),
         "individual_sack_totals_by_year": defensive_sack_seasons(seasons, completed),
         "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
+        "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
         "lead_passer_games_by_official_attempts": dict(passer_volume),
         "lead_passer_400_yard_games": big_passing_games,
         "team_sack_history": team_sack_history(team_sack_totals),
