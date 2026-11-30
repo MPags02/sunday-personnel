@@ -29,3 +29,14 @@ Compile this observer against a testing-enabled PersonnelCore from the recorded 
 On calls that reserve an extra protector and put two actual tight ends and a back on the field, the coach weighs all three before naming the primary receiver. His choice reflects the exposed edge, the player's protection ability and the receiving opportunity the offense would surrender. On an attached-end primary route the other end can release. An interior protection adjustment can still reserve the back. The QB and receivers play out the same protection, progression, contact and outlet rules using the chosen assignments.
 
 The trial observer counts individual pickup assignments and first reads alongside team dropbacks, pressures and sacks. It also counts targets for a primary end who releases while a teammate protects, and targets after a helper makes contact. Reuse the same seed and interview selections as the released observer. [Open offensive playtest](https://github.com/MPags02/sunday-personnel/issues/104)
+
+## Results in paired careers
+
+We replayed the same 20 job offers for a full regular season on each version. Golden Gate's Marcus Barker picked up a rusher on 173 snaps in the trial, up from 76. Teammate Owen Burton drew 121 throws, up from 77. The choice can create two distinct jobs on one team.
+
+| Featured offense | Plays with a seldom-targeted end, released → trial | Two frequent targets, released → trial | Sacks per team dropback, released → trial |
+| --- | --- | --- | --- |
+| First eight offers | 174/3,152 → 40/3,153 | 733/3,152 → 1,092/3,153 | 309/5,276 → 301/5,308 |
+| Twelve offers covering four schemes | 428/2,570 → 334/2,242 | 727/2,570 → 603/2,242 | 560/7,516 → 621/7,313 |
+
+The change moved both samples farther from the observed NFL frequency of two-end sets with a seldom-targeted receiver. Sack rate across the four-scheme sample rose from 7.5% to 8.5%. These are matched starting careers. Outcomes, injuries and subsequent game situations can diverge. The trial stays on its experiment branch. The next question is which second tight end the coach puts on the field and whether the actual depth chart offers a blocking specialist. [Individual assignments, pressure, scoring and all 680 team games](assigned-protector-comparison.json)

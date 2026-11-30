@@ -1,0 +1,1710 @@
+{
+  "candidate": "aeb57abae564e4259f9e915eba63dedacf457841",
+  "released": "48831049b1bec7bcacfe448ea9ddfdd3e32c757b",
+  "samples": {
+    "openings": {
+      "released": {
+        "totals": {
+          "afterContactTargets": 0,
+          "backProtected": 550,
+          "endProtected": 854,
+          "games": 136,
+          "lowTargetPairs": 174,
+          "pointsAgainst": 2771,
+          "pointsFor": 2425,
+          "pressures": 1313,
+          "receivingPairs": 733,
+          "releasingPrimaryTargets": 402,
+          "sacks": 309,
+          "snaps": 4132,
+          "teamDropbacks": 5276,
+          "twoEndProtection": 1404,
+          "usable": 3152
+        },
+        "individualClubSeasons": [
+          {
+            "afterContactTargets": 0,
+            "backProtected": 2,
+            "club": "Golden Gate Seals",
+            "coordinator": "Spread vertical",
+            "endProtected": 12,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Clifton Lowe #2815": {
+                "dropbacks": 599,
+                "firstReads": 119,
+                "protection": 48,
+                "targets": 119
+              },
+              "Felix Beasley #2814": {
+                "dropbacks": 24,
+                "firstReads": 2,
+                "protection": 1,
+                "targets": 3
+              },
+              "Tristan Emery #2816": {
+                "dropbacks": 197,
+                "firstReads": 40,
+                "protection": 5,
+                "targets": 35
+              }
+            },
+            "pointsAgainst": 396,
+            "pointsFor": 236,
+            "pressures": 183,
+            "receivingPairs": 56,
+            "releasingPrimaryTargets": 0,
+            "sacks": 44,
+            "seed": 76214,
+            "snaps": 183,
+            "teamDropbacks": 700,
+            "twoEndProtection": 14,
+            "usable": 97
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 156,
+            "club": "Magnolia Forge",
+            "coordinator": "Max protection",
+            "endProtected": 124,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Brandon Khan #1116": {
+                "dropbacks": 17,
+                "firstReads": 4,
+                "protection": 0,
+                "targets": 2
+              },
+              "Daniel Morgan #1115": {
+                "dropbacks": 593,
+                "firstReads": 129,
+                "protection": 117,
+                "targets": 77
+              },
+              "Walter Duarte #1114": {
+                "dropbacks": 410,
+                "firstReads": 73,
+                "protection": 35,
+                "targets": 51
+              }
+            },
+            "pointsAgainst": 302,
+            "pointsFor": 412,
+            "pressures": 127,
+            "receivingPairs": 0,
+            "releasingPrimaryTargets": 73,
+            "sacks": 30,
+            "seed": 80856,
+            "snaps": 747,
+            "teamDropbacks": 610,
+            "twoEndProtection": 280,
+            "usable": 632
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 2,
+            "club": "Port Union Beacons",
+            "coordinator": "Spread vertical",
+            "endProtected": 25,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Austin Torres #516": {
+                "dropbacks": 1,
+                "firstReads": 0,
+                "protection": 0,
+                "targets": 0
+              },
+              "Ronan Thompson #514": {
+                "dropbacks": 146,
+                "firstReads": 35,
+                "protection": 5,
+                "targets": 32
+              },
+              "Simon Dixon #515": {
+                "dropbacks": 736,
+                "firstReads": 143,
+                "protection": 87,
+                "targets": 145
+              }
+            },
+            "pointsAgainst": 395,
+            "pointsFor": 273,
+            "pressures": 180,
+            "receivingPairs": 138,
+            "releasingPrimaryTargets": 8,
+            "sacks": 48,
+            "seed": 68112,
+            "snaps": 194,
+            "teamDropbacks": 739,
+            "twoEndProtection": 27,
+            "usable": 138
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 135,
+            "club": "Golden Gate Seals",
+            "coordinator": "Max protection",
+            "endProtected": 150,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Eli Craig #2816": {
+                "dropbacks": 147,
+                "firstReads": 35,
+                "protection": 12,
+                "targets": 29
+              },
+              "Marcus Barker #2815": {
+                "dropbacks": 495,
+                "firstReads": 102,
+                "protection": 76,
+                "targets": 83
+              },
+              "Owen Burton #2814": {
+                "dropbacks": 456,
+                "firstReads": 89,
+                "protection": 109,
+                "targets": 77
+              }
+            },
+            "pointsAgainst": 347,
+            "pointsFor": 249,
+            "pressures": 162,
+            "receivingPairs": 248,
+            "releasingPrimaryTargets": 91,
+            "sacks": 34,
+            "seed": 95179,
+            "snaps": 686,
+            "teamDropbacks": 672,
+            "twoEndProtection": 285,
+            "usable": 514
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 9,
+            "club": "Channel Bay Otters",
+            "coordinator": "Spread vertical",
+            "endProtected": 24,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Carson Ibrahim #3114": {
+                "dropbacks": 177,
+                "firstReads": 31,
+                "protection": 6,
+                "targets": 24
+              },
+              "Daniel Owens #3116": {
+                "dropbacks": 13,
+                "firstReads": 3,
+                "protection": 4,
+                "targets": 3
+              },
+              "Emerson King #3115": {
+                "dropbacks": 716,
+                "firstReads": 134,
+                "protection": 96,
+                "targets": 119
+              }
+            },
+            "pointsAgainst": 295,
+            "pointsFor": 167,
+            "pressures": 209,
+            "receivingPairs": 29,
+            "releasingPrimaryTargets": 7,
+            "sacks": 46,
+            "seed": 44851,
+            "snaps": 196,
+            "teamDropbacks": 767,
+            "twoEndProtection": 33,
+            "usable": 125
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 79,
+            "club": "Port Union Beacons",
+            "coordinator": "Max protection",
+            "endProtected": 184,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Bennett Owens #515": {
+                "dropbacks": 256,
+                "firstReads": 42,
+                "protection": 24,
+                "targets": 33
+              },
+              "Logan Blair #514": {
+                "dropbacks": 257,
+                "firstReads": 52,
+                "protection": 93,
+                "targets": 47
+              },
+              "William Price #516": {
+                "dropbacks": 546,
+                "firstReads": 118,
+                "protection": 128,
+                "targets": 94
+              }
+            },
+            "pointsAgainst": 372,
+            "pointsFor": 260,
+            "pressures": 172,
+            "receivingPairs": 171,
+            "releasingPrimaryTargets": 71,
+            "sacks": 42,
+            "seed": 51902,
+            "snaps": 703,
+            "teamDropbacks": 632,
+            "twoEndProtection": 263,
+            "usable": 546
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 65,
+            "club": "Redwood City Lynx",
+            "coordinator": "Max protection",
+            "endProtected": 195,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Jesse Ross #3014": {
+                "dropbacks": 602,
+                "firstReads": 123,
+                "protection": 220,
+                "targets": 110
+              },
+              "Leo Carter #3015": {
+                "dropbacks": 240,
+                "firstReads": 44,
+                "protection": 15,
+                "targets": 35
+              },
+              "Maxwell Holland #3016": {
+                "dropbacks": 184,
+                "firstReads": 36,
+                "protection": 19,
+                "targets": 37
+              }
+            },
+            "pointsAgainst": 335,
+            "pointsFor": 329,
+            "pressures": 158,
+            "receivingPairs": 91,
+            "releasingPrimaryTargets": 79,
+            "sacks": 30,
+            "seed": 83610,
+            "snaps": 728,
+            "teamDropbacks": 612,
+            "twoEndProtection": 260,
+            "usable": 491
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 102,
+            "club": "Prairie City Bison",
+            "coordinator": "Max protection",
+            "endProtected": 140,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 174,
+            "players": {
+              "Dorian Bradford #2016": {
+                "dropbacks": 358,
+                "firstReads": 72,
+                "protection": 28,
+                "targets": 44
+              },
+              "Kwame Burns #2014": {
+                "dropbacks": 535,
+                "firstReads": 116,
+                "protection": 146,
+                "targets": 90
+              },
+              "Victor Hansen #2015": {
+                "dropbacks": 7,
+                "firstReads": 3,
+                "protection": 3,
+                "targets": 2
+              }
+            },
+            "pointsAgainst": 329,
+            "pointsFor": 499,
+            "pressures": 122,
+            "receivingPairs": 0,
+            "releasingPrimaryTargets": 73,
+            "sacks": 35,
+            "seed": 71264,
+            "snaps": 695,
+            "teamDropbacks": 544,
+            "twoEndProtection": 242,
+            "usable": 609
+          }
+        ]
+      },
+      "proposal": {
+        "totals": {
+          "afterContactTargets": 0,
+          "backProtected": 613,
+          "endProtected": 816,
+          "games": 136,
+          "lowTargetPairs": 40,
+          "pointsAgainst": 2653,
+          "pointsFor": 2389,
+          "pressures": 1333,
+          "receivingPairs": 1092,
+          "releasingPrimaryTargets": 411,
+          "sacks": 301,
+          "snaps": 4173,
+          "teamDropbacks": 5308,
+          "twoEndProtection": 1429,
+          "usable": 3153
+        },
+        "individualClubSeasons": [
+          {
+            "afterContactTargets": 0,
+            "backProtected": 6,
+            "club": "Golden Gate Seals",
+            "coordinator": "Spread vertical",
+            "endProtected": 7,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Clifton Lowe #2815": {
+                "dropbacks": 465,
+                "firstReads": 85,
+                "protection": 24,
+                "targets": 82
+              },
+              "Felix Beasley #2814": {
+                "dropbacks": 52,
+                "firstReads": 12,
+                "protection": 2,
+                "targets": 7
+              },
+              "Tristan Emery #2816": {
+                "dropbacks": 327,
+                "firstReads": 60,
+                "protection": 17,
+                "targets": 56
+              }
+            },
+            "pointsAgainst": 319,
+            "pointsFor": 225,
+            "pressures": 183,
+            "receivingPairs": 48,
+            "releasingPrimaryTargets": 2,
+            "sacks": 46,
+            "seed": 76214,
+            "snaps": 185,
+            "teamDropbacks": 713,
+            "twoEndProtection": 13,
+            "usable": 72
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 85,
+            "club": "Magnolia Forge",
+            "coordinator": "Max protection",
+            "endProtected": 188,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Brandon Khan #1116": {
+                "dropbacks": 33,
+                "firstReads": 11,
+                "protection": 3,
+                "targets": 6
+              },
+              "Daniel Morgan #1115": {
+                "dropbacks": 571,
+                "firstReads": 133,
+                "protection": 78,
+                "targets": 80
+              },
+              "Walter Duarte #1114": {
+                "dropbacks": 442,
+                "firstReads": 79,
+                "protection": 132,
+                "targets": 54
+              }
+            },
+            "pointsAgainst": 237,
+            "pointsFor": 396,
+            "pressures": 141,
+            "receivingPairs": 0,
+            "releasingPrimaryTargets": 66,
+            "sacks": 36,
+            "seed": 80856,
+            "snaps": 771,
+            "teamDropbacks": 622,
+            "twoEndProtection": 273,
+            "usable": 598
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 3,
+            "club": "Port Union Beacons",
+            "coordinator": "Spread vertical",
+            "endProtected": 15,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Austin Torres #516": {
+                "dropbacks": 15,
+                "firstReads": 2,
+                "protection": 0,
+                "targets": 3
+              },
+              "Ronan Thompson #514": {
+                "dropbacks": 207,
+                "firstReads": 51,
+                "protection": 13,
+                "targets": 48
+              },
+              "Simon Dixon #515": {
+                "dropbacks": 657,
+                "firstReads": 131,
+                "protection": 73,
+                "targets": 140
+              }
+            },
+            "pointsAgainst": 442,
+            "pointsFor": 278,
+            "pressures": 177,
+            "receivingPairs": 119,
+            "releasingPrimaryTargets": 5,
+            "sacks": 50,
+            "seed": 68112,
+            "snaps": 203,
+            "teamDropbacks": 736,
+            "twoEndProtection": 18,
+            "usable": 119
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 123,
+            "club": "Golden Gate Seals",
+            "coordinator": "Max protection",
+            "endProtected": 216,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Eli Craig #2816": {
+                "dropbacks": 10,
+                "firstReads": 3,
+                "protection": 1,
+                "targets": 3
+              },
+              "Marcus Barker #2815": {
+                "dropbacks": 470,
+                "firstReads": 65,
+                "protection": 173,
+                "targets": 53
+              },
+              "Owen Burton #2814": {
+                "dropbacks": 674,
+                "firstReads": 150,
+                "protection": 85,
+                "targets": 121
+              }
+            },
+            "pointsAgainst": 323,
+            "pointsFor": 233,
+            "pressures": 171,
+            "receivingPairs": 46,
+            "releasingPrimaryTargets": 99,
+            "sacks": 43,
+            "seed": 95179,
+            "snaps": 711,
+            "teamDropbacks": 689,
+            "twoEndProtection": 339,
+            "usable": 624
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 15,
+            "club": "Channel Bay Otters",
+            "coordinator": "Spread vertical",
+            "endProtected": 23,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Carson Ibrahim #3114": {
+                "dropbacks": 173,
+                "firstReads": 37,
+                "protection": 14,
+                "targets": 28
+              },
+              "Daniel Owens #3116": {
+                "dropbacks": 6,
+                "firstReads": 1,
+                "protection": 2,
+                "targets": 1
+              },
+              "Emerson King #3115": {
+                "dropbacks": 692,
+                "firstReads": 129,
+                "protection": 75,
+                "targets": 120
+              }
+            },
+            "pointsAgainst": 353,
+            "pointsFor": 216,
+            "pressures": 194,
+            "receivingPairs": 90,
+            "releasingPrimaryTargets": 10,
+            "sacks": 34,
+            "seed": 44851,
+            "snaps": 216,
+            "teamDropbacks": 715,
+            "twoEndProtection": 38,
+            "usable": 148
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 92,
+            "club": "Port Union Beacons",
+            "coordinator": "Max protection",
+            "endProtected": 153,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 40,
+            "players": {
+              "Bennett Owens #515": {
+                "dropbacks": 103,
+                "firstReads": 12,
+                "protection": 20,
+                "targets": 11
+              },
+              "Logan Blair #514": {
+                "dropbacks": 618,
+                "firstReads": 115,
+                "protection": 125,
+                "targets": 97
+              },
+              "William Price #516": {
+                "dropbacks": 312,
+                "firstReads": 77,
+                "protection": 60,
+                "targets": 61
+              }
+            },
+            "pointsAgainst": 285,
+            "pointsFor": 226,
+            "pressures": 171,
+            "receivingPairs": 179,
+            "releasingPrimaryTargets": 76,
+            "sacks": 30,
+            "seed": 51902,
+            "snaps": 687,
+            "teamDropbacks": 622,
+            "twoEndProtection": 245,
+            "usable": 510
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 119,
+            "club": "Redwood City Lynx",
+            "coordinator": "Max protection",
+            "endProtected": 128,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Jesse Ross #3014": {
+                "dropbacks": 593,
+                "firstReads": 121,
+                "protection": 132,
+                "targets": 120
+              },
+              "Leo Carter #3015": {
+                "dropbacks": 144,
+                "firstReads": 29,
+                "protection": 16,
+                "targets": 30
+              },
+              "Maxwell Holland #3016": {
+                "dropbacks": 271,
+                "firstReads": 58,
+                "protection": 52,
+                "targets": 50
+              }
+            },
+            "pointsAgainst": 306,
+            "pointsFor": 362,
+            "pressures": 145,
+            "receivingPairs": 340,
+            "releasingPrimaryTargets": 85,
+            "sacks": 24,
+            "seed": 83610,
+            "snaps": 701,
+            "teamDropbacks": 617,
+            "twoEndProtection": 247,
+            "usable": 526
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 170,
+            "club": "Prairie City Bison",
+            "coordinator": "Max protection",
+            "endProtected": 86,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Dorian Bradford #2016": {
+                "dropbacks": 359,
+                "firstReads": 73,
+                "protection": 25,
+                "targets": 54
+              },
+              "Kwame Burns #2014": {
+                "dropbacks": 586,
+                "firstReads": 114,
+                "protection": 85,
+                "targets": 98
+              },
+              "Victor Hansen #2015": {
+                "dropbacks": 52,
+                "firstReads": 7,
+                "protection": 16,
+                "targets": 6
+              }
+            },
+            "pointsAgainst": 388,
+            "pointsFor": 453,
+            "pressures": 151,
+            "receivingPairs": 270,
+            "releasingPrimaryTargets": 68,
+            "sacks": 38,
+            "seed": 71264,
+            "snaps": 699,
+            "teamDropbacks": 594,
+            "twoEndProtection": 256,
+            "usable": 556
+          }
+        ]
+      }
+    },
+    "all-schemes": {
+      "released": {
+        "totals": {
+          "afterContactTargets": 0,
+          "backProtected": 260,
+          "endProtected": 645,
+          "games": 204,
+          "lowTargetPairs": 428,
+          "pointsAgainst": 4637,
+          "pointsFor": 3454,
+          "pressures": 2047,
+          "receivingPairs": 727,
+          "releasingPrimaryTargets": 237,
+          "sacks": 560,
+          "snaps": 3696,
+          "teamDropbacks": 7516,
+          "twoEndProtection": 905,
+          "usable": 2570
+        },
+        "individualClubSeasons": [
+          {
+            "afterContactTargets": 0,
+            "backProtected": 3,
+            "club": "Big Bend Rooks",
+            "coordinator": "Spread vertical",
+            "endProtected": 15,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Casey Duncan #2214": {
+                "dropbacks": 189,
+                "firstReads": 26,
+                "protection": 9,
+                "targets": 33
+              },
+              "Jabari Freeman #2216": {
+                "dropbacks": 665,
+                "firstReads": 149,
+                "protection": 55,
+                "targets": 153
+              },
+              "Ricardo Patel #2215": {
+                "dropbacks": 11,
+                "firstReads": 1,
+                "protection": 1,
+                "targets": 2
+              }
+            },
+            "pointsAgainst": 441,
+            "pointsFor": 300,
+            "pressures": 189,
+            "receivingPairs": 114,
+            "releasingPrimaryTargets": 7,
+            "sacks": 45,
+            "seed": 91100,
+            "snaps": 188,
+            "teamDropbacks": 730,
+            "twoEndProtection": 18,
+            "usable": 114
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 1,
+            "club": "Port Union Beacons",
+            "coordinator": "Quick game",
+            "endProtected": 2,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Abraham Graham #516": {
+                "dropbacks": 465,
+                "firstReads": 65,
+                "protection": 8,
+                "targets": 73
+              },
+              "Carlos Nelson #514": {
+                "dropbacks": 74,
+                "firstReads": 17,
+                "protection": 0,
+                "targets": 14
+              },
+              "Easton Myers #515": {
+                "dropbacks": 325,
+                "firstReads": 47,
+                "protection": 5,
+                "targets": 35
+              }
+            },
+            "pointsAgainst": 472,
+            "pointsFor": 240,
+            "pressures": 214,
+            "receivingPairs": 0,
+            "releasingPrimaryTargets": 1,
+            "sacks": 67,
+            "seed": 91101,
+            "snaps": 194,
+            "teamDropbacks": 729,
+            "twoEndProtection": 3,
+            "usable": 143
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 5,
+            "club": "Rain City Cedars",
+            "coordinator": "Spread vertical",
+            "endProtected": 38,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 23,
+            "players": {
+              "Francisco Byrd #1716": {
+                "dropbacks": 156,
+                "firstReads": 26,
+                "protection": 13,
+                "targets": 20
+              },
+              "Gregory Thompson #1714": {
+                "dropbacks": 7,
+                "firstReads": 2,
+                "protection": 0,
+                "targets": 1
+              },
+              "Marcus Barnes #1715": {
+                "dropbacks": 630,
+                "firstReads": 108,
+                "protection": 130,
+                "targets": 94
+              }
+            },
+            "pointsAgainst": 365,
+            "pointsFor": 267,
+            "pressures": 253,
+            "receivingPairs": 16,
+            "releasingPrimaryTargets": 8,
+            "sacks": 61,
+            "seed": 91102,
+            "snaps": 179,
+            "teamDropbacks": 671,
+            "twoEndProtection": 43,
+            "usable": 139
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 2,
+            "club": "Pacific Point Terns",
+            "coordinator": "Spread vertical",
+            "endProtected": 11,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Alexander Aguilar #2916": {
+                "dropbacks": 3,
+                "firstReads": 0,
+                "protection": 0,
+                "targets": 0
+              },
+              "Jamal Quinn #2914": {
+                "dropbacks": 645,
+                "firstReads": 124,
+                "protection": 50,
+                "targets": 122
+              },
+              "Noah Ross #2915": {
+                "dropbacks": 121,
+                "firstReads": 28,
+                "protection": 4,
+                "targets": 24
+              }
+            },
+            "pointsAgainst": 430,
+            "pointsFor": 398,
+            "pressures": 147,
+            "receivingPairs": 83,
+            "releasingPrimaryTargets": 6,
+            "sacks": 44,
+            "seed": 91103,
+            "snaps": 190,
+            "teamDropbacks": 645,
+            "twoEndProtection": 13,
+            "usable": 113
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 21,
+            "club": "High Desert Owls",
+            "coordinator": "Max protection",
+            "endProtected": 235,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Brian Dawson #1514": {
+                "dropbacks": 5,
+                "firstReads": 1,
+                "protection": 0,
+                "targets": 1
+              },
+              "Colby Burton #1516": {
+                "dropbacks": 389,
+                "firstReads": 68,
+                "protection": 199,
+                "targets": 59
+              },
+              "Keane Chapman #1515": {
+                "dropbacks": 574,
+                "firstReads": 126,
+                "protection": 122,
+                "targets": 99
+              }
+            },
+            "pointsAgainst": 343,
+            "pointsFor": 324,
+            "pressures": 186,
+            "receivingPairs": 115,
+            "releasingPrimaryTargets": 77,
+            "sacks": 66,
+            "seed": 91104,
+            "snaps": 638,
+            "teamDropbacks": 579,
+            "twoEndProtection": 256,
+            "usable": 532
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 4,
+            "club": "Cascade Ridge Stags",
+            "coordinator": "Wide zone",
+            "endProtected": 18,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 28,
+            "players": {
+              "Clayton Coleman #1815": {
+                "dropbacks": 127,
+                "firstReads": 20,
+                "protection": 7,
+                "targets": 15
+              },
+              "Malcolm Kaur #1816": {
+                "dropbacks": 8,
+                "firstReads": 0,
+                "protection": 1,
+                "targets": 0
+              },
+              "Quentin Dalton #1814": {
+                "dropbacks": 484,
+                "firstReads": 93,
+                "protection": 69,
+                "targets": 72
+              }
+            },
+            "pointsAgainst": 495,
+            "pointsFor": 188,
+            "pressures": 146,
+            "receivingPairs": 41,
+            "releasingPrimaryTargets": 3,
+            "sacks": 52,
+            "seed": 91105,
+            "snaps": 168,
+            "teamDropbacks": 526,
+            "twoEndProtection": 22,
+            "usable": 82
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 4,
+            "club": "Gulf Landing Skippers",
+            "coordinator": "Wide zone",
+            "endProtected": 18,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Gabriel Aguilar #1015": {
+                "dropbacks": 105,
+                "firstReads": 22,
+                "protection": 2,
+                "targets": 17
+              },
+              "Jay Bellamy #1016": {
+                "dropbacks": 552,
+                "firstReads": 95,
+                "protection": 58,
+                "targets": 99
+              }
+            },
+            "pointsAgainst": 246,
+            "pointsFor": 216,
+            "pressures": 132,
+            "receivingPairs": 67,
+            "releasingPrimaryTargets": 7,
+            "sacks": 27,
+            "seed": 91106,
+            "snaps": 202,
+            "teamDropbacks": 552,
+            "twoEndProtection": 22,
+            "usable": 76
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 6,
+            "club": "Eastgate Foxes",
+            "coordinator": "Quick game",
+            "endProtected": 14,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 12,
+            "players": {
+              "Jabari Ibrahim #615": {
+                "dropbacks": 230,
+                "firstReads": 49,
+                "protection": 25,
+                "targets": 45
+              },
+              "Silas Baptiste #614": {
+                "dropbacks": 541,
+                "firstReads": 68,
+                "protection": 26,
+                "targets": 57
+              },
+              "Victor Dennis #616": {
+                "dropbacks": 31,
+                "firstReads": 5,
+                "protection": 2,
+                "targets": 3
+              }
+            },
+            "pointsAgainst": 368,
+            "pointsFor": 426,
+            "pressures": 91,
+            "receivingPairs": 32,
+            "releasingPrimaryTargets": 7,
+            "sacks": 19,
+            "seed": 91107,
+            "snaps": 202,
+            "teamDropbacks": 673,
+            "twoEndProtection": 20,
+            "usable": 139
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 2,
+            "club": "Flint Hills Copperheads",
+            "coordinator": "Quick game",
+            "endProtected": 8,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Barrett Felton #2115": {
+                "dropbacks": 548,
+                "firstReads": 95,
+                "protection": 15,
+                "targets": 89
+              },
+              "Luca Watson #2114": {
+                "dropbacks": 136,
+                "firstReads": 14,
+                "protection": 6,
+                "targets": 18
+              },
+              "Malcolm Blake #2116": {
+                "dropbacks": 103,
+                "firstReads": 14,
+                "protection": 2,
+                "targets": 17
+              }
+            },
+            "pointsAgainst": 347,
+            "pointsFor": 298,
+            "pressures": 134,
+            "receivingPairs": 55,
+            "releasingPrimaryTargets": 2,
+            "sacks": 28,
+            "seed": 91108,
+            "snaps": 199,
+            "teamDropbacks": 658,
+            "twoEndProtection": 10,
+            "usable": 88
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 7,
+            "club": "Golden Gate Seals",
+            "coordinator": "Wide zone",
+            "endProtected": 14,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Austin King #2815": {
+                "dropbacks": 503,
+                "firstReads": 100,
+                "protection": 38,
+                "targets": 95
+              },
+              "Heath Dennis #2816": {
+                "dropbacks": 4,
+                "firstReads": 0,
+                "protection": 0,
+                "targets": 0
+              },
+              "Mateo Serrano #2814": {
+                "dropbacks": 102,
+                "firstReads": 17,
+                "protection": 11,
+                "targets": 20
+              }
+            },
+            "pointsAgainst": 320,
+            "pointsFor": 238,
+            "pressures": 181,
+            "receivingPairs": 114,
+            "releasingPrimaryTargets": 7,
+            "sacks": 44,
+            "seed": 91110,
+            "snaps": 196,
+            "teamDropbacks": 514,
+            "twoEndProtection": 21,
+            "usable": 114
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 79,
+            "club": "Port Union Beacons",
+            "coordinator": "Max protection",
+            "endProtected": 134,
+            "games": 17,
+            "interview": 3,
+            "lowTargetPairs": 231,
+            "players": {
+              "Everett Thompson #516": {
+                "dropbacks": 34,
+                "firstReads": 9,
+                "protection": 5,
+                "targets": 9
+              },
+              "Miles Salazar #514": {
+                "dropbacks": 403,
+                "firstReads": 82,
+                "protection": 23,
+                "targets": 36
+              },
+              "Quentin Fowler #515": {
+                "dropbacks": 532,
+                "firstReads": 83,
+                "protection": 153,
+                "targets": 61
+              }
+            },
+            "pointsAgainst": 403,
+            "pointsFor": 242,
+            "pressures": 209,
+            "receivingPairs": 0,
+            "releasingPrimaryTargets": 38,
+            "sacks": 72,
+            "seed": 91111,
+            "snaps": 630,
+            "teamDropbacks": 589,
+            "twoEndProtection": 213,
+            "usable": 496
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 126,
+            "club": "Blue Ridge Lanterns",
+            "coordinator": "Max protection",
+            "endProtected": 138,
+            "games": 17,
+            "interview": 2,
+            "lowTargetPairs": 134,
+            "players": {
+              "Griffin Patterson #2414": {
+                "dropbacks": 624,
+                "firstReads": 143,
+                "protection": 108,
+                "targets": 119
+              },
+              "Jonathan Ford #2415": {
+                "dropbacks": 376,
+                "firstReads": 61,
+                "protection": 27,
+                "targets": 41
+              },
+              "Silas Finch #2416": {
+                "dropbacks": 82,
+                "firstReads": 18,
+                "protection": 25,
+                "targets": 13
+              }
+            },
+            "pointsAgainst": 407,
+            "pointsFor": 317,
+            "pressures": 165,
+            "receivingPairs": 90,
+            "releasingPrimaryTargets": 74,
+            "sacks": 35,
+            "seed": 91113,
+            "snaps": 710,
+            "teamDropbacks": 650,
+            "twoEndProtection": 264,
+            "usable": 534
+          }
+        ]
+      },
+      "proposal": {
+        "totals": {
+          "afterContactTargets": 0,
+          "backProtected": 232,
+          "endProtected": 614,
+          "games": 204,
+          "lowTargetPairs": 334,
+          "pointsAgainst": 4034,
+          "pointsFor": 3473,
+          "pressures": 1990,
+          "receivingPairs": 603,
+          "releasingPrimaryTargets": 223,
+          "sacks": 621,
+          "snaps": 3678,
+          "teamDropbacks": 7313,
+          "twoEndProtection": 846,
+          "usable": 2242
+        },
+        "individualClubSeasons": [
+          {
+            "afterContactTargets": 0,
+            "backProtected": 12,
+            "club": "Big Bend Rooks",
+            "coordinator": "Spread vertical",
+            "endProtected": 11,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Casey Duncan #2214": {
+                "dropbacks": 239,
+                "firstReads": 48,
+                "protection": 22,
+                "targets": 50
+              },
+              "Jabari Freeman #2216": {
+                "dropbacks": 549,
+                "firstReads": 111,
+                "protection": 39,
+                "targets": 124
+              },
+              "Ricardo Patel #2215": {
+                "dropbacks": 30,
+                "firstReads": 9,
+                "protection": 3,
+                "targets": 4
+              }
+            },
+            "pointsAgainst": 361,
+            "pointsFor": 267,
+            "pressures": 183,
+            "receivingPairs": 59,
+            "releasingPrimaryTargets": 11,
+            "sacks": 41,
+            "seed": 91100,
+            "snaps": 202,
+            "teamDropbacks": 689,
+            "twoEndProtection": 23,
+            "usable": 96
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 2,
+            "club": "Port Union Beacons",
+            "coordinator": "Quick game",
+            "endProtected": 3,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 30,
+            "players": {
+              "Abraham Graham #516": {
+                "dropbacks": 438,
+                "firstReads": 74,
+                "protection": 14,
+                "targets": 57
+              },
+              "Carlos Nelson #514": {
+                "dropbacks": 49,
+                "firstReads": 17,
+                "protection": 2,
+                "targets": 11
+              },
+              "Easton Myers #515": {
+                "dropbacks": 330,
+                "firstReads": 55,
+                "protection": 2,
+                "targets": 38
+              }
+            },
+            "pointsAgainst": 462,
+            "pointsFor": 312,
+            "pressures": 193,
+            "receivingPairs": 11,
+            "releasingPrimaryTargets": 1,
+            "sacks": 77,
+            "seed": 91101,
+            "snaps": 205,
+            "teamDropbacks": 683,
+            "twoEndProtection": 5,
+            "usable": 123
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 9,
+            "club": "Rain City Cedars",
+            "coordinator": "Spread vertical",
+            "endProtected": 36,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Francisco Byrd #1716": {
+                "dropbacks": 147,
+                "firstReads": 37,
+                "protection": 7,
+                "targets": 31
+              },
+              "Marcus Barnes #1715": {
+                "dropbacks": 722,
+                "firstReads": 128,
+                "protection": 138,
+                "targets": 122
+              }
+            },
+            "pointsAgainst": 343,
+            "pointsFor": 227,
+            "pressures": 284,
+            "receivingPairs": 133,
+            "releasingPrimaryTargets": 10,
+            "sacks": 82,
+            "seed": 91102,
+            "snaps": 201,
+            "teamDropbacks": 725,
+            "twoEndProtection": 45,
+            "usable": 133
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 12,
+            "club": "Pacific Point Terns",
+            "coordinator": "Spread vertical",
+            "endProtected": 10,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Alexander Aguilar #2916": {
+                "dropbacks": 43,
+                "firstReads": 4,
+                "protection": 4,
+                "targets": 2
+              },
+              "Jamal Quinn #2914": {
+                "dropbacks": 454,
+                "firstReads": 85,
+                "protection": 32,
+                "targets": 84
+              },
+              "Noah Ross #2915": {
+                "dropbacks": 303,
+                "firstReads": 57,
+                "protection": 24,
+                "targets": 54
+              }
+            },
+            "pointsAgainst": 341,
+            "pointsFor": 433,
+            "pressures": 143,
+            "receivingPairs": 48,
+            "releasingPrimaryTargets": 6,
+            "sacks": 46,
+            "seed": 91103,
+            "snaps": 222,
+            "teamDropbacks": 656,
+            "twoEndProtection": 22,
+            "usable": 87
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 49,
+            "club": "High Desert Owls",
+            "coordinator": "Max protection",
+            "endProtected": 178,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 37,
+            "players": {
+              "Brian Dawson #1514": {
+                "dropbacks": 186,
+                "firstReads": 34,
+                "protection": 45,
+                "targets": 28
+              },
+              "Colby Burton #1516": {
+                "dropbacks": 243,
+                "firstReads": 49,
+                "protection": 96,
+                "targets": 42
+              },
+              "Keane Chapman #1515": {
+                "dropbacks": 479,
+                "firstReads": 104,
+                "protection": 128,
+                "targets": 86
+              }
+            },
+            "pointsAgainst": 259,
+            "pointsFor": 307,
+            "pressures": 177,
+            "receivingPairs": 150,
+            "releasingPrimaryTargets": 74,
+            "sacks": 70,
+            "seed": 91104,
+            "snaps": 589,
+            "teamDropbacks": 562,
+            "twoEndProtection": 227,
+            "usable": 342
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 4,
+            "club": "Cascade Ridge Stags",
+            "coordinator": "Wide zone",
+            "endProtected": 12,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 44,
+            "players": {
+              "Clayton Coleman #1815": {
+                "dropbacks": 94,
+                "firstReads": 17,
+                "protection": 3,
+                "targets": 10
+              },
+              "Quentin Dalton #1814": {
+                "dropbacks": 444,
+                "firstReads": 70,
+                "protection": 59,
+                "targets": 65
+              }
+            },
+            "pointsAgainst": 418,
+            "pointsFor": 242,
+            "pressures": 140,
+            "receivingPairs": 0,
+            "releasingPrimaryTargets": 3,
+            "sacks": 55,
+            "seed": 91105,
+            "snaps": 163,
+            "teamDropbacks": 452,
+            "twoEndProtection": 16,
+            "usable": 61
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 6,
+            "club": "Gulf Landing Skippers",
+            "coordinator": "Wide zone",
+            "endProtected": 8,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Gabriel Aguilar #1015": {
+                "dropbacks": 88,
+                "firstReads": 15,
+                "protection": 4,
+                "targets": 12
+              },
+              "Jay Bellamy #1016": {
+                "dropbacks": 523,
+                "firstReads": 82,
+                "protection": 51,
+                "targets": 88
+              }
+            },
+            "pointsAgainst": 288,
+            "pointsFor": 257,
+            "pressures": 133,
+            "receivingPairs": 34,
+            "releasingPrimaryTargets": 6,
+            "sacks": 31,
+            "seed": 91106,
+            "snaps": 172,
+            "teamDropbacks": 523,
+            "twoEndProtection": 14,
+            "usable": 34
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 8,
+            "club": "Eastgate Foxes",
+            "coordinator": "Quick game",
+            "endProtected": 21,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Jabari Ibrahim #615": {
+                "dropbacks": 227,
+                "firstReads": 37,
+                "protection": 23,
+                "targets": 32
+              },
+              "Silas Baptiste #614": {
+                "dropbacks": 509,
+                "firstReads": 81,
+                "protection": 31,
+                "targets": 73
+              },
+              "Victor Dennis #616": {
+                "dropbacks": 22,
+                "firstReads": 2,
+                "protection": 4,
+                "targets": 3
+              }
+            },
+            "pointsAgainst": 293,
+            "pointsFor": 439,
+            "pressures": 66,
+            "receivingPairs": 30,
+            "releasingPrimaryTargets": 9,
+            "sacks": 5,
+            "seed": 91107,
+            "snaps": 219,
+            "teamDropbacks": 637,
+            "twoEndProtection": 29,
+            "usable": 165
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 3,
+            "club": "Flint Hills Copperheads",
+            "coordinator": "Quick game",
+            "endProtected": 8,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Barrett Felton #2115": {
+                "dropbacks": 118,
+                "firstReads": 19,
+                "protection": 4,
+                "targets": 17
+              },
+              "Luca Watson #2114": {
+                "dropbacks": 686,
+                "firstReads": 102,
+                "protection": 25,
+                "targets": 105
+              },
+              "Malcolm Blake #2116": {
+                "dropbacks": 21,
+                "firstReads": 3,
+                "protection": 0,
+                "targets": 5
+              }
+            },
+            "pointsAgainst": 248,
+            "pointsFor": 283,
+            "pressures": 172,
+            "receivingPairs": 14,
+            "releasingPrimaryTargets": 3,
+            "sacks": 46,
+            "seed": 91108,
+            "snaps": 210,
+            "teamDropbacks": 697,
+            "twoEndProtection": 11,
+            "usable": 76
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 8,
+            "club": "Golden Gate Seals",
+            "coordinator": "Wide zone",
+            "endProtected": 13,
+            "games": 17,
+            "interview": 1,
+            "lowTargetPairs": 0,
+            "players": {
+              "Austin King #2815": {
+                "dropbacks": 500,
+                "firstReads": 81,
+                "protection": 53,
+                "targets": 87
+              },
+              "Heath Dennis #2816": {
+                "dropbacks": 5,
+                "firstReads": 0,
+                "protection": 0,
+                "targets": 0
+              },
+              "Mateo Serrano #2814": {
+                "dropbacks": 108,
+                "firstReads": 18,
+                "protection": 11,
+                "targets": 23
+              }
+            },
+            "pointsAgainst": 226,
+            "pointsFor": 271,
+            "pressures": 151,
+            "receivingPairs": 124,
+            "releasingPrimaryTargets": 10,
+            "sacks": 43,
+            "seed": 91110,
+            "snaps": 209,
+            "teamDropbacks": 512,
+            "twoEndProtection": 21,
+            "usable": 124
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 25,
+            "club": "Port Union Beacons",
+            "coordinator": "Max protection",
+            "endProtected": 168,
+            "games": 17,
+            "interview": 3,
+            "lowTargetPairs": 80,
+            "players": {
+              "Everett Thompson #516": {
+                "dropbacks": 32,
+                "firstReads": 8,
+                "protection": 11,
+                "targets": 5
+              },
+              "Miles Salazar #514": {
+                "dropbacks": 375,
+                "firstReads": 93,
+                "protection": 39,
+                "targets": 40
+              },
+              "Quentin Fowler #515": {
+                "dropbacks": 526,
+                "firstReads": 80,
+                "protection": 153,
+                "targets": 59
+              }
+            },
+            "pointsAgainst": 396,
+            "pointsFor": 187,
+            "pressures": 199,
+            "receivingPairs": 0,
+            "releasingPrimaryTargets": 34,
+            "sacks": 86,
+            "seed": 91111,
+            "snaps": 600,
+            "teamDropbacks": 570,
+            "twoEndProtection": 193,
+            "usable": 470
+          },
+          {
+            "afterContactTargets": 0,
+            "backProtected": 94,
+            "club": "Blue Ridge Lanterns",
+            "coordinator": "Max protection",
+            "endProtected": 146,
+            "games": 17,
+            "interview": 2,
+            "lowTargetPairs": 143,
+            "players": {
+              "Griffin Patterson #2414": {
+                "dropbacks": 557,
+                "firstReads": 138,
+                "protection": 66,
+                "targets": 95
+              },
+              "Jonathan Ford #2415": {
+                "dropbacks": 401,
+                "firstReads": 62,
+                "protection": 101,
+                "targets": 42
+              },
+              "Silas Finch #2416": {
+                "dropbacks": 39,
+                "firstReads": 9,
+                "protection": 9,
+                "targets": 7
+              }
+            },
+            "pointsAgainst": 399,
+            "pointsFor": 248,
+            "pressures": 149,
+            "receivingPairs": 0,
+            "releasingPrimaryTargets": 56,
+            "sacks": 39,
+            "seed": 91113,
+            "snaps": 686,
+            "teamDropbacks": 607,
+            "twoEndProtection": 240,
+            "usable": 531
+          }
+        ]
+      }
+    }
+  }
+}
