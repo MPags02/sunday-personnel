@@ -666,20 +666,20 @@ public struct FootballGame {
                                            risk: runner.style.risk, directional: directional, seed: random.state) {
             event.yards = 100 - loose.spot - spot
             event.puntChart?.bounce = PuntChart.Bounce(landingSpot: start, downedBy: loose.covered ? gunner.id : nil)
-            let field = loose.spot == 50 ? "midfield" : (loose.spot < 50 ? "the receiving teamâ€™s \(loose.spot)" : "the kicking teamâ€™s \(100 - loose.spot)")
+            let field = loose.spot == 50 ? "midfield" : (loose.spot < 50 ? "the receiving team’s \(loose.spot)" : "the kicking team’s \(100 - loose.spot)")
             if loose.spot == 0 {
-                event.detail = "\(punter.name)â€™s punt rolled into the end zone for a touchback."
+                event.detail = "\(punter.name)’s punt rolled into the end zone for a touchback."
             } else if loose.covered {
-                event.detail = "\(gunner.name) downed \(punter.name)â€™s punt at \(field)."
+                event.detail = "\(gunner.name) downed \(punter.name)’s punt at \(field)."
             } else {
-                event.detail = "\(punter.name)â€™s punt rolled dead at \(field)."
+                event.detail = "\(punter.name)’s punt rolled dead at \(field)."
             }
             changePossession(at: loose.spot == 0 ? 20 : loose.spot)
             return
         }
         if space + (runner.style.risk - 0.5) * 12 < -4 {
             event.puntFairCatch = PuntFairCatch(receiverID: runner.id, gunnerID: gunner.id)
-            let field = start == 50 ? "midfield" : (start < 50 ? "his own \(start)" : "the opponentâ€™s \(100 - start)")
+            let field = start == 50 ? "midfield" : (start < 50 ? "his own \(start)" : "the opponent’s \(100 - start)")
             event.detail = "\(runner.name) called for a fair catch at \(field) with \(gunner.name) closing."
             changePossession(at: start)
             return
