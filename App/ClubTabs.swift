@@ -358,14 +358,16 @@ struct AthleteCard: View {
             Section {
                 if let career = store.career {
                     let file = career.playerAffiliation(athlete.id)
-                    let contract = career.market?.contracts[athlete.id]
+                    let contract = career.market.flatMap { market in
+                        market.contracts[athlete.id].map { market.contractLabel(for: athlete.id, currentTerms: "\($0.years) yr · \(money($0.originalAnnual))/yr") }
+                    }
                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
                     let assessment = career.displayedProGrade(athlete, observer: career.userClub ?? file.club ?? 0, onMarket: file.club == nil)
                     let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "—"
                         : assessment.grade
                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
-                        gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                        gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
                     if let observer = career.userClub, file.club == observer,
                        file.status == nil || file.status == "Practice squad" {

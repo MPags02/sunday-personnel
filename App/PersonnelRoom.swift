@@ -157,7 +157,7 @@ struct PlayerContract: View {
                     let grade = career.displayedProGrade(p, observer: career.userClub ?? club)
                     FootballPlayerCard(face: PlayerCardFace(p, career: career.id, affiliation: career.clubs[club].name,
                         edition: "\(career.personnelYear) active roster", grade: grade.grade,
-                        gradeLabel: grade.label, context: expiring ? "Expiring" : "\(deal.years) yr · \(money(deal.originalAnnual))/yr", contextLabel: "Contract"))
+                        gradeLabel: grade.label, context: expiring ? "Expiring" : m.contractLabel(for: p.id, currentTerms: "\(deal.years) yr · \(money(deal.originalAnnual))/yr"), contextLabel: "Contract"))
                     if m.canExtend(p.id) {
                         NavigationLink("Negotiate extension") { DealEditor(player: p, club: club, extending: true) }
                     }
@@ -178,7 +178,7 @@ struct PlayerContract: View {
                     } else if m.phase == .retention && m.taggedPlayers?[club] == p.id {
                         Text("Playing on franchise tag · \(FranchiseTagQuote.extensionDeadline)").font(.subheadline)
                     }
-                    LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
+                    LabeledContent(m.extensions[p.id] == nil ? "Guarantee remaining" : "Current deal guarantee remaining", value: money(deal.guaranteed))
                     if let first = deal.salaries.first {
                         LabeledContent(deal.activeSalary == nil ? "Year 1" : "Remaining this season", value: money(first))
                     }
@@ -190,7 +190,7 @@ struct PlayerContract: View {
                         }
                     }
                     if let next = m.extensions[p.id] {
-                        Text("Extension agreed · \(next.years) years at \(money(next.originalAnnual)) per year.")
+                        Text("Extension agreed · \(next.years) yr · \(money(next.originalAnnual))/yr · \(money(next.guaranteed)) guaranteed")
                     }
                 }
                 if let report = m.signings?[p.id] {

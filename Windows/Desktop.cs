@@ -367,6 +367,7 @@ namespace SundayPersonnel {
             if ((page.screen == "Roster" || page.screen == "Free agents") && records.Columns.Count == 5) {
                 records.Columns[1].MinWidth = 52;
                 records.Columns[2].MinWidth = 52;
+                if (page.screen == "Roster") records.Columns[4].MinWidth = 132;
                 records.Columns[3].Visibility = records.ActualWidth > 0 && records.ActualWidth < 440 ? Visibility.Collapsed : Visibility.Visible;
             }
             if (records.Columns.Count != 4) return;
