@@ -80,7 +80,7 @@ public extension Career {
             if attackFirstRead, let pressure = reads?.pressureSummary {
                 coverage += "\n" + pressure
             } else {
-                if let line, line.attempts >= 30, let evidence = line.downfieldThrowEvidence {
+                if let line, line.routeAttempts >= 30, let evidence = line.downfieldThrowEvidence {
                     coverage += "\n" + evidence
                 }
                 if chartedThrows == nil { coverage += "\nScouting · " + passer.style.firstReadPreference }

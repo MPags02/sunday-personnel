@@ -50,6 +50,28 @@ final class QuarterbackReadSampleTests: XCTestCase {
         XCTAssertFalse(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("0/30"))
     }
 
+    func testClockManagementLeavesTheQuarterbacksRouteSampleIntact() throws {
+        var attempts = PlayerLine()
+        attempts.attempts = 30
+        attempts.film = FilmCounts()
+        attempts.film?.deepAttempts = 7
+        attempts.film?.quarterbackReads = try sample(deep: 12, short: 19, deepPressures: 6, shortPressures: 4, attempts: 30)
+        var spike = PlayerLine()
+        spike.attempts = 1
+        spike.spikes = 1
+        XCTAssertNil(spike.downfieldThrowEvidence)
+        attempts.add(spike)
+        XCTAssertEqual(attempts.attempts, 31)
+        XCTAssertEqual(attempts.frequentlyThrowsDownfield, false)
+        XCTAssertEqual(attempts.downfieldThrowEvidence, "Downfield-route throws · 7/30 attempts excluding spikes")
+
+        var historical = PlayerLine()
+        historical.attempts = 4
+        attempts.add(historical)
+        XCTAssertNil(attempts.frequentlyThrowsDownfield)
+        XCTAssertTrue(attempts.downfieldThrowEvidence?.contains("partial route chart") == true)
+    }
+
     func testPressureCoachUsesFirstReadFilmEvenWhenFewThrowsReachTheDownfieldRoute() throws {
         var game = Career(seed: 18059)
         let qb = game.clubs[2].depth(at: .qb).first!

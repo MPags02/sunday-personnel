@@ -460,6 +460,7 @@ struct AthleteCard: View {
             if athlete.position == .qb {
                 LabeledContent("First-read preference", value: athlete.style.firstReadPreference)
                 LabeledContent("First read covered", value: athlete.style.coveredReadPreference)
+                if let line, line.film != nil, let evidence = line.downfieldThrowEvidence { Text(evidence) }
                 Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
             } else {
                 switch athlete.position {

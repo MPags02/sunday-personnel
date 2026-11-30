@@ -141,6 +141,10 @@ def quarterback_read_history(seasons, completed, identities):
             if attempts < 200 or position not in ("QB", None):
                 continue
             row = {"year": year, "name": name, "attempts": attempts, "sacks": line.get("sacksTaken", 0)}
+            spikes = line.get("spikes", 0)
+            route_attempts = attempts - spikes
+            if spikes:
+                row.update(spikes=spikes, route_attempts=route_attempts)
             film = line.get("film") or {}
             reads = film.get("quarterbackReads")
             if "deepAttempts" in film:
@@ -149,8 +153,8 @@ def quarterback_read_history(seasons, completed, identities):
                 row.update(charted_attempts=reads["attempts"], downfield_first_reads=reads["deep"],
                            short_first_reads=reads["short"], pressured_downfield_first_reads=reads["deepPressures"],
                            pressured_short_first_reads=reads["shortPressures"])
-                if reads["attempts"] == attempts and "deepAttempts" in film:
-                    row["downfield_route_throw_pct"] = round(100 * film["deepAttempts"] / attempts, 1)
+                if route_attempts > 0 and reads["attempts"] == route_attempts and "deepAttempts" in film:
+                    row["downfield_route_throw_pct"] = round(100 * film["deepAttempts"] / route_attempts, 1)
             history[player].append(row)
     return dict(history)
 
@@ -904,6 +908,15 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                 if not math.isfinite(onset) or onset < 0:
                     raise ValueError(f"Invalid pressure time at play {play['id']}: {onset}")
                 rush_clock["snap_to_pressure"].append(onset)
+                if kind in ("completion", "incompletion", "interception") and "actionTime" in passing_film:
+                    elapsed = passing_film["actionTime"] - onset
+                    if not math.isfinite(elapsed) or elapsed < 0:
+                        raise ValueError(f"Release precedes charted pressure at play {play['id']}")
+                    rush_clock["pressure_to_release"].append(elapsed)
+                    if passing_film.get("result") == "thrownAway":
+                        rush_clock["pressure_to_throwaway"].append(elapsed)
+                    elif passing_film.get("target") == "outlet":
+                        rush_clock["pressure_to_outlet"].append(elapsed)
                 if kind == "sack" and "actionTime" in passing_film:
                     finish = passing_film["actionTime"]
                     if not math.isfinite(finish) or finish < onset:
@@ -1073,6 +1086,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
             result["featured_play_by_play"]["pass_rush_timing"] = {
                 group: {"plays": len(times), "mean_seconds": round(sum(times) / len(times), 3),
                         "median_seconds": round(median(times), 3),
+                        "at_same_instant": sum(time == 0 for time in times),
                         "under_2_seconds": sum(time < 2 for time in times),
                         "under_2_5_seconds": sum(time < 2.5 for time in times)}
                 for group, times in sorted(rush_clock.items())

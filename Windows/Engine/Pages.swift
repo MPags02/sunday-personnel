@@ -437,6 +437,9 @@ struct PlayerReports: Encodable {
             let splits = g.statClubSplits(for: player.id, year: season.year, at: player.position)
             let period = "\(season.year) regular season" + (splits.isEmpty ? "" : " · \(splits.count)-club total")
             seasonStats = [period + " · " + headline] + splits + season.line.supportingFacts(at: player.position)
+            if player.position == .qb, season.line.film != nil, let routes = season.line.downfieldThrowEvidence {
+                seasonStats?.append(routes)
+            }
         }
         let pick = g.collegeFile(for: player.id)
         if let pick {

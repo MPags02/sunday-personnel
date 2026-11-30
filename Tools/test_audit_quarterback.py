@@ -52,6 +52,31 @@ class QuarterbackFilmTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "spikes"):
             audit_plays(game, periods, scores, require_read_charts=True)
 
+    def test_a_spike_leaves_a_complete_passing_chart_and_partial_coverage_is_still_unknown(self):
+        reads = {"deep": 50, "short": 152, "deepPressures": 22, "shortPressures": 38, "attempts": 200}
+        full = {"attempts": 201, "spikes": 1, "film": {"deepAttempts": 30, "quarterbackReads": reads}}
+        seasons = {2028: {"3": full}, 2029: {"3": {**full, "attempts": 202}}}
+        rows = quarterback_read_history(seasons, set(seasons), {})["3"]
+        self.assertEqual((rows[0]["attempts"], rows[0]["route_attempts"], rows[0]["downfield_route_throw_pct"]), (201, 200, 15.0))
+        self.assertNotIn("downfield_route_throw_pct", rows[1])
+
+    def test_pressure_to_release_distinguishes_checkdowns_throwaways_and_uncharted_plays(self):
+        def snap(index, film):
+            return {"id": index, "passerID": 9, "quarter": 1, "offenseID": 0, "kind": "incompletion", "pass": film}
+        game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 1},
+                "events": [snap(1, {"pressured": True, "pressureTime": 2, "actionTime": 2, "result": "thrownAway"}),
+                           snap(2, {"pressured": True, "pressureTime": 2, "actionTime": 2.25, "target": "outlet"}),
+                           snap(3, {"pressured": True}), snap(4, {"pressured": False, "actionTime": 2})],
+                "players": {"9": {"attempts": 4}}}
+        times = defaultdict(list)
+        audit_plays(game, defaultdict(Counter), defaultdict(Counter), rush_clock=times)
+        self.assertEqual(times["pressure_to_release"], [0, 0.25])
+        self.assertEqual(times["pressure_to_outlet"], [0.25])
+        self.assertEqual(times["pressure_to_throwaway"], [0])
+        game["events"][1]["pass"]["actionTime"] = 1.9
+        with self.assertRaisesRegex(ValueError, "precedes charted pressure"):
+            audit_plays(game, defaultdict(Counter), defaultdict(Counter), rush_clock=defaultdict(list))
+
     def test_sack_and_short_throw_rebuild_two_first_reads_but_one_attempt(self):
         reads = {"deep": 1, "short": 1, "deepPressures": 1, "shortPressures": 0, "attempts": 1}
         game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
