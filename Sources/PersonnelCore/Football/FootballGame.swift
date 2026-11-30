@@ -85,9 +85,13 @@ public struct FootballGame {
         let last = record.events.last
         let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && withinRange && timeouts[side] == 0
         let spikeWindow = seconds <= 15 || (seconds <= 23 && margin > -3 && placekicking.accuracy(from: kickDistance) >= 0.75)
-        let spike = closingKick && clockRunning && seconds >= 2 && spikeWindow && down < 4
+        let halftimeKick = quarter == 2 && withinRange && timeouts[side] == 0
+        let halftimeSpike = seconds <= 15 || (down < 3 && seconds <= 23 && spot < 92)
+        let hurriedOffense = halftimeKick && clockRunning && down < 4
+        let spike = ((closingKick && spikeWindow && seconds >= 2) || (halftimeKick && halftimeSpike)) && clockRunning && down < 4
             && last?.offenseID == attackers.club.id && last?.injuredID == nil && last?.offensiveUnit.count == 11
-        let readyToKick = closingKick && last?.spike == true && last?.offenseID == attackers.club.id
+        let readyToKick = (closingKick || (halftimeKick && seconds <= 11))
+            && last?.spike == true && last?.offenseID == attackers.club.id
         clockRunning = false
         let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
             down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
@@ -106,7 +110,7 @@ public struct FootballGame {
             staff: strength, draw: draw) : nil
         let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth || longFourth == .offense
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
-        let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
+        let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD && !hurriedOffense
             && (quarter == 2 || (margin <= 0 && margin >= -3))
         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
@@ -296,7 +300,17 @@ public struct FootballGame {
                     event.timeoutTeam = rosters[clockManager].club.id
                 } else {
                     clockRunning = true
-                    if lateHalf && trailing { elapsed += random.integer(7...14) }
+                    if quarter == 2 && seconds <= 47 && timeouts[side] == 0 && 117 - spot <= kickRange
+                        && event.injuredID == nil && [.completion, .run, .scramble, .sack].contains(event.kind) {
+                        // The same unit can get set sooner than the kick team. A long gain leaves the line farther behind.
+                        let lineup = random.integer(6...10) + min(12, max(0, event.yards) / 3)
+                        if down == 4 {
+                            let switchUnits = lineup + 8
+                            elapsed += max(switchUnits, min(39, seconds - elapsed - 3))
+                        } else {
+                            elapsed += lineup
+                        }
+                    } else if lateHalf && trailing { elapsed += random.integer(7...14) }
                     else if outOfBounds { elapsed += random.integer(15...25) }
                     else if quarter >= 4 && margin > 0 && seconds <= 300 { elapsed += random.integer(35...40) }
                     else { elapsed += random.integer(29...38) }
