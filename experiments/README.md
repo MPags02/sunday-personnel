@@ -5,7 +5,7 @@ This branch preserves the original code changes from the football, scouting, ros
 | Area | Source patches |
 | --- | ---: |
 | [Simulation](simulation/) | 177 |
-| [Draft and special teams](draft-and-special-teams/) | 143 |
+| [Draft and special teams](draft-and-special-teams/) | 144 |
 | [Season and defense](season-and-defense/) | 107 |
 | [Roster and market](roster-and-market/) | 92 |
 
