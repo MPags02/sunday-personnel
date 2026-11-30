@@ -1,0 +1,39 @@
+from collections import Counter, defaultdict
+import unittest
+
+from audit_simulation import audit_plays, recorded_tackle_credits
+
+
+class RecordedTackleAuditTests(unittest.TestCase):
+    def test_same_sack_can_have_a_primary_and_assist_or_two_equal_partners(self):
+        play = {"id": 18, "kind": "sack", "defensiveUnit": [7, 9], "tackle": {"playerID": 7, "assistID": 9}}
+        for field, first_stat in (("sharedID", "assists"), ("tackleAssistID", "withAssist")):
+            with self.subTest(field=field):
+                film = {"sackFinish": {"firstID": 7, field: 9}}
+                self.assertEqual(recorded_tackle_credits({**play, "pass": film}), ((7, first_stat), (9, "assists")))
+                with self.assertRaises(ValueError):
+                    recorded_tackle_credits({**play, "pass": film, "tackle": {"playerID": 9}})
+
+    def test_run_sideline_slide_and_punt_return(self):
+        run = {"id": 4, "kind": "run", "defensiveUnit": [47], "tackle": {"playerID": 47}}
+        self.assertEqual(recorded_tackle_credits(run), ((47, "solo"),))
+        for change in ({"ranOutOfBounds": True}, {"readOption": {"slid": True}}, {"points": 6},
+                       {"kind": "fumble"}, {"defensiveUnit": []}, {"tackle": {"playerID": 47, "assistID": 47}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                recorded_tackle_credits({**run, **change})
+        punt = {**run, "kind": "punt", "offensiveUnit": [47], "defensiveUnit": [12], "returnerID": 12, "puntStopID": 47}
+        self.assertEqual(recorded_tackle_credits(punt), ((47, "puntReturnStops"),))
+        with self.assertRaises(ValueError):
+            recorded_tackle_credits({**punt, "puntFairCatch": {"receiverID": 12}})
+        self.assertEqual(recorded_tackle_credits({"id": 4, "kind": "run", "defenderID": 47}), ())
+
+    def test_box_cannot_credit_a_tackle_missing_from_the_final_plays(self):
+        game = {"playedFixture": {"scheduled": {"year": 2026, "fixture": 1}},
+                "homeID": 1, "awayID": 2, "homePoints": 0, "awayPoints": 0, "events": [],
+                "players": {"47": {"recordedTackles": {"solo": 1}}}}
+        with self.assertRaisesRegex(ValueError, "player 47, tackles solo"):
+            audit_plays(game, defaultdict(Counter), defaultdict(Counter))
+        game["players"] = {"47": {}}
+        totals = defaultdict(Counter)
+        audit_plays(game, defaultdict(Counter), defaultdict(Counter), tackle_periods=totals)
+        self.assertFalse(totals)

@@ -1111,14 +1111,50 @@ def record_catch_point(groups, play):
         line["interceptions"] += int(play["kind"] == "interception")
 
 
+TACKLE_STATS = ("solo", "withAssist", "assists", "puntReturnStops")
+
+
+def recorded_tackle_credits(play):
+    chart = play.get("tackle")
+    if chart is None:
+        return ()
+    kind = play["kind"]
+    if (kind not in {"run", "scramble", "completion", "sack", "punt"} or play.get("points")
+            or play.get("ranOutOfBounds") or (play.get("readOption") or {}).get("slid")):
+        raise ValueError(f"Tackle on a play that ended without a stop at play {play['id']}")
+    first, helper = chart["playerID"], chart.get("assistID")
+    unit = play.get("offensiveUnit" if kind == "punt" else "defensiveUnit", [])
+    if first not in unit or (helper is not None and (helper not in unit or helper == first)):
+        raise ValueError(f"Invalid tackle participants at play {play['id']}")
+    if kind == "punt":
+        if first != play.get("puntStopID") or helper is not None or play.get("returnerID") is None or play.get("puntFairCatch"):
+            raise ValueError(f"Invalid punt return stop at play {play['id']}")
+        return ((first, "puntReturnStops"),)
+    finish = (play.get("pass") or {}).get("sackFinish") or {}
+    if kind == "sack" and finish:
+        expected = finish.get("tackleAssistID")
+        if expected is None:
+            expected = finish.get("sharedID")
+        if first != finish["firstID"] or helper != expected:
+            raise ValueError(f"Tackle disagrees with the sack finish at play {play['id']}")
+    if helper is None:
+        return ((first, "solo"),)
+    first_stat = "assists" if kind == "sack" and finish.get("sharedID") == helper else "withAssist"
+    return ((first, first_stat), (helper, "assists"))
+
+
 def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
-                *, require_read_charts=False, passer_periods=None, catch_points=None):
+                *, require_read_charts=False, passer_periods=None, catch_points=None, tackle_periods=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
     passer_clubs = {}
     for play in game["events"]:
         quarter, team, kind = play["quarter"], play["offenseID"], play["kind"]
+        for tackler, stat in recorded_tackle_credits(play):
+            players[str(tackler)][quarter][stat] += 1
+            if tackle_periods is not None:
+                tackle_periods[quarter][stat] += 1
         opponent = game["awayID"] if team == game["homeID"] else game["homeID"]
         margin = scores[team] - scores[opponent]
         passing = kind in ("completion", "incompletion", "interception", "sack", "scramble") and not play.get("spike")
@@ -1314,6 +1350,11 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
     for player in players.keys() | game["players"].keys():
         quarters = players[player]
         official = game["players"].get(player, {})
+        tackle_line = official.get("recordedTackles") or {}
+        for stat in TACKLE_STATS:
+            actual = sum(row[stat] for row in quarters.values())
+            if actual != tackle_line.get(stat, 0):
+                raise ValueError(f"{fixture}, player {player}, tackles {stat}: plays add to {actual}, box shows {tackle_line.get(stat, 0)}")
         reads = (official.get("film") or {}).get("quarterbackReads")
         if require_read_charts and reads is None and any(row["deep"] + row["short"] for row in quarters.values()):
             raise ValueError(f"{fixture}, player {player}: missing first-read totals")
@@ -1382,6 +1423,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     by_period, by_score = defaultdict(Counter), defaultdict(Counter)
                     throw_clock = defaultdict(list)
                     catch_points = defaultdict(Counter)
+                    tackle_periods = defaultdict(Counter)
                     rush_clock = defaultdict(list)
                     carries = defaultdict(list)
                     passing_splits = defaultdict(Counter)
@@ -1403,7 +1445,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                                 passers = {}
                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
                                                            rush_clock, carries, require_read_charts=True, passer_periods=passers,
-                                                           catch_points=catch_points)
+                                                           catch_points=catch_points, tackle_periods=tackle_periods)
                                 passer_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "passers": passers})
                                 late_drives.extend(late_game_possessions(game))
                                 ledger = conversion_downs.setdefault(year, {"third_down": {}, "fourth_down": {}})
@@ -1442,6 +1484,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
             }
             result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
             result["featured_play_by_play"]["coverage_at_the_catch_point"] = dict(sorted(catch_points.items()))
+            result["featured_play_by_play"]["recorded_tackle_credits_by_quarter"] = dict(sorted(tackle_periods.items()))
             history = career.get("playerHistory") or {}
             for year, quarterbacks in passer_depths.items():
                 for player, row in quarterbacks.items():
