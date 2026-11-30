@@ -22,6 +22,24 @@ class QuarterbackFilmTests(unittest.TestCase):
         self.assertNotIn("targets_with_pressure_chart", ledger[2030]["3"]["depths"]["Uncharted"])
         self.assertEqual(ledger[2031]["1"]["depths"]["0–4"]["targets"], 1)
 
+    def test_individual_quarters_include_relief_passer_spikes_loss_and_overtime(self):
+        def play(index, qb, period, kind, **fields):
+            return {"id": index, "offenseID": 1, "passerID": qb, "kind": kind, "quarter": period,
+                    "seconds": 60, "points": 0, **fields}
+        game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 1},
+                "events": [play(1, 5, 1, "completion", yards=-3), play(2, 5, 3, "sack"),
+                           play(3, 8, 4, "incompletion", spike=True), play(4, 8, 5, "interception")],
+                "players": {"5": {"attempts": 1, "completions": 1, "passYards": -3, "sacksTaken": 1},
+                            "8": {"attempts": 2, "spikes": 1, "interceptions": 1}}}
+        passers = {}
+        audit_plays(game, defaultdict(Counter), defaultdict(Counter), passer_periods=passers)
+        starting, relief = passers["5"]["quarters"], passers["8"]["quarters"]
+        self.assertEqual(passers["8"]["club"], 1)
+        self.assertEqual([row["passYards"] for row in starting], [-3, 0, 0, 0, 0])
+        self.assertEqual([row["sacksTaken"] for row in starting], [0, 0, 1, 0, 0])
+        self.assertEqual([row["attempts"] for row in relief], [0, 0, 0, 1, 1])
+        self.assertEqual(relief[4]["interceptions"], 1)
+
     def test_clock_spike_is_an_attempt_without_a_receiver_or_a_coverage_read(self):
         game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
                 "events": [{"id": 1, "kind": "incompletion", "spike": True, "quarter": 4, "seconds": 9,

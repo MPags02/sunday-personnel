@@ -2,6 +2,10 @@
 
 ## Testing the football simulation
 
+The Windows play-by-play audit reports each passer’s official line for every quarter of a featured game, including relief appearances and overtime. Add the quarter lines to reconstruct a halftime or final line. In the Week 1 test for seed 33781, Alonzo Porter threw for 89, 95, 42 and 114 yards. Jamal Miller threw for 40, 83, 79 and 80 in the same game.
+
+Compare the passer who led each team in official attempts. On revision `cec0c3f`, three replays of the 272-game 2027 schedule produced 1,632 team games. Median attempts were 7 after one quarter, 16 at halftime and 32 at the final whistle. The 2021–25 NFL regular seasons had the same medians across 2,718 team games. Median passing yards at those checkpoints were 52, 119 and 241 in the simulation and 46, 112 and 226 in the NFL. The reference play totals reconcile to published player-season attempts, completions, yards, interceptions and sacks in all five years. [NFL play-by-play](https://nflreadr.nflverse.com/reference/load_pbp.html) · [NFL player statistics](https://nflreadr.nflverse.com/reference/load_player_stats.html)
+
 The Windows play-by-play audit tracks one-score fourth-quarter possessions from their first snap at or below 2:00. It records the field position, down, time, each quarterback’s passing line, how the possession ended and the eventual game margin. A club can have two separate chances within the same final two minutes.
 
 A timing check across 1,024 games found 1,446 cases in which the live play had to be over before 2:00 and the next snap came below 2:00. The official clock now stops at 2:00 between plays or at the whistle if the play is still live. Replaying the same fixtures recorded 2,048 regulation warnings, including 385 after a play ran through 2:00. The warning leaves both clubs’ charged timeouts available. Regular-season overtime follows fourth-quarter timing. Playoff overtime uses the corresponding end-of-half periods. [NFL Rule 3, Section 41 and Rule 16](https://operations.nfl.com/rules-officiating/2026-nfl-rulebook)

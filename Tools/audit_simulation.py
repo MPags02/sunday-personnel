@@ -660,10 +660,11 @@ def record_passing_depth(ledger, year, game):
 
 
 def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
-                *, require_read_charts=False):
+                *, require_read_charts=False, passer_periods=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
+    passer_clubs = {}
     for play in game["events"]:
         quarter, team, kind = play["quarter"], play["offenseID"], play["kind"]
         opponent = game["awayID"] if team == game["homeID"] else game["homeID"]
@@ -713,6 +714,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                 raise ValueError(f"Two-point target or runner missing at play {play['id']}")
             count_units(two_point["offense"], two_point["defense"], False)
 
+        if passer_periods is not None and play.get("passerID") is not None and kind in ("completion", "incompletion", "interception", "sack"):
+            passer_clubs[str(play["passerID"])] = team
         if kind in ("completion", "incompletion", "interception"):
             credit("passerID", "attempts")
             if play.get("spike"):
@@ -850,6 +853,15 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                 expected = official.get("film", {}).get("sackProtection", {}).get(stat, 0)
             if actual != expected:
                 raise ValueError(f"{fixture}, player {player}, {stat}: plays add to {actual}, game box shows {expected}")
+    if passer_periods is not None:
+        last_period = max(4, max((play["quarter"] for play in game["events"]), default=4))
+        fields = ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken")
+        for player, club in passer_clubs.items():
+            passer_periods[player] = {
+                "club": club,
+                "quarters": [{stat: players[player][quarter][stat] for stat in fields}
+                             for quarter in range(1, last_period + 1)],
+            }
     return len(game["players"])
 
 
@@ -896,6 +908,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     carries = defaultdict(list)
                     passing_splits = defaultdict(Counter)
                     passer_depths = {}
+                    passer_games = []
                     player_lines = 0
                     featured_games = 0
                     late_drives = []
@@ -908,8 +921,10 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                             game = read_career(save, include_history=False).get("latestGame") or {}
                             fixture = (game.get("playedFixture") or {}).get("scheduled", {})
                             if fixture.get("week") == week and fixture["fixture"] not in seen:
+                                passers = {}
                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
-                                                           rush_clock, carries, require_read_charts=True)
+                                                           rush_clock, carries, require_read_charts=True, passer_periods=passers)
+                                passer_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "passers": passers})
                                 late_drives.extend(late_game_possessions(game))
                                 record_passing_depth(passer_depths, year, game)
                                 seen.add(fixture["fixture"])
@@ -949,6 +964,10 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                 for player, row in quarterbacks.items():
                     row["name"] = next((s.get("name") for s in history.get(player, []) if s["year"] == year), None)
             result["featured_play_by_play"]["passer_target_depth_by_year"] = passer_depths
+            for game in passer_games:
+                for player, passer in game["passers"].items():
+                    passer["name"] = next((s.get("name") for s in history.get(player, []) if s["year"] == game["year"]), None)
+            result["featured_play_by_play"]["individual_passing_by_game_and_quarter"] = passer_games
             result["featured_play_by_play"]["rushing_gains_by_call"] = rushing_gain_report(carries)
             result["featured_play_by_play"]["one_score_possessions_in_final_two_minutes"] = late_drives
             result["featured_play_by_play"]["pass_rush_timing"] = {
