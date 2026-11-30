@@ -28,7 +28,7 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 | Injured reserve | [Keep the GM’s depth order when teammates at the same position return](https://github.com/MPags02/sunday-personnel/issues/82) · [Preserve a returning starter’s saved rank when opening spring](https://github.com/MPags02/sunday-personnel/issues/86) |
 | Veteran development and career history | [Retirement outcomes after a late depth change](https://github.com/MPags02/sunday-personnel/issues/90) · [Record a released player's completed season with his former staff](https://github.com/MPags02/sunday-personnel/issues/93) |
 | First contract offer | [Show the coach's assessment when the job depends on a release](https://github.com/MPags02/sunday-personnel/issues/91) |
-| Six defensive backs | [Give the sixth DB an assignment](https://github.com/MPags02/sunday-personnel/issues/92) · [Third corners, linebackers and down-and-distance in NFL games](https://github.com/MPags02/sunday-personnel/tree/21b207c2d37b42ff85a1f15c1e242a188078bd5f/Tools/Experiments/DefensiveAssignments) |
+| Six defensive backs | [Give the sixth DB an assignment](https://github.com/MPags02/sunday-personnel/issues/92) · [Third corners, linebackers and down-and-distance in NFL games](https://github.com/MPags02/sunday-personnel/tree/21b207c2d37b42ff85a1f15c1e242a188078bd5f/Tools/Experiments/DefensiveAssignments) · [Who entered on 530 NFL one-for-one substitutions](https://github.com/MPags02/sunday-personnel/blob/c3cb033f7af7b9815b0b7afb57aeccea2a1165e3/docs/playtests/who-enters-as-the-sixth-defensive-back.json) |
 
 ## What has reached the game
 
