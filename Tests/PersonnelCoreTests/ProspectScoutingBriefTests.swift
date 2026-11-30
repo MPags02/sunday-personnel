@@ -70,6 +70,63 @@ final class ProspectScoutingBriefTests: XCTestCase {
         XCTAssertTrue(read.source.contains("Game film") && read.source.contains("Position workout"))
     }
 
+    func testSoloPassReportUsesOnlyAFiledWorkoutForWideSpeedOrAnInteriorAnchor() throws {
+        for wins in [0, 360] {
+            let full = CollegeAssignment(roleName: "Pass protector", unit: "unassisted pass sets", reps: 360,
+                                         wins: wins, primaryWins: wins, supportingWins: wins)
+            XCTAssertFalse(full.limitedSoloSets)
+        }
+        var base = Career(seed: 94827)
+        let club = try XCTUnwrap(base.openings.first)
+        try base.acceptJob(club)
+        var jobs = Set<String>()
+        for prospect in try XCTUnwrap(base.draft).board where [.ot, .og, .c].contains(prospect.athlete.position) {
+            let edge = prospect.athlete.position == .ot
+            let role = PlayerRole.options(at: prospect.athlete.position)[0]
+            let skill: PersonnelSkill = edge ? .speed : .power
+            let benchmark = edge ? 51 : 66
+            var game = base
+            try game.scout(prospect.id, method: .film, roleName: role.name)
+            let before = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
+            XCTAssertFalse(before.scoutingBrief(for: role, observer: club).source.contains("Position workout"))
+            if before.assignment(for: role)?.limitedSoloSets == true {
+                XCTAssertEqual(before.scoutingBrief(for: role, observer: club).takeaway, "Few solo pass sets on film.")
+            }
+            try game.scout(prospect.id, method: .workout)
+            let filed = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
+            let rating = try XCTUnwrap(filed.individualRatings(observer: club).first { $0.id == skill.rawValue })
+            let low = try XCTUnwrap(rating.low), high = try XCTUnwrap(rating.high)
+            let brief = filed.scoutingBrief(for: role, observer: club)
+            guard low > benchmark || high < benchmark else {
+                XCTAssertFalse(brief.source.contains("Position workout"))
+                continue
+            }
+            let strong = low > benchmark
+            let ratingLabel = rating.label
+            let weak = ScoutedRating(id: skill.rawValue, label: ratingLabel, low: 30, high: 50, evidence: "Position workout")
+            let good = ScoutedRating(id: skill.rawValue, label: ratingLabel, low: 70, high: 90, evidence: "Position workout")
+            let weakPrior = filed.initialRoleReading(role, observer: club, measurements: [weak])
+            let goodPrior = filed.initialRoleReading(role, observer: club, measurements: [good])
+            XCTAssertGreaterThan(goodPrior.center, weakPrior.center)
+            XCTAssertEqual(goodPrior.variance, weakPrior.variance)
+            let detail = try XCTUnwrap(strong ? brief.strength : brief.concern)
+            XCTAssertTrue(brief.source.contains("Position workout"))
+            XCTAssertTrue(detail.hasSuffix("\(rating.label.lowercased()) \(low)–\(high)"))
+            if filed.assignment(for: role)?.limitedSoloSets == true {
+                XCTAssertTrue(brief.takeaway.contains("Few solo pass sets on film."))
+                XCTAssertEqual(brief.question, "How does he hold up on more solo sets?")
+            } else {
+                XCTAssertTrue(edge ? brief.takeaway.contains(strong ? "mirror" : "Speed off the edge") :
+                                     brief.takeaway.contains("inside"))
+            }
+            XCTAssertLessThanOrEqual(brief.takeaway.count, 85)
+            jobs.insert("\(edge ? "edge" : "inside")-\(strong ? "strong" : "weak")")
+            let restored = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(filed))
+            XCTAssertEqual(restored.scoutingBrief(for: role, observer: club), brief)
+        }
+        XCTAssertEqual(jobs, ["edge-strong", "edge-weak", "inside-strong", "inside-weak"])
+    }
+
     func testCatchingUsesDeliveredTargetsWhileOffBallSkillsUseTheRoutes() throws {
         var game = Career(seed: 6026)
         let club = try XCTUnwrap(game.openings.first)

@@ -94,6 +94,17 @@ public struct CollegeAssignment: Codable, Equatable {
         }
     }
 
+    private func samplingVariance(successes: Int, count: Int) -> Double {
+        let rate = (Double(successes) + 0.5) / Double(count + 1)
+        return 576 / (Double(max(1, count)) * rate * (1 - rate))
+    }
+
+    /// A balanced chart of this size would still be less precise than the broad prior.
+    /// A long stretch of losses or wins is evidence of a direction, even at the scale's limits.
+    var limitedSoloSets: Bool {
+        roleName == "Pass protector" && samplingVariance(successes: reps / 2, count: reps) > 7.5 * 7.5
+    }
+
     func reading(role: PlayerRole, skill: PersonnelSkill? = nil, staff: Int, observer: Int, playerID: Int) -> Reading {
         let interpretation = 550 / Double(max(75, staff))
         var reader = RandomSource(seed: UInt64(playerID) &* 31_337 &+ UInt64(observer + 1) &* 7919
@@ -115,7 +126,7 @@ public struct CollegeAssignment: Codable, Equatable {
         } else { successes = wins; benchmark = role.collegeBenchmark }
         // Half a rep on each side keeps a perfect or winless sample finite.
         let rate = (Double(successes) + 0.5) / Double(count + 1)
-        let sampling = 576 / (Double(max(1, count)) * rate * (1 - rate))
+        let sampling = samplingVariance(successes: successes, count: count)
         let center = 66 + 24 * log(rate / (1 - rate) * (1 - benchmark) / benchmark) + impression
         return Reading(center: center, variance: sampling + interpretation * interpretation)
     }
@@ -227,11 +238,19 @@ extension Prospect {
         } else { fit = role.tendencyFit(athlete) }
         var grade = base + fit
         var measured = 0.0
+        let workout = role.protectionWorkout(at: athlete.position).flatMap { trait in
+            measurements.contains { $0.id == trait.skill.rawValue && $0.low != nil } ? trait : nil
+        }
         for rating in measurements {
             guard let low = rating.low, let high = rating.high, let skill = PersonnelSkill(rawValue: rating.id) else { continue }
             let precision = 1 / (1 + pow(Double(high - low) / 34, 2))
-            let share = role.contribution(of: skill) * precision
-            grade += 0.70 * share * (Double(low + high) / 2 - base)
+            var weight = role.contribution(of: skill), offset = 0.0
+            if let workout {
+                if skill == workout.skill { weight = workout.share; offset = workout.offset }
+                else { weight *= 1 - workout.share }
+            }
+            let share = weight * precision
+            grade += 0.70 * share * (Double(low + high) / 2 + offset - base)
             measured += share
         }
         let deviation = 7.5 - 2.8 * measured

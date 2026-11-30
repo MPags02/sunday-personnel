@@ -28,6 +28,17 @@ public struct PlayerRole {
                                     "Reached the lane late and allowed yards after contact."))
     var chartsRunFits: Bool { name == Self.runFit.name }
 
+    /// A workout can inform a solo set even though the college hand/recognition cues
+    /// did not measure an athletic trait. Use neutral opponent alignment for a draft grade.
+    func protectionWorkout(at position: Position) -> (skill: PersonnelSkill, offset: Double, share: Double)? {
+        guard name == "Pass protector" else { return nil }
+        switch position {
+        case .ot: return (.speed, Skills.lineMovementOffset, Skills.mirrorShare(width: 0.5, speedAdvantage: 0))
+        case .og, .c: return (.power, 0, Skills.interiorAnchorShare)
+        default: return nil
+        }
+    }
+
     func execution(on player: Athlete) -> Double {
         if chartsRunFits { return player.skills.awareness * 0.5 + (player.skills.power + player.skills.technique) * 0.25 }
         return player.skills[keyPath: primary] * 0.60 + player.skills[keyPath: supporting] * 0.40
@@ -114,7 +125,8 @@ public struct PlayerRole {
                          film: ("Stayed square behind the puller and carried the first tackler forward.",
                                 "Lost momentum at first contact in a narrow crease."))]
         case .ot,.og,.c:
-            return [Self("Pass protector", "Recognize pressure and keep the rusher outside the pocket.", \.technique, \.awareness,
+            let passSet = position == .ot ? "Protect the corner against the edge rush." : "Hold the inside of the pocket against pressure."
+            return [Self("Pass protector", passSet, \.technique, \.awareness,
                          film: ("Passed off the twist and met the second rusher with a balanced base.",
                                 "Followed the first rusher too far and left the twist free inside.")),
                     Self("Movement blocker", "Reach the defender and seal a running lane before pursuit arrives.", \.speed, \.power,

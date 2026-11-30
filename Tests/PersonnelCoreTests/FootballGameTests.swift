@@ -9,6 +9,38 @@ final class FootballGameTests: XCTestCase {
         return (home, away)
     }
 
+    func testTacklesMirrorWideSpeedWhileTightPowerAndInsideSetsStillNeedAnAnchor() throws {
+        let (home, away) = clubs()
+        let offensive = try AvailableRoster(home)
+        for left in [true, false] {
+            func formation(speed: Double, power: Double, width: Double, rushSpeed: Double) throws -> Formation {
+                var rival = away
+                for index in rival.players.indices where rival.players[index].position == .edge {
+                    rival.players[index].style.vertical = width
+                    rival.players[index].skills.speed = rushSpeed
+                    rival.players[index].skills.power = 75
+                }
+                var unit = offensive.offensiveUnit(twoEnds: false, wear: [:])
+                let side = left ? 2 : 6
+                unit[side].skills.speed = speed
+                unit[side].skills.power = power
+                return try Formation(attackers: offensive, defenders: AvailableRoster(rival), nickel: true, heavy: false,
+                                     targetDraw: 0.2, leftEdge: left, offensiveWear: [:], defensiveWear: [:], selectedOffense: unit)
+            }
+            let slow = try formation(speed: 40, power: 75, width: 0.9, rushSpeed: 91)
+            let quick = try formation(speed: 75, power: 75, width: 0.9, rushSpeed: 91)
+            let tight = try formation(speed: 40, power: 75, width: 0.1, rushSpeed: 60)
+            let tightQuick = try formation(speed: 75, power: 75, width: 0.1, rushSpeed: 60)
+            let tightWeak = try formation(speed: 75, power: 45, width: 0.1, rushSpeed: 60)
+            XCTAssertEqual(slow.edgeMatchup.blocker.id, slow.offense[left ? 2 : 6].id)
+            XCTAssertEqual(slow.edgeMatchup.rusher.id, slow.defense[left ? 3 : 0].id)
+            XCTAssertGreaterThan(quick.edgeMatchup.protection - slow.edgeMatchup.protection, 7)
+            XCTAssertLessThan(tightQuick.edgeMatchup.protection - tight.edgeMatchup.protection, 1)
+            XCTAssertGreaterThan(tightQuick.edgeMatchup.protection - tightWeak.edgeMatchup.protection, 9)
+            XCTAssertEqual(slow.interiorMatchup(overCenter: false).protection, quick.interiorMatchup(overCenter: false).protection)
+        }
+    }
+
     func testCoachRespondsToTheOffensesOwnDropbacksAcrossPossessions() throws {
         var (home, away) = clubs()
         home.plan.offense = .spread
@@ -218,7 +250,11 @@ final class FootballGameTests: XCTestCase {
                     else if run.kind == .fumble { result = "contact before fumble" }
                     else if run.points > 0 { result = "contact before score" }
                     else if run.readOption?.slid == true { result = "contact before slide" }
-                    else { result = "tackle made" }
+                    else if let helper = run.tackle?.assistID {
+                        XCTAssertNotEqual(helper, contact.defenderID)
+                        XCTAssertTrue(run.defensiveUnit.contains(helper))
+                        result = "assisted by \(helper)"
+                    } else { result = "tackle made" }
                     let gain = contact.yardsFromLine.map { " · \(run.yards - $0) yd after" } ?? ""
                     let block = contact.block.map { " vs \($0.blockerID)" } ?? ""
                     if let id = contact.block?.blockerID { XCTAssertTrue(run.offensiveUnit.contains(id)) }

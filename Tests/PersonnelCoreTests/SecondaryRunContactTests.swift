@@ -15,7 +15,7 @@ final class SecondaryRunContactTests: XCTestCase {
             let track: RunFitArrival.Track = repetition.isMultiple(of: 2) ? .outside : .inside
             let fit = RunFitArrival(in: group, track: track, space: 0.8, safetyDown: true,
                                     scraping: nil, draw: &random)
-            func reach(_ depth: Double) -> (player: Athlete, depth: Double)? {
+            func reach(_ depth: Double) -> SupportRunContact? {
                 fit.secondaryContact(in: group, before: depth, shell: .quarters, safetyDown: true,
                                      pressed: true, seed: seed)
             }

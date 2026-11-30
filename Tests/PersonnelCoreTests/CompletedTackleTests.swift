@@ -40,10 +40,15 @@ final class CompletedTackleTests: XCTestCase {
                 }
                 if let assist = credit.assistID {
                     XCTAssertNotEqual(assist, credit.playerID)
-                    XCTAssertEqual(play.kind, .sack)
                     XCTAssertTrue(unit.contains(assist))
-                    XCTAssertEqual(assist, play.pass?.sackFinish?.tackleAssistID)
-                    seen.insert(play.pass?.sackFinish?.sharedID == nil ? "full sack with help" : "shared sack")
+                    if play.kind == .run {
+                        XCTAssertEqual(play.firstRunContact?.defenderID, credit.playerID)
+                        XCTAssertEqual(play.firstRunContact?.escaped, false)
+                    } else {
+                        XCTAssertEqual(play.kind, .sack)
+                        XCTAssertEqual(assist, play.pass?.sackFinish?.tackleAssistID)
+                        seen.insert(play.pass?.sackFinish?.sharedID == nil ? "full sack with help" : "shared sack")
+                    }
                     record(assist, assisted: true)
                 }
                 record(credit.playerID, assisted: credit.assistID != nil && play.pass?.sackFinish?.sharedID != nil)

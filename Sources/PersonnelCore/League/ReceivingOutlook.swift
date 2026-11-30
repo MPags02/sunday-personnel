@@ -66,7 +66,7 @@ public struct ReceivingOutlook: Equatable {
                 for index in 0..<2 {
                     let tackle = index < edges.count ? edges[index].skills : replacement
                     let guardSkills = index < inside.count ? inside[index].skills : replacement
-                    let edge = clock(for: tackle.edgeProtection)
+                    let edge = clock(for: tackle.edgeProtection())
                     let guardTime = clock(for: guardSkills.interiorProtection(alongside: center))
                     let centerTime = clock(for: center.interiorProtection(alongside: guardSkills))
                     func reachable(deep: Bool) -> Double {

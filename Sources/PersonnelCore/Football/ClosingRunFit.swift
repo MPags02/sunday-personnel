@@ -1,0 +1,100 @@
+import Foundation
+
+/// The first tackler has already secured the runner. This describes the existing
+/// forward drive through his grip, ending at the original unassisted spot.
+private struct HeldRunDrive {
+    let pace, drag, untilDown, soloTravel: Double
+    let runner: Athlete
+
+    init?(soloTravel: Double, entrySpeed: Double, runner: Athlete, tackler: Athlete, tired: Double) {
+        guard soloTravel > 0.4 else { return nil }
+        self.runner = runner
+        self.soloTravel = soloTravel
+        pace = entrySpeed * max(0.56, min(0.90, 0.72 + (runner.skills.power - tackler.skills.power) * 0.004 - tired * 0.02))
+        drag = pace * pace / (2 * soloTravel)
+        untilDown = pace / drag
+    }
+
+    func traveled(at time: Double) -> Double { time * (pace - 0.5 * drag * time) }
+
+    func stopped(at time: Double, by second: Athlete, leverage: Double) -> Double? {
+        guard time < untilDown else { return nil }
+        let remaining = pace - drag * time
+        let drive = max(1.0, 3.8 + (second.skills.power + second.skills.technique - 2 * runner.skills.power) * 0.045)
+        let force = drive * (0.65 + 0.35 * leverage)
+        let withHelp = traveled(at: time) + remaining * remaining / (2 * (drag + force))
+        return soloTravel - withHelp >= 0.4 ? withHelp : nil
+    }
+}
+
+extension RunFitArrival {
+    private var slope: Double { trackWidth * (track == .outside ? 0.045 : 0.019) }
+    private var fitterSide: Double { fitWidth - trackWidth - slope * fitDepth }
+
+    func closingFit(after first: SupportRunContact, fittedDepth: Double, soloTravel: Double,
+                    runner: Athlete, tired: Double) -> Double? {
+        let gap = fittedDepth - first.depth, side = fitterSide
+        guard first.player.id != defender.id, gap >= 0.35, soloTravel > gap + 0.35,
+              abs(first.approachSide) > 0.35, abs(side) > 0.35, first.approachSide * side < 0 else { return nil }
+        let incoming = first.runnerSpeed / hypot(1, slope)
+        guard let drive = HeldRunDrive(soloTravel: soloTravel, entrySpeed: incoming, runner: runner,
+                                       tackler: first.player, tired: tired) else { return nil }
+        let atFit = (drive.pace - sqrt(max(0, drive.pace * drive.pace - 2 * drive.drag * gap))) / drive.drag
+        let plant = max(0.08, 0.17 + (72 - defender.skills.technique) * 0.0025)
+        let join = max(atFit, gap / incoming + plant)
+        guard join < drive.untilDown, drive.traveled(at: join) - gap <= 0.70 else { return nil }
+        let leverage = min(1, abs(side) / max(1, hypot(fitWidth - trackWidth, fitDepth - fittedDepth)))
+        return drive.stopped(at: join, by: defender, leverage: leverage).map { first.depth + $0 }
+    }
+
+    /// The box fitted first. An outside player must clear his assignment and
+    /// close across the advancing runner before that original wrap is finished.
+    func closingSupport(in group: Formation, at first: Double, soloTravel: Double, shell: Coverage,
+                        safetyDown: Bool, pressed: Bool, tired: Double, seed: UInt64) -> (player: Athlete, depth: Double)? {
+        let side = fitterSide
+        guard first >= 0.5, abs(side) > 0.35, soloTravel > 0.4 else { return nil }
+        let path = RunSupportTrack(fit: self, runner: group.back, pressed: pressed, seed: seed)
+        let atFirst = path.time(at: first)
+        guard let drive = HeldRunDrive(soloTravel: soloTravel, entrySpeed: path.runnerSpeed / hypot(1, slope),
+                                       runner: group.back, tackler: defender, tired: tired) else { return nil }
+        let firstSlot = group.personnel.nickel && !group.personnel.twoTightEnds ? 6 : 7
+        var winner: (player: Athlete, depth: Double, time: Double)?
+        for slot in firstSlot...10 {
+            if safetyDown && slot == 9 { continue }
+            let other = RunSupportApproach(group: group, slot: slot, shell: shell, singleHigh: safetyDown, seed: seed)
+            let otherSide = other.width - trackWidth - slope * other.depth
+            guard other.player.id != defender.id, abs(otherSide) > 0.35, side * otherSide < 0 else { continue }
+            let plant = max(0.07, 0.15 + (72 - other.player.skills.technique) * 0.0025)
+            func approach(at time: Double) -> (arrival: Double, width: Double, mark: Double) {
+                let distance = drive.traveled(at: time), mark = first + distance
+                let drift = (side > 0 ? -1.0 : 1.0) * min(0.65, distance * 0.20)
+                let width = path.width(at: mark) + drift
+                return (other.reach(width: width, depth: mark) + plant, width, mark)
+            }
+            var time = 0.10
+            while time < drive.untilDown {
+                if approach(at: time).arrival <= atFirst + time {
+                    var low = max(0, time - 0.10), high = time
+                    for _ in 0..<5 {
+                        let middle = (low + high) / 2
+                        if approach(at: middle).arrival <= atFirst + middle { high = middle }
+                        else { low = middle }
+                    }
+                    // Both contact events must remain independently established.
+                    // If the outside player was already at the original hit, the
+                    // ordinary fitted defender cannot claim first in this case.
+                    guard high >= 0.04 else { break }
+                    let impact = approach(at: high)
+                    let leverage = min(1, abs(otherSide) / max(1, hypot(other.width - impact.width, other.depth - impact.mark)))
+                    if let prior = winner, prior.time <= high { break }
+                    if let yards = drive.stopped(at: high, by: other.player, leverage: leverage) {
+                        winner = (other.player, first + yards, high)
+                    }
+                    break
+                }
+                time += 0.10
+            }
+        }
+        return winner.map { ($0.player, $0.depth) }
+    }
+}

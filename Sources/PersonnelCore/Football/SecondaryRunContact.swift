@@ -1,19 +1,38 @@
 import Foundation
 
+struct RunSupportTrack {
+    let widthAtLine, widening, runnerSpeed, timeAtLine: Double
+
+    init(fit: RunFitArrival, runner: Athlete, pressed: Bool, seed: UInt64) {
+        var timing = RandomSource(seed: seed ^ 0xca1b735c4d5674c9)
+        widthAtLine = fit.trackWidth
+        widening = fit.track == .outside ? 0.045 : 0.019
+        runnerSpeed = max(3.8, 5.05 + (runner.skills.speed - 67) * 0.049 + timing.unit() * 0.62)
+        timeAtLine = 1.98 + abs(widthAtLine) * 0.055 + (pressed ? 0.19 : 0) + timing.unit() * 0.44
+    }
+
+    var slope: Double { widthAtLine * widening }
+
+    func width(at depth: Double) -> Double { widthAtLine * (1 + widening * depth) }
+    func time(at depth: Double) -> Double { timeAtLine + hypot(depth, width(at: depth) - widthAtLine) / runnerSpeed }
+}
+
+struct SupportRunContact {
+    let player: Athlete
+    let depth, approachSide, runnerSpeed: Double
+}
+
 extension RunFitArrival {
     /// Compare a support defender and the ball at the same place before the box fitter's contact.
     func secondaryContact(in group: Formation, before fittedDepth: Double, shell: Coverage,
-                          safetyDown: Bool, pressed: Bool, seed: UInt64) -> (player: Athlete, depth: Double)? {
+                          safetyDown: Bool, pressed: Bool, seed: UInt64) -> SupportRunContact? {
         // The line battle owns initial penetration. This race starts beyond it.
         let start = 0.5
         guard fittedDepth > start else { return nil }
-        var timing = RandomSource(seed: seed ^ 0xca1b735c4d5674c9)
-        let runnerSpeed = max(3.8, 5.05 + (group.back.skills.speed - 67) * 0.049 + timing.unit() * 0.62)
-        let timeAtLine = 1.98 + abs(trackWidth) * 0.055 + (pressed ? 0.19 : 0) + timing.unit() * 0.44
-        let widening = track == .outside ? 0.045 : 0.019
+        let path = RunSupportTrack(fit: self, runner: group.back, pressed: pressed, seed: seed)
         // The heavy formation has no third receiver stalk assignment on this run.
         let firstSlot = group.personnel.nickel && !group.personnel.twoTightEnds ? 6 : 7
-        var winner: (player: Athlete, depth: Double, time: Double)?
+        var winner: (contact: SupportRunContact, time: Double)?
         for slot in firstSlot...10 {
             if safetyDown && slot == 9 { continue }
             let support = RunSupportApproach(group: group, slot: slot, shell: shell,
@@ -21,23 +40,25 @@ extension RunFitArrival {
             if support.player.id == defender.id { continue }
             var depth = start
             while depth < fittedDepth {
-                if let winner, depth > winner.depth { break }
-                let width = trackWidth * (1 + widening * depth)
-                let runnerTime = timeAtLine + hypot(depth, width - trackWidth) / runnerSpeed
+                if let winner, depth > winner.contact.depth { break }
+                let width = path.width(at: depth)
+                let runnerTime = path.time(at: depth)
                 let defenderTime = support.reach(width: width, depth: depth)
                 if defenderTime + 0.05 <= runnerTime {
-                    if let prior = winner, depth == prior.depth && defenderTime >= prior.time { break }
-                    winner = (support.player, depth, defenderTime)
+                    if let prior = winner, depth == prior.contact.depth && defenderTime >= prior.time { break }
+                    let side = support.width - width - path.slope * (support.depth - depth)
+                    winner = (SupportRunContact(player: support.player, depth: depth, approachSide: side,
+                                                runnerSpeed: path.runnerSpeed), defenderTime)
                     break
                 }
                 depth += 0.25
             }
         }
-        return winner.map { ($0.player, $0.depth) }
+        return winner?.contact
     }
 }
 
-private struct RunSupportApproach {
+struct RunSupportApproach {
     let player: Athlete
     let width, depth, readTime, downfieldSpeed, topSpeed, acceleration: Double
 

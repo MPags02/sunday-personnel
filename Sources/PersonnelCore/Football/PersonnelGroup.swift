@@ -179,10 +179,25 @@ extension Position {
 }
 
 extension Skills {
-    var edgeProtection: Double { technique * 0.65 + power * 0.35 }
+    // OL movement is on the common skill scale; their typical movement is below their anchor.
+    static let lineMovementOffset = 15.0
+
+    static func mirrorShare(width: Double, speedAdvantage: Double) -> Double {
+        let speedThreat = min(1, max(0, 0.5 + speedAdvantage / 40))
+        return 0.35 * min(1, max(0, width)) * speedThreat
+    }
+
+    func edgeProtection(width: Double = 0.5, speedAdvantage: Double = 0) -> Double {
+        // A wide speed rush tests the kick slide and ability to keep the outside shoulder.
+        // The closer the defender plays to the blocker's chest, the more a firm anchor matters.
+        let mirror = Self.mirrorShare(width: width, speedAdvantage: speedAdvantage)
+        return 0.65 * technique + (0.35 - mirror) * power + mirror * (speed + Self.lineMovementOffset)
+    }
+
+    static let interiorAnchorShare = 0.38
 
     func interiorProtection(alongside partner: Skills) -> Double {
-        power * 0.38 + technique * 0.36 + awareness * 0.16 + partner.awareness * 0.10
+        power * Self.interiorAnchorShare + technique * 0.36 + awareness * 0.16 + partner.awareness * 0.10
     }
 }
 
@@ -253,7 +268,8 @@ struct Formation {
 
     var edgeMatchup: ProtectionDuel {
         ProtectionDuel(lane: .edge, blocker: tackle, rusher: edge,
-                       protection: tackle.skills.edgeProtection,
+                       protection: tackle.skills.edgeProtection(width: edge.style.vertical,
+                                                                 speedAdvantage: edge.skills.speed - edge.skills.power),
                        rush: edge.skills.technique * 0.53 + edge.skills.speed * 0.47)
     }
 

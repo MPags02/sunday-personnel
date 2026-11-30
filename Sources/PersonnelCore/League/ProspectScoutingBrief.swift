@@ -135,7 +135,7 @@ public extension Prospect {
         let checks = relevant.filter { $0.method != .film }
         let filmRatings = studied.flatMap { checks.isEmpty ? nil : individualRatings(observer: observer, using: [$0]) }
         let testingRatings = filmRatings == nil ? [] : individualRatings(observer: observer, using: checks)
-        typealias Finding = (bound: Int, text: String, takeaway: String, short: String)
+        typealias Finding = (bound: Int, text: String, takeaway: String, short: String, skill: PersonnelSkill, observedOnFilm: Bool)
         var best: Finding?, risk: Finding?
         var unmeasured: String?, unresolved: String?
         for (skill, label) in measurements {
@@ -165,7 +165,7 @@ public extension Prospect {
                 let bound = strength ? low : high
                 let claim = strength ? "Projects to \(job)" : "May struggle to \(job)"
                 let observed = role.quickRead(for: skill, strength: strength)
-                let filmClaim = (bound, "\(claim) · \(evidence)", observed, observed)
+                let filmClaim = (bound, "\(claim) · \(evidence)", observed, observed, skill, true)
                 guard let filmRatings,
                       let check = checks.first(where: { $0.method.evidenceWeight(for: skill) > 0 }),
                       let test = testingRatings.first(where: { $0.id == skill.rawValue }),
@@ -191,7 +191,7 @@ public extension Prospect {
                     read = "Can he \(job)?"
                     short = "Check his \(label.lowercased())."
                 }
-                return (bound, detail, read, short)
+                return (bound, detail, read, short, skill, false)
             }
             if enoughFilm, low > max(66, best?.bound ?? 66) { best = finding(strength: true) }
             if enoughFilm, high < min(66, risk?.bound ?? 66) { risk = finding(strength: false) }
@@ -225,8 +225,42 @@ public extension Prospect {
             brief.question = unresolved
         }
         // Workout and interview may have contributed to the ranges even when film is available.
+        var protectionWorkout: ScoutVisit?
+        if let trait = role.protectionWorkout(at: athlete.position), studied != nil,
+           let workout = visits.last(where: { $0.method == .workout }) {
+            let edge = trait.skill == .speed
+            let benchmark = 66 - Int(trait.offset)
+            let testing = individualRatings(observer: observer, using: [workout])
+            if let rating = testing.first(where: { $0.id == trait.skill.rawValue }), let low = rating.low, let high = rating.high,
+               low > benchmark || high < benchmark {
+                protectionWorkout = workout
+                let strong = low > benchmark
+                let phrase = edge ? (strong ? "Has the feet to mirror a wide rusher." : "Speed off the edge could give him trouble.")
+                                  : (strong ? "Can anchor against inside power." : "An inside power rush could move him.")
+                let detail = phrase + " Workout · \(rating.label.lowercased()) \(low)–\(high)"
+                if file?.limitedSoloSets == true {
+                    let drill = edge ? (strong ? "Quick feet in drills." : "Slow feet in drills.")
+                                     : (strong ? "Strong anchor in drills." : "His anchor tested poorly.")
+                    brief.takeaway = drill + " Few solo pass sets on film."
+                    brief.question = "How does he hold up on more solo sets?"
+                } else {
+                    // Prefer the contrasting cue when his film and workout point in different directions.
+                    let useStrength = best != nil && (!strong || risk == nil)
+                    let film = useStrength ? best : risk
+                    let cue = film.map { cue in
+                        cue.skill == .technique && cue.observedOnFilm ?
+                            (useStrength ? "Uses his hands well." : "His hands need work.") : cue.short
+                    }
+                    brief.takeaway = [cue, phrase].compactMap { $0 }.joined(separator: " ")
+                }
+                if strong { brief.strength = detail } else { brief.concern = detail }
+            }
+        }
+        if studied != nil, protectionWorkout == nil, file?.limitedSoloSets == true {
+            brief.takeaway = "Few solo pass sets on film."
+        }
         let sources = visits.filter { visit in
-            relevant.contains(visit) || (studied == nil && visit == generalVisit)
+            relevant.contains(visit) || visit == protectionWorkout || (studied == nil && visit == generalVisit)
         }
         brief.source = sources.map { "\($0.method.rawValue) · \($0.source) · \($0.dateLabel)" }.joined(separator: "\n")
         return brief

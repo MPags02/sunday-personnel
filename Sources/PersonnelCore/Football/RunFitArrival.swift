@@ -8,6 +8,7 @@ struct RunFitArrival {
     let track: Track
     let defender: Athlete
     let trackWidth: Double
+    let fitWidth, fitDepth: Double
 
     static func runnerTrack(in group: Formation, zone: Bool, read: RunRead, front: ShortYardageFront?,
                             optionGive: Bool, draw: Double) -> Track {
@@ -41,12 +42,18 @@ struct RunFitArrival {
         trackWidth = landmark
         let depth = 1.0 + min(1, max(0, space)) * 3.0
         var earliest = Double.infinity, winner = group.defense[4]
+        var chosenWidth = 0.0, chosenDepth = 0.0
         func fit(_ player: Athlete, width: Double, depth start: Double) {
             guard player.id != scraping else { return }
             let ground = hypot(width - landmark, start - depth)
             let reaction = 0.22 + (75 - player.skills.awareness) * 0.006 + draw.unit() * 0.22
             let arrival = reaction + ground / (3.6 + player.skills.speed * 0.034)
-            if arrival < earliest { earliest = arrival; winner = player }
+            if arrival < earliest {
+                earliest = arrival
+                winner = player
+                chosenWidth = width
+                chosenDepth = start
+            }
         }
         if group.personnel.nickel {
             fit(group.defense[4], width: 1.9, depth: 4.1)
@@ -58,5 +65,7 @@ struct RunFitArrival {
         }
         if safetyDown { fit(group.defense[9], width: -5.4, depth: 4.8) }
         defender = winner
+        fitWidth = chosenWidth
+        fitDepth = chosenDepth
     }
 }

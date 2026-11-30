@@ -243,6 +243,7 @@ public struct FootballGame {
         if !deadBall {
             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
             let outOfBounds = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
+                && !(event.kind == .run && event.tackle?.assistID != nil)
             if outOfBounds { event.ranOutOfBounds = true }
             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
             if !outOfBounds || !sidelineStopsClock {
@@ -536,6 +537,7 @@ public struct FootballGame {
 
     private mutating func resolveRun(_ group: Formation, zone: Bool, safetyDown: Bool, event: inout PlayEvent) {
         let back = group.back
+        var jointFinish: (spot: Double, credit: TackleCredit)?
         let offense = rosters[side].club.plan
         if chooseSneak(group, front: event.shortYardage, inPlaceOfPass: false, event: &event) { return }
         let share = ReadOption.callShare(quarterback: group.passer, back: back, plan: offense, edge: group.edge)
@@ -640,15 +642,31 @@ public struct FootballGame {
             var wrap = fit.carryThroughContact(space: space, stride: stride, angle: angle, tired: tired)
             var contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
                 - (event.shortYardage?.contactDepthCost ?? 0)
+            let fittedDepth = contactDepth
+            var firstSupport: SupportRunContact?
             if event.readOption == nil, event.shortYardage == nil,
                let intercept = arrival.secondaryContact(in: group, before: contactDepth,
                    shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed, seed: random.state) {
+                firstSupport = intercept
                 defender = intercept.player
                 contactDepth = intercept.depth
                 fit = matchup(defender)
                 wrap = fit.carryThroughContact(space: space, stride: stride, angle: angle, tired: tired)
             }
             let escaped = escapeDraw < fit.escapeChance(space: space, zone: zone, tired: tired)
+            if !escaped {
+                if let support = firstSupport {
+                    if let stopped = arrival.closingFit(after: support, fittedDepth: fittedDepth,
+                                                        soloTravel: wrap.gained, runner: back, tired: tired) {
+                        jointFinish = (stopped, TackleCredit(playerID: support.player.id, assistID: arrival.defender.id))
+                    }
+                } else if event.readOption == nil, event.shortYardage == nil,
+                          let support = arrival.closingSupport(in: group, at: fittedDepth, soloTravel: wrap.gained,
+                              shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed,
+                              tired: tired, seed: random.state) {
+                    jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id))
+                }
+            }
             yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
             if Int(contactDepth.rounded()) < 100 - spot {
                 let mark = Int(contactDepth.rounded())
@@ -661,6 +679,10 @@ public struct FootballGame {
         event.carrierID = back.id
         event.yards = Int(yards.rounded())
         finishCarry(back, recoverer: group.defense[4], event: &event)
+        if event.kind == .run, let jointFinish {
+            event.yards = Int(jointFinish.spot.rounded())
+            event.tackle = jointFinish.credit
+        }
     }
 
     private mutating func finishCarry(_ carrier: Athlete, recoverer: Athlete, event: inout PlayEvent) {
