@@ -24,7 +24,7 @@ final class ReceiverUsageTests: XCTestCase {
                 }
                 if pass.target == .outlet { XCTAssertLessThan(air, 20); seen.insert("outlet") }
                 let caught = play.kind == .completion
-                if caught { XCTAssertLessThanOrEqual(air, play.yards) }
+                if caught { XCTAssertLessThanOrEqual(min(air, 100 - play.spot), play.yards) }
                 if caught && air < 20 && play.yards >= 20 { seen.insert("long gain on a short target") }
                 if play.kind == .incompletion && air >= 20 { seen.insert("deep miss") }
                 if play.kind == .interception && air >= 20 { seen.insert("deep interception") }

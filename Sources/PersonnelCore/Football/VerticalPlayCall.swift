@@ -69,7 +69,7 @@ struct VerticalPlayCall {
             distance = band < 0.29 ? 13 + 7 * along : (band < 0.81 ? 20 + 10 * along : 30 + 12 * along)
             (base, perYard) = (2.16, 0.041)
         }
-        let depth = min(goal, Int(distance.rounded()))
+        let depth = ReceivingPlay.inboundsTarget(Int(distance.rounded()), goal: goal, seed: seed)
         let technique = (receiver.skills.technique - 70) * 0.005
         let stride = (receiver.skills.speed - 70) * Double(depth) * 0.00022
         let time = base + Double(depth) * perYard + (draw.unit() - 0.5) * 0.72 - technique - stride

@@ -78,7 +78,7 @@ final class BackReceivingTests: XCTestCase {
                 if alignment == .backfield { backfield += 1; verticalBack += pass.lookedDeep ? 1 : 0 }
                 else { slot += 1; verticalSlot += pass.lookedDeep ? 1 : 0 }
                 guard let air = pass.targetAirYards, play.targetID == back, play.kind == .completion else { continue }
-                XCTAssertGreaterThanOrEqual(play.yards, air)
+                XCTAssertGreaterThanOrEqual(play.yards, min(air, 100 - play.spot))
                 if air < 0 {
                     caughtBehindLine += 1
                     if alignment == .slot { XCTAssertEqual(pass.screen, .perimeter) }

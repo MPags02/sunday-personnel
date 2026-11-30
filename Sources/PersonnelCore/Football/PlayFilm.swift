@@ -117,10 +117,14 @@ public extension PlayEvent {
                let fact = player("Closest defender", atBall) { film.chart.append(fact) }
             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
             if let air = pass.targetAirYards, targetID != nil {
-                film.chart.append(FilmFact(label: "Target depth", value: "\(air) air yd"))
-                if kind == .completion, yards > air || pass.catchLeverage != nil {
+                let goal = 100 - spot
+                let endZone = air > goal ? " · \(air - goal) yd into end zone" : ""
+                let bound = air == goal && pass.chartedEndZoneDepth != true ? "At least " : ""
+                film.chart.append(FilmFact(label: "Target depth", value: "\(bound)\(air) air yd" + endZone))
+                let afterCatch = yards - min(air, goal)
+                if kind == .completion, afterCatch > 0 || pass.catchLeverage != nil {
                     let leverage = pass.catchLeverage.map { " · " + $0.rawValue } ?? ""
-                    film.chart.append(FilmFact(label: "After catch", value: "\(yards - air) yd" + leverage))
+                    film.chart.append(FilmFact(label: "After catch", value: "\(afterCatch) yd" + leverage))
                 }
             }
             if pass.secondRead?.targeted == true || pass.target == .outlet {
