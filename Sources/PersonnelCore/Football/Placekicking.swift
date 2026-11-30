@@ -7,9 +7,11 @@ struct Placekicking {
     let range: Int
     let extraPoint: Double
     private let technique: Double
+    private let power: Double
 
     init(_ player: Athlete) {
         technique = player.skills.technique
+        power = player.skills.power
         if player.position == .k {
             experience = .specialist
             range = 49 + Int(player.skills.power / 6.5)
@@ -42,7 +44,12 @@ struct Placekicking {
 
     func accuracy(from distance: Int) -> Double {
         if experience == .specialist {
-            return chance(1.04 - max(0, Double(distance - 28)) * 0.013 + (technique - 65) * 0.006)
+            // Aim and carry are separate. Near this kicker's practiced range, a straight ball can still fall short.
+            let yards = Double(distance)
+            let aim = 2.76 - 0.125 * (yards - 35) + 0.059 * max(0, yards - 46)
+                + 0.055 * max(0, 32 - yards) + (technique - 76) * 0.034
+            let carry = (55 + power / 6.5 - yards) / 4.2
+            return 1 / (1 + exp(-aim)) / (1 + exp(-carry))
         }
         return chance(extraPoint - Double(distance - 33) * 0.021 - Double(max(0, distance - 40)) * 0.012)
     }
@@ -68,6 +75,45 @@ struct Placekicking {
 
     var confidence: Double {
         experience == .specialist ? (technique - 65) * 0.003 : (extraPoint - 0.94) * 1.5
+    }
+
+    enum FourthDownUnit { case kick, offense, punt }
+
+    /// A missed long kick hands over possession at the hold. A punt or a reachable first down can be more attractive.
+    func longFourthDown(spot: Int, toGo: Int, quarter: Int, seconds: Int, scoreMargin: Int,
+                        offense: AvailableRoster, defense: AvailableRoster, staff: StaffPlan, draw: Double) -> FourthDownUnit? {
+        let distance = 117 - spot
+        guard experience == .specialist, (48...69).contains(distance), toGo >= 3 else { return nil }
+        let toGoal = 100 - spot
+        let flights = staff.puntFlight(for: offense.specialist(.p))
+        let puntStart = flights.reduce(0.0) { total, flight in
+            total + Double(flight >= toGoal ? 20 : max(1, toGoal - flight + 3))
+        } / Double(flights.count)
+        let missedKickStart = Double(distance - 10)
+        let fieldAtRisk = missedKickStart - puntStart
+        // Staff can trust a kick well inside the player's normal line while being more selective at its edge.
+        let rangeInHand = min(0.11, max(0, Double(range - distance - 2)) * 0.014)
+        let minimumMake = 0.549 + 0.0037 * fieldAtRisk - rangeInHand
+        var kick = distance <= range ? (accuracy(from: distance) - minimumMake) * 6 : -.infinity
+
+        let qb = offense.byPosition[.qb]?.first
+        let passing = qb.map { ($0.skills.technique + $0.skills.awareness) / 2 } ?? 30
+        let cover = defense.byPosition[.cb]?.first?.skills.technique ?? 48
+        let matchup = (passing - cover) * 0.012
+        let convert = 1 / (1 + exp((Double(toGo) - 4.3) * 0.22 - matchup))
+        let opportunity = convert * (3.4 + 0.05 * Double(min(toGo, 25)))
+        let fieldCost = 0.057 * (Double(toGoal) - puntStart)
+        let willingness = (staff.fourthDownWillingness ?? staff.aggression) - 0.6
+        var firstDown = opportunity - fieldCost - 0.38 + willingness * 0.72
+        if quarter == 4 && scoreMargin < 0 && seconds < 360 {
+            let remaining = min(1, Double(360 - seconds) / 240)
+            firstDown += remaining * 0.55
+            if scoreMargin >= -3 { kick += remaining * 1.1 }
+        }
+        // A coach with a marginal call can accept the field-position risk of either attacking option.
+        let margin = (draw - 0.5) * 0.75
+        if kick > max(firstDown, margin) { return .kick }
+        return firstDown > margin ? .offense : .punt
     }
 
     var report: String {

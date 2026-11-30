@@ -2,6 +2,45 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractTests: XCTestCase {
+    func testReceiverAndCornerPayPreservesOrdinaryJobsAndRewardsPremiumFilm() {
+        let game = Career(seed: 103)
+        for position in [Position.wr, .cb] {
+            var club = game.clubs[0]
+            club.players.removeAll { $0.position == position }
+            var player = game.clubs[1].depth(at: position)[0]
+            player.age = 25
+            var ordinaryFilm = PlayerLine()
+            ordinaryFilm.snaps = 600
+            var coverage = FilmCounts()
+            coverage.coverageReads = 110
+            coverage.openWindowsAllowed = 48
+            ordinaryFilm.film = coverage
+            ordinaryFilm.targets = 100
+            ordinaryFilm.catches = 62
+            ordinaryFilm.receivingYards = 700
+            var strongFilm = ordinaryFilm
+            strongFilm.catches = 81
+            strongFilm.receivingYards = 1_350
+            strongFilm.film?.openWindowsAllowed = 24
+
+            func price(_ skill: Double, film: PlayerLine) -> Valuation {
+                player.skills = Skills(power: skill, speed: skill, technique: skill, awareness: skill, hands: skill, stamina: skill)
+                return Evaluation.value(player, to: club, line: film, cap: LeagueMarket.standardCap)
+            }
+            let ordinary = price(66, film: ordinaryFilm)
+            let original = Double(position.starterSalary) * pow((ordinary.projectedGrade - 45) / 33, 2.35)
+            XCTAssertEqual(ordinary.expectedRole, 1)
+            XCTAssertEqual(ordinary.estimate, Int(original / 50) * 50)
+            let starter = price(85, film: ordinaryFilm)
+            let elite = price(98, film: ordinaryFilm)
+            let productive = price(98, film: strongFilm)
+            XCTAssertGreaterThan(elite.estimate, starter.estimate)
+            XCTAssertGreaterThan(productive.estimate, elite.estimate)
+            let oldPremium = Double(position.starterSalary) * pow((productive.projectedGrade - 45) / 33, 2.35)
+            XCTAssertLessThan(Double(productive.estimate), oldPremium * 0.86)
+        }
+    }
+
     func testPremiumTacklePayKeepsTheStarterScaleAndPricesProtectionFilm() throws {
         let game = Career(seed: 103)
         var team = game.clubs[0], tackle = game.clubs[1].depth(at: .ot)[0]

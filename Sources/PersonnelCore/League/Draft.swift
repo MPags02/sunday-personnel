@@ -194,6 +194,7 @@ public struct DraftOffice: Codable, Equatable {
     public var boardNote: [Int: String] = [:]
     // A draft already in progress in a historical save finishes on its original scale.
     var usesSlotPricing: Bool? = true
+    var finalFirstRoundSlots: [Int]?
     var ranksByDraftCapital: Bool?
     var recruitedForExhibition: Int?
 
@@ -453,6 +454,18 @@ public extension Career {
             if standings[a].differential != standings[b].differential { return standings[a].differential < standings[b].differential }
             return a < b
         }
+    }
+
+    // Once the championship is complete every original pick has a fixed place.
+    // Keep the draft clock closed until the GM chooses to begin the draft.
+    internal mutating func recordFinalDraftSlots() {
+        guard history.last?.year == year, let office = draft, office.year == year + 1,
+              office.finalFirstRoundSlots == nil, office.order.isEmpty else { return }
+        var slots = Array(repeating: 0, count: clubs.count)
+        for (index, club) in upcomingDraftPriority.enumerated() {
+            slots[club] = index + 1
+        }
+        draft?.finalFirstRoundSlots = slots
     }
 
     mutating func beginDraft() throws {

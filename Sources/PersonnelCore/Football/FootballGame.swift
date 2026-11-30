@@ -98,13 +98,17 @@ public struct FootballGame {
         let shortFourth = down == 4 && strength.keepShortDrive(spot: spot, distance: distance, margin: margin,
             quarter: quarter, seconds: seconds, timeouts: timeouts[side], opponentTimeouts: timeouts[1 - side], kicker: placekicking,
             offense: attackers, defense: defenders, draw: draw)
-        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth
+        let compareFieldPosition = down == 4 && (quarter == 1 || quarter == 3 || (quarter <= 4 && seconds > 120))
+        let longFourth = compareFieldPosition ? placekicking.longFourthDown(spot: spot, toGo: distance,
+            quarter: quarter, seconds: seconds, scoreMargin: margin, offense: attackers, defense: defenders,
+            staff: strength, draw: draw) : nil
+        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth || longFourth == .offense
             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
             && (quarter == 2 || (margin <= 0 && margin >= -3))
         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
-        let kick = firstOfTwo ?? (down == 4 && withinRange && !chaseFourth)
+        let kick = firstOfTwo ?? (down == 4 && withinRange && longFourth != .punt && !chaseFourth)
         if spike, let last, let quarterbackID = last.offensiveUnit.first,
            let qb = attackers.healthy.first(where: { $0.id == quarterbackID }) {
             event.kind = .incompletion

@@ -256,7 +256,9 @@ public extension Career {
             }
             for pick in pickRights ?? [] where pick.owner == club.id && classes.contains(pick.year) && pick.year != pricedClass {
                 rookieCount += 1
-                pool += RookieScale.annual(slot: (pick.round - 1) * 32 + 1)
+                let slots = draft?.year == pick.year ? draft?.finalFirstRoundSlots : nil
+                let firstRoundSlot = slots.flatMap { $0.indices.contains(pick.original) ? $0[pick.original] : nil } ?? 1
+                pool += RookieScale.annual(slot: (pick.round - 1) * 32 + firstRoundSlot)
             }
         }
         let openSeats = 53 - ranks.count - 1 - rookieCount
@@ -277,6 +279,7 @@ public extension Career {
             market?.newsWeek = week
         }
         if draft == nil { draft = DraftOffice(year: year + 1, random: &random) }
+        if seasonEnded { recordFinalDraftSlots() }
         if draft?.board.first?.publicRank == nil { draft?.rankPublicBoard() }
         if staffOffice == nil {
             staffOffice = StaffOffice(clubs: clubs, offices: offices, random: &random)

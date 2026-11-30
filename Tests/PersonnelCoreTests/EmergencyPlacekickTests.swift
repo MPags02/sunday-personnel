@@ -4,17 +4,50 @@ import XCTest
 final class EmergencyPlacekickTests: XCTestCase {
     private let league = Career(seed: 84011)
 
-    func testListedKickerKeepsHisRangeAndProbabilities() throws {
+    func testListedKickerKeepsHisPracticedRangeAndExtraPointStrike() throws {
         for team in league.clubs {
             let player = try XCTUnwrap(team.depth(at: .k).first)
             let ability = Placekicking(player)
             XCTAssertEqual(ability.range, 49 + Int(player.skills.power / 6.5))
             XCTAssertEqual(ability.extraPoint, chance(0.94 + (player.skills.technique - 65) * 0.002))
-            for distance in [19, 33, 44, 58, 64] {
-                let expected = chance(1.04 - max(0, Double(distance - 28)) * 0.013 + (player.skills.technique - 65) * 0.006)
-                XCTAssertEqual(ability.accuracy(from: distance), expected)
-            }
+            let attempts = [19, 33, 44, 58, 64].map(ability.accuracy(from:))
+            XCTAssertTrue(zip(attempts, attempts.dropFirst()).allSatisfy(>))
         }
+    }
+
+    func testKickCarryDependsOnTheLegNearItsLimitAndAimStillMatters() throws {
+        var player = try XCTUnwrap(league.clubs[0].depth(at: .k).first)
+        player.skills.technique = 80
+        player.skills.power = 46
+        let shorterLeg = Placekicking(player)
+        player.skills.power = 96
+        let longerLeg = Placekicking(player)
+        XCTAssertEqual(shorterLeg.extraPoint, longerLeg.extraPoint)
+        XCTAssertLessThan(abs(longerLeg.accuracy(from: 25) - shorterLeg.accuracy(from: 25)), 0.001)
+        XCTAssertGreaterThan(longerLeg.accuracy(from: 56) - shorterLeg.accuracy(from: 56), 0.07)
+        player.skills.technique = 40
+        XCTAssertLessThan(Placekicking(player).accuracy(from: 45), longerLeg.accuracy(from: 45))
+    }
+
+    func testLongFourthDownBalancesAReachableKickAFirstDownAndAFieldPositionPunt() throws {
+        let team = league.clubs[0], attackers = try AvailableRoster(team), defenders = try AvailableRoster(league.clubs[1])
+        var kicker = try XCTUnwrap(team.depth(at: .k).first)
+        kicker.skills.technique = 92
+        kicker.skills.power = 96
+        let strong = Placekicking(kicker)
+        kicker.skills.power = 45
+        let weak = Placekicking(kicker)
+        var staff = team.plan
+        staff.fourthDownWillingness = 0.6
+        func call(_ leg: Placekicking, _ spot: Int, _ toGo: Int, _ draw: Double) -> Placekicking.FourthDownUnit? {
+            leg.longFourthDown(spot: spot, toGo: toGo, quarter: 2, seconds: 450, scoreMargin: 0,
+                               offense: attackers, defense: defenders, staff: staff, draw: draw)
+        }
+        XCTAssertEqual(call(strong, 61, 12, 0.5), .kick)
+        XCTAssertEqual(call(weak, 58, 12, 0.5), .punt)
+        XCTAssertEqual(call(weak, 58, 3, 0), .offense)
+        XCTAssertNil(call(strong, 61, 1, 0.5))
+        XCTAssertNil(call(strong, 81, 10, 0.5))
     }
 
     func testHealthyTrainedFieldPlayerCanKickWhilePunterHoldsAndStarterReturns() throws {

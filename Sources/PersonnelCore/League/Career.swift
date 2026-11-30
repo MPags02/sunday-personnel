@@ -244,6 +244,7 @@ public struct Career: Codable, Equatable, Identifiable {
                                         runnerUp: title.home == winner ? title.away : title.home,
                                         standings: Standings.table(schedule)))
             market?.phase = .review
+            recordFinalDraftSlots()
             archiveStatistics()
             archiveLeagueGames()
         }
