@@ -59,11 +59,15 @@ final class SeasonInstructionTests: XCTestCase {
         let caller = try XCTUnwrap(career.staffMember(.offense, club: club))
         career.week = 19
         career.staffOffice?.record(caller, at: club, from: nil, year: career.year)
-        career.prepareSeasonInstruction()
-        let record = try XCTUnwrap(career.seasonInstruction?.instruction(for: passer.id))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        try disk.save(career)
+        let restored = try disk.load(career.id)
+        let record = try XCTUnwrap(restored.seasonInstruction?.instruction(for: passer.id))
         XCTAssertEqual(record.earlierWeeks, 18)
         XCTAssertNil(record.reportingStaff(at: club).plan)
         XCTAssertEqual(record.reportingStaff(at: club).name, career.staffMember(.development, club: club)?.name)
-        XCTAssertEqual(record.sample(at: club, position: .qb), "Earlier training weeks uncharted")
+        XCTAssertNil(record.sample(at: club, position: .qb))
     }
 }

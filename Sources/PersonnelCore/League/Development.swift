@@ -35,7 +35,7 @@ public struct DevelopmentReview: Equatable, Codable {
     let gain, loss: PersonnelSkill?
     let clubReps: Int
     var waitsLonger: Bool?
-    var instructionSample: String?
+    var teachingSummary: String?
 
     public func observations(at position: Position, observer: Int?) -> [String] {
         guard observer == club else { return [] }
@@ -67,8 +67,7 @@ public struct DevelopmentReview: Equatable, Codable {
         let line = season.line
         var notes: [String] = []
         if observer == club {
-            notes.append("\(coach) · \(role.lowercased())")
-            if let instructionSample { notes.append(instructionSample) }
+            notes.append(teachingSummary ?? "\(coach) · \(role.lowercased())")
             if let sample = (season.splits?[club] ?? (season.club == club && season.splits == nil ? line : nil))?.film?.assignments?.progressions?.timing {
                 notes.append("Club film · " + sample.summary)
             }
@@ -205,14 +204,22 @@ enum DevelopmentWork {
         let staff = instruction?.reportingStaff(at: club)
         let observedPlan = staff == nil ? plan : staff?.plan
         let role = observedPlan.map { PlayerRole.preferred(at: pos, in: $0).name } ?? "Assignment uncharted"
-        let teacher = staff == nil ? coach?.name : staff?.name
+        let teacher = (staff == nil ? coach?.name : staff?.name) ?? "Development staff"
         let tracked = PersonnelSkill.report(at: pos).map { skill, _ in (skill, player.skills[keyPath: skill.key] - before[keyPath: skill.key]) }
         let threshold = recovering || ownReps < 80 ? 1.75 : 1.0
         let gain = tracked.filter { $0.1 >= threshold }.max { $0.1 < $1.1 }?.0
         let loss = tracked.filter { $0.1 <= -threshold }.min { $0.1 < $1.1 }?.0
-        return DevelopmentReview(club: staff?.club ?? club, coach: teacher ?? "Development staff", role: role,
+        let teachingClub = staff?.club ?? club
+        let teachingSummary: String?
+        if let instruction, instruction.earlierWeeks > 0 {
+            let observed = instruction.sample(at: teachingClub, position: pos) ?? "\(teacher) · \(role.lowercased())"
+            teachingSummary = observed + " · earlier training weeks uncharted"
+        } else {
+            teachingSummary = instruction?.sample(at: teachingClub, position: pos)
+        }
+        return DevelopmentReview(club: teachingClub, coach: teacher, role: role,
                                  practiceSquad: onPracticeSquad, recovering: recovering, gain: gain, loss: loss, clubReps: ownReps,
                                  waitsLonger: abs(player.style.patience - priorTiming) >= 0.015 ? player.style.patience > priorTiming : nil,
-                                 instructionSample: instruction?.sample(at: staff?.club ?? club, position: pos))
+                                 teachingSummary: teachingSummary)
     }
 }

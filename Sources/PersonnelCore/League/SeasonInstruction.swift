@@ -45,16 +45,16 @@ struct PlayerInstruction {
     }
 
     func sample(at club: Int, position: Position) -> String? {
-        guard earlierWeeks == 0 else { return "Earlier training weeks uncharted" }
-        guard terms.count > 1 else { return nil }
+        let observed = terms.dropFirst(earlierWeeks > 0 ? 1 : 0)
+        guard !observed.isEmpty, terms.count > 1 else { return nil }
         var labels: [String] = [], weeks: [String: Int] = [:]
-        for term in terms {
+        for term in observed {
             let role = term.staff.plan.map { PlayerRole.preferred(at: position, in: $0).name.lowercased() }
             let staff = term.staff.club == club ? [term.staff.name, role].compactMap { $0 }.joined(separator: " · ") : "Other club"
             if weeks[staff] == nil { labels.append(staff) }
             weeks[staff, default: 0] += term.weeks
         }
-        guard labels.count > 1 else { return nil }
+        guard labels.count > 1 || earlierWeeks > 0 else { return nil }
         return labels.map { "\($0) · \(weeks[$0, default: 0]) \(weeks[$0] == 1 ? "week" : "weeks")" }.joined(separator: " / ")
     }
 }

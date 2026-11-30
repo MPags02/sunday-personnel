@@ -324,6 +324,8 @@ public struct CareerDisk {
               career.schedule.allSatisfy({ indices.contains($0.home) && indices.contains($0.away) }),
               career.year > 0, career.year < Int.max - 4 else { throw CocoaError(.fileReadCorruptFile) }
         career.prepareManagement()
+        // Capture the old roster before the first trade or hire can change its teaching history.
+        if career.week > 1 && career.seasonInstruction == nil { career.prepareSeasonInstruction() }
         career.restoreStaffRecords()
         career.restoreActiveLinebackerTape()
         career.restorePublicDraftBoard()
