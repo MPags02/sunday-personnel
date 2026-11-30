@@ -7,11 +7,13 @@ public enum ScoutMethod: String, Codable, CaseIterable {
 enum ScoutInterviewResponse: String {
     case recognized = "Explained the disguise and identified where his responsibility changed."
     case prompted = "Recalled the assignment, then needed a prompt when the look changed."
+    case unresolved = "His answer left the adjustment unclear."
 
     var takeaway: String {
         switch self {
         case .recognized: return "Explained how his assignment changed."
         case .prompted: return "Needed a hint to explain the new assignment."
+        case .unresolved: return rawValue
         }
     }
 }
@@ -20,7 +22,8 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
     public var id: String { method.rawValue + "/" + (roleName ?? "") }
     public let method: ScoutMethod
     public let year, week: Int
-    public let source, finding: String
+    public let source: String
+    public internal(set) var finding: String
     public var weight: Int?
     public var gradeAdjustment: Int?
     public var roleName: String?
@@ -134,28 +137,11 @@ public struct Prospect: Identifiable, Codable, Equatable {
     }
 
     public func observation(from method: ScoutMethod) -> String {
-        let s = athlete.skills
+        if let visit = visits.last(where: { $0.method == method }) { return visit.displayFinding }
         switch method {
-        case .film:
-            switch athlete.position {
-            case .qb:
-                let look = athlete.style.vertical > 0.55 ? "Held for the vertical break" : "Took the early window"
-                return look + (s.awareness >= 73 ? " and usually identified the free rusher." : ". Late pressure reads appeared on the tape.")
-            case .wr,.te:
-                return s.technique >= 72 ? "Beat press with his release and showed a second way to win." : "Cleaner releases came when aligned off the line."
-            case .rb: return athlete.style.patience > 0.5 ? "Waited for the cutback. Penetration disrupted his timing." : "Hit the first available crease with conviction."
-            case .cb,.s,.lb: return s.awareness >= 70 ? "Passed routes between zones and closed on the late read." : "Looked most comfortable tracking one assignment."
-            default: return s.technique >= 70 ? "Repeated his hand placement against strong opponents." : "Technique varied when the initial plan broke down."
-            }
-        case .workout:
-            switch athlete.position {
-            case .qb: return s.power >= 72 ? "Reached the far sideline without stepping into the throw." : "Needed a firm base to reach the far sideline."
-            case .k: return s.power >= 72 ? "Had the range for long field goals." : "Longer field goals tested his range."
-            case .p: return s.power >= 72 ? "Drove punts deep." : "Distance was a concern on his punts."
-            default: return s.speed >= s.power ? "Change of direction stood out more than his strength work." : "Power held up across repeated drills."
-            }
-        case .interview:
-            return (s.awareness >= 71 ? ScoutInterviewResponse.recognized : .prompted).rawValue
+        case .film: return "No film study yet."
+        case .workout: return "No workout filed."
+        case .interview: return "No interview filed."
         }
     }
 }
@@ -409,38 +395,35 @@ public extension Career {
         let localFile = scout?.scoutingRegion == board.board[i].region
         let weight = (scout?.evaluation ?? 65) * 2 + (specialist ? 90 : 0) + (localFile ? 45 : 0)
         let signal: Double
-        let finding: String
-        var filmReading: CollegeAssignment.Reading?
-        var runTiming: RunningBackTape?
-        var contactEvidence: [String]?
+        var visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
+                               finding: "", weight: weight, roleName: focus?.name,
+                               filedOn: "\(personnelYear) · \(calendarPeriod)", observingClub: club)
         if let focus, let file = prospect.assignment(for: focus) {
             guard file.reps > 0 else { throw DraftError.noFilm }
             let read = file.reading(role: focus, staff: weight, observer: club, playerID: id)
-            filmReading = read
+            visit.filmReading = read
             signal = read.center
-            finding = file.finding(role: focus, position: p.position)
-            contactEvidence = file.linebackerRuns?.evidence
+            visit.finding = file.finding(role: focus, position: p.position)
+            visit.contactEvidence = file.linebackerRuns?.evidence
             if p.position == .rb {
-                runTiming = RunningBackTape(prospect: prospect, assignment: file,
-                                            zone: focus.name == PlayerRole.options(at: .rb)[0].name)
+                visit.runTiming = RunningBackTape(prospect: prospect, assignment: file,
+                                                  zone: focus.name == PlayerRole.options(at: .rb)[0].name)
             }
         } else if let focus {
             guard !focus.chartsRunFits else { throw DraftError.noFilm }
             let observed = Evaluation.grade(p, observer: club, evidence: weight, scoutQuality: scout?.evaluation ?? 65)
             signal = focus.execution(on: p) + Double(observed - p.grade)
-            finding = focus.filmFinding(observed: signal)
+            visit.finding = focus.filmFinding(observed: signal)
         } else {
-            if method == .interview { signal = p.skills.awareness }
-            else if p.position == .k || p.position == .p { signal = p.skills.power }
-            else { signal = max(p.skills.power, p.skills.speed) }
-            finding = prospect.observation(from: method)
+            let ratings = prospect.individualRatings(observer: club, using: [visit])
+            guard let exercise = ScoutingExercise.finding(method: method, position: p.position, ratings: ratings) else {
+                throw DraftError.unavailable
+            }
+            signal = exercise.signal
+            visit.finding = exercise.finding
         }
-        let reference = filmReading == nil ? p.grade : Evaluation.grade(p, observer: club)
-        let adjustment = min(5, max(-5, (Int(signal) - reference) / 4))
-        let visit = ScoutVisit(method: method, year: year, week: week, source: scout?.name ?? clubs[club].name,
-                               finding: finding, weight: weight, gradeAdjustment: adjustment, roleName: focus?.name,
-                               filedOn: "\(personnelYear) · \(calendarPeriod)",
-                               filmReading: filmReading, observingClub: club, runTiming: runTiming, contactEvidence: contactEvidence)
+        let reference = focus != nil && visit.filmReading == nil ? p.grade : Evaluation.grade(p, observer: club)
+        visit.gradeAdjustment = min(5, max(-5, (Int(signal) - reference) / 4))
         board.board[i].workingClub = club
         board.board[i].visits.append(visit)
         board.remainingVisits -= 1
