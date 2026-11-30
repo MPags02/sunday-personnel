@@ -9,6 +9,7 @@ struct VerticalLandmark {
     let pattern: VerticalPattern
     let depth: Int
     let window: Double
+    var widthFromCenter: Double?
 }
 
 /// The coordinator calls the vertical stem before learning who wins the block or coverage.

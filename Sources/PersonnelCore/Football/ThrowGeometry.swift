@@ -8,9 +8,15 @@ struct ThrowGeometry {
     var length: Double { hypot(Double(airYards) + depthBehindLine, lateralDistance) }
 
     /// Ordinary pocket throws. Vary the receiver's landmark within his alignment and the QB's set point.
-    static func pocket(airYards: Int, alignment: ReceiverAlignment, releaseTime: Double, seed: UInt64) -> Self {
+    static func pocket(airYards: Int, alignment: ReceiverAlignment, releaseTime: Double, seed: UInt64, widthFromCenter: Double? = nil) -> Self {
         var draw = RandomSource(seed: seed ^ 0x948b21d0773)
         let depth = max(1, 7.2 + (releaseTime - 2.2) * 0.60 + (draw.unit() + draw.unit() - 1) * 2.5)
+        if let widthFromCenter {
+            // Without a recorded hash, the release can be near either hash rather than always at midfield.
+            let hash = (draw.unit() * 2 - 1) * 3.08
+            let setPoint = hash + (draw.unit() * 2 - 1) * 1.25
+            return Self(depthBehindLine: depth, lateralDistance: abs(widthFromCenter - setPoint), airYards: airYards)
+        }
         let width: Double
         switch alignment {
         case .outside: width = 14.3 + 3.2 * max(0, min(1, Double(airYards - 12) / 12))

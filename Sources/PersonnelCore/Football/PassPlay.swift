@@ -622,7 +622,9 @@ public enum Passing {
         let routeAlignment = outlet ? matchup.outletAlignment : (secondTarget == nil ? matchup.primaryAlignment : matchup.secondAlignment)
         let flexedBack = catcher.id == matchup.receiver.id && matchup.backReadAlignment == .slot
         let split: ReceiverAlignment = flexedBack ? .slot : (routeAlignment ?? (catcher.position == .wr ? .outside : .attached))
-        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed)
+        let targetedRoute = outlet ? nil : (secondTarget == nil ? primary : secondary)
+        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed,
+                                            widthFromCenter: targetedRoute?.widthFromCenter)
         let roles = matchup.routeSupport
         let routeHelp = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)
         let targetBracket = matchup.bracket.flatMap { $0.receiver.id == catcher.id ? $0 : nil }

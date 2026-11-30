@@ -1,3 +1,5 @@
+import Foundation
+
 /// Routes built for the space between the line of scrimmage and the back boundary.
 struct RedZoneRoutes {
     let goal: Int
@@ -34,7 +36,12 @@ struct RedZoneRoutes {
         let post = (outside ? 0.27 : (split == .attached ? 0.28 : 0.47)) * interior * min(1, Double(goal) / 8)
         let corner = outside ? 0.18 : (split == .attached ? 0.57 : 0.34)
         let kind = call.unit() * (fade + post + corner)
-        let pattern: VerticalPattern = kind < fade ? .fade : (kind < fade + post ? .post : .corner)
+        let pattern: VerticalPattern
+        if kind < fade {
+            // An inside receiver can stay on the seam rather than bend out to the boundary.
+            var stem = RandomSource(seed: seed ^ 0xc36ff18e742955f1)
+            pattern = !outside && stem.unit() < (split == .attached ? 0.48 : 0.34) ? .go : .fade
+        } else { pattern = kind < fade + post ? .post : .corner }
 
         let boundary = Double(goal)
         let angle = call.unit(), stride = call.unit()
@@ -51,10 +58,26 @@ struct RedZoneRoutes {
             desired = min(boundary + 2.2 + 6.5 * angle, 13.0 + 19 * stride)
             timing = 1.93 + 0.043 * desired
         }
+        let width: Double
+        var route = RandomSource(seed: seed ^ 0xb25d6818d5cf1749)
+        let landmark = route.unit()
+        switch pattern {
+        case .fade:
+            // The receiver holds the outside lane, leaving room to catch the ball over his shoulder.
+            width = 80.0 / 3.0 - (0.45 + 8.6 * landmark * landmark)
+        case .go:
+            width = (split == .attached ? 6.5 : 9.0) + (landmark - 0.5) * 11
+        case .post:
+            let splitWidth = outside ? 16.5 : (split == .slot ? 13.0 : 10.5)
+            width = abs(splitWidth - (3.5 + 10 * landmark))
+        case .corner:
+            let room = (split == .attached ? 2.8 : 1.7) + 12.7 * pow(landmark, 1.55)
+            width = 80.0 / 3.0 - room
+        }
         let depth = Int(desired.rounded())
         let feet = (receiver.skills.technique - 70) * 0.004
         let pace = (receiver.skills.speed - 70) * Double(depth) * 0.00029
         let release = timing + (call.unit() - 0.5) * 0.70 - feet - pace
-        return VerticalLandmark(pattern: pattern, depth: depth, window: max(1.15, release))
+        return VerticalLandmark(pattern: pattern, depth: depth, window: max(1.15, release), widthFromCenter: width)
     }
 }

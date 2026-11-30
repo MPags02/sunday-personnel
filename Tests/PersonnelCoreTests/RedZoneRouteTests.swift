@@ -71,9 +71,9 @@ final class RedZoneRouteTests: XCTestCase {
                     secondTarget = true
                 }
             }
-            if callingFirst.count == 3, endZoneCatch, secondTarget, otherOptions.contains(.sacked), otherOptions.contains(.caught) { break }
+            if callingFirst.count == 4, endZoneCatch, secondTarget, otherOptions.contains(.sacked), otherOptions.contains(.caught) { break }
         }
-        XCTAssertEqual(callingFirst, [.fade, .post, .corner])
+        XCTAssertEqual(callingFirst, [.fade, .go, .post, .corner])
         XCTAssertTrue(endZoneCatch && secondTarget)
         XCTAssertTrue(otherOptions.contains(.sacked) && otherOptions.contains(.caught))
     }
