@@ -8,7 +8,10 @@
     "historicalSaveThroughNextSeason": true,
     "windowsEngineDraftSelections": 6,
     "windowsDesktopDraftSelections": 7,
-    "savedRelaunchAndRetirement": true
+    "savedRelaunchAndRetirement": true,
+    "fullNativeCasesOnThisSource": 514,
+    "skippedNativeTests": 0,
+    "includesThirtyYearCareer": true
   },
   "IsaiahRivera": {
     "club": "Cedar Falls",
