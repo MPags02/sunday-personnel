@@ -1,4 +1,5 @@
 file	sha256	files_in_diff
+draft-and-special-teams/0001-Compare-rookie-pass-protectors-on-charged-sacks-and-.patch	69524cbbdb03278a4f4eb0e7571245a0dd40f26761913a62ca5a67e3c821df79	5
 draft-and-special-teams/0001-Compare-shared-interior-pass-assignments-with-actual.patch	83b5f2a4cc19de4d847f66b63062bb5117dae7931db4b674b6f2a4fad63f9995	1
 draft-and-special-teams/0001-Judge-rookie-coverage-on-first-reads-the-quarterback.patch	7be4ca5d429eea7fc9b364546728418af708c85e59fad5068513ca79d7ac3087	4
 draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
@@ -357,6 +358,7 @@ simulation/picker-absolute-path.patch	e3437686ab7d48010561d2b3747907f3361146112c
 simulation/playside-guard-shipping.patch	d9c25fe19179076638d339a42fa961a951d067d459ec7389f766ea66832399cc	2
 simulation/pocket-contact-single-context.patch	30642e9e1fe66627bcfad343a95dbf71ea3952cfcf53587c40353b4861ae46f7	3
 simulation/pocket-contact-source.patch	0031d9879f6a8e434b72eb15e60536df5b9e525ff5a49ec95de6b4e2007c10b7	3
+simulation/pocket-fumble-recovery-only-after-actual-engagement.patch	b81ab87db701d9aa757aee0cb56edb1031312552c7a2cb55827f0f13d15e6f5b	1
 simulation/pocket-fumble-spots-and-players-who-reach-the-ball.patch	afae1e9ae7fec94ba2499adecd31f4174395d225e322945a8520b07c8d0cebb0	8
 simulation/pocket-rally-integration.patch	df9d0e7e9208501c0eef6844658a93c6a0a4d096b23f8c74e522a440199604b7	6
 simulation/pocket-reset-source.patch	e2c7f8dd9abe91b8c383ebede386b7bf1043d129679aa061803ca3ef73eeb657	4
