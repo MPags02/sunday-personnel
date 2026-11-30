@@ -158,6 +158,27 @@ final class ProStaffGradeTests: XCTestCase {
         checkFile(game)
     }
 
+    func testUnchartedVeteranAndProvenStarterKeepTheirOwnClubRangesOnEitherSideOfAnAcquisition() throws {
+        var game = Career(seed: 74123)
+        let team = game.openings[0], rival = (team + 1) % game.clubs.count
+        try game.acceptJob(team)
+        let room = game.clubs[team].depth(at: .qb)
+        let starter = try XCTUnwrap(room.first), reserve = try XCTUnwrap(room.last)
+        var fullYear = PlayerLine()
+        fullYear.snaps = 920
+        game.market?.lastSeason[starter.id] = fullYear
+        for observer in [team, rival] {
+            let strongFilm = game.proScoutingReport(for: starter, observer: observer)
+            let limited = game.proScoutingReport(for: reserve, observer: observer)
+            XCTAssertLessThan(strongFilm.high - strongFilm.low, limited.high - limited.low)
+            for (player, assessment) in [(starter, strongFilm), (reserve, limited)] {
+                XCTAssertEqual(game.displayedProGrade(player, observer: observer).grade, assessment.range)
+                XCTAssertEqual(game.displayedProGrade(player, observer: observer, onMarket: true).grade, assessment.range)
+                XCTAssertEqual(game.displayedProGrade(player, observer: observer).label, "Scout range")
+            }
+        }
+    }
+
     func testReturnerReportNamesTheRecordedAssignmentAndKeepsThePositionRange() throws {
         var game = Career(seed: 74123)
         let club = game.openings[0]
