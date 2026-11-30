@@ -104,7 +104,9 @@ final class QuarterbackReadSampleTests: XCTestCase {
         let clubs = Career(seed: 18059).clubs
         var career = PlayerLine()
         var seen = Set<String>()
-        for seed in 1...24 {
+        var chartedThrows = 0, officialAttempts = 0, observedSpikes = 0
+        for seed in 1...240 {
+            if seed > 24 && observedSpikes > 0 { break }
             var sim = try FootballGame(home: clubs[2], away: clubs[8], seed: UInt64(seed))
             let result = sim.finish()
             let qb = clubs[2].depth(at: .qb).first!.id
@@ -116,8 +118,18 @@ final class QuarterbackReadSampleTests: XCTestCase {
             XCTAssertEqual(sample.short, short.count)
             XCTAssertEqual(sample.deepPressures, deep.filter { $0.pass!.pressured }.count)
             XCTAssertEqual(sample.shortPressures, short.filter { $0.pass!.pressured }.count)
-            XCTAssertEqual(sample.attempts, line.attempts)
-            XCTAssertEqual(line.downfieldThrowEvidence, "Downfield-route throws · \(line.film!.deepAttempts)/\(line.attempts) attempts")
+            let attempts = result.events.filter { $0.passerID == qb && [.completion, .incompletion, .interception].contains($0.kind) }
+            let charted = attempts.filter { $0.pass != nil }.count
+            let spikes = attempts.filter { $0.spike == true }.count
+            XCTAssertEqual(charted + spikes, attempts.count)
+            XCTAssertEqual(line.attempts, attempts.count)
+            XCTAssertEqual(line.spikes ?? 0, spikes)
+            XCTAssertEqual(sample.attempts, charted)
+            let denominator = spikes == 0 ? "attempts" : "attempts excluding spikes"
+            XCTAssertEqual(line.downfieldThrowEvidence, "Downfield-route throws · \(line.film!.deepAttempts)/\(charted) \(denominator)")
+            chartedThrows += charted
+            officialAttempts += attempts.count
+            observedSpikes += spikes
             XCTAssertTrue(line.supportingFacts(at: .qb).contains(try XCTUnwrap(sample.pressureSummary)))
             XCTAssertFalse(line.headline(at: .qb).contains("pressures by first read"))
             for e in deep {
@@ -129,7 +141,11 @@ final class QuarterbackReadSampleTests: XCTestCase {
         }
         XCTAssertEqual(seen, ["sack", "outlet", "second read"])
         let aggregated = try XCTUnwrap(career.film?.quarterbackReads)
-        XCTAssertEqual(aggregated.attempts, career.attempts)
+        XCTAssertGreaterThan(observedSpikes, 0)
+        XCTAssertEqual(career.spikes, observedSpikes)
+        XCTAssertEqual(career.attempts, officialAttempts)
+        XCTAssertEqual(aggregated.attempts, chartedThrows)
+        XCTAssertEqual(aggregated.attempts + observedSpikes, career.attempts)
         XCTAssertEqual(aggregated.deepPressures + aggregated.shortPressures, career.film?.pressuredDropbacks)
         XCTAssertEqual(try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(career)).film?.quarterbackReads, aggregated)
         var legacy = PlayerLine()
