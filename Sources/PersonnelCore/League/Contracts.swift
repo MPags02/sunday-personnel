@@ -293,8 +293,12 @@ public enum Evaluation {
 
     public static func grade(_ player: Athlete, observer: Int, evidence: Int = 0, scoutQuality: Int = 65) -> Int {
         var random = RandomSource(seed: UInt64(player.id) &* 313_373 &+ UInt64(observer + 1) &* 9_973)
-        let margin = max(1.5, (7.0 + Double(65 - scoutQuality) * 0.10) / (1 + Double(evidence) / 220))
+        let margin = observationMargin(evidence: evidence, scoutQuality: scoutQuality)
         return min(99, max(30, Int((Double(player.grade) + (random.unit() * 2 - 1) * margin).rounded())))
+    }
+
+    static func observationMargin(evidence: Int, scoutQuality: Int) -> Double {
+        max(1.5, (7.0 + Double(65 - scoutQuality) * 0.10) / (1 + Double(evidence) / 220))
     }
 
     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
