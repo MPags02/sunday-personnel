@@ -11,6 +11,9 @@ on:
       - 'UITests/TransferFlowTests.swift'
       - 'App/Assets.xcassets/**'
       - '.github/workflows/windows.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:

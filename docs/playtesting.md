@@ -18,7 +18,7 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 | Clock management | [defensive timeouts on earlier downs](https://github.com/MPags02/sunday-personnel/issues/67) |
 | Coaching hires | [scheme familiarity and defensive deployment](https://github.com/MPags02/sunday-personnel/issues/68), [coordinator teaching and how long a scheme takes to install](https://github.com/MPags02/sunday-personnel/issues/74), [the calls each coordinator made during his stint](https://github.com/MPags02/sunday-personnel/issues/75) |
 | Market and playing time | [projected role against the coaches’ current starters](https://github.com/MPags02/sunday-personnel/issues/69), [choosing between upgrades at two positions](https://github.com/MPags02/sunday-personnel/issues/70), [free agents by exact position on Windows](https://github.com/MPags02/sunday-personnel/issues/76) |
-| Rookie scouting | [separating return evidence from rushing evidence](https://github.com/MPags02/sunday-personnel/issues/71), [workout and interview notes that match the scout’s evidence](https://github.com/MPags02/sunday-personnel/issues/72), [role-specific confidence on compact prospect comparisons](https://github.com/MPags02/sunday-personnel/issues/73) |
+| Rookie scouting | [separating return evidence from rushing evidence](https://github.com/MPags02/sunday-personnel/issues/71), [workout and interview notes that match the scout’s evidence](https://github.com/MPags02/sunday-personnel/issues/72), [role-specific confidence on compact prospect comparisons](https://github.com/MPags02/sunday-personnel/issues/73), [rookie results for the selected defensive role](https://github.com/MPags02/sunday-personnel/issues/78) |
 
 ## What has reached the game
 

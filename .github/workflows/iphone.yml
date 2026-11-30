@@ -17,6 +17,9 @@ on:
         description: Exercise the quarterback comparison and draft board at two text sizes
         type: boolean
         default: false
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 

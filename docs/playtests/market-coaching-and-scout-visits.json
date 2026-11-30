@@ -90,5 +90,6 @@
     "released": "Adrian Briggs"
   },
   "offseason": "Six picks, camp cutdown, second season, returning injured tackle, retirement and reopened read-only archive passed.",
-  "iPhone": "SwiftUI inputs are contained in the source. Native iPhone rendering was not verified locally."
+  "iPhone": "SwiftUI inputs are contained in the source. Native iPhone rendering was not verified locally.",
+  "windowsDesktop": "Used the installed build’s Windows controls on an isolated desktop. Played seven club picks, completed camp, resumed the career in a fresh process, imported a save, retired and reopened the archive."
 }
