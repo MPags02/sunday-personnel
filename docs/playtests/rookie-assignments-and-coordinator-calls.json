@@ -1,0 +1,101 @@
+{
+  "source": "9cb771a09075514e468efbeef5fcd1e366d80f74",
+  "windowsZipSha256": "21b94f9b5324628a61c420ec5bb2a86eb4a8d610e966e35d8ead2202214c4e47",
+  "windowsOffseasonChecks": [
+    "six draft picks, camp, second season and retirement through the engine",
+    "five draft picks, camp, saved relaunch and retirement through the desktop controls"
+  ],
+  "nativeTestsAtRelease": {
+    "focusedOnIntegratedSource": 21,
+    "immediatelyBeforeDefensiveRookieCardIntegration": 503
+  },
+  "rookieArchives": {
+    "frontRoleFileViews": 12,
+    "relatedRoleFileViews": 24,
+    "minimumWindow": [
+      760,
+      545
+    ],
+    "AndrePierce": {
+      "week": 8,
+      "offensiveSnaps": 3,
+      "rushAttempts": 0,
+      "kickReturns": 10,
+      "kickReturnYards": 200,
+      "seasonOutsideWideZone": 14,
+      "seasonChartedCarries": 17
+    },
+    "ColeFuller": {
+      "role": "Run defender",
+      "firstContactStops": 6,
+      "individualFirstContacts": 7
+    },
+    "JaredOkafor": {
+      "role": "Pass rusher",
+      "pressures": 18,
+      "chartedRushes": 225
+    }
+  },
+  "coordinatorCalls": [
+    {
+      "year": 2026,
+      "club": "North Sound",
+      "coach": "Axel Curtis",
+      "weeks": "1–7",
+      "games": 7,
+      "extraRushCalls": 139,
+      "opponentDropbacks": 288,
+      "nickelSnaps": 293,
+      "defensiveSnaps": 474
+    },
+    {
+      "year": 2026,
+      "club": "North Sound",
+      "coach": "Isaiah Akins",
+      "weeks": "9–18",
+      "games": 10,
+      "extraRushCalls": 114,
+      "opponentDropbacks": 392,
+      "nickelSnaps": 512,
+      "defensiveSnaps": 663
+    },
+    {
+      "year": 2026,
+      "club": "Lake City",
+      "coach": "Quentin Owusu",
+      "subsequentJob": "North Sound head coach",
+      "games": 17,
+      "extraRushCalls": 333,
+      "opponentDropbacks": 621,
+      "nickelSnaps": 644,
+      "defensiveSnaps": 1016
+    },
+    {
+      "year": 2027,
+      "club": "North Sound",
+      "coach": "Isaiah Akins",
+      "weeks": "1",
+      "games": 1,
+      "extraRushCalls": 9,
+      "opponentDropbacks": 46,
+      "nickelSnaps": 57,
+      "defensiveSnaps": 79
+    }
+  ],
+  "legacySevenGamesBeforeCharting": {
+    "firstChartedWeek": 9,
+    "extraRushCalls": 15,
+    "opponentDropbacks": 27,
+    "nickelSnaps": 33,
+    "defensiveSnaps": 56
+  },
+  "matchedMidseasonHires": {
+    "completedLeagueGames": 272,
+    "finalGamebookPlays": 170,
+    "clubPlayerLines": 1666,
+    "unequalLines": 0,
+    "clubs": 32,
+    "leaguePlayerLinesMatched": true,
+    "randomStateMatched": true
+  }
+}
