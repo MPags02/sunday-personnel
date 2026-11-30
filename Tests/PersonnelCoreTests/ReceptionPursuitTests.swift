@@ -9,6 +9,7 @@ final class ReceptionPursuitTests: XCTestCase {
             let home = gameIndex % 32, away = (home + 1 + gameIndex / 32) % 32
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 73000 + UInt64(gameIndex))
             game.observePass = { _, _, matchup, seed in
+                guard matchup.screen == nil else { return }
                 var withoutSupport = matchup
                 withoutSupport.catchSupport = nil
                 var together: TackleCredit?, alone: TackleCredit?

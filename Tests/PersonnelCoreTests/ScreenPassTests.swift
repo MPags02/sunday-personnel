@@ -2,6 +2,47 @@ import XCTest
 @testable import PersonnelCore
 
 final class ScreenPassTests: XCTestCase {
+    func testAFreeDefenderCanHelpFinishAScreenWithoutReassigningTheBlockOrCatch() throws {
+        let clubs = Career(seed: 64513).clubs
+        // A near safety, an underneath linebacker and a tackle who cleared the pocket.
+        let examples = [(1, 2, 73001, 96, 142, 149), (18, 19, 73018, 66, 1948, 1938), (9, 30, 73649, 112, 3049, 3033)]
+        for (home, away, seed, playID, primary, helper) in examples {
+            var game = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(seed))
+            var witnessed = false
+            game.observePass = { _, id, matchup, draw in
+                guard id == playID, let screen = matchup.screen else { return }
+                var withoutPursuit = matchup
+                withoutPursuit.screen?.alignment = nil
+                var joint: TackleCredit?, solo: TackleCredit?
+                let play = Passing.resolve(matchup, seed: draw) { joint = $0 }
+                let control = Passing.resolve(withoutPursuit, seed: draw) { solo = $0 }
+                XCTAssertEqual(play.result, .caught)
+                XCTAssertEqual(play.targetAirYards, control.targetAirYards)
+                XCTAssertEqual(play.target, control.target)
+                XCTAssertEqual(play.screenBlock, control.screenBlock)
+                XCTAssertEqual(joint?.playerID, primary)
+                XCTAssertEqual(solo, TackleCredit(playerID: primary))
+                XCTAssertEqual(joint?.assistID, helper)
+                XCTAssertNotEqual(helper, screen.force.id)
+                XCTAssertLessThan(play.yards, control.yards)
+                if helper == matchup.rushPersonnel?.inside.id {
+                    XCTAssertTrue(play.pressured)
+                    XCTAssertEqual(play.screenBlock?.sealed, true)
+                }
+                witnessed = true
+            }
+            let book = game.finish()
+            XCTAssertTrue(witnessed)
+            let snap = try XCTUnwrap(book.events.first { $0.id == playID })
+            XCTAssertEqual(snap.tackle, TackleCredit(playerID: primary, assistID: helper))
+            XCTAssertTrue(snap.defensiveUnit.contains(primary) && snap.defensiveUnit.contains(helper))
+            XCTAssertGreaterThan(book.players[helper]?.recordedTackles?.assists ?? 0, 0)
+            let archived = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(snap))
+            XCTAssertEqual(archived.tackle, snap.tackle)
+            XCTAssertEqual(archived.pass?.screenBlock, snap.pass?.screenBlock)
+        }
+    }
+
     func testBrokenFlatTackleNamesOnlyDefendersOnThatPlayAndSurvivesReload() throws {
         let league = Career(seed: 64511)
         var misses = 0
