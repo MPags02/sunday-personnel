@@ -30,24 +30,34 @@ def build_folder():
 def main():
     here = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--study", choices=("help", "ledger"), default="help")
+    studies = {"help": "ExistingInteriorHelp.swift", "ledger": "ProtectionLedger.swift",
+               "tackle-reference": "TacklePressureReference.swift", "tackle-years": "TackleReferenceCareers.swift"}
+    parser.add_argument("--study", choices=studies, default="help")
     parser.add_argument("--source", type=Path, default=here.parents[1],
                         help="repository root providing the PersonnelCore source")
     parser.add_argument("--fixture-directory", type=Path, help="override the frozen 272-game calendar")
     parser.add_argument("--calendar-index", type=int, default=0,
                         help="replay the same matchups with alternate game seeds")
+    parser.add_argument("--career-seeds", type=int, nargs="+",
+                        help="run whole opening seasons through the ordinary weekly career API")
     args = parser.parse_args()
+    if args.career_seeds and args.study != "tackle-years":
+        parser.error("Career seeds require --study tackle-years")
+    if any(seed < 0 or seed >= 1 << 64 for seed in args.career_seeds or []):
+        parser.error("Career seeds must fit an unsigned 64-bit integer")
+    if args.study == "tackle-years" and (args.fixture_directory or args.calendar_index):
+        parser.error("The career study generates its own weekly schedule")
     if args.calendar_index < 0 or (args.fixture_directory and args.calendar_index):
         parser.error("An alternate calendar requires the bundled fixtures and a nonnegative index")
     with build_folder() as package:
         fixtures = args.fixture_directory
-        if fixtures is None:
+        if args.study != "tackle-years" and fixtures is None:
             fixtures = package / "fixtures"
             expand(here / "fictional_2027_protection_calendar.json.gz", fixtures, args.calendar_index)
         snapshot = package / "Sources"
         shutil.copytree(args.source / "Sources" / "PersonnelCore", snapshot / "PersonnelCore")
         (snapshot / "Observer").mkdir()
-        observer = {"help": "ExistingInteriorHelp.swift", "ledger": "ProtectionLedger.swift"}[args.study]
+        observer = studies[args.study]
         shutil.copyfile(here / observer, snapshot / "Observer" / "main.swift")
         (package / "Package.swift").write_text("""// swift-tools-version: 5.9
 import PackageDescription
@@ -60,7 +70,12 @@ let package = Package(name: "ProtectionStudy", targets: [
                         "-Xswiftc", "-enable-testing", "--product", "Observer"], check=True, stdout=sys.stderr)
         name = "Observer.exe" if os.name == "nt" else "Observer"
         executable = next(p for p in (package / ".build").rglob(name) if p.is_file())
-        subprocess.run([str(executable), str(fixtures.resolve())], check=True)
+        if args.study == "tackle-years":
+            seeds = args.career_seeds or [28113, 59217, 85969, 127303, 140325, 159091]
+            arguments = [str(seed) for seed in seeds]
+        else:
+            arguments = [str(fixtures.resolve())]
+        subprocess.run([str(executable), *arguments], check=True)
 
 
 if __name__ == "__main__":
