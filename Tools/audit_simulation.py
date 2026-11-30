@@ -620,6 +620,45 @@ def late_game_possessions(game):
     return results
 
 
+def record_passing_depth(ledger, year, game):
+    """Chart named targets by actual air yards. Official attempts also include spikes and throwaways."""
+    for play in game["events"]:
+        if play["kind"] not in ("completion", "incompletion", "interception") or play.get("passerID") is None:
+            continue
+        qb = str(play["passerID"])
+        series = ledger.setdefault(year, {}).setdefault(qb, {"attempts": 0, "untargeted": 0, "depths": {}})
+        series["attempts"] += 1
+        if play.get("targetID") is None:
+            series["untargeted"] += 1
+            continue
+        film = play.get("pass") or {}
+        air = film.get("targetAirYards")
+        if air is None:
+            band = "Uncharted"
+        elif air < 0:
+            band = "Behind line"
+        elif air < 5:
+            band = "0–4"
+        elif air < 10:
+            band = "5–9"
+        elif air < 20:
+            band = "10–19"
+        else:
+            band = "20+"
+        line = series["depths"].setdefault(band, Counter())
+        line["targets"] += 1
+        line["completions"] += int(play["kind"] == "completion")
+        line["interceptions"] += int(play["kind"] == "interception")
+        if "pressured" in film:
+            line["targets_with_pressure_chart"] += 1
+            line["pressured_targets"] += int(film["pressured"])
+        if play["kind"] == "completion":
+            line["passing_yards"] += play["yards"]
+            if air is not None and "spot" in play:
+                line["catches_with_yac"] += 1
+                line["yards_after_catch"] += play["yards"] - min(air, 100 - play["spot"])
+
+
 def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
                 *, require_read_charts=False):
     """Rebuild player lines and the score from the plays in one complete game."""
@@ -856,6 +895,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     rush_clock = defaultdict(list)
                     carries = defaultdict(list)
                     passing_splits = defaultdict(Counter)
+                    passer_depths = {}
                     player_lines = 0
                     featured_games = 0
                     late_drives = []
@@ -871,6 +911,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
                                                            rush_clock, carries, require_read_charts=True)
                                 late_drives.extend(late_game_possessions(game))
+                                record_passing_depth(passer_depths, year, game)
                                 seen.add(fixture["fixture"])
                         if len(seen) != 17:
                             raise ValueError(f"Found {len(seen)} featured regular-season games in {year}")
@@ -882,7 +923,8 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                 process.stdin.close()
         if process.returncode:
             raise RuntimeError(f"Game engine exited with status {process.returncode}")
-        result = audit(read_career(save))
+        career = read_career(save)
+        result = audit(career)
         coverage = result["coverage"]
         if (coverage.get("league_games") != 272 * seasons or coverage.get("seasons_with_all_weekly_records") != seasons
                 or result["completed_seasons"] != seasons):
@@ -902,6 +944,11 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                 for group, times in sorted(throw_clock.items())
             }
             result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
+            history = career.get("playerHistory") or {}
+            for year, quarterbacks in passer_depths.items():
+                for player, row in quarterbacks.items():
+                    row["name"] = next((s.get("name") for s in history.get(player, []) if s["year"] == year), None)
+            result["featured_play_by_play"]["passer_target_depth_by_year"] = passer_depths
             result["featured_play_by_play"]["rushing_gains_by_call"] = rushing_gain_report(carries)
             result["featured_play_by_play"]["one_score_possessions_in_final_two_minutes"] = late_drives
             result["featured_play_by_play"]["pass_rush_timing"] = {

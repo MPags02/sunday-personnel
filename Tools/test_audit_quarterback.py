@@ -1,10 +1,27 @@
 import unittest
 from collections import Counter, defaultdict
 
-from audit_simulation import audit, audit_plays, quarterback_read_history
+from audit_simulation import audit, audit_plays, quarterback_read_history, record_passing_depth
 
 
 class QuarterbackFilmTests(unittest.TestCase):
+    def test_named_targets_use_air_depth_and_keep_yards_after_catch_signed(self):
+        def snap(qb, kind, target=None, air=None, yards=0, spot=50):
+            film = {} if air is None else {"targetAirYards": air, "pressured": False}
+            return {"passerID": qb, "kind": kind, "targetID": target, "yards": yards, "spot": spot, "pass": film}
+        ledger = {}
+        record_passing_depth(ledger, 2030, {"events": [
+            snap(1, "completion", 2, -3, 6), snap(1, "completion", 2, 8, 5),
+            snap(1, "completion", 2, 23, 19, 81), snap(1, "interception", 2, 12),
+            snap(1, "incompletion"), snap(1, "sack"), snap(3, "incompletion", 4)]})
+        record_passing_depth(ledger, 2031, {"events": [snap(1, "incompletion", 2, 4)]})
+        qb = ledger[2030]["1"]
+        self.assertEqual((qb["attempts"], qb["untargeted"]), (5, 1))
+        self.assertEqual([qb["depths"][k]["yards_after_catch"] for k in ("Behind line", "5–9", "20+")], [9, -3, 0])
+        self.assertEqual(qb["depths"]["10–19"]["interceptions"], 1)
+        self.assertNotIn("targets_with_pressure_chart", ledger[2030]["3"]["depths"]["Uncharted"])
+        self.assertEqual(ledger[2031]["1"]["depths"]["0–4"]["targets"], 1)
+
     def test_clock_spike_is_an_attempt_without_a_receiver_or_a_coverage_read(self):
         game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
                 "events": [{"id": 1, "kind": "incompletion", "spike": True, "quarter": 4, "seconds": 9,

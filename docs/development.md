@@ -22,6 +22,13 @@ Check football at three scales. Within games, compare scoring by quarter, volume
 
 Read the same player's carries, catches, kickoff returns and punt returns together. One archived 2044 season gave Walter Chandler 317 carries, 60 receptions, 23 kickoff returns and 30 punt returns. The workload report lists every 300-carry season and the five busiest offensive players who returned kicks or punts each year. Returns without a recorded type in an older save stay unclassified.
 
+Compare quarterback accuracy at the actual target depth. In seed 33781 on revision `d2feb4e`, Channel Bay's Osman Gray completed 483 of 593 passes for 5,621 yards in 2027. All 272 regular-season scores and quarterback box scores matched when replayed from the opener. These percentages use throws to named receivers. A spike or throwaway still counts toward the quarterback's official attempts. The Windows play-by-play audit groups each featured passer's targets by year and depth, and records interceptions and signed yards after the catch. [NFL play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
+
+| Air yards | Gray | Other simulated QBs, same season | NFL, 2021–25 regular seasons |
+| --- | ---: | ---: | ---: |
+| 10–19 | 83/103 (80.6%) | 2,305/3,085 (74.7%) | 57.0% on 17,842 targets |
+| 20+ | 40/55 (72.7%) | 563/934 (60.3%) | 37.2% on 10,054 targets |
+
 The running back age report tracks carries, share of carries, yards per carry and 1,000-yard seasons in each age group. Each qualifying veteran season also names the back. The game ages players when retention begins. The report uses that calendar for current and retired players. Carries from historical backs whose age is unavailable still count toward the league total.
 
 The audit reports league passing efficiency for every completed season and counts carries and targets by position. Individual distributions include QBs with 200 combined pass attempts and sacks, backs with 100 carries, and backs, receivers or tight ends with 60 targets. These groups let a change in pass protection show up in the typical QB's sacks taken as well as the highest single-season total. Historical player seasons without a saved position contribute to league totals and appear under `Unknown` for position counts.
