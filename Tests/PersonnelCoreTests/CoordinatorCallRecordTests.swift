@@ -20,7 +20,9 @@ final class CoordinatorCallRecordTests: XCTestCase {
                     && [.run, .completion, .incompletion, .interception, .sack, .scramble, .fumble].contains(play.kind)
             }
             XCTAssertEqual(record.calls.snaps, live.count)
-            XCTAssertEqual(record.calls.nickel, live.filter { $0.personnel?.nickel == true }.count)
+            XCTAssertEqual(record.calls.nickel, live.filter { $0.personnel?.nickel == true && $0.personnel?.dimeBack == nil }.count)
+            XCTAssertEqual(record.calls.dime?.observed, live.count)
+            XCTAssertEqual(record.calls.dime?.plays, live.filter { $0.personnel?.dimeBack != nil }.count)
             XCTAssertEqual(record.calls.dropbacks, live.compactMap(\.pass).count)
             XCTAssertEqual(record.calls.blitzes, live.filter { $0.pass?.blitz != nil }.count)
         }

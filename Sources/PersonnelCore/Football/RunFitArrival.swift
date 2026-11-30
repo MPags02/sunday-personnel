@@ -58,7 +58,12 @@ struct RunFitArrival {
         }
         if group.personnel.nickel {
             fit(group.defense[4], width: 1.9, depth: 4.1)
-            fit(group.defense[5], width: -2.2, depth: 4.3)
+            if group.personnel.dimeBack != nil {
+                // The inside receiver brings the extra DB wider and deeper before he can join the run.
+                fit(group.defense[5], width: -4.4, depth: 5.2)
+            } else {
+                fit(group.defense[5], width: -2.2, depth: 4.3)
+            }
         } else {
             fit(group.defense[4], width: 0.6, depth: 3.8)
             fit(group.defense[5], width: -3.5, depth: 4.3)
