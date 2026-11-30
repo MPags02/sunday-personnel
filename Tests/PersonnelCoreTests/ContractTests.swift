@@ -2,6 +2,38 @@ import XCTest
 @testable import PersonnelCore
 
 final class ContractTests: XCTestCase {
+    func testPremiumTacklePayKeepsTheStarterScaleAndPricesProtectionFilm() throws {
+        let game = Career(seed: 103)
+        var team = game.clubs[0], tackle = game.clubs[1].depth(at: .ot)[0]
+        team.players.removeAll { $0.position == .ot }
+        tackle.age = 25
+        func valuation(_ rating: Double, pressures: Int) -> Valuation {
+            tackle.skills = Skills(power: rating, speed: rating, technique: rating, awareness: rating, hands: rating, stamina: rating)
+            var film = FilmCounts(), line = PlayerLine()
+            film.passBlocks = 240
+            film.pressuresAllowed = pressures
+            line.film = film
+            line.snaps = 550
+            return Evaluation.value(tackle, to: team, line: line, cap: LeagueMarket.standardCap)
+        }
+        let ordinary = valuation(65, pressures: 48)
+        let original = Double(Position.ot.starterSalary) * pow((ordinary.projectedGrade - 45) / 33, 2.35)
+        XCTAssertEqual(ordinary.expectedRole, 1)
+        XCTAssertEqual(ordinary.estimate, Int(original / 50) * 50)
+
+        let starter = valuation(85, pressures: 48)
+        let elite = valuation(98, pressures: 48)
+        let strongFilm = valuation(98, pressures: 20)
+        XCTAssertGreaterThan(elite.estimate, starter.estimate)
+        XCTAssertGreaterThan(strongFilm.estimate, elite.estimate)
+        // An elite starting tackle is a premium contract in roughly the observed OT cap band.
+        XCTAssertGreaterThan(elite.estimate, LeagueMarket.standardCap / 10)
+        XCTAssertLessThan(elite.estimate, LeagueMarket.standardCap * 14 / 100)
+        let rookie = try XCTUnwrap(RookieScale.undraftedOffer(for: strongFilm))
+        XCTAssertEqual(rookie.years, RookieScale.undraftedYears)
+        XCTAssertEqual(rookie.originalAnnual, 750)
+    }
+
     func testQuarterbackValuationUsesQuarterbackWorkWhenThePlayerCoveredAnotherPosition() throws {
         var game = Career(seed: 11)
         let club = game.openings[2]

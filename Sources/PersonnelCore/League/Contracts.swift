@@ -373,7 +373,9 @@ public enum Evaluation {
             notes += earlierNote
         }
         let projected = observed + fit + performance
-        let talent = pow(max(0.12, (projected - 45) / 33), 2.35)
+        let starterValue = pow(max(0.12, (projected - 45) / 33), 2.35)
+        // Premium tackles earn a smaller additional share of the fixed team budget at each grade.
+        let talent = player.position == .ot && starterValue > 1 ? 1 + log(starterValue) : starterValue
         let availability = 1 - Double(min(8, player.weeksOut)) * 0.045
         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)

@@ -414,8 +414,11 @@ final class RivalMarketTests: XCTestCase {
         XCTAssertEqual(entry.report(clubs: live.clubs, showBid: false), [])
         XCTAssertNil(entry.signing)
         XCTAssertNil(live.market?.contracts[qb.id])
-        try live.resolveMarketRound()
+        for _ in 2...6 where live.market?.signings?[qb.id] == nil {
+            try live.resolveMarketRound()
+        }
         let eventual = try XCTUnwrap(live.market?.signings?[qb.id])
+        XCTAssertEqual(eventual.club, buyer)
         XCTAssertGreaterThan(eventual.terms.originalAnnual, low.originalAnnual)
         XCTAssertFalse(entry.canRevisitInterest(in: live.market))
 
