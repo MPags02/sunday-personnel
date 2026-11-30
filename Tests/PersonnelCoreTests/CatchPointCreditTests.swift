@@ -6,11 +6,14 @@ final class CatchPointCreditTests: XCTestCase {
         let clubs = Career(seed: 64513).clubs
         var examples = Set<String>()
         var sawSupportChangeTheRun = false
+        var changed = Set<String>()
         // Filed first snaps from a fourth-quarter drive. They retain the original rush,
         // receivers and safety help regardless of what happened on earlier special-teams plays.
         let drives: [(home: Int, away: Int, seed: UInt64)] = [
             (9, 10, 84100209), (31, 2, 84100295), (4, 16, 84100556),
             (15, 22, 84102967), (6, 17, 84108206), (29, 4, 84112709), (29, 13, 84197477),
+            (7, 19, 84100295), (6, 21, 84100390), (12, 6, 84110604),
+            (16, 29, 84139760), (2, 7, 84100962), (30, 12, 84101278),
         ]
         for drive in drives {
             var game = try FootballGame(home: clubs[drive.home], away: clubs[drive.away], seed: drive.seed,
@@ -33,7 +36,17 @@ final class CatchPointCreditTests: XCTestCase {
             let single = Passing.resolve(unassisted, seed: saved.1)
             XCTAssertEqual(single.actionTime, pass.actionTime)
             XCTAssertEqual(single.pressureTime, pass.pressureTime)
-            XCTAssertEqual(single.result, pass.result)
+            if single.result != pass.result {
+                XCTAssertEqual(single.result, .caught)
+                XCTAssertTrue(single.catchable == true)
+                XCTAssertTrue(pass.result == .intercepted || (pass.result == .incomplete && pass.breakupContact == .ball))
+                let depth = try XCTUnwrap(pass.targetAirYards)
+                changed.insert(depth >= 20 ? "downfield" : "underneath")
+                changed.insert(pass.secondRead?.targeted == true ? "second read" : "first read")
+                changed.insert(pass.result.rawValue)
+                XCTAssertEqual(single.secondRead?.targeted, pass.secondRead?.targeted)
+                XCTAssertEqual(single.targetOpen, pass.targetOpen)
+            }
             if pass.result == .caught, let air = pass.targetAirYards {
                 let toGoal = 100 - play.spot
                 for run in [single, pass] {
@@ -41,7 +54,7 @@ final class CatchPointCreditTests: XCTestCase {
                     XCTAssertLessThanOrEqual(run.yards, toGoal)
                 }
                 if single.yards != pass.yards { sawSupportChangeTheRun = true }
-            } else {
+            } else if single.result == pass.result {
                 XCTAssertEqual(single.yards, pass.yards)
             }
             XCTAssertEqual(single.targetAirYards, pass.targetAirYards)
@@ -67,9 +80,9 @@ final class CatchPointCreditTests: XCTestCase {
             earlier.pass?.catchPointDefenderID = nil
             let decoded = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(earlier))
             XCTAssertNil(decoded.pass?.catchPointDefenderID)
-            if examples.count == 4 && sawSupportChangeTheRun { break }
         }
         XCTAssertEqual(examples, ["arrival", "breakup", "interception", "original defender"])
         XCTAssertTrue(sawSupportChangeTheRun)
+        XCTAssertEqual(changed, ["underneath", "downfield", "first read", "second read", "incomplete", "intercepted"])
     }
 }

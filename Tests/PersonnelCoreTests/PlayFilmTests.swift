@@ -90,7 +90,12 @@ final class PlayFilmTests: XCTestCase {
                     XCTAssertNotNil(pass.breakupContact)
                     XCTAssertEqual(pass.result, .incomplete)
                     XCTAssertNotEqual(pass.drop, true)
-                    XCTAssertEqual(pass.targetOpen, false)
+                    if pass.targetOpen == true {
+                        XCTAssertNotEqual(pass.breakupByID, defender)
+                        XCTAssertEqual(pass.breakupContact, .ball)
+                    } else {
+                        XCTAssertEqual(pass.targetOpen, false)
+                    }
                     XCTAssertEqual(BoxStat.passesDefended.contribution(play, for: defense), 1)
                     XCTAssertNil(BoxStat.passesDefended.contribution(play, for: play.offenseID))
                     seen.insert(pass.target == .outlet ? "outlet breakup" : "primary breakup")

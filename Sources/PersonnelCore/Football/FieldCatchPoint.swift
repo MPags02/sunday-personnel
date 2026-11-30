@@ -46,10 +46,15 @@ extension Formation {
 }
 
 enum FieldCatchPoint {
-    static func defenderInReach(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
+    struct Arrival {
+        let defender: Athlete
+        let distance: Double
+    }
+
+    static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
                                 alignment: ReceiverAlignment?, air: Int, goal: Int, vertical: Bool,
-                                lead: Double, seed: UInt64) -> Athlete? {
-        guard air >= 10, air < goal, receiver.position == .wr || receiver.position == .te else { return nil }
+                                lead: Double, releaseTime: Double, travel: Double, seed: UInt64) -> Arrival? {
+        guard air >= 6, air < goal, receiver.position == .wr || receiver.position == .te else { return nil }
         let depth = Double(air)
         // Start from the first defender’s leverage at release. The relative speed and the
         // defender’s view of the ball determine whether that window widens during the throw.
@@ -70,15 +75,54 @@ enum FieldCatchPoint {
         if phase.unit() < facing { change -= 1.45 + (defender.skills.awareness - 68) * 0.017 }
         var room = min(15, max(0.15, initial + flight * change))
         var nearest = defender
-        if let support, vertical || air >= 20 {
+        if let support {
             var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
             let inside = alignment == .slot || alignment == .attached
-            // A same-side safety can stay over the seam; a far safety must cross the formation.
-            let angle = (support.acrossField ? 4.6 : inside ? 2.3 : 3.0) + 5.2 * path.unit()
-            let drive = 1.15 + (support.defender.skills.awareness - 70) * 0.015 + (support.defender.skills.speed - 70) * 0.018
-            let helpRoom = max(0.4, angle - flight * drive)
-            if helpRoom < room { room = helpRoom; nearest = support.defender }
+            let helper = support.defender
+            let helpRoom: Double
+            if vertical || air >= 20 {
+                let angle = (support.acrossField ? 4.6 : inside ? 2.3 : 3.0) + 5.2 * path.unit()
+                let drive = 1.15 + (helper.skills.awareness - 70) * 0.015 + (helper.skills.speed - 70) * 0.018
+                helpRoom = max(0.4, angle - flight * drive)
+            } else {
+                // An available safety must see the break and actually drive from his landmark.
+                let startingDepth = (shell == .press ? 10.5 : 7.5) + path.unit() * 8.5
+                let dropSpeed = 0.35 + 4 * path.unit()
+                let drop = max(0, releaseTime - 0.35) * dropSpeed
+                let landmark = startingDepth + drop
+                let width = support.acrossField ? 11.5 + path.unit() * 12
+                    : (inside ? 0.6 + path.unit() * 14 : 1.3 + path.unit() * 21)
+                let reaction = max(0.14, 0.29 - (helper.skills.awareness - 68) * 0.004)
+                let gap = hypot(width, landmark - depth)
+                // A safety carrying another route may still be drifting across or away from
+                // this spot. He must turn and build speed before he can close the window.
+                let lateralSpeed = (path.unit() - 0.5) * 8
+                let toward = (dropSpeed * (depth - landmark) + lateralSpeed * width) / max(0.1, gap)
+                let driving = max(0, travel - reaction)
+                let acceleration = 5.2 + (helper.skills.speed - 68) * 0.030
+                let topSpeed = 7.7 + (helper.skills.speed - 68) * 0.045
+                let accelerating = min(driving, max(0, topSpeed - toward) / acceleration)
+                let closed = toward * (travel - driving + accelerating) + 0.5 * acceleration * accelerating * accelerating
+                    + topSpeed * (driving - accelerating)
+                helpRoom = max(0.35, gap - closed)
+            }
+            if helpRoom < room { room = helpRoom; nearest = helper }
         }
-        return room < 2 ? nearest : nil
+        guard room < 2, air >= 10 || nearest.id == support?.defender.id else { return nil }
+        return Arrival(defender: nearest, distance: room)
+    }
+
+    /// The quarterback and receiver have completed their part of an otherwise catchable throw.
+    /// A second defender still needs to reach around the receiver and play the ball legally.
+    static func challenge(_ arrival: Arrival, receiver: Athlete, quarterback: Athlete,
+                          placement: Double, seed: UInt64) -> PassResult? {
+        let defender = arrival.defender
+        var draw = RandomSource(seed: seed ^ 0xa2d17fc96034be85)
+        let reach = 0.57 + (1 - arrival.distance) * 0.21 + (placement - 0.5) * 0.60
+            + (defender.skills.awareness - receiver.skills.technique) * 0.004
+            + (defender.skills.technique - receiver.skills.hands) * 0.005 - (quarterback.skills.technique - 68) * 0.0025
+        guard draw.unit() < min(0.91, max(0.03, reach)) else { return nil }
+        let secure = 0.18 + (defender.skills.hands - receiver.skills.hands) * 0.004 + (placement - 0.5) * 0.18
+        return draw.unit() < min(0.44, max(0.035, secure)) ? .intercepted : .incomplete
     }
 }

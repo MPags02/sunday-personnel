@@ -416,7 +416,8 @@ public enum Passing {
         var targetAirYards: Int?
         var scrambleLane: RushLane?
         var scrambleTackler: Int?
-        var catchDefender: Athlete?
+        var arrival: FieldCatchPoint.Arrival?
+        var catchDefender: Athlete? { arrival?.defender }
         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
@@ -546,13 +547,19 @@ public enum Passing {
         let air = min(routeYards, matchup.yardsToGoal)
         targetAirYards = air
         let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
+        let routeAlignment = outlet ? matchup.outletAlignment : (secondTarget == nil ? matchup.primaryAlignment : matchup.secondAlignment)
+        let flexedBack = catcher.id == matchup.receiver.id && matchup.backReadAlignment == .slot
+        let split: ReceiverAlignment = flexedBack ? .slot : (routeAlignment ?? (catcher.position == .wr ? .outside : .attached))
+        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed)
         let roles = matchup.routeSupport
         let support = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)
         let lead = secondTarget == nil ? separation - separationDraw : next?.lead ?? 0
         if !outlet && matchup.screen == nil, let defender = secondTarget?.defender ?? assigned {
             let alignment = secondTarget != nil ? matchup.secondAlignment : matchup.primaryAlignment
-            catchDefender = FieldCatchPoint.defenderInReach(receiver: catcher, defender: defender, support: support,
-                shell: matchup.shell, alignment: alignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow, lead: lead, seed: seed)
+            let travel = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
+            arrival = FieldCatchPoint.arrival(receiver: catcher, defender: defender, support: support,
+                shell: matchup.shell, alignment: alignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
+                lead: lead, releaseTime: actionTime, travel: travel, seed: seed)
         }
         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
@@ -564,10 +571,6 @@ public enum Passing {
         }
         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air)
         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
-        let routeAlignment = outlet ? matchup.outletAlignment : (secondTarget == nil ? matchup.primaryAlignment : matchup.secondAlignment)
-        let flexedBack = catcher.id == matchup.receiver.id && matchup.backReadAlignment == .slot
-        let split: ReceiverAlignment = flexedBack ? .slot : (routeAlignment ?? (catcher.position == .wr ? .outside : .attached))
-        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed)
         let placementFactor = geometry.placementFactor(technique: qb.skills.technique)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
         if ball >= completion {
@@ -597,6 +600,16 @@ public enum Passing {
             dropped.catchable = true
             dropped.drop = true
             return dropped
+        }
+        if let arrival, arrival.defender.id == support?.defender.id,
+           let result = FieldCatchPoint.challenge(arrival, receiver: catcher, quarterback: qb, placement: ball / completion, seed: seed) {
+            var defended = outcome(result, 0)
+            defended.catchable = false
+            if result == .incomplete {
+                defended.breakupByID = arrival.defender.id
+                defended.breakupContact = .ball
+            }
+            return defended
         }
         let pursuit = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
         let block = matchup.screen?.block(receiver: catcher, seed: seed)
