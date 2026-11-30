@@ -1,7 +1,7 @@
 import unittest
 from collections import Counter, defaultdict
 
-from audit_simulation import leading_pass_rushers, pass_rusher_careers, record_rusher_games
+from audit_simulation import leading_pass_rushers, pass_rusher_careers, record_rusher_games, season_sack_leaders
 
 
 class PassRusherAuditTests(unittest.TestCase):
@@ -28,6 +28,18 @@ class PassRusherAuditTests(unittest.TestCase):
         self.assertIsNone(old["game_books"])
         self.assertIsNone(old["sacks_per_100_recorded_pressures"])
         self.assertEqual(observed["name"], "Rush")
+
+    def test_season_records_include_tied_half_sacks_and_one_year_peaks(self):
+        regulars = {str(i): {"defensiveSacks": 12} for i in range(5)}
+        seasons = {2031: regulars, 2032: {**regulars, "8": {"defensiveSacks": 18.5, "pressures": 51},
+                                        "9": {"defensiveSacks": 18.5, "film": {"rushOpportunities": 294}}}}
+        self.assertNotIn("8", leading_pass_rushers(seasons, set(seasons)))
+        result = season_sack_leaders(2032, seasons[2032], {(2032, "8"): ("Holt", "EDGE")})
+        self.assertEqual(set(result), {"8", "9"})
+        self.assertEqual((result["8"]["name"], result["8"]["sacks"], result["8"]["pressures"]), ("Holt", 18.5, 51))
+        self.assertIsNone(result["8"]["named_rushes"])
+        self.assertEqual(result["9"]["named_rushes"], 294)
+        self.assertEqual(season_sack_leaders(2033, {"7": {"defensiveSacks": 0}}, {}), {})
 
     def test_fifth_place_ties_and_unfinished_year(self):
         seasons = {2026: {str(i): {"defensiveSacks": value} for i, value in enumerate((9, 8, 7, 6, 5, 5, 3))},

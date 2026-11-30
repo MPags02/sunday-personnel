@@ -314,6 +314,20 @@ def defensive_sack_seasons(seasons, completed):
     return rows
 
 
+def season_sack_leaders(year, lines, identities):
+    high = max((line.get("defensiveSacks", 0) for line in lines.values()), default=0)
+    if high <= 0:
+        return {}
+    leaders = {}
+    for player, line in sorted(lines.items()):
+        if line.get("defensiveSacks", 0) == high:
+            name, position = identities.get((year, player), (None, None))
+            leaders[player] = {"name": name, "position": position, "sacks": high,
+                               "pressures": line.get("pressures"), "named_rushes": (line.get("film") or {}).get("rushOpportunities"),
+                               "game_log": []}
+    return leaders
+
+
 def leading_pass_rushers(seasons, completed):
     totals = Counter()
     for year in completed:
@@ -613,6 +627,7 @@ def audit(career):
     season_highs = defaultdict(list)
     career_totals = defaultdict(Counter)
     receiver_seasons = {}
+    sack_leader_seasons = {}
     identities = {(row["year"], str(player)): (row.get("name"), row.get("position"))
                   for player, rows in career.get("playerHistory", {}).items() for row in rows}
     rusher_leaders = leading_pass_rushers(seasons, completed)
@@ -643,6 +658,9 @@ def audit(career):
             for stat in LEADERS:
                 season_highs[stat].append(max((line.get(STATS[stat], 0) for line in lines.values()), default=0))
         games = season_games(career, year)
+        yearly_rushers = season_sack_leaders(year, lines, identities) if year in completed else {}
+        if yearly_rushers:
+            sack_leader_seasons[year] = yearly_rushers
         leaders = receiving_leaders(lines) if year in completed else {}
         if leaders:
             receiver_seasons[year] = leaders
@@ -696,6 +714,12 @@ def audit(career):
                 record_lead_passer(passer_volume, big_passing_games, year, game, club, players, box, identities)
                 if year in completed:
                     record_rusher_games(rusher_games, rusher_ids, players, box.get("sacks", {}))
+                for player in yearly_rushers.keys() & players:
+                    opponent = game["away"] if side == "home" else game["home"]
+                    yearly_rushers[player]["game_log"].append({
+                        "week": game["week"], "fixture": game["fixture"], "club": club, "opponent": opponent,
+                        "sacks": box.get("sacks", {}).get(player, 0), "club_sacks": total("sacks"),
+                    })
                 club_attempts[club] += attempts
                 for player in leaders.keys() & players:
                     weekly_yards[player].append(box.get("receiving", {}).get(player, 0))
@@ -707,6 +731,8 @@ def audit(career):
                 if year == current and game["fixture"] in regular_fixtures:
                     check("saved score / schedule", points, regular_fixtures[game["fixture"]].get(side + "Score"), where + [side])
             coverage["league_games"] += 1
+        for row in yearly_rushers.values():
+            row["game_log"].sort(key=lambda entry: (entry["week"], entry["fixture"]))
         expected = 272 if year in completed else sum(row.get("homeScore") is not None for row in regular_fixtures.values())
         if len(seen) != expected or not expected:
             coverage["seasons_without_complete_weekly_records"] += 1
@@ -768,6 +794,7 @@ def audit(career):
         "quarterback_read_history_200_attempts": quarterback_read_history(seasons, completed, identities),
         "quarterback_pressure_by_experience_200_attempts": quarterback_pressure_by_experience(career, seasons, completed, identities),
         "individual_sack_totals_by_year": defensive_sack_seasons(seasons, completed),
+        "sack_leaders_by_season": sack_leader_seasons,
         "leading_pass_rushers_in_completed_seasons": pass_rusher_careers(rusher_leaders, seasons, completed, rusher_game_years, identities),
         "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
