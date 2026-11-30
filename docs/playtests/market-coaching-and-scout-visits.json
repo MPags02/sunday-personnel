@@ -1,0 +1,94 @@
+{
+  "source": "b1dad0d99521575316fde7bef1abf62207741501",
+  "windowsZipSha256": "5e898a53ff45f9f2e80373bd8774aee5f0b4e24fc2278ff07ecbfc9243ecd939",
+  "targetedCoreTests": 40,
+  "springMarket": {
+    "saves": 6,
+    "playersOnBoards": 2731,
+    "revisedJobEstimates": 141
+  },
+  "scoutVisits": {
+    "newVisits": 18,
+    "previouslyFiledFindingsPreserved": 18,
+    "individualProjectionsChanged": 0,
+    "reopened": true
+  },
+  "comparisons": {
+    "viewport": [
+      760,
+      545
+    ],
+    "position": "EDGE",
+    "role": "Pass rusher",
+    "players": [
+      "Malachi Collins",
+      "Luis Liu"
+    ],
+    "reads": [
+      "Well supported",
+      "Developing"
+    ],
+    "scrollOffset": 0
+  },
+  "marketPositionFilter": [
+    {
+      "market": "initial-seasons-before-frozen-engine-41827",
+      "listed": 1040,
+      "safeties": 73,
+      "formerTextMatches": 1040,
+      "centers": 34,
+      "formerCenterTextMatches": 497
+    },
+    {
+      "market": "2027",
+      "listed": 344,
+      "safeties": 25,
+      "formerTextMatches": 344,
+      "centers": 15,
+      "formerCenterTextMatches": 171
+    },
+    {
+      "market": "2045-next",
+      "listed": 1571,
+      "safeties": 141,
+      "formerTextMatches": 1571,
+      "centers": 63,
+      "formerCenterTextMatches": 760
+    }
+  ],
+  "coachHires": [
+    {
+      "name": "Axel Curtis",
+      "scheme": "Pressure man",
+      "baseBlitzPercent": 50,
+      "baseNickelPercent": 49,
+      "weekOneFamiliarity": 100,
+      "regularSeasonGamesReplayed": 272,
+      "lastGameSnaps": 159,
+      "matchedClubPlayerLines": 1661
+    },
+    {
+      "name": "Isaiah Akins",
+      "scheme": "Split safeties",
+      "baseBlitzPercent": 31,
+      "baseNickelPercent": 68,
+      "weekOneFamiliarity": 40,
+      "weekTenFamiliarity": 100,
+      "regularSeasonGamesReplayed": 272,
+      "lastGameSnaps": 149,
+      "matchedClubPlayerLines": 1658
+    }
+  ],
+  "coachControl": "Identical previous football engine and funding rules, before the scouting and coach presentation changes. All fixtures, final-game events, decoded league and club statistics and random state matched.",
+  "fundedReserve": {
+    "club": "Redwood City Lynx",
+    "quarterback": "Matthew Lindsey",
+    "attempts": 635,
+    "passingYards": 4505,
+    "annualSalaryThousands": 16672,
+    "guaranteeThousands": 8336,
+    "released": "Adrian Briggs"
+  },
+  "offseason": "Six picks, camp cutdown, second season, returning injured tackle, retirement and reopened read-only archive passed.",
+  "iPhone": "SwiftUI inputs are contained in the source. Native iPhone rendering was not verified locally."
+}

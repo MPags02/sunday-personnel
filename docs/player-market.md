@@ -22,6 +22,8 @@ Use a clean, open first read with unassisted protection against a standard four-
 
 The board shows the buying club’s overall range, projected workload and annual salary estimate. The file cites position snaps and one dated assignment when the film supports it. Signing and reopening the save preserve the estimate. A recent starter can have a narrow overall range while an aspect of his game remains untested. In North Sound’s 2031 market, WR Darius Singh showed **77–85 · Starter workload**, followed by 771 position snaps in 2029 and two catches on ten deep targets. [Four tested markets](playtests/free-agent-scouting-in-four-markets.json)
 
+In spring, a player can have starter-level ability and still face a competition. If the current coach prefers a signed incumbent, the report says “Competing to start” and names him in the offer. The GM sets the depth chart. The Windows board also lets the GM combine an exact position with a name search. [Playing time across six markets](playtests/spring-workload-competition.json)
+
 ### Proposed free-agent scouting card
 
 Lead with the club’s estimated overall range and a role in its scheme. An illustrative board row reads **79–85 · Likely slot starter**. The player card gives the strongest observed trait and the biggest unresolved question. An outside receiver who ran few vertical routes may have a reliable release grade and an uncertain deep-tracking grade. An edge rusher can have well-established third-down pressure production and little early-down run film.
