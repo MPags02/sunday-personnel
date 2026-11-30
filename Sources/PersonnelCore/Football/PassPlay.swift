@@ -403,6 +403,7 @@ public enum Passing {
             - overload - (matchup.edgeWidth - 0.5) * 0.40
         var edge = edgeTime
         var inside = Double.infinity
+        var insidePathDelay = 0.0
         if let lane = matchup.interiorRush {
             var leverage = RandomSource(seed: seed ^ 0x812405a45b17892b)
             let insideTime = rushArrival(protection: lane.protection, rush: lane.rush, draw: protectionDraw) - overload
@@ -414,6 +415,7 @@ public enum Passing {
             let clocks = RushClocks(edge: edgeTime, inside: insideTime, leverage: path)
             edge = clocks.edge
             inside = clocks.inside
+            insidePathDelay = clocks.inside - insideTime
         }
         let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed).depthBehindLine
         if let front = matchup.rushPersonnel {
@@ -437,7 +439,7 @@ public enum Passing {
             // The two guards share a pocket and the draw for this snap. The far tackle still
             // has to travel from his own alignment before he can threaten the passer.
             let travel = RushApproach.firstApproach(width: plan.farWidth, depth: depth, rusher: far.rusher, seed: seed ^ 0xf492b1)
-            let farTime = max(travel, engagement)
+            let farTime = max(travel, engagement + insidePathDelay)
             pair = plan.resolve(nearTime: inside, farTime: farTime, chip: helpsInside ? helpTime : 0, seed: seed)
         }
         let insideRusher = pair?.first.rusher ?? matchup.rushPersonnel?.inside
