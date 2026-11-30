@@ -1,0 +1,205 @@
+{
+  "gameSource": "e04531350c9f703163d4eb16bca442c0678a31cc",
+  "seed": 51832,
+  "year": 2028,
+  "team": "Bayou Port Egrets",
+  "quarterback": "Leandro Bishop",
+  "originalSacks": 101,
+  "teamSacks": 103,
+  "initiallyMatchedFixtureBoxes": 17,
+  "additionalDrawsPerFixture": 7,
+  "results": {
+    "actual": {
+      "additionalMatchedDraws": {
+        "attempts": 3296,
+        "clockedPlays": 4119,
+        "completions": 1899,
+        "deepAttempts": 631,
+        "deepLooks": 1535,
+        "games": 119,
+        "keptBlocker": 2096,
+        "pressureBeforeFirstWindow": 972,
+        "pressureTime": 13120.13915473199,
+        "pressured": 1500,
+        "routeTime": 9116.192391742885,
+        "sacks": 634,
+        "yards": 21101
+      },
+      "originalDraw": {
+        "attempts": 435,
+        "clockedPlays": 559,
+        "completions": 239,
+        "deepAttempts": 89,
+        "deepLooks": 216,
+        "games": 17,
+        "keptBlocker": 272,
+        "pressureBeforeFirstWindow": 138,
+        "pressureTime": 1756.0001586753199,
+        "pressured": 207,
+        "routeTime": 1247.1225399487112,
+        "sacks": 101,
+        "yards": 2501
+      }
+    },
+    "earlyOutlet": {
+      "additionalMatchedDraws": {
+        "attempts": 3665,
+        "clockedPlays": 4246,
+        "completions": 2000,
+        "deepAttempts": 773,
+        "deepLooks": 1663,
+        "games": 119,
+        "keptBlocker": 2244,
+        "pressureBeforeFirstWindow": 983,
+        "pressureTime": 13521.07789645286,
+        "pressured": 1400,
+        "routeTime": 9501.426515050707,
+        "sacks": 439,
+        "yards": 21391
+      },
+      "originalDraw": {
+        "attempts": 518,
+        "clockedPlays": 598,
+        "completions": 273,
+        "deepAttempts": 111,
+        "deepLooks": 232,
+        "games": 17,
+        "keptBlocker": 314,
+        "pressureBeforeFirstWindow": 125,
+        "pressureTime": 1948.1832011357108,
+        "pressured": 190,
+        "routeTime": 1342.1123095171854,
+        "sacks": 66,
+        "yards": 2965
+      }
+    },
+    "keepHelp": {
+      "additionalMatchedDraws": {
+        "attempts": 3307,
+        "clockedPlays": 4128,
+        "completions": 1875,
+        "deepAttempts": 657,
+        "deepLooks": 1567,
+        "games": 119,
+        "keptBlocker": 2285,
+        "pressureBeforeFirstWindow": 960,
+        "pressureTime": 13204.623960077519,
+        "pressured": 1446,
+        "routeTime": 9151.801454987424,
+        "sacks": 646,
+        "yards": 21193
+      },
+      "originalDraw": {
+        "attempts": 448,
+        "clockedPlays": 580,
+        "completions": 246,
+        "deepAttempts": 92,
+        "deepLooks": 225,
+        "games": 17,
+        "keptBlocker": 304,
+        "pressureBeforeFirstWindow": 135,
+        "pressureTime": 1847.9895459097195,
+        "pressured": 211,
+        "routeTime": 1296.1960427880567,
+        "sacks": 104,
+        "yards": 2452
+      }
+    },
+    "patientSecondRead": {
+      "additionalMatchedDraws": {
+        "attempts": 3385,
+        "clockedPlays": 4192,
+        "completions": 1947,
+        "deepAttempts": 622,
+        "deepLooks": 1529,
+        "games": 119,
+        "keptBlocker": 2128,
+        "pressureBeforeFirstWindow": 972,
+        "pressureTime": 13291.284742767355,
+        "pressured": 1505,
+        "routeTime": 9231.16696201375,
+        "sacks": 602,
+        "yards": 21339
+      },
+      "originalDraw": {
+        "attempts": 455,
+        "clockedPlays": 579,
+        "completions": 258,
+        "deepAttempts": 91,
+        "deepLooks": 225,
+        "games": 17,
+        "keptBlocker": 281,
+        "pressureBeforeFirstWindow": 144,
+        "pressureTime": 1820.9964286631587,
+        "pressured": 211,
+        "routeTime": 1286.1269951299146,
+        "sacks": 97,
+        "yards": 2688
+      }
+    },
+    "quickScheme": {
+      "additionalMatchedDraws": {
+        "attempts": 3694,
+        "clockedPlays": 4388,
+        "completions": 2225,
+        "deepAttempts": 396,
+        "deepLooks": 958,
+        "games": 119,
+        "keptBlocker": 2490,
+        "pressureBeforeFirstWindow": 695,
+        "pressureTime": 14102.578260151131,
+        "pressured": 1249,
+        "routeTime": 8902.217197907281,
+        "sacks": 536,
+        "yards": 22504
+      },
+      "originalDraw": {
+        "attempts": 545,
+        "clockedPlays": 660,
+        "completions": 322,
+        "deepAttempts": 63,
+        "deepLooks": 161,
+        "games": 17,
+        "keptBlocker": 384,
+        "pressureBeforeFirstWindow": 120,
+        "pressureTime": 2097.910880189631,
+        "pressured": 208,
+        "routeTime": 1361.5668818198556,
+        "sacks": 97,
+        "yards": 3364
+      }
+    },
+    "startingLineTechnique": {
+      "additionalMatchedDraws": {
+        "attempts": 3357,
+        "clockedPlays": 4178,
+        "completions": 1964,
+        "deepAttempts": 666,
+        "deepLooks": 1567,
+        "games": 119,
+        "keptBlocker": 2097,
+        "pressureBeforeFirstWindow": 946,
+        "pressureTime": 13609.258638918094,
+        "pressured": 1465,
+        "routeTime": 9251.060560341237,
+        "sacks": 631,
+        "yards": 21978
+      },
+      "originalDraw": {
+        "attempts": 449,
+        "clockedPlays": 566,
+        "completions": 251,
+        "deepAttempts": 97,
+        "deepLooks": 218,
+        "games": 17,
+        "keptBlocker": 303,
+        "pressureBeforeFirstWindow": 134,
+        "pressureTime": 1807.9325455289643,
+        "pressured": 195,
+        "routeTime": 1264.0314388422796,
+        "sacks": 106,
+        "yards": 2906
+      }
+    }
+  }
+}
