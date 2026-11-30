@@ -446,7 +446,7 @@ struct AlignmentSection: Encodable {
 }
 
 struct PlayerReports: Encodable {
-    var development, draft, draftOverview, valuation, seasonStats: [String]?
+    var development, draft, draftOverview, valuation, contractEvidence, seasonStats: [String]?
     var careerProtection: String?
     var receivingAlignment: [AlignmentSection]?
     var gameLog, playoffLog: String?
@@ -507,6 +507,34 @@ func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [Str
     return history
 }
 
+private func cornerCoverage(_ line: PlayerLine, year: Int) -> String? {
+    guard let film = line.film else { return nil }
+    let duties = film.assignments
+    var facts: [String] = []
+    if let reads = film.coverageReads, reads > 0 {
+        let open = film.openWindowsAllowed ?? 0
+        var first = reads == 1 ? "First read · " + (open == 0 ? "window stayed closed" : "receiver got open")
+            : "First reads · \(open)/\(reads) open"
+        if let sample = duties?.coverageReference, sample.reads > 1 {
+            first += String(format: " · %.1f expected", sample.expected)
+            if reads != sample.reads { first += " on \(sample.reads) comparable reads" }
+        }
+        facts.append(first)
+        let targets = film.timesTargeted ?? 0
+        facts.append(targets > 0 ? "First-read targets · \(film.catchesAllowed ?? 0)/\(targets) caught" : "First-read targets · None recorded")
+    }
+    if let second = duties?.secondCoverage, second.reads > 0 { facts.append(second.defending) }
+    if let outlets = duties?.checkdowns, outlets.targets > 0 { facts.append(outlets.summary) }
+    guard !facts.isEmpty else { return nil }
+    var context: [String] = []
+    if let duties, duties.manReads + duties.zoneReads > 0 {
+        context.append("First-read assignments · \(duties.manReads) man · \(duties.zoneReads) zone")
+    }
+    if line.takeaways > 0 { context.append("\(line.takeaways) \(line.takeaways == 1 ? "takeaway" : "takeaways")") }
+    if !context.isEmpty { facts.append(context.joined(separator: " · ")) }
+    return "\(year) · " + facts.joined(separator: "\n")
+}
+
 private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
     let practice = market ? g.practiceRecruitment(for: t.id) : (available: [], waiting: Set<Int>())
     let practiceIDs = Set(practice.available.map(\.id))
@@ -541,6 +569,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let assignment = "\(role.name)  ·  \(role.assignment)"
         let hasQuarterbackFilm = market && a.position == .qb && (line.attempts > 0 || (m.lastSeason[a.id]?.attempts ?? 0) > 0)
         var detail = hasQuarterbackFilm ? [v.evidence, assignment, v.fit] : [assignment, v.fit, v.evidence]
+        let lineYear = g.statistics[a.id] == nil ? g.personnelYear - 1 : g.year
+        let cornerFilm = !market && a.position == .cb ? cornerCoverage(line, year: lineYear) : nil
+        if let cornerFilm { detail = [cornerFilm, assignment] }
         if !market, let fit = g.backfieldAssessment(for: a, observer: t.id) {
             detail = ["Staff view · \(fit)", "Coach assignment · \(role.name)", v.evidence]
         }
@@ -561,7 +592,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
         }
         if let d, !market && d.years > 0 { detail.append("Current contract  ·  " + offerText(d)) }
-        if var assignments = line.film?.assignments {
+        if cornerFilm == nil, var assignments = line.film?.assignments {
             if assignments.coverageReference?.reads == 1 { assignments.coverageReference = nil }
             detail += assignments.summary.filter { !v.evidence.contains($0) }
         }
@@ -590,7 +621,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         } else if let f = line.film {
             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
             if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks.formatted()) sacks") }
-            if let reads = f.coverageReads, reads > 1 { detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) takeaways") }
+            if cornerFilm == nil, let reads = f.coverageReads, reads > 1 {
+                detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) \(line.takeaways == 1 ? "takeaway" : "takeaways")")
+            }
         }
         var actions: [Choice] = []
         if market {
@@ -630,6 +663,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
                                   contextLabel: market ? "Club estimate / yr" : "Contract")
         let history = careerFileNotes(g, player: a, observer: t.id, moves: moves[a.id] ?? [])
         var reports = PlayerReports(g, player: a, observer: t.id)
+        if cornerFilm != nil { reports.contractEvidence = [v.fit, v.evidence] }
         if let read = g.receiverValuationRead(for: a, club: t.id, value: v) {
             reports.valuation = read.lines + ["Agent priority · " + v.agentFocus(for: a)]
         }

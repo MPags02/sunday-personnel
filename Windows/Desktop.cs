@@ -54,6 +54,7 @@ namespace SundayPersonnel {
         public string[] draft { get; set; }
         public string[] draftOverview { get; set; }
         public string[] valuation { get; set; }
+        public string[] contractEvidence { get; set; }
         public string[] seasonStats { get; set; }
         public AlignmentSection[] receivingAlignment { get; set; }
     }
@@ -440,6 +441,7 @@ namespace SundayPersonnel {
             if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
             if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);
             if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
+            if (row.reports != null && row.reports.contractEvidence != null) sections.Add("Contract evidence", row.reports.contractEvidence);
             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
             if (row.reports != null && row.reports.draft != null) sections.Add("Original scouting file", row.reports.draft);
             var history = row.careerNotes;
@@ -455,7 +457,7 @@ namespace SundayPersonnel {
             Action show = () => {
                 var notes = sections[selectedFile];
                 foreach (Button action in Control<WrapPanel>("ItemActions").Children.OfType<Button>()) {
-                    action.Visibility = notes == null || selectedFile == "Receiver valuation" || page.screen == "Undrafted rookies"
+                    action.Visibility = notes == null || selectedFile == "Receiver valuation" || selectedFile == "Contract evidence" || page.screen == "Undrafted rookies"
                         ? Visibility.Visible : Visibility.Collapsed;
                 }
                 FitPlayerCard();
