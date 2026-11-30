@@ -18,7 +18,8 @@ STATS = {
     "passAttempts": "attempts", "completions": "completions", "passing": "passYards",
     "carries": "rushes", "rushing": "rushYards", "targets": "targets", "catches": "catches",
     "receiving": "receivingYards", "sacks": "defensiveSacks", "pressures": "pressures",
-    "takeaways": "takeaways", "fieldGoals": "fieldGoals", "fgAttempts": "fieldGoalAttempts",
+    "takeaways": "takeaways", "defensiveInterceptions": "interceptionsMade",
+    "fieldGoals": "fieldGoals", "fgAttempts": "fieldGoalAttempts",
 }
 LEADERS = ("passing", "rushing", "receiving", "catches", "sacks")
 
@@ -600,6 +601,8 @@ def audit(career):
                 check("game sacks allowed within charted blocks", 0 <= allowed <= count, True, where + [player])
                 by_player[str(player)]["chartedPassBlocks"] += count
                 by_player[str(player)]["sacksAllowed"] += allowed
+            for player, value in box.get("passesDefended", {}).items():
+                by_player[str(player)]["passesDefended"] += value
             for stat in STATS:
                 counts = box.get(stat, {})
                 for player, value in counts.items():
@@ -651,6 +654,8 @@ def audit(career):
             line = lines.get(player, {})
             for stat, field in STATS.items():
                 check("weekly / season " + stat, by_player[player][stat], line.get(field, 0), [year, player])
+            check("weekly / season passesDefended", by_player[player]["passesDefended"],
+                  line.get("passBreakups", 0) + line.get("interceptionsMade", 0), [year, player])
             sample = (line.get("film") or {}).get("sackProtection") or {}
             for weekly, seasonal in (("chartedPassBlocks", "sets"), ("sacksAllowed", "sacksAllowed")):
                 check("weekly / season " + weekly, by_player[player][weekly], sample.get(seasonal, 0), [year, player])
@@ -898,8 +903,39 @@ def joining_pressures(play):
     return extras
 
 
+def record_catch_point(groups, play):
+    film = play.get("pass") or {}
+    if play.get("targetID") is None or play["kind"] not in ("completion", "incompletion", "interception"):
+        return
+    read = film.get("secondRead") or {}
+    if film.get("target") == "outlet":
+        assigned = (film.get("outletCoverage") or {}).get("defenderID")
+    else:
+        assigned = read.get("defenderID") if read.get("targeted") else play.get("coverID")
+    nearest, breakup = film.get("catchPointDefenderID"), film.get("breakupByID")
+    defense = play.get("defensiveUnit", [])
+    if any(who is not None and who not in defense for who in (assigned, nearest, breakup)):
+        raise ValueError(f"Off-field coverage participant at play {play['id']}")
+    if breakup is not None and (play["kind"] != "incompletion" or nearest is not None and nearest != breakup):
+        raise ValueError(f"Invalid breakup credit at play {play['id']}")
+    if play["kind"] == "interception" and nearest is not None and nearest != play.get("defenderID"):
+        raise ValueError(f"Wrong interceptor at the catch point at play {play['id']}")
+    if groups is not None:
+        if nearest is None:
+            group = "No nearest defender recorded"
+        elif assigned is None:
+            group = "Assignment unknown"
+        else:
+            group = "Primary defender" if nearest == assigned else "Help defender"
+        line = groups[group]
+        line["targets"] += 1
+        line["catches"] += int(play["kind"] == "completion")
+        line["breakups"] += int(breakup is not None)
+        line["interceptions"] += int(play["kind"] == "interception")
+
+
 def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
-                *, require_read_charts=False, passer_periods=None):
+                *, require_read_charts=False, passer_periods=None, catch_points=None):
     """Rebuild player lines and the score from the plays in one complete game."""
     scores = Counter()
     players = defaultdict(lambda: defaultdict(Counter))
@@ -971,6 +1007,12 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
                 credit("passerID", "passTD")
                 credit("targetID", "receivingTD")
         passing_film = play.get("pass", {})
+        if game.get("chartsPassBreakups"):
+            record_catch_point(catch_points, play)
+            if kind == "interception":
+                credit("defenderID", "interceptionsMade")
+            if kind == "incompletion" and passing_film.get("breakupByID") is not None:
+                players[str(passing_film["breakupByID"])][quarter]["passBreakups"] += 1
         if require_read_charts and passing and ("lookedDeep" not in passing_film or "pressured" not in passing_film):
             raise ValueError(f"First-read film missing at play {play['id']}")
         if passing and "lookedDeep" in passing_film:
@@ -1087,6 +1129,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
     stats = ("attempts", "spikes", "completions", "passYards", "passTD", "interceptions", "sacksTaken",
              "rushes", "rushYards", "targets", "catches", "receivingYards", "receivingTD",
              "defensiveSacks", "pressures", "sacksAllowed", "snaps", "specialSnaps")
+    if game.get("chartsPassBreakups"):
+        stats += ("interceptionsMade", "passBreakups")
     for player in players.keys() | game["players"].keys():
         quarters = players[player]
         official = game["players"].get(player, {})
@@ -1157,6 +1201,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                 if play_by_play:
                     by_period, by_score = defaultdict(Counter), defaultdict(Counter)
                     throw_clock = defaultdict(list)
+                    catch_points = defaultdict(Counter)
                     rush_clock = defaultdict(list)
                     carries = defaultdict(list)
                     passing_splits = defaultdict(Counter)
@@ -1177,7 +1222,8 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                             if fixture.get("week") == week and fixture["fixture"] not in seen:
                                 passers = {}
                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
-                                                           rush_clock, carries, require_read_charts=True, passer_periods=passers)
+                                                           rush_clock, carries, require_read_charts=True, passer_periods=passers,
+                                                           catch_points=catch_points)
                                 passer_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "passers": passers})
                                 late_drives.extend(late_game_possessions(game))
                                 ledger = conversion_downs.setdefault(year, {"third_down": {}, "fourth_down": {}})
@@ -1215,6 +1261,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                 for group, times in sorted(throw_clock.items())
             }
             result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
+            result["featured_play_by_play"]["coverage_at_the_catch_point"] = dict(sorted(catch_points.items()))
             history = career.get("playerHistory") or {}
             for year, quarterbacks in passer_depths.items():
                 for player, row in quarterbacks.items():
