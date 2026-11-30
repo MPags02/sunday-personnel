@@ -533,7 +533,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         var actions: [Choice] = []
         if market {
             if [.season,.freeAgency,.camp].contains(m.phase) {
-                var offer = bid.map(Choice.editOffer) ?? Choice("offer", "Make offer", annual: v.estimate)
+                var offer = bid.map(Choice.editOffer) ?? Choice.newOffer(v)
+                if bid != nil { offer.fixedYears = g.initialRookieTerm(for: a, club: t.id) }
                 if bid == nil { offer.releasing = g.agentCounter(for: a.id, extending: false)?.releasing }
                 actions.append(offer)
             }
@@ -706,7 +707,8 @@ private func undraftedPage(_ game: Career, _ team: GameClub, _ market: LeagueMar
     var page = Page(screen: "Undrafted rookies", title: "Undrafted rookies", subtitle: "",
                     columns: ["Player", "Pos", "Status", "School"])
     let pool = game.undraftedRookies
-    page.subtitle = "\(pool.filter(\.available).count) free agents · \(pool.count) undrafted"
+    page.subtitle = ["\(pool.filter(\.available).count) free agents · \(pool.count) undrafted", game.campRecruitingNotice]
+        .compactMap { $0 }.joined(separator: " · ")
     page.actions = [Choice("navigate", "Draft tracker", option: "Draft tracker")]
     if !market.offers.isEmpty { page.actions.append(Choice("navigate", "Pending offers", option: "Pending offers")) }
     let moves = game.rosterMoves(for: Set(pool.map(\.id)))
@@ -715,8 +717,9 @@ private func undraftedPage(_ game: Career, _ team: GameClub, _ market: LeagueMar
         let actions: [Choice]
         if rookie.available {
             let bid = market.offers.first { $0.playerID == rookie.id && $0.clubID == team.id }
-            let estimate = game.evaluation(of: player, for: team.id).estimate
-            var offer = bid.map(Choice.editOffer) ?? Choice("offer", "Make offer", annual: estimate)
+            let value = game.evaluation(of: player, for: team.id)
+            var offer = bid.map(Choice.editOffer) ?? Choice.newOffer(value)
+            if bid != nil { offer.fixedYears = game.initialRookieTerm(for: player, club: team.id) }
             if bid == nil { offer.releasing = game.agentCounter(for: player.id, extending: false)?.releasing }
             actions = [offer, Choice("focus", "Open free-agent file", option: "Free agents")]
         } else if rookie.reserveList == "On waivers", rookie.club != team.id { actions = [Choice("navigate", "Review waiver", option: "Waiver/\(rookie.id)")] }

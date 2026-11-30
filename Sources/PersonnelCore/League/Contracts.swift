@@ -52,6 +52,7 @@ public enum DealError: String, Error, LocalizedError {
     case overCap = "This offer exceeds the club's available cap."
     case notEligible = "The player is unavailable for this move."
     case tagUsed = "This club has already used its franchise tag."
+    case rookieTerm = "Use the first rookie contract term shown for this player."
     case wrongPhase = "This transaction is unavailable in the current league phase."
     case expired = "The offer has expired."
     case fullRoster = "Make room on the roster before completing this transaction."
@@ -120,6 +121,7 @@ public struct Valuation: Equatable {
     public let evidence: String
     var earlierFilmYear: Int?
     public internal(set) var receiving: ReceivingOutlook?
+    public internal(set) var undraftedOffer: Deal?
 
     public var job: String {
         expectedRole >= 0.80 ? "Starter workload" : expectedRole >= 0.60 ? "Competing to start" : "Reserve workload"
@@ -193,7 +195,12 @@ public enum Evaluation {
         let fraction: Double
         let shape: SalaryShape
         let reason: String
-        if preferences.seeksEarlyMarket(age: player.age, value: value) && offer.years > 1 {
+        if let rookie = value.undraftedOffer {
+            years = offer.years
+            fraction = Double(max(rookie.guaranteed, offer.guaranteed)) / Double(offer.originalAnnual * offer.years)
+            shape = .even
+            reason = "His agent is negotiating guarantees on his first rookie contract."
+        } else if preferences.seeksEarlyMarket(age: player.age, value: value) && offer.years > 1 {
             years = preferences.ambition > 0.72 ? 1 : 2
             fraction = years == 1 ? 1 : 0.72
             shape = .front

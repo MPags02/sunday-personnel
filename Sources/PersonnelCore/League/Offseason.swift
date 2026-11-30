@@ -235,6 +235,7 @@ public extension Career {
         }
         let chart = Dictionary(grouping: club.players, by: \.position)
         var available = m.freeAgents
+        let rookies = campRookieIDs(in: m)
         available.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
         for position in Position.allCases {
             let missing = max(0, choices.slots[position, default: 0] - (chart[position]?.count ?? 0))
@@ -244,7 +245,8 @@ public extension Career {
                 guard room >= 750 else { throw CampError.cap }
                 let limit = min(room, max(750, room / max(1, remaining) / 2))
                 let candidate = available.firstIndex {
-                    $0.position == position && !released.contains($0.id) && max(750, $0.position.starterSalary * max(0, $0.grade - 54) / 55) <= limit
+                    $0.position == position && !released.contains($0.id)
+                        && (rookies.contains($0.id) || max(750, $0.position.starterSalary * max(0, $0.grade - 54) / 55) <= limit)
                 }
                 let player: Athlete
                 if let candidate { player = available.remove(at: candidate) }
@@ -255,7 +257,11 @@ public extension Career {
                     player = RosterFactory.athlete(id: freeID, position: position, age: age, level: Double(random.integer(39...53)), random: &random)
                 }
                 let salary = min(limit, max(750, player.position.starterSalary * max(0, player.grade - 54) / 55))
-                m.contracts[player.id] = try Deal(annual: salary, years: 1, guaranteed: salary / 4, shape: .even)
+                if rookies.contains(player.id), let rookie = evaluation(of: player, for: id).undraftedOffer {
+                    m.contracts[player.id] = rookie
+                } else {
+                    m.contracts[player.id] = try Deal(annual: salary, years: 1, guaranteed: salary / 4, shape: .even)
+                }
                 club.players.append(player)
                 m.appendNews("\(club.name) signed \(player.name) to the opening roster.", clubs: [club.id], players: [player.id])
             }

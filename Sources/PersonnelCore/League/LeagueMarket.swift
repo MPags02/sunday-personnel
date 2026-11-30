@@ -293,6 +293,12 @@ public extension Career {
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
                                      scoutQuality: quality,
                                      priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason, weeksRemaining: weeks)
+        if let m = market, extensionMarket == nil, isFirstCampContract(p, market: m),
+           let offer = RookieScale.undraftedOffer(for: value) {
+            return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
+                             expectedRole: value.expectedRole, fit: value.fit, evidence: "Undrafted rookie pay scale.",
+                             receiving: value.receiving, undraftedOffer: offer)
+        }
         let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 }
         // A single short absence carries little information. Repeated, substantial absences
         // temper the projected salary even after the player returns to full availability.
@@ -416,6 +422,7 @@ public extension Career {
             throw DealError.notEligible
         }
         guard [.season,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
+        if let term = initialRookieTerm(for: p, club: id), term != deal.years { throw DealError.rookieTerm }
         let opening = try signingOpening(in: m, club: clubs[id], for: p, releasing: releasing)
         guard deal.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: deal.years)) else { throw DealError.overCap }
         let offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback,
@@ -443,17 +450,31 @@ public extension Career {
         try resolveMarketRound(settlingWaivers: true)
     }
 
-    internal mutating func resolveMarketRound(settlingWaivers: Bool) throws {
+    internal mutating func resolveMarketRound(settlingWaivers: Bool, automaticCampRecruitment: Bool = false) throws {
         guard userClub != nil, let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
         if settlingWaivers { settleWaivers() }
         guard let user = userClub, var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
             throw DealError.wrongPhase
         }
         let freeAgency = m.phase == .freeAgency
-        let priority = m.freeAgents.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+        let rookies = campRookieIDs(in: m)
+        let exhibition = completedPreseasonGames + 1
+        let recruiting = m.phase == .camp && remainingPreseasonGames > 0 && draft?.recruitedForExhibition != exhibition
+        // A pending rookie bid settles with the GM's entire ordered offer list. Other offers keep their usual deadline.
+        let requested = Set(m.offers.map(\.playerID))
+        let holdOffers = automaticCampRecruitment && rookies.isDisjoint(with: requested)
+        let pool = automaticCampRecruitment ? m.freeAgents.filter {
+            rookies.contains($0.id) || (!holdOffers && requested.contains($0.id))
+        } : m.freeAgents
+        let priority = pool.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
         let limit = m.phase == .season ? 53 : 90
-        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
+        let regular = m.phase == .camp ? priority.filter { !rookies.contains($0.id) } : priority
+        let plan = regular.isEmpty ? RivalMarketPlan() : try rivalMarketPlan(in: m, priority: regular, user: user, limit: limit)
         var searches = plan.searches
+        if recruiting {
+            searches += campRookieSearches(in: m, players: priority.filter { rookies.contains($0.id) },
+                                               user: user, limit: limit, exhibition: exhibition)
+        }
         if dueForUpgradeReview {
             searches += try rivalReplacementSearches(in: m, priority: priority, user: user)
             m.lastUpgradeReviewYear = year
@@ -461,7 +482,7 @@ public extension Career {
         }
         let agents = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
         let rank = Dictionary(uniqueKeysWithValues: priority.enumerated().map { ($1.id, $0) })
-        var userOffers = m.offers
+        var userOffers = holdOffers ? [] : m.offers
         var outcomes: [Int: BidOutcome] = [:]
         var interestedClubs: [Int: Int] = [:]
         var earlierResponses: [Int: BidOutcome] = [:]
@@ -472,12 +493,19 @@ public extension Career {
             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
             for i in searches.indices where searches[i].active {
                 let club = clubs[searches[i].club], pos = searches[i].position
-                guard let next = agents[searches[i].candidates[searches[i].cursor].playerID],
-                      let opening = try? signingOpening(in: m, club: club, for: next, releasing: searches[i].candidates[searches[i].cursor].releasing) else { continue }
-                let room = offerRoom(in: m, opening: opening, position: pos, years: 4)
-                for bid in searches[i].nextOffers(signed: signed, room: room) {
-                    bids[bid.offer.playerID, default: []].append(bid.offer)
-                    pursuers[bid.offer.playerID, default: []].append((i, bid.after))
+                while searches[i].active {
+                    let next = searches[i].candidates[searches[i].cursor]
+                    guard let player = agents[next.playerID],
+                          let opening = try? signingOpening(in: m, club: club, for: player, releasing: next.releasing) else {
+                        searches[i].cursor += 1
+                        continue
+                    }
+                    let room = offerRoom(in: m, opening: opening, position: pos, years: 4)
+                    for bid in searches[i].nextOffers(signed: signed, room: room) {
+                        bids[bid.offer.playerID, default: []].append(bid.offer)
+                        pursuers[bid.offer.playerID, default: []].append((i, bid.after))
+                    }
+                    break
                 }
             }
             guard !bids.isEmpty else { break }
@@ -517,14 +545,15 @@ public extension Career {
                     } else if let prior = bid.after { searches[i].lostBids.append(prior) }
                 }
             }
-        } while freeAgency && searches.contains(where: \.active)
+        } while (freeAgency || recruiting) && searches.contains(where: \.active)
         m.freeAgents.removeAll { signed.contains($0.id) }
         if freeAgency {
             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
                                                             agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs, earlierResponses: earlierResponses)
             m.round += 1
         }
-        m.offers = []
+        if !holdOffers { m.offers = [] }
+        if recruiting { draft?.recruitedForExhibition = exhibition }
         market = m
     }
 

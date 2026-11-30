@@ -669,9 +669,13 @@ def test(engine, saves):
         assert camp_pool["screen"] == "Undrafted rookies" and any(a.get("option") == "Draft tracker" for a in camp_pool["actions"])
         unsigned = camp_pool["rows"][0]
         assert unsigned["actions"][0]["code"] == "offer" and "careerNotes" in unsigned
+        opening_offer = unsigned["actions"][0]
+        assert (opening_offer["annual"], opening_offer["years"], opening_offer["fixedYears"]) == (750, 3, 3)
+        assert 0 <= opening_offer["guaranteed"] <= 250 and "Rival bids before exhibition 1" in camp_pool["subtitle"]
         assert unsigned["cells"][2] == "Free agent" and unsigned["reports"]["draft"][0] == "Undrafted · " + unsigned["cells"][3]
         same_player = next(r for r in send("view", screen="Free agents")["rows"] if r["key"] == unsigned["key"])
         assert same_player["reports"]["draft"] == unsigned["reports"]["draft"]
+        assert next(a for a in same_player["actions"] if a["code"] == "offer") == opening_offer
         rookies = [r for r in send("view", screen="Roster")["rows"] if r["key"] in signed]
         assert len(rookies) == len(signed)
         for row in rookies:

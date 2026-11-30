@@ -26,6 +26,7 @@ namespace SundayPersonnel {
         public string confirm { get; set; }
         public int? annual { get; set; }
         public int? years { get; set; }
+        public int? fixedYears { get; set; }
         public int? guaranteed { get; set; }
         public string structure { get; set; }
         public bool? fallback { get; set; }
@@ -569,7 +570,8 @@ namespace SundayPersonnel {
                 return box;
             };
             var annual = input("Annual salary ($ millions)", (choice.annual.Value / 1000m).ToString("0.###"));
-            var term = input("Years", (choice.years ?? 2).ToString());
+            var term = input(choice.fixedYears.HasValue ? "First rookie contract (years)" : "Years", (choice.fixedYears ?? choice.years ?? 2).ToString());
+            term.IsReadOnly = choice.fixedYears.HasValue;
             AutomationProperties.SetAutomationId(term, "offer-years");
             var guarantee = input("Total guaranteed ($ millions)", ((choice.guaranteed ?? choice.annual.Value) / 1000m).ToString("0.###"));
             var shape = new ComboBox { ItemsSource = new[] {"Even", "Front-loaded", "Back-loaded"}, SelectedIndex = 0 };
@@ -619,7 +621,7 @@ namespace SundayPersonnel {
             footer.Children.Add(impact);
             footer.Children.Add(Copy(bidding ? "The player can sign or wait in the next round." : "The agent responds to this extension now.", 13, "Muted", false));
             var buttons = new WrapPanel { Margin = new Thickness(0, 5, 0, 0) };
-            string submitLabel = bidding ? (choice.years.HasValue ? "Update bid" : "Submit bid") : "Offer extension";
+            string submitLabel = bidding ? (choice.title == "Edit offer" ? "Update bid" : "Submit bid") : "Offer extension";
             var submit = new Button { Content = submitLabel, IsEnabled = false, IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
             submit.SetResourceReference(Button.BackgroundProperty, "Primary");
             submit.SetResourceReference(Button.ForegroundProperty, "OnPrimary");

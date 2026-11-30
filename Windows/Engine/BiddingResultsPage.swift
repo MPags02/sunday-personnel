@@ -40,7 +40,9 @@ func pendingOffersPage(_ career: Career, _ club: GameClub, _ market: LeagueMarke
     let pool = Dictionary(uniqueKeysWithValues: market.freeAgents.map { ($0.id, $0) })
     page.rows = offers.enumerated().compactMap { index, bid in
         guard let player = pool[bid.playerID] else { return nil }
-        var actions = [Choice.editOffer(bid)]
+        var edit = Choice.editOffer(bid)
+        edit.fixedYears = career.initialRookieTerm(for: player, club: club.id)
+        var actions = [edit]
         if index > 0 { actions.append(Choice("prioritize", "Make first priority")) }
         actions.append(Choice("withdraw", "Withdraw offer"))
         let salary = String(format: "$%.2fM", Double(bid.deal.originalAnnual) / 1_000)

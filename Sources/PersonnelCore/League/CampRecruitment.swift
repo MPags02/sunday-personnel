@@ -1,0 +1,84 @@
+import Foundation
+
+extension Career {
+    func isFirstCampContract(_ player: Athlete, market: LeagueMarket) -> Bool {
+        guard market.phase == .camp, market.contracts[player.id] == nil, market.signings?[player.id] == nil,
+              draft?.board.contains(where: { $0.id == player.id && $0.teamID == nil }) == true,
+              market.freeAgents.contains(where: { $0.id == player.id }) else { return false }
+        // A practice deal or a prior release can predate an active-market signing report in an existing career.
+        let recorded = market.transactionSeasons?[market.newsYear ?? year + 1] ?? []
+        return !recorded.contains { move in
+            move.phase == .camp && move.playerIDs?.contains(player.id) == true
+                && (move.waiver != nil || move.summary.hasSuffix(" released \(player.name).")
+                    || move.summary.hasSuffix(" practice squad."))
+        }
+    }
+
+    func campRookieIDs(in market: LeagueMarket) -> Set<Int> {
+        guard market.phase == .camp, let draft else { return [] }
+        return Set(draft.board.filter { $0.teamID == nil && isFirstCampContract($0.athlete, market: market) }.map(\.id))
+    }
+
+    public func initialRookieTerm(for player: Athlete, club: Int) -> Int? {
+        guard let market, isFirstCampContract(player, market: market) else { return nil }
+        // Preserve a bid already on the books when an older career is opened.
+        return market.offers.first { $0.clubID == club && $0.playerID == player.id }?.deal.years ?? RookieScale.undraftedYears
+    }
+    public var campRecruitingNotice: String? {
+        guard market?.phase == .camp, let draft else { return nil }
+        let next = max(completedPreseasonGames + 1, (draft.recruitedForExhibition ?? 0) + 1)
+        return next <= MedicalCalendar.exhibitions ? "Rival bids before exhibition \(next)" : nil
+    }
+
+    mutating func settleCampRecruitment(before exhibition: Int) throws {
+        guard let office = draft, let market else { return }
+        let pending = Set(market.offers.map(\.playerID))
+        let rookieBid = !pending.isEmpty && !campRookieIDs(in: market).isDisjoint(with: pending)
+        if office.recruitedForExhibition != exhibition || rookieBid {
+            try resolveMarketRound(settlingWaivers: false, automaticCampRecruitment: true)
+        }
+    }
+
+    /// A camp contract buys a real place on the preseason roster. The regular cutdown still decides the 53.
+    func campRookieSearches(in ledger: LeagueMarket, players: [Athlete], user: Int, limit: Int,
+                            exhibition: Int) -> [RivalMarketSearch] {
+        guard !players.isEmpty else { return [] }
+        let pool = Dictionary(grouping: players.filter { $0.weeksOut == 0 }, by: \.position)
+        var searches: [RivalMarketSearch] = []
+        for club in clubs where club.id != user && club.players.count < limit {
+            let room = ledger.cap - ledger.committed(club)
+            guard room >= 750 else { continue }
+            let observer = staffMember(.scouting, club: club.id)?.evaluation ?? 65
+            var rooms: [(position: Position, score: Double, offers: [MarketOffer])] = []
+            for pos in Position.allCases {
+                guard let rookies = pool[pos] else { continue }
+                let depth = club.depth(at: pos).filter { $0.weeksOut == 0 }
+                let grades = depth.map { Evaluation.grade($0, observer: club.id, scoutQuality: observer) }.sorted(by: >)
+                let boundary = grades.count < pos.rosterSize ? 45 : grades[pos.rosterSize - 1]
+                let crowded = max(0, grades.count - pos.rosterSize)
+                let openings = max(0, pos.rosterSize - grades.count)
+                var offers: [(score: Double, offer: MarketOffer)] = []
+                for rookie in rookies {
+                    let grade = Evaluation.grade(rookie, observer: club.id, scoutQuality: observer)
+                    let margin = grade - boundary
+                    // Even a full position can audition a genuine challenger. A fourth body for a one-player job needs a clear edge.
+                    guard margin >= -6 + 5 * crowded else { continue }
+                    let value = evaluation(of: rookie, for: club.id)
+                    guard let deal = value.undraftedOffer else { continue }
+                    let score = Double(min(30, margin) + min(3, openings) * 4) + 6 * value.expectedRole
+                    offers.append((score, MarketOffer(playerID: rookie.id, clubID: club.id, deal: deal)))
+                }
+                offers.sort { $0.score == $1.score ? $0.offer.playerID < $1.offer.playerID : $0.score > $1.score }
+                if let first = offers.first {
+                    rooms.append((pos, first.score, offers.prefix(4).map(\.offer)))
+                }
+            }
+            rooms.sort { $0.score == $1.score ? $0.position.rawValue < $1.position.rawValue : $0.score > $1.score }
+            let invitations = min(limit - club.players.count, exhibition == 1 ? 2 : 1)
+            for room in rooms.prefix(invitations) {
+                searches.append(RivalMarketSearch(club: club.id, position: room.position, candidates: room.offers, openings: 1))
+            }
+        }
+        return searches
+    }
+}

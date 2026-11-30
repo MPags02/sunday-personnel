@@ -282,7 +282,9 @@ struct DealEditor: View {
                         }
                     }
                     Section("Offer") {
-                        Stepper("Years · \(years)", value: $years, in: 1...7)
+                        if let term = career.initialRookieTerm(for: player, club: club), !extending {
+                            LabeledContent("First rookie contract", value: "\(term) years")
+                        } else { Stepper("Years · \(years)", value: $years, in: 1...7) }
                         LabeledContent("Annual salary ($m)") { TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer") }
                         LabeledContent("Total guarantee ($m)") { TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                         Picker("Salary loading", selection: $shape) {
@@ -359,8 +361,10 @@ struct DealEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 guard !initialized, let career = store.career else { return }
-                annual = Double(career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil).estimate) / 1000
+                let value = career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil)
+                annual = Double(value.estimate) / 1000
                 guarantee = annual
+                if let rookie = value.undraftedOffer { setTerms(rookie) }
                 if let offer = career.market?.offers.first(where: { $0.playerID == player.id && $0.clubID == club }) {
                     setTerms(offer.deal)
                     fallback = offer.fallbackAtPosition == true
@@ -569,7 +573,7 @@ struct DraftRoom: View {
                     Button("Trade this pick") { tradingPick = pick }
                 }
             } else if !board.order.isEmpty {
-                Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+                Text(career.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
             } else {
                 Text(assignments).font(.body).fixedSize(horizontal: false, vertical: true)
             }
@@ -600,7 +604,7 @@ struct DraftRoom: View {
         }
         if !searching {
             Section {
-                Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+                Text(career.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
                 if let notice = career.draft?.tradedPinNotice(for: club) {
                     NavigationLink(notice) { DraftTrackerRoom(club: club, tradePinsOnly: true) }
                 }

@@ -29,6 +29,7 @@ struct Choice: Encodable {
     var confirm: String?
     var annual: Int?
     var years, guaranteed: Int?
+    var fixedYears: Int?
     var structure: String?
     var fallback: Bool?
     var releasing: Int?
@@ -38,6 +39,14 @@ struct Choice: Encodable {
         self.option = option
         self.confirm = confirm
         self.annual = annual
+    }
+
+    static func newOffer(_ value: Valuation) -> Choice {
+        var choice = Choice("offer", "Make offer", annual: value.estimate)
+        choice.years = value.undraftedOffer?.years
+        choice.guaranteed = value.undraftedOffer?.guaranteed
+        choice.fixedYears = value.undraftedOffer?.years
+        return choice
     }
 
     static func editOffer(_ offer: MarketOffer) -> Choice {

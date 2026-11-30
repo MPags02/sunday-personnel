@@ -111,6 +111,7 @@ public extension Career {
 
     private mutating func playCampWeek(_ user: Int) throws {
         let gameNumber = completedPreseasonGames + 1
+        try settleCampRecruitment(before: gameNumber)
         func campTeam(_ id: Int) -> GameClub {
             var team = clubs[id]
             for position in Position.allCases {

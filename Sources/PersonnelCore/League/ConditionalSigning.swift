@@ -49,6 +49,7 @@ public struct ReleaseOption: Identifiable {
 extension Career {
     func contractOutlook(for player: Athlete, club id: Int, deal: Deal, extending: Bool, releasing: Int? = nil) throws -> ContractOutlook {
         guard var ledger = market, clubs.indices.contains(id) else { throw DealError.notEligible }
+        if !extending, let term = initialRookieTerm(for: player, club: id), deal.years != term { throw DealError.rookieTerm }
         let club = clubs[id]
         let needsSpot = !extending && releasing == nil && club.players.count >= (ledger.phase == .season ? 53 : 90)
         var offset = 0

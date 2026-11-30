@@ -186,6 +186,7 @@ public struct DraftOffice: Codable, Equatable {
     // A draft already in progress in a historical save finishes on its original scale.
     var usesSlotPricing: Bool? = true
     var ranksByDraftCapital: Bool?
+    var recruitedForExhibition: Int?
 
     func quote(at index: Int) -> DraftPickQuote {
         let round = order[index].round, slot = index + 1
@@ -296,6 +297,15 @@ public struct DraftPickQuote: Equatable {
 
 enum RookieScale {
     static let years = 4
+    static let undraftedYears = 3
+    static func undraftedOffer(for value: Valuation) -> Deal? {
+        let readiness = max(0, min(1, (value.projectedGrade - 45) / 38))
+        let opportunity = max(0, min(1, (value.expectedRole - 0.25) / 0.75))
+        // Teams compete for a first rookie contract with guarantees and the chance to make the roster.
+        let guarantee = Int((50 * readiness * opportunity).rounded()) * 5
+        return try? Deal(annual: annual(slot: 224), years: undraftedYears, guaranteed: guarantee, shape: .even)
+    }
+
     // Fixed-cap league amounts, in thousands. Interpolate by overall pick across round boundaries.
     private static let anchors = [(1, 6_200), (8, 4_400), (32, 2_000), (64, 1_050),
                                   (96, 850), (128, 800), (224, 750)]

@@ -1,0 +1,106 @@
+import Foundation
+import XCTest
+@testable import PersonnelCore
+
+final class CampRecruitmentTests: XCTestCase {
+    private func camp() throws -> (Career, [Athlete], Athlete) {
+        var game = Career(seed: 33_801)
+        try game.acceptJob(game.openings[0])
+        var board = try XCTUnwrap(game.draft)
+        let positions: [Position] = [.ot, .lb, .wr]
+        var prospects = try positions.map { position in try XCTUnwrap(board.board.first { $0.athlete.position == position }) }
+        for index in prospects.indices {
+            let grade = Double(80 + index)
+            prospects[index].athlete.skills = Skills(power: grade, speed: grade, technique: grade, awareness: grade, hands: grade, stamina: grade)
+        }
+        let veterans = try XCTUnwrap(game.market?.freeAgents.first)
+        board.board = prospects
+        game.draft = board
+        game.market?.phase = .camp
+        game.market?.round = 7
+        game.market?.freeAgents = prospects.map(\.athlete) + [veterans]
+        return (game, prospects.map(\.athlete), veterans)
+    }
+
+    func testNormalUserBidCanWinAContestedCampContractBeforeTheFirstExhibition() throws {
+        var (game, rookies, _) = try camp()
+        let user = try XCTUnwrap(game.userClub), rookie = rookies[0]
+        XCTAssertTrue(rookies.allSatisfy { game.market?.contracts[$0.id] == nil })
+        for p in game.clubs[user].players { game.market?.contracts[p.id] = nil }
+        let deal = try Deal(annual: 1_500, years: 3, guaranteed: 1_500, shape: .even)
+        try game.makeOffer(to: rookie.id, deal: deal)
+        XCTAssertFalse(game.clubs[user].players.contains { $0.id == rookie.id })
+        try game.settleCampRecruitment(before: 1)
+        let signing = try XCTUnwrap(game.market?.signings?[rookie.id])
+        XCTAssertEqual(signing.club, user)
+        XCTAssertGreaterThan(signing.bidders, 1)
+        XCTAssertEqual(game.market?.contracts[rookie.id], deal)
+        XCTAssertEqual(game.clubs[user].players.filter { $0.id == rookie.id }.count, 1)
+        XCTAssertFalse(game.market!.freeAgents.contains { $0.id == rookie.id })
+        XCTAssertEqual(game.draft?.recruitedForExhibition, 1)
+        // Loading or revisiting a completed recruiting window cannot sign a player twice.
+        let reopened = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
+        game = reopened
+        try game.settleCampRecruitment(before: 1)
+        XCTAssertEqual(game, reopened)
+    }
+
+    func testFirstRookieScaleEndsAfterSigningAndSurvivesWaiverRelease() throws {
+        var (game, rookies, veteran) = try camp()
+        let user = try XCTUnwrap(game.userClub), rookie = rookies[0]
+        let opening = try XCTUnwrap(game.evaluation(of: rookie, for: user).undraftedOffer)
+        XCTAssertEqual(opening.originalAnnual, RookieScale.annual(slot: 224))
+        XCTAssertEqual(opening.years, 3)
+        XCTAssertTrue((0...250).contains(opening.guaranteed))
+        XCTAssertNil(game.evaluation(of: veteran, for: user).undraftedOffer)
+        XCTAssertEqual(game.campRecruitingNotice, "Rival bids before exhibition 1")
+        for p in game.clubs[user].players { game.market?.contracts[p.id] = nil }
+        let expiredTerms = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        XCTAssertThrowsError(try game.makeOffer(to: rookie.id, deal: expiredTerms)) { XCTAssertEqual($0 as? DealError, .rookieTerm) }
+        XCTAssertThrowsError(try game.contractOutlook(for: rookie, club: user, deal: expiredTerms, extending: false))
+        game.market?.offers = [MarketOffer(playerID: rookie.id, clubID: user, deal: expiredTerms)]
+        game = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
+        XCTAssertEqual(game.initialRookieTerm(for: rookie, club: user), 1)
+        try game.makeOffer(to: rookie.id, deal: expiredTerms)
+        game.withdrawOffer(to: rookie.id)
+        XCTAssertEqual(game.initialRookieTerm(for: rookie, club: user), 3)
+        let terms = try Deal(annual: 1_500, years: 3, guaranteed: 1_500, shape: .even)
+        try game.makeOffer(to: rookie.id, deal: terms)
+        try game.settleCampRecruitment(before: 1)
+        XCTAssertEqual(game.market?.signings?[rookie.id]?.club, user)
+        XCTAssertTrue(game.market!.freeAgents.contains { $0.id == veteran.id })
+        XCTAssertEqual(game.campRecruitingNotice, "Rival bids before exhibition 2")
+        XCTAssertNil(game.evaluation(of: rookie, for: user).undraftedOffer)
+        try game.release(rookie.id)
+        XCTAssertTrue(game.market!.reserves!.waivers.contains { $0.id == rookie.id })
+        XCTAssertNil(game.evaluation(of: rookie, for: user).undraftedOffer)
+        // Once waivers clear, an old signing report still distinguishes him from a first-time camp prospect.
+        game.market?.reserves?.waivers.removeAll { $0.id == rookie.id }
+        game.market?.freeAgents.append(rookie)
+        XCTAssertNil(game.evaluation(of: rookie, for: user).undraftedOffer)
+    }
+
+    func testRivalsRecruitBeforeGamesWithoutTakingAClubOrVeteranDecisionFromTheGM() throws {
+        var (game, rookies, veteran) = try camp()
+        let user = try XCTUnwrap(game.userClub)
+        let order = game.clubs[user].players.map(\.id)
+        let terms = try Deal(annual: 800, years: 1, guaranteed: 100, shape: .even)
+        try game.makeOffer(to: veteran.id, deal: terms)
+        let held = game.market?.offers
+        var fast = game
+        try game.playPreseason()
+        XCTAssertEqual(game.clubs[user].players.map(\.id), order)
+        XCTAssertEqual(game.market?.offers, held)
+        XCTAssertTrue(rookies.contains { game.market?.signings?[$0.id] != nil })
+        game = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
+        try game.playPreseason()
+        try game.playPreseason()
+        try fast.finishPreseason()
+        XCTAssertEqual(game.market?.offers, held)
+        XCTAssertEqual(game.draft?.recruitedForExhibition, 3)
+        XCTAssertEqual(game.clubs, fast.clubs)
+        XCTAssertEqual(game.market, fast.market)
+        XCTAssertEqual(game.preseasonStatistics, fast.preseasonStatistics)
+        XCTAssertTrue(rookies.contains { (game.preseasonStatistics?[$0.id]?.snaps ?? 0) > 0 })
+    }
+}
