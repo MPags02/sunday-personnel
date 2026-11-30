@@ -109,6 +109,33 @@ class QuarterbackFilmTests(unittest.TestCase):
         self.assertEqual([row["attempts"] for row in relief], [0, 0, 0, 1, 1])
         self.assertEqual(relief[4]["interceptions"], 1)
 
+    def test_two_way_back_and_untouched_target_keep_their_real_quarters(self):
+        def snap(period, kind, **fields):
+            return {"id": period, "offenseID": 0, "kind": kind, "quarter": period,
+                    "seconds": 60, "points": 0, **fields}
+        game = {"homeID": 0, "awayID": 1, "homePoints": 6, "awayPoints": 0,
+                "playedFixture": {"scheduled": 1},
+                "events": [snap(1, "incompletion", targetID=12, passerID=7),
+                           snap(2, "completion", targetID=4, passerID=7, yards=8),
+                           snap(4, "fumble", carrierID=4, yards=-3),
+                           snap(5, "run", carrierID=4, yards=5, points=6, scoringTeam=0)],
+                "players": {"4": {"catches": 1, "targets": 1, "receivingYards": 8,
+                                  "rushes": 2, "rushYards": 2, "rushTD": 1},
+                            "7": {"attempts": 2, "completions": 1, "passYards": 8},
+                            "12": {"targets": 1}}}
+        touches = {}
+        audit_plays(game, defaultdict(Counter), defaultdict(Counter), touch_periods=touches)
+        self.assertEqual(set(touches), {"4", "12"})
+        self.assertEqual(touches["4"]["club"], 0)
+        quarters = touches["4"]["quarters"]
+        self.assertEqual([r["rushYards"] for r in quarters], [0, 0, 0, -3, 5])
+        self.assertEqual([r["receivingYards"] for r in quarters], [0, 8, 0, 0, 0])
+        self.assertEqual([r["rushTD"] for r in quarters], [0, 0, 0, 0, 1])
+        self.assertEqual([r["targets"] for r in touches["12"]["quarters"]], [1, 0, 0, 0, 0])
+        game["players"]["4"]["rushTD"] = 0
+        with self.assertRaisesRegex(ValueError, "rushTD"):
+            audit_plays(game, defaultdict(Counter), defaultdict(Counter))
+
     def test_clock_spike_is_an_attempt_without_a_receiver_or_a_coverage_read(self):
         game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
                 "events": [{"id": 1, "kind": "incompletion", "spike": True, "quarter": 4, "seconds": 9,
