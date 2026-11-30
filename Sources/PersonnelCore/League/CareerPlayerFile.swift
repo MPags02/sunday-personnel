@@ -99,11 +99,16 @@ public extension Prospect {
             sample = contact
         case (.cb, "Man coverage"), (.s, "Man coverage"), (.lb, "Man coverage"),
              (.cb, "Zone coverage"), (.s, "Zone coverage"), (.lb, "Zone coverage"):
-            guard let duties else { return nil }
             let man = role == "Man coverage"
-            let total = duties.manReads + duties.zoneReads
-            sample = total > 0 ? "\(man ? duties.manReads : duties.zoneReads)/\(total) charted first reads in \(man ? "man" : "zone")"
-                               : "No first-read coverage charted"
+            if let duties, duties.manReads + duties.zoneReads > 0 {
+                let total = duties.manReads + duties.zoneReads
+                sample = "\(man ? duties.manReads : duties.zoneReads)/\(total) charted first reads in \(man ? "man" : "zone")"
+            } else if line.snaps > 0, line.specialSnaps == line.snaps {
+                sample = "No defensive snaps"
+            } else {
+                guard line.snaps > 0 else { return nil }
+                sample = "No first-read coverage charted"
+            }
         case (.ot, "Movement blocker"), (.og, "Movement blocker"), (.c, "Movement blocker"):
             guard let movement = line.movementBlockingEvidence else { return nil }
             sample = movement

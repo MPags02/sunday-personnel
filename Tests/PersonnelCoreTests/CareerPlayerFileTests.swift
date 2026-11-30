@@ -86,6 +86,37 @@ final class CareerPlayerFileTests: XCTestCase {
         XCTAssertEqual(game.draftReportHeadline(for: end).first, end.selectionProjection?.summary)
     }
 
+    func testCoverageProjectionDistinguishesOnlyReturningFromMissingCoverageFilm() throws {
+        var game = Career(seed: 76381)
+        try game.acceptJob(game.openings[0])
+        var corner = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .cb })
+        corner.collegeClassYear = 2027
+        corner.boardRole = "Man coverage"
+        corner.selectionProjection = DraftRoleProjection(year: 2027, low: 71, high: 87, role: "Zone coverage")
+        game.year = 2027
+        game.week = 4
+        var line = PlayerLine()
+        line.snaps = 30
+        line.specialSnaps = 30
+        line.returns = 10
+        line.returnYards = 142
+        game.statistics[corner.id] = line
+        XCTAssertEqual(game.rookieRoleCheck(for: corner), "Rookie season through Week 3 · No defensive snaps")
+        XCTAssertNotNil(line.specialTeamsReturnSummary)
+        line.specialSnaps = nil
+        game.statistics[corner.id] = line
+        XCTAssertEqual(game.rookieRoleCheck(for: corner), "Rookie season through Week 3 · No first-read coverage charted")
+        var assignments = ProAssignments()
+        assignments.manReads = 7
+        assignments.zoneReads = 19
+        line.film = FilmCounts()
+        line.film?.assignments = assignments
+        game.statistics[corner.id] = line
+        XCTAssertEqual(game.rookieRoleCheck(for: corner), "Rookie season through Week 3 · 19/26 charted first reads in zone")
+        corner.selectionProjection = nil
+        XCTAssertEqual(game.rookieRoleCheck(for: corner), "Rookie season through Week 3 · 7/26 charted first reads in man")
+    }
+
     func testFiledRoleComparedWithChartedWorkForDraftedAndUndraftedPlayers() throws {
         var game = Career(seed: 523965)
         try game.acceptJob(22)
