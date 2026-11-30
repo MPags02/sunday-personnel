@@ -1,0 +1,82 @@
+From 970bae0b046a19e5e1ebae633249d0832c1eb314 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 17:35:06 -0600
+Subject: [PATCH] Keep the live pick exchange price when a player joins the
+ deal
+
+---
+ Sources/PersonnelCore/League/Trades.swift      |  9 +++++++--
+ Tests/PersonnelCoreTests/TradeStaffTests.swift | 13 +++++++++++++
+ docs/playtests/live-draft-prices.md            |  4 ++--
+ 3 files changed, 22 insertions(+), 4 deletions(-)
+
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+index 52a6f93..6a080f2 100644
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -197,7 +197,7 @@ public extension Career {
+ 
+     private func tradingLivePicks(_ trade: TradeProposal) -> Bool {
+         guard market?.phase == .draft, let right = draft?.onClock?.id,
+-              trade.offered.players.isEmpty, trade.wanted.players.isEmpty else { return false }
++              !trade.offered.picks.isEmpty, !trade.wanted.picks.isEmpty else { return false }
+         return trade.offered.picks.contains(right) || trade.wanted.picks.contains(right)
+     }
+ 
+@@ -341,7 +341,12 @@ public extension Career {
+         let seller = clubs[trade.seller]
+         // The negotiation margin prices uncertainty in players and future picks.
+         var cost = outgoing + abs(outgoing) * 0.05
+-        if sentPlayers.isEmpty, trade.offered.players.isEmpty, let draft, !draft.order.isEmpty {
++        if onClock, let board = draft {
++            let outgoingRights = Set(trade.wanted.picks)
++            let settled = board.order.dropFirst(board.cursor).filter { outgoingRights.contains($0.id) }
++            let knownValue = settled.reduce(0) { $0 + livePickPrice($1) }
++            cost = outgoing + abs(outgoing - knownValue) * 0.05
++        } else if sentPlayers.isEmpty, trade.offered.players.isEmpty, let draft, !draft.order.isEmpty {
+             let picks = Set(draft.order.dropFirst(draft.cursor).map(\.id))
+             if (trade.offered.picks + trade.wanted.picks).allSatisfy(picks.contains) { cost = outgoing }
+         }
+diff --git a/Tests/PersonnelCoreTests/TradeStaffTests.swift b/Tests/PersonnelCoreTests/TradeStaffTests.swift
+index f37d6cf..1699e32 100644
+--- a/Tests/PersonnelCoreTests/TradeStaffTests.swift
++++ b/Tests/PersonnelCoreTests/TradeStaffTests.swift
+@@ -124,6 +124,19 @@ final class TradeStaffTests: XCTestCase {
+         var quote = TradeProposal(id: 1, buyer: user, seller: other, offered: TradeAssets(picks: [order[65].id]),
+                                   wanted: TradeAssets(picks: [order[81].id, order[113].id]), year: game.year, week: game.week)
+         XCTAssertTrue(try game.assess(quote).acceptable)
++        let pure = try game.assess(quote)
++        let added = try XCTUnwrap(game.clubs[user].players.first { athlete in
++            guard let value = try? game.tradeValue(TradeAssets(players: [athlete.id]), from: user, for: other),
++                  value > 0 else { return false }
++            var package = quote
++            package.offered.players = [athlete.id]
++            return (try? game.assess(package))?.feasible == true
++        })
++        quote.offered.players = [added.id]
++        let mixed = try game.assess(quote)
++        XCTAssertTrue(mixed.acceptable)
++        XCTAssertLessThan(mixed.difference, pure.difference)
++        quote.offered.players = []
+         quote.wanted.picks[1] = order[107].id
+         XCTAssertFalse(try game.assess(quote).acceptable)
+         quote.wanted.picks[1] = order[113].id
+diff --git a/docs/playtests/live-draft-prices.md b/docs/playtests/live-draft-prices.md
+index 7ea24b6..9dd5149 100644
+--- a/docs/playtests/live-draft-prices.md
++++ b/docs/playtests/live-draft-prices.md
+@@ -1,9 +1,9 @@
+ # Pricing a move on the draft clock
+ 
+-This candidate adjusts a pick-only proposal involving the current live selection. A club's prospective return is the sum of its individual rights. The price of moving from 82 to 66 is the difference between those two prices. A future right has a round and original club with an uncertain slot. It keeps the existing standings and time adjustments.
++When both clubs exchange picks for the current live selection, a club's prospective draft return is the sum of its individual rights. The price of moving from 82 to 66 is the difference between those two prices. A future right has a round and original club with an uncertain slot. It keeps the existing standings and time adjustments.
+ 
+ Four NFL draft-day transaction trackers contain 63 exchanges with three exact current selections and a single clear move-up price. The third pick is the price paid for moving from the return slot to the leading one. A smooth curve fit to these observed costs uses two fitted shape parameters, with the first-round midpoint as its scale. In four separate held-out years, median absolute log price error fell from 1.767 to 0.243 overall. Four first-round and one seventh-round deals qualified. The full [source and per-year results](https://github.com/MPags02/sunday-personnel/issues/103) keep those small samples visible.
+ 
+ On Sun Valley's saved clock in seed 92741, Port Union owned 82 and 114. The former assessment priced pick 114 at 2.79 times the gap from 82 to 66. The fitted assessment prices it at 0.96 times the gap. A different ask of 82 and 108 crosses the threshold and can produce a counteroffer.
+ 
+-The observed exchanges establish relative pick prices. They provide no independent conversion from pick value to a veteran's salary. The ordinary player trade market and proposals away from the live selection keep their existing valuations.
++An initial trial switched back to the general market if a player entered the exchange. Adding RB Hugo Barker, whom Port Union valued positively, made the club reject picks 82 and 114 in that version. The revised proposal values the same pick exchange on both screens and adds the player's existing trade surplus. A seller applies its negotiation margin to its uncertain outgoing value, including future rights. The general market still handles straight player-for-pick trades and proposals away from the live selection.
+-- 
+2.51.0.windows.1
+

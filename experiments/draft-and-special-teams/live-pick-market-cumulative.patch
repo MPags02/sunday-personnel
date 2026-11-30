@@ -1,0 +1,149 @@
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+index 123e188..6a080f2 100644
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -180,7 +180,28 @@ public extension Career {
+         return 29_000 * capScale * slotFactor / pow(Double(pick.round), 1.25) / (1 + Double(yearsAway) * 0.14)
+     }
+ 
+-    internal func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int) throws -> Double {
++    internal func livePickPrice(_ pick: PickRight) -> Double {
++        // Exact current-year one-for-two exchanges in the 2022–25 NFL draft trackers.
++        // The first-round midpoint keeps the same unit as the general trade market.
++        let known = knownDraftSlot(pick)?.slot
++        let slot = Double(known ?? ((pick.round - 1) * 32 + 16))
++        let relative = pow((16 + slot) / 32, -0.425) * exp(-0.02 * (slot - 16))
++        if known != nil {
++            let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
++            return 29_000 * capScale * relative
++        }
++        // No slot is settled. Retain the ordinary timing and original club's standings forecast.
++        let roundMidpoint = 29_000 / pow(Double(pick.round), 1.25)
++        return 29_000 * relative * expectedPickValue(pick) / roundMidpoint
++    }
++
++    private func tradingLivePicks(_ trade: TradeProposal) -> Bool {
++        guard market?.phase == .draft, let right = draft?.onClock?.id,
++              !trade.offered.picks.isEmpty, !trade.wanted.picks.isEmpty else { return false }
++        return trade.offered.picks.contains(right) || trade.wanted.picks.contains(right)
++    }
++
++    internal func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int, livePicks: Bool = false) throws -> Double {
+         guard Set(assets.players).count == assets.players.count, Set(assets.picks).count == assets.picks.count else { throw TradeError.ownership }
+         let rights = availablePicks(owner)
+         var value = 0.0
+@@ -194,7 +215,7 @@ public extension Career {
+         }
+         for id in assets.picks {
+             guard let right = rights.first(where: { $0.id == id }) else { throw TradeError.ownership }
+-            value += expectedPickValue(right)
++            value += livePicks ? livePickPrice(right) : expectedPickValue(right)
+         }
+         return value
+     }
+@@ -300,8 +321,9 @@ public extension Career {
+         guard tradeWindowOpen else { throw TradeError.deadline }
+         guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
+               trade.buyer != trade.seller, trade.year == year, !trade.offered.empty, !trade.wanted.empty else { throw TradeError.package }
+-        let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller)
+-        let outgoing = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller)
++        let onClock = tradingLivePicks(trade)
++        let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller, livePicks: onClock)
++        let outgoing = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller, livePicks: onClock)
+         let capYears = max(7, m.extensions.map { id, extensionDeal in (m.contracts[id]?.years ?? 0) + extensionDeal.years }.max() ?? 0)
+         for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] {
+             let roster = clubs[id]
+@@ -319,7 +341,12 @@ public extension Career {
+         let seller = clubs[trade.seller]
+         // The negotiation margin prices uncertainty in players and future picks.
+         var cost = outgoing + abs(outgoing) * 0.05
+-        if sentPlayers.isEmpty, trade.offered.players.isEmpty, let draft, !draft.order.isEmpty {
++        if onClock, let board = draft {
++            let outgoingRights = Set(trade.wanted.picks)
++            let settled = board.order.dropFirst(board.cursor).filter { outgoingRights.contains($0.id) }
++            let knownValue = settled.reduce(0) { $0 + livePickPrice($1) }
++            cost = outgoing + abs(outgoing - knownValue) * 0.05
++        } else if sentPlayers.isEmpty, trade.offered.players.isEmpty, let draft, !draft.order.isEmpty {
+             let picks = Set(draft.order.dropFirst(draft.cursor).map(\.id))
+             if (trade.offered.picks + trade.wanted.picks).allSatisfy(picks.contains) { cost = outgoing }
+         }
+@@ -401,7 +428,10 @@ public extension Career {
+ 
+     func counteroffer(to trade: TradeProposal) -> TradeProposal? {
+         guard let review = try? assess(trade), review.difference > 0 else { return nil }
+-        let ordered = availablePicks(trade.buyer).map { ($0, expectedPickValue($0)) }.sorted { $0.1 < $1.1 }
++        let onClock = tradingLivePicks(trade)
++        let ordered = availablePicks(trade.buyer).map {
++            ($0, onClock ? livePickPrice($0) : expectedPickValue($0))
++        }.sorted { $0.1 < $1.1 }
+         for (pick, _) in ordered
+         where !trade.offered.picks.contains(pick.id) {
+             var counter = trade
+diff --git a/Tests/PersonnelCoreTests/TradeStaffTests.swift b/Tests/PersonnelCoreTests/TradeStaffTests.swift
+index c390c1b..1699e32 100644
+--- a/Tests/PersonnelCoreTests/TradeStaffTests.swift
++++ b/Tests/PersonnelCoreTests/TradeStaffTests.swift
+@@ -102,6 +102,48 @@ final class TradeStaffTests: XCTestCase {
+         XCTAssertThrowsError(try game.assess(deal))
+     }
+ 
++    func testLivePickPricePaysForActualDistanceAndKeepsBlindFutureRightsProjected() throws {
++        var game = Career(seed: 571)
++        let user = game.openings[0], other = (user + 1) % 32
++        try game.acceptJob(user)
++        let year = game.year + 1
++        var order = (0..<224).map { PickRight(year: year, round: 1 + $0 / 32, original: $0 % 32, owner: other) }
++        order[65].owner = user
++        let future = PickRight(year: year + 1, round: 4, original: other, owner: other)
++        game.pickRights = order + [future]
++        game.draft?.order = order
++        game.draft?.cursor = 65
++        game.market?.phase = .draft
++        func price(_ slot: Int) -> Double { game.livePickPrice(order[slot-1]) }
++        XCTAssertGreaterThan(price(66), price(82))
++        XCTAssertEqual(price(114) / (price(66) - price(82)), 0.96, accuracy: 0.01)
++        XCTAssertGreaterThan(game.expectedPickValue(order[113]) / (game.expectedPickValue(order[65]) - game.expectedPickValue(order[81])), 2.7)
++        XCTAssertEqual(price(16), 29_000, accuracy: 1)
++        XCTAssertNil(game.knownDraftSlot(future))
++        XCTAssertGreaterThan(game.livePickPrice(future), 0)
++        var quote = TradeProposal(id: 1, buyer: user, seller: other, offered: TradeAssets(picks: [order[65].id]),
++                                  wanted: TradeAssets(picks: [order[81].id, order[113].id]), year: game.year, week: game.week)
++        XCTAssertTrue(try game.assess(quote).acceptable)
++        let pure = try game.assess(quote)
++        let added = try XCTUnwrap(game.clubs[user].players.first { athlete in
++            guard let value = try? game.tradeValue(TradeAssets(players: [athlete.id]), from: user, for: other),
++                  value > 0 else { return false }
++            var package = quote
++            package.offered.players = [athlete.id]
++            return (try? game.assess(package))?.feasible == true
++        })
++        quote.offered.players = [added.id]
++        let mixed = try game.assess(quote)
++        XCTAssertTrue(mixed.acceptable)
++        XCTAssertLessThan(mixed.difference, pure.difference)
++        quote.offered.players = []
++        quote.wanted.picks[1] = order[107].id
++        XCTAssertFalse(try game.assess(quote).acceptable)
++        quote.wanted.picks[1] = order[113].id
++        game.market?.phase = .freeAgency
++        XCTAssertFalse(try game.assess(quote).acceptable)
++    }
++
+     func testKnownPickSwapUsesExactSlotsAndTransfersTheRookieReserve() throws {
+         var game = Career(seed: 571)
+         let user = game.openings[0], rival = (user + 1) % 32
+diff --git a/docs/playtests/live-draft-prices.md b/docs/playtests/live-draft-prices.md
+new file mode 100644
+index 0000000..9dd5149
+--- /dev/null
++++ b/docs/playtests/live-draft-prices.md
+@@ -0,0 +1,9 @@
++# Pricing a move on the draft clock
++
++When both clubs exchange picks for the current live selection, a club's prospective draft return is the sum of its individual rights. The price of moving from 82 to 66 is the difference between those two prices. A future right has a round and original club with an uncertain slot. It keeps the existing standings and time adjustments.
++
++Four NFL draft-day transaction trackers contain 63 exchanges with three exact current selections and a single clear move-up price. The third pick is the price paid for moving from the return slot to the leading one. A smooth curve fit to these observed costs uses two fitted shape parameters, with the first-round midpoint as its scale. In four separate held-out years, median absolute log price error fell from 1.767 to 0.243 overall. Four first-round and one seventh-round deals qualified. The full [source and per-year results](https://github.com/MPags02/sunday-personnel/issues/103) keep those small samples visible.
++
++On Sun Valley's saved clock in seed 92741, Port Union owned 82 and 114. The former assessment priced pick 114 at 2.79 times the gap from 82 to 66. The fitted assessment prices it at 0.96 times the gap. A different ask of 82 and 108 crosses the threshold and can produce a counteroffer.
++
++An initial trial switched back to the general market if a player entered the exchange. Adding RB Hugo Barker, whom Port Union valued positively, made the club reject picks 82 and 114 in that version. The revised proposal values the same pick exchange on both screens and adds the player's existing trade surplus. A seller applies its negotiation margin to its uncertain outgoing value, including future rights. The general market still handles straight player-for-pick trades and proposals away from the live selection.

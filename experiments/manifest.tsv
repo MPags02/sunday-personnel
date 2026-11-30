@@ -14,6 +14,7 @@ draft-and-special-teams/0001-Isolate-edge-side-deployment-and-the-changed-pressu
 draft-and-special-teams/0001-Judge-rookie-coverage-on-first-reads-the-quarterback.patch	7be4ca5d429eea7fc9b364546728418af708c85e59fad5068513ca79d7ac3087	4
 draft-and-special-teams/0001-Keep-both-inside-rushes-on-the-same-pocket-path-and-.patch	ea732a55b2facb680bdcc955ce87d08c75aa5166785367cdf828609f9c262e54	2
 draft-and-special-teams/0001-Keep-the-GM-s-spring-depth-order-when-injured-reserv.patch	a70f3cc3e597d302e147f3c3ba43dbc7cd3f8fc693cebd5bdc0b6ae282edc7a4	2
+draft-and-special-teams/0001-Keep-the-live-pick-exchange-price-when-a-player-join.patch	a8677c198bbccebd439e61f17c73733835b14111e091403e959a1ab1338dff2f	3
 draft-and-special-teams/0001-Keep-year-end-decisions-and-development-tied-to-each.patch	99f908210091e8a9462f573339988d35bf1061ef69634576ed8a56fc94afd222	3
 draft-and-special-teams/0001-Let-an-available-lineman-join-an-existing-interior-p.patch	3dd0c890c8211421fcc32db8929e12757478051c8b56d68ad504880b2916499b	6
 draft-and-special-teams/0001-Let-available-interior-linemen-help-an-already-chart.patch	aa13330b2240b790b751dd29d371d5c3883b79252b916b1546010b007662adf0	6
@@ -89,6 +90,7 @@ draft-and-special-teams/ir-actual-clearance-week.patch	91b82a64d1a7c60d38ad0b3e8
 draft-and-special-teams/linebacker-run-fit.patch	b4d20d8e7790c984af0f612f6aedc15cd68941bd2f9e8cfc6237d28bd1b408b6	4
 draft-and-special-teams/lineman-career-history.patch	2963de9a0881f13692d65a8388043561114e55380ff405ab85d0f11ae0c40cda	5
 draft-and-special-teams/lineman-history-all-files.patch	6d478a6bf247a4626efd7db77e1c38b6fa8dec8d4796756c8004675bd42aca9b	6
+draft-and-special-teams/live-pick-market-cumulative.patch	9f6977181b284ffd9d15b40ec47ee9be0c7519e962eea381bd418602d048be13	3
 draft-and-special-teams/movement-blocker-role-detail.patch	5c594509e4cacd6f8787615ba6e4ae1c2f9d3b5290710da10f0660b8abf4d653	4
 draft-and-special-teams/nickel-corners-complete.patch	ea2e4dc080465929523fcceba7d5cad4df52ba6c13139cf1a0a112a4004a0be7	2
 draft-and-special-teams/nickel-corners.patch	0118fa50199dd021a9ab3c9f164f84da4e82dc496a48e7687ba60f22ca2a4998	1
