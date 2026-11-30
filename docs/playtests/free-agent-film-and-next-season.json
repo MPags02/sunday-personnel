@@ -1,0 +1,52 @@
+{
+  "season": 2031,
+  "user_club": 16,
+  "groups": {
+    "no_recent_snaps_and_350_in_2029": {
+      "players": 73,
+      "in_trial_range": 70,
+      "played_position_next_season": 13,
+      "at_least_350_position_snaps_next_season": 9,
+      "dated_season_grade_available": 73,
+      "median_abs_difference_from_old_observed_grade": 1,
+      "old_observed_grade_within_3_of_current_underlying": 64,
+      "old_observed_grade_overstates_current_by_5_or_more": 5,
+      "old_observed_grade_understates_current_by_5_or_more": 0
+    },
+    "no_recent_snaps_and_last_350_before_2029": {
+      "players": 162,
+      "in_trial_range": 156,
+      "played_position_next_season": 39,
+      "at_least_350_position_snaps_next_season": 9,
+      "dated_season_grade_available": 162,
+      "median_abs_difference_from_old_observed_grade": 2.0,
+      "old_observed_grade_within_3_of_current_underlying": 128,
+      "old_observed_grade_overstates_current_by_5_or_more": 7,
+      "old_observed_grade_understates_current_by_5_or_more": 5
+    },
+    "no_recent_snaps_and_no_prior_350_on_file": {
+      "players": 448,
+      "in_trial_range": 421,
+      "played_position_next_season": 59,
+      "at_least_350_position_snaps_next_season": 12,
+      "dated_season_grade_available": 0,
+      "median_abs_difference_from_old_observed_grade": null,
+      "old_observed_grade_within_3_of_current_underlying": 0,
+      "old_observed_grade_overstates_current_by_5_or_more": 0,
+      "old_observed_grade_understates_current_by_5_or_more": 0
+    },
+    "400_or_more_recent_snaps": {
+      "players": 160,
+      "in_trial_range": 156,
+      "played_position_next_season": 34,
+      "at_least_350_position_snaps_next_season": 17,
+      "dated_season_grade_available": 146,
+      "median_abs_difference_from_old_observed_grade": 2.0,
+      "old_observed_grade_within_3_of_current_underlying": 105,
+      "old_observed_grade_overstates_current_by_5_or_more": 2,
+      "old_observed_grade_understates_current_by_5_or_more": 20
+    }
+  },
+  "method": "One club view per player at the start of bidding round two. The archived grade is the historical observer estimate filed with that season by the game. It is used here only for retrospective scoring. Position snaps exclude special teams for offensive and defensive players and use special-teams snaps for kickers and punters. Follow-up covers the complete 2031 regular season, including zero-opportunity players. Groups exclude 1–399 recent snaps.",
+  "interpretation": "Roster access, cap, usage and injuries influence next-season playing time. A player who received no snaps supplies no in-game performance test of his skill. Prior grade proximity to current engine ability is separate from volume."
+}

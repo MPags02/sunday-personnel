@@ -18,6 +18,14 @@ Show the quarterbacks expected to play over the remaining season, including the 
 
 Use a clean, open first read with unassisted protection against a standard four-man rush to compare destinations. A read must develop before the pressure arrives and the ball must be reachable. This is a common comparison for an agent, with no promise of targets. The offer shows the projected quarterback room and the kind of work the player values. [Mike Williams on rejoining his quarterback](https://www.chargers.com/news/mike-williams-free-agency-justin-herbert) · [Free agents on choosing an offensive staff and role](https://www.chargers.com/news/free-agent-signings-quotes-free-agency-2021)
 
+### Proposed free-agent scouting card
+
+Lead with the club’s estimated overall range and a role in its scheme. An illustrative board row reads **79–85 · Likely slot starter**. The player card gives the strongest observed trait and the biggest unresolved question. An outside receiver who ran few vertical routes may have a reliable release grade and an uncertain deep-tracking grade. An edge rusher can have well-established third-down pressure production and little early-down run film.
+
+Pro scouts maintain a baseline report automatically. A recent starter at his usual position should have a narrow range. Show the season of a veteran’s last meaningful work when he has missed time. A GM weighing a guarantee can request a closer look at a particular question. Old film can show how a tackle handled speed in 2029. Practice and games can show how he moves after a knee injury in 2031. A signing or a screen refresh supplies no football evidence.
+
+Keep age, recorded injury history, statistics and asking terms legible at a glance. Rival clubs build bids from their own staff opinions, projected roles and budgets. A difference of opinion can produce a bargain or a costly miss. Sorting the board, opening negotiations or changing employers must preserve the limits of what that club knows. Jacksonville described its pro scouts grading league film during the season and bringing street free agents in for workouts. [Jaguars pro personnel](https://www.jaguars.com/news/pro-personnel-key-player-5843266) · [Design and calibration](https://github.com/MPags02/sunday-personnel/issues/57)
+
 ## Where bids come from
 
 | Decision | What goes into it | What it produces |
