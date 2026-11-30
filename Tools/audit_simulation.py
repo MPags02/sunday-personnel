@@ -1291,6 +1291,42 @@ def late_game_possessions(game):
     return results
 
 
+def record_scrimmage_fumbles(ledger, game):
+    """Keep the original opportunity and count only recoveries that the game actually credited."""
+    expected = defaultdict(Counter)
+    cohorts = {"completion": "catch", "sack": "sack", "scramble": "scramble",
+               "run": "designed_run", "fumble": "designed_run"}
+    for play in game["events"]:
+        kind = play["kind"]
+        if kind not in cohorts:
+            continue
+        row = ledger.setdefault(cohorts[kind], Counter())
+        row["opportunities"] += 1
+        if kind == "fumble":
+            # Earlier gamebooks stored a lost rushing fumble and the defender who recovered.
+            row["fumbles"] += 1
+            row["opponent_recovery"] += 1
+        elif chart := play.get("contactFumble"):
+            lost = chart["lost"]
+            carrier, forcer, recoverer = (chart[k] for k in ("carrierID", "forcedBy", "recoveredBy"))
+            if carrier not in play["offensiveUnit"] or forcer not in play["defensiveUnit"]:
+                raise ValueError(f"Fumble assigned outside the participating units on play {play['id']}")
+            if recoverer not in play["defensiveUnit" if lost else "offensiveUnit"]:
+                raise ValueError(f"Recovery credited to the wrong club on play {play['id']}")
+            row["fumbles"] += 1
+            row["named_force"] += 1
+            row["opponent_recovery" if lost else "own_recovery"] += 1
+            expected[str(carrier)]["fumbles"] += 1
+            expected[str(carrier)]["lost"] += int(lost)
+            expected[str(forcer)]["forced"] += 1
+            expected[str(recoverer)]["opponentRecoveries" if lost else "ownRecoveries"] += 1
+    for player in set(expected) | {str(p) for p, line in game["players"].items() if line.get("contactFumbles")}:
+        actual = game["players"].get(player, {}).get("contactFumbles") or {}
+        for field in ("fumbles", "lost", "forced", "ownRecoveries", "opponentRecoveries"):
+            if expected[player][field] != actual.get(field, 0):
+                raise ValueError(f"Fumble accounting mismatch for player {player}, {field}")
+
+
 def record_passing_depth(ledger, year, game):
     """Chart named targets by actual air yards. Official attempts also include spikes and throwaways."""
     for play in game["events"]:
@@ -1815,6 +1851,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     passer_depths = {}
                     passer_games = []
                     sack_losses = defaultdict(list)
+                    fumbles_by_year = defaultdict(dict)
                     touch_games = []
                     player_lines = 0
                     featured_games = 0
@@ -1840,6 +1877,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                                 ledger = conversion_downs.setdefault(year, {"third_down": {}, "fourth_down": {}})
                                 record_conversion_downs(ledger, game)
                                 record_passing_depth(passer_depths, year, game)
+                                record_scrimmage_fumbles(fumbles_by_year[year], game)
                                 seen.add(fixture["fixture"])
                         if len(seen) != 17:
                             raise ValueError(f"Found {len(seen)} featured regular-season games in {year}")
@@ -1885,6 +1923,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
                     for player, row in game[key].items():
                         row["name"] = next((s.get("name") for s in history.get(player, []) if s["year"] == game["year"]), None)
             result["featured_play_by_play"]["individual_passing_by_game_and_quarter"] = passer_games
+            result["featured_play_by_play"]["scrimmage_fumbles_by_year"] = dict(fumbles_by_year)
             result["featured_play_by_play"]["sack_yards_lost_per_play_by_year"] = {
                 year: sack_loss_distribution(losses) for year, losses in sorted(sack_losses.items())
             }
