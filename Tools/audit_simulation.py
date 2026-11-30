@@ -314,6 +314,72 @@ def defensive_sack_seasons(seasons, completed):
     return rows
 
 
+def leading_pass_rushers(seasons, completed):
+    totals = Counter()
+    for year in completed:
+        for player, line in seasons.get(year, {}).items():
+            if line.get("defensiveSacks", 0) > 0:
+                totals[player] += line["defensiveSacks"]
+    ordered = sorted(totals, key=lambda player: (-totals[player], player))
+    if len(ordered) <= 5:
+        return ordered
+    return [player for player in ordered if totals[player] >= totals[ordered[4]]]
+
+
+def record_rusher_games(records, leaders, participants, sacks):
+    active = leaders & participants
+    if not active:
+        return
+    team_sacks = sum(sacks.get(player, 0) for player in participants)
+    for player in active:
+        own = sacks.get(player, 0)
+        row = records[player]
+        row["games_with_snaps"] += 1
+        row["credited_sacks"] += own
+        row["club_sacks_in_games_played"] += team_sacks
+        row["games_without_a_sack"] += own == 0
+        row["games_with_two_or_more_sacks"] += own >= 2
+        row["most_sacks_in_one_game"] = max(row["most_sacks_in_one_game"], own)
+
+
+def pass_rusher_careers(leaders, seasons, completed, game_years, identities):
+    report = []
+    for player in leaders:
+        years = []
+        career_games = Counter()
+        for year in sorted(completed):
+            line = seasons.get(year, {}).get(player)
+            if line is None:
+                continue
+            film = line.get("film") or {}
+            sacks, pressures = line.get("defensiveSacks", 0), line.get("pressures", 0)
+            duels = film.get("rushOpportunities")
+            recorded = (film.get("rushPressureSample") or {}).get("rushes")
+            joined = (film.get("rushPressureSample") or {}).get("joined", 0)
+            all_duels_charted = duels is not None and duels > 0 and recorded == duels
+            row = {"year": year, "sacks": sacks, "pressures": pressures, "named_rushes": duels,
+                   "rushes_charted_for_additional_pressure": recorded,
+                   "additional_pressures": joined if recorded is not None else None,
+                   "sacks_per_100_recorded_pressures": round(100 * sacks / pressures, 1) if all_duels_charted and pressures else None}
+            games = game_years.get(year, {}).get(player)
+            row["game_books"] = dict(games) if games else None
+            if games:
+                for field, value in games.items():
+                    if field == "most_sacks_in_one_game":
+                        career_games[field] = max(career_games[field], value)
+                    else:
+                        career_games[field] += value
+            years.append(row)
+        identity = next((identities[year, player] for year in sorted(completed, reverse=True)
+                         if (year, player) in identities), (None, None))
+        denominator = career_games["club_sacks_in_games_played"]
+        report.append({"id": player, "name": identity[0], "position": identity[1], "seasons": years,
+                       "credited_sacks": sum(row["sacks"] for row in years),
+                       "game_books_in_fully_archived_seasons": dict(career_games),
+                       "share_of_club_sacks_in_games_played": round(career_games["credited_sacks"] / denominator, 4) if denominator else None})
+    return report
+
+
 def season_profiles(career, seasons, completed):
     """Keep production by opportunity and position, including low-output regulars."""
     positions = {(row["year"], str(player)): row["position"]
@@ -549,6 +615,9 @@ def audit(career):
     receiver_seasons = {}
     identities = {(row["year"], str(player)): (row.get("name"), row.get("position"))
                   for player, rows in career.get("playerHistory", {}).items() for row in rows}
+    rusher_leaders = leading_pass_rushers(seasons, completed)
+    rusher_ids = set(rusher_leaders)
+    rusher_game_years = {}
     sack_positions = Counter()
     coverage = Counter()
     team_sack_totals = {}
@@ -584,6 +653,7 @@ def audit(career):
         player_targets = defaultdict(Counter)
         by_player = defaultdict(Counter)
         sacks_by_club = Counter()
+        rusher_games = defaultdict(Counter)
         seen = set()
         for game in games:
             key = (year, game["fixture"])
@@ -622,6 +692,8 @@ def audit(career):
                 team_games["pass_attempts"].append(attempts)
                 club = game[side]
                 record_lead_passer(passer_volume, big_passing_games, year, game, club, players, box, identities)
+                if year in completed:
+                    record_rusher_games(rusher_games, rusher_ids, players, box.get("sacks", {}))
                 club_attempts[club] += attempts
                 for player in leaders.keys() & players:
                     weekly_yards[player].append(box.get("receiving", {}).get(player, 0))
@@ -639,6 +711,7 @@ def audit(career):
             continue
         coverage["seasons_with_all_weekly_records"] += 1
         if year in completed:
+            rusher_game_years[year] = rusher_games
             team_sack_totals.update({(year, club): sacks for club, sacks in sacks_by_club.items()})
             weekly_workloads[year] = {player: (row["passAttempts"], row["carries"], row["passing"], row["rushing"])
                                       for player, row in by_player.items() if row["passAttempts"] or row["carries"]}
@@ -693,6 +766,7 @@ def audit(career):
         "quarterback_read_history_200_attempts": quarterback_read_history(seasons, completed, identities),
         "quarterback_pressure_by_experience_200_attempts": quarterback_pressure_by_experience(career, seasons, completed, identities),
         "individual_sack_totals_by_year": defensive_sack_seasons(seasons, completed),
+        "leading_pass_rushers_in_completed_seasons": pass_rusher_careers(rusher_leaders, seasons, completed, rusher_game_years, identities),
         "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
         "lead_passer_games_by_official_attempts": dict(passer_volume),
