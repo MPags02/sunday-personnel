@@ -49,6 +49,7 @@ draft-and-special-teams/outlook.patch	a9d336f52ab29c9bfdbe86354503e94dcde3f5a9b8
 draft-and-special-teams/outside-pass-set.patch	d5bc0fe964f35f114529bd04f99424b99bd6d2fa3c79ec5ee724a848f1c71fbd	4
 draft-and-special-teams/overtime-clock-replay-pool.patch	81424d319e29c2631b03c36ffd65e0f01ec195320e86f1203335370a8c1e9b29	1
 draft-and-special-teams/overtime-clock-witnesses.patch	7aba425cff18e84c19d992f1370edb46bc5e5279774c2cf6a98d28db6d670926	1
+draft-and-special-teams/physical-end-zone-target-depth.patch	13525b7fa3f55e47d9880241cf8f58e8a4eb141db019b2dce56f777ebb20effa	7
 draft-and-special-teams/pick-six-witness.patch	ee11a9a24b01dd7f731256832e5e746b3c56ae72eaa1cf7f53a6c7fe7cee5447	1
 draft-and-special-teams/pocket-contact-clock-only.patch	5940c2dfae728b50456d0e1a3124a42e5d813d0c96fd7b9ab4616030649fe2fe	3
 draft-and-special-teams/pocket-release-over-placement.patch	aa29faadaa92adf831aa3b8db5929d5bd4e217676f528c7bbfd3ab473033c00c	4
@@ -111,6 +112,8 @@ roster-and-market/draft-capital.patch	dce9c2d185bdc48bf2ff1dcff82b6a712b0ca2b76b
 roster-and-market/earned-salary-and-postseason-offers.patch	40d644fdc9b9fa71a18869a3be1dcd3a85914744ccb9b5f9679ca44886a69f58	18
 roster-and-market/emergency-trial.patch	af15a00338036d583170cc0d34b53e70aad4a3ac9d451a1c06cf64045b5a781e	3
 roster-and-market/emergency-valuation.patch	168b2daf6cd16f4aec1843eb4347bc0378bf7dc0b86e624110409a3eaaaaf86d	2
+roster-and-market/experiment-acceptance-removes-below-estimate-bid-penalty-cca83bd.patch	4cd9240fabe097bdeadd0d0d2c74d43a19b04ade19aeea9d100e0149a40949e1	1
+roster-and-market/experiment-first-five-searches-for-a-scouted-local-passer-cca83bd.patch	f8e692e1533c31816ca55fd97e6d97e7cc22e4bda39ad76d0fc57b77611e2b8c	2
 roster-and-market/fast-preseason.patch	68fb3e1e301247acb16e1e9ba25c61d61a0ce67ae47f5b856c208f63318d0a48	7
 roster-and-market/fund-a-starter-after-earned-salary.patch	09eb87c377eb4d0d9e1d279853ce2c889ae7dc9aeb18246b268935edf05c7c2b	3
 roster-and-market/fund-starter-from-replaceable-reserve-fast.patch	60bf2a7389bedfd26232f42cd76f22f7d3f6d239e60865aa27e3c1b6dc31cf93	3
@@ -167,6 +170,7 @@ season-and-defense/arm-contact.patch	a1ca7e21e2e165ecd7f6f126a11f92dbe2bcdb6c0f1
 season-and-defense/backfield-recovery-only.patch	63a9607a3ce1f83a7d42549ca031281b63ef041036b88a03469706c0caf10423	6
 season-and-defense/backfield-recovery-reviewed.patch	d99a52a79d769c9a39f16e7a3cdb446c9a485ce8805e6710af17a4cea7075408	6
 season-and-defense/breakaway-secondary-pursuit.patch	ea3e579d1522ba7825d28798b22e605627c692ee8e32cafeb92b9490fe963d6c	10
+season-and-defense/charted-screen-tackle-help.patch	61346dff9194459ed5384e14483cef9cbcb0f52012e7499901ce155439d7bba7	5
 season-and-defense/coach-try-final.patch	2a4dc3d18471860ff90d4e7a90f75a22633803633c4b3b3844fcebb407040e98	8
 season-and-defense/coach-try-preview.patch	d8440a83f794f3847e86cb4a48e71a6249693077d35181c57505ed14820d46fc	8
 season-and-defense/coach-try-release.patch	13843b3692925dfe76f5ea8876174d2c321525f65176defbc5ef2c871eb0c614	8
@@ -224,6 +228,7 @@ season-and-defense/safety-drive-in-flight-review.patch	6db518ba88d7528afd921ebac
 season-and-defense/safety-live-trial.patch	ef6b161ec5544df8b4a70afdbc8fd28b423cf483d597847cb6aff3ff544b99ef	2
 season-and-defense/score-clock.patch	729afd5323923a6fc2cfb6c2cd77456a6ec11dd4fac3a45d62baaeceea9debe0	7
 season-and-defense/scoring.patch	ceeed62e79caf32f760c8b1d292c8a68fe3130b2b403c834eb807b4e849d4ef7	16
+season-and-defense/screen-help-first-trial.patch	ffbb4fdbfad9f3d635b8b4a76b637b030a8fb8b2afff9a9b7c8c0edc983b05be	3
 season-and-defense/selected-year-defensive-game-log-b59823b.patch	82a4c6ab9bed055a94d8d165691b76fb44ae845909313c43feb05dd1b522bd7b	5
 season-and-defense/shipping-context.patch	60e5f567dca261389a5d2d24bb289c22eed39a0d635d387944207b5613767ad2	16
 season-and-defense/short-yardage-front.patch	d87f209a949629368df824f987d477bafdfeeb73f3419a5aeba8dd322343864f	7
@@ -357,6 +362,7 @@ simulation/run-length-audit.patch	a43baa85bd7b084660b73a09a752e59290054e68d64f13
 simulation/rush-audit.patch	dc2175aa401a7ca58e0d20fcd8d51a4b573f71c33cc3439b977a6232d5045b6b	1
 simulation/rushers-travel-from-their-own-alignments.patch	578666b656161d7ef840432216c49c505752b158aaba8c8b0c79c1b45e7b9631	5
 simulation/sack-finish-current-context.patch	0ba595e924ee60c136b9466c18ec2bc9cedf636437c704321ef2d99b6e34c546	21
+simulation/sack-spot-through-the-moving-passer-and-the-rush.patch	88958e3ca1a081d91a86752c1931211122602025b6739fc093dd1aa66b6e79a3	4
 simulation/scramble-contain-final.patch	0b70a8eeb85c8662d35dee8b6cd3f3e13610ac4aef452f34ecba20e69f87c8ee	5
 simulation/scramble-contain-shipping.patch	04b06dc6979d487c9fdcccae727d5a0700e77c053d78ff5d1706e9311a889767	5
 simulation/screen-release.patch	835a754da77b6efe393b7e8e4903bc9cb83595d992d286d98344796b778eb82f	8

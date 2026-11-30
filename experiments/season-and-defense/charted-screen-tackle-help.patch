@@ -1,0 +1,160 @@
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -688,8 +688,12 @@
+             afterCatch = 0
+         } else if let screen = matchup.screen, let block {
+             let gain = screen.runAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
+-            afterCatch = gain.yards
+-            if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler)) }
++            let stopped = gain.tackler.flatMap { first in
++                screen.helpAfterCatch(matchup, first: first, yards: gain.yards, block: block, geometry: geometry,
++                                      release: actionTime, edgeArrival: protectedEdge, insideArrival: protectedInside, seed: seed)
++            }
++            afterCatch = stopped?.yards ?? gain.yards
++            if let tackler = gain.tackler { onTackle(TackleCredit(playerID: tackler, assistID: stopped?.helper)) }
+         } else if (backRelease || outlet), let marker = targetMarker, let duties = matchup.duties {
+             // The nearest other underneath assignment has the first pursuit angle to the flat.
+             let defender = targetBracket == nil ? marker : (catchDefender ?? marker)
+diff --git a/Sources/PersonnelCore/Football/ReceptionPursuit.swift b/Sources/PersonnelCore/Football/ReceptionPursuit.swift
+--- a/Sources/PersonnelCore/Football/ReceptionPursuit.swift
++++ b/Sources/PersonnelCore/Football/ReceptionPursuit.swift
+@@ -37,10 +37,10 @@
+     /// runner decelerates through his grip on the way to that spot. Help must
+     /// physically join while the receiver is still advancing and shorten the stop.
+     func finish(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double,
+-                soloYards: Int, safety: ReceptionPursuer? = nil, seed: UInt64) -> (yards: Int, helper: Int)? {
++                soloYards: Int, safety: ReceptionPursuer? = nil, leftScreen: Bool? = nil, seed: UInt64) -> (yards: Int, helper: Int)? {
+         guard soloYards > 0, safety != nil || !pursuers.isEmpty else { return nil }
+         var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
+-        let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
++        let left = leftScreen ?? (receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id))
+         let width = geometry.lateralDistance * (left ? -1 : 1)
+         let stride = min(1, Double(soloYards) / 5)
+         let speed = max(2.0, 3.1 + 2.2 * stride + (receiver.skills.speed - 68) * 0.028 + path.unit() - 0.5)
+diff --git a/Sources/PersonnelCore/Football/ScreenPass.swift b/Sources/PersonnelCore/Football/ScreenPass.swift
+--- a/Sources/PersonnelCore/Football/ScreenPass.swift
++++ b/Sources/PersonnelCore/Football/ScreenPass.swift
+@@ -30,6 +30,7 @@
+ struct ScreenPass {
+     let blocker, force, pursuit: Athlete
+     let kind: ScreenKind
++    var alignment: (left: Bool, pursuitWide: Bool, rushLeft: Bool)?
+ 
+     func block(receiver: Athlete, seed: UInt64) -> ScreenBlock {
+         let escort = blocker.skills.technique * 0.45 + blocker.skills.speed * 0.30 + blocker.skills.power * 0.25
+@@ -55,6 +56,42 @@
+                             + (receiver.skills.power - defender.skills.technique) * 0.0015)
+         if draw.unit() < escape { return (approach + 3 + Int(pow(draw.unit(), 2) * 31), nil) }
+         return (approach, defender.id)
++    }
++
++    func helpAfterCatch(_ matchup: PassMatchup, first: Int, yards: Int, block: ScreenBlock,
++                        geometry: ThrowGeometry, release: Double, edgeArrival: Double, insideArrival: Double,
++                        seed: UInt64) -> (yards: Int, helper: Int)? {
++        guard let alignment, let zones = matchup.catchSupport, geometry.airYards + yards < matchup.yardsToGoal else { return nil }
++        let held = block.sealed ? pursuit : force
++        guard first == held.id else { return nil }
++        var candidates = zones.pursuers.filter { $0.defender.id != force.id && $0.defender.id != pursuit.id }
++        var field = RandomSource(seed: seed ^ 0x79f61b2421ffb201)
++        let side = alignment.left ? -1.0 : 1.0
++        let targetWidth = geometry.lateralDistance * side
++        if !block.sealed {
++            // The second-level defender reads the released escort. A far-side safety still has to cross the field.
++            let sideOfPursuit = alignment.pursuitWide ? -side : side
++            let width = sideOfPursuit * (4.5 + field.unit() * 6)
++            let start = (matchup.shell == .press ? 9.5 : 7.5) + field.unit() * 6
++            let read = max(0.75, 1.55 + field.unit() * 0.70 - (pursuit.skills.awareness - 65) * 0.008)
++            let reacting = min(1.0, max(0, release - read))
++            let sign = targetWidth >= width ? 1.0 : -1.0
++            candidates.append(ReceptionPursuer(defender: pursuit, width: width + sign * reacting * reacting * 1.8,
++                depth: start - reacting * reacting * 1.8, lateralSpeed: sign * reacting * 3.6,
++                depthSpeed: -reacting * 3.6, fromHigh: true))
++        }
++        if let rush = matchup.rushPersonnel {
++            // A rush that is still held at release cannot start in the clear beside the quarterback.
++            let rushSide = alignment.rushLeft ? -1.0 : 1.0
++            for (player, arrival, width) in [(rush.edge, edgeArrival, 2.5), (rush.inside, insideArrival, 1.2)] where arrival <= release {
++                candidates.append(ReceptionPursuer(defender: player, width: width * rushSide,
++                    depth: 1.6 - geometry.depthBehindLine, lateralSpeed: -rushSide * 1.5, depthSpeed: -2))
++            }
++        }
++        let support = ReceptionPursuitAssignments(pursuers: candidates, leftReceivers: zones.leftReceivers, backID: zones.backID)
++        let flight = geometry.length / max(17, 24.3 + (matchup.quarterback.skills.power - 65) * 0.035)
++        return support.finish(receiver: matchup.receiver, primary: held, geometry: geometry, flight: flight,
++                              soloYards: yards, leftScreen: alignment.left, seed: seed)
+     }
+ }
+ 
+@@ -84,6 +121,8 @@
+             $0.id != force.id && $0.id != blitz?.rusher.id && $0.id != duties.short.id
+         }!
+         let kind: ScreenKind = backfield ? .back : target.position == .te ? .tightEnd : .perimeter
+-        return ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind)
++        let near = [defense[flank ? 9 : 10].id, defense[flank ? 7 : 8].id]
++        return ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind,
++                          alignment: (flank, !near.contains(pursuit.id), nearLeft))
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/ScreenPassTests.swift b/Tests/PersonnelCoreTests/ScreenPassTests.swift
+--- a/Tests/PersonnelCoreTests/ScreenPassTests.swift
++++ b/Tests/PersonnelCoreTests/ScreenPassTests.swift
+@@ -2,6 +2,47 @@
+ @testable import PersonnelCore
+ 
+ final class ScreenPassTests: XCTestCase {
++    func testAFreeDefenderCanHelpFinishAScreenWithoutReassigningTheBlockOrCatch() throws {
++        let clubs = Career(seed: 64513).clubs
++        // A near safety, an underneath linebacker and a tackle who cleared the pocket.
++        let examples = [(1, 2, 73001, 96, 142, 149), (18, 19, 73018, 66, 1948, 1938), (9, 30, 73649, 112, 3049, 3033)]
++        for (home, away, seed, playID, primary, helper) in examples {
++            var game = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(seed))
++            var witnessed = false
++            game.observePass = { _, id, matchup, draw in
++                guard id == playID, let screen = matchup.screen else { return }
++                var withoutPursuit = matchup
++                withoutPursuit.screen?.alignment = nil
++                var joint: TackleCredit?, solo: TackleCredit?
++                let play = Passing.resolve(matchup, seed: draw) { joint = $0 }
++                let control = Passing.resolve(withoutPursuit, seed: draw) { solo = $0 }
++                XCTAssertEqual(play.result, .caught)
++                XCTAssertEqual(play.targetAirYards, control.targetAirYards)
++                XCTAssertEqual(play.target, control.target)
++                XCTAssertEqual(play.screenBlock, control.screenBlock)
++                XCTAssertEqual(joint?.playerID, primary)
++                XCTAssertEqual(solo, TackleCredit(playerID: primary))
++                XCTAssertEqual(joint?.assistID, helper)
++                XCTAssertNotEqual(helper, screen.force.id)
++                XCTAssertLessThan(play.yards, control.yards)
++                if helper == matchup.rushPersonnel?.inside.id {
++                    XCTAssertTrue(play.pressured)
++                    XCTAssertEqual(play.screenBlock?.sealed, true)
++                }
++                witnessed = true
++            }
++            let book = game.finish()
++            XCTAssertTrue(witnessed)
++            let snap = try XCTUnwrap(book.events.first { $0.id == playID })
++            XCTAssertEqual(snap.tackle, TackleCredit(playerID: primary, assistID: helper))
++            XCTAssertTrue(snap.defensiveUnit.contains(primary) && snap.defensiveUnit.contains(helper))
++            XCTAssertGreaterThan(book.players[helper]?.recordedTackles?.assists ?? 0, 0)
++            let archived = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(snap))
++            XCTAssertEqual(archived.tackle, snap.tackle)
++            XCTAssertEqual(archived.pass?.screenBlock, snap.pass?.screenBlock)
++        }
++    }
++
+     func testBrokenFlatTackleNamesOnlyDefendersOnThatPlayAndSurvivesReload() throws {
+         let league = Career(seed: 64511)
+         var misses = 0
+diff --git a/Tests/PersonnelCoreTests/ReceptionPursuitTests.swift b/Tests/PersonnelCoreTests/ReceptionPursuitTests.swift
+--- a/Tests/PersonnelCoreTests/ReceptionPursuitTests.swift
++++ b/Tests/PersonnelCoreTests/ReceptionPursuitTests.swift
+@@ -9,6 +9,7 @@
+             let home = gameIndex % 32, away = (home + 1 + gameIndex / 32) % 32
+             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: 73000 + UInt64(gameIndex))
+             game.observePass = { _, _, matchup, seed in
++                guard matchup.screen == nil else { return }
+                 var withoutSupport = matchup
+                 withoutSupport.catchSupport = nil
+                 var together: TackleCredit?, alone: TackleCredit?

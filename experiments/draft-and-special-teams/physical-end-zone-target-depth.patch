@@ -1,0 +1,252 @@
+From 8f17eea5a0567935479b121f16a7d497ad37303b Mon Sep 17 00:00:00 2001
+From: SundayPersonnel-QA <qa@localhost>
+Date: Mon, 30 Nov 2026 08:36:49 -0600
+Subject: [PATCH] Measure end-zone target depth separately from scoring yardage
+
+---
+ Sources/PersonnelCore/Football/PassPlay.swift | 13 +++-
+ Sources/PersonnelCore/Football/PlayFilm.swift | 10 ++-
+ .../Football/ReceivingPlay.swift              | 11 ++-
+ .../Football/VerticalPlayCall.swift           |  2 +-
+ .../BackReceivingTests.swift                  |  2 +-
+ .../EndZoneLandmarkTests.swift                | 76 +++++++++++++++++++
+ .../ReceiverUsageTests.swift                  |  2 +-
+ 7 files changed, 104 insertions(+), 12 deletions(-)
+ create mode 100644 Tests/PersonnelCoreTests/EndZoneLandmarkTests.swift
+
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index f4e3522..7ab8583 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -122,6 +122,8 @@ public struct PassEvidence: Codable, Equatable {
+     public let yards: Int
+     /// Distance from scrimmage to the intended target, before any run after the catch.
+     public var targetAirYards: Int?
++    /// Earlier tape capped the measured depth at the goal line.
++    public var chartedEndZoneDepth: Bool?
+     /// A designed first read for the back. Older tape does not record his alignment.
+     public var backReadAlignment: BackReadAlignment?
+     public var firstVerticalPattern: VerticalPattern?
+@@ -320,7 +322,8 @@ public enum Passing {
+                                 + matchup.coverageLearning * 0.009)
+         let lead = pressure >= ready ? separation - draw.unit() : 0
+         let routeDepth = planned?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: depthDraw)
+-        let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: min(routeDepth, matchup.yardsToGoal),
++        let targetDepth = ReceivingPlay.inboundsTarget(routeDepth, goal: matchup.yardsToGoal, seed: seed)
++        let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: targetDepth,
+                                                            readTime: ready, seed: seed) == true
+         let open = pressure >= ready ? lead > 0 && !helperInLane : nil
+         return (SecondRead(receiverID: route.receiver.id, defenderID: route.defender.id, deep: deep,
+@@ -439,8 +442,9 @@ public enum Passing {
+         let separation = chance(baseSeparation + safetyStep)
+         let firstDepth = primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
+             backRelease: matchup.backReadAlignment == .backfield && !deep, draw: gain)
++        let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
+         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
+-            airYards: min(firstDepth, matchup.yardsToGoal), readTime: window, seed: seed) == true
++            airYards: targetDepth, readTime: window, seed: seed) == true
+         let open = separationDraw < separation && !bracketClosedFirst
+         let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease,
+             pressure: pressure, planned: secondary, depthDraw: gain, seed: seed)
+@@ -477,6 +481,7 @@ public enum Passing {
+             play.firstVerticalPattern = primary?.pattern
+             play.firstBreakAtMarker = marker?.depth
+             play.targetAirYards = targetAirYards
++            if let air = targetAirYards, air >= matchup.yardsToGoal { play.chartedEndZoneDepth = true }
+             play.catchPointDefenderID = catchDefender?.id
+             play.scrambleLane = scrambleLane
+             play.scrambleTacklerID = scrambleTackler
+@@ -599,7 +604,7 @@ public enum Passing {
+         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
+         else if secondTarget == nil, let marker { routeYards = marker.depth }
+         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
+-        let air = min(routeYards, matchup.yardsToGoal)
++        let air = ReceivingPlay.inboundsTarget(routeYards, goal: matchup.yardsToGoal, seed: seed)
+         if outlet, let bracket = matchup.bracket, !matchup.finalPassingChance,
+            bracket.inThrowingLane(for: matchup.outlet, airYards: air, readTime: actionTime, seed: seed),
+            bracket.quarterbackSeesOutletTrap(qb, release: actionTime, pressured: pressured, seed: seed) {
+@@ -721,7 +726,7 @@ public enum Passing {
+             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: targetMarker?.skills.speed ?? cover,
+                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
+         }
+-        var reception = outcome(.caught, min(routeYards + afterCatch, matchup.yardsToGoal))
++        var reception = outcome(.caught, min(air + afterCatch, matchup.yardsToGoal))
+         reception.screenBlock = block
+         reception.catchPursuit = catchPursuit
+         reception.catchLeverage = catchLeverage
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 1ac4cb2..e5f6aa3 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -117,10 +117,14 @@ public extension PlayEvent {
+                let fact = player("Closest defender", atBall) { film.chart.append(fact) }
+             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
+             if let air = pass.targetAirYards, targetID != nil {
+-                film.chart.append(FilmFact(label: "Target depth", value: "\(air) air yd"))
+-                if kind == .completion, yards > air || pass.catchLeverage != nil {
++                let goal = 100 - spot
++                let endZone = air > goal ? " · \(air - goal) yd into end zone" : ""
++                let bound = air == goal && pass.chartedEndZoneDepth != true ? "At least " : ""
++                film.chart.append(FilmFact(label: "Target depth", value: "\(bound)\(air) air yd" + endZone))
++                let afterCatch = yards - min(air, goal)
++                if kind == .completion, afterCatch > 0 || pass.catchLeverage != nil {
+                     let leverage = pass.catchLeverage.map { " · " + $0.rawValue } ?? ""
+-                    film.chart.append(FilmFact(label: "After catch", value: "\(yards - air) yd" + leverage))
++                    film.chart.append(FilmFact(label: "After catch", value: "\(afterCatch) yd" + leverage))
+                 }
+             }
+             if pass.secondRead?.targeted == true || pass.target == .outlet {
+diff --git a/Sources/PersonnelCore/Football/ReceivingPlay.swift b/Sources/PersonnelCore/Football/ReceivingPlay.swift
+index 64cd1a5..d70559e 100644
+--- a/Sources/PersonnelCore/Football/ReceivingPlay.swift
++++ b/Sources/PersonnelCore/Football/ReceivingPlay.swift
+@@ -6,6 +6,13 @@ public struct CatchPursuit: Codable, Equatable {
+ }
+ 
+ enum ReceivingPlay {
++    /// A receiver whose route would take him beyond the end line settles in the back of the end zone.
++    static func inboundsTarget(_ depth: Int, goal: Int, seed: UInt64) -> Int {
++        guard depth >= goal + 10 else { return depth }
++        var landmark = RandomSource(seed: seed ^ 0x6ca32ae16fe4fd72)
++        return goal + landmark.integer(5...9)
++    }
++
+     /// A breaking route at the line to gain has to develop before the quarterback can throw it.
+     static func breakAtMarker(receiver: Athlete, distance: Int, goal: Int, attack: Attack,
+                               seed: UInt64) -> (depth: Int, ready: Double)? {
+@@ -22,9 +29,9 @@ enum ReceivingPlay {
+         guard call.unit() < max(0, routeShare * split - stretch) else { return nil }
+         let push = receiver.position == .wr && call.unit() < 0.24 + receiver.style.vertical * 0.34
+         let cushion = push ? 2.5 + call.unit() * 7.5 : call.unit() * 3 + 0.5
+-        let stem = min(Double(goal), Double(distance) + cushion)
++        let stem = min(Double(goal + 9), Double(distance) + cushion)
+         let turn = (call.unit() - 0.30) * 2.8 - (receiver.skills.technique - 70) * 0.020
+-        let depth = min(goal, max(1, Int((stem - turn).rounded())))
++        let depth = inboundsTarget(max(1, Int((stem - turn).rounded())), goal: goal, seed: seed)
+         let stride = 5.8 + (receiver.skills.speed - 65) * 0.027
+         let breakTime = 0.61 + call.unit() * 0.38 - (receiver.skills.technique - 65) * 0.004
+         return (depth, breakTime + stem / max(4, stride))
+diff --git a/Sources/PersonnelCore/Football/VerticalPlayCall.swift b/Sources/PersonnelCore/Football/VerticalPlayCall.swift
+index 2631012..be57fcf 100644
+--- a/Sources/PersonnelCore/Football/VerticalPlayCall.swift
++++ b/Sources/PersonnelCore/Football/VerticalPlayCall.swift
+@@ -69,7 +69,7 @@ struct VerticalPlayCall {
+             distance = band < 0.29 ? 13 + 7 * along : (band < 0.81 ? 20 + 10 * along : 30 + 12 * along)
+             (base, perYard) = (2.16, 0.041)
+         }
+-        let depth = min(goal, Int(distance.rounded()))
++        let depth = ReceivingPlay.inboundsTarget(Int(distance.rounded()), goal: goal, seed: seed)
+         let technique = (receiver.skills.technique - 70) * 0.005
+         let stride = (receiver.skills.speed - 70) * Double(depth) * 0.00022
+         let time = base + Double(depth) * perYard + (draw.unit() - 0.5) * 0.72 - technique - stride
+diff --git a/Tests/PersonnelCoreTests/BackReceivingTests.swift b/Tests/PersonnelCoreTests/BackReceivingTests.swift
+index a8be741..f5d59dd 100644
+--- a/Tests/PersonnelCoreTests/BackReceivingTests.swift
++++ b/Tests/PersonnelCoreTests/BackReceivingTests.swift
+@@ -78,7 +78,7 @@ final class BackReceivingTests: XCTestCase {
+                 if alignment == .backfield { backfield += 1; verticalBack += pass.lookedDeep ? 1 : 0 }
+                 else { slot += 1; verticalSlot += pass.lookedDeep ? 1 : 0 }
+                 guard let air = pass.targetAirYards, play.targetID == back, play.kind == .completion else { continue }
+-                XCTAssertGreaterThanOrEqual(play.yards, air)
++                XCTAssertGreaterThanOrEqual(play.yards, min(air, 100 - play.spot))
+                 if air < 0 {
+                     caughtBehindLine += 1
+                     if alignment == .slot { XCTAssertEqual(pass.screen, .perimeter) }
+diff --git a/Tests/PersonnelCoreTests/EndZoneLandmarkTests.swift b/Tests/PersonnelCoreTests/EndZoneLandmarkTests.swift
+new file mode 100644
+index 0000000..ef5efb9
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/EndZoneLandmarkTests.swift
+@@ -0,0 +1,76 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class EndZoneLandmarkTests: XCTestCase {
++    func testPhysicalAirDepthUsesTheWholeEndZoneAndOfficialYardageEndsAtTheGoal() throws {
++        let clubs = Career(seed: 64_513).clubs
++        var outcomes = Set<PlayKind>(), caughtDepths = Set<Int>()
++        var oldChecked = false, turnoverChecked = false
++        for seed in 1...96 {
++            var game = try FootballGame(home: clubs[seed % 32], away: clubs[(seed + 7) % 32],
++                                        seed: UInt64(64_513_000 + seed))
++            let book = game.finish()
++            for (index, play) in book.events.enumerated() {
++                guard let air = play.pass?.targetAirYards, play.targetID != nil else { continue }
++                let goal = 100 - play.spot
++                XCTAssertLessThan(air, goal + 10)
++                guard air > goal else { continue }
++                outcomes.insert(play.kind)
++                let film = play.film(name: String.init)
++                XCTAssertTrue(film.chart.contains { $0.label == "Target depth" && $0.value == "\(air) air yd · \(air - goal) yd into end zone" })
++                if play.kind == .completion {
++                    caughtDepths.insert(air - goal)
++                    XCTAssertEqual(play.yards, goal)
++                    XCTAssertGreaterThanOrEqual(play.points, 6)
++                    XCTAssertNil(play.pass?.catchPursuit)
++                    XCTAssertNil(play.tackle)
++                    XCTAssertFalse(film.chart.contains { $0.label == "After catch" })
++                    if !oldChecked {
++                        var earlier = play
++                        earlier.pass?.targetAirYards = goal
++                        earlier.pass?.chartedEndZoneDepth = nil
++                        let restored = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(earlier))
++                        XCTAssertEqual(restored.pass?.targetAirYards, goal)
++                        XCTAssertTrue(restored.film(name: String.init).chart.contains { $0.label == "Target depth" && $0.value == "At least \(goal) air yd" })
++                        oldChecked = true
++                    }
++                } else if play.kind == .interception {
++                    XCTAssertNil(play.returnYards)
++                    XCTAssertEqual(ReceivingPlay.interceptionSpot(from: play.spot, airYards: air), 100)
++                    if index + 1 < book.events.count {
++                        let next = book.events[index + 1]
++                        if next.quarter == play.quarter {
++                            XCTAssertNotEqual(next.offenseID, play.offenseID)
++                            XCTAssertEqual(next.spot, 20)
++                            turnoverChecked = true
++                        }
++                    }
++                } else {
++                    XCTAssertEqual(play.kind, .incompletion)
++                    XCTAssertEqual(play.yards, 0)
++                }
++            }
++            let official = book.events.filter { $0.kind == .completion }.map(\.yards).reduce(0, +)
++            XCTAssertEqual(official, book.players.values.map(\.passYards).reduce(0, +))
++            XCTAssertEqual(official, book.players.values.map(\.receivingYards).reduce(0, +))
++            if outcomes == [.completion, .incompletion, .interception], caughtDepths.count >= 4, oldChecked, turnoverChecked { break }
++        }
++        XCTAssertEqual(outcomes, [.completion, .incompletion, .interception])
++        XCTAssertGreaterThanOrEqual(caughtDepths.count, 4)
++        XCTAssertTrue(oldChecked && turnoverChecked)
++    }
++
++    func testTheQuarterbackThrowsToTheReceiverRatherThanTheScoringLine() {
++        let plane = ThrowGeometry(depthBehindLine: 7, lateralDistance: 14, airYards: 5)
++        let endZone = ThrowGeometry(depthBehindLine: 7, lateralDistance: 14, airYards: 14)
++        XCTAssertEqual(endZone.length, hypot(21.0, 14.0), accuracy: 0.0001)
++        XCTAssertGreaterThan(endZone.length, plane.length)
++        XCTAssertLessThan(endZone.placementFactor(technique: 70), plane.placementFactor(technique: 70))
++        for seed in UInt64(1)...64 {
++            XCTAssertEqual(ReceivingPlay.inboundsTarget(4, goal: 5, seed: seed), 4)
++            XCTAssertEqual(ReceivingPlay.inboundsTarget(14, goal: 5, seed: seed), 14)
++            XCTAssertTrue((10...14).contains(ReceivingPlay.inboundsTarget(45, goal: 5, seed: seed)))
++        }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ReceiverUsageTests.swift b/Tests/PersonnelCoreTests/ReceiverUsageTests.swift
+index 3a30c3e..6fbfc56 100644
+--- a/Tests/PersonnelCoreTests/ReceiverUsageTests.swift
++++ b/Tests/PersonnelCoreTests/ReceiverUsageTests.swift
+@@ -24,7 +24,7 @@ final class ReceiverUsageTests: XCTestCase {
+                 }
+                 if pass.target == .outlet { XCTAssertLessThan(air, 20); seen.insert("outlet") }
+                 let caught = play.kind == .completion
+-                if caught { XCTAssertLessThanOrEqual(air, play.yards) }
++                if caught { XCTAssertLessThanOrEqual(min(air, 100 - play.spot), play.yards) }
+                 if caught && air < 20 && play.yards >= 20 { seen.insert("long gain on a short target") }
+                 if play.kind == .incompletion && air >= 20 { seen.insert("deep miss") }
+                 if play.kind == .interception && air >= 20 { seen.insert("deep interception") }
+-- 
+2.51.0.windows.1
+
