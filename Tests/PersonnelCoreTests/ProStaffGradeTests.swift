@@ -2,6 +2,33 @@ import XCTest
 @testable import PersonnelCore
 
 final class ProStaffGradeTests: XCTestCase {
+    func testOnlyTheClubThatSawHealthyPracticeAddsItToItsFilmEstimate() throws {
+        var game = Career(seed: 74123)
+        let club = game.openings[0], rival = (club + 1) % game.clubs.count
+        try game.acceptJob(club)
+        let player = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .cb })
+        let before = game.proScoutingReport(for: player, observer: club)
+        let otherBefore = game.proScoutingReport(for: player, observer: rival)
+        var attendance = TrainingAttendance(year: game.year)
+        var injured = player
+        injured.weeksOut = 2
+        attendance.recordPractices(for: game.clubs[club], practiceSquad: [injured])
+        game.market?.trainingThisSeason = attendance
+        XCTAssertNil(game.proScoutingReport(for: player, observer: club).privatePractice)
+        for _ in 0..<14 { attendance.recordPractices(for: game.clubs[club], practiceSquad: [player]) }
+        game.market?.trainingThisSeason = attendance
+        let practiced = game.proScoutingReport(for: player, observer: club)
+        XCTAssertEqual(practiced.film, "No position snaps recorded · Your practices · 14 wk this season")
+        XCTAssertLessThan(practiced.high - practiced.low, before.high - before.low)
+        XCTAssertEqual(game.proScoutingReport(for: player, observer: rival).range, otherBefore.range)
+        XCTAssertNil(game.proScoutingReport(for: player, observer: rival).privatePractice)
+        game.market?.trainingThisSeason = nil
+        game.market?.lastTrainingSeason = attendance
+        let following = game.proScoutingReport(for: player, observer: club)
+        XCTAssertEqual(following.privatePractice, "Your practices · 14 wk last season")
+        XCTAssertGreaterThanOrEqual(following.high - following.low, practiced.high - practiced.low)
+    }
+
     func testSpringScoutNamesTheCoachPreferredIncumbentWithoutMovingTheDepthChart() throws {
         var game = Career(seed: 41827)
         let club = game.openings[0]

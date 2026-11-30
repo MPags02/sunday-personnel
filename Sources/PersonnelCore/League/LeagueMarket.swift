@@ -115,9 +115,12 @@ public struct LeagueMarket: Codable, Equatable {
     public var counters: [Int: AgentCounter]?
     var lastUpgradeReviewYear, lastUpgradeReviewWeek: Int?
 
-    mutating func recordTrainingWeek(year: Int) {
+    mutating func recordTrainingWeek(year: Int, clubs: [GameClub]) {
         if trainingThisSeason?.year != year { trainingThisSeason = TrainingAttendance(year: year) }
         trainingThisSeason?.record(freeAgents, waivers: reserves?.waivers ?? [])
+        for club in clubs {
+            trainingThisSeason?.recordPractices(for: club, practiceSquad: reserves?.practice[club.id] ?? [])
+        }
     }
 
     init(clubs: [GameClub], random: inout RandomSource) {

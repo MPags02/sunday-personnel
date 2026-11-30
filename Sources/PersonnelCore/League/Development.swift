@@ -4,11 +4,22 @@ struct TrainingAttendance: Equatable, Codable {
     let year: Int
     var observedWeeks = 0
     var unsignedWeeks: [Int: Int] = [:]
+    // Each club keeps its own observations. Earlier saves did not chart healthy practice attendance.
+    var healthyWeeksByClub: [Int: [Int: Int]]?
 
     mutating func record(_ freeAgents: [Athlete], waivers: [WaiverPlayer]) {
         observedWeeks += 1
         for player in freeAgents { unsignedWeeks[player.id, default: 0] += 1 }
         for player in waivers { unsignedWeeks[player.id, default: 0] += 1 }
+    }
+
+    mutating func recordPractices(for club: GameClub, practiceSquad: [Athlete]) {
+        if healthyWeeksByClub == nil { healthyWeeksByClub = [:] }
+        for group in [club.players, practiceSquad] {
+            for player in group where player.weeksOut == 0 {
+                healthyWeeksByClub?[club.id, default: [:]][player.id, default: 0] += 1
+            }
+        }
     }
 
     func note(for player: Int) -> String? {

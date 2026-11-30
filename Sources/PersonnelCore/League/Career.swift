@@ -199,7 +199,7 @@ public struct Career: Codable, Equatable, Identifiable {
         try finishPracticeInvitations(practice)
         if week == 9 { reviewRivalQuarterbackRooms() }
         if week <= 18 {
-            market?.recordTrainingWeek(year: year)
+            market?.recordTrainingWeek(year: year, clubs: clubs)
             recordInstructionWeek()
         }
         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
