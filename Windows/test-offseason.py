@@ -132,6 +132,32 @@ def test_free_agent_grades_after_hiring_a_scout(send):
     assert any(before[key] != after[key] for key in before)
 
 
+def test_spring_offer_describes_the_coachs_actual_opening(send):
+    jobs = send("new", seed=45173)
+    send("job", key=jobs["rows"][0]["key"])
+    send("seasonEnd")
+    send("retention")
+    send("freeAgency")
+    send("load", key=jobs["careerID"])
+    board = send("view", screen="Free agents")
+    player = next(row for row in board["rows"] if row["cells"][0] == "Luca Griffin")
+    assert player["cells"][3] == "Competing to start"
+    terms = dict(key=player["key"], annual=1300, years=1, guaranteed=1300, option="Even")
+    choices = send("releaseOptions", key=player["key"])["rows"]
+    incumbent = "Coach leans toward Tyler O'Brien"
+    for departing, expected_role, competing in [
+        ("Keep current roster", "Competing to start", True),
+        ("DT3 · Everett Carroll", "Competing to start", True),
+        ("DT1 · Tyler O'Brien", "Starter workload", False),
+    ]:
+        choice = next(row for row in choices if row["cells"][0] == departing)
+        release = {"releasing": int(choice["key"])} if choice["key"] else {}
+        forecast = send("previewTerms", **terms, **release)
+        for report in [choice["detail"], forecast["context"]]:
+            assert "Projected job · " + expected_role in report
+            assert (incumbent in report) == competing
+
+
 def test_role_confidence(send):
     jobs = send("new", seed=85391)
     send("job", key=jobs["rows"][0]["key"])
@@ -962,6 +988,7 @@ def test(engine, saves):
         assert save_path.read_bytes() == saved
         test_role_confidence(send)
         test_free_agent_grades_after_hiring_a_scout(send)
+        test_spring_offer_describes_the_coachs_actual_opening(send)
         test_injury_return(send, saves)
         stop()
         print("All owned picks, camp cutdown, year two, retirement and the read-only archive passed.", flush=True)
