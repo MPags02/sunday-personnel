@@ -17,6 +17,35 @@ public struct MarketOffer: Identifiable, Codable, Equatable {
     var negotiationNote: String?
 }
 
+/// A club's offer after the roster, salary cap and the player's own priorities have been checked.
+struct AssessedMarketBid {
+    let offer: MarketOffer
+    let appeal: OfferAppeal
+    let expectedRole: Double
+    let meetsAsk: Bool
+
+    private func dominates(_ rival: AssessedMarketBid) -> Bool {
+        let terms = offer.deal, other = rival.offer.deal
+        guard offer.clubID != rival.offer.clubID, offer.playerID == rival.offer.playerID,
+              terms.years == other.years, terms.guaranteed >= other.guaranteed,
+              zip(terms.salaries, other.salaries).allSatisfy({ $0 >= $1 }) else { return false }
+        return expectedRole >= rival.expectedRole &&
+            (appeal.receiving?.support ?? 1) >= (rival.appeal.receiving?.support ?? 1) &&
+            appeal.pay >= rival.appeal.pay && appeal.security >= rival.appeal.security &&
+            appeal.role >= rival.appeal.role && appeal.nextContract >= rival.appeal.nextContract &&
+            appeal.total > rival.appeal.total
+    }
+
+    static func acceptable(from funded: [AssessedMarketBid]) -> [AssessedMarketBid] {
+        let alternatives = funded.filter(\.meetsAsk)
+        guard !alternatives.isEmpty else { return [] }
+        // A real offer he would take establishes what he can obtain in this decision.
+        return funded.filter { bid in
+            bid.meetsAsk || alternatives.contains { bid.dominates($0) }
+        }
+    }
+}
+
 public struct SigningReport: Equatable, Codable {
     public let year, week, club, bidders: Int
     public let terms: Deal
@@ -628,8 +657,7 @@ public extension Career {
                                      followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
                                      earlierBidders: Set<Int>, ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
         let freeAgency = m.phase == .freeAgency
-        var acceptable: [(offer: MarketOffer, appeal: OfferAppeal)] = []
-        var viable: [MarketOffer] = []
+        var assessed: [AssessedMarketBid] = []
         var userOutcome: BidOutcome?
         for var offer in offers {
             let ours = offer.clubID == user
@@ -649,13 +677,14 @@ public extension Career {
                 continue
             }
             offer.deal = payable
-            viable.append(offer)
             if ours { userOutcome = .declined }
             let value = evaluation(of: p, for: club.id, releasing: offer.releasing)
             let appeal = Evaluation.assess(offer.deal, for: p, club: opening.club, value: value)
-            if appeal.total >= m.acceptanceTarget(for: value) { acceptable.append((offer, appeal)) }
+            assessed.append(AssessedMarketBid(offer: offer, appeal: appeal, expectedRole: value.expectedRole,
+                                              meetsAsk: appeal.total >= m.acceptanceTarget(for: value)))
         }
-        acceptable.sort { $0.appeal.total > $1.appeal.total }
+        let viable = assessed.map(\.offer)
+        let acceptable = AssessedMarketBid.acceptable(from: assessed).sorted { $0.appeal.total > $1.appeal.total }
         if let best = acceptable.first {
             let winner = best.offer
             if viable.count == 1, let interested = betterStartingInquiry(for: p, than: winner, appeal: best.appeal, inquiries: inquiries, ledger: m) {
