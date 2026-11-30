@@ -58,10 +58,7 @@ struct Placekicking {
     func keepOffense(spot: Int, toGo: Int, punter: Athlete, staff: StaffPlan, draw: Double) -> Bool {
         guard experience != .specialist, spot >= 50, 117 - spot > range else { return false }
         let toGoal = 100 - spot
-        let flight = staff.puntFlight(for: punter)
-        let expectedStart = flight.reduce(0.0) { total, yards in
-            total + Double(yards >= toGoal ? 20 : toGoal - yards + 3)
-        } / Double(flight.count)
+        let expectedStart = staff.puntFlight(for: punter, toGoal: toGoal).expectedReceivingStart
         let yardsBought = Double(toGoal) - expectedStart
         if yardsBought <= 0 { return true }
 
@@ -85,10 +82,7 @@ struct Placekicking {
         let distance = 117 - spot
         guard experience == .specialist, (48...69).contains(distance), toGo >= 3 else { return nil }
         let toGoal = 100 - spot
-        let flights = staff.puntFlight(for: offense.specialist(.p))
-        let puntStart = flights.reduce(0.0) { total, flight in
-            total + Double(flight >= toGoal ? 20 : max(1, toGoal - flight + 3))
-        } / Double(flights.count)
+        let puntStart = staff.puntFlight(for: offense.specialist(.p), toGoal: toGoal).expectedReceivingStart
         let missedKickStart = Double(distance - 10)
         let fieldAtRisk = missedKickStart - puntStart
         // Staff can trust a kick well inside the player's normal line while being more selective at its edge.
@@ -155,8 +149,7 @@ extension AvailableRoster {
 
 
 extension StaffPlan {
-    func puntFlight(for punter: Athlete) -> ClosedRange<Int> {
-        let base = Int(32 + punter.skills.power * 0.17) - (directionalPunts == true ? 4 : 0)
-        return (base - 7)...(base + 12)
+    func puntFlight(for punter: Athlete, toGoal: Int) -> PuntFlight {
+        PuntFlight(punter: punter, toGoal: toGoal, directional: directionalPunts == true)
     }
 }

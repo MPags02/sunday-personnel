@@ -63,6 +63,11 @@ extension PlayerLine {
             facts.append("\(punt.yards) gross punt yd · \(punt.net) net yd")
         }
         if !hideReturns, let returns = specialTeamsReturnSummary { facts.append(returns) }
+        if let line = punting, let placement = line.placement, placement.charted > 0 {
+            let coverage = placement.charted < line.punts ? " charted" : ""
+            let unit = placement.charted == 1 ? "punt" : "punts"
+            facts.append("\(placement.outOfBounds) out of bounds on \(placement.charted)\(coverage) \(unit)")
+        }
         if let handling = puntMuffs {
             if handling.fumbles > 0 { facts.append("Muffed punts · \(handling.fumbles) · \(handling.lost) lost") }
             if handling.ownRecoveries > 0 { facts.append("Loose punts recovered for the receiving team · \(handling.ownRecoveries)") }

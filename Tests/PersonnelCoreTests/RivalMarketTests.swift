@@ -3,6 +3,55 @@ import XCTest
 
 final class RivalMarketTests: XCTestCase {
 
+    func testAnAgentCanChooseBetterTermsThanAnOfferHeWouldAlreadySign() throws {
+        let cash = try Deal(annual: 8_500, years: 1, guaranteed: 8_500, shape: .even)
+        let higher = try Deal(annual: 10_000, years: 1, guaranteed: 10_000, shape: .even)
+        let outside = AssessedMarketBid(offer: MarketOffer(playerID: 42, clubID: 1, deal: cash),
+            appeal: OfferAppeal(pay: 8_500, security: 702, role: 65, futureOpportunity: 484),
+            expectedRole: 0.21, meetsAsk: true)
+        func bid(_ terms: Deal, club: Int = 2, pay: Double = 10_000, security: Double = 826,
+                 role: Double = 833, later: Double = 6_212, work: Double = 1) -> AssessedMarketBid {
+            AssessedMarketBid(offer: MarketOffer(playerID: 42, clubID: club, deal: terms),
+                appeal: OfferAppeal(pay: pay, security: security, role: role, futureOpportunity: later),
+                expectedRole: work, meetsAsk: false)
+        }
+        let better = bid(higher)
+        XCTAssertTrue(AssessedMarketBid.acceptable(from: [better]).isEmpty)
+        XCTAssertEqual(AssessedMarketBid.acceptable(from: [outside, better]).map(\.offer.clubID), [1, 2])
+        XCTAssertEqual(AssessedMarketBid.acceptable(from: [better, outside]).count, 2)
+        let smallerGuarantee = try Deal(annual: 12_000, years: 1, guaranteed: 8_499, shape: .even)
+        let longer = try Deal(annual: 10_000, years: 2, guaranteed: 20_000, shape: .even)
+        let tradeoffs = [bid(smallerGuarantee), bid(longer), bid(higher, club: 1),
+                         bid(cash, pay: 8_500, security: 702, role: 65, later: 484, work: 0.21),
+                         bid(higher, pay: 8_499), bid(higher, security: 701),
+                         bid(higher, role: 64), bid(higher, later: 483), bid(higher, work: 0.20)]
+        for proposal in tradeoffs {
+            XCTAssertEqual(AssessedMarketBid.acceptable(from: [outside, proposal]).count, 1)
+        }
+    }
+
+    func testTheOutsideOfferPreservesPayTimingAndTheReceiversPassingSituation() throws {
+        let game = Career(seed: 77)
+        let receiver = game.clubs[0].depth(at: .wr)[0]
+        let rooms = game.clubs.map { ReceivingOutlook(receiver, club: $0) }.sorted { $0.support < $1.support }
+        let strong = try XCTUnwrap(rooms.last), weak = try XCTUnwrap(rooms.first)
+        XCTAssertGreaterThan(strong.support, weak.support)
+        let cash = try Deal(annual: 8_000, years: 3, guaranteed: 10_000, shape: .even)
+        func bid(_ room: ReceivingOutlook, deal: Deal, accepted: Bool) -> AssessedMarketBid {
+            AssessedMarketBid(offer: MarketOffer(playerID: receiver.id, clubID: accepted ? 1 : 2, deal: deal),
+                appeal: OfferAppeal(pay: accepted ? 8_000 : 10_000, security: 2_000, role: 300,
+                                    futureOpportunity: 0, receiving: room),
+                expectedRole: 0.9, meetsAsk: accepted)
+        }
+        let accepted = bid(strong, deal: cash, accepted: true)
+        let later = try Deal(annual: 9_000, years: 3, guaranteed: 11_000, shape: .back)
+        XCTAssertLessThan(later.current, cash.current)
+        XCTAssertEqual(AssessedMarketBid.acceptable(from: [accepted, bid(strong, deal: later, accepted: false)]).count, 1)
+        XCTAssertEqual(AssessedMarketBid.acceptable(from: [accepted, bid(weak, deal: cash, accepted: false)]).count, 1)
+    }
+
+
+
     func testReserveShortlistKeepsStartingSearchesAndReplacesAnUnfundedCall() throws {
         var game = Career(seed: 339)
         let id = game.openings[0]

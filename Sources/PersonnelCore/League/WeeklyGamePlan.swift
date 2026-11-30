@@ -8,9 +8,25 @@ public struct WeeklyGamePlan {
 }
 
 public extension Career {
+    private func puntReturnFilm(for rival: Int) -> [Int: Double]? {
+        let current = teamStatistics?[rival] ?? [:]
+        var returns = [Int: Double]()
+        for player in clubs[rival].players {
+            let recent = current[player.id]?.returnBreakdown?.punts
+            let prior = market?.lastSeason[player.id]?.returnBreakdown?.punts
+            let attempts = Double(recent?.attempts ?? 0) + 0.4 * Double(prior?.attempts ?? 0)
+            guard attempts > 0 else { continue }
+            let yards = Double(recent?.yards ?? 0) + 0.4 * Double(prior?.yards ?? 0)
+            // Shrink a small sample toward an ordinary ten-yard return.
+            returns[player.id] = (yards - 10 * attempts) / (attempts + 12)
+        }
+        return returns.isEmpty ? nil : returns
+    }
+
     func weeklyPlan(for id: Int, against rival: Int) -> WeeklyGamePlan {
         var team = clubs[id]
         team.plan.scrimmageLoad = returnWorkload(for: id)
+        team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
         let opponent = clubs[rival]
         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }

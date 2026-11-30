@@ -8,8 +8,7 @@ extension StaffPlan {
                         offense: AvailableRoster, defense: AvailableRoster, draw: Double) -> Bool {
         guard (1...2).contains(distance) else { return false }
         let oneYard = distance == 1
-        let flight = puntFlight(for: offense.specialist(.p))
-        let expectedFlight = Double(flight.lowerBound + flight.upperBound) / 2
+        let expectedFlight = puntFlight(for: offense.specialist(.p), toGoal: 100 - spot).expectedFlight
         let landingFromGoal = Double(100 - spot) - expectedFlight
         let limitedPunt = min(1, max(0, (16 - landingFromGoal) / 21))
         let territory = (Double(spot) - (oneYard ? 36.5 : 54)) / (oneYard ? 7.5 : 6.8)
