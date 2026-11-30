@@ -14,7 +14,8 @@ final class FootballGameTests: XCTestCase {
         home.plan.extraProtection = 0.90
         let inactive = try XCTUnwrap(away.players.firstIndex { $0.position == .dt })
         away.players[inactive].weeksOut = 3
-        var insideWins = 0, splitPickups = 0, savedInsideFirst = 0
+        let players = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
+        var insideWins = 0, splitPickups = 0, savedInsideFirst = 0, interiorPickups = 0
         for seed in 1...12 {
             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
             let game = match.finish()
@@ -40,13 +41,18 @@ final class FootballGameTests: XCTestCase {
                 if pass.pressured { pressures[rusher, default: 0] += 1 }
                 if insideFirst && pass.pressured { insideWins += 1 }
                 if let chip = pass.pickup, pass.blitz?.helperPicksUp != true {
-                    helped[edge.blockerID, default: 0] += 1
-                    XCTAssertEqual(play.pickupOpponentID, edge.rusherID)
-                    if insideFirst && pass.pressured && chip.madeContact && pass.blitz?.arrivedFirst != true {
+                    let assigned = chip.lane == .interior ? inside : edge
+                    if chip.lane == .interior {
+                        XCTAssertEqual(players[chip.playerID]?.position, .rb)
+                        interiorPickups += 1
+                    }
+                    helped[assigned.blockerID, default: 0] += 1
+                    XCTAssertEqual(play.pickupOpponentID, assigned.rusherID)
+                    if assigned.rusherID != rusher && pass.pressured && chip.madeContact && pass.blitz?.arrivedFirst != true {
                         splitPickups += 1
                         let film = play.film(name: String.init, focus: .pickups)
-                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: String(inside.rusherID))))
-                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pickup", value: "\(chip.playerID) vs. \(edge.rusherID) · contact")))
+                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: String(rusher))))
+                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pickup", value: "\(chip.playerID) vs. \(assigned.rusherID) · contact")))
                     }
                     if chip.boughtRelease && insideFirst { savedInsideFirst += 1 }
                 }
@@ -59,17 +65,22 @@ final class FootballGameTests: XCTestCase {
         }
         XCTAssertGreaterThan(insideWins, 0)
         XCTAssertGreaterThan(splitPickups, 0)
+        XCTAssertGreaterThan(interiorPickups, 0)
         XCTAssertGreaterThan(savedInsideFirst, 0)
     }
 
     func testArchivedEdgePickupRetainsItsOriginalCreditWithoutInteriorAssignments() throws {
         let (home, away) = clubs()
         var game = try FootballGame(home: home, away: away, seed: 504)
-        let play = try XCTUnwrap(game.finish().events.first { $0.pass?.pickup != nil && $0.pass?.rushLane == .edge && $0.pass?.blitz == nil })
+        let play = try XCTUnwrap(game.finish().events.first { $0.pass?.pickup?.lane == .edge && $0.pass?.rushLane == .edge && $0.pass?.blitz == nil })
         var archive = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(play)) as? [String: Any])
         var evidence = try XCTUnwrap(archive["pass"] as? [String: Any])
         evidence.removeValue(forKey: "rushLane")
         evidence.removeValue(forKey: "otherRush")
+        var pickup = try XCTUnwrap(evidence["pickup"] as? [String: Any])
+        pickup.removeValue(forKey: "lane")
+        pickup.removeValue(forKey: "opponentID")
+        evidence["pickup"] = pickup
         archive["pass"] = evidence
         let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: archive))
         XCTAssertNil(restored.pass?.rushLane)

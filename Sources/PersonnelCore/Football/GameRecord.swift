@@ -116,9 +116,17 @@ public struct PressureReference: Codable, Equatable {
     private static let interiorRates = [6, 8, 6, 10, 16, 19, 19, 23]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
-    init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil) {
+    // When the back helps inside, the edge gets a solo rush on the same dropback.
+    private static let edgeWithInsideHelp = [7, 7, 22, 17]
+    private static let interiorWithInsideHelp = [5, 5, 20, 18]
+
+    init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil, helpLane: RushLane = .edge) {
         let index = (deep ? 4 : 0) + (helped ? 2 : 0) + (manPressure ? 1 : 0)
         switch lane {
+        case .edge where helped && helpLane == .interior:
+            expectedHundredths = Self.edgeWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
+        case .interior where helped && helpLane == .interior:
+            expectedHundredths = Self.interiorWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
         case .edge: expectedHundredths = Self.edgeRates[index]
         case .interior: expectedHundredths = Self.interiorRates[index]
         case nil: expectedHundredths = Self.historicalRates[index]
@@ -357,14 +365,15 @@ public struct GameRecord: Codable, Equatable {
     }
 
     private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
-                                     edgeHelp: Bool?, coverage: Coverage?, pressured: Bool, sackAllowed: Bool?) {
+                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, sackAllowed: Bool?) {
         let reference: PressureReference?
-        if let edgeHelp, let coverage {
-            reference = PressureReference(deep: deep, helped: edgeHelp, manPressure: coverage == .press, pressured: pressured, lane: lane)
+        if let helped, let coverage {
+            reference = PressureReference(deep: deep, helped: helped, manPressure: coverage == .press,
+                                          pressured: pressured, lane: lane, helpLane: helpLane)
         } else { reference = nil }
         if let blocker {
-            if let edgeHelp {
-                chart(blocker) { if edgeHelp && lane != .interior { $0.aidedSets += 1 } else { $0.soloSets += 1 } }
+            if let helped {
+                chart(blocker) { if helped && (lane ?? .edge) == helpLane { $0.aidedSets += 1 } else { $0.soloSets += 1 } }
             }
             var counts = players[blocker]?.film ?? FilmCounts()
             counts.passBlocks += 1
@@ -517,23 +526,24 @@ public struct GameRecord: Codable, Equatable {
             let responsibility = event.sackResponsibility
             let freeRush = pass.blitz?.arrivedFirst == true && pass.blitz?.blockerID == nil
             let charted = chartsSackProtection == true && responsibility != .uncharted && (responsibility != .unassigned || freeRush)
-            // A back picking up the fifth man cannot also chip the tackle's opponent.
-            let edgeHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
+            let frontHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
+            let helpLane = pass.pickup?.lane ?? .edge
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
-                       deep: pass.lookedDeep, edgeHelp: pass.blitz?.arrivedFirst == true ? false : edgeHelp, coverage: event.coverage, pressured: pass.pressured,
+                       deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
+                       helpLane: helpLane, coverage: event.coverage, pressured: pass.pressured,
                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
-                           deep: pass.lookedDeep, edgeHelp: edgeHelp, coverage: event.coverage, pressured: false,
+                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
                            sackAllowed: charted ? false : nil)
             }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               edgeHelp: edgeHelp, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
+                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
                 } else {
                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               edgeHelp: false, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
+                               helped: false, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
                 }
             }
             if let id = event.firstReadID {

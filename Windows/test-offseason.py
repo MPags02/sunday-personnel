@@ -402,15 +402,16 @@ def test(engine, saves):
                     if blitz.get("helperPicksUp"):
                         opponent = blitz["rusherID"]
                         assert blitz["blockerID"] == p["pickup"]["playerID"]
-                    elif p["rushLane"] == "Interior":
-                        opponent = p["otherRush"]["rusherID"]
-                    elif blitz.get("arrivedFirst"):
-                        opponent = blitz["displaced"]["rusherID"]
                     else:
-                        opponent = play["rusherID"]
+                        help_lane = p["pickup"].get("lane", "Edge")
+                        if help_lane != p["rushLane"]:
+                            opponent = p["otherRush"]["rusherID"]
+                        elif blitz.get("arrivedFirst"):
+                            opponent = blitz["displaced"]["rusherID"]
+                        else:
+                            opponent = play["rusherID"]
                     assert opponent in play["defensiveUnit"]
-                    if blitz:
-                        assert p["pickup"]["opponentID"] == opponent
+                    assert p["pickup"]["opponentID"] == opponent
                     assert row["cells"][1] == names[p["pickup"]["playerID"]]
                     assert row["cells"][3] == names[opponent]
             blocker = next(r for r in box["rows"] if r["cells"][2] in ("OT", "OG"))

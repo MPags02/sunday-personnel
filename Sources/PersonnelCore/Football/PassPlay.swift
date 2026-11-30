@@ -42,6 +42,7 @@ public struct ProtectionPickup: Codable, Equatable {
     // Expected contact from an average helper facing this rush, measured in hundredths.
     let expectedContact: Int
     var opponentID: Int?
+    var lane: RushLane?
 }
 
 public struct OutletCoverage: Codable, Equatable {
@@ -169,6 +170,8 @@ public struct PassMatchup {
     var secondRoute: SecondRoute?
     var screen: ScreenPass?
     var interiorRush: (protection: Double, rush: Double)?
+    var frontHelpLane: RushLane = .edge
+    var interiorShade: Bool?
     var rushPersonnel: (edge: Athlete, inside: Athlete)?
     var scrambleSupport: (edge: Athlete, middle: Athlete)?
     var highSafeties: [Athlete] = []
@@ -298,7 +301,9 @@ public enum Passing {
         let blitz = matchup.shell == .press
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
         let picksUpBlitz = matchup.blitz?.helperPicksUp == true
-        let opponentRush = matchup.blitz.flatMap { $0.helperPicksUp ? $0.rush : nil } ?? matchup.rush
+        let helpsInside = !picksUpBlitz && matchup.frontHelpLane == .interior && matchup.interiorRush != nil
+        let frontOpponent = helpsInside ? (matchup.interiorRush?.rush ?? matchup.rush) : matchup.rush
+        let opponentRush = matchup.blitz.flatMap { $0.helperPicksUp ? $0.rush : nil } ?? frontOpponent
         let matchupEdge = matchup.outlet.passProtectionHelp - opponentRush - (blitz ? 4 : 0)
         let contacted = maxProtect && pickup.unit() < chance(0.76 + matchupEdge * 0.009)
         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
@@ -310,17 +315,23 @@ public enum Passing {
         if let lane = matchup.interiorRush {
             var leverage = RandomSource(seed: seed ^ 0x812405a45b17892b)
             let insideTime = rushArrival(protection: lane.protection, rush: lane.rush, draw: protectionDraw) - overload
-            let clocks = RushClocks(edge: edgeTime, inside: insideTime, leverage: leverage.unit())
+            var path = leverage.unit()
+            if let insideShade = matchup.interiorShade, leverage.unit() < 0.58 {
+                // A defender lined up in a gap has a shorter path if he attacks it after the snap.
+                path = insideShade ? 0.62 + path * 0.38 : path * 0.62
+            }
+            let clocks = RushClocks(edge: edgeTime, inside: insideTime, leverage: path)
             edge = clocks.edge
             inside = clocks.inside
         }
         var rushDraw = RandomSource(seed: seed ^ 0x59ba041f7623c8d1)
         let third = matchup.blitz?.arrival(draw: rushDraw.unit()) ?? .infinity
-        let protectedEdge = edge + (picksUpBlitz ? 0 : helpTime)
+        let protectedInside = inside + (helpsInside ? helpTime : 0)
+        let protectedEdge = edge + (picksUpBlitz || helpsInside ? 0 : helpTime)
         let extra = third + (picksUpBlitz ? helpTime : 0)
-        let extraFirst = extra < min(inside, protectedEdge)
-        let interiorFirst = extraFirst ? matchup.blitz?.lane == .interior : inside < protectedEdge
-        let pressure = max(0.65, min(inside, protectedEdge, extra))
+        let extraFirst = extra < min(protectedInside, protectedEdge)
+        let interiorFirst = extraFirst ? matchup.blitz?.lane == .interior : protectedInside < protectedEdge
+        let pressure = max(0.65, min(protectedInside, protectedEdge, extra))
         let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
             + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
@@ -366,7 +377,8 @@ public enum Passing {
                 let neutral = chance(0.76 + (70 - opponentRush - (blitz ? 4 : 0)) * 0.009)
                 play.pickup = ProtectionPickup(playerID: matchup.outlet.id, madeContact: contacted,
                                                boughtRelease: contacted && !pressured && max(0.65, min(inside, edge, third)) <= plannedRelease,
-                                               expectedContact: Int((neutral * 100).rounded()))
+                                               expectedContact: Int((neutral * 100).rounded()),
+                                               lane: picksUpBlitz ? matchup.blitz?.lane : matchup.frontHelpLane)
             }
             let defender: String
             switch assigned?.position {
@@ -398,7 +410,7 @@ public enum Passing {
             let sawPressure = pressureRead < recognition
             let firstRusher = extraFirst ? matchup.blitz?.rusher :
                 (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
-            let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: inside,
+            let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: protectedInside,
                 extra: extra, pressure: pressure, matchup: matchup, firstRusher: firstRusher)
             var movement = RandomSource(seed: seed ^ 0x88a3e615f9d04b27)
             let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (maxProtect ? 0.14 : 0)

@@ -116,6 +116,40 @@ final class PassingTests: XCTestCase {
         XCTAssertGreaterThan(protectedVertical.explosives, protectedQuick.explosives)
     }
 
+    func testAThreatShowingInsideCanStillLoseTheRaceToTheQuarterback() {
+        var call = matchup()
+        call.interiorRush = (70, 70)
+        call.holdsOutlet = false
+        call.interiorShade = true
+        let showingInside = series(call).filter { $0.rushLane == .interior }.count
+        call.interiorShade = false
+        let showingEdge = series(call).filter { $0.rushLane == .interior }.count
+        XCTAssertGreaterThan(showingInside, showingEdge)
+        XCTAssertLessThan(showingInside, 8_192)
+        XCTAssertGreaterThan(showingEdge, 0)
+    }
+
+    func testHelpingOnePassRushLaneLeavesTheOtherExposed() {
+        for weakLane in [RushLane.interior, .edge] {
+            var call = matchup()
+            call.holdsOutlet = true
+            call.protection = weakLane == .edge ? 52 : 85
+            call.interiorRush = (weakLane == .interior ? 52 : 85, 78)
+            call.rush = 78
+            call.frontHelpLane = weakLane
+            let matched = series(call)
+            call.frontHelpLane = weakLane == .edge ? .interior : .edge
+            let opposite = series(call)
+            XCTAssertLessThan(matched.filter(\.pressured).count, opposite.filter(\.pressured).count)
+            XCTAssertLessThan(matched.filter { $0.result == .sacked }.count, opposite.filter { $0.result == .sacked }.count)
+            XCTAssertTrue(matched.contains { $0.pickup?.boughtRelease == true })
+            call.holdsOutlet = false
+            let withoutHelp = series(call)
+            call.frontHelpLane = weakLane
+            XCTAssertEqual(series(call), withoutHelp)
+        }
+    }
+
     func testAThreatCanArriveWhileTheQuarterbackIsFinishingHisThrow() {
         var pass = matchup()
         pass.interiorRush = (52, 91)

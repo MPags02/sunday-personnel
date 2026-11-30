@@ -291,6 +291,16 @@ public struct FootballGame {
         let safeties = leftRush ? [group.defense[9], group.defense[10]] : [group.defense[10], group.defense[9]]
         matchup.highSafeties = safetyDown ? [group.defense[10]] : safeties
         matchup.blitz = blitzer
+        let insideShade = front.unit() < (inside.blocker.position == .c ? 0.49 : 0.34)
+        matchup.interiorShade = insideShade
+        if help && outlet.position == .rb && blitzer?.helperPicksUp != true {
+            // The back scans the front before either rush gets home. An attached end chips outside.
+            let recognition = (front.unit() - 0.5) * max(4, (100 - outlet.skills.awareness) * 0.40)
+            let frontThreat = insideShade ? 18.0 : -27.0
+            if inside.advantage - outside.advantage + frontThreat + recognition > 3 {
+                matchup.frontHelpLane = .interior
+            }
+        }
         if !help {
             var screenCall = RandomSource(seed: random.state ^ 0xbad8cf6d12a1f390)
             matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside,
@@ -326,8 +336,9 @@ public struct FootballGame {
             firstRusher = firstDuel.rusher
             event.blockerID = firstDuel.blocker.id
         }
-        let helpOpponent = blitzer.flatMap { $0.helperPicksUp ? $0.rusher : nil } ?? outside.rusher
-        if blitzer != nil { pass.pickup?.opponentID = helpOpponent.id }
+        let frontOpponent = matchup.frontHelpLane == .interior ? inside.rusher : outside.rusher
+        let helpOpponent = blitzer.flatMap { $0.helperPicksUp ? $0.rusher : nil } ?? frontOpponent
+        pass.pickup?.opponentID = helpOpponent.id
         event.pass = pass
         event.yards = pass.yards
         event.passerID = group.passer.id
