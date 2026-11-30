@@ -193,6 +193,54 @@ final class ProStaffGradeTests: XCTestCase {
         XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous) film · 8 open windows on 40 coverage assignments")
     }
 
+    func testMarketShowsDocumentedReturnWorkAlongsideLimitedPositionFilm() throws {
+        var game = Career(seed: 74123)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let corner = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .cb })
+        let year = game.personnelYear - 1
+        var line = PlayerLine()
+        line.snaps = 256
+        line.specialSnaps = 195
+        line.puntStops = 2
+        var film = FilmCounts()
+        film.coverageReads = 7
+        film.openWindowsAllowed = 4
+        line.film = film
+        game.market?.lastSeason[corner.id] = line
+        let range = game.proScoutingReport(for: corner, observer: club).range
+        let cover = "\(year) film · 4 open windows on 7 coverage assignments"
+        XCTAssertEqual(game.proAssignmentFilm(for: corner), cover)
+        var split = ReturnBreakdown()
+        split.punts = ReturnLine(attempts: 25, yards: 239, touchdowns: 0)
+        split.kickoffs = ReturnLine(attempts: 6, yards: 153, touchdowns: 0)
+        split.interceptions = ReturnLine(attempts: 2, yards: 60, touchdowns: 1)
+        let returns = "Kick returns · 6 for 153 yd · Punt returns · 25 for 239 yd"
+        line.returnBreakdown = split
+        game.market?.lastSeason[corner.id] = line
+        XCTAssertEqual(game.proAssignmentFilm(for: corner), cover + "\n\(year) · " + returns)
+        XCTAssertEqual(game.proScoutingReport(for: corner, observer: club).range, range)
+        XCTAssertEqual(line.specialTeamsFile(at: .cb, market: true), "Special teams · 195 snaps · 2 punt coverage stops under 10 yards")
+        XCTAssertEqual(line.specialTeamsFile(at: .cb, market: false), "Special teams · 195 snaps · " + returns + " · 2 punt coverage stops under 10 yards")
+        line.snaps = 410
+        game.market?.lastSeason[corner.id] = line
+        XCTAssertEqual(game.proAssignmentFilm(for: corner), cover)
+        XCTAssertTrue(try XCTUnwrap(line.specialTeamsFile(at: .cb, market: true)).contains(returns))
+        line.snaps = 256
+        film.coverageReads = 45
+        line.film = film
+        game.market?.lastSeason[corner.id] = line
+        XCTAssertEqual(game.proAssignmentFilm(for: corner), "\(year) film · 4 open windows on 45 coverage assignments")
+        XCTAssertTrue(try XCTUnwrap(line.specialTeamsFile(at: .cb, market: true)).contains(returns))
+        film.coverageReads = 7
+        line.film = film
+        split.kickoffs = ReturnLine()
+        split.punts = ReturnLine(attempts: 1, yards: 6, touchdowns: 0)
+        line.returnBreakdown = split
+        game.market?.lastSeason[corner.id] = line
+        XCTAssertEqual(game.proAssignmentFilm(for: corner), cover)
+    }
+
     func testBiddingFileKeepsOnlyTheSubmittingClubsDatedOpinion() throws {
         var game = Career(seed: 21184)
         let club = game.openings[0], other = (club + 1) % 32

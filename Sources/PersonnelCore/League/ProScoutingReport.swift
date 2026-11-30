@@ -18,9 +18,14 @@ public struct ProScoutingReport {
 }
 
 public extension Career {
-    /// One dated assignment on the card. Missing charting in old saves stays unknown.
+    /// Dated assignments from one season. Missing charting in old saves stays unknown.
     func proAssignmentFilm(for player: Athlete) -> String? {
-        func fact(_ line: PlayerLine?, year: Int) -> String? {
+        let facts = proAssignmentFacts(for: player)
+        return facts.isEmpty ? nil : facts.joined(separator: "\n")
+    }
+
+    internal func proAssignmentFacts(for player: Athlete) -> [String] {
+        func fact(_ line: PlayerLine?, year: Int) -> [String]? {
             guard let line else { return nil }
             let positionWork = line.positionSnaps(at: player.position)
             let returns = line.returnBreakdown
@@ -31,14 +36,16 @@ public extension Career {
             // Interception returns never establish a kicking-game role.
             let primary = line.proAssignment(at: player.position)
             let best = kick.attempts + punt.attempts > positionWork ? returnFact : (primary ?? returnFact)
-            return best.map { "\(year) film · \($0)" }
+            guard let best else { return nil }
+            let headline = "\(year) film · \(best)"
+            return [headline] + line.supplementalMarketReturns(at: player.position).map { "\(year) · \($0)" }
         }
         if let current = fact(statistics[player.id], year: year) { return current }
         if let previous = fact(market?.lastSeason[player.id], year: personnelYear - 1) { return previous }
         for season in priorSeasons(player.id).reversed() where season.position == nil || season.position == player.position {
             if let observed = fact(season.line, year: season.year) { return observed }
         }
-        return nil
+        return []
     }
 
     func proScoutingReport(for player: Athlete, observer: Int) -> ProScoutingReport {
@@ -97,12 +104,58 @@ public extension Career {
     }
 }
 
+extension PlayerLine {
+    // A recurring return job can matter alongside limited film at the player's listed position.
+    // The primary assignment above still determines the first line.
+    func supplementalMarketReturns(at position: Position) -> [String] {
+        guard let split = returnBreakdown, let teams = specialSnaps else { return [] }
+        let positionWork = positionSnaps(at: position)
+        let attempts = split.kickoffs.attempts + split.punts.attempts
+        guard teams > positionWork, attempts > 1, attempts <= positionWork,
+              attempts > chartedReturnerScrimmageWork(at: position),
+              proAssignment(at: position) != nil else { return [] }
+        return [split.kickAndPuntFacts.joined(separator: " · ")]
+    }
+
+    func specialTeamsFile(at position: Position, market: Bool) -> String? {
+        guard let snaps = specialSnaps, snaps > 0 else { return nil }
+        let returns = returnBreakdown?.kickAndPuntFacts ?? []
+        let stops = puntStops ?? 0
+        guard !returns.isEmpty else {
+            return "Special teams · \(snaps) snaps · \(stops) punt coverage stops under 10 yards"
+        }
+        var facts = ["Special teams", "\(snaps) snaps"]
+        if !market || supplementalMarketReturns(at: position).isEmpty { facts += returns }
+        if stops > 0 {
+            facts.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards")
+        }
+        return facts.joined(separator: " · ")
+    }
+}
+
 private extension PlayerLine {
+    func chartedReturnerScrimmageWork(at position: Position) -> Int {
+        let assignments = film?.assignments
+        switch position {
+        case .wr, .rb:
+            let reads = (film?.firstReads ?? 0) + (assignments?.secondRoutes?.reads ?? 0)
+            // A target can be the same play as a charted read.
+            return rushes + max(targets, reads) + (assignments?.pickups?.sets ?? 0)
+        case .cb, .s:
+            let reads = (film?.coverageReads ?? 0) + (assignments?.secondCoverage?.reads ?? 0)
+                        + (assignments?.checkdowns?.targets ?? 0)
+            let tackles = recordedTackles.map { $0.solo + $0.withAssist + $0.assists } ?? 0
+            return max(reads, tackles)
+        default:
+            return positionSnaps(at: position)
+        }
+    }
+
     func proAssignment(at position: Position) -> String? {
         switch position {
         case .wr, .te:
             guard let depth = film?.receivingDepth, depth.targets > 0 else { return nil }
-            return depth.deepTargets == 0 ? "No deep targets on \(depth.targets) charted throws"
+            return depth.deepTargets == 0 ? "No deep targets on \(depth.targets) charted \(depth.targets == 1 ? "throw" : "throws")"
                 : "\(depth.deepCatches)/\(depth.deepTargets) on targets of 20+ air yards"
         case .qb:
             guard let reads = film?.quarterbackReads, reads.deep + reads.short > 0 else { return nil }

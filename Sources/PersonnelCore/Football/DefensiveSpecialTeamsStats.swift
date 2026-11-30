@@ -29,6 +29,10 @@ public struct ReturnBreakdown: Codable, Equatable {
     public var kickoffs = ReturnLine(), punts = ReturnLine()
     public var interceptions = ReturnLine()
 
+    var kickAndPuntFacts: [String] {
+        [kickoffs.summary("Kick returns"), punts.summary("Punt returns")].compactMap { $0 }
+    }
+
     mutating func add(_ other: Self) {
         kickoffs.add(other.kickoffs)
         punts.add(other.punts)
@@ -52,7 +56,7 @@ extension PlayerLine {
             if let returnTD, returnTD > 0 { summary += " · \(returnTD) TD" }
             return summary
         }
-        var facts = [split.kickoffs.summary("Kick returns"), split.punts.summary("Punt returns")].compactMap { $0 }
+        var facts = split.kickAndPuntFacts
         let unknown = count - split.kickoffs.attempts - split.punts.attempts - split.interceptions.attempts
         if unknown > 0 {
             var earlier = "\(unknown) earlier \(unknown == 1 ? "return" : "returns") unclassified"
