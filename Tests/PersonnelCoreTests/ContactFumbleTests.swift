@@ -43,6 +43,20 @@ final class ContactFumbleTests: XCTestCase {
         }
     }
 
+    func testRestrictedTeammateRecoveryUsesTheWorseSpotAndOtherRecoveriesKeepTheirMark() {
+        for recovery in [24, 32] {
+            for teammate in [true, false] {
+                for restricted in [true, false] {
+                    let chart = PocketFumble(fumbleSpot: 27, recoverySpot: recovery, recoveredByTeammate: teammate, restricted: restricted)
+                    XCTAssertEqual(chart.deadSpot, teammate && restricted ? min(recovery, 27) : recovery)
+                }
+            }
+        }
+        XCTAssertTrue(FootballGame.hasTwoMinuteWarning(quarter: 5, playoff: false))
+        XCTAssertFalse(FootballGame.hasTwoMinuteWarning(quarter: 5, playoff: true))
+        XCTAssertTrue(FootballGame.hasTwoMinuteWarning(quarter: 6, playoff: true))
+    }
+
     func testLiveStripsPreservePossessionSpotAndTheOriginalStatThroughGames() throws {
         let clubs = Career(seed: 64513).clubs
         var kinds = Set<String>(), own = false, lost = false, firstScrambleContact = false
@@ -55,6 +69,11 @@ final class ContactFumbleTests: XCTestCase {
                 XCTAssertTrue((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(loose.recoveredBy))
                 XCTAssertTrue(play.offensiveUnit.contains(loose.carrierID))
                 XCTAssertEqual(play.kind == .completion ? play.targetID : play.passerID, loose.carrierID)
+                if let pocket = loose.pocket {
+                    XCTAssertEqual(play.kind, .sack)
+                    XCTAssertEqual(play.yards, min(0, pocket.deadSpot - play.spot))
+                    XCTAssertTrue((1..<100).contains(pocket.fumbleSpot) && (1..<100).contains(pocket.recoverySpot))
+                }
                 XCTAssertEqual(play.points, 0)
                 XCTAssertNotEqual(play.ranOutOfBounds, true)
                 XCTAssertEqual(play.turnoverLostBy, loose.lost ? play.offenseID : nil)
@@ -67,7 +86,7 @@ final class ContactFumbleTests: XCTestCase {
                     if next.quarter == play.quarter && next.kind != .kickoff {
                         let changed = loose.lost || (play.down == 4 && !play.firstDown)
                         XCTAssertEqual(next.offenseID == play.offenseID, !changed)
-                        let end = play.spot + play.yards
+                        let end = loose.pocket?.deadSpot ?? (play.spot + play.yards)
                         XCTAssertEqual(next.spot, changed ? 100 - end : end)
                     }
                 }

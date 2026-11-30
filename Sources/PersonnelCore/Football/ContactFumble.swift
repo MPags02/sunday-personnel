@@ -1,12 +1,13 @@
 import Foundation
 
-/// A defender knocked the ball out on a completed play. Both players are down
-/// at the contact spot in this case, so the underlying play keeps its yardage.
+/// A defender dislodged a live ball. Charted pocket recoveries also record
+/// where the quarterback lost it, who reached it and where the play ended.
 public struct ContactFumble: Equatable, Codable {
     public let carrierID, forcedBy, recoveredBy: Int
     public let lost: Bool
+    public var pocket: PocketFumble? = nil
 
-    static func resolve(_ event: PlayEvent, group: Formation, seed: UInt64) -> Self? {
+    static func resolve(_ event: PlayEvent, group: Formation, playoff: Bool, seed: UInt64) -> Self? {
         // Crossing either goal line can end the play before this contact.
         guard (1..<100).contains(event.spot + event.yards) else { return nil }
         let ball: Int?, first: Int?, partner: Int?, risk: Double
@@ -35,9 +36,10 @@ public struct ContactFumble: Equatable, Codable {
         var draw = RandomSource(seed: seed ^ 0x6f2c1b4c3a9d8570)
         let leverage = (defender.skills.technique - runner.skills.hands) * 0.012
         guard draw.unit() < risk * min(1.65, max(0.55, 1 + leverage)) else { return nil }
-        // Only players who reached this contact can recover in this trial.
-        let lost = draw.unit() < 0.52
         let helper = group.defense.first { $0.id == partner && $0.id != defender.id }
+        if let pocket = PocketFumble.recover(event, group: group, runner: runner, forcer: defender,
+                                             helper: helper, playoff: playoff, draw: &draw) { return pocket }
+        let lost = draw.unit() < 0.52
         let recoverer = lost ? ((helper != nil && draw.unit() < 0.5 ? helper : nil) ?? defender) : runner
         return Self(carrierID: runner.id, forcedBy: defender.id, recoveredBy: recoverer.id, lost: lost)
     }

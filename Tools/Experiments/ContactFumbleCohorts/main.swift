@@ -13,6 +13,8 @@ struct Counts: Codable {
     var own = 0
     var opponent = 0
     var forcerRecoveries = 0
+    var fumblerRecoveries = 0, forwardRecoveryRestricted = 0, chartedPockets = 0
+    var travel = [Int: Int](), losses = [Int: Int](), recovererPositions = [String: Int]()
 }
 
 let dir = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -23,6 +25,7 @@ for week in 1...18 {
     let name = CommandLine.arguments[3] + "-\(week).plist"
     let fixtures = try PropertyListDecoder().decode([Fixture].self, from: Data(contentsOf: dir.appendingPathComponent(name)))
     for fixture in fixtures {
+        let roster = Dictionary(uniqueKeysWithValues: (fixture.home.players + fixture.away.players).map { ($0.id, $0.position.rawValue) })
         var game = try FootballGame(home: fixture.home, away: fixture.away, seed: fixture.seed)
         let book = game.finish()
         games += 1
@@ -38,6 +41,18 @@ for week in 1...18 {
             }
             guard let loose = play.contactFumble else { continue }
             totals[group, default: Counts()].fumbles += 1
+            if loose.carrierID == loose.recoveredBy { totals[group, default: Counts()].fumblerRecoveries += 1 }
+            if let pocket = loose.pocket {
+                precondition(play.kind == .sack && play.yards == min(0, pocket.deadSpot - play.spot))
+                totals[group, default: Counts()].chartedPockets += 1
+                totals[group, default: Counts()].travel[pocket.recoverySpot - pocket.fumbleSpot, default: 0] += 1
+                totals[group, default: Counts()].losses[-play.yards, default: 0] += 1
+                totals[group, default: Counts()].recovererPositions[roster[loose.recoveredBy] ?? "unknown", default: 0] += 1
+                if pocket.deadSpot != pocket.recoverySpot {
+                    precondition(!loose.lost && loose.carrierID != loose.recoveredBy && pocket.deadSpot == pocket.fumbleSpot)
+                    totals[group, default: Counts()].forwardRecoveryRestricted += 1
+                }
+            }
             fumbles[loose.carrierID, default: 0] += 1
             forces[loose.forcedBy, default: 0] += 1
             if loose.lost {

@@ -382,6 +382,13 @@ public extension PlayEvent {
             film.result += loose.lost ? " · fumble lost" : " · fumble retained"
             film.credits.append(FilmFact(label: "Forced fumble", value: name(loose.forcedBy)))
             film.credits.append(FilmFact(label: "Recovered by", value: name(loose.recoveredBy)))
+            if let pocket = loose.pocket {
+                film.chart.append(FilmFact(label: "Fumble spot", value: yardLine(pocket.fumbleSpot)))
+                film.chart.append(FilmFact(label: "Recovery spot", value: yardLine(pocket.recoverySpot)))
+                if pocket.deadSpot != pocket.recoverySpot {
+                    film.chart.append(FilmFact(label: "Ball returned to fumble spot", value: yardLine(pocket.deadSpot)))
+                }
+            }
         }
         if let injury = player("Injured", injuredID) { film.credits.append(injury) }
         if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }

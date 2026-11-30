@@ -224,7 +224,7 @@ public struct FootballGame {
                     event.runSupportID = group.defense[9].id
                     event.detail += " \(group.defense[9].name) stepped forward after repeated gains on the ground."
                 }
-                event.contactFumble = ContactFumble.resolve(event, group: group, seed: random.state)
+                event.contactFumble = ContactFumble.resolve(event, group: group, playoff: playoff, seed: random.state)
                 if let loose = event.contactFumble {
                     let recoverer = (loose.lost ? group.defense : group.offense).first { $0.id == loose.recoveredBy }
                     if let recoverer { event.detail += " \(recoverer.name) recovered the fumble." }
@@ -331,8 +331,11 @@ public struct FootballGame {
     /// A live down finishes. Between plays the official stops the clock at exactly 2:00.
     static func twoMinuteWarning(quarter: Int, playoff: Bool, before: Int, atWhistle: Int, nextSnap: Int) -> Int? {
         guard before > 120, nextSnap <= 120 else { return nil }
-        let endOfHalf = quarter == 2 || quarter == 4 || (quarter > 4 && (!playoff || quarter.isMultiple(of: 2)))
-        return endOfHalf ? max(0, min(120, atWhistle)) : nil
+        return hasTwoMinuteWarning(quarter: quarter, playoff: playoff) ? max(0, min(120, atWhistle)) : nil
+    }
+
+    static func hasTwoMinuteWarning(quarter: Int, playoff: Bool) -> Bool {
+        quarter == 2 || quarter == 4 || (quarter > 4 && (!playoff || quarter.isMultiple(of: 2)))
     }
 
     // On a running clock the staff can use the final play clock to set up its winning kick.
@@ -757,8 +760,14 @@ public struct FootballGame {
             }
             return
         }
-        event.yards = min(100 - spot, max(-spot, event.yards))
-        spot += event.yards
+        if let pocket = event.contactFumble?.pocket {
+            // Sack losses end at the credited recovery / dead spot, capped at the line of scrimmage.
+            event.yards = min(0, pocket.deadSpot - event.spot)
+            spot = pocket.deadSpot
+        } else {
+            event.yards = min(100 - spot, max(-spot, event.yards))
+            spot += event.yards
+        }
         if event.kind == .fumble || event.contactFumble?.lost == true {
             changePossession(at: spot >= 100 ? 20 : max(1, 100 - spot))
         } else if spot >= 100 {
