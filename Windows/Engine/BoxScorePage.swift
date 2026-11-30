@@ -33,9 +33,8 @@ func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
                  focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
     let film = play.film(name: name, focus: focus, staffReview: staffReview, clubName: { career.clubs[$0].name })
     let club = career.clubs[play.filmClubID].name
-    let situation = !play.showsOffensiveDown ? "" : " · \(play.down) & \(play.toGo)"
     let result = staffReview == nil ? film.result : "Staff film · " + film.result
-    let detail = ["\(play.filmClock)\(situation) · \(club)"] + film.credits.map(\.line)
+    let detail = ["\(play.filmSituation) · \(club)"] + film.credits.map(\.line)
     var cells = [play.filmClock, club, result, play.filmYards]
     if let columns = MatchupColumns(focus) {
         let (first, second) = columns.players(play)

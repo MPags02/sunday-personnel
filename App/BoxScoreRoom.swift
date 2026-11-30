@@ -152,7 +152,7 @@ struct FilmRow: View {
     }
 
     private var summary: some View {
-        let situation = !play.showsOffensiveDown ? play.filmClock : "\(play.filmClock) · \(play.down) & \(play.toGo)"
+        let situation = play.filmSituation
         return VStack(alignment: .leading, spacing: 3) {
             Text("\(situation) · \(club)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
             Text(film.result).font(.headline).foregroundStyle(.primary)
