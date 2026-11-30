@@ -367,9 +367,12 @@ struct AthleteCard: View {
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
                         gradeLabel: file.retired ? "Last filed grade" : assessment.label, context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
-                    if file.status == "Practice squad", let observer = career.userClub,
-                       let practice = career.proScoutingReport(for: athlete, observer: observer).privatePractice {
-                        Text(practice).font(.caption).foregroundStyle(.secondary)
+                    if let observer = career.userClub, file.club == observer,
+                       file.status == nil || file.status == "Practice squad" {
+                        let report = career.proScoutingReport(for: athlete, observer: observer)
+                        if let practice = file.status == "Practice squad" ? report.privatePractice : report.practiceWithLimitedFilm {
+                            Text(practice).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     if let team = file.club, let observer = career.userClub,
                        let fit = career.backfieldAssessment(for: athlete, observer: observer) {

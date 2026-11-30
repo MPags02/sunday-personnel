@@ -590,7 +590,12 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
             detail.insert("Emergency kicker · \(cover.report)", at: 0)
         } else if let kicking = a.placekickReport { detail.append("Placekicking · \(kicking)") }
         if market { detail.insert(agentView(a, value: v), at: 1) }
-        if !market { detail = g.openingDepthFile(for: a, club: t.id, with: detail) }
+        if !market {
+            if let practice = g.proScoutingReport(for: a, observer: t.id).practiceWithLimitedFilm {
+                detail.insert(practice, at: 0)
+            }
+            detail = g.openingDepthFile(for: a, club: t.id, with: detail)
+        }
         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
         if let snaps = line.specialSnaps, snaps > 0 {

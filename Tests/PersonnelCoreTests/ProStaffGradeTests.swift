@@ -19,6 +19,13 @@ final class ProStaffGradeTests: XCTestCase {
         game.market?.trainingThisSeason = attendance
         let practiced = game.proScoutingReport(for: player, observer: club)
         XCTAssertEqual(practiced.film, "No position snaps recorded · Your practices · 14 wk this season")
+        XCTAssertEqual(practiced.practiceWithLimitedFilm, practiced.privatePractice)
+        var established = game
+        established.statistics[player.id, default: PlayerLine()].snaps = 100
+        let withGameFilm = established.proScoutingReport(for: player, observer: club)
+        XCTAssertNotNil(withGameFilm.privatePractice)
+        XCTAssertNil(withGameFilm.practiceWithLimitedFilm)
+        XCTAssertFalse(withGameFilm.film.contains("Your practices"))
         XCTAssertLessThan(practiced.high - practiced.low, before.high - before.low)
         XCTAssertEqual(game.proScoutingReport(for: player, observer: rival).range, otherBefore.range)
         XCTAssertNil(game.proScoutingReport(for: player, observer: rival).privatePractice)
