@@ -30,7 +30,8 @@ for week in 1...18 {
         let book = game.finish()
         games += 1
         var forces = [Int: Int](), recoveries = [Int: Int](), fumbles = [Int: Int]()
-        for play in book.events {
+        var retained = [Int: Int](), lost = [Int: Int]()
+        for (offset, play) in book.events.enumerated() {
             guard [.run, .fumble, .completion, .scramble, .sack].contains(play.kind) else { continue }
             let group = (play.kind == .fumble ? PlayKind.run : play.kind).rawValue
             totals[group, default: Counts()].plays += 1
@@ -44,6 +45,16 @@ for week in 1...18 {
             if loose.carrierID == loose.recoveredBy { totals[group, default: Counts()].fumblerRecoveries += 1 }
             if let pocket = loose.pocket {
                 precondition(play.kind == .sack && play.yards == min(0, pocket.deadSpot - play.spot))
+                precondition(play.offensiveUnit.contains(loose.carrierID) && play.defensiveUnit.contains(loose.forcedBy))
+                precondition((loose.lost ? play.defensiveUnit : play.offensiveUnit).contains(loose.recoveredBy))
+                if offset + 1 < book.events.count {
+                    let next = book.events[offset + 1]
+                    if play.quarter == next.quarter && next.kind != .kickoff {
+                        let changed = loose.lost || (play.down == 4 && !play.firstDown)
+                        precondition((next.offenseID != play.offenseID) == changed)
+                        precondition(next.spot == (changed ? 100 - pocket.deadSpot : pocket.deadSpot))
+                    }
+                }
                 totals[group, default: Counts()].chartedPockets += 1
                 totals[group, default: Counts()].travel[pocket.recoverySpot - pocket.fumbleSpot, default: 0] += 1
                 totals[group, default: Counts()].losses[-play.yards, default: 0] += 1
@@ -58,13 +69,19 @@ for week in 1...18 {
             if loose.lost {
                 totals[group, default: Counts()].opponent += 1
                 recoveries[loose.recoveredBy, default: 0] += 1
+                lost[loose.carrierID, default: 0] += 1
                 if loose.forcedBy == loose.recoveredBy { totals[group, default: Counts()].forcerRecoveries += 1 }
-            } else { totals[group, default: Counts()].own += 1 }
+            } else {
+                totals[group, default: Counts()].own += 1
+                retained[loose.recoveredBy, default: 0] += 1
+            }
         }
         for (id, line) in book.players {
             precondition(line.contactFumbles?.fumbles ?? 0 == fumbles[id, default: 0])
             precondition(line.contactFumbles?.forced ?? 0 == forces[id, default: 0])
             precondition(line.contactFumbles?.opponentRecoveries ?? 0 == recoveries[id, default: 0])
+            precondition(line.contactFumbles?.lost ?? 0 == lost[id, default: 0])
+            precondition(line.contactFumbles?.ownRecoveries ?? 0 == retained[id, default: 0])
         }
     }
 }
@@ -72,4 +89,4 @@ precondition(games == 272)
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 try encoder.encode(totals).write(to: destination)
-print("Reconciled every charted fumbler, forcer and opposing recoverer in \(games) regular-season gamebooks.")
+print("Reconciled charted fumbles, forces, both recovery teams and their next field positions in \(games) regular-season gamebooks.")
