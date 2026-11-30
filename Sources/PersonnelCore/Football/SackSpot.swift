@@ -5,6 +5,14 @@ public struct SackSpot: Codable, Equatable {
     public let setDepth, depthAtPressure, finishDepth: Double
 
     var yards: Int { -Int(finishDepth.rounded()) }
+
+    func officialYards(from field: Int) -> Int {
+        guard field > 0 else { return yards }
+        if finishDepth >= Double(field) { return -field }
+        // The ball is still in the field. The one-yard line is the closest
+        // positive spot represented on this field's whole-yard grid.
+        return max(1 - field, yards)
+    }
 }
 
 struct PocketMovement {

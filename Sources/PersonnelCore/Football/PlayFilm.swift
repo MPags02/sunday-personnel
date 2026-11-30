@@ -171,7 +171,9 @@ public extension PlayEvent {
             if pass.pressured { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.pressureTime))) }
             if let spot = pass.sackSpot {
                 film.chart.append(FilmFact(label: "QB set", value: String(format: "%.1f yd behind line", spot.setDepth)))
-                film.chart.append(FilmFact(label: "Sack spot", value: String(format: "%.1f yd behind line", spot.finishDepth)))
+                let remaining = Double(self.spot) - spot.finishDepth
+                let mark = remaining <= 0 ? "Own end zone" : remaining < 1 ? "Inside own 1" : yardLine(self.spot + yards)
+                film.chart.append(FilmFact(label: "Sack spot", value: mark))
             }
             if let lane = pass.scrambleLane { film.chart.append(FilmFact(label: "Escape lane", value: lane.rawValue)) }
             if let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }

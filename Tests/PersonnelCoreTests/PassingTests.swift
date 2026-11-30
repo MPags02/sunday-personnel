@@ -2,6 +2,42 @@ import XCTest
 @testable import PersonnelCore
 
 final class PassingTests: XCTestCase {
+    func testInsideTheOneAndASafetyLeadToDifferentPossessions() throws {
+        let league = Career(seed: 81802)
+        for (seed, crossed) in [(UInt64(212), false), (UInt64(243), true)] {
+            var game = try FootballGame(home: league.clubs[0], away: league.clubs[1], seed: seed,
+                                        fourthQuarterSeconds: 180, homeDriveAt: 6, homeTimeouts: 2)
+            let play = try XCTUnwrap(game.advance())
+            let spot = try XCTUnwrap(play.pass?.sackSpot)
+            XCTAssertEqual(play.kind, .sack)
+            XCTAssertEqual(spot.finishDepth >= Double(play.spot), crossed)
+            XCTAssertEqual(play.yards, crossed ? -6 : -5)
+            XCTAssertEqual(play.pass?.yards, play.yards)
+            XCTAssertEqual(play.points, crossed ? 2 : 0)
+            XCTAssertEqual(game.record.awayPoints, crossed ? 2 : 0)
+            let film = play.film(name: { String($0) })
+            XCTAssertEqual(film.chart.first { $0.label == "Sack spot" }?.value,
+                           crossed ? "Own end zone" : "Inside own 1")
+            let next = try XCTUnwrap(game.advance())
+            XCTAssertEqual(next.offenseID, crossed ? league.clubs[1].id : league.clubs[0].id)
+            XCTAssertEqual(next.spot, crossed ? 35 : 1)
+            XCTAssertEqual(next.down, crossed ? 1 : 2)
+        }
+    }
+
+    func testSackSpotPreservesTheGoalPlaneBeforeRoundingYardage() {
+        func loss(_ depth: Double, from field: Int) -> Int {
+            SackSpot(setDepth: 7, depthAtPressure: 7, finishDepth: depth).officialYards(from: field)
+        }
+        XCTAssertEqual(loss(2.6204, from: 3), -2)
+        XCTAssertEqual(loss(7.6305, from: 8), -7)
+        XCTAssertEqual(loss(0.90, from: 1), 0)
+        XCTAssertEqual(loss(6.0, from: 6), -6)
+        XCTAssertEqual(loss(8.66, from: 1), -1)
+        XCTAssertEqual(loss(7.64, from: 60), -8)
+        XCTAssertEqual(loss(0.40, from: 60), 0)
+    }
+
     private func matchup() -> PassMatchup {
         let skills = Skills(power: 72, speed: 67, technique: 73, awareness: 70, hands: 74, stamina: 79)
         let style = Tendencies(vertical: 0.88, risk: 0.54, patience: 0.67)

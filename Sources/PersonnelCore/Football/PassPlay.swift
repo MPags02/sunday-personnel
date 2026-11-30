@@ -493,7 +493,8 @@ public enum Passing {
             let contact = finish?.firstContact ?? actionTime
             let spot = sackMovement?.spot(pressure: pressure, contact: contact, secured: finish?.securedAt ?? contact)
             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
-                         actionTime: contact, separated: open, pressured: pressured, result: result, yards: spot?.yards ?? yards)
+                         actionTime: contact, separated: open, pressured: pressured, result: result,
+                         yards: spot?.officialYards(from: 100 - matchup.yardsToGoal) ?? yards)
             play.sackSpot = spot
             if let lineContact, lineContact.arrival <= play.decisionTime { play.interiorSupport = lineContact }
             play.screen = matchup.screen?.kind
