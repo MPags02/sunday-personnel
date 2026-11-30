@@ -57,7 +57,7 @@ extension RivalMarketSearch {
                   acceptable(counter.terms) {
             deal = counter.terms
             note = "The club met his agent's counter. " + counter.reason
-        } else if let bridge = Evaluation.leastExpensiveTerms(upTo: ceiling, terms: { annual in
+        } else if value.undraftedOffer == nil, let bridge = Evaluation.leastExpensiveTerms(upTo: ceiling, terms: { annual in
             try! Deal(annual: annual, years: 1, guaranteed: annual, shape: .even)
         }, accepted: acceptable) {
             deal = bridge
@@ -139,7 +139,7 @@ extension Career {
                 let capacity = funding[p.position]?.prefix(term).min() ?? spending
                 let salary = min(spending, capacity, ask)
                 guard salary >= 750 else { continue }
-                var deal = try Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
+                var deal = try value.undraftedOffer ?? Deal(annual: salary, years: term, guaranteed: salary * term * guarantee / 100, shape: .even)
                 var priorityGain = 0.0
                 var negotiation: String?
                 if let incumbent, let limits = funding[p.position] {

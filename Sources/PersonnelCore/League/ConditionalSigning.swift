@@ -163,15 +163,16 @@ extension Career {
                 guard let pool = available[pos], let first = pool.first, first.grade + 8 >= incumbent + 6 else { continue }
                 let exit = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
                 guard let exit, let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.id) else { continue }
-                let funds = offerRoom(in: ledger, opening: opening, position: pos, years: 1)
+                let funds = offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears)
                 guard funds[0] >= 750 else { continue }
                 for player in pool.prefix(while: { $0.grade + 8 >= incumbent + 6 }) {
                     let value = evaluation(of: player, for: club.id, releasing: exit.id)
                     guard value.projectedGrade >= Double(incumbent + 6), value.expectedRole >= 0.6 else { continue }
                     let salary = min(funds[0], value.estimate)
-                    let initial = try Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
+                    let initial = try value.undraftedOffer ?? Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
                     let proposal = RivalMarketSearch.startingOffer(initial, player: player, club: opening.club,
-                        gradeOfIncumbent: Double(incumbent), value: value, funding: funds, market: ledger)
+                        gradeOfIncumbent: Double(incumbent), value: value,
+                        funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
                     guard proposal.priority > 0 else { continue }
                     let score = proposal.priority
                     if let best, score < best.score || (score == best.score && player.id >= best.offer.playerID) { continue }

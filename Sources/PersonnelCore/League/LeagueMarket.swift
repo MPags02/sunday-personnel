@@ -293,7 +293,7 @@ public extension Career {
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
                                      scoutQuality: quality,
                                      priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason, weeksRemaining: weeks)
-        if let m = market, extensionMarket == nil, isFirstCampContract(p, market: m),
+        if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
                              expectedRole: value.expectedRole, fit: value.fit, evidence: "Undrafted rookie pay scale.",

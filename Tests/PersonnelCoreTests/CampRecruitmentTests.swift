@@ -80,6 +80,23 @@ final class CampRecruitmentTests: XCTestCase {
         XCTAssertNil(game.evaluation(of: rookie, for: user).undraftedOffer)
     }
 
+    func testUnsignedCurrentClassRetainsRookieTermsInSeasonAndPriorClassesDoNot() throws {
+        var (game, rookies, veteran) = try camp()
+        let user = try XCTUnwrap(game.userClub), player = rookies[0]
+        var college = try XCTUnwrap(game.draft?.board.first { $0.id == player.id })
+        college.collegeClassYear = game.year
+        game.draftArchive = [player.id: college]
+        game.market?.phase = .season
+        XCTAssertEqual(game.evaluation(of: player, for: user).undraftedOffer?.years, 3)
+        XCTAssertEqual(game.initialRookieTerm(for: player, club: user), 3)
+        XCTAssertNil(game.initialRookieTerm(for: veteran, club: user))
+        let short = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
+        XCTAssertThrowsError(try game.makeOffer(to: player.id, deal: short)) { XCTAssertEqual($0 as? DealError, .rookieTerm) }
+        college.collegeClassYear = game.year - 1
+        game.draftArchive = [player.id: college]
+        XCTAssertNil(game.initialRookieTerm(for: player, club: user))
+    }
+
     func testRivalsRecruitBeforeGamesWithoutTakingAClubOrVeteranDecisionFromTheGM() throws {
         var (game, rookies, veteran) = try camp()
         let user = try XCTUnwrap(game.userClub)

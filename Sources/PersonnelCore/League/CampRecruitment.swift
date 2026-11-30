@@ -1,14 +1,23 @@
 import Foundation
 
 extension Career {
-    func isFirstCampContract(_ player: Athlete, market: LeagueMarket) -> Bool {
-        guard market.phase == .camp, market.contracts[player.id] == nil, market.signings?[player.id] == nil,
-              draft?.board.contains(where: { $0.id == player.id && $0.teamID == nil }) == true,
-              market.freeAgents.contains(where: { $0.id == player.id }) else { return false }
+    func isFirstRookieContract(_ player: Athlete, market: LeagueMarket) -> Bool {
+        guard market.contracts[player.id] == nil, market.signings?[player.id] == nil else { return false }
+        let classYear: Int
+        switch market.phase {
+        case .camp:
+            guard draft?.board.contains(where: { $0.id == player.id && $0.teamID == nil }) == true else { return false }
+            classYear = year + 1
+        case .season:
+            guard let file = draftArchive?[player.id], file.collegeClassYear == year, file.teamID == nil else { return false }
+            classYear = year
+        default: return false
+        }
+        guard market.freeAgents.contains(where: { $0.id == player.id }) else { return false }
         // A practice deal or a prior release can predate an active-market signing report in an existing career.
-        let recorded = market.transactionSeasons?[market.newsYear ?? year + 1] ?? []
+        let recorded = market.transactionSeasons?[classYear] ?? []
         return !recorded.contains { move in
-            move.phase == .camp && move.playerIDs?.contains(player.id) == true
+            (move.phase == .camp || move.phase == .season) && move.playerIDs?.contains(player.id) == true
                 && (move.waiver != nil || move.summary.hasSuffix(" released \(player.name).")
                     || move.summary.hasSuffix(" practice squad."))
         }
@@ -16,11 +25,11 @@ extension Career {
 
     func campRookieIDs(in market: LeagueMarket) -> Set<Int> {
         guard market.phase == .camp, let draft else { return [] }
-        return Set(draft.board.filter { $0.teamID == nil && isFirstCampContract($0.athlete, market: market) }.map(\.id))
+        return Set(draft.board.filter { $0.teamID == nil && isFirstRookieContract($0.athlete, market: market) }.map(\.id))
     }
 
     public func initialRookieTerm(for player: Athlete, club: Int) -> Int? {
-        guard let market, isFirstCampContract(player, market: market) else { return nil }
+        guard let market, isFirstRookieContract(player, market: market) else { return nil }
         // Preserve a bid already on the books when an older career is opened.
         return market.offers.first { $0.clubID == club && $0.playerID == player.id }?.deal.years ?? RookieScale.undraftedYears
     }
