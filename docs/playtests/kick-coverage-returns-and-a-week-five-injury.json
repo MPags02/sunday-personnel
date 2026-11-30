@@ -1,0 +1,194 @@
+{
+  "source": "19a53030ffaa0db3d483ad91d50e161f183e7d69",
+  "windowsZipSha256": "f6a45e613060d9a6a7b2674c63709b320337f03c12d411e60452709fa23390be",
+  "verification": {
+    "includedFiles": 27,
+    "fullNativeTests": 515,
+    "skipped": 0,
+    "windowsEngineDraftPicks": 6,
+    "windowsDesktopDraftPicks": 7,
+    "desktopSaveReloadAndRetirement": true
+  },
+  "specialTeamJobsByNickelSetting": {
+    "prior": {
+      "619": {
+        "Luca Anderson": {
+          "gunning": 2906,
+          "kickCover": 1991,
+          "defense": 25008,
+          "kickReturn": 2743,
+          "jamming": 2084,
+          "puntCover": 2906,
+          "puntReturn": 2084,
+          "games": 544,
+          "placekicks": 127,
+          "special": 9851,
+          "puntStops": 444
+        },
+        "Leandro Berry": {
+          "gunning": 194,
+          "kickCover": 2077,
+          "defense": 2999,
+          "kickReturn": 2900,
+          "jamming": 678,
+          "puntCover": 194,
+          "games": 544,
+          "puntReturn": 2188,
+          "placekicks": 12,
+          "special": 7371,
+          "puntStops": 40
+        }
+      },
+      "621": {
+        "Luca Anderson": {
+          "puntStops": 0,
+          "defense": 25009,
+          "placekicks": 132,
+          "special": 150,
+          "kickCover": 1,
+          "puntCover": 0,
+          "jamming": 1,
+          "games": 544,
+          "gunning": 0,
+          "puntReturn": 1,
+          "kickReturn": 16
+        },
+        "Leandro Berry": {
+          "puntStops": 442,
+          "defense": 3092,
+          "placekicks": 7,
+          "special": 9631,
+          "kickCover": 1945,
+          "puntCover": 2927,
+          "jamming": 537,
+          "games": 544,
+          "gunning": 2927,
+          "puntReturn": 2033,
+          "kickReturn": 2719
+        }
+      }
+    },
+    "updated": {
+      "619": {
+        "Luca Anderson": {
+          "kickReturn": 2741,
+          "puntReturn": 1524,
+          "kickCover": 1975,
+          "gunning": 15,
+          "games": 544,
+          "defense": 25040,
+          "placekicks": 134,
+          "puntCover": 15,
+          "puntStops": 3,
+          "special": 6389,
+          "jamming": 1524
+        },
+        "Leandro Berry": {
+          "games": 544,
+          "puntCover": 3105,
+          "defense": 2866,
+          "jamming": 673,
+          "puntReturn": 2185,
+          "special": 10249,
+          "gunning": 3105,
+          "placekicks": 4,
+          "puntStops": 492,
+          "kickReturn": 2895,
+          "kickCover": 2060
+        }
+      },
+      "621": {
+        "Luca Anderson": {
+          "jamming": 1530,
+          "defense": 25112,
+          "placekicks": 136,
+          "special": 6404,
+          "puntStops": 3,
+          "kickCover": 1979,
+          "puntCover": 15,
+          "kickReturn": 2744,
+          "gunning": 15,
+          "puntReturn": 1530,
+          "games": 544
+        },
+        "Leandro Berry": {
+          "jamming": 672,
+          "defense": 2855,
+          "placekicks": 4,
+          "puntStops": 495,
+          "special": 10264,
+          "kickCover": 2061,
+          "puntCover": 3110,
+          "kickReturn": 2899,
+          "gunning": 3110,
+          "puntReturn": 2190,
+          "games": 544
+        }
+      }
+    }
+  },
+  "normalCareer": {
+    "year": 2026,
+    "seed": 76214,
+    "games": 17,
+    "coach": "Rory Okoro",
+    "weekFiveInjury": "Spencer Durán",
+    "kickoffReplacement": "Kofi Irving",
+    "puntReturnJammerReplacement": "Luca Anderson",
+    "weekFiveAndersonIndividualSnapsInFilmAndBox": 62,
+    "endOfSeason": {
+      "Luca Anderson": {
+        "specialSnaps": 228,
+        "puntStops": 0
+      },
+      "Leandro Berry": {
+        "specialSnaps": 328,
+        "puntStops": 28
+      }
+    }
+  },
+  "independentEightSeasonLeagueOutcomes": {
+    "baseline": {
+      "games": 2176,
+      "points": 86450,
+      "punts": 20296,
+      "net": 787413,
+      "inside": 6920,
+      "stops": 4534,
+      "kickoffs_attempts": 6968,
+      "kickoffs_yards": 146739,
+      "kickoffs_touchdowns": 15,
+      "punts_attempts": 9158,
+      "punts_yards": 108507,
+      "punts_touchdowns": 173
+    },
+    "trial": {
+      "games": 2176,
+      "points": 86129,
+      "punts": 20483,
+      "net": 797497,
+      "inside": 7128,
+      "stops": 5017,
+      "kickoffs_attempts": 7043,
+      "kickoffs_yards": 145862,
+      "kickoffs_touchdowns": 15,
+      "punts_attempts": 9545,
+      "punts_yards": 107903,
+      "punts_touchdowns": 188
+    },
+    "final": {
+      "games": 2176,
+      "points": 86244,
+      "punts": 19962,
+      "net": 773761,
+      "inside": 6903,
+      "stops": 4540,
+      "kickoffs_attempts": 6976,
+      "kickoffs_yards": 145293,
+      "kickoffs_touchdowns": 13,
+      "punts_attempts": 9098,
+      "punts_yards": 107422,
+      "punts_touchdowns": 176
+    }
+  }
+}
