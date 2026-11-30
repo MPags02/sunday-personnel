@@ -261,6 +261,55 @@ final class RivalMarketTests: XCTestCase {
         XCTAssertEqual(round.entries.last?.signing?.previousTarget, pool[0].id)
     }
 
+    func testRejectedBidForAnotherPositionLeavesTheRivalsFirstAffordableSigningInPlace() throws {
+        var game = Career(seed: 918)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        let buyer = try XCTUnwrap(game.clubs.indices.first { $0 != user })
+        game.draft = nil
+        var market = try XCTUnwrap(game.market)
+        market.phase = .freeAgency
+        market.round = 1
+        market.contracts = [:]
+        for id in game.clubs.indices where id != user {
+            let room = id == buyer ? 61_000 : 0
+            market.dead[id] = Array(repeating: market.cap - room, count: 4)
+        }
+        let positions: [(Position, Double)] = [(.wr, 95), (.cb, 88)]
+        let candidates = try positions.map { position, level -> Athlete in
+            game.clubs[buyer].players.removeAll { $0.position == position }
+            var player = try XCTUnwrap(market.freeAgents.first { $0.position == position })
+            player.skills = Skills(power: level, speed: level, technique: level, awareness: level, hands: level, stamina: level)
+            player.age = 27
+            return player
+        }
+        market.freeAgents = candidates
+        game.market = market
+        let receiver = candidates[0].id, corner = candidates[1].id
+
+        var quiet = game
+        try quiet.resolveMarketRound()
+        let receiverSigning = try XCTUnwrap(quiet.market?.signings?[receiver])
+        XCTAssertEqual(receiverSigning.club, buyer)
+        XCTAssertNil(quiet.market?.signings?[corner])
+
+        var minimum = game
+        try minimum.makeOffer(to: corner, deal: Deal(annual: 750, years: 1, guaranteed: 0, shape: .even))
+        try minimum.resolveMarketRound()
+        XCTAssertEqual(minimum.market?.contracts, quiet.market?.contracts)
+        XCTAssertEqual(minimum.clubs, quiet.clubs)
+        XCTAssertEqual(minimum.random, quiet.random)
+        XCTAssertEqual(minimum.market?.lastBiddingRound?.entries.first { $0.id == corner }?.bid?.outcome, .countered)
+
+        var funded = game
+        let competitive = try Deal(annual: 35_000, years: 1, guaranteed: 35_000, shape: .even)
+        try funded.makeOffer(to: corner, deal: competitive)
+        try funded.resolveMarketRound()
+        XCTAssertEqual(funded.market?.signings?[corner]?.club, user)
+        XCTAssertEqual(funded.market?.contracts[corner], competitive)
+        XCTAssertEqual(funded.market?.signings?[receiver], receiverSigning)
+    }
+
     func testEarlierFundedOfferCountsOnceWhenAClubReturnsForItsNextTarget() throws {
         let (start, _, pool) = try market(for: .qb, buyers: 2)
         var baseline = start

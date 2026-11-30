@@ -619,7 +619,13 @@ public extension Career {
                 }
             }
             guard !bids.isEmpty else { break }
-            let preferred = userOffers.map(\.playerID)
+            let preferred = userOffers.map(\.playerID).filter { id in
+                guard freeAgency, let player = agents[id], let offers = bids[id] else { return true }
+                // A bid the player would consider can lead the GM's spending queue.
+                // A rejected bid still gets a response at its normal place in the league's market.
+                let review = assessMarketBids(offers, for: player, user: user, filled: userFilled, ledger: m)
+                return AssessedMarketBid.acceptable(from: review.funded).contains { $0.offer.clubID == user }
+            }
             let requested = Set(preferred)
             let remaining = bids.keys.filter { !requested.contains($0) }.sorted { rank[$0]! < rank[$1]! }
             userOffers = []
@@ -690,11 +696,8 @@ public extension Career {
         return interestedClub
     }
 
-    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
-                                     followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
-                                     earlierBidders: Set<Int>, personalResponses: inout [Int: String],
-                                     ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
-        let freeAgency = m.phase == .freeAgency
+    private func assessMarketBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
+                                  ledger m: LeagueMarket) -> (funded: [AssessedMarketBid], userOutcome: BidOutcome?) {
         var assessed: [AssessedMarketBid] = []
         var userOutcome: BidOutcome?
         for var offer in offers {
@@ -721,6 +724,17 @@ public extension Career {
             assessed.append(AssessedMarketBid(offer: offer, appeal: appeal, expectedRole: value.expectedRole,
                                               meetsAsk: appeal.total >= m.acceptanceTarget(for: value)))
         }
+        return (assessed, userOutcome)
+    }
+
+    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
+                                     followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
+                                     earlierBidders: Set<Int>, personalResponses: inout [Int: String],
+                                     ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
+        let freeAgency = m.phase == .freeAgency
+        let review = assessMarketBids(offers, for: p, user: user, filled: filled, ledger: m)
+        let assessed = review.funded
+        var userOutcome = review.userOutcome
         let viable = assessed.map(\.offer)
         let acceptable = AssessedMarketBid.acceptable(from: assessed).sorted { $0.appeal.total > $1.appeal.total }
         if let best = acceptable.first {
