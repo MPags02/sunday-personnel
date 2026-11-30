@@ -279,16 +279,20 @@ struct DealEditor: View {
                             edition: "\(career.personnelYear) \(extending ? "contract extension" : "free agency")",
                             grade: grade.grade, gradeLabel: grade.label,
                             context: money(value.estimate) + " / yr", contextLabel: "Staff valuation"))
-                        if !extending {
-                            let report = career.proScoutingReport(for: player, observer: club)
-                            Text("\(value.job) · \(report.film)").font(.subheadline)
-                            if let assignment = career.proAssignmentFilm(for: player) { Text(assignment).font(.caption) }
-                        }
                         if let prospect = career.collegeFile(for: player.id) {
                             NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
                         }
                         LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
-                        LabeledContent("Agent priority", value: value.agentFocus(for: player))
+                        if extending {
+                            LabeledContent("Agent priority", value: value.agentFocus(for: player))
+                        } else {
+                            DisclosureGroup {
+                                Text(career.proScoutingReport(for: player, observer: club).film)
+                                if let assignment = career.proAssignmentFilm(for: player) { Text(assignment) }
+                            } label: {
+                                LabeledContent("Scouting report", value: value.job)
+                            }.accessibilityIdentifier("free-agent-scout-report")
+                        }
                         if let note = value.unsignedMarketNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
                         if let read = career.receiverValuationRead(for: player, club: club, value: value) {
                             DisclosureGroup("Receiver valuation") {
@@ -357,7 +361,8 @@ struct DealEditor: View {
                         }
                     }
                     Section("Agent’s view") {
-                        LabeledContent("Projected job", value: value.job)
+                        if extending { LabeledContent("Projected job", value: value.job) }
+                        else { LabeledContent("Agent priority", value: value.agentFocus(for: player)) }
                         if let outlook = value.receiving {
                             LabeledContent("Projected QB", value: outlook.quarterbacks)
                                 .accessibilityElement(children: .ignore)
