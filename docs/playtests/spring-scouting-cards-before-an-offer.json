@@ -1,0 +1,58 @@
+{
+  "branch": "playtest/spring-coach-position-competition",
+  "marketRows": 2731,
+  "springCardsByLeague": {
+    "41827": [
+      344,
+      574
+    ],
+    "81351": [
+      326,
+      553
+    ],
+    "14029": [
+      346,
+      588
+    ]
+  },
+  "years": [
+    2027,
+    2028
+  ],
+  "revisedRoles": 141,
+  "controls": "Unchanged grade range and asking price on every board row. Changed roles and named opponents reproduced by the reopened board and the offer preview. The comparison used copies of regular spring saves.",
+  "examples": [
+    {
+      "year": 2027,
+      "name": "Diego Walden",
+      "position": "TE",
+      "range": "85–87",
+      "estimate": "$11.00M",
+      "coach": "Coach leans toward Jared Watson"
+    },
+    {
+      "year": 2027,
+      "name": "Jason Avery",
+      "position": "TE",
+      "range": "84–86",
+      "estimate": "$10.80M",
+      "coach": "Coach leans toward Jared Watson"
+    },
+    {
+      "year": 2027,
+      "name": "Carlos Nguyen",
+      "position": "QB",
+      "range": "82–88",
+      "estimate": "$32.60M",
+      "coach": "Coach leans toward Oliver Hawkins"
+    },
+    {
+      "year": 2027,
+      "name": "Marcel Alston",
+      "position": "QB",
+      "range": "79–89",
+      "estimate": "$31.80M",
+      "coach": "Coach leans toward Oliver Hawkins"
+    }
+  ]
+}

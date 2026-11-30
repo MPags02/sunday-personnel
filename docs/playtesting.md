@@ -16,9 +16,15 @@ Start with the [open issues](https://github.com/MPags02/sunday-personnel/issues)
 | Game film and broadcast | [Goal-to-go and the field position on a selected snap](https://github.com/MPags02/sunday-personnel/issues/63), [score after a returned conversion](https://github.com/MPags02/sunday-personnel/issues/64) |
 | Special teams | [Fair catches](https://github.com/MPags02/sunday-personnel/issues/22), [return pursuit](https://github.com/MPags02/sunday-personnel/issues/23), [full-season punt volume](https://github.com/MPags02/sunday-personnel/issues/25), [final-snap kicks](https://github.com/MPags02/sunday-personnel/issues/27) |
 | Clock management | [defensive timeouts on earlier downs](https://github.com/MPags02/sunday-personnel/issues/67) |
-| Coaching hires | [scheme familiarity and defensive deployment](https://github.com/MPags02/sunday-personnel/issues/68), [coordinator teaching and how long a scheme takes to install](https://github.com/MPags02/sunday-personnel/issues/74) |
+| Coaching hires | [scheme familiarity and defensive deployment](https://github.com/MPags02/sunday-personnel/issues/68), [coordinator teaching and how long a scheme takes to install](https://github.com/MPags02/sunday-personnel/issues/74), [the calls each coordinator made during his stint](https://github.com/MPags02/sunday-personnel/issues/75) |
 | Market and playing time | [projected role against the coaches’ current starters](https://github.com/MPags02/sunday-personnel/issues/69), [choosing between upgrades at two positions](https://github.com/MPags02/sunday-personnel/issues/70) |
 | Rookie scouting | [separating return evidence from rushing evidence](https://github.com/MPags02/sunday-personnel/issues/71), [workout and interview notes that match the scout’s evidence](https://github.com/MPags02/sunday-personnel/issues/72), [role-specific confidence on compact prospect comparisons](https://github.com/MPags02/sunday-personnel/issues/73) |
+
+## Current playtests
+
+Across six saved spring markets, 141 of 2,731 listings changed to “Competing to start” when the coaching staff preferred an incumbent. The offer names that player. [Board and negotiation replays](playtests/spring-scouting-cards-before-an-offer.json) · [Candidate source](https://github.com/MPags02/sunday-personnel/tree/playtest/spring-coach-position-competition)
+
+In four full games replayed from kickoff, the same third-down stop set up a go-ahead field goal. Spending a defensive timeout gave the receiving club 20, 20, 22 and 55 seconds for its next offensive snap. Three formerly ended without a reply. [Paired play records](playtests/four-late-kicks-in-matched-full-games.json) · [Clock decision](https://github.com/MPags02/sunday-personnel/issues/61)
 
 ## What has reached the game
 

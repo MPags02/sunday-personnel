@@ -1,0 +1,111 @@
+{
+  "rosterSeed": 69503,
+  "gameSeedOffset": 5920000,
+  "selection": "First four qualifying fourth-quarter defensive timeouts in 4,981 full games; identical clubs and seed for the comparison",
+  "observed": [
+    {
+      "match": 1864,
+      "away": "Iron Harbor Riveters",
+      "home": "Piedmont Copperwings",
+      "thirdDownAt": 31,
+      "spot": 94,
+      "thirdDown": "Jason Aldridge got downhill immediately.",
+      "prior": {
+        "kickAt": 3,
+        "kick": "Samir Griffin made a 21-yard field goal.",
+        "answerAt": null,
+        "finalAwayHome": [
+          24,
+          27
+        ]
+      },
+      "revised": {
+        "kickAt": 26,
+        "kick": "Samir Griffin made a 21-yard field goal.",
+        "answerAt": 20,
+        "finalAwayHome": [
+          24,
+          27
+        ]
+      }
+    },
+    {
+      "match": 2344,
+      "away": "Lake City Herons",
+      "home": "Eastgate Foxes",
+      "thirdDownAt": 29,
+      "spot": 96,
+      "thirdDown": "Garrett Cobb found Reuben Reese. Pressure forced the quarterback to throw early. Nico Carr stayed with Reuben Reese on the checkdown.",
+      "prior": {
+        "kickAt": 3,
+        "kick": "Edgar Nash made a 21-yard field goal.",
+        "answerAt": null,
+        "finalAwayHome": [
+          16,
+          13
+        ]
+      },
+      "revised": {
+        "kickAt": 25,
+        "kick": "Edgar Nash made a 21-yard field goal.",
+        "answerAt": 20,
+        "finalAwayHome": [
+          16,
+          13
+        ]
+      }
+    },
+    {
+      "match": 3051,
+      "away": "Silver Basin Comets",
+      "home": "Tidewater Ospreys",
+      "thirdDownAt": 30,
+      "spot": 61,
+      "thirdDown": "Isaac Kelley found Gabriel Watson. The defender stayed attached through the short route.",
+      "prior": {
+        "kickAt": 3,
+        "kick": "Eli Turner missed from 57 yards.",
+        "answerAt": null,
+        "finalAwayHome": [
+          10,
+          3
+        ]
+      },
+      "revised": {
+        "kickAt": 26,
+        "kick": "Eli Turner missed from 57 yards.",
+        "answerAt": 22,
+        "finalAwayHome": [
+          6,
+          3
+        ]
+      }
+    },
+    {
+      "match": 4980,
+      "away": "Cascade Ridge Stags",
+      "home": "Granite Coast Breakers",
+      "thirdDownAt": 67,
+      "spot": 89,
+      "thirdDown": "Liam Reed found Tomas Foster. The receiver won early and gave the quarterback a clean window.",
+      "prior": {
+        "kickAt": 22,
+        "kick": "Austin Nash made a 20-yard field goal.",
+        "answerAt": 12,
+        "finalAwayHome": [
+          34,
+          37
+        ]
+      },
+      "revised": {
+        "kickAt": 60,
+        "kick": "Austin Nash made a 20-yard field goal.",
+        "answerAt": 55,
+        "finalAwayHome": [
+          40,
+          37
+        ]
+      }
+    }
+  ]
+}
