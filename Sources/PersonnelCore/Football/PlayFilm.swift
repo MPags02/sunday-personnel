@@ -222,11 +222,18 @@ public extension PlayEvent {
                 film.credits.append(FilmFact(label: "Defensive two-point return", value: name(scored.returnerID)))
             }
             if let blocked = player("Blocked extra point", tryBlockerID) { film.chart.append(blocked) }
+            if let attempt = scrimmageTry, let chart = attempt.passWindow {
+                let throwInfo = [chart.route?.rawValue, chart.airYards.map { "\($0) air yd" }, chart.result.rawValue].compactMap { $0 }
+                film.chart.append(FilmFact(label: "Try pass", value: throwInfo.joined(separator: " · ")))
+                if let target = player(chart.nextRead ? "Try outlet" : "Try target", attempt.finisherID) { film.chart.append(target) }
+                if let defender = player("Try coverage", chart.defenderID), chart.result != .intercepted { film.chart.append(defender) }
+                if let rusher = player("Try pressure", chart.rusherID) { film.chart.append(rusher) }
+            }
             if let interception = player("Try intercepted by", scrimmageTry?.interceptedBy) { film.chart.append(interception) }
             if points == 7 { film.chart.append(FilmFact(label: "Extra point", value: "Good")) }
-            else if points == 8 { film.chart.append(FilmFact(label: "Two-point try", value: "Good")) }
+            else if points == 8 && scrimmageTry?.passWindow == nil { film.chart.append(FilmFact(label: "Two-point try", value: "Good")) }
             else if detail.contains("extra point missed") { film.chart.append(FilmFact(label: "Extra point", value: "Missed")) }
-            else if detail.contains("Two-point try failed") { film.chart.append(FilmFact(label: "Two-point try", value: "Failed")) }
+            else if detail.contains("Two-point try failed") && scrimmageTry?.passWindow == nil { film.chart.append(FilmFact(label: "Two-point try", value: "Failed")) }
         }
         else if points == 2 && kind != .fieldGoal { film.result += " · safety" }
         if let attack { film.chart.append(FilmFact(label: "Offense", value: attack.rawValue)) }

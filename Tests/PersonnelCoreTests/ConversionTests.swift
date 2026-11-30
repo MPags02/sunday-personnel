@@ -7,7 +7,9 @@ final class ConversionTests: XCTestCase {
     private func touchdown(kicked: Bool) throws -> PlayEvent {
         let scoring = try AvailableRoster(clubs[0]), defending = try AvailableRoster(clubs[1])
         let runner = scoring.specialist(.rb)
-        for seed in 1...1800 {
+        // A two-point score by the defense needs both a true targeted interception and a return past the offense.
+        let trials = kicked ? 1_800 : 12_000
+        for seed in 1...trials {
             var draw = RandomSource(seed: UInt64(seed))
             var event = PlayEvent(id: 3, quarter: 4, seconds: 7, offenseID: 0, down: 2, toGo: 1,
                                   spot: 99, kind: .run, yards: 1)
@@ -67,7 +69,7 @@ final class ConversionTests: XCTestCase {
                 XCTAssertEqual(unit.interceptedBy, conversion.returnerID)
                 XCTAssertTrue(unit.defense.contains(conversion.returnerID))
                 XCTAssertTrue(unit.offense.contains(try XCTUnwrap(unit.passerID)))
-                XCTAssertTrue(unit.offense.contains(unit.finisherID))
+                XCTAssertTrue(unit.offense.contains(try XCTUnwrap(unit.finisherID)))
                 XCTAssertNil(event.extraPointKickerID)
             }
             let priorScores = kicked ? [3, 3] : [2, 3]

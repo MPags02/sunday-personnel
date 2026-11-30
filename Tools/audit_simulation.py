@@ -394,7 +394,12 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
             count_units(try_unit["kicking"], try_unit["rushing"], True)
         two_point = play.get("scrimmageTry")
         if two_point is not None:
-            if two_point["finisherID"] not in two_point["offense"]:
+            chart = two_point.get("passWindow") or {}
+            untargeted = chart.get("result") in ("Sacked", "Thrown away")
+            finisher = two_point.get("finisherID")
+            if untargeted and finisher is not None:
+                raise ValueError(f"Sack or throwaway credits a receiver at play {play['id']}")
+            if not untargeted and finisher not in two_point["offense"]:
                 raise ValueError(f"Two-point target or runner missing at play {play['id']}")
             count_units(two_point["offense"], two_point["defense"], False)
 

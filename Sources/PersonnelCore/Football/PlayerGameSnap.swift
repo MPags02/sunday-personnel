@@ -35,6 +35,8 @@ public extension GameRecord {
             if let unit = play.scrimmageTry {
                 if player == play.defensiveTryReturn?.returnerID { role = "Returned interception for 2" }
                 else if player == unit.interceptedBy { role = "Intercepted try" }
+                else if player == unit.passWindow?.rusherID { role = unit.passWindow?.result == .sacked ? "Sacked quarterback on try" : "Pressured the try" }
+                else if player == unit.passWindow?.defenderID { role = unit.passWindow?.result == .stopped ? "Stopped catch short" : "In coverage on try" }
                 else if player == unit.passerID { role = "Quarterback" }
                 else if player == unit.finisherID { role = unit.passerID == nil ? "Ball carrier" : "Target" }
                 else if unit.offense.contains(player) { role = "Try offense" }

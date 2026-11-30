@@ -4,9 +4,12 @@ import Foundation
 public struct ScrimmageTry: Codable, Equatable {
     public let offense, defense: [Int]
     let personnel: ScrimmagePersonnel
+    /// The quarterback on a called pass. A sack and a throwaway leave the target empty.
     public let passerID: Int?
-    public let finisherID: Int
+    /// The runner or actual target. Historical passes retain their recorded receiver.
+    public let finisherID: Int?
     public let interceptedBy: Int?
+    public var passWindow: TryPassRecord?
 }
 
 public struct DefensiveTryReturn: Codable, Equatable {
@@ -71,7 +74,9 @@ enum Conversion {
 
     struct GoalLineMatchup {
         let formation: Formation
-        let passShare, passChance, rushChance: Double
+        let pass: TryPassWindow
+        let passShare, rushChance: Double
+        var passChance: Double { pass.successChance }
 
         var successChance: Double { passShare * passChance + (1 - passShare) * rushChance }
 
@@ -87,11 +92,9 @@ enum Conversion {
                                   defensiveWear: wear, selectedOffense: offense)
             formation = group
             passShare = plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74
-            let placement = 0.60 * group.passer.skills.technique + 0.40 * group.passer.skills.awareness
-            let catchWindow = 0.55 * group.target.skills.hands + 0.45 * group.target.skills.technique
-            let coverage = 0.50 * group.corner.skills.technique + 0.50 * group.corner.skills.awareness
-            passChance = min(0.69, max(0.25, 0.445 + 0.003 * (placement - 72)
-                + 0.0035 * (catchWindow - coverage) + 0.0025 * (group.protection - group.rush)))
+            // Preview the available pass independently of the draw that will choose a run or a pass.
+            var routeDraw = RandomSource(seed: draw.state ^ 0x8ad30122c5f79e4b)
+            pass = TryPassWindow(formation: group, offense: plan, defense: defending.club.plan, draw: &routeDraw)
             let finish = 0.60 * group.back.skills.power + 0.40 * group.back.skills.technique
             let tackler = 0.55 * group.defense[4].skills.power + 0.45 * group.defense[4].skills.awareness
             rushChance = min(0.76, max(0.32, 0.555 + 0.005 * (group.runBlock - group.pursuit)
@@ -103,18 +106,20 @@ enum Conversion {
                           result: Double, draw: inout RandomSource) {
         let formation = matchup.formation
         let isPass = draw.unit() < matchup.passShare
-        let finisher = isPass ? formation.target : formation.back
-        let made = result < (isPass ? matchup.passChance : matchup.rushChance)
-        var interceptor: Athlete?
-        if isPass && !made {
-            let coverage = formation.coverageDuties(shell: defending.club.plan.defense, safetyDown: false, draw: &draw)
-            let coverageEdge = coverage.short.skills.awareness - formation.passer.skills.awareness
-            if draw.unit() < min(0.09, max(0.02, 0.052 + coverageEdge / 700)) { interceptor = coverage.short }
+        let resolution = isPass ? matchup.pass.resolve(ball: result, draw: &draw) : nil
+        let made = resolution.map { $0.result == .caught } ?? (result < matchup.rushChance)
+        let finisher = isPass ? resolution?.read?.receiver : formation.back
+        let interceptor = resolution?.result == .intercepted ? resolution?.read?.defender : nil
+        var attempt = ScrimmageTry(offense: formation.offense.map(\.id), defense: formation.defense.map(\.id),
+                                   personnel: formation.personnel, passerID: isPass ? formation.passer.id : nil,
+                                   finisherID: finisher?.id, interceptedBy: interceptor?.id)
+        if let resolution {
+            attempt.passWindow = TryPassRecord(primaryID: matchup.pass.primary.receiver.id, nextRead: resolution.checkedDown,
+                route: resolution.read?.route, airYards: resolution.read?.air, defenderID: resolution.read?.defender.id,
+                rusherID: resolution.hurried ? matchup.pass.rush.rusher.id : nil,
+                blockerID: resolution.hurried ? matchup.pass.rush.blocker.id : nil, result: resolution.result)
         }
-        event.scrimmageTry = ScrimmageTry(offense: formation.offense.map(\.id), defense: formation.defense.map(\.id),
-                                         personnel: formation.personnel,
-                                         passerID: isPass ? formation.passer.id : nil, finisherID: finisher.id,
-                                         interceptedBy: interceptor?.id)
+        event.scrimmageTry = attempt
         if made {
             event.points += 2
             event.detail += " Touchdown and two-point conversion."

@@ -281,6 +281,14 @@ extension PlayEvent {
         guard points >= 6 else { return nil }
         if tryBlockerID != nil { return "Extra point blocked" }
         if scrimmageTry?.interceptedBy != nil { return "Two-point pass intercepted" }
+        if let result = scrimmageTry?.passWindow?.result {
+            switch result {
+            case .sacked: return "Sack on two-point try"
+            case .discarded: return "Two-point pass thrown away"
+            case .stopped: return "Two-point catch stopped short"
+            default: break
+            }
+        }
         if points == 7 { return "Extra point good" }
         if points == 8 { return "Two-point try good" }
         if detail.contains("extra point missed") { return "Extra point missed" }
