@@ -3,7 +3,27 @@ from collections import Counter, defaultdict
 
 from audit_simulation import (audit, audit_plays, defensive_sack_seasons, quarterback_pressure_by_experience,
                               high_passing_seasons, passer_schedule_context, passer_year_changes, quarterback_read_history, record_lead_passer,
-                              record_passing_depth)
+                              record_passing_depth, passing_work_by_final_margin)
+
+
+class PassingWorkByResultTests(unittest.TestCase):
+    def test_qualifying_passers_count_their_own_throws_in_each_result(self):
+        games = {
+            "1": [(9, 40, 300), (8, 39, 280), (-9, 37, 260), (-8, 43, 290), (0, 41, 300)],
+            "2": [(12, 45, 310)] * 15,
+            "3": [(12, 4, 20)],
+        }
+        report = passing_work_by_final_margin(games)
+        ordinary = report["under 4500 passing yards"]
+        self.assertEqual(ordinary["passers"], 1)
+        counts = ordinary["by_final_margin"]
+        self.assertEqual(counts["win by 9+"]["40_attempt_games"], 1)
+        self.assertEqual(counts["win by 1–8"]["40_attempt_games"], 0)
+        self.assertEqual(counts["loss by 9+"]["passing_yards"], 260)
+        self.assertEqual(counts["loss by 1–8"]["attempts"], 43)
+        self.assertEqual(counts["tie"]["mean_attempts"], 41)
+        leaders = report["4500+ passing yards"]["by_final_margin"]["win by 9+"]
+        self.assertEqual((leaders["appearances"], leaders["attempts"], leaders["mean_attempts"]), (15, 675, 45))
 
 
 class QuarterbackFilmTests(unittest.TestCase):

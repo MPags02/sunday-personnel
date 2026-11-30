@@ -213,6 +213,33 @@ def quarterback_pressure_by_experience(career, seasons, completed, identities):
     return dict(groups)
 
 
+def passing_work_by_final_margin(appearances):
+    """Count each passer's own throws in complete regular seasons, including games after a trade."""
+    cohorts = {}
+    for games in appearances.values():
+        if sum(attempts for _, attempts, _ in games) < 200:
+            continue
+        season_yards = sum(yards for _, _, yards in games)
+        band = "4500+ passing yards" if season_yards >= 4500 else "under 4500 passing yards"
+        cohort = cohorts.setdefault(band, {"passers": 0, "by_final_margin": {}})
+        cohort["passers"] += 1
+        for margin, attempts, yards in games:
+            if margin == 0:
+                result = "tie"
+            else:
+                outcome = "win" if margin > 0 else "loss"
+                result = outcome + (" by 9+" if abs(margin) > 8 else " by 1–8")
+            counts = cohort["by_final_margin"].setdefault(result, Counter())
+            counts["appearances"] += 1
+            counts["attempts"] += attempts
+            counts["passing_yards"] += yards
+            counts["40_attempt_games"] += attempts >= 40
+    for cohort in cohorts.values():
+        for counts in cohort["by_final_margin"].values():
+            counts["mean_attempts"] = round(counts["attempts"] / counts["appearances"], 2)
+    return cohorts
+
+
 def record_lead_passer(volume, big_games, year, game, club, participants, box, identities):
     attempts = box.get("passAttempts", {})
     passers = [player for player in participants if attempts.get(player, 0) > 0]
@@ -728,6 +755,7 @@ def audit(career):
     club_names = {club["id"]: club.get("name") for club in career.get("clubs", []) if "id" in club}
     weekly_workloads = {}
     passer_opponents = {}
+    passer_work_by_result = {}
     passer_volume = defaultdict(lambda: defaultdict(Counter))
     big_passing_games = []
     regular_fixtures = {row["id"]: row for row in career["schedule"] if 1 <= row["week"] <= 18}
@@ -760,6 +788,7 @@ def audit(career):
         receiver_games = defaultdict(list)
         club_attempts = Counter()
         passing_by_defense = defaultdict(lambda: defaultdict(Counter))
+        passer_appearances = defaultdict(list)
         player_targets = defaultdict(Counter)
         by_player = defaultdict(Counter)
         club_sack_games = defaultdict(list)
@@ -801,13 +830,19 @@ def audit(career):
                 attempts = total("passAttempts")
                 team_games["pass_attempts"].append(attempts)
                 club = game[side]
-                opponent = game["away"] if side == "home" else game["home"]
+                other_side = "away" if side == "home" else "home"
+                opponent = game[other_side]
                 opponents = sides[1 - index]
                 if year in completed:
+                    margin = points - game[other_side + "Points"]
                     for player in players.intersection(box.get("passAttempts", {})):
+                        throws = box["passAttempts"][player]
+                        yards = box.get("passing", {}).get(player, 0)
                         line = passing_by_defense[opponent][player]
-                        line["attempts"] += box["passAttempts"][player]
-                        line["yards"] += box.get("passing", {}).get(player, 0)
+                        line["attempts"] += throws
+                        line["yards"] += yards
+                        if throws > 0:
+                            passer_appearances[player].append((margin, throws, yards))
                     log = {"week": game["week"], "fixture": game["fixture"], "opponent": opponent,
                            "pass_attempts": attempts, "sacks_made": total("sacks"),
                            "opponent_attempts": sum(box.get("passAttempts", {}).get(p, 0) for p in opponents),
@@ -851,6 +886,7 @@ def audit(career):
         if year in completed:
             rusher_game_years[year] = rusher_games
             passer_opponents[year] = passer_schedule_context(year, passing_by_defense, identities)
+            passer_work_by_result[year] = passing_work_by_final_margin(passer_appearances)
             team_sack_totals.update({(year, club): sum(game["sacks_taken"] for game in log)
                                      for club, log in club_sack_games.items()})
             team_sack_leaders[year] = club_sack_leaders(club_sack_games, club_names)
@@ -913,6 +949,7 @@ def audit(career):
         "leading_pass_rushers_in_completed_seasons": pass_rusher_careers(rusher_leaders, seasons, completed, rusher_game_years, identities),
         "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
+        "passer_work_by_final_margin_200_attempts": passer_work_by_result,
         "returning_passer_year_changes": passer_year_changes(weekly_workloads, identities),
         "regular_passers_against_their_opponents": passer_opponents,
         "lead_passer_games_by_official_attempts": dict(passer_volume),
