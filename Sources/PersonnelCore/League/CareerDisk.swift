@@ -330,6 +330,7 @@ public struct CareerDisk {
         career.restoreActiveLinebackerTape()
         career.restorePublicDraftBoard()
         career.restoreScoutingOffice()
+        career.restoreDraftClock()
         career.restoreLatestFixture()
         career.restoreActivePayroll()
         career.restoreInjuredDepthOrder()

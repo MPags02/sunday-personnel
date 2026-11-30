@@ -190,6 +190,7 @@ public extension Prospect {
 
     var originalScoutingNotes: [String] {
         var notes: [String] = []
+        if let draftTradeNote { notes.append(draftTradeNote) }
         if let call = selectionProjection {
             notes.append(call.summary)
             if let source = call.takeawaySource { notes.append("Draft-night source · " + source) }

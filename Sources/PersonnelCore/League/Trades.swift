@@ -365,7 +365,7 @@ public extension Career {
         self = next
     }
 
-    private mutating func transferAssets(_ trade: TradeProposal) {
+    internal mutating func transferAssets(_ trade: TradeProposal) {
         let sent = clubs[trade.buyer].players.filter { trade.offered.players.contains($0.id) }
         let acquired = clubs[trade.seller].players.filter { trade.wanted.players.contains($0.id) }
         clubs[trade.buyer].players.removeAll { trade.offered.players.contains($0.id) }

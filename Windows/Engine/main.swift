@@ -325,6 +325,12 @@ func respond(_ r: Request) throws -> Page {
     case "placeSigning": try game.placeSigning(id, placementKey: r.option ?? "")
     case "placeTradeArrival": try game.placeTradeArrival(id, placementKey: r.option ?? "")
     case "draft": try game.beginDraft(); destination = "Scouting"
+    case "acceptDraftClockBid":
+        try game.acceptDraftClockBid(r.option ?? "")
+        destination = game.market?.phase == .camp ? "Office" : "Scouting"
+    case "declineDraftClockBid":
+        try game.declineDraftClockBid(r.option ?? "")
+        destination = "Scouting"
     case "pick":
         try game.chooseProspect(id, rationale: r.rationale, openQuestion: r.openQuestion)
         if game.market?.phase == .camp { destination = "Office" }

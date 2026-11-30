@@ -82,6 +82,7 @@ public struct Prospect: Identifiable, Codable, Equatable {
     public var collegeClassYear: Int?
     public var selectionRationale: String?
     public var selectionProjection: DraftRoleProjection?
+    public var draftTradeNote: String?
     public var openQuestion: String?
     public var publicRank: Int?
     public func evaluationRole(in plan: StaffPlan) -> PlayerRole {
@@ -180,6 +181,9 @@ public struct DraftOffice: Codable, Equatable {
     public var cursor = 0
     public var selected: [Prospect] = []
     var lastTradedSlot: Int?
+    var clockOffer: DraftClockBid?
+    var clockTransactions: [DraftClockBid]?
+    var clockCheckedSlot: Int?
     public var boardNote: [Int: String] = [:]
     var activeScoutingClub: Int?
     var filesBelongToClubs: Bool?
@@ -515,7 +519,7 @@ public extension Career {
         try advanceDraft()
     }
 
-    private mutating func recordPick(_ id: Int) throws {
+    internal mutating func recordPick(_ id: Int) throws {
         guard var board = draft, let i = board.board.firstIndex(where: { $0.id == id && $0.teamID == nil }),
               board.cursor < board.order.count, market?.phase == .draft else { throw DraftError.unavailable }
         let pick = board.order[board.cursor]
@@ -523,6 +527,7 @@ public extension Career {
         board.board[i].draftSlot = board.cursor + 1
         let selection = board.board[i]
         board.selected.append(selection)
+        board.clockOffer = nil
         board.cursor += 1
         draft = board
         clubs[pick.owner].players.append(selection.athlete)
@@ -535,9 +540,22 @@ public extension Career {
 
     mutating func advanceDraft() throws {
         guard market?.phase == .draft else { throw DealError.wrongPhase }
+        var desk = DraftClockMarket(game: self)
         while let board = draft, board.cursor < board.order.count {
             let owner = board.order[board.cursor].owner
-            if owner == userClub { return }
+            if owner == userClub {
+                if board.clockCheckedSlot != board.cursor + 1 {
+                    let bid = desk.offer(for: self, draft: board)
+                    draft?.clockOffer = bid
+                    draft?.clockCheckedSlot = board.cursor + 1
+                }
+                return
+            }
+            if let bid = desk.offer(for: self, draft: board) {
+                try settleDraftClockBid(bid)
+                desk.rooms[bid.buyer] = nil
+                continue
+            }
             let club = clubs[owner]
             let evaluator = staffMember(.scouting, club: owner)
             let quality = evaluator?.evaluation ?? 65
@@ -582,6 +600,7 @@ public extension Career {
             }
             guard let best else { throw DraftError.unavailable }
             try recordPick(best.id)
+            desk.rooms[owner] = nil
         }
         guard let board = draft else { throw DraftError.unavailable }
         market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
