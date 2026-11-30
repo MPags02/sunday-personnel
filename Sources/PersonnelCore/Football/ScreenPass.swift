@@ -30,6 +30,7 @@ public struct ScreenBlock: Codable, Equatable {
 struct ScreenPass {
     let blocker, force, pursuit: Athlete
     let kind: ScreenKind
+    var alignment: (left: Bool, pursuitWide: Bool, rushLeft: Bool)?
 
     func block(receiver: Athlete, seed: UInt64) -> ScreenBlock {
         let escort = blocker.skills.technique * 0.45 + blocker.skills.speed * 0.30 + blocker.skills.power * 0.25
@@ -55,6 +56,42 @@ struct ScreenPass {
                             + (receiver.skills.power - defender.skills.technique) * 0.0015)
         if draw.unit() < escape { return (approach + 3 + Int(pow(draw.unit(), 2) * 31), nil) }
         return (approach, defender.id)
+    }
+
+    func helpAfterCatch(_ matchup: PassMatchup, first: Int, yards: Int, block: ScreenBlock,
+                        geometry: ThrowGeometry, release: Double, edgeArrival: Double, insideArrival: Double,
+                        seed: UInt64) -> (yards: Int, helper: Int)? {
+        guard let alignment, let zones = matchup.catchSupport, geometry.airYards + yards < matchup.yardsToGoal else { return nil }
+        let held = block.sealed ? pursuit : force
+        guard first == held.id else { return nil }
+        var candidates = zones.pursuers.filter { $0.defender.id != force.id && $0.defender.id != pursuit.id }
+        var field = RandomSource(seed: seed ^ 0x79f61b2421ffb201)
+        let side = alignment.left ? -1.0 : 1.0
+        let targetWidth = geometry.lateralDistance * side
+        if !block.sealed {
+            // The second-level defender reads the released escort. A far-side safety still has to cross the field.
+            let sideOfPursuit = alignment.pursuitWide ? -side : side
+            let width = sideOfPursuit * (4.5 + field.unit() * 6)
+            let start = (matchup.shell == .press ? 9.5 : 7.5) + field.unit() * 6
+            let read = max(0.75, 1.55 + field.unit() * 0.70 - (pursuit.skills.awareness - 65) * 0.008)
+            let reacting = min(1.0, max(0, release - read))
+            let sign = targetWidth >= width ? 1.0 : -1.0
+            candidates.append(ReceptionPursuer(defender: pursuit, width: width + sign * reacting * reacting * 1.8,
+                depth: start - reacting * reacting * 1.8, lateralSpeed: sign * reacting * 3.6,
+                depthSpeed: -reacting * 3.6, fromHigh: true))
+        }
+        if let rush = matchup.rushPersonnel {
+            // A rush that is still held at release cannot start in the clear beside the quarterback.
+            let rushSide = alignment.rushLeft ? -1.0 : 1.0
+            for (player, arrival, width) in [(rush.edge, edgeArrival, 2.5), (rush.inside, insideArrival, 1.2)] where arrival <= release {
+                candidates.append(ReceptionPursuer(defender: player, width: width * rushSide,
+                    depth: 1.6 - geometry.depthBehindLine, lateralSpeed: -rushSide * 1.5, depthSpeed: -2))
+            }
+        }
+        let support = ReceptionPursuitAssignments(pursuers: candidates, leftReceivers: zones.leftReceivers, backID: zones.backID)
+        let flight = geometry.length / max(17, 24.3 + (matchup.quarterback.skills.power - 65) * 0.035)
+        return support.finish(receiver: matchup.receiver, primary: held, geometry: geometry, flight: flight,
+                              soloYards: yards, leftScreen: alignment.left, seed: seed)
     }
 }
 
@@ -84,6 +121,8 @@ extension Formation {
             $0.id != force.id && $0.id != blitz?.rusher.id && $0.id != duties.short.id
         }!
         let kind: ScreenKind = backfield ? .back : target.position == .te ? .tightEnd : .perimeter
-        return ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind)
+        let near = [defense[flank ? 9 : 10].id, defense[flank ? 7 : 8].id]
+        return ScreenPass(blocker: escort, force: force, pursuit: pursuit, kind: kind,
+                          alignment: (flank, !near.contains(pursuit.id), nearLeft))
     }
 }

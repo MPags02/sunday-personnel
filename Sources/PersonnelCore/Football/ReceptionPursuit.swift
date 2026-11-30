@@ -37,10 +37,10 @@ struct ReceptionPursuitAssignments {
     /// runner decelerates through his grip on the way to that spot. Help must
     /// physically join while the receiver is still advancing and shorten the stop.
     func finish(receiver: Athlete, primary: Athlete, geometry: ThrowGeometry, flight: Double,
-                soloYards: Int, safety: ReceptionPursuer? = nil, seed: UInt64) -> (yards: Int, helper: Int)? {
+                soloYards: Int, safety: ReceptionPursuer? = nil, leftScreen: Bool? = nil, seed: UInt64) -> (yards: Int, helper: Int)? {
         guard soloYards > 0, safety != nil || !pursuers.isEmpty else { return nil }
         var path = RandomSource(seed: seed ^ 0x7b61d082c61b528f)
-        let left = receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id)
+        let left = leftScreen ?? (receiver.id == backID ? path.unit() < 0.5 : leftReceivers.contains(receiver.id))
         let width = geometry.lateralDistance * (left ? -1 : 1)
         let stride = min(1, Double(soloYards) / 5)
         let speed = max(2.0, 3.1 + 2.2 * stride + (receiver.skills.speed - 68) * 0.028 + path.unit() - 0.5)
