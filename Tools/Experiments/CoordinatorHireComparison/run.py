@@ -49,6 +49,9 @@ def season(engine, folder, coach, replace_on_bye=None):
         hire = next(row for row in staff if row["cells"][:3] == [coach, "Defensive coordinator", "Available"])
         quotes = {coach: hire["detail"]}
         command("hire", screen="Staff", key=hire["key"], option="Defensive coordinator")
+        free_agents = command("view", screen="Free agents")["rows"]
+        corners = {row["cells"][0]: {"grade": row["cells"][2], "role": row["cells"][3], "estimate": row["cells"][4]}
+                   for row in free_agents if row["cells"][1] == "CB"}
         opening = read_career(save, include_history=False)
         club = opening["userClub"]
         state = opening
@@ -97,7 +100,8 @@ def season(engine, folder, coach, replace_on_bye=None):
     with career(engine, folder) as command:
         command("load", key=save.stem)
         assert end == command("view", screen="Staff")["rows"]
-    return {"coach": coach, "hiring_quotes": quotes, "weekly_familiarity": install, "defensive_totals": totals,
+    return {"coach": coach, "hiring_quotes": quotes, "opening_corner_market": corners,
+            "weekly_familiarity": install, "defensive_totals": totals,
             "by_coordinator": tenures,
             "coverage_with_rush": {" / ".join(k): v for k, v in calls.items()},
             "named_extra_rushers": extra_rushers, "weeks": weeks}
