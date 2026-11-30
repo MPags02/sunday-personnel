@@ -257,7 +257,12 @@ private func rivalPage(_ g: Career, _ club: GameClub, _ m: LeagueMarket, observe
                                       grade: grade, gradeLabel: "Your staff grade", context: deal.map { money($0.current) } ?? "Unsigned", contextLabel: "Cap hit")
             let rank = "\(pos.rawValue)\(i + 1)", availability = p.weeksOut > 0 ? "Out \(p.weeksOut) wk" : "Available"
             let role = PlayerRole.preferred(at: pos, in: club.plan)
-            let context = ["\(rank) · \(role.name)", role.assignment, deal.map(offerText) ?? "Unsigned"]
+            let context: [String]
+            if let fit = g.backfieldAssessment(for: p, observer: observer) {
+                context = ["Staff view · \(fit)", "\(rank) · Coach assignment · \(role.name)", deal.map(offerText) ?? "Unsigned"]
+            } else {
+                context = ["\(rank) · \(role.name)", role.assignment, deal.map(offerText) ?? "Unsigned"]
+            }
             let detail = g.openingDepthFile(for: p, club: club.id, with: context).joined(separator: "\n\n")
             let seasons = g.priorSeasons(p.id).reversed().map { season in
                 (["\(season.year) · \(season.line.snaps) snaps"] + season.developmentNotes(at: p.position, observer: g.userClub)).joined(separator: "\n")
@@ -527,6 +532,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         let assignment = "\(role.name)  ·  \(role.assignment)"
         let hasQuarterbackFilm = market && a.position == .qb && (line.attempts > 0 || (m.lastSeason[a.id]?.attempts ?? 0) > 0)
         var detail = hasQuarterbackFilm ? [v.evidence, assignment, v.fit] : [assignment, v.fit, v.evidence]
+        if !market, let fit = g.backfieldAssessment(for: a, observer: t.id) {
+            detail = ["Staff view · \(fit)", "Coach assignment · \(role.name)", v.evidence]
+        }
         detail.append("\(estimateLabel)  ·  \(money(v.estimate)) per year")
         if [.wr, .te].contains(a.position) {
             let assignment = market ? "Projected assignment" : "Coach assignment"

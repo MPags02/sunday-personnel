@@ -366,6 +366,11 @@ struct AthleteCard: View {
                         edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
                         gradeLabel: file.retired ? "Last filed grade" : "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
                         contextLabel: file.status == nil ? "Contract" : "Status"))
+                    if let team = file.club, let observer = career.userClub,
+                       let fit = career.backfieldAssessment(for: athlete, observer: observer) {
+                        LabeledContent("Staff view", value: fit)
+                        LabeledContent("Coach assignment", value: PlayerRole.preferred(at: .rb, in: career.clubs[team].plan).name)
+                    }
                     if let team = file.club, let decision = career.openingWeekQuarterbackDecision(for: athlete, club: team) {
                         Text(decision)
                     }
@@ -455,7 +460,9 @@ struct AthleteCard: View {
                 let depth = career.openingDepthFile(for: athlete, club: team)
                 if !depth.isEmpty { DisclosureGroup("Opening depth chart") { ForEach(depth, id: \.self) { Text($0) } } }
             }
-            if !receivesRoutes { staffObservations }
+            if !receivesRoutes && (athlete.position != .rb || store.career?.userClub == nil || store.career?.playerAffiliation(athlete.id).club == nil) {
+                staffObservations
+            }
         }.navigationTitle("Player file")
     }
 
