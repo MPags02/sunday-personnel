@@ -96,6 +96,7 @@ def season_profiles(career, seasons, completed):
                  for row in history if row.get("position")}
     cohorts = defaultdict(lambda: defaultdict(list))
     rates = {}
+    quarterback_lines = []
     for year in sorted(completed):
         lines = seasons.get(year, {})
         totals = Counter()
@@ -111,6 +112,16 @@ def season_profiles(career, seasons, completed):
                 group = cohorts["QB, 200+ attempts and sacks combined"]
                 for field in ("passYards", "passTD", "interceptions", "sacksTaken", "rushYards"):
                     group[field].append(line.get(field, 0))
+            usage = line.get("rushUsage")
+            if pos == "QB" and usage is not None:
+                # Swift stores enum-keyed dictionaries as alternating keys and values.
+                runs = usage.get("runs", [])
+                scrambled = dict(zip(runs[::2], runs[1::2])).get("Scrambles", {})
+                carries = scrambled.get("carries", 0)
+                sacks = line.get("sacksTaken", 0)
+                dropbacks = line.get("attempts", 0) + sacks + carries
+                if dropbacks >= 250:
+                    quarterback_lines.append((dropbacks, sacks, carries, scrambled.get("yards", 0)))
             if pos in ("RB", "TE", "WR") and line.get("targets", 0) >= 60:
                 group = cohorts[pos + ", 60+ targets"]
                 for field in ("targets", "catches", "receivingYards", "receivingTD"):
@@ -139,8 +150,38 @@ def season_profiles(career, seasons, completed):
                 "targets_by_position": {k: v for k, v in targets.items() if v},
                 "carries_by_position": {k: v for k, v in rushing.items() if v},
             }
-    return rates, {group: {stat: distribution(values) for stat, values in stats.items()}
-                   for group, stats in cohorts.items()}
+    profiles = {group: {stat: distribution(values) for stat, values in stats.items()}
+                for group, stats in cohorts.items()}
+    return rates, profiles, scramble_profiles(quarterback_lines)
+
+
+def scramble_profiles(lines):
+    """Compare heavily used quarterbacks by how often they left the pocket on a called pass."""
+    ordered = sorted(lines, key=lambda row: row[2] / row[0])
+    cut = len(ordered) // 4
+    if not cut:
+        return {}
+    report = {}
+    for label, group in (("least often", ordered[:cut]), ("middle half", ordered[cut:-cut]), ("most often", ordered[-cut:])):
+        dropbacks, sacks, carries, yards = map(sum, zip(*group))
+        report[label] = {"player_seasons": len(group), "dropbacks": dropbacks,
+                         "sack_pct": round(100 * sacks / dropbacks, 2),
+                         "scramble_pct": round(100 * carries / dropbacks, 2),
+                         "yards_per_scramble": round(yards / carries, 2) if carries else None}
+    return report
+
+
+def team_sack_history(seasons):
+    """A club's opponents supply its sack total, including sacks without a blocker charge."""
+    changes = []
+    for (year, club), count in seasons.items():
+        if (year - 1, club) in seasons:
+            previous = seasons[year - 1, club]
+            changes.append({"club": club, "year": year, "previous_sacks": previous, "sacks": count,
+                            "change": count - previous})
+    changes.sort(key=lambda row: (-abs(row["change"]), row["club"], row["year"]))
+    return {"sacks_per_team_season": distribution(seasons.values()),
+            "consecutive_team_seasons": len(changes), "largest_year_to_year_changes": changes[:5]}
 
 
 def scoring_credits(play, club_field):
@@ -177,6 +218,7 @@ def audit(career):
     career_totals = defaultdict(Counter)
     sack_positions = Counter()
     coverage = Counter()
+    team_sack_totals = {}
     regular_fixtures = {row["id"]: row for row in career["schedule"] if 1 <= row["week"] <= 18}
     for year, lines in sorted(seasons.items()):
         for player, line in lines.items():
@@ -187,6 +229,7 @@ def audit(career):
                 season_highs[stat].append(max((line.get(STATS[stat], 0) for line in lines.values()), default=0))
         games = season_games(career, year)
         by_player = defaultdict(Counter)
+        sacks_by_club = Counter()
         seen = set()
         for game in games:
             key = (year, game["fixture"])
@@ -212,6 +255,8 @@ def audit(career):
                     single_game_highs[stat].append(max(counts.values(), default=0))
             sides = [set(map(str, game[side + "Players"])) for side in ["home", "away"]]
             check("player on both teams", len(sides[0] & sides[1]), 0, where)
+            for club, defenders in ((game["away"], sides[0]), (game["home"], sides[1])):
+                sacks_by_club[club] += sum(box.get("sacks", {}).get(player, 0) for player in defenders)
             for side, players in zip(["home", "away"], sides):
                 def total(stat):
                     return sum(value for player, value in box.get(stat, {}).items() if str(player) in players)
@@ -230,6 +275,8 @@ def audit(career):
             coverage["seasons_without_complete_weekly_records"] += 1
             continue
         coverage["seasons_with_all_weekly_records"] += 1
+        if year in completed:
+            team_sack_totals.update({(year, club): sacks for club, sacks in sacks_by_club.items()})
         for player in lines.keys() | by_player.keys():
             line = lines.get(player, {})
             for stat, field in STATS.items():
@@ -256,7 +303,7 @@ def audit(career):
             check("scoring plays / final score", total, game[side + "Points"], [game["year"], game["fixture"], side])
         coverage["featured_games_with_scoring_sequence"] += 1
 
-    rates, cohorts = season_profiles(career, seasons, completed)
+    rates, cohorts, scrambling = season_profiles(career, seasons, completed)
     return {
         "completed_seasons": len(completed), "coverage": dict(coverage),
         "team_game": {k: distribution(v) for k, v in team_games.items()},
@@ -264,6 +311,8 @@ def audit(career):
         "single_game_individual_leader": {k: distribution(v) for k, v in single_game_highs.items()},
         "regular_season_leader": {k: distribution(v) for k, v in season_highs.items()},
         "completed_season_passing_and_usage": rates, "individual_player_seasons_by_opportunity": cohorts,
+        "quarterbacks_by_scramble_frequency_250_dropbacks": scrambling,
+        "team_sack_history": team_sack_history(team_sack_totals),
         "career_highs_in_observed_seasons": {stat: max((line[stat] for line in career_totals.values()), default=0) for stat in LEADERS},
         "season_lines_of_career_leaders": career_leader_seasons(career, seasons, career_totals),
         "credited_regular_season_sacks_by_position": {k: v for k, v in sack_positions.items() if v},
