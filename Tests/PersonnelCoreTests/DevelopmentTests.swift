@@ -50,14 +50,19 @@ final class DevelopmentTests: XCTestCase {
         let neutral = grade([]), good = grade([recent]), bad = grade([poor])
         XCTAssertGreaterThan(good.estimate, neutral.estimate)
         XCTAssertLessThan(bad.estimate, neutral.estimate)
-        XCTAssertEqual(grade([older, cameo]).projectedGrade - neutral.projectedGrade,
-                       (good.projectedGrade - neutral.projectedGrade) / 2, accuracy: 0.00001)
+        // Match the scout's position-snap evidence while varying the production on that film.
+        let olderPoor = season(2, catches: 25, targets: 95, yards: 300)
+        XCTAssertEqual(grade([older, cameo]).projectedGrade - grade([olderPoor, cameo]).projectedGrade,
+                       (good.projectedGrade - bad.projectedGrade) / 2, accuracy: 0.00001)
         XCTAssertTrue(grade([older, cameo]).evidence.contains("Earlier \(older.year) film"))
         XCTAssertTrue(grade([recent]).evidence.contains("75 catches on 95 targets"))
         let expired = season(4, catches: 75, targets: 95, yards: 1400)
-        XCTAssertEqual(grade([expired]), neutral)
+        let expiredPoor = season(4, catches: 25, targets: 95, yards: 300)
+        XCTAssertEqual(grade([expired]), grade([expiredPoor]))
+        XCTAssertNil(grade([expired]).earlierFilmYear)
         game.market?.lastSeason[receiver.id] = poor.line
-        XCTAssertEqual(grade([recent]), grade([]))
+        XCTAssertEqual(grade([recent]), grade([poor]))
+        XCTAssertNil(grade([recent]).earlierFilmYear)
         XCTAssertEqual(grade([season(0, catches: 75, targets: 95, yards: 1400)]), grade([]))
     }
 
