@@ -1,0 +1,285 @@
+{
+  "source": "84cc60e1a596f06fc17fe984da3f5f414e6f2320",
+  "measures": {
+    "observations": "One player evaluated by one club. The 32 opinions on each player share the same underlying ability.",
+    "contains_current_ability": "Number of displayed ranges that include current simulated ability, including endpoints. This is a test-only comparison.",
+    "median_band_width": "Upper endpoint minus lower endpoint. Groups use regular-season position snaps. Preseason tape also informs the scouting report.",
+    "mean_absolute_midpoint_error": "Average absolute distance between the displayed midpoint and current ability, in rating points."
+  },
+  "checkpoints": {
+    "mature-spring": {
+      "personnel_year": 2031,
+      "phase": "Free agency",
+      "week": 23,
+      "user_club": 16,
+      "hiring_club": {
+        "all": {
+          "observations": 1040,
+          "players": 1040,
+          "contains_current_ability": 980,
+          "median_band_width": 10.0,
+          "mean_absolute_midpoint_error": 2.75
+        },
+        "recent_350_or_more": {
+          "observations": 174,
+          "players": 174,
+          "contains_current_ability": 173,
+          "median_band_width": 2.0,
+          "mean_absolute_midpoint_error": 0.78
+        },
+        "no_recent_prior_350_or_more": {
+          "observations": 235,
+          "players": 235,
+          "contains_current_ability": 223,
+          "median_band_width": 10,
+          "mean_absolute_midpoint_error": 2.99
+        },
+        "no_recent_no_prior_position_snaps": {
+          "observations": 216,
+          "players": 216,
+          "contains_current_ability": 201,
+          "median_band_width": 14.0,
+          "mean_absolute_midpoint_error": 3.73
+        }
+      },
+      "all_clubs": {
+        "all": {
+          "observations": 33280,
+          "players": 1040,
+          "contains_current_ability": 31695,
+          "median_band_width": 8.0,
+          "mean_absolute_midpoint_error": 2.18
+        },
+        "recent_350_or_more": {
+          "observations": 5568,
+          "players": 174,
+          "contains_current_ability": 5533,
+          "median_band_width": 2.0,
+          "mean_absolute_midpoint_error": 0.73
+        },
+        "no_recent_prior_350_or_more": {
+          "observations": 7520,
+          "players": 235,
+          "contains_current_ability": 7132,
+          "median_band_width": 8.0,
+          "mean_absolute_midpoint_error": 2.28
+        },
+        "no_recent_no_prior_position_snaps": {
+          "observations": 6912,
+          "players": 216,
+          "contains_current_ability": 6479,
+          "median_band_width": 10.0,
+          "mean_absolute_midpoint_error": 3.03
+        }
+      }
+    },
+    "new-club": {
+      "personnel_year": 2034,
+      "phase": "Retention",
+      "week": 23,
+      "user_club": 7,
+      "hiring_club": {
+        "all": {
+          "observations": 915,
+          "players": 915,
+          "contains_current_ability": 852,
+          "median_band_width": 12,
+          "mean_absolute_midpoint_error": 3.48
+        },
+        "recent_350_or_more": {
+          "observations": 1,
+          "players": 1,
+          "contains_current_ability": 1,
+          "median_band_width": 4,
+          "mean_absolute_midpoint_error": 1.0
+        },
+        "no_recent_prior_350_or_more": {
+          "observations": 508,
+          "players": 508,
+          "contains_current_ability": 484,
+          "median_band_width": 12.0,
+          "mean_absolute_midpoint_error": 3.16
+        },
+        "no_recent_no_prior_position_snaps": {
+          "observations": 100,
+          "players": 100,
+          "contains_current_ability": 87,
+          "median_band_width": 14.0,
+          "mean_absolute_midpoint_error": 4.06
+        }
+      },
+      "all_clubs": {
+        "all": {
+          "observations": 29280,
+          "players": 915,
+          "contains_current_ability": 27524,
+          "median_band_width": 10.0,
+          "mean_absolute_midpoint_error": 2.79
+        },
+        "recent_350_or_more": {
+          "observations": 32,
+          "players": 1,
+          "contains_current_ability": 32,
+          "median_band_width": 2.0,
+          "mean_absolute_midpoint_error": 0.88
+        },
+        "no_recent_prior_350_or_more": {
+          "observations": 16256,
+          "players": 508,
+          "contains_current_ability": 15310,
+          "median_band_width": 8.0,
+          "mean_absolute_midpoint_error": 2.57
+        },
+        "no_recent_no_prior_position_snaps": {
+          "observations": 3200,
+          "players": 100,
+          "contains_current_ability": 2992,
+          "median_band_width": 12.0,
+          "mean_absolute_midpoint_error": 3.24
+        }
+      }
+    },
+    "title": {
+      "personnel_year": 2026,
+      "phase": "Season review",
+      "week": 23,
+      "user_club": 14,
+      "hiring_club": {
+        "all": {
+          "observations": 65,
+          "players": 65,
+          "contains_current_ability": 61,
+          "median_band_width": 12,
+          "mean_absolute_midpoint_error": 3.24
+        },
+        "recent_350_or_more": {
+          "observations": 0
+        },
+        "no_recent_prior_350_or_more": {
+          "observations": 0
+        },
+        "no_recent_no_prior_position_snaps": {
+          "observations": 49,
+          "players": 49,
+          "contains_current_ability": 49,
+          "median_band_width": 12,
+          "mean_absolute_midpoint_error": 3.37
+        }
+      },
+      "all_clubs": {
+        "all": {
+          "observations": 2080,
+          "players": 65,
+          "contains_current_ability": 1943,
+          "median_band_width": 10.0,
+          "mean_absolute_midpoint_error": 3.08
+        },
+        "recent_350_or_more": {
+          "observations": 0
+        },
+        "no_recent_prior_350_or_more": {
+          "observations": 0
+        },
+        "no_recent_no_prior_position_snaps": {
+          "observations": 1568,
+          "players": 49,
+          "contains_current_ability": 1461,
+          "median_band_width": 10.0,
+          "mean_absolute_midpoint_error": 3.23
+        }
+      }
+    },
+    "new-career": {
+      "personnel_year": 2029,
+      "phase": "Free agency",
+      "week": 23,
+      "user_club": 14,
+      "hiring_club": {
+        "all": {
+          "observations": 815,
+          "players": 815,
+          "contains_current_ability": 796,
+          "median_band_width": 8,
+          "mean_absolute_midpoint_error": 1.89
+        },
+        "recent_350_or_more": {
+          "observations": 163,
+          "players": 163,
+          "contains_current_ability": 162,
+          "median_band_width": 4,
+          "mean_absolute_midpoint_error": 0.75
+        },
+        "no_recent_prior_350_or_more": {
+          "observations": 81,
+          "players": 81,
+          "contains_current_ability": 78,
+          "median_band_width": 8,
+          "mean_absolute_midpoint_error": 2.04
+        },
+        "no_recent_no_prior_position_snaps": {
+          "observations": 156,
+          "players": 156,
+          "contains_current_ability": 156,
+          "median_band_width": 10.0,
+          "mean_absolute_midpoint_error": 2.6
+        }
+      },
+      "all_clubs": {
+        "all": {
+          "observations": 26080,
+          "players": 815,
+          "contains_current_ability": 25119,
+          "median_band_width": 8.0,
+          "mean_absolute_midpoint_error": 2.11
+        },
+        "recent_350_or_more": {
+          "observations": 5216,
+          "players": 163,
+          "contains_current_ability": 5127,
+          "median_band_width": 4.0,
+          "mean_absolute_midpoint_error": 0.79
+        },
+        "no_recent_prior_350_or_more": {
+          "observations": 2592,
+          "players": 81,
+          "contains_current_ability": 2513,
+          "median_band_width": 8.0,
+          "mean_absolute_midpoint_error": 2.24
+        },
+        "no_recent_no_prior_position_snaps": {
+          "observations": 4992,
+          "players": 156,
+          "contains_current_ability": 4672,
+          "median_band_width": 10.0,
+          "mean_absolute_midpoint_error": 3.05
+        }
+      }
+    }
+  },
+  "new_career_seasons": [
+    {
+      "season": 2026,
+      "games": 272,
+      "points": 10685,
+      "recorded_tape_ratings": 1537,
+      "free_agents_next_spring": 344,
+      "aged_film_reports": 0
+    },
+    {
+      "season": 2027,
+      "games": 272,
+      "points": 10494,
+      "recorded_tape_ratings": 1493,
+      "free_agents_next_spring": 574,
+      "aged_film_reports": 231
+    },
+    {
+      "season": 2028,
+      "games": 272,
+      "points": 11141,
+      "recorded_tape_ratings": 1514,
+      "free_agents_next_spring": 815,
+      "aged_film_reports": 380
+    }
+  ]
+}
