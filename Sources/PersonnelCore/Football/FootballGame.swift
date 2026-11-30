@@ -562,47 +562,83 @@ public struct FootballGame {
         let initialLane = blockedLane + (event.readOption?.handoffLaneAdjustment ?? 0)
         let lane = initialLane - support
         var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
-        var read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
-        let timingGain = read.timingYards(zone: zone)
+        let decisionDraw = timing.unit()
+        var read = RunRead(space: lane, zone: zone, back: back, draw: decisionDraw)
         let tired = max(0, wear[back.id, default: 0] - 0.55)
+        let unblockedTrack = read.lane == .open
+        let earlyRead = RunRead(space: 0, zone: zone, back: back, draw: decisionDraw)
+        var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
+        let frontContact = event.shortYardage == nil ? RunFrontContact(in: group, zone: zone,
+            optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
+            read: read, earlyRead: earlyRead, tired: tired, random: &frontDraw) : nil
+        if frontContact?.acrossAtExchange == true { read = earlyRead }
+        let timingGain = read.timingYards(zone: zone)
         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
         let yards: Double
-        if lane < 0.20 {
-            let first = initialLane >= 0.20 ? boxSafety.id : event.shortYardage?.defenderID
-            let front = group.defense.first { $0.id == first } ?? group.defense[4]
-            let wall = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: front.skills)
-            let gain = 0.98 + wall.powerAdvantage * 0.009 - random.unit() * (zone ? 2.8 : 2.0) + timingGain + wall.readAdvantage * 0.4
-            let penetration = min(1.25, (0.20 - lane) * 5)
-            yards = gain + min(0, gain) * penetration
-            if let first, Int(yards.rounded()) < 100 - spot {
-                read.firstContact = RunRead.Contact(defenderID: first, escaped: false)
-            }
-            event.detail = initialLane >= 0.20 ? "\(boxSafety.name) filled the crease before \(back.name) could clear the line." :
-                "\(back.name) met penetration behind the line."
-        } else if lane > 0.82 && random.unit() < escape {
-            let stride = random.unit()
-            let breakaway = min(0.23, max(0.06, 0.16 + (back.skills.speed - safety.skills.speed) * 0.0025))
-            if stride > 1 - breakaway {
-                yards = 35 + (stride - 1 + breakaway) / breakaway * (35 + back.skills.speed * 0.25) + timingGain
-                event.detail = "\(back.name) outran \(safety.name) down the sideline."
+        if read.lane == .penetration {
+            let wrap = random.unit()
+            if let contact = frontContact, initialLane < 0.20 || contact.acrossAtExchange {
+                let finish = contact.finish(back: back, tired: tired, wrap: wrap, random: &frontDraw)
+                if finish.escaped, unblockedTrack {
+                    let lostTime = min(1.0, (finish.yards - contact.depth) / (4.4 + back.skills.speed * 0.030))
+                    let stride = max(0, frontDraw.unit() - lostTime * 0.18)
+                    let open = RunFrontContact.openField(back: back, safety: safety, stride: stride)
+                    yards = max(finish.yards, contact.depth + open.yards - lostTime * (2.7 + safety.skills.speed * 0.018))
+                } else {
+                    yards = finish.yards
+                }
+                let mark = Int(contact.depth.rounded())
+                if mark < 100 - spot {
+                    let block = RunRead.Contact.Block(blockerID: contact.blocker.id,
+                        exchangeTenths: Int((contact.exchangeTime * 10).rounded()),
+                        contactTenths: Int((contact.contactTime * 10).rounded()), beatenAtExchange: contact.acrossAtExchange)
+                    read.firstContact = RunRead.Contact(defenderID: contact.defender.id, escaped: finish.escaped,
+                                                        yardsFromLine: mark >= -spot ? mark : nil, block: block)
+                }
+                event.detail = "\(contact.defender.name) beat \(contact.blocker.name) to \(back.name)'s track."
             } else {
-                yards = 8 + stride / (1 - breakaway) * (9 + back.skills.speed * 0.16) + timingGain
-                event.detail = "\(back.name) beat \(safety.name)'s pursuit into open field."
+                let first = initialLane >= 0.20 ? boxSafety.id : event.shortYardage?.defenderID
+                let front = group.defense.first { $0.id == first } ?? group.defense[4]
+                let wall = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: front.skills)
+                let gain = 0.98 + wall.powerAdvantage * 0.009 - wrap * (zone ? 2.8 : 2.0) + timingGain + wall.readAdvantage * 0.4
+                let penetration = min(1.25, (0.20 - lane) * 5)
+                yards = gain + min(0, gain) * penetration
+                if let first, Int(yards.rounded()) < 100 - spot {
+                    read.firstContact = RunRead.Contact(defenderID: first, escaped: false)
+                }
+                event.detail = initialLane >= 0.20 ? "\(boxSafety.name) filled the crease before \(back.name) could clear the line." :
+                    "\(back.name) met penetration behind the line."
             }
+        } else if lane > 0.82 && random.unit() < escape {
+            let open = RunFrontContact.openField(back: back, safety: safety, stride: random.unit())
+            yards = open.yards + timingGain
+            event.detail = open.outran ? "\(back.name) outran \(safety.name) down the sideline."
+                : "\(back.name) beat \(safety.name)'s pursuit into open field."
         } else {
             let space = min(1, (lane - 0.20) / 0.80)
             var fitDraw = RandomSource(seed: random.state ^ 0xa91f072bc355d4e3)
             let track = RunFitArrival.runnerTrack(in: group, zone: zone, read: read, front: event.shortYardage,
                                                   optionGive: event.readOption != nil, draw: fitDraw.unit())
-            let defender = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
-                                         scraping: event.readOption?.scrapeID, draw: &fitDraw).defender
-            let fit = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: defender.skills)
-            let stride = random.unit()
-            let breakChance = fit.escapeChance(space: space, zone: zone, tired: tired)
-            let escaped = timing.unit() < breakChance
-            let wrap = fit.carryThroughContact(space: space, stride: stride, angle: timing.unit(), tired: tired)
-            let contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
+            let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
+                                        scraping: event.readOption?.scrapeID, draw: &fitDraw)
+            func matchup(_ defender: Athlete) -> LinebackerRunFit {
+                LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power,
+                                 defender: defender.skills)
+            }
+            var defender = arrival.defender, fit = matchup(defender)
+            let stride = random.unit(), escapeDraw = timing.unit(), angle = timing.unit()
+            var wrap = fit.carryThroughContact(space: space, stride: stride, angle: angle, tired: tired)
+            var contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
                 - (event.shortYardage?.contactDepthCost ?? 0)
+            if event.readOption == nil, event.shortYardage == nil,
+               let intercept = arrival.secondaryContact(in: group, before: contactDepth,
+                   shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed, seed: random.state) {
+                defender = intercept.player
+                contactDepth = intercept.depth
+                fit = matchup(defender)
+                wrap = fit.carryThroughContact(space: space, stride: stride, angle: angle, tired: tired)
+            }
+            let escaped = escapeDraw < fit.escapeChance(space: space, zone: zone, tired: tired)
             yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
             if Int(contactDepth.rounded()) < 100 - spot {
                 let mark = Int(contactDepth.rounded())

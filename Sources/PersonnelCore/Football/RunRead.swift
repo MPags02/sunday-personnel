@@ -67,11 +67,18 @@ public struct RunRead: Codable, Equatable {
         public let escaped: Bool
         /// Official yards from the line at first contact, when the spot was charted.
         public internal(set) var yardsFromLine: Int?
+        /// Available only when the front defender actually wins his assigned block.
+        struct Block: Codable, Equatable {
+            let blockerID, exchangeTenths, contactTenths: Int
+            let beatenAtExchange: Bool
+        }
+        var block: Block?
     }
     public internal(set) var firstContact: Contact?
     var fitTrack: RunFitArrival.Track?
     public var decision: String {
         let action = pressed ? "Pressed the block" : "Got downhill immediately"
+        if firstContact?.block?.beatenAtExchange == true { return action + " · Front across at handoff" }
         return action + (fitTrack.map { " · \($0.rawValue)" } ?? "")
     }
 

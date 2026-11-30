@@ -131,7 +131,13 @@ final class FieldGoalClockTests: XCTestCase {
             (22, 5, 64511227), (18, 21, 64511047), (17, 0, 64511017), (0, 15, 64511000),
             (20, 3, 64511020), (7, 22, 64511007)
         ]
-        for (home, away, seed) in matchups where !savedKick || !usedTimeoutNeedingTouchdown {
+        // Keep playing actual overtime series until both clock decisions occur as play outcomes evolve.
+        let furtherGames: [(Int, Int, UInt64)] = (0..<96).map { index in
+            let home = index % clubs.count
+            return (home, (home + 15) % clubs.count, UInt64(64_511_000 + index))
+        }
+        for (home, away, seed) in matchups + furtherGames {
+            if savedKick && usedTimeoutNeedingTouchdown { break }
             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: seed, fourthQuarterSeconds: 1,
                                         homeDriveAt: 25, homeTimeouts: 0)
             let plays = game.finish().events.filter { $0.quarter == 5 }

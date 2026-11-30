@@ -196,7 +196,8 @@ public extension PlayEvent {
                     else if readOption?.slid == true { result = "contact before slide" }
                     else { result = "tackle made" }
                     let gain = contact.yardsFromLine.map { " · \(yards - $0) yd after" } ?? ""
-                    let value = "\(name(contact.defenderID)) · \(result)\(gain)"
+                    let block = contact.block.map { " vs \(name($0.blockerID))" } ?? ""
+                    let value = "\(name(contact.defenderID))\(block) · \(result)\(gain)"
                     if focus == .runSupport && runSupportID == contact.defenderID {
                         film.credits.append(FilmFact(label: "Run support", value: value))
                     } else {

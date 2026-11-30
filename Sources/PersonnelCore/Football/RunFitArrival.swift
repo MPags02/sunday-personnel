@@ -7,6 +7,7 @@ struct RunFitArrival {
     enum Track: String, Codable { case inside = "Inside", outside = "Outside", cutback = "Cutback" }
     let track: Track
     let defender: Athlete
+    let trackWidth: Double
 
     static func runnerTrack(in group: Formation, zone: Bool, read: RunRead, front: ShortYardageFront?,
                             optionGive: Bool, draw: Double) -> Track {
@@ -37,6 +38,7 @@ struct RunFitArrival {
         case .cutback: width = -(1.0 + draw.unit() * 2.2)
         }
         let landmark = width * side
+        trackWidth = landmark
         let depth = 1.0 + min(1, max(0, space)) * 3.0
         var earliest = Double.infinity, winner = group.defense[4]
         func fit(_ player: Athlete, width: Double, depth start: Double) {

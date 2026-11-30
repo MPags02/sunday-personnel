@@ -199,7 +199,9 @@ final class FootballGameTests: XCTestCase {
                     else if run.readOption?.slid == true { result = "contact before slide" }
                     else { result = "tackle made" }
                     let gain = contact.yardsFromLine.map { " · \(run.yards - $0) yd after" } ?? ""
-                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID) · \(result)\(gain)")))
+                    let block = contact.block.map { " vs \($0.blockerID)" } ?? ""
+                    if let id = contact.block?.blockerID { XCTAssertTrue(run.offensiveUnit.contains(id)) }
+                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID)\(block) · \(result)\(gain)")))
                     tackleOutcomes.insert(contact.escaped)
                 } else {
                     XCTAssertFalse(facts.contains { $0.label == "First contact" })
