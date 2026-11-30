@@ -227,7 +227,8 @@ extension Career {
                     }
                     // Two men may both start here. Their ability, fit and repeatable production still distinguish them.
                     let contribution = max(0.15, (value.projectedGrade - 50) / 30)
-                    score = (contribution * value.expectedRole * fraction + priorityGain) * (0.85 + preference * 0.20)
+                    let recognized = priorityGain > 0 ? 1.0 : fraction
+                    score = (contribution * value.expectedRole * recognized + priorityGain) * (0.85 + preference * 0.20)
                 } else {
                     score = value.expectedRole * (0.6 + preference * 0.45) * fraction
                 }
