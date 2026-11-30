@@ -1,0 +1,252 @@
+diff --git a/Sources/PersonnelCore/Football/ClockPlayCalling.swift b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+index d1bae91..8d7a301 100644
+--- a/Sources/PersonnelCore/Football/ClockPlayCalling.swift
++++ b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+@@ -51,8 +51,9 @@ extension StaffPlan {
+     }
+ 
+     func passCallRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int,
+-                      trailingTimeouts: Int) -> Double {
+-        let base = offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0) - (distance <= 2 ? 0.18 : 0)
++                      trailingTimeouts: Int, shortCall: ShortYardageCall? = nil, withinKickRange: Bool = false) -> Double {
++        let base = shortCall?.passRate
++            ?? (offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0) - (distance <= 2 ? 0.18 : 0))
+         if quarter >= 5 { return base + (seconds <= 120 && margin < 0 ? 0.21 : 0) }
+         guard quarter >= 3 && margin != 0 else { return base }
+ 
+@@ -62,7 +63,12 @@ extension StaffPlan {
+         let response = 0.93 + 0.10 * ((adaptation ?? 0.5) - 0.5)
+         if margin < 0 {
+             let urgency = exp(-remaining / (multipleScores ? 770 : 230))
+-            return base + (1 - base) * response * urgency
++            var clockPressure = 1.0
++            if let shortCall, quarter == 4 {
++                clockPressure = shortCall.underCenter ? 0.10 : (trailingTimeouts > 0 ? 0.32 : 0.85)
++                if withinKickRange && margin >= -3 && (trailingTimeouts > 0 || seconds >= 45) { clockPressure *= 0.30 }
++            }
++            return base + (1 - base) * response * urgency * clockPressure
+         }
+ 
+         // With the lead, converting third and long can keep the opponent off the field.
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 1c51796..eabf0ba 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -105,6 +105,7 @@ public struct FootballGame {
+             event.spike = true
+             event.passerID = qb.id
+             event.personnel = last.personnel
++            event.personnel?.underCenter = nil
+             event.offensiveUnit = last.offensiveUnit
+             event.defensiveUnit = last.defensiveUnit
+             event.detail = "\(qb.name) spiked the ball to stop the clock."
+@@ -156,8 +157,17 @@ public struct FootballGame {
+                                                recent: record.events.suffix(55), offenseID: event.offenseID, draw: front.unit())
+             }
+             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
++            var lookDraw = RandomSource(seed: random.state ^ 0xa9c510d2ef13a647)
++            let shortCall = shortFront.flatMap {
++                let hurry = ShortYardageCall.hurry(quarter: quarter, seconds: seconds, margin: margin,
++                                                   timeouts: timeouts[side], withinKickRange: withinRange)
++                return ShortYardageCall(group: group, staff: strength, front: $0, down: down, distance: distance,
++                                        spot: spot, hurry: hurry, draw: lookDraw.unit())
++            }
++            event.personnel?.underCenter = shortCall?.underCenter
+             let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
+-                                                 down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side])
++                                                 down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side],
++                                                 shortCall: shortCall, withinKickRange: withinRange)
+             if kneel {
+                 event.kind = .kneel
+                 event.carrierID = group.passer.id
+@@ -469,7 +479,7 @@ public struct FootballGame {
+         if inPlaceOfPass {
+             guard spot == 99, QuarterbackSneak.clockAllowsGoalRun(quarter: quarter, seconds: seconds, timeouts: timeouts[side],
+                                                                  down: down, playoff: playoff) else { return false }
+-        } else if spot == 99 { return false }
++        } else if spot == 99 || event.personnel?.underCenter == false { return false }
+         let offense = rosters[side].club.plan
+         var call = RandomSource(seed: random.state ^ 0xad3831d7918c6a51)
+         let left = QuarterbackSneak.Gap(in: group, left: true)
+@@ -478,7 +488,9 @@ public struct FootballGame {
+         let gap = call.unit() < recognition ? left : right
+         let preference = QuarterbackSneak.share(group: group, plan: offense, wear: wear[group.passer.id, default: 0],
+                                                  leverage: gap.leverage, pinched: front.pinched)
+-        if call.unit() < preference * (inPlaceOfPass ? 0.75 : 1) {
++        let clearance = event.personnel?.underCenter == true
++            ? ShortYardageCall.sneakClearance(down: down, leverage: gap.leverage, pinched: front.pinched) : 1
++        if call.unit() < preference * (inPlaceOfPass ? 0.75 : clearance) {
+             let sneak = QuarterbackSneak.run(group: group, gap: gap, pinched: front.pinched, yardsToGoal: 100 - spot, draw: &call)
+             event.attack = offense.offense
+             event.shortYardage = front
+@@ -656,6 +668,7 @@ public struct FootballGame {
+         event.runRead = nil
+         event.readOption = nil
+         event.shortYardage = nil
++        event.personnel?.underCenter = nil
+         event.sneak = nil
+         event.chartedHandoff = nil
+         event.passerID = nil; event.carrierID = nil; event.targetID = nil; event.defenderID = nil
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index b736d47..176065b 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -210,6 +210,7 @@ extension StaffPlan {
+ struct ScrimmagePersonnel: Codable, Equatable {
+     let twoTightEnds, nickel: Bool
+     var emergencyPlayers: [Int]?
++    var underCenter: Bool?
+ 
+     private static let offenseBase: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te]
+     private static let twoEndOffense = offenseBase + [.te]
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 4b6ed90..0b18ebf 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -272,7 +272,10 @@ public extension PlayEvent {
+             else if detail.contains("Two-point try failed") && scrimmageTry?.passWindow == nil { film.chart.append(FilmFact(label: "Two-point try", value: "Failed")) }
+         }
+         else if points == 2 && kind != .fieldGoal { film.result += " · safety" }
+-        if let attack { film.chart.append(FilmFact(label: "Offense", value: attack.rawValue)) }
++        if let attack {
++            let snap = personnel?.underCenter.map { $0 ? " · under center" : " · shotgun" } ?? ""
++            film.chart.append(FilmFact(label: "Offense", value: attack.rawValue + snap))
++        }
+         if let coverage { film.chart.append(FilmFact(label: "Coverage", value: coverage.rawValue)) }
+         if let emergency = personnel?.emergencyPlayers {
+             var changes: [String] = []
+diff --git a/Sources/PersonnelCore/Football/ShortYardageCall.swift b/Sources/PersonnelCore/Football/ShortYardageCall.swift
+new file mode 100644
+index 0000000..0575503
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ShortYardageCall.swift
+@@ -0,0 +1,49 @@
++import Foundation
++
++/// The offensive caller chooses a snap alignment after seeing the available
++/// personnel and defensive front. The opponent's one has a separate goal-line call.
++struct ShortYardageCall {
++    let underCenter: Bool
++    let passRate: Double
++
++    init?(group: Formation, staff: StaffPlan, front: ShortYardageFront, down: Int, distance: Int, spot: Int,
++          hurry: Double = 0, draw: Double) {
++        guard (3...4).contains(down), (1...2).contains(distance), spot < 99 else { return nil }
++        let lastDown = down == 4
++        let oneYard = distance == 1
++        let heavy = group.personnel.twoTightEnds
++        let alignment: Double
++        if oneYard { alignment = heavy ? (lastDown ? 0.82 : 0.75) : (lastDown ? 0.59 : 0.47) }
++        else { alignment = heavy ? (lastDown ? 0.37 : 0.39) : (lastDown ? 0.13 : 0.10) }
++
++        let willingness = staff.sneakPreference ?? staff.aggression
++        let sneakThreat = oneYard ? (willingness - 0.5) * 0.30 : 0
++        let scheme = (0.58 - staff.offense.passRate) * 0.68
++        // A hurry-up drive favors shotgun. A fourth-and-one sneak can still keep the drive alive.
++        let hurryWeight = oneYard && lastDown ? 0.65 : 1.0
++        underCenter = draw < min(0.97, max(0.005, (alignment + sneakThreat + scheme) * (1 - hurry * hurryWeight)))
++
++        let base: Double
++        if oneYard { base = underCenter ? 0.15 : (lastDown ? 0.53 : 0.38) }
++        else { base = underCenter ? (lastDown ? 0.50 : 0.35) : (lastDown ? 0.86 : 0.67) }
++        let qb = group.passer.skills, back = group.back.skills
++        let carrier = (back.power + back.awareness - qb.technique - qb.awareness) * 0.0014
++        let runningLane = (group.runBlock - group.pursuit) * 0.0045 + carrier
++        let box = (front.pinched ? 0.035 : -0.025) + (group.personnel.nickel ? -0.022 : 0.020)
++        let canUseFourth = !oneYard && !lastDown && spot >= 40 ? (staff.aggression - 0.5) * 0.085 : 0
++        passRate = min(0.965, max(0.025, base + staff.offense.passRate - 0.58 + box - runningLane - canUseFourth))
++    }
++
++    static func hurry(quarter: Int, seconds: Int, margin: Int, timeouts: Int, withinKickRange: Bool) -> Double {
++        guard quarter == 4, margin < 0 else { return 0 }
++        let clock = seconds + 11 * timeouts + (seconds > 120 ? 15 : 0)
++        let need = withinKickRange && margin >= -3 ? 0.50 : (margin < -8 ? 1.0 : 0.91)
++        return need * exp(-Double(clock) / 180)
++    }
++
++    /// The caller can give the ball to the back from under center if the interior closes.
++    static func sneakClearance(down: Int, leverage: Double, pinched: Bool) -> Double {
++        let opening = (down == 4 ? 0.83 : 0.61) + leverage * 0.012 + (pinched ? -0.09 : 0.065)
++        return min(1, max(0.15, opening))
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ShortYardageCallTests.swift b/Tests/PersonnelCoreTests/ShortYardageCallTests.swift
+new file mode 100644
+index 0000000..82d3a07
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ShortYardageCallTests.swift
+@@ -0,0 +1,74 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ShortYardageCallTests: XCTestCase {
++    func testShortDistanceCallsUsePersonnelClockAndOffensiveStaff() throws {
++        let career = Career(seed: 78450)
++        let attack = try AvailableRoster(career.clubs[7]), defense = try AvailableRoster(career.clubs[19])
++        func group(heavy: Bool) -> Formation {
++            Formation(attackers: attack, defenders: defense, nickel: true, heavy: heavy, targetDraw: 0.2,
++                      leftEdge: true, offensiveWear: [:], defensiveWear: [:])
++        }
++        let heavy = group(heavy: true), wide = group(heavy: false)
++        let front = ShortYardageFront(yardsToGoal: 35, shortDown: true, group: heavy,
++                                      plan: defense.club.plan, recent: [], offenseID: attack.club.id, draw: 0.5)
++        var staff = attack.club.plan
++        staff.sneakPreference = 0.5
++        func call(_ group: Formation, _ down: Int, _ distance: Int, at spot: Int = 65,
++                  using plan: StaffPlan, draw: Double = 0.5) -> ShortYardageCall? {
++            ShortYardageCall(group: group, staff: plan, front: front, down: down, distance: distance, spot: spot, draw: draw)
++        }
++        let heavyOne = try XCTUnwrap(call(heavy, 3, 1, using: staff))
++        let wideTwo = try XCTUnwrap(call(wide, 3, 2, using: staff))
++        XCTAssertTrue(heavyOne.underCenter)
++        XCTAssertFalse(wideTwo.underCenter)
++        XCTAssertGreaterThan(wideTwo.passRate, heavyOne.passRate)
++        XCTAssertNil(call(heavy, 3, 1, at: 99, using: staff))
++        XCTAssertNil(call(heavy, 2, 1, using: staff))
++        XCTAssertNil(call(heavy, 3, 3, using: staff))
++        var willing = staff, protective = staff
++        willing.sneakPreference = 0.90
++        protective.sneakPreference = 0.10
++        let draws = stride(from: 0.0, to: 1.0, by: 0.01)
++        let choice = { (plan: StaffPlan) in draws.filter { call(wide, 4, 1, using: plan, draw: $0)?.underCenter == true }.count }
++        XCTAssertGreaterThan(choice(willing), choice(protective))
++        XCTAssertGreaterThan(ShortYardageCall.sneakClearance(down: 4, leverage: 4, pinched: false),
++                             ShortYardageCall.sneakClearance(down: 3, leverage: -3, pinched: true))
++        func clock(_ timeouts: Int, _ range: Bool) -> Double {
++            staff.passCallRate(quarter: 4, seconds: 44, margin: -2, down: 3, distance: 1,
++                               trailingTimeouts: timeouts, shortCall: heavyOne, withinKickRange: range)
++        }
++        XCTAssertGreaterThan(clock(0, false), clock(2, false))
++        XCTAssertGreaterThan(clock(2, false), clock(2, true))
++        let urgent = ShortYardageCall.hurry(quarter: 4, seconds: 23, margin: -5, timeouts: 0, withinKickRange: false)
++        let canKick = ShortYardageCall.hurry(quarter: 4, seconds: 23, margin: -2, timeouts: 2, withinKickRange: true)
++        XCTAssertGreaterThan(urgent, canKick)
++        XCTAssertEqual(ShortYardageCall.hurry(quarter: 2, seconds: 23, margin: -5, timeouts: 0, withinKickRange: false), 0)
++        XCTAssertFalse(try XCTUnwrap(ShortYardageCall(group: heavy, staff: staff, front: front, down: 3,
++                        distance: 1, spot: 65, hurry: urgent, draw: 0.5)).underCenter)
++    }
++
++    func testLiveSavedEvidenceAndActualShortYardageActionShareTheSnap() throws {
++        let career = Career(seed: 78450)
++        var seen = Set<String>()
++        for seed in 1...85 {
++            var game = try FootballGame(home: career.clubs[7], away: career.clubs[19], seed: UInt64(seed))
++            for p in game.finish().events {
++                guard let under = p.personnel?.underCenter else { continue }
++                XCTAssertTrue((3...4).contains(p.down) && (1...2).contains(p.toGo) && p.spot < 99)
++                XCTAssertNil(p.spike)
++                if p.sneak != nil { XCTAssertTrue(under); XCTAssertEqual(p.toGo, 1); seen.insert("sneak") }
++                if p.pass != nil { seen.insert(under ? "under-center pass" : "shotgun pass") }
++                if p.runRead != nil && !under { seen.insert("shotgun handoff") }
++                let facts = p.film(name: String.init).chart.filter { $0.label == "Offense" }
++                XCTAssertEqual(facts.count, 1)
++                XCTAssertTrue(facts[0].value.hasSuffix(under ? "under center" : "shotgun"))
++                let saved = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(p))
++                XCTAssertEqual(saved.personnel?.underCenter, under)
++            }
++        }
++        XCTAssertEqual(seen, ["sneak", "under-center pass", "shotgun pass", "shotgun handoff"])
++        let old = Data(#"{"twoTightEnds":true,"nickel":false}"#.utf8)
++        XCTAssertNil(try JSONDecoder().decode(ScrimmagePersonnel.self, from: old).underCenter)
++    }
++}

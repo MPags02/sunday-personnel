@@ -1,0 +1,15 @@
+diff --git a/docs/game-design.md b/docs/game-design.md
+index b3f7814..0ff7f90 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -120,6 +120,10 @@ On draft night, negotiate with the actual overall slots. A straight exchange tha
+ 
+ ## 5. How a snap works
+ 
++On a blitz, a linebacker or safety joins the rush. The center and quarterback may identify him in time for a guard or tackle to slide across. A back or tight end who stays in can pick him up. If the blitzer leaves a receiver, another defender rotates into coverage. Film names the rusher, his blocker and the defender who took over in coverage.
++
++A pressure starts when the defender threatens the throw. The quarterback can finish a release before contact. A sack on a free rush carries no individual blocking charge. A back who had the pickup can allow a sack, and a tackle who held through the first read can see an extended-play sack on film. [NFL Next Gen Stats on pressure timing](https://www.nfl.com/news/next-gen-stats-introduction-to-pressure-probability)
++
+ A second read can go to an outside receiver, a slot receiver or a tight end who released into a route. The coordinator’s call, the available personnel and the coverage determine the matchup. The checkdown has a separate assignment. Film distinguishes a downfield route from the measured distance of the throw. A tight end can catch a downfield route 18 yards beyond the line and gain the rest after the catch.
+ 
+ On some calls a coach makes the back the first read. Quick and zone offenses call more releases from the backfield, while a spread offense can flex the back into the slot. A back releasing into the flat draws a box defender and can catch the ball behind the line. Flexing into the slot brings the slot defender into the matchup and opens more vertical routes. A safety can still rotate over either player. If the tight end stays in to protect, the quarterback has to give up that outlet. Game film records the back's alignment beside his name. [Miami Dolphins on De’Von Achane’s receiving assignments](https://www.miamidolphins.com/news/training-camp-preview-2025-running-backs)

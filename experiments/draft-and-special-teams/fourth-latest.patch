@@ -1,0 +1,247 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 1c51796..e64e0ab 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -92,7 +92,10 @@ public struct FootballGame {
+         let replyNeedsOffense = quarter >= 5 && trailing && (!withinRange || margin < -3)
+         let emergencyFourth = down == 4 && !withinRange && kicker.position != .k
+             && placekicking.keepOffense(spot: spot, toGo: distance, punter: attackers.specialist(.p), staff: strength, draw: draw)
+-        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
++        let shortFourth = down == 4 && strength.keepShortDrive(spot: spot, distance: distance, margin: margin,
++            quarter: quarter, seconds: seconds, timeouts: timeouts[side], opponentTimeouts: timeouts[1 - side], kicker: placekicking,
++            offense: attackers, defense: defenders, draw: draw)
++        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth
+             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
+         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
+             && (quarter == 2 || (margin <= 0 && margin >= -3))
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index b18b7f0..8680add 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -117,6 +117,7 @@ public struct StaffPlan: Equatable, Codable {
+     public var recovery: Double?
+     public var extraProtection: Double?
+     public var sneakPreference: Double?
++    var fourthDownWillingness: Double?
+     public var blitzRate: Double?
+     public var nickelRate: Double?
+     public var offensiveFamiliarity: Double?
+diff --git a/Sources/PersonnelCore/Football/ShortFourthDown.swift b/Sources/PersonnelCore/Football/ShortFourthDown.swift
+new file mode 100644
+index 0000000..abfc4ce
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ShortFourthDown.swift
+@@ -0,0 +1,60 @@
++import Foundation
++
++extension StaffPlan {
++    /// On a short fourth down, compare the conversion with the field position
++    /// a punt buys or the points available from this kicker.
++    func keepShortDrive(spot: Int, distance: Int, margin: Int, quarter: Int, seconds: Int,
++                        timeouts: Int, opponentTimeouts: Int, kicker: Placekicking,
++                        offense: AvailableRoster, defense: AvailableRoster, draw: Double) -> Bool {
++        guard (1...2).contains(distance) else { return false }
++        let oneYard = distance == 1
++        let flight = puntFlight(for: offense.specialist(.p))
++        let expectedFlight = Double(flight.lowerBound + flight.upperBound) / 2
++        let landingFromGoal = Double(100 - spot) - expectedFlight
++        let limitedPunt = min(1, max(0, (16 - landingFromGoal) / 21))
++        let territory = (Double(spot) - (oneYard ? 36.5 : 54)) / (oneYard ? 7.5 : 6.8)
++            + limitedPunt * (oneYard ? 0.38 : 1.3)
++
++        // The coach considers the short-yardage players available before sending a unit onto the field.
++        let center = offense.byPosition[.c]?.first?.skills.power ?? 48
++        let back = offense.byPosition[.rb]?.first?.skills.power ?? 48
++        let tackle = defense.byPosition[.dt]?.first?.skills.power ?? 48
++        let inside = ((center + back) * 0.5 - tackle) * (oneYard ? 0.016 : 0.008)
++        let emergency = offense.byPosition[.qb]?.first == nil ? 0.52 : 0
++        let staff = ((fourthDownWillingness ?? aggression) - 0.62) * 2.9
++        let conversionChoice = 1 / (1 + exp(-territory - staff - inside + emergency))
++
++        let kickDistance = 117 - spot
++        let rangeToSpare = Double(max(0, kicker.range - kickDistance + 1))
++        let fieldGoal = kicker.accuracy(from: kickDistance) * (1 - exp(-rangeToSpare / 6))
++        let nearGoal = Double(max(0, spot - 87)) / 12
++        var keep = conversionChoice * (1 - fieldGoal * (oneYard ? 0.19 : 0.54)) + nearGoal * 0.09
++        if quarter == 4 && margin < -3 {
++            // Giving the ball away spends part of an opponent's drive and the next scoring drive.
++            let deficit = -margin
++            let scoresNeeded = (deficit + 7) / 8
++            let timeForDrives = Double(seconds + 14 * timeouts + (seconds > 120 ? 15 : 0)) / 310
++            let riskOfRunningOut = 1 / (1 + exp((timeForDrives - Double(scoresNeeded) - 0.40) * 1.15))
++            let scoringPosition = min(1, max(0, Double(spot - 40) / 28))
++            let keepPossession = riskOfRunningOut + (1 - riskOfRunningOut) * scoringPosition * 0.55
++            let kickCutsScoresNeeded = (deficit - 3 + 7) / 8 < scoresNeeded
++            let kickValue = kickCutsScoresNeeded ? fieldGoal * 0.32 : 0
++            keep += (1 - keep) * keepPossession * (1 - kickValue)
++        }
++        if quarter == 4 && (-3 ... -1).contains(margin) && seconds <= 300 {
++            keep -= fieldGoal * 0.50 * Double(300 - seconds) / 300
++        }
++        if quarter == 4 && margin > 0 {
++            let shortFieldRisk = min(1, max(0, Double(58 - spot) / 30))
++            let protectsLead = margin <= 3 || (margin + 10) / 8 > (margin + 7) / 8
++            let kickSecurity = fieldGoal * (protectsLead ? 0.36 : 0.10)
++            keep *= 1 - min(0.54, kickSecurity + shortFieldRisk * 0.30)
++            // The first down can run out the clock. A makeable kick that changes the
++            // number of scores needed gives the staff another way to protect its lead.
++            if spot + distance > 3 && seconds <= max(0, (3 - opponentTimeouts) * 39) {
++                keep += (1 - keep) * 0.40 * (1 - (protectsLead ? fieldGoal : 0))
++            }
++        }
++        return draw < max(0.01, min(0.98, keep))
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index aef87c5..41adc11 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -113,6 +113,11 @@ public struct StaffOffice: Codable, Equatable {
+ }
+ 
+ extension StaffMember {
++    var fourthDownWillingness: Double {
++        var tendency = RandomSource(seed: UInt64(bitPattern: Int64(id)) ^ 0xb63a40eb571fd28c)
++        return tendency.unit()
++    }
++
+     // A caller keeps this preference when changing jobs, including in older careers.
+     var sneakPreference: Double {
+         let identity = UInt64(id) ^ (UInt64(teaching) << 24) ^ (UInt64(adaptation) << 40)
+@@ -161,6 +166,7 @@ public extension Career {
+         if clubs[id].plan.defense != dc.defense { clubs[id].plan.defensiveFamiliarity = 0.4 }
+         clubs[id].plan.offense = caller.attack
+         clubs[id].plan.sneakPreference = caller.sneakPreference
++        clubs[id].plan.fourthDownWillingness = head.fourthDownWillingness
+         clubs[id].plan.defense = dc.defense
+         clubs[id].plan.adaptation = Double(caller.adaptation) / 100
+         clubs[id].plan.defensiveAdaptation = Double(dc.adaptation) / 100
+diff --git a/Sources/PersonnelCore/League/StaffHiring.swift b/Sources/PersonnelCore/League/StaffHiring.swift
+index b0884ad..d95c5a8 100644
+--- a/Sources/PersonnelCore/League/StaffHiring.swift
++++ b/Sources/PersonnelCore/League/StaffHiring.swift
+@@ -9,9 +9,11 @@ public extension StaffMember {
+     var jobProfile: String {
+         switch role {
+         case .head:
+-            guard callsOffense else { return "Delegates offensive calls to the coordinator." }
+-            let scheme = "Calls the \(attack.rawValue.lowercased()) offense"
+-            return scheme + (sneakProfile.isEmpty ? "." : sneakProfile)
++            let calls = callsOffense ? "Calls the \(attack.rawValue.lowercased()) offense" + sneakProfile
++                : "Delegates offensive calls to the coordinator"
++            if fourthDownWillingness > 0.78 { return calls + " · Goes for short fourth downs" }
++            if fourthDownWillingness < 0.22 { return calls + " · Cautious on short fourth downs" }
++            return calls + (callsOffense && !sneakProfile.isEmpty ? "" : ".")
+         case .offense: return "\(attack.rawValue) · Adaptability \(adaptation)" + sneakProfile
+         case .defense: return "\(defense.rawValue) · Teaching \(teaching)"
+         case .special: return directionalPunts ? "Directional punts and boundary coverage" : "Distance punts and open-field coverage"
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index 594cd4b..5b2f473 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -13,6 +13,7 @@ public extension Career {
+         team.plan.scrimmageLoad = returnWorkload(for: id)
+         let opponent = clubs[rival]
+         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
++        if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
+         let adjustment = team.plan.adaptation ?? 0.5
+         let coordinator = staffMember(.defense, club: id)
+         let defensiveAdjustment = coordinator.map { Double($0.adaptation) / 100 } ?? team.plan.defensiveAdaptation ?? 0.5
+diff --git a/Tests/PersonnelCoreTests/ShortFourthDownTests.swift b/Tests/PersonnelCoreTests/ShortFourthDownTests.swift
+new file mode 100644
+index 0000000..70f89d1
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ShortFourthDownTests.swift
+@@ -0,0 +1,92 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ShortFourthDownTests: XCTestCase {
++    func testDistancePuntCreditAndReachableKickChangeTheSameStaffDecision() throws {
++        let career = Career(seed: 78450)
++        let offense = try AvailableRoster(career.clubs[7]), defense = try AvailableRoster(career.clubs[19])
++        var staff = offense.club.plan
++        staff.fourthDownWillingness = nil
++        staff.aggression = 0.60
++        let kicker = offense.placekicker
++        func choices(spot: Int, distance: Int, margin: Int = 0, time: Int = 600, timeouts: Int = 2, opponentTimeouts: Int = 2,
++                     kicker: Athlete, staff: StaffPlan) -> Int {
++            (0..<1000).reduce(0) { count, index in
++                let keep = staff.keepShortDrive(spot: spot, distance: distance, margin: margin, quarter: 4, seconds: time,
++                                                timeouts: timeouts, opponentTimeouts: opponentTimeouts,
++                                                kicker: Placekicking(kicker), offense: offense, defense: defense,
++                                                draw: (Double(index) + 0.5) / 1000)
++                return count + (keep ? 1 : 0)
++            }
++        }
++        let ownOne = choices(spot: 33, distance: 1, kicker: kicker, staff: staff)
++        let middleOne = choices(spot: 47, distance: 1, kicker: kicker, staff: staff)
++        let ownTwo = choices(spot: 33, distance: 2, kicker: kicker, staff: staff)
++        XCTAssertGreaterThan(ownOne, ownTwo)
++        XCTAssertGreaterThan(middleOne, ownOne)
++        XCTAssertLessThan(ownOne, 1000)
++        XCTAssertGreaterThan(ownTwo, 0)
++        XCTAssertEqual(choices(spot: 52, distance: 3, kicker: kicker, staff: staff), 0)
++        var cautious = staff, aggressive = staff
++        cautious.aggression = 0.2
++        aggressive.aggression = 0.82
++        XCTAssertGreaterThan(choices(spot: 40, distance: 1, kicker: kicker, staff: aggressive),
++                             choices(spot: 40, distance: 1, kicker: kicker, staff: cautious))
++        let coveredKick = choices(spot: 76, distance: 2, margin: -3, time: 55, kicker: kicker, staff: staff)
++        let needSix = choices(spot: 76, distance: 2, margin: -6, time: 55, kicker: kicker, staff: staff)
++        XCTAssertLessThan(coveredKick, needSix)
++        let twoScores = choices(spot: 35, distance: 2, margin: -13, time: 500, kicker: kicker, staff: staff)
++        let oneScore = choices(spot: 35, distance: 2, margin: -6, time: 500, kicker: kicker, staff: staff)
++        XCTAssertGreaterThan(twoScores, oneScore)
++        XCTAssertGreaterThan(oneScore, choices(spot: 35, distance: 2, margin: -2, time: 500, kicker: kicker, staff: staff))
++        XCTAssertGreaterThan(choices(spot: 35, distance: 2, margin: -6, time: 210, timeouts: 0, kicker: kicker, staff: staff),
++                             choices(spot: 35, distance: 2, margin: -6, time: 210, timeouts: 3, kicker: kicker, staff: staff))
++        XCTAssertGreaterThan(choices(spot: 44, distance: 1, margin: 2, time: 60, opponentTimeouts: 0, kicker: kicker, staff: staff),
++                             choices(spot: 44, distance: 1, margin: 2, time: 60, opponentTimeouts: 3, kicker: kicker, staff: staff))
++        var accurate = kicker, erratic = kicker
++        accurate.skills.power = 93; accurate.skills.technique = 94
++        erratic.skills.power = 44; erratic.skills.technique = 36
++        XCTAssertGreaterThan(choices(spot: 63, distance: 2, kicker: erratic, staff: staff),
++                             choices(spot: 63, distance: 2, kicker: accurate, staff: staff))
++    }
++
++    func testTheHeadCoachOwnsFourthDownsAcrossAPromotionAndAnOlderSave() throws {
++        var career = Career(seed: 78450)
++        let team = career.openings[0], rival = (team + 1) % 32
++        try career.acceptJob(team)
++        let oldHead = try XCTUnwrap(career.staffMember(.head, club: team))
++        let nextHead = try XCTUnwrap(career.staffMember(.offense, club: team))
++        career.clubs[team].plan.fourthDownWillingness = nil
++        XCTAssertEqual(career.weeklyPlan(for: team, against: rival).team.plan.fourthDownWillingness,
++                       oldHead.fourthDownWillingness)
++        let genericRisk = career.clubs[team].plan.aggression
++        try career.promoteCoordinator(.offense)
++        XCTAssertEqual(career.clubs[team].plan.aggression, genericRisk)
++        XCTAssertEqual(career.clubs[team].plan.fourthDownWillingness, nextHead.fourthDownWillingness)
++        XCTAssertNotEqual(oldHead.fourthDownWillingness, nextHead.fourthDownWillingness)
++        let saved = try PropertyListEncoder().encode(career.clubs[team].plan)
++        XCTAssertEqual(try PropertyListDecoder().decode(StaffPlan.self, from: saved).fourthDownWillingness,
++                       nextHead.fourthDownWillingness)
++    }
++
++    func testAStaffCanKeepPossessionOrPuntBeforeItsOwnForty() throws {
++        let career = Career(seed: 78450)
++        var home = career.clubs[7], away = career.clubs[19]
++        home.plan.fourthDownWillingness = 0.79
++        away.plan.fourthDownWillingness = 0.46
++        var results = Set<String>()
++        for seed in 20...220 {
++            var game = try FootballGame(home: home, away: away, seed: UInt64(seed))
++            for p in game.finish().events where p.quarter <= 3 && p.down == 4 && p.toGo == 1 && (25..<40).contains(p.spot) {
++                if p.kind == .punt { results.insert("punt") }
++                else if p.kind == .run || p.pass != nil {
++                    results.insert("offense")
++                    XCTAssertEqual(p.offensiveUnit.count, 11)
++                    XCTAssertEqual(p.defensiveUnit.count, 11)
++                }
++            }
++            if results.count == 2 { break }
++        }
++        XCTAssertEqual(results, ["punt", "offense"])
++    }
++}

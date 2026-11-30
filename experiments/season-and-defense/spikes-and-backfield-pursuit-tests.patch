@@ -1,0 +1,43 @@
+diff --git a/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+index 64522e3..cf59ea5 100644
+--- a/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
++++ b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+@@ -116,8 +116,11 @@ final class QuarterbackReadSampleTests: XCTestCase {
+             XCTAssertEqual(sample.short, short.count)
+             XCTAssertEqual(sample.deepPressures, deep.filter { $0.pass!.pressured }.count)
+             XCTAssertEqual(sample.shortPressures, short.filter { $0.pass!.pressured }.count)
+-            XCTAssertEqual(sample.attempts, line.attempts)
+-            XCTAssertEqual(line.downfieldThrowEvidence, "Downfield-route throws · \(line.film!.deepAttempts)/\(line.attempts) attempts")
++            let spikes = result.events.filter { $0.passerID == qb && $0.spike == true }.count
++            let chartedAttempts = line.attempts - spikes
++            XCTAssertEqual(sample.attempts, chartedAttempts)
++            let label = spikes == 0 ? "attempts" : "attempts excluding spikes"
++            XCTAssertEqual(line.downfieldThrowEvidence, "Downfield-route throws · \(line.film!.deepAttempts)/\(chartedAttempts) \(label)")
+             XCTAssertTrue(line.supportingFacts(at: .qb).contains(try XCTUnwrap(sample.pressureSummary)))
+             XCTAssertFalse(line.headline(at: .qb).contains("pressures by first read"))
+             for e in deep {
+@@ -129,7 +132,7 @@ final class QuarterbackReadSampleTests: XCTestCase {
+         }
+         XCTAssertEqual(seen, ["sack", "outlet", "second read"])
+         let aggregated = try XCTUnwrap(career.film?.quarterbackReads)
+-        XCTAssertEqual(aggregated.attempts, career.attempts)
++        XCTAssertEqual(aggregated.attempts, career.attempts - (career.spikes ?? 0))
+         XCTAssertEqual(aggregated.deepPressures + aggregated.shortPressures, career.film?.pressuredDropbacks)
+         XCTAssertEqual(try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(career)).film?.quarterbackReads, aggregated)
+         var legacy = PlayerLine()
+diff --git a/Tests/PersonnelCoreTests/RouteCatchRunTests.swift b/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
+index 164fcd7..2dbd9ce 100644
+--- a/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
++++ b/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
+@@ -85,7 +85,10 @@ final class RouteCatchRunTests: XCTestCase {
+                     XCTAssertNotEqual(stopped, pass.catchPointDefenderID ?? event.targetDefender)
+                     XCTAssertNotEqual(stopped, pass.blitz?.rusherID)
+                     XCTAssertTrue(event.defensiveUnit.contains(stopped))
+-                    if pass.target != .outlet { XCTAssertNotEqual(stopped, event.runSupportID) }
++                    // The box safety can pursue a back in the flat, including a designed first read.
++                    let backInFlat = pass.backReadAlignment == .backfield && pass.target == .underneath
++                        && pass.secondRead?.targeted != true
++                    if pass.target != .outlet && !backInFlat { XCTAssertNotEqual(stopped, event.runSupportID) }
+                     XCTAssertLessThan(event.yards, 100 - event.spot)
+                     XCTAssertTrue(chart.contains(FilmFact(label: "Pursuit tackle", value: "Player \(stopped)")))
+                     pursuitStops += 1

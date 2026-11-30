@@ -1,0 +1,268 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -113,8 +113,9 @@
+         } else {
+             let defensivePlan = defenders.club.plan
+             let nickelDraw = random.unit()
+-            let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
+-            let offense = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
++            let heavy = random.unit() < strength.twoTightEndRate
++            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
++            let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
+                                                                 margin: margin, down: down, distance: distance, spot: spot)
+             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+diff --git a/Sources/PersonnelCore/Football/ReceiverRotation.swift b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+--- a/Sources/PersonnelCore/Football/ReceiverRotation.swift
++++ b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+@@ -28,6 +28,74 @@
+     }
+ }
+ 
++struct ReceiverDeployment {
++    let first, second, third: Double
++    private var total: Double { first + second + third }
++
++    init(first outsideFirst: Athlete, second outsideSecond: Athlete, third inside: Athlete,
++         plan: StaffPlan, expectedCorners: [Athlete] = []) {
++        let insideUse: Double
++        switch plan.offense {
++        case .quick: insideUse = 0.40
++        case .spread: insideUse = 0.38
++        case .zone: insideUse = 0.33
++        case .protected: insideUse = 0.24
++        }
++        func insideFit(_ player: Athlete) -> Double {
++            let skills = player.skills
++            let speedCost = plan.offense == .spread ? 0.24 : 0.35
++            let skill = (skills.technique - skills.speed) * speedCost + (skills.awareness - skills.technique) * 0.19
++            return skill + (0.5 - player.style.vertical) * (plan.offense == .spread ? 3 : 7)
++        }
++        let insideScore = insideFit(inside)
++        let adapt = plan.adaptation ?? 0.5
++        func weight(_ wideout: Athlete, boundary: Int, base: Double) -> Double {
++            var matchup = 0.0
++            if expectedCorners.count >= 3 {
++                // The opposing depth chart is known before the snap. The defense can
++                // still exchange assignments or disguise its coverage afterwards.
++                let wide = expectedCorners[boundary].skills, nickel = expectedCorners[2].skills
++                let cover = (wide.speed + wide.technique - nickel.awareness - nickel.technique) / 2
++                let value = cover * Double(wideout.grade - inside.grade) / 55
++                matchup = min(4, max(-4, value)) * adapt
++            }
++            let fit = min(2.4, max(-2.4, (insideFit(wideout) - insideScore + matchup) / 8))
++            return insideUse * base * (0.85 + 0.30 * adapt) * exp(fit)
++        }
++        first = weight(outsideFirst, boundary: 0, base: 0.55)
++        second = weight(outsideSecond, boundary: 1, base: 0.45)
++        third = 1 - insideUse
++    }
++
++    func slotShare(at rank: Int) -> Double {
++        (rank == 0 ? first : rank == 1 ? second : third) / total
++    }
++
++    func slotRank(draw: Double) -> Int {
++        let point = draw * (third + first + second)
++        if point < third { return 2 }
++        return point < third + first ? 0 : 1
++    }
++}
++
++extension StaffPlan {
++    var twoTightEndRate: Double { offense == .protected ? 0.66 : 0.19 }
++}
++
++extension AvailableRoster {
++    func alignReceivers(_ unit: [Athlete], against opponent: AvailableRoster, seed: UInt64) -> [Athlete] {
++        guard unit[7].position == .wr, unit[8].position == .wr, unit[10].position == .wr else { return unit }
++        let deployment = ReceiverDeployment(first: unit[7], second: unit[8], third: unit[10],
++                                            plan: club.plan, expectedCorners: opponent.byPosition[.cb] ?? [])
++        var call = RandomSource(seed: seed ^ 0xdc07e95a5f63298b)
++        let slot = deployment.slotRank(draw: call.unit())
++        guard slot != 2 else { return unit }
++        var formation = unit
++        formation.swapAt(7 + slot, 10)
++        return formation
++    }
++}
++
+ extension PlayEvent {
+     func receiverExertion(_ id: Int) -> Double {
+         guard let pass else { return 0.21 }
+diff --git a/Sources/PersonnelCore/Football/Conversion.swift b/Sources/PersonnelCore/Football/Conversion.swift
+--- a/Sources/PersonnelCore/Football/Conversion.swift
++++ b/Sources/PersonnelCore/Football/Conversion.swift
+@@ -78,8 +78,9 @@
+         init(scoring: AvailableRoster, defending: AvailableRoster, quarter: Int, seconds: Int,
+              margin: Int, wear: [Int: Double], draw: inout RandomSource) {
+             let plan = scoring.club.plan
+-            let heavy = draw.unit() < (plan.offense == .protected ? 0.66 : 0.19)
+-            let offense = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
++            let heavy = draw.unit() < plan.twoTightEndRate
++            let personnel = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
++            let offense = heavy ? personnel : scoring.alignReceivers(personnel, against: defending, seed: draw.state)
+             let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: quarter,
+                 seconds: seconds, margin: margin, down: 1, distance: 2, spot: 98)
+             let group = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,
+diff --git a/Sources/PersonnelCore/League/ReceivingOutlook.swift b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+--- a/Sources/PersonnelCore/League/ReceivingOutlook.swift
++++ b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+@@ -42,9 +42,25 @@
+         // Incumbents keep their listed depth; a new signing competes for the same place as on signing day.
+         let projectedRank = depth.firstIndex { $0.id == receiver.id }
+             ?? club.preferredSigningRank(for: receiver, aheadOf: depth[...]) ?? depth.count
+-        let wideoutsAhead = receiver.position == .wr ? Array(depth.prefix(projectedRank)) : []
++        var projectedReceivers: [Athlete] = []
++        if receiver.position == .wr {
++            projectedReceivers = depth.filter { $0.id != receiver.id }
++            projectedReceivers.insert(receiver, at: min(projectedRank, projectedReceivers.count))
++        }
++        func roles(at week: Int) -> [(ReceiverAlignment, Double)] {
++            guard receiver.position == .wr else { return [(.attached, 1)] }
++            let available = projectedReceivers.filter { $0.id == receiver.id || $0.weeksOut <= week }
++            let rank = available.firstIndex { $0.id == receiver.id } ?? 2
++            guard available.count >= 3, rank < 3 else { return [(rank < 2 ? .outside : .slot, 1)] }
++            let deployment = ReceiverDeployment(first: available[0], second: available[1], third: available[2], plan: club.plan)
++            // The third wideout's opening job is in three-wide personnel. The first two
++            // can also play outside with two tight ends. No future opponent is assumed.
++            let threeWide = rank < 2 ? 1 - club.plan.twoTightEndRate : 1
++            let inSlot = deployment.slotShare(at: rank) * threeWide
++            return [(.outside, 1 - inSlot), (.slot, inSlot)]
++        }
+         let horizon = max(1, weeks)
+-        let recoveries = (qbs + tackles + guards + centers + wideoutsAhead).map(\.weeksOut).filter { 0 < $0 && $0 < horizon }
++        let recoveries = (qbs + tackles + guards + centers + projectedReceivers).map(\.weeksOut).filter { 0 < $0 && $0 < horizon }
+         let boundaries = Set(recoveries).sorted() + [horizon]
+         var start = 0, early = 0.0, deep = 0.0, open = 0.0
+         var passers: [(name: String, weeks: Int)] = []
+@@ -61,11 +77,12 @@
+                 let inside = guards.filter { $0.weeksOut <= start }.prefix(2)
+                 let replacement = Skills(power: 50, speed: 50, technique: 50, awareness: 50, hands: 50, stamina: 50)
+                 let center = centers.first { $0.weeksOut <= start }?.skills ?? replacement
+-                let outside = wideoutsAhead.filter { $0.weeksOut <= start }.count < 2
+-                let alignment: ReceiverAlignment = receiver.position == .te ? .attached : (outside ? .outside : .slot)
+-                let routeAdjustment = ReceiverRoute.firstReadAdjustment(receiver, alignment: alignment, attack: club.plan.offense)
+-                let vertical = Passing.downfieldShare(qb, attack: club.plan.offense,
+-                                                     adjustment: (club.plan.verticalReadAdjustment ?? 0) + routeAdjustment)
++                let routeRoles = roles(at: start).map { alignment, fraction in
++                    let fit = ReceiverRoute.firstReadAdjustment(receiver, alignment: alignment, attack: club.plan.offense)
++                    let deepShare = Passing.downfieldShare(qb, attack: club.plan.offense,
++                                                         adjustment: (club.plan.verticalReadAdjustment ?? 0) + fit)
++                    return (alignment, fraction, deepShare)
++                }
+                 let passes = share * club.plan.offense.passRate
+                 let learning = 9 * (1 - (club.plan.offensiveFamiliarity ?? 1))
+                 func clock(for protection: Double) -> (start: Double, span: Double) {
+@@ -78,7 +95,7 @@
+                     let edge = clock(for: tackle.edgeProtection)
+                     let guardTime = clock(for: guardSkills.interiorProtection(alongside: center))
+                     let centerTime = clock(for: center.interiorProtection(alongside: guardSkills))
+-                    func reachable(deep: Bool, distanceDraw: Double) -> Double {
++                    func reachable(deep: Bool, distanceDraw: Double, alignment: ReceiverAlignment) -> Double {
+                         let depth = ReceiverRoute.plan(qb: qb, receiver: receiver, alignment: alignment, attack: club.plan.offense,
+                                                        deep: deep, backfield: false, draw: distanceDraw, goal: 99, seed: 0).air
+                         let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, airYards: depth, timing: 0.5))
+@@ -96,8 +113,11 @@
+                         return onTime * chance(Passing.placement(qb, deep: deep, outlet: false, airYards: depth) + 0.14)
+                     }
+                     for distance in [0.25, 0.75] {
+-                        early += passes * (1 - vertical) * reachable(deep: false, distanceDraw: distance) / 4
+-                        deep += passes * vertical * reachable(deep: true, distanceDraw: distance) / 4
++                        for (alignment, fraction, vertical) in routeRoles {
++                            let routeShare = passes * fraction / 4
++                            early += routeShare * (1 - vertical) * reachable(deep: false, distanceDraw: distance, alignment: alignment)
++                            deep += routeShare * vertical * reachable(deep: true, distanceDraw: distance, alignment: alignment)
++                        }
+                     }
+                 }
+             } else { open += share }
+diff --git a/Tests/PersonnelCoreTests/WideoutDeploymentTests.swift b/Tests/PersonnelCoreTests/WideoutDeploymentTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/WideoutDeploymentTests.swift
+@@ -0,0 +1,50 @@
++import XCTest
++@testable import PersonnelCore
++
++final class WideoutDeploymentTests: XCTestCase {
++    func testMovingAReceiverReusesTheElevenSelectedFromTheDepthChart() throws {
++        let teams = Career(seed: 64513).clubs
++        var club = teams[0]
++        let wideouts = club.depth(at: .wr)
++        club.move(wideouts[2].id, to: 0)
++        let offense = try AvailableRoster(club), defense = try AvailableRoster(teams[1])
++        let selected = offense.offensiveUnit(twoEnds: false, wear: [:])
++        var inside = Set<Int>()
++        for n in UInt64(1)...256 {
++            let aligned = offense.alignReceivers(selected, against: defense, seed: n)
++            XCTAssertEqual(Set(aligned.map(\.id)), Set(selected.map(\.id)))
++            XCTAssertEqual(aligned[9].id, selected[9].id)
++            XCTAssertEqual(aligned[0...6].map(\.id), selected[0...6].map(\.id))
++            XCTAssertEqual(aligned, offense.alignReceivers(selected, against: defense, seed: n))
++            inside.insert(aligned[10].id)
++        }
++        XCTAssertEqual(inside, Set([selected[7].id, selected[8].id, selected[10].id]))
++        XCTAssertEqual(selected[7].id, wideouts[2].id)
++        let two = offense.offensiveUnit(twoEnds: true, wear: [:])
++        XCTAssertEqual(two, offense.alignReceivers(two, against: defense, seed: 12))
++    }
++
++    func testTheInsideJobRespondsToReceiverFitAndCostsAnotherReceiverThatAlignment() throws {
++        let team = Career(seed: 64514).clubs[0]
++        let players = team.depth(at: .wr)
++        var specialist = players[0], outside = players[0]
++        specialist.skills.technique = 95
++        specialist.skills.awareness = 94
++        specialist.skills.speed = 67
++        specialist.style.vertical = 0.18
++        outside.skills.technique = 65
++        outside.skills.awareness = 67
++        outside.skills.speed = 97
++        outside.style.vertical = 0.92
++        let insideGroup = ReceiverDeployment(first: specialist, second: players[1], third: players[2], plan: team.plan)
++        let speedGroup = ReceiverDeployment(first: outside, second: players[1], third: players[2], plan: team.plan)
++        XCTAssertGreaterThan(insideGroup.slotShare(at: 0), speedGroup.slotShare(at: 0))
++        XCTAssertLessThan(insideGroup.slotShare(at: 2), speedGroup.slotShare(at: 2))
++        for group in [insideGroup, speedGroup] {
++            XCTAssertEqual((0...2).map { group.slotShare(at: $0) }.reduce(0, +), 1, accuracy: 0.000001)
++            var counts = [0, 0, 0]
++            for i in 0..<1000 { counts[group.slotRank(draw: (Double(i) + 0.5) / 1000)] += 1 }
++            for i in counts.indices { XCTAssertEqual(Double(counts[i]) / 1000, group.slotShare(at: i), accuracy: 0.002) }
++        }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift b/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift
+--- a/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift
++++ b/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift
+@@ -8,7 +8,8 @@
+         let depth = club.depth(at: .wr)
+         var receiver = depth[0]
+         receiver.style.vertical = 0.95
+-        let outside = ReceivingOutlook(receiver, club: club, projectedDepth: [receiver, depth[1], depth[2]])
++        // Only two receivers are available before the veteran returns. Both play outside.
++        let outside = ReceivingOutlook(receiver, club: club, projectedDepth: [depth[2], receiver])
+         var slotDepth = [depth[1], depth[2], receiver]
+         let slot = ReceivingOutlook(receiver, club: club, projectedDepth: slotDepth)
+         XCTAssertNotEqual(outside.deep, slot.deep)
+@@ -18,4 +19,19 @@
+         XCTAssertEqual(mixed.deep, (8 * outside.deep + 10 * slot.deep) / 18, accuracy: 0.000001)
+         XCTAssertEqual(mixed.early, (8 * outside.early + 10 * slot.early) / 18, accuracy: 0.000001)
+     }
++
++    func testAnIncomingReceiverGetsTheSameRoleForecastAsHisProjectedSigningDepth() throws {
++        let clubs = Career(seed: 64514).clubs
++        var club = clubs[0], receiver = clubs[1].depth(at: .wr)[0]
++        receiver.skills.technique = 95
++        receiver.skills.awareness = 90
++        club.plan.offense = .quick
++        let depth = club.depth(at: .wr)
++        let rank = try XCTUnwrap(club.preferredSigningRank(for: receiver, aheadOf: depth[...]))
++        var signed = depth
++        signed.insert(receiver, at: rank)
++        let incoming = ReceivingOutlook(receiver, club: club)
++        let rostered = ReceivingOutlook(receiver, club: club, projectedDepth: signed)
++        XCTAssertEqual(incoming, rostered)
++    }
+ }

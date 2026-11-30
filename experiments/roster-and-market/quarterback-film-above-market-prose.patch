@@ -1,0 +1,15 @@
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -522,7 +522,10 @@
+         if m.rights[a.id] == t.id { contract = "Expiring" }
+         let role = PlayerRole.preferred(at: a.position, in: t.plan)
+         let estimateLabel = canExtend ? "Club extension estimate" : "Club estimate"
+-        var detail = ["\(role.name)  ·  \(role.assignment)", v.fit, v.evidence, "\(estimateLabel)  ·  \(money(v.estimate)) per year"]
++        let assignment = "\(role.name)  ·  \(role.assignment)"
++        let hasQuarterbackFilm = market && a.position == .qb && (line.attempts > 0 || (m.lastSeason[a.id]?.attempts ?? 0) > 0)
++        var detail = hasQuarterbackFilm ? [v.evidence, assignment, v.fit] : [assignment, v.fit, v.evidence]
++        detail.append("\(estimateLabel)  ·  \(money(v.estimate)) per year")
+         if [.wr, .te].contains(a.position) {
+             let assignment = market ? "Projected assignment" : "Coach assignment"
+             detail[0] = "Route preference · \(a.style.routePreference)\n\(assignment) · \(role.name)"

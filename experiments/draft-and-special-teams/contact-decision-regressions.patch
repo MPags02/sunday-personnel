@@ -1,0 +1,104 @@
+diff --git a/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift b/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
+index 3c969bc..817a5b4 100644
+--- a/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
++++ b/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
+@@ -10,11 +10,17 @@ final class DefenseSpecialTeamsStatsTests: XCTestCase {
+             var engine = try FootballGame(home: career.clubs[0], away: career.clubs[1], seed: UInt64(seed))
+             let game = engine.finish()
+             for (id, line) in game.players {
+-                let contacts = game.events.filter { $0.kind == .run || $0.kind == .fumble }.compactMap {
+-                    $0.runRead?.firstContact ?? $0.readOption?.firstContact ?? $0.sneak?.firstContact
+-                }.filter { $0.defenderID == id }
++                let contacts = game.events.compactMap { play -> (PlayEvent, RunRead.Contact)? in
++                    guard play.kind == .run || play.kind == .fumble,
++                          let contact = play.runRead?.firstContact ?? play.readOption?.firstContact ?? play.sneak?.firstContact,
++                          contact.defenderID == id else { return nil }
++                    return (play, contact)
++                }
+                 XCTAssertEqual(line.runContacts?.contacts ?? 0, contacts.count)
+-                XCTAssertEqual(line.runContacts?.stops ?? 0, contacts.filter { !$0.escaped }.count)
++                let stops = contacts.filter { play, contact in
++                    !contact.escaped && !(play.spot + play.yards >= 100 && play.scoringTeam == play.offenseID)
++                }
++                XCTAssertEqual(line.runContacts?.stops ?? 0, stops.count)
+                 observedContact = observedContact || !contacts.isEmpty
+                 let picks = game.events.filter { $0.kind == .interception && $0.defenderID == id }
+                 let defended = game.events.filter { $0.kind == .incompletion && $0.pass?.breakupByID == id }
+diff --git a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+index 4f7fc8c..d082f46 100644
+--- a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
++++ b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+@@ -127,8 +127,11 @@ final class FieldGoalClockTests: XCTestCase {
+         var savedKick = false, usedTimeoutNeedingTouchdown = false
+         let clubs = Career(seed: 64511).clubs
+         // Start tied on the final regulation snap. Each case then plays the overtime kickoff and both actual drives.
+-        let matchups: [(home: Int, away: Int, seed: UInt64)] = [(22, 5, 64511227), (18, 21, 64511047)]
+-        for (home, away, seed) in matchups {
++        let matchups: [(home: Int, away: Int, seed: UInt64)] = [
++            (22, 5, 64511227), (18, 21, 64511047), (17, 0, 64511017), (0, 15, 64511000),
++            (20, 3, 64511020), (7, 22, 64511007)
++        ]
++        for (home, away, seed) in matchups where !savedKick || !usedTimeoutNeedingTouchdown {
+             var game = try FootballGame(home: clubs[home], away: clubs[away], seed: seed, fourthQuarterSeconds: 1,
+                                         homeDriveAt: 25, homeTimeouts: 0)
+             let plays = game.finish().events.filter { $0.quarter == 5 }
+diff --git a/Tests/PersonnelCoreTests/QuarterbackCompetitionTests.swift b/Tests/PersonnelCoreTests/QuarterbackCompetitionTests.swift
+index a710f0c..5933f9c 100644
+--- a/Tests/PersonnelCoreTests/QuarterbackCompetitionTests.swift
++++ b/Tests/PersonnelCoreTests/QuarterbackCompetitionTests.swift
+@@ -2,10 +2,9 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class QuarterbackCompetitionTests: XCTestCase {
+-    private func camp() throws -> (Career, Int, [Int]) {
++    private func camp(club: Int = 3) throws -> (Career, Int, [Int]) {
+         var game = Career(seed: 713)
+         try game.acceptJob(game.openings[0])
+-        let club = 3
+         let order = game.clubs[club].depth(at: .qb).map(\.id)
+         for index in game.clubs[club].players.indices where game.clubs[club].players[index].position == .qb {
+             var player = game.clubs[club].players[index]
+@@ -18,8 +17,21 @@ final class QuarterbackCompetitionTests: XCTestCase {
+         return (game, club, order)
+     }
+ 
++    private func closeCompetition(promotion: Bool) throws -> (Career, Int, [Int]) {
++        for club in [2, 3, 8, 18, 4, 7, 19, 20, 21, 24, 27, 28] {
++            let (game, _, order) = try camp(club: club)
++            guard game.userClub != club, order.count >= 3 else { continue }
++            let lab = game.passingEnvironment(for: club)
++            guard let starter = lab.startingProjection(), let challenger = lab.rosterProjection(for: order[2]),
++                  challenger.pickRate < starter.pickRate else { continue }
++            let edge = challenger.turnoverAdjustedPracticeYards - starter.turnoverAdjustedPracticeYards
++            if edge > 0 && (promotion ? edge > 0.75 : edge < 0.75) { return (game, club, order) }
++        }
++        return try XCTUnwrap(nil, "Could not locate the required side of the camp margin in the matched practices.")
++    }
++
+     func testRivalsCompareHealthyPassersOnTheSameScriptAndPreserveOtherAssignments() throws {
+-        let (original, club, order) = try camp()
++        let (original, club, order) = try closeCompetition(promotion: true)
+         var game = original
+         let practice = game.passingEnvironment(for: club)
+         let incumbent = try XCTUnwrap(practice.startingProjection())
+@@ -50,6 +62,20 @@ final class QuarterbackCompetitionTests: XCTestCase {
+         XCTAssertEqual(Array(game.openingDepthFile(for: starter, club: club, with: context).prefix(2)), context)
+     }
+ 
++    func testSmallPracticeAdvantagePreservesAnIncumbent() throws {
++        let (original, club, order) = try closeCompetition(promotion: false)
++        var game = original
++        let practice = game.passingEnvironment(for: club)
++        let starter = try XCTUnwrap(practice.startingProjection())
++        let challenger = try XCTUnwrap(practice.rosterProjection(for: order[2]))
++        let edge = challenger.turnoverAdjustedPracticeYards - starter.turnoverAdjustedPracticeYards
++        XCTAssertGreaterThan(edge, 0)
++        XCTAssertLessThan(edge, 0.75)
++        game.finishRivalQuarterbackCompetitions()
++        XCTAssertEqual(game.clubs[club].players.map(\.id), original.clubs[club].players.map(\.id))
++        XCTAssertNil(game.openingDepthReports?[club])
++    }
++
+     func testGMOrderAndCompetitionWithoutAHealthyReceivingUnitStayAsSet() throws {
+         let (original, club, order) = try camp()
+         var gm = original

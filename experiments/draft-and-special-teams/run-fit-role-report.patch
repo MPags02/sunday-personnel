@@ -1,0 +1,176 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 2a89c28..c72ef78 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -432,7 +432,7 @@ struct AthleteCard: View {
+                                     Section("College scouting") { Text(filed) }
+                                 }
+                                 Section("Evidence") {
+-                                    if let sample = prospect?.professionalRoleSample(in: recent.line) { Text(sample) }
++                                    if let sample = prospect?.professionalRoleSample(in: recent) { Text(sample) }
+                                     ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                                 }
+                             }.navigationTitle("Development")
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+index cfefbb8..02bee14 100644
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -13,7 +13,27 @@ extension Career {
+     }
+ }
+ 
++extension PlayerLine {
++    var linebackerContactEvidence: String? {
++        if let contact = runContacts, contact.contacts > 0 {
++            return "\(contact.stops)/\(contact.contacts) first-contact stops against the run"
++        }
++        guard snaps > 0 else { return nil }
++        guard specialSnaps != nil else { return "No first contacts recorded against the run" }
++        let defense = positionSnaps(at: .lb)
++        guard defense > 0 else { return "No defensive snaps" }
++        return "No first contacts recorded against the run · \(defense) defensive \(defense == 1 ? "snap" : "snaps")"
++    }
++}
++
+ public extension Prospect {
++    /// The coach's review already cites the same run contacts when he trained at the filed role.
++    func professionalRoleSample(in season: PlayerSeason) -> String? {
++        if season.development?.role == PlayerRole.runFit.name,
++           (selectionProjection?.role ?? boardRole) == PlayerRole.runFit.name { return nil }
++        return professionalRoleSample(in: season.line)
++    }
++
+     /// Cite the work actually charted for the role. Exposure alone is not an individual win.
+     func professionalRoleSample(in line: PlayerLine) -> String? {
+         guard let role = selectionProjection?.role ?? boardRole else { return nil }
+@@ -41,6 +61,9 @@ public extension Prospect {
+             let deep = role == "Field stretcher"
+             let count = deep ? depth.deepTargets : depth.targets - depth.deepTargets
+             sample = "\(count)/\(depth.targets) charted targets \(deep ? "at 20+ air yards" : "under 20 air yards")"
++        case (.lb, "Run-fit linebacker"):
++            guard let contact = line.linebackerContactEvidence else { return nil }
++            sample = contact
+         case (.cb, "Man coverage"), (.s, "Man coverage"), (.lb, "Man coverage"),
+              (.cb, "Zone coverage"), (.s, "Zone coverage"), (.lb, "Zone coverage"):
+             guard let duties else { return nil }
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index 40e33cd..2f3f9fe 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -49,16 +49,20 @@ public struct DevelopmentReview: Equatable, Codable {
+         return findings
+     }
+ 
++    private func assignmentEvidence(for season: PlayerSeason, at position: Position) -> String? {
++        if position == .lb, role == PlayerRole.runFit.name { return season.line.linebackerContactEvidence }
++        let reps = DevelopmentWork.assignment(position, season.line)
++        return reps.count > 0 ? "\(reps.count) \(reps.description) on season film." : nil
++    }
++
+     public func findings(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
+         let findings = observations(at: position, observer: observer)
+         if !findings.isEmpty { return findings }
+-        let reps = DevelopmentWork.assignment(position, season.line)
+-        return reps.count > 0 ? ["\(reps.count) \(reps.description) on season film."] : ["\(season.line.snaps) regular-season snaps."]
++        return [assignmentEvidence(for: season, at: position) ?? "\(season.line.snaps) regular-season snaps."]
+     }
+ 
+     public func evidence(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
+         let line = season.line
+-        let reps = DevelopmentWork.assignment(position, line)
+         var notes: [String] = []
+         if observer == club {
+             notes.append("\(coach) · \(role.lowercased())")
+@@ -67,7 +71,7 @@ public struct DevelopmentReview: Equatable, Codable {
+             }
+             if recovering { notes.append("Rehab · Limited practice at season’s end") }
+             else if clubReps == 0 && ![.k, .p].contains(position) { notes.append("Evaluation · Practice and meetings") }
+-            if reps.count > 0 { notes.append("\(reps.count) \(reps.description) on season film.") }
++            if let sample = assignmentEvidence(for: season, at: position) { notes.append(sample) }
+         }
+         if let teams = line.specialSnaps, teams > 0 {
+             notes.append("\(teams) of \(line.snaps) snaps came on special teams.")
+diff --git a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+index c49daaf..058a02e 100644
+--- a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
++++ b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+@@ -215,6 +215,8 @@ public extension Prospect {
+         brief.concern = risk?.text
+         if studied == nil {
+             brief.question = roleQuestion
++        } else if role.chartsRunFits, unmeasured != nil {
++            brief.question = "Can he wrap up the runner when he fills the gap?"
+         } else if let unmeasured {
+             brief.question = "How does his \(unmeasured.lowercased()) hold up in this role?"
+         } else if [.ot, .og, .c].contains(athlete.position), role.name == "Pass protector" {
+diff --git a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+index 5cea7f4..24b872d 100644
+--- a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
++++ b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+@@ -68,6 +68,40 @@ final class CareerPlayerFileTests: XCTestCase {
+         XCTAssertEqual(receiver.professionalRoleSample(in: line), "Field stretcher · 1/2 charted targets at 20+ air yards")
+     }
+ 
++    func testRunFitReviewsCiteThePlayersOwnContactAndKeepOtherClubObservationsPrivate() throws {
++        var game = Career(seed: 95614)
++        try game.acceptJob(game.openings[0])
++        var prospect = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .lb })
++        prospect.boardRole = PlayerRole.runFit.name
++        let coach = DevelopmentReview(club: 2, coach: "Coach", role: PlayerRole.runFit.name,
++                                      practiceSquad: false, recovering: false, gain: .awareness, loss: nil, clubReps: 50)
++        var line = PlayerLine()
++        line.snaps = 60
++        line.specialSnaps = 10
++        var work = ProAssignments()
++        work.runsFaced = 24
++        line.film = FilmCounts()
++        line.film?.coverageReads = 3
++        line.film?.assignments = work
++        var season = PlayerSeason(year: 2027, club: 2, line: line, development: coach)
++        XCTAssertEqual(coach.findings(for: season, at: .lb, observer: 1), ["No first contacts recorded against the run · 50 defensive snaps"])
++        XCTAssertFalse(coach.findings(for: season, at: .lb, observer: 1).joined().contains("Improved"))
++        line.runContacts = RunContactLine(contacts: 6, stops: 4)
++        season = PlayerSeason(year: 2027, club: 2, line: line, development: coach)
++        let contact = "4/6 first-contact stops against the run"
++        XCTAssertEqual(coach.findings(for: season, at: .lb, observer: 1), [contact])
++        XCTAssertTrue(coach.evidence(for: season, at: .lb, observer: 2).contains(contact))
++        XCTAssertEqual(prospect.professionalRoleSample(in: line), "Run-fit linebacker · " + contact)
++        XCTAssertNil(prospect.professionalRoleSample(in: season))
++        let coverage = DevelopmentReview(club: 2, coach: "Coach", role: "Man coverage",
++                                         practiceSquad: false, recovering: false, gain: nil, loss: nil, clubReps: 50)
++        season.development = coverage
++        XCTAssertEqual(coverage.findings(for: season, at: .lb, observer: 1), ["3 charted coverage assignments on season film."])
++        XCTAssertEqual(prospect.professionalRoleSample(in: season), "Run-fit linebacker · " + contact)
++        line.runContacts = nil
++        line.specialSnaps = 60
++        XCTAssertEqual(prospect.professionalRoleSample(in: line), "Run-fit linebacker · No defensive snaps")
++    }
+     func testDirectoryKeepsOrdinaryPlayersAndUnknownLastClub() throws {
+         var game = Career(seed: 523965)
+         let first = try XCTUnwrap(game.clubs[1].players.first)
+diff --git a/Tests/PersonnelCoreTests/LinebackerRunFitTests.swift b/Tests/PersonnelCoreTests/LinebackerRunFitTests.swift
+index acded86..97e5e93 100644
+--- a/Tests/PersonnelCoreTests/LinebackerRunFitTests.swift
++++ b/Tests/PersonnelCoreTests/LinebackerRunFitTests.swift
+@@ -23,6 +23,8 @@ final class LinebackerRunFitTests: XCTestCase {
+             let oldMan = p.scoutingEstimate(observer: 23, role: PlayerRole.options(at: .lb)[0])
+             try game.scout(p.id, method: .film, roleName: role.name)
+             let seen = try XCTUnwrap(game.draft?.board.first { $0.id == p.id })
++            XCTAssertEqual(seen.scoutingBrief(for: role, observer: 23).question,
++                           "Can he wrap up the runner when he fills the gap?")
+             XCTAssertEqual(oldMan, seen.scoutingEstimate(observer: 23, role: PlayerRole.options(at: .lb)[0]))
+             let measured = seen.individualRatings(observer: 23).filter { $0.low != nil }
+             XCTAssertEqual(measured.map(\.label), ["Play recognition"])
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 6359199..ff8b7df 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -470,7 +470,7 @@ struct PlayerReports: Encodable {
+             notes += review.findings(for: season, at: player.position, observer: observer)
+             if let filed = pick?.selectionProjection?.summary ?? pick?.filedBoardRole { notes.append(filed) }
+             if let takeaway = pick?.selectionProjection?.takeaway { notes.append(takeaway) }
+-            if let sample = pick?.professionalRoleSample(in: season.line) { notes.append(sample) }
++            if let sample = pick?.professionalRoleSample(in: season) { notes.append(sample) }
+             notes += review.evidence(for: season, at: player.position, observer: observer)
+             development = notes
+         }

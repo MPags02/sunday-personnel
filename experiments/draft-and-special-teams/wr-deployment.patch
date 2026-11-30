@@ -1,0 +1,86 @@
+diff --git a/Sources/PersonnelCore/Football/ReceiverRotation.swift b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+--- a/Sources/PersonnelCore/Football/ReceiverRotation.swift
++++ b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+@@ -28,6 +28,56 @@
+     }
+ }
+ 
++extension AvailableRoster {
++    func alignReceivers(_ unit: [Athlete], against opponent: AvailableRoster, seed: UInt64) -> [Athlete] {
++        guard unit[7].position == .wr, unit[8].position == .wr, unit[10].position == .wr else { return unit }
++        let plan = club.plan
++        // The personnel is already selected. The offensive caller can move one of his
++        // boundary receivers inside and give the third wideout that boundary release.
++        let insideUse: Double
++        switch plan.offense {
++        case .quick: insideUse = 0.40
++        case .spread: insideUse = 0.38
++        case .zone: insideUse = 0.33
++        case .protected: insideUse = 0.24
++        }
++        let corners = opponent.byPosition[.cb] ?? []
++        func insideFit(_ player: Athlete) -> Double {
++            let s = player.skills
++            // The slot offers a two-way release. A seam runner can still win there,
++            // particularly in a spread concept. Outside speed carries more weight.
++            let speedCost = plan.offense == .spread ? 0.24 : 0.35
++            let skill = (s.technique - s.speed) * speedCost + (s.awareness - s.technique) * 0.19
++            return skill + (0.5 - player.style.vertical) * (plan.offense == .spread ? 3 : 7)
++        }
++        let thirdFit = insideFit(unit[10])
++        let adapt = plan.adaptation ?? 0.5
++        let normal = 1 - insideUse
++        var weights: [Double] = []
++        for (index, share) in [(7, 0.55), (8, 0.45)] {
++            let receiver = unit[index]
++            var matchup = 0.0
++            if corners.count >= 3 {
++                // The opposition's healthy depth chart is visible before the snap. A club
++                // can still disguise or exchange assignments after the formation is shown.
++                let outside = corners[index - 7].skills, inside = corners[2].skills
++                let outsideCoverage = (outside.speed + outside.technique) / 2
++                let insideCoverage = (inside.awareness + inside.technique) / 2
++                let receivingDifference = receiver.grade - unit[10].grade
++                matchup = min(4, max(-4, (outsideCoverage - insideCoverage) * Double(receivingDifference) / 55)) * adapt
++            }
++            let fit = min(2.4, max(-2.4, (insideFit(receiver) - thirdFit + matchup) / 8))
++            weights.append(insideUse * share * (0.85 + 0.30 * adapt) * exp(fit))
++        }
++        var call = RandomSource(seed: seed ^ 0xdc07e95a5f63298b)
++        let draw = call.unit() * (normal + weights[0] + weights[1])
++        guard draw >= normal else { return unit }
++        var formation = unit
++        formation.swapAt(draw < normal + weights[0] ? 7 : 8, 10)
++        return formation
++    }
++}
++
+ extension PlayEvent {
+     func receiverExertion(_ id: Int) -> Double {
+         guard let pass else { return 0.21 }
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -114,7 +114,8 @@
+             let defensivePlan = defenders.club.plan
+             let nickelDraw = random.unit()
+             let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
+-            let offense = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
++            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
++            let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
+                                                                 margin: margin, down: down, distance: distance, spot: spot)
+             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+diff --git a/Sources/PersonnelCore/Football/Conversion.swift b/Sources/PersonnelCore/Football/Conversion.swift
+--- a/Sources/PersonnelCore/Football/Conversion.swift
++++ b/Sources/PersonnelCore/Football/Conversion.swift
+@@ -79,7 +79,8 @@
+              margin: Int, wear: [Int: Double], draw: inout RandomSource) {
+             let plan = scoring.club.plan
+             let heavy = draw.unit() < (plan.offense == .protected ? 0.66 : 0.19)
+-            let offense = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
++            let personnel = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
++            let offense = heavy ? personnel : scoring.alignReceivers(personnel, against: defending, seed: draw.state)
+             let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: quarter,
+                 seconds: seconds, margin: margin, down: 1, distance: 2, spot: 98)
+             let group = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,

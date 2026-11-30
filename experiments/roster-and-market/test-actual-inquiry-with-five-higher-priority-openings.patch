@@ -1,0 +1,22 @@
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -379,7 +379,7 @@
+             var player = try XCTUnwrap(market.freeAgents.first { free in
+                 free.position == position && !pool.contains { $0.id == free.id }
+             })
+-            player.skills = skills(position == .qb ? 83 : 96)
++            player.skills = skills(position == .qb ? 74 : 96)
+             player.age = 28
+             pool.append(player)
+         }
+@@ -400,6 +400,9 @@
+         var forecast = spring
+         let priority = pool.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+         let plan = try forecast.rivalMarketPlan(in: market, priority: priority, user: user, limit: 90)
++        let searches = plan.searches.filter { $0.club == buyer }
++        XCTAssertEqual(searches.reduce(0) { $0 + $1.openings }, 5)
++        XCTAssertFalse(searches.contains { $0.position == .qb })
+         let rival = try XCTUnwrap(plan.inquiries[qb.id]?.first { $0.clubID == buyer })
+         XCTAssertGreaterThan(rival.deal.originalAnnual, low.originalAnnual)
+         var live = spring

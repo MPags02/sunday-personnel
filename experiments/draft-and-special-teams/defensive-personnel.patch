@@ -1,0 +1,154 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -109,11 +109,14 @@
+             if spot >= lineToGain { firstDown(&event) }
+         } else {
+             let defensivePlan = defenders.club.plan
+-            let nickelBase = defensivePlan.baseNickelRate
+-            let nickel = random.unit() < nickelBase + (distance >= 8 && down >= 2 ? 0.15 : 0)
++            let nickelDraw = random.unit()
+             let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
++            let offense = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
++            let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
++                                                                margin: margin, down: down, distance: distance, spot: spot)
+             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+-                                  targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear, defensiveWear: wear)
++                                  targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
++                                  defensiveWear: wear, selectedOffense: offense)
+             event.personnel = group.personnel
+             event.offensiveUnit = group.offense.map(\.id)
+             event.defensiveUnit = group.defense.map(\.id)
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -88,6 +88,11 @@
+         return result
+     }
+ 
++    func offensiveUnit(twoEnds: Bool, wear: [Int: Double]) -> [Athlete] {
++        let slots = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false).offenseSlots
++        return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear))
++    }
++
+     func specialist(_ position: Position) -> Athlete {
+         byPosition[position]?.first ?? adjacentCover(for: position, excluding: [], wear: [:])
+             ?? lastResort(for: position, excluding: [])
+@@ -171,6 +176,19 @@
+     var advantage: Double { rush - protection }
+ }
+ 
++extension StaffPlan {
++    func nickelRate(against offense: [Athlete], quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int, spot: Int) -> Double {
++        let base = baseNickelRate + (distance >= 8 && down >= 2 ? 0.15 : 0)
++        guard quarter <= 3, quarter != 2 || seconds > 120, abs(margin) <= 8,
++              down <= 2, distance >= 3, spot < 80 else { return base }
++        let adjust = defensiveAdaptation ?? 0.5
++        let eligibles = offense.suffix(4)
++        if eligibles.filter({ $0.position == .te }).count >= 2 { return base * (0.79 - 0.15 * adjust) }
++        if eligibles.filter({ $0.position == .wr }).count >= 3 { return base + (1 - base) * (0.68 + 0.26 * adjust) }
++        return base
++    }
++}
++
+ /// The two variable scrimmage slots are the second tight end/third receiver and the nickel corner/third linebacker.
+ struct ScrimmagePersonnel: Codable, Equatable {
+     let twoTightEnds, nickel: Bool
+@@ -289,10 +307,10 @@
+     }
+ 
+     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
+-         targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
++         targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
++         selectedOffense: [Athlete]? = nil) {
+         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
+-        let wideouts = attackers.receivers(for: heavy ? 2 : 3, wear: offensiveWear)
+-        let offense = attackers.unit(personnel.offenseSlots, wear: offensiveWear, wideouts: wideouts)
++        let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
+         let defense = defenders.unit(personnel.defenseSlots, wear: defensiveWear)
+         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
+         self.personnel = personnel
+diff --git a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+--- a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
++++ b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+@@ -2,6 +2,68 @@
+ @testable import PersonnelCore
+ 
+ final class PersonnelGroupingTests: XCTestCase {
++    func testEarlyDownNickelRespondsToTheActualAvailableReceivers() throws {
++        let clubs = Career(seed: 64511).clubs
++        var offense = try AvailableRoster(clubs[0])
++        var plan = clubs[1].plan
++        plan.nickelRate = 0.6
++        plan.adaptation = 0.40
++        plan.defensiveAdaptation = 0.75
++        func rate(_ unit: [Athlete], quarter: Int = 1, seconds: Int = 760, margin: Int = 0,
++                  down: Int = 1, distance: Int = 10, spot: Int = 32) -> Double {
++            plan.nickelRate(against: unit, quarter: quarter, seconds: seconds, margin: margin, down: down, distance: distance, spot: spot)
++        }
++        let ends = offense.offensiveUnit(twoEnds: true, wear: [:])
++        let wide = offense.offensiveUnit(twoEnds: false, wear: [:])
++        XCTAssertLessThan(rate(ends), 0.6)
++        XCTAssertGreaterThan(rate(wide), 0.6)
++        XCTAssertGreaterThan(rate(ends), 0)
++        XCTAssertLessThan(rate(wide), 1)
++        let adaptiveWide = rate(wide), adaptiveEnds = rate(ends)
++        plan.defensiveAdaptation = 0
++        XCTAssertLessThan(rate(wide), adaptiveWide)
++        XCTAssertGreaterThan(rate(ends), adaptiveEnds)
++        let initialWide = rate(wide), initialEnds = rate(ends)
++        plan.adaptation = 1
++        XCTAssertEqual(rate(wide), initialWide)
++        XCTAssertEqual(rate(ends), initialEnds)
++        for player in clubs[0].depth(at: .te).dropFirst() { XCTAssertTrue(offense.withdraw(player)) }
++        let replacement = offense.offensiveUnit(twoEnds: true, wear: [:])
++        XCTAssertEqual(replacement[10].position, .wr)
++        XCTAssertEqual(rate(replacement), rate(wide))
++        XCTAssertEqual(Set(replacement.map(\.id)).count, 11)
++        XCTAssertEqual(rate(wide, quarter: 4), 0.6)
++        XCTAssertEqual(rate(wide, quarter: 2, seconds: 120), 0.6)
++        XCTAssertEqual(rate(wide, margin: 14), 0.6)
++        XCTAssertEqual(rate(wide, down: 3), 0.75)
++        XCTAssertEqual(rate(wide, distance: 2), 0.6)
++        XCTAssertEqual(rate(wide, spot: 80), 0.6)
++    }
++
++    func testDefensiveSubstitutionChangesWhoFacesThreeWideAndTwoTightEnds() throws {
++        let clubs = Career(seed: 64511).clubs
++        let positions = Dictionary(uniqueKeysWithValues: (clubs[0].players + clubs[1].players).map { ($0.id, $0.position) })
++        var samples: [Int: (nickel: Int, total: Int)] = [:]
++        for seed in 1...20 {
++            var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
++            var scores: [Int: Int] = [:]
++            for play in match.finish().events {
++                defer { if let team = play.scoringTeam { scores[team, default: 0] += play.points } }
++                guard play.quarter == 1, play.down == 1, play.spot < 80, play.toGo >= 3,
++                      abs(scores[clubs[0].id, default: 0] - scores[clubs[1].id, default: 0]) <= 8,
++                      play.offensiveUnit.count == 11, play.defensiveUnit.count == 11 else { continue }
++                let wideouts = play.offensiveUnit.suffix(4).filter { positions[$0] == .wr }.count
++                let defensiveBacks = play.defensiveUnit.filter { positions[$0] == .cb || positions[$0] == .s }.count
++                samples[wideouts, default: (0, 0)].total += 1
++                samples[wideouts, default: (0, 0)].nickel += defensiveBacks >= 5 ? 1 : 0
++            }
++        }
++        let wide = try XCTUnwrap(samples[3]), ends = try XCTUnwrap(samples[2])
++        XCTAssertGreaterThan(wide.total, 30)
++        XCTAssertGreaterThan(ends.total, 25)
++        XCTAssertGreaterThan(Double(wide.nickel) / Double(wide.total), Double(ends.nickel) / Double(ends.total) + 0.20)
++    }
++
+     func testSecondTightEndsTradeRoleMedicalCoverAndKickingDutyFollowTheStaff() throws {
+         var career = Career(seed: 918)
+         let club = career.openings[0], buyer = (club + 1) % 32
+diff --git a/docs/game-design.md b/docs/game-design.md
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -22,7 +22,7 @@
+ 
+ The GM hires and evaluates staff, runs scouting, controls contracts and the draft, and makes final roster decisions. **Setting the depth chart is the GM's only direct coaching control.** The GM ranks starters and backups. The coaches own practice assignments, schemes, weekly priorities, personnel packages, rotations, play calls and game-day adjustments.
+ 
+-Moving a rookie to QB1 makes him the starter when healthy. Moving a corner to CB3 gives him the next spot when the defense needs a third corner. A coordinator who plays nickel on most downs might give that CB3 more snaps than a starting linebacker. In both cases the GM's order holds. Injuries and fatigue bring in the next available player. A temporary substitution preserves the saved order when the starter returns.
++Moving a rookie to QB1 makes him the starter when healthy. Moving a corner to CB3 gives him the next spot when the defense needs a third corner. A coordinator who plays nickel on most downs might give that CB3 more snaps than a starting linebacker. In both cases the GM's order holds. Injuries and fatigue bring in the next available player. A temporary substitution preserves the saved order when the starter returns. On first and second down in a close game outside the red zone, a defense can answer three wide receivers with a third corner, or two tight ends with a third linebacker. The coordinator weighs the athletes who enter, including an emergency wideout filling in for a tight end. Some defenses stay in nickel against the heavier set. [Eagles film breakdown](https://www.philadelphiaeagles.com/news/eagle-eye-in-the-sky-lions-preview-12051835)
+ 
+ A deep route or a long run after the catch can give the next wideout a turn. A strong, rested backup can relieve a starter earlier on a long drive. He takes that receiver’s spot while the other receivers keep their assignments. Across 64 team-seasons in 2021 and 2022, the fourth wide receiver by offensive playing time had a median of 290 snaps. The fifth had 189. A GM can see whether signing another receiver paid off in the game’s existing snap and target counts. [NFL Next Gen Stats participation via nflverse](https://nflreadr.nflverse.com/reference/load_participation.html) · [Green Bay on sharing receiver assignments](https://www.packers.com/news/no-1-receiver-no-need-for-these-packers-2024)
+ 

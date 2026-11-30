@@ -1,0 +1,296 @@
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -107,2 +107,9 @@
+             event.defensiveUnit = group.defense.map(\.id)
++            var shortFront: ShortYardageFront?
++            if !kneel, ShortYardageFront.applies(down: down, distance: distance, spot: spot) {
++                var front = RandomSource(seed: random.state ^ 0x74d0b851932e61ac)
++                shortFront = ShortYardageFront(yardsToGoal: 100 - spot, shortDown: down >= 3 && distance <= 2,
++                                               group: group, plan: defensivePlan,
++                                               recent: record.events.suffix(55), offenseID: event.offenseID, draw: front.unit())
++            }
+             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
+@@ -129,2 +136,3 @@
+                 event.attack = strength.offense
++                event.shortYardage = shortFront
+                 resolveRun(group, zone: strength.offense == .zone, safetyDown: safetyDown, event: &event)
+@@ -332,2 +340,3 @@
+         var mesh = RandomSource(seed: random.state ^ 0xd38d8ad4bcf7ec11)
++        var track = RandomSource(seed: random.state ^ 0x452821e638d01377)
+         let workload = max(0.45, 1 - wear[group.passer.id, default: 0] * 0.45)
+@@ -337,2 +346,3 @@
+                                     safetyDown: safetyDown, priorKeeps: recent, draw: &mesh)
++            event.shortYardage?.assign(in: group, zone: zone, option: option, draw: track.unit())
+             if option.kept {
+@@ -340,3 +350,3 @@
+                 event.yards = option.keeperYards(group: group, safetyDown: safetyDown, yardsToGoal: 100 - spot,
+-                                                toGo: lineToGain - spot, down: down, draw: &mesh)
++                                                toGo: lineToGain - spot, down: down, front: event.shortYardage, draw: &mesh)
+                 event.readOption = option
+@@ -347,8 +357,15 @@
+             event.readOption = option
+-        } else { event.chartedHandoff = true }
++        } else {
++            event.chartedHandoff = true
++            event.shortYardage?.assign(in: group, zone: zone, option: nil, draw: track.unit())
++        }
+         let linebacker = group.defense[4], safety = group.defense[9]
+         let support = safetyDown ? 0.08 + (safety.skills.awareness + safety.skills.power) / 1_600 : 0
+-        let initialLane = random.unit() + (group.runBlock - group.pursuit) * 0.008
++        let laneDraw = random.unit()
++        let usualLane = laneDraw + (group.runBlock - group.pursuit) * 0.008
+             + (zone ? -0.10 : 0.16) * (group.edge.style.vertical - 0.5)
+-            + (event.readOption?.handoffLaneAdjustment ?? 0)
++        let blockedLane = event.shortYardage.map { front in
++            usualLane + (laneDraw + front.lane(in: group) - usualLane) * front.alignmentWeight
++        } ?? usualLane
++        let initialLane = blockedLane + (event.readOption?.handoffLaneAdjustment ?? 0)
+         let lane = initialLane - support
+@@ -367,2 +384,5 @@
+             yards = gain + min(0, gain) * penetration
++            if let defender = event.shortYardage?.defenderID, Int(yards.rounded()) < 100 - spot {
++                read.firstContact = RunRead.Contact(defenderID: initialLane >= 0.20 ? safety.id : defender, escaped: false)
++            }
+             event.detail = initialLane >= 0.20 ? "\(safety.name) filled the crease before \(back.name) could clear the line." :
+@@ -385,2 +405,3 @@
+             let contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain)
++                - (event.shortYardage?.contactDepthCost ?? 0)
+             yards = contactDepth + (escaped ? 4 + 7 * stride * stride : 0)
+@@ -466,2 +487,3 @@
+         event.readOption = nil
++        event.shortYardage = nil
+         event.chartedHandoff = nil
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -36,2 +36,3 @@
+     public var readOption: ReadOption?
++    public var shortYardage: ShortYardageFront?
+     public var chartedHandoff: Bool?
+--- a/Sources/PersonnelCore/Football/ReadOption.swift
++++ b/Sources/PersonnelCore/Football/ReadOption.swift
+@@ -52,3 +52,3 @@
+     mutating func keeperYards(group: Formation, safetyDown: Bool, yardsToGoal: Int, toGo: Int, down: Int,
+-                              draw: inout RandomSource) -> Int {
++                              front: ShortYardageFront? = nil, draw: inout RandomSource) -> Int {
+         let qb = group.passer
+@@ -62,3 +62,4 @@
+         else { lane = 3.4 + draw.unit() * 6.8 - (safetyDown ? 2.2 : 0) }
+-        let beforeContact = Int((lane + speed * 0.062 + blocked - timing).rounded())
++        let edgeSpace = front?.keeperSpace(against: edge, scraped: scrapeID != nil) ?? 0
++        let beforeContact = Int((lane + speed * 0.062 + blocked - timing + edgeSpace).rounded())
+         let safeGain = beforeContact - 1
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -133,2 +133,11 @@
+                 }
++                if let front = shortYardage, let track = front.track {
++                    var alignment = front.pinched ? "Pinched inside" : "Balanced"
++                    if front.goalLine { alignment += " Â· goal line" }
++                    if front.adjusted { alignment += front.pinched ? " Â· adjusted to inside gains" : " Â· adjusted to outside gains" }
++                    film.chart.append(FilmFact(label: "Defensive front", value: alignment))
++                    if let blocker = front.blockerID, let defender = front.defenderID {
++                        film.chart.append(FilmFact(label: "\(track.rawValue) block", value: "\(name(blocker)) vs \(name(defender))"))
++                    }
++                }
+                 if let read = runRead {
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ShortYardageFront.swift
+@@ -0,0 +1,86 @@
++import Foundation
++
++/// The defense aligns before the staff's run/pass choice. The runner's track is
++/// recorded only on a carry, and the option's unblocked end is never given a blocker.
++public struct ShortYardageFront: Codable, Equatable {
++    public enum Track: String, Codable { case inside = "Inside", outside = "Outside" }
++    public let yardsToGoal: Int
++    public let shortDown, pinched, adjusted: Bool
++    public var goalLine: Bool { yardsToGoal <= 10 }
++    public private(set) var track: Track?
++    public private(set) var blockerID, defenderID: Int?
++
++    static func applies(down: Int, distance: Int, spot: Int) -> Bool {
++        (down >= 3 && (1...2).contains(distance)) || spot >= 90
++    }
++
++    /// With room beyond the sticks the defense can play at its ordinary depth.
++    /// In goal-to-go the front closes progressively as the end line comes nearer.
++    private var proximity: Double { goalLine ? 1 / Double(max(1, yardsToGoal)) : 0 }
++    var alignmentWeight: Double {
++        shortDown ? 1 : min(1, max(0, Double(11 - yardsToGoal) / 7))
++    }
++
++    init(yardsToGoal: Int, shortDown: Bool, group: Formation, plan: StaffPlan, recent: ArraySlice<PlayEvent>, offenseID: Int, draw: Double) {
++        self.yardsToGoal = yardsToGoal
++        self.shortDown = shortDown
++        let compression = yardsToGoal <= 10 ? 1 / Double(max(1, yardsToGoal)) : 0
++        let base = 0.44 + compression * 0.13 + (group.personnel.twoTightEnds ? 0.10 : 0)
++            + (group.personnel.nickel ? -0.03 : 0.05) + (plan.defense == .press ? 0.05 : 0)
++        var gains = 0
++        for play in recent where play.offenseID == offenseID && (play.firstDown || (play.scoringTeam == offenseID && play.points >= 6)) {
++            if let track = play.shortYardage?.track { gains += track == .inside ? 1 : -1 }
++        }
++        let adjustment = Double(max(-2, min(2, gains))) * 0.13 * (plan.defensiveAdaptation ?? 0.5)
++        pinched = draw < min(0.94, max(0.08, base + adjustment))
++        adjusted = pinched != (draw < base)
++    }
++
++    mutating func assign(in group: Formation, zone: Bool, option: ReadOption?, draw: Double) {
++        let back = group.back.skills, end = group.edge
++        let width = end.style.vertical
++        let outsideShare = (zone ? 0.45 : 0.25) + (pinched ? 0.10 : 0)
++            + (back.speed - back.power) * 0.003 - (width - 0.5) * 0.16
++        let outside = option.map(\.kept) ?? (draw < min(0.72, max(0.12, outsideShare)))
++        track = outside ? .outside : .inside
++        guard option?.kept != true else { return }
++        if outside {
++            blockerID = group.tackle.id
++            defenderID = end.id
++        } else {
++            let left = end.id == group.defense[3].id
++            blockerID = group.offense[left ? 3 : 5].id
++            defenderID = group.defense[left ? 2 : 1].id
++        }
++    }
++
++    /// Replace the usual whole-line average with the block at the runner's track.
++    func lane(in group: Formation) -> Double {
++        if track == .outside {
++            let tackle = group.tackle.skills, end = group.edge.skills
++            let reach = tackle.speed * 0.45 + tackle.technique * 0.55
++            let contain = end.power * 0.55 + end.speed * 0.45
++            return (reach - contain) * 0.008 + (group.back.skills.speed - end.speed) * 0.002
++                - 0.09 - proximity * 0.11 - (group.edge.style.vertical - 0.5) * 0.34 + (pinched ? 0.05 : 0)
++        }
++        let left = group.edge.id == group.defense[3].id
++        let guardSkills = group.offense[left ? 3 : 5].skills, center = group.offense[4].skills
++        let tackle = group.defense[left ? 2 : 1].skills, linebacker = group.defense[left ? 5 : 4].skills
++        let drive = center.power * 0.23 + center.technique * 0.20 + guardSkills.power * 0.34 + guardSkills.technique * 0.23
++        let hold = tackle.power * 0.49 + tackle.technique * 0.23 + linebacker.power * 0.17 + linebacker.awareness * 0.11
++        let padLevel = (group.back.skills.power - tackle.power) * 0.0025
++        return (drive - hold) * 0.009 + padLevel - 0.055 - proximity * 0.12 - (pinched ? 0.16 : 0)
++    }
++
++    var contactDepthCost: Double {
++        let space = 0.64 + proximity * 1.14
++        return alignmentWeight * (space + (pinched ? (track == .inside ? 0.55 : -0.20) : 0))
++    }
++
++    func keeperSpace(against edge: ReadOption.Edge, scraped: Bool) -> Double {
++        let compression = 0.55 + proximity * 1.25
++        if edge == .contain { return alignmentWeight * (-compression - 0.85) }
++        if scraped { return alignmentWeight * (-compression - 0.35) }
++        return alignmentWeight * (-compression + (pinched ? 0.95 : 0))
++    }
++}
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ShortYardageTests.swift
+@@ -0,0 +1,109 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ShortYardageTests: XCTestCase {
++    func testFieldSpaceAndPinchedGapsAreIndependent() throws {
++        let clubs = Career(seed: 78340).clubs
++        let off = clubs[7], def = clubs[19]
++        let group = Formation(attackers: try AvailableRoster(off), defenders: try AvailableRoster(def), nickel: false,
++                              heavy: true, targetDraw: 0.4, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
++        func front(goal: Bool, pinched: Bool, outside: Bool) -> ShortYardageFront {
++            var front = ShortYardageFront(yardsToGoal: goal ? 1 : 40, shortDown: true, group: group, plan: def.plan,
++                                          recent: [], offenseID: off.id, draw: pinched ? 0 : 1)
++            front.assign(in: group, zone: false, option: nil, draw: outside ? 0 : 1)
++            return front
++        }
++        let balanced = front(goal: false, pinched: false, outside: false)
++        let pinch = front(goal: false, pinched: true, outside: false)
++        let goal = front(goal: true, pinched: false, outside: false)
++        XCTAssertLessThan(pinch.lane(in: group), balanced.lane(in: group))
++        XCTAssertGreaterThan(pinch.contactDepthCost, balanced.contactDepthCost)
++        XCTAssertLessThan(goal.lane(in: group), balanced.lane(in: group))
++        XCTAssertGreaterThan(goal.contactDepthCost, balanced.contactDepthCost)
++        XCTAssertFalse(goal.adjusted)
++        let edge = front(goal: false, pinched: true, outside: true)
++        XCTAssertGreaterThan(edge.lane(in: group), front(goal: false, pinched: false, outside: true).lane(in: group))
++        XCTAssertEqual(edge.blockerID, group.tackle.id)
++        XCTAssertEqual(edge.defenderID, group.edge.id)
++        XCTAssertTrue(ShortYardageFront.applies(down: 2, distance: 1, spot: 98))
++        XCTAssertFalse(ShortYardageFront.applies(down: 2, distance: 1, spot: 50))
++        XCTAssertFalse(ShortYardageFront.applies(down: 4, distance: 3, spot: 85))
++
++        var observed = PlayEvent(id: 0, quarter: 2, seconds: 300, offenseID: off.id, down: 3,
++                                 toGo: 1, spot: 64, kind: .run, yards: 3)
++        observed.shortYardage = balanced
++        observed.firstDown = true
++        var adaptive = def.plan, fixed = def.plan
++        adaptive.defensiveAdaptation = 1
++        fixed.defensiveAdaptation = 0
++        let series = [observed, observed][...]
++        let fixedFront = ShortYardageFront(yardsToGoal: 40, shortDown: true, group: group, plan: fixed, recent: series, offenseID: off.id, draw: 0.70)
++        let changed = ShortYardageFront(yardsToGoal: 40, shortDown: true, group: group, plan: adaptive, recent: series, offenseID: off.id, draw: 0.70)
++        XCTAssertFalse(fixedFront.pinched)
++        XCTAssertTrue(changed.pinched && changed.adjusted)
++    }
++
++    func testRunPathsMatchTheLiveAthletesAndAcceptedPenaltiesClearTheAssignment() throws {
++        let clubs = Career(seed: 78340).clubs
++        var offense = clubs[7]
++        offense.plan.offense = .zone
++        for index in offense.players.indices where offense.players[index].position == .qb { offense.players[index].skills.speed = 95 }
++        var tracks: Set<ShortYardageFront.Track> = []
++        var observedKeeper = false, observedGoal = false
++        for seed in 78011...78170 {
++            var simulation = try FootballGame(home: offense, away: clubs[19], seed: UInt64(seed))
++            let game = simulation.finish()
++            for e in game.events {
++                if [.offensivePenalty,.defensivePenalty,.kneel].contains(e.kind) { XCTAssertNil(e.shortYardage) }
++                guard let front = e.shortYardage else { continue }
++                XCTAssertTrue(ShortYardageFront.applies(down: e.down, distance: e.toGo, spot: e.spot))
++                guard let track = front.track else { continue }
++                tracks.insert(track)
++                observedGoal = observedGoal || front.goalLine
++                XCTAssertTrue(e.kind == .run || e.kind == .fumble)
++                XCTAssertTrue(e.offensiveUnit.contains(try XCTUnwrap(e.carrierID)))
++                let film = e.film(name: String.init)
++                XCTAssertTrue(film.chart.contains { $0.label == "Defensive front" })
++                if e.readOption?.kept == true {
++                    observedKeeper = true
++                    XCTAssertEqual(track, .outside)
++                    XCTAssertNil(front.blockerID)
++                    XCTAssertNil(front.defenderID)
++                } else {
++                    XCTAssertTrue(e.offensiveUnit.contains(try XCTUnwrap(front.blockerID)))
++                    XCTAssertTrue(e.defensiveUnit.contains(try XCTUnwrap(front.defenderID)))
++                    if e.readOption != nil { XCTAssertEqual(track, .inside) }
++                }
++                if let contact = e.firstRunContact { XCTAssertTrue(e.defensiveUnit.contains(contact.defenderID)) }
++            }
++        }
++        XCTAssertEqual(tracks, [.inside,.outside])
++        XCTAssertTrue(observedKeeper && observedGoal)
++    }
++
++    func testFieldCompressionTapersAndOlderCarriesKeepTheirRecordedFacts() throws {
++        let clubs = Career(seed: 78340).clubs
++        let off = clubs[7], def = clubs[19]
++        let group = Formation(attackers: try AvailableRoster(off), defenders: try AvailableRoster(def), nickel: false,
++                              heavy: true, targetDraw: 0.4, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
++        let fronts = (1...10).map { yards -> ShortYardageFront in
++            var front = ShortYardageFront(yardsToGoal: yards, shortDown: false, group: group, plan: def.plan,
++                                          recent: [], offenseID: off.id, draw: 0.1)
++            front.assign(in: group, zone: true, option: nil, draw: 1)
++            return front
++        }
++        for (near, far) in zip(fronts, fronts.dropFirst()) {
++            XCTAssertGreaterThan(near.contactDepthCost, far.contactDepthCost)
++            XCTAssertGreaterThanOrEqual(near.alignmentWeight, far.alignmentWeight)
++        }
++        var carry = PlayEvent(id: 0, quarter: 2, seconds: 300, offenseID: off.id, down: 3,
++                              toGo: 1, spot: 64, kind: .run, yards: 3)
++        carry.carrierID = group.back.id
++        let legacy = try JSONEncoder().encode(carry)
++        XCTAssertNil((try JSONSerialization.jsonObject(with: legacy) as? [String: Any])?["shortYardage"])
++        let reopened = try JSONDecoder().decode(PlayEvent.self, from: legacy)
++        XCTAssertNil(reopened.shortYardage)
++        XCTAssertEqual(reopened.carrierID, group.back.id)
++        XCTAssertFalse(reopened.film(name: String.init).chart.contains { $0.label == "Defensive front" })
++    }
++}

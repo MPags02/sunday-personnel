@@ -1,0 +1,126 @@
+diff --git a/App/CutdownRoom.swift b/App/CutdownRoom.swift
+index ca5d359ec3e58289c9a17cd0ada62ffd48b4b1df..d74303f8d1578fd503eee2dde258314922629d4e 100644
+--- a/App/CutdownRoom.swift
++++ b/App/CutdownRoom.swift
+@@ -37,7 +37,7 @@ struct CutdownRoom: View {
+                                             PlayerHeadshot(athlete: item.athlete, career: career, affiliation: career.clubs[club].name)
+                                             VStack(alignment: .leading) {
+                                                 Text(item.athlete.name).font(.headline)
+-                                                Text("\(item.athlete.position.rawValue) · \(item.protected ? "Protected" : item.role)").font(.caption)
++                                                Text("\(item.positionLabel) · \(item.protected ? "Protected" : item.role)").font(.caption)
+                                             }
+                                         }
+                                     }
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+index ea3044fe2840b9d290a97e0c6e1293ccaf837197..13ccef37b04f93f59aba209719f5e2ad32ada712 100644
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -190,7 +190,12 @@ public struct CampPlayer: Identifiable {
+     public let rosterNote: String
+     public let evidence: String
+     public let capHit, releaseCharge: Int
++    public let projectedRank: Int?
+     public var id: Int { athlete.id }
++    public var positionLabel: String {
++        guard decision == .sign, let projectedRank else { return athlete.position.rawValue }
++        return "\(athlete.position.rawValue)\(projectedRank)"
++    }
+ }
+ 
+ public struct CampProjection {
+@@ -222,11 +227,12 @@ public extension Career {
+             let decision: CampPlayer.Decision = !old.contains(p.id) ? .sign : kept.contains(p.id) ? .keep : .release
+             let deal = decision == .release ? market?.contracts[p.id] : ledger.contracts[p.id]
+             let role = PlayerRole.preferred(at: p.position, in: team.plan).name
+-            let evidence = campEvidence(for: p)
++            let evidence = campEvidence(for: p, signing: decision == .sign)
+             let depth = team.depth(at: p.position)
++            let rank = depth.firstIndex(where: { $0.id == p.id }).map { $0 + 1 }
+             let note: String
+-            if let rank = depth.firstIndex(where: { $0.id == p.id }) {
+-                note = "Projects as \(p.position.rawValue)\(rank + 1) on a depth chart carrying \(depth.count) at the position."
++            if let rank {
++                note = "Projects as \(p.position.rawValue)\(rank) on a depth chart carrying \(depth.count) at the position."
+             } else {
+                 let available = depth.filter { $0.weeksOut == 0 }
+                 let cover = available.last.map { "\($0.name) would be the last healthy \(p.position.rawValue) on the chart." }
+@@ -235,14 +241,23 @@ public extension Career {
+                 note = "\(cover) \(destination)"
+             }
+             return CampPlayer(athlete: p, decision: decision, protected: campProtected?.contains(p.id) == true && club == userClub,
+-                              role: role, rosterNote: note, evidence: evidence, capHit: deal?.current ?? 0, releaseCharge: deal?.releaseCharges.first ?? 0)
++                              role: role, rosterNote: note, evidence: evidence, capHit: deal?.current ?? 0,
++                              releaseCharge: deal?.releaseCharges.first ?? 0, projectedRank: rank)
+         }
+         return CampProjection(players: rows, capRoom: ledger.cap - ledger.committed(team))
+     }
+ 
+-    private func campEvidence(for player: Athlete) -> String {
++    private func campEvidence(for player: Athlete, signing: Bool) -> String {
+         var notes = [player.weeksOut > 0 ? "Out \(player.weeksOut) wk" : "Healthy"]
+-        guard let line = preseasonStatistics?[player.id], line.snaps > 0 else { return (notes + ["No preseason snaps"]).joined(separator: " · ") }
++        guard let line = preseasonStatistics?[player.id], line.snaps > 0 else {
++            if signing, let season = latestStatSeason(for: player.id), season.line.snaps > 0 {
++                notes.append("\(season.year) regular season")
++                notes.append(season.line.headline(at: player.position))
++            } else {
++                notes.append("No preseason snaps")
++            }
++            return notes.joined(separator: " · ")
++        }
+         if [.ot, .og, .c].contains(player.position), let headline = line.protectionHeadline {
+             return ([headline] + notes + line.supportingFacts(at: player.position)).joined(separator: " · ")
+         }
+diff --git a/Tests/PersonnelCoreTests/CampRosterTests.swift b/Tests/PersonnelCoreTests/CampRosterTests.swift
+index 866e52e27dc1cf6098141dc55336006ae594e57e..e9cb43e31a5ad215e33a69987f8782f1bab26e37 100644
+--- a/Tests/PersonnelCoreTests/CampRosterTests.swift
++++ b/Tests/PersonnelCoreTests/CampRosterTests.swift
+@@ -2,6 +2,35 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class CampRosterTests: XCTestCase {
++    func testProposedSigningShowsHisActualSlotAndMostRecentDatedProduction() throws {
++        var game = Career(seed: 741)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        var kicker = try XCTUnwrap(game.clubs[club].depth(at: .k).first)
++        game.clubs[club].players.removeAll { $0.position == .k }
++        kicker.skills = Skills(power: 48, speed: 48, technique: 48, awareness: 48, hands: 48, stamina: 48)
++        game.market?.phase = .camp
++        game.market?.contracts[kicker.id] = nil
++        game.market?.freeAgents = [kicker]
++        func projected(_ career: Career) throws -> CampPlayer {
++            try XCTUnwrap(career.campProjection(for: club).players.first { $0.id == kicker.id })
++        }
++        let blank = try projected(game)
++        XCTAssertEqual(blank.positionLabel, "K1")
++        XCTAssertEqual(blank.decision, .sign)
++        XCTAssertTrue(blank.evidence.contains("No preseason snaps"))
++        var past = PlayerLine()
++        past.snaps = 115
++        past.fieldGoals = 24
++        past.fieldGoalAttempts = 27
++        game.market?.lastSeason[kicker.id] = past
++        let signing = try projected(game)
++        XCTAssertTrue(signing.evidence.contains("\(game.year) regular season"))
++        XCTAssertTrue(signing.evidence.contains(past.headline(at: .k)))
++        XCTAssertEqual(signing.projectedRank, 1)
++        XCTAssertFalse(game.clubs[club].players.contains { $0.id == kicker.id })
++    }
++
+     func testCutdownComparesRealAgentTermsForTheSpecificReserveJob() throws {
+         var game = Career(seed: 741)
+         let id = game.openings[0]
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 16d7aeed5125261b6205ed466c64af30ddb833ff..ccf091b11085b013cd8c537d37029efde776bac2 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -388,7 +388,7 @@ private func cutdownPage(_ g: Career, _ team: GameClub) -> Page {
+                                       grade: String(Evaluation.grade(p, observer: team.id)), gradeLabel: "Staff grade",
+                                       context: status, contextLabel: "Proposed 53")
+             let actions = item.decision == .sign ? [] : [Choice(item.protected ? "unprotect" : "protect", item.protected ? "Let staff decide" : "Protect roster spot")]
+-            return Entry(key: String(p.id), cells: [p.name,p.position.rawValue,status,money(item.capHit)],
++            return Entry(key: String(p.id), cells: [p.name,item.positionLabel,status,money(item.capHit)],
+                          detail: "\(item.rosterNote)\n\n\(item.role) · \(item.evidence)\n\nOpening-year cap hit · \(money(item.capHit))\nCap charge if released · \(money(item.releaseCharge))",
+                          actions: actions, card: face)
+         }

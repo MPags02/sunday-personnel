@@ -1,0 +1,48 @@
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -17,6 +17,17 @@
+         guard healthy.count >= 11 else { throw PersonnelError.insufficientHealthyPlayers(club.id) }
+         byPosition = Dictionary(grouping: healthy, by: \.position)
+         rotationThresholds = Self.backfieldThresholds(byPosition[.rb] ?? [])
++        for position in [Position.edge, .dt] {
++            let line = byPosition[position] ?? []
++            // Two starters are normally on the field together. The third healthy lineman is the first relief.
++            for player in line {
++                guard let relief = line.dropFirst(2).first(where: { $0.id != player.id }) else { continue }
++                let advantage = Double(player.grade - relief.grade)
++                let stamina = (player.skills.stamina - 65) * 0.002
++                // Fronts work in shorter bursts. A lasting advantage over the active reserve keeps the starter out longer.
++                rotationThresholds[player.id] = min(0.73, max(0.43, 0.52 + stamina + advantage * 0.005))
++            }
++        }
+     }
+ 
+     private static func backfieldThresholds(_ backs: [Athlete]) -> [Int: Double] {
+diff --git a/Tests/PersonnelCoreTests/FrontRotationTests.swift b/Tests/PersonnelCoreTests/FrontRotationTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/FrontRotationTests.swift
+@@ -0,0 +1,22 @@
++import XCTest
++@testable import PersonnelCore
++
++final class FrontRotationTests: XCTestCase {
++    func testDefensiveLineReliefFollowsTheActiveChartAndAvailableDepth() throws {
++        let roster = Career(seed: 33804).clubs[0]
++        let listed = roster.depth(at: .edge)
++        var club = roster
++        XCTAssertGreaterThanOrEqual(listed.count, 4)
++        let healthy = try AvailableRoster(club)
++        let first = healthy.unit([.edge,.edge], wear: [:])
++        XCTAssertEqual(first.map(\.id), Array(listed.prefix(2)).map(\.id))
++        let relief = healthy.unit([.edge,.edge], wear: [first[0].id: 0.79])
++        XCTAssertEqual(relief.map(\.id), [listed[1].id, listed[2].id])
++        XCTAssertEqual(healthy.unit([.edge,.edge], wear: [:]).map(\.id), first.map(\.id))
++        for i in club.players.indices where listed.dropFirst(2).contains(where: { $0.id == club.players[i].id }) {
++            club.players[i].weeksOut = 3
++        }
++        let short = try AvailableRoster(club)
++        XCTAssertEqual(Set(short.unit([.edge,.edge], wear: [first[0].id: 0.79]).map(\.id)), Set(first.map(\.id)))
++    }
++}

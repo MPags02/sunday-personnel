@@ -1,0 +1,94 @@
+diff --git a/Sources/PersonnelCore/Football/Blitz.swift b/Sources/PersonnelCore/Football/Blitz.swift
+--- a/Sources/PersonnelCore/Football/Blitz.swift
++++ b/Sources/PersonnelCore/Football/Blitz.swift
+@@ -34,9 +34,15 @@
+     func blitz(helper: Athlete?, safetyDown: Bool, duties: inout CoverageDuties, draw: inout RandomSource) -> Blitz {
+         let nearLeft = tackle.id == offense[2].id
+         let fromSafety = draw.unit() < (safetyDown ? 0.25 : 0.13)
+-        let rusher = fromSafety ? defense[9] : defense[draw.unit() < 0.5 ? 4 : 5]
+-        // The opposite tackle can fan to a safety. The opposite guard can slide to a gap blitz.
+-        let blocker = fromSafety ? offense[nearLeft ? 6 : 2] : offense[nearLeft ? 5 : 3]
++        let baseRusher = fromSafety ? defense[9] : defense[draw.unit() < 0.5 ? 4 : 5]
++        var disguise = RandomSource(seed: draw.state ^ 0x672d4a591be8543)
++        // Walk the slot defender up on a nickel pressure. Leaving the slot costs the defense its usual cover man.
++        let slot = defense[6]
++        let fromSlot = !fromSafety && personnel.nickel && slot.position == .cb &&
++            disguise.unit() < chance(0.29 + (slot.skills.speed - baseRusher.skills.speed) * 0.003)
++        let rusher = fromSlot ? slot : baseRusher
++        let outside = fromSlot || fromSafety
++        let blocker = outside ? offense[nearLeft ? 6 : 2] : offense[nearLeft ? 5 : 3]
+         let identify = 0.72 + (offense[4].skills.awareness - 65) * 0.006
+             + (passer.skills.awareness - 65) * 0.004 + (blocker.skills.awareness - 65) * 0.003
+             - (rusher.skills.awareness - 65) * 0.004
+@@ -55,7 +61,7 @@
+             duties.rotatingID = cover.id
+             rotation = cover.id
+         }
+-        return Blitz(rusher: rusher, lane: fromSafety ? .edge : .interior, blocker: slides ? blocker : helper,
++        return Blitz(rusher: rusher, lane: outside ? .edge : .interior, blocker: slides ? blocker : helper,
+                      helperPicksUp: !slides && helper != nil, replacement: rotation)
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/BlitzTests.swift b/Tests/PersonnelCoreTests/BlitzTests.swift
+--- a/Tests/PersonnelCoreTests/BlitzTests.swift
++++ b/Tests/PersonnelCoreTests/BlitzTests.swift
+@@ -2,8 +2,36 @@
+ @testable import PersonnelCore
+ 
+ final class BlitzTests: XCTestCase {
++
++    func testNickelPressurePreservesTheCalledSafetyAndRotatesItsOwnSlotAssignment() throws {
++        let teams = Career(seed: 33804).clubs
++        let group = Formation(attackers: try AvailableRoster(teams[0]), defenders: try AvailableRoster(teams[1]),
++                              nickel: true, heavy: false, targetDraw: 0.82, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
++        var slot = 0, safety = 0, rotations = 0
++        for seed in UInt64(1)...200 {
++            var call = RandomSource(seed: seed)
++            var original = call
++            var coverage = RandomSource(seed: seed + 400)
++            var duties = group.coverageDuties(shell: .press, safetyDown: true, draw: &coverage)
++            let calledSafety = original.unit() < 0.25
++            let actual = group.blitz(helper: nil, safetyDown: true, duties: &duties, draw: &call)
++            if calledSafety {
++                XCTAssertEqual(actual.rusher.id, group.defense[9].id)
++                safety += 1
++            } else if actual.rusher.id == group.defense[6].id {
++                XCTAssertFalse([duties.short.id, duties.deep.id, duties.outlet.id].contains(actual.rusher.id))
++                slot += 1
++                if actual.replacement != nil { rotations += 1 }
++            }
++        }
++        XCTAssertGreaterThan(safety, 0)
++        XCTAssertGreaterThan(slot, 0)
++        XCTAssertGreaterThan(rotations, 0)
++    }
++
+     func testRusherCoverageProtectionAndSavedSacksAgree() throws {
+         let league = Career(seed: 64513)
++        var slotPressures = 0, slotRotations = 0
+         var rushPositions = Set<Position>(), sacks = 0, free = 0, pickups = 0, rotations = 0
+         for i in 0..<32 {
+             let offense = league.clubs[i]
+@@ -18,6 +46,13 @@
+                 XCTAssertNotEqual(snap.coverID, call.rusherID)
+                 XCTAssertNotEqual(pass.secondRead?.defenderID, call.rusherID)
+                 XCTAssertNotEqual(pass.outletCoverage?.defenderID, call.rusherID)
++                if positions[call.rusherID] == .cb {
++                    XCTAssertTrue(snap.personnel?.nickel == true)
++                    XCTAssertEqual(snap.defensiveUnit[6], call.rusherID)
++                    XCTAssertEqual(call.lane, .edge)
++                    slotPressures += 1
++                    if call.rotationID != nil { slotRotations += 1 }
++                }
+                 if let cover = call.rotationID {
+                     XCTAssertTrue(snap.defensiveUnit.contains(cover))
+                     XCTAssertNotEqual(cover, call.rusherID)
+@@ -45,6 +80,8 @@
+                 }
+             }
+         }
++        XCTAssertGreaterThan(slotPressures, 0)
++        XCTAssertGreaterThan(slotRotations, 0)
+         XCTAssertTrue(rushPositions.contains(.lb))
+         XCTAssertGreaterThan(sacks, 0)
+         XCTAssertGreaterThan(free, 0)

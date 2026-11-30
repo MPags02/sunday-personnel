@@ -1,0 +1,190 @@
+diff --git a/Sources/PersonnelCore/Football/Blitz.swift b/Sources/PersonnelCore/Football/Blitz.swift
+index c21640c..7696bb2 100644
+--- a/Sources/PersonnelCore/Football/Blitz.swift
++++ b/Sources/PersonnelCore/Football/Blitz.swift
+@@ -1,5 +1,23 @@
+ import Foundation
+ 
++struct BlitzAlignment {
++    let width, depth: Double
++
++    static func atSnap(fromSafety: Bool, safetyDown: Bool, draw: inout RandomSource) -> Self {
++        if fromSafety {
++            let width = 4.8 + (draw.unit() + draw.unit()) * 3.5
++            let depth = safetyDown ? 0.65 + draw.unit() * 2.7 : 1.4 + draw.unit() * 4.3
++            return Self(width: width, depth: depth)
++        }
++        // A linebacker showing pressure in a gap is usually closer to the center as well.
++        let inGap = draw.unit() < 0.32
++        let offset = draw.unit()
++        let width = inGap ? offset * 2.8 : offset * (3.8 + draw.unit() * 2.3)
++        let depth = inGap ? 0.55 + draw.unit() * 1.2 : 1.75 + draw.unit() * 3.4
++        return Self(width: width, depth: depth)
++    }
++}
++
+ /// A fifth rusher competes with the two line matchups already charted on this pass.
+ struct Blitz {
+     let rusher: Athlete
+@@ -7,6 +25,7 @@ struct Blitz {
+     let blocker: Athlete?
+     let helperPicksUp: Bool
+     let replacement: Int?
++    let alignment: BlitzAlignment
+ 
+     var rush: Double { rusher.skills.speed * 0.44 + rusher.skills.technique * 0.34 + rusher.skills.awareness * 0.22 }
+ 
+@@ -55,7 +74,8 @@ extension Formation {
+             duties.rotatingID = cover.id
+             rotation = cover.id
+         }
++        let alignment = BlitzAlignment.atSnap(fromSafety: fromSafety, safetyDown: safetyDown, draw: &draw)
+         return Blitz(rusher: rusher, lane: fromSafety ? .edge : .interior, blocker: slides ? blocker : helper,
+-                     helperPicksUp: !slides && helper != nil, replacement: rotation)
++                     helperPicksUp: !slides && helper != nil, replacement: rotation, alignment: alignment)
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 50ed759..18791c2 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -398,8 +398,20 @@ public enum Passing {
+             edge = clocks.edge
+             inside = clocks.inside
+         }
++        let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed).depthBehindLine
++        if let front = matchup.rushPersonnel {
++            // A clean win against the blocker still leaves the trip from the line to the QB.
++            let width = 3.65 + 3.25 * matchup.edgeWidth
++            edge = max(edge, RushApproach.firstApproach(width: width, depth: depth, rusher: front.edge, seed: seed))
++            let shade = matchup.interiorShade == true ? 1.75 : 1.1
++            inside = max(inside, RushApproach.firstApproach(width: shade, depth: depth, rusher: front.inside, seed: seed ^ 0x92e3))
++        }
+         var rushDraw = RandomSource(seed: seed ^ 0x59ba041f7623c8d1)
+-        let third = matchup.blitz?.arrival(draw: rushDraw.unit()) ?? .infinity
++        let third = matchup.blitz.map { blitz in
++            let travel = RushApproach.firstApproach(width: blitz.alignment.width, depth: depth, rusher: blitz.rusher,
++                                                    seed: seed ^ 0x3fbd2a71, alignmentDepth: blitz.alignment.depth)
++            return max(travel, blitz.arrival(draw: rushDraw.unit()))
++        } ?? .infinity
+         let protectedInside = inside + (helpsInside ? helpTime : 0)
+         let protectedEdge = edge + (picksUpBlitz || helpsInside ? 0 : helpTime)
+         let extra = third + (picksUpBlitz ? helpTime : 0)
+diff --git a/Sources/PersonnelCore/Football/RushApproach.swift b/Sources/PersonnelCore/Football/RushApproach.swift
+new file mode 100644
+index 0000000..6125f25
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/RushApproach.swift
+@@ -0,0 +1,17 @@
++import Foundation
++
++enum RushApproach {
++    /// Fastest direct trip from the defender's alignment to the edge of this pocket.
++    static func firstApproach(width: Double, depth: Double, rusher: Athlete, seed: UInt64,
++                              alignmentDepth: Double? = nil) -> Double {
++        var step = RandomSource(seed: seed ^ 0xfd2cd2907eb28a16)
++        let stance = 0.6 + step.unit() * 0.9
++        let distance = max(0, hypot(width, depth + (alignmentDepth ?? stance)) - 2.5)
++        let getOff = max(0.04, 0.14 + (step.unit() - 0.5) * 0.13 - (rusher.skills.awareness - 70) * 0.001)
++        let acceleration = max(3.1, 4.75 + (rusher.skills.power - 65) * 0.027 + (step.unit() - 0.5) * 1.5)
++        let topSpeed = max(4.4, 6.7 + (rusher.skills.speed - 70) * 0.045)
++        let acceleratingDistance = topSpeed * topSpeed / (2 * acceleration)
++        if distance <= acceleratingDistance { return getOff + sqrt(2 * distance / acceleration) }
++        return getOff + topSpeed / acceleration + (distance - acceleratingDistance) / topSpeed
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/MultiplePressureTests.swift b/Tests/PersonnelCoreTests/MultiplePressureTests.swift
+index cfa46b0..5347933 100644
+--- a/Tests/PersonnelCoreTests/MultiplePressureTests.swift
++++ b/Tests/PersonnelCoreTests/MultiplePressureTests.swift
+@@ -11,7 +11,8 @@ final class MultiplePressureTests: XCTestCase {
+                                   protection: 72, rush: 70, coverage: 68, attack: .spread, shell: .press)
+         matchup.rushPersonnel = (edge, inside)
+         matchup.interiorRush = (70, 72)
+-        matchup.blitz = Blitz(rusher: blitzer, lane: .interior, blocker: nil, helperPicksUp: false, replacement: nil)
++        matchup.blitz = Blitz(rusher: blitzer, lane: .interior, blocker: nil, helperPicksUp: false, replacement: nil,
++                              alignment: BlitzAlignment(width: 1.5, depth: 2.5))
+         func arrivals(until time: Double) -> [RushPressure] {
+             matchup.additionalPressures(first: edge.id, edge: 2.1, inside: 2.3, extra: 2.45, until: time) ?? []
+         }
+diff --git a/Tests/PersonnelCoreTests/RushApproachTests.swift b/Tests/PersonnelCoreTests/RushApproachTests.swift
+new file mode 100644
+index 0000000..b4686ad
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/RushApproachTests.swift
+@@ -0,0 +1,75 @@
++import XCTest
++@testable import PersonnelCore
++
++final class RushApproachTests: XCTestCase {
++    func testNamedRushCannotThreatenBeforeReachingTheQuarterbacksSetPoint() throws {
++        let teams = Career(seed: 33781).clubs
++        var resolved = 0, limitedByTravel = 0, threwBeforeRush = 0
++        for index in 0..<6 {
++            var game = try FootballGame(home: teams[index], away: teams[index + 10], seed: UInt64(99071 + index))
++            var calls = [Int: (PassMatchup, UInt64)]()
++            game.observePass = { _, id, matchup, seed in calls[id] = (matchup, seed) }
++            for event in game.finish().events {
++                guard let pass = event.pass, let (matchup, seed) = calls[event.id], matchup.blitz == nil,
++                      let front = matchup.rushPersonnel, let lane = pass.rushLane else { continue }
++                let release = Passing.releaseTime(matchup.quarterback, window: pass.routeTime)
++                let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: release, seed: seed).depthBehindLine
++                let width = lane == .edge ? 3.65 + 3.25 * matchup.edgeWidth : (matchup.interiorShade == true ? 1.75 : 1.1)
++                let earliest = RushApproach.firstApproach(width: width, depth: depth,
++                    rusher: lane == .edge ? front.edge : front.inside, seed: lane == .edge ? seed : seed ^ 0x92e3)
++                XCTAssertGreaterThanOrEqual(pass.pressureTime + 0.000001, earliest)
++                if abs(pass.pressureTime - earliest) < 0.000001 { limitedByTravel += 1 }
++                if !pass.pressured && pass.actionTime < pass.pressureTime { threwBeforeRush += 1 }
++                resolved += 1
++            }
++        }
++        XCTAssertGreaterThan(resolved, 75)
++        XCTAssertGreaterThan(limitedByTravel, 0)
++        XCTAssertGreaterThan(threwBeforeRush, 0)
++    }
++
++    func testFifthRusherTravelsFromHisOwnAlignmentEvenWhenProtectionMissesHim() throws {
++        let teams = Career(seed: 33781).clubs
++        var linebackers = 0, safeties = 0, unblocked = 0, pickedUp = 0, quickThrows = 0
++        for index in 0..<14 {
++            var game = try FootballGame(home: teams[index], away: teams[index + 15], seed: UInt64(99071 + index))
++            var calls = [Int: (PassMatchup, UInt64)]()
++            game.observePass = { _, id, matchup, seed in calls[id] = (matchup, seed) }
++            for event in game.finish().events {
++                guard let pass = event.pass, let (matchup, seed) = calls[event.id],
++                      let blitz = matchup.blitz, let chart = pass.blitz else { continue }
++                XCTAssertEqual(blitz.rusher.id, chart.rusherID)
++                let release = Passing.releaseTime(matchup.quarterback, window: pass.routeTime)
++                let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: release, seed: seed).depthBehindLine
++                let earliest = RushApproach.firstApproach(width: blitz.alignment.width, depth: depth, rusher: blitz.rusher,
++                                                          seed: seed ^ 0x3fbd2a71, alignmentDepth: blitz.alignment.depth)
++                if !pass.pressured && pass.actionTime < earliest { quickThrows += 1 }
++                guard chart.arrivedFirst else { continue }
++                XCTAssertGreaterThanOrEqual(pass.pressureTime + 0.000001, earliest)
++                if blitz.lane == .interior { linebackers += 1 } else { safeties += 1 }
++                if blitz.blocker == nil { unblocked += 1 } else { pickedUp += 1 }
++            }
++        }
++        XCTAssertGreaterThan(linebackers, 0)
++        XCTAssertGreaterThan(safeties, 0)
++        XCTAssertGreaterThan(unblocked, 0)
++        XCTAssertGreaterThan(pickedUp, 0)
++        XCTAssertGreaterThan(quickThrows, 0)
++    }
++
++    func testCleanRushStillHasToCoverTheDistanceFromTheLine() throws {
++        let team = Career(seed: 64511).clubs[1]
++        var rusher = try XCTUnwrap(team.depth(at: .edge).first)
++        rusher.skills.speed = 65
++        rusher.skills.power = 65
++        var explosive = rusher
++        explosive.skills.speed = 90
++        explosive.skills.power = 88
++        for seed in UInt64(0)..<36 {
++            let wide = RushApproach.firstApproach(width: 6, depth: 8, rusher: rusher, seed: seed)
++            XCTAssertGreaterThan(wide, RushApproach.firstApproach(width: 2, depth: 8, rusher: rusher, seed: seed))
++            XCTAssertGreaterThan(wide, RushApproach.firstApproach(width: 6, depth: 5, rusher: rusher, seed: seed))
++            XCTAssertGreaterThan(wide, RushApproach.firstApproach(width: 6, depth: 8, rusher: explosive, seed: seed))
++        }
++    }
++}

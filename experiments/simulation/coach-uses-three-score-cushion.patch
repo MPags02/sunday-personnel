@@ -1,0 +1,41 @@
+diff --git a/Sources/PersonnelCore/Football/ClockPlayCalling.swift b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+index 8d7a301..ac1d99a 100644
+--- a/Sources/PersonnelCore/Football/ClockPlayCalling.swift
++++ b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+@@ -73,7 +73,12 @@ extension StaffPlan {
+ 
+         // With the lead, converting third and long can keep the opponent off the field.
+         let conversion = down >= 3 && distance >= 4 ? 0.52 : 1.0
+-        let urgency = exp(-remaining / (multipleScores ? 650 : 285))
++        // Three or four scoring possessions buy a coach time to lean on the run
++        // earlier. Once either lead can be run out, the game clocks converge.
++        let additionalScores = max(0, min(2, (margin - 1) / 8 - 1))
++        let timeToProtect = (multipleScores ? 650.0 : 285.0)
++            + 250 * Double(additionalScores) * min(1, remaining / 900)
++        let urgency = exp(-remaining / timeToProtect)
+         return base * (1 - conversion * response * urgency)
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/ClockPlayCallingTests.swift b/Tests/PersonnelCoreTests/ClockPlayCallingTests.swift
+index 12443c3..f7a01e9 100644
+--- a/Tests/PersonnelCoreTests/ClockPlayCallingTests.swift
++++ b/Tests/PersonnelCoreTests/ClockPlayCallingTests.swift
+@@ -2,6 +2,18 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ClockPlayCallingTests: XCTestCase {
++    func testCoordinatorProtectsAThreeScoreLeadEarlierButCanStillThrowOnThirdAndLong() {
++        let coach = StaffPlan(offense: .spread, defense: .quarters)
++        func rate(lead: Int, down: Int = 1, timeouts: Int = 3) -> Double {
++            coach.passCallRate(quarter: 3, seconds: 550, margin: lead, down: down, distance: 8, trailingTimeouts: timeouts)
++        }
++        XCTAssertEqual(rate(lead: 9), rate(lead: 16))
++        XCTAssertLessThan(rate(lead: 17), rate(lead: 16))
++        XCTAssertLessThan(rate(lead: 25), rate(lead: 24))
++        XCTAssertGreaterThan(rate(lead: 25, down: 3), rate(lead: 25))
++        XCTAssertGreaterThan(rate(lead: 17, timeouts: 3), rate(lead: 17, timeouts: 0))
++    }
++
+     func testScoreTimeDistanceAndTimeoutsChangeTheSameOffensesCall() {
+         let coach = StaffPlan(offense: .spread, defense: .quarters)
+         func rate(_ margin: Int, _ seconds: Int = 100, _ down: Int = 1, _ timeouts: Int = 1) -> Double {

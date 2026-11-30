@@ -1,0 +1,179 @@
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -182,8 +182,13 @@
+         expectedOpenHundredths += other.expectedOpenHundredths
+     }
+ 
+-    public var receiving: String { "Second read · open on \(openings)/\(reads) · \(catches)/\(targets) caught" }
+-    public var defending: String { "Second-read coverage · closed \(reads - openings)/\(reads) · \(catches)/\(targets) caught" }
++    private var catchResult: String { targets > 0 ? "\(catches)/\(targets) caught" : "no targets" }
++    public var receiving: String {
++        reads > 0 ? "Second read · open on \(openings)/\(reads) · \(catchResult)" : "No second-read routes charted"
++    }
++    public var defending: String {
++        reads > 0 ? "Second-read coverage · closed \(reads - openings)/\(reads) · \(catchResult)" : "No second-read coverage charted"
++    }
+ }
+ 
+ public struct PocketTimingSample: Codable, Equatable {
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -336,8 +336,11 @@
+                 adjustment = (0.68 - quality) * 8 + (separation - 0.52) * 8 - hands * 8
+                 let targets = tape.catchableTargets == 1 ? "catchable target" : "catchable targets"
+                 let drops = tape.drops == 1 ? "drop" : "drops"
+-                note += " \(tape.catchableTargets) \(targets), \(tape.drops) \(drops). Open on \(tape.wonWindow) of \(tape.firstReads) first reads."
+-                if let second { note += " " + second.receiving + "." }
++                note += " \(tape.catchableTargets) \(targets), \(tape.drops) \(drops)."
++                if tape.firstReads > 0 {
++                    note += " Open on \(tape.wonWindow) of \(tape.firstReads) first \(tape.firstReads == 1 ? "read" : "reads")."
++                }
++                if let second, second.reads > 0 { note += " " + second.receiving + "." }
+             }
+             performance = max(-9, min(9, (catchRate - 0.62) * 13 + (yardsPerTarget - 7) * 0.95 + adjustment))
+             evidence = note
+@@ -368,12 +371,12 @@
+             sample = min(1, exposure / 110)
+             performance = min(7, max(-7, (primary + (second?.windowsDeniedAboveExpected ?? 0) * 22 + (outlets?.windowsDeniedAboveExpected ?? 0) * 20) / exposure))
+             var notes: [String] = []
+-            if reads > 0 { notes.append("Allowed \(openings) open windows on \(reads) primary reads. Gave up \(chart.catchesAllowed ?? 0) catches on \(chart.timesTargeted ?? 0) targets.") }
+-            if let sample = chart.assignments?.coverageReference {
++            if let first = chart.firstReadContractEvidence { notes.append(first) }
++            if let sample = chart.assignments?.coverageReference, sample.reads > 1 {
+                 notes.append(String(format: "%.1f expected open windows on %d comparable first reads.", sample.expected, sample.reads))
+             }
+-            if let second { notes.append(second.defending) }
+-            if let outlets { notes.append(outlets.summary) }
++            if let second, second.reads > 0 { notes.append(second.defending) }
++            if let outlets, outlets.targets > 0 { notes.append(outlets.summary) }
+             evidence = notes.joined(separator: " ")
+         } else if let chart = film.film, chart.passBlocks > 0 {
+             let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
+@@ -462,3 +465,17 @@
+                            nextContract: opportunity * upside * preferences.ambition, receiving: receiving)
+     }
+ }
++
++private extension FilmCounts {
++    var firstReadContractEvidence: String? {
++        guard let reads = coverageReads, reads > 0 else { return nil }
++        let openings = openWindowsAllowed ?? 0, catches = catchesAllowed ?? 0
++        let window: String
++        if reads == 1 {
++            window = "1 charted first read · " + (openings > 0 ? "receiver got open" : "window stayed closed")
++        } else { window = "\(openings)/\(reads) first-read windows allowed" }
++        guard let targets = timesTargeted, targets > 0 else { return window + " · no target recorded." }
++        if targets == 1 { return window + (catches == 0 ? " · no catch on the only target." : " · catch on the only target.") }
++        return window + " · \(catches) \(catches == 1 ? "catch" : "catches") on \(targets) targets."
++    }
++}
+--- a/Tests/PersonnelCoreTests/ContractTests.swift
++++ b/Tests/PersonnelCoreTests/ContractTests.swift
+@@ -2,6 +2,71 @@
+ @testable import PersonnelCore
+ 
+ final class ContractTests: XCTestCase {
++    func testSparseCoverageUsesOnlyChartedReadsAndActualTargets() throws {
++        var game = Career(seed: 91_783)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        var safety = game.clubs[club].depth(at: .s)[0]
++        safety.weeksOut = 3
++        let corner = game.clubs[club].depth(at: .cb)[0]
++        var legacy = PlayerLine()
++        legacy.snaps = 230
++        game.market?.lastSeason[safety.id] = legacy
++        game.statistics[corner.id] = legacy
++        var current = PlayerLine(), film = FilmCounts(), reference = CoverageReference()
++        current.snaps = 20
++        film.coverageReads = 1
++        reference.reads = 1
++        reference.expectedHundredths = 4
++        film.assignments = ProAssignments()
++        film.assignments?.coverageReference = reference
++        func evidence(_ chart: FilmCounts) -> String {
++            current.film = chart
++            game.statistics[safety.id] = current
++            return game.evaluation(of: safety, for: club).evidence
++        }
++        let onlyRead = evidence(film)
++        XCTAssertTrue(onlyRead.contains("1 charted first read · window stayed closed · no target recorded."))
++        XCTAssertFalse(onlyRead.contains("0.0 expected"))
++        XCTAssertFalse(game.evaluation(of: corner, for: club).evidence.contains("first read"))
++        film.timesTargeted = 1
++        film.openWindowsAllowed = 1
++        XCTAssertTrue(evidence(film).contains("receiver got open · no catch on the only target."))
++        film.catchesAllowed = 1
++        XCTAssertTrue(evidence(film).contains("catch on the only target."))
++        film.coverageReads = 10
++        film.timesTargeted = 4
++        reference.reads = 10
++        reference.expectedHundredths = 250
++        film.assignments?.coverageReference = reference
++        let full = evidence(film)
++        XCTAssertTrue(full.contains("1/10 first-read windows allowed · 1 catch on 4 targets."))
++        XCTAssertTrue(full.contains("2.5 expected open windows on 10 comparable first reads."))
++    }
++
++    func testSecondReadOnlyReceiverAndDefenderHaveNoEmptyDenominators() throws {
++        var game = Career(seed: 91_783)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let receiver = game.clubs[club].depth(at: .wr)[0]
++        var line = PlayerLine(), film = FilmCounts(), second = SecondRouteWork()
++        line.snaps = 5
++        line.targets = 1
++        second.reads = 1
++        second.openings = 1
++        XCTAssertEqual(second.defending, "Second-read coverage · closed 0/1 · no targets")
++        XCTAssertEqual(second.receiving, "Second read · open on 1/1 · no targets")
++        second.targets = 1
++        film.assignments = ProAssignments()
++        film.assignments?.secondRoutes = second
++        line.film = film
++        game.statistics[receiver.id] = line
++        let evidence = game.evaluation(of: receiver, for: club).evidence
++        XCTAssertTrue(evidence.contains("Second read · open on 1/1 · 0/1 caught"))
++        XCTAssertFalse(evidence.contains("of 0 first reads"))
++        XCTAssertFalse(SecondRouteWork().defending.contains("0/0"))
++    }
++
+     func testARealVacancyCarriesStarterValueAlongsideStrongerTeammates() {
+         let league = Career(seed: 105)
+         let skills = Skills(power: 81, speed: 81, technique: 81, awareness: 81, hands: 81, stamina: 81)
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -470,7 +470,10 @@
+             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
+         }
+         if let d, !market && d.years > 0 { detail.append("Current contract  ·  " + offerText(d)) }
+-        detail += (line.film?.assignments?.summary ?? []).filter { !v.evidence.contains($0) }
++        if var assignments = line.film?.assignments {
++            if assignments.coverageReference?.reads == 1 { assignments.coverageReference = nil }
++            detail += assignments.summary.filter { !v.evidence.contains($0) }
++        }
+         if let d = m.extensions[a.id], !market { detail.append("Agreed extension  ·  " + offerText(d)) }
+         let bid = m.offers.first { $0.playerID == a.id && $0.clubID == t.id }
+         if let bid {
+@@ -478,13 +481,19 @@
+             if let id = bid.releasing { detail.append(t.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable.") }
+         }
+         if a.position == .qb {
+-            detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\nFirst read covered · \(a.style.coveredReadPreference)\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) throws to downfield routes")
++            var passing = "Downfield tendency  ·  \(Int(a.style.vertical * 100))%\nFirst read covered · \(a.style.coveredReadPreference)"
++            if line.attempts > 0 {
++                passing += "\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) throws to downfield routes"
++            } else if line.sacksTaken > 0 {
++                passing += "\nNo pass attempts · \(line.sacksTaken) \(line.sacksTaken == 1 ? "sack" : "sacks") taken"
++            }
++            detail.append(passing)
+         } else if [.wr,.te,.rb].contains(a.position) {
+             detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
+         } else if let f = line.film {
+             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
+             if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks) sacks") }
+-            if let reads = f.coverageReads, reads > 0 { detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) takeaways") }
++            if let reads = f.coverageReads, reads > 1 { detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) takeaways") }
+         }
+         var actions: [Choice] = []
+         if market {

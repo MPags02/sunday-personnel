@@ -1,0 +1,621 @@
+diff --git a/Sources/PersonnelCore/Football/ComplementaryRoute.swift b/Sources/PersonnelCore/Football/ComplementaryRoute.swift
+index de97fea..5ed1d70 100644
+--- a/Sources/PersonnelCore/Football/ComplementaryRoute.swift
++++ b/Sources/PersonnelCore/Football/ComplementaryRoute.swift
+@@ -1,8 +1,7 @@
+ import Foundation
+ 
+ extension Formation {
+-    func progressionRoute(for attack: Attack, outlet: Athlete, duties: CoverageDuties,
+-                          safetyDown: Bool, draw: inout RandomSource, rushing blitzer: Int? = nil) -> SecondRoute {
++    func complementaryPattern(for attack: Attack, excluding reserved: Int?, draw: inout RandomSource) -> (slot: Int, deep: Bool) {
+         let call: (vertical: Double, slot: Double, tightEnd: Double)
+         switch attack {
+         case .quick: call = (0.24, 0.90, 0.66)
+@@ -11,8 +10,7 @@ extension Formation {
+         case .zone: call = (0.38, 0.65, 0.80)
+         }
+         let deep = draw.unit() < call.vertical
+-        // The safety valve has its own assignment, whether he releases or stays to protect.
+-        let slots = (7...10).filter { offense[$0].id != target.id && offense[$0].id != outlet.id }
++        let slots = (7...10).filter { offense[$0].id != target.id && offense[$0].id != reserved }
+         let weights = slots.map { slot -> Double in
+             let player = offense[slot]
+             let positionWeight = slot <= 8 ? 1 : (player.position == .te ? call.tightEnd : call.slot)
+@@ -30,6 +28,13 @@ extension Formation {
+             remaining -= weight
+             if remaining <= 0 { break }
+         }
++        return (selected, deep)
++    }
++
++    func progressionRoute(for attack: Attack, outlet: Athlete, duties: CoverageDuties,
++                          safetyDown: Bool, draw: inout RandomSource, rushing blitzer: Int? = nil,
++                          planned: (slot: Int, deep: Bool)? = nil) -> SecondRoute {
++        let (selected, deep) = planned ?? complementaryPattern(for: attack, excluding: outlet.id, draw: &draw)
+         let matches: [Int]
+         if selected <= 8 { matches = [selected, 6, 4, 5, 9, 10] }
+         else if deep { matches = [10, 9, 6, 5, 4] }
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index ee37d64..3f3891d 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -335,7 +335,11 @@ public struct FootballGame {
+         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
+         group.callBackfieldRoute(for: attack, draw: &concept)
+         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
+-        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
++        // With everyone released, the coordinator installs both reads before choosing the safety valve.
++        // In protection calls the back or end who stays in has to be reserved first.
++        let pattern = help ? nil : group.complementaryPattern(for: attack, excluding: nil, draw: &concept)
++        let reserved = pattern.map { group.offense[$0.slot].id }
++        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit(), reserved: reserved)
+         let backCanStay = group.back.position == .rb && group.back.id != group.target.id
+         let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
+         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
+@@ -376,7 +380,7 @@ public struct FootballGame {
+         matchup.backReadAlignment = group.backReadAlignment
+         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
+         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
+-                                            draw: &assignment, rushing: blitzer?.rusher.id)
++                                            draw: &assignment, rushing: blitzer?.rusher.id, planned: pattern)
+         if event.down >= 3 && event.toGo >= 5 && group.target.position != .rb
+             && matchup.screen == nil && event.pressureResponse != .quickRelease {
+             matchup.conversionDistance = event.toGo
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 656712a..167a764 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -270,11 +270,21 @@ public struct CoverageReference: Codable, Equatable {
+     public var expected: Double { Double(expectedHundredths) / 100 }
+ }
+ 
++/// The helper's result against the rusher assigned to this particular blocker.
++public struct ChipContact: Codable, Equatable {
++    public private(set) var made = 0, missed = 0
++    mutating func record(_ contact: Bool) {
++        if contact { made += 1 } else { missed += 1 }
++    }
++    mutating func add(_ other: Self) { made += other.made; missed += other.missed }
++}
++
+ /// Counts assignments that survived enforcement. A defensive snap against a run
+ /// establishes exposure to the play without awarding a tackle or a gap win.
+ public struct ProAssignments: Codable, Equatable {
+     public var carries = 0, blocks = 0, runsFaced = 0, wideZone = 0
+     public var soloSets = 0, aidedSets = 0, manReads = 0, zoneReads = 0
++    public var chipContact: ChipContact?
+     public var pickups: PickupWork?
+     public var checkdowns: CheckdownWork?
+     public var secondRoutes, secondCoverage: SecondRouteWork?
+@@ -284,6 +294,7 @@ public struct ProAssignments: Codable, Equatable {
+     mutating func add(_ other: Self) {
+         carries += other.carries; blocks += other.blocks; runsFaced += other.runsFaced; wideZone += other.wideZone
+         soloSets += other.soloSets; aidedSets += other.aidedSets; manReads += other.manReads; zoneReads += other.zoneReads
++        if let chip = other.chipContact { chipContact = chipContact ?? ChipContact(); chipContact?.add(chip) }
+         if let chart = other.pickups { pickups = pickups ?? PickupWork(); pickups?.add(chart) }
+         if let chart = other.checkdowns { checkdowns = checkdowns ?? CheckdownWork(); checkdowns?.add(chart) }
+         if let work = other.secondRoutes { secondRoutes = secondRoutes ?? SecondRouteWork(); secondRoutes?.add(work) }
+@@ -297,6 +308,22 @@ public struct ProAssignments: Codable, Equatable {
+         }
+     }
+ 
++    var passSetHelp: String? {
++        let total = soloSets + aidedSets
++        guard total > 0 else { return nil }
++        let made = chipContact?.made ?? 0, missed = chipContact?.missed ?? 0
++        let unknown = max(0, aidedSets - made - missed)
++        if made + missed == 0 && unknown > 0 {
++            return "\(soloSets)/\(total) sets called without help · chip contact uncharted"
++        }
++        let withoutHelp = soloSets + missed
++        let known = withoutHelp + made
++        var report = "\(withoutHelp)/\(known) charted pass sets without help"
++        if missed > 0 { report += " · \(missed) missed \(missed == 1 ? "chip" : "chips")" }
++        if unknown > 0 { report += " · \(unknown) other \(unknown == 1 ? "chip" : "chips") uncharted" }
++        return report
++    }
++
+     public var summary: [String] { summary(includingCarries: true) }
+ 
+     func summary(includingCarries: Bool) -> [String] {
+@@ -305,7 +332,7 @@ public struct ProAssignments: Codable, Equatable {
+         if blocks > 0 { runs.append("\(blocks) run-blocking snaps") }
+         if runsFaced > 0 { runs.append("on defense for \(runsFaced) designed runs") }
+         if !runs.isEmpty { notes.append(runs.joined(separator: ", ") + " (\(wideZone) wide zone)") }
+-        if soloSets + aidedSets > 0 { notes.append("\(soloSets) unassisted pass sets · \(aidedSets) with protection help") }
++        if let passSetHelp { notes.append(passSetHelp) }
+         if let secondRoutes { notes.append(secondRoutes.receiving) }
+         if let secondCoverage { notes.append(secondCoverage.defending) }
+         if let progressions { notes.append(progressions.summary) }
+@@ -391,7 +418,7 @@ public struct GameRecord: Codable, Equatable {
+     }
+ 
+     private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
+-                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
++                                     helped: Bool?, helpLane: RushLane = .edge, pickup: ProtectionPickup? = nil, coverage: Coverage?, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
+         let reference: PressureReference?
+         if let helped, let coverage {
+             reference = PressureReference(deep: deep, helped: helped, manPressure: coverage == .press,
+@@ -399,7 +426,16 @@ public struct GameRecord: Codable, Equatable {
+         } else { reference = nil }
+         if let blocker {
+             if let helped {
+-                chart(blocker) { if helped && (lane ?? .edge) == helpLane { $0.aidedSets += 1 } else { $0.soloSets += 1 } }
++                let assigned = pickup?.opponentID.map { $0 == rusher } ?? ((lane ?? .edge) == helpLane)
++                chart(blocker) { work in
++                    if helped && assigned {
++                        work.aidedSets += 1
++                        if let pickup, pickup.opponentID != nil {
++                            work.chipContact = work.chipContact ?? ChipContact()
++                            work.chipContact?.record(pickup.madeContact)
++                        }
++                    } else { work.soloSets += 1 }
++                }
+             }
+             var counts = players[blocker]?.film ?? FilmCounts()
+             counts.passBlocks += 1
+@@ -593,17 +629,17 @@ public struct GameRecord: Codable, Equatable {
+             let additional = Set(event.additionalPressureParticipants.map(\.rusherID))
+             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
+                        deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
+-                       helpLane: helpLane, coverage: event.coverage, pressured: pass.pressured,
++                       helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: pass.pressured,
+                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
+             if let other = pass.otherRush, let first = pass.rushLane {
+                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
+-                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
++                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
+                            additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
+             }
+             if let blitz = pass.blitz {
+                 if let placed = blitz.displaced {
+                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+-                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
++                               helped: frontHelp, helpLane: helpLane, pickup: pass.pickup, coverage: event.coverage, pressured: false,
+                                additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
+                 } else {
+                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index 176065b..c69962a 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -291,14 +291,14 @@ struct Formation {
+         return CoverageDuties(short: short, deep: deep, outlet: outlet)
+     }
+ 
+-    func secondaryReceiver(keptIn: Bool, draw: Double) -> Athlete {
+-        let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id }
++    func secondaryReceiver(keptIn: Bool, draw: Double, reserved: Int? = nil) -> Athlete {
++        let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id && $0.id != reserved }
+         func fit(_ p: Athlete) -> Double {
+             if keptIn { return p.passProtectionHelp }
+             return p.skills.hands * 0.5 + p.skills.awareness * 0.3 + p.skills.speed * 0.2
+         }
+         let end = eligible.max(by: { fit($0) < fit($1) })
+-        if back.id == target.id { return end ?? offense[9] }
++        if back.id == target.id { return end ?? (offense[9].id == reserved ? offense[10] : offense[9]) }
+         guard let end else { return back }
+         let heavy = offense[10].position == .te
+         let share = (keptIn ? 0.46 : 0.29) + (heavy ? 0.20 : 0) + (fit(end) - fit(back)) * 0.012
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+index 8e01718..cfefbb8 100644
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -50,8 +50,7 @@ public extension Prospect {
+                                : "No first-read coverage charted"
+         case (.ot, "Pass protector"), (.og, "Pass protector"), (.c, "Pass protector"):
+             guard let duties else { return nil }
+-            let total = duties.soloSets + duties.aidedSets
+-            sample = total > 0 ? "\(duties.soloSets)/\(total) charted pass sets without help" : "No pass sets charted"
++            sample = duties.passSetHelp ?? "No pass sets charted"
+         default: return nil
+         }
+         return "\(role) · \(sample)"
+diff --git a/Sources/PersonnelCore/League/ConditionalSigning.swift b/Sources/PersonnelCore/League/ConditionalSigning.swift
+index 92dbcf2..5ddd6dc 100644
+--- a/Sources/PersonnelCore/League/ConditionalSigning.swift
++++ b/Sources/PersonnelCore/League/ConditionalSigning.swift
+@@ -135,16 +135,18 @@ extension Career {
+         }
+     }
+ 
++    func canReleaseReserve(_ player: Athlete, club: GameClub, ledger: LeagueMarket) -> Bool {
++        guard let contract = ledger.contracts[player.id], contract.years > 0, ledger.extensions[player.id] == nil else { return false }
++        if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
++           let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
++        if let signed = ledger.signings?[player.id], signed.club == club.id, contract.matchesSigning(signed.terms),
++           signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
++        return true
++    }
++
+     func expendableReserve(at pos: Position, healthy: [Athlete], seats: Int, club: GameClub, ledger: LeagueMarket) -> Athlete? {
+         let reserves = pos == .k || pos == .p ? healthy : Array(healthy.dropFirst(seats))
+-        let expendable = reserves.filter { player in
+-            guard let contract = ledger.contracts[player.id], ledger.extensions[player.id] == nil else { return false }
+-            if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
+-               let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
+-            if let signed = ledger.signings?[player.id], signed.club == club.id, contract.matchesSigning(signed.terms),
+-               signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
+-            return contract.years > 0
+-        }
++        let expendable = reserves.filter { canReleaseReserve($0, club: club, ledger: ledger) }
+         func retentionGrade(_ player: Athlete) -> Double {
+             let contract = ledger.contracts[player.id]!
+             let savings = contract.current - (contract.releaseCharges.first ?? 0)
+@@ -184,6 +186,14 @@ extension Career {
+         for club in clubs where club.id != user && club.players.count == 53 {
+             // A trade offer already promised this roster and its cap room to another club.
+             if tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == user && $0.reason != nil }) == true { continue }
++            var evaluations: [Int: Valuation] = [:]
++            func currentAssessment(_ player: Athlete) -> Valuation {
++                if let existing = evaluations[player.id] { return existing }
++                let value = evaluation(of: player, for: club.id)
++                evaluations[player.id] = value
++                return value
++            }
++            let spares = surplusForStartingUpgrade(club: club, ledger: ledger, assessment: currentAssessment)
+             var best: (score: Double, position: Position, offer: MarketOffer)?
+             for pos in Position.allCases {
+                 let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
+@@ -193,24 +203,46 @@ extension Career {
+                 let grades = (starters + returning).map { Evaluation.grade($0, observer: club.id) }.sorted(by: >)
+                 let incumbent = grades.count < seats ? 50 : grades[seats - 1]
+                 guard let pool = available[pos], let first = pool.first, first.grade + 8 >= incumbent + 6 else { continue }
+-                let exit = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
+-                guard let exit, let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.id) else { continue }
+-                let funds = annualOfferRoom(offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears))
+-                guard funds[0] >= 750 else { continue }
+-                for player in pool.prefix(while: { $0.grade + 8 >= incumbent + 6 }) {
+-                    let value = evaluation(of: player, for: club.id, releasing: exit.id)
+-                    guard value.projectedGrade >= Double(incumbent + 6), value.expectedRole >= 0.6 else { continue }
+-                    let salary = min(funds[0], value.estimate)
+-                    let initial = try value.undraftedOffer ?? Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
+-                    let proposal = RivalMarketSearch.startingOffer(initial, player: player, club: opening.club,
+-                        gradeOfIncumbent: Double(incumbent), value: value,
+-                        funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
+-                    guard proposal.priority > 0 else { continue }
+-                    let score = proposal.priority
+-                    if let best, score < best.score || (score == best.score && player.id >= best.offer.playerID) { continue }
+-                    best = (score, pos, MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,
+-                                                   releasing: exit.id, releaseTerms: ReleaseTerms(exit.id, ledger: ledger),
+-                                                   negotiationNote: proposal.note))
++                let same = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
++                let positionalSavings = same.flatMap { ledger.contracts[$0.id] }.map { $0.current - ($0.releaseCharges.first ?? 0) } ?? 0
++                var exits = same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0)] } ?? []
++                exits += spares.filter { $0.player.position != pos && $0.savings > positionalSavings }
++                guard !exits.isEmpty else { continue }
++                // A move in another room also has to improve on an available teammate who could take this job.
++                let internalCandidates = healthy.map { currentAssessment($0).projectedGrade }.sorted(by: >)
++                let internalStarter = internalCandidates.count >= seats ? internalCandidates[seats - 1] : Double(incumbent)
++                var fundedAtPosition = Set<Int>()
++                for exit in exits {
++                    guard let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.player.id) else { continue }
++                    let funds = annualOfferRoom(offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears))
++                    guard funds[0] >= 750 else { continue }
++                    let inHouse = exit.player.position == pos ? Double(incumbent) : max(Double(incumbent), internalStarter)
++                    let adjustedIncumbent = inHouse + exit.cost / sqrt(Double(pos.starterSalary) / 14_500)
++                    let requiredRole = exit.player.position == pos ? 0.6 : 0.8
++                    for player in pool.prefix(while: { $0.grade + 8 >= incumbent + 6 }) where !fundedAtPosition.contains(player.id) {
++                        // A receiving forecast includes the rest of the offense. Other positions price the
++                        // same job when the roster opening comes from a different position.
++                        let recalculate = exit.player.position == pos || pos == .wr || pos == .te
++                        let value = recalculate ? evaluation(of: player, for: club.id, releasing: exit.player.id) : currentAssessment(player)
++                        guard value.projectedGrade >= adjustedIncumbent + 6, value.expectedRole >= requiredRole else { continue }
++                        let salary = min(funds[0], value.estimate)
++                        if value.undraftedOffer == nil {
++                            // Only a one-year veteran offer is funded here. Test its greatest possible guarantee first.
++                            let maximum = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
++                            guard Evaluation.appeal(of: maximum, to: player, club: opening.club, value: value) >= ledger.acceptanceTarget(for: value) else { continue }
++                        }
++                        let initial = try value.undraftedOffer ?? Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
++                        let proposal = RivalMarketSearch.startingOffer(initial, player: player, club: opening.club,
++                            gradeOfIncumbent: adjustedIncumbent, value: value,
++                            funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
++                        guard proposal.priority > 0 else { continue }
++                        if exit.player.position == pos { fundedAtPosition.insert(player.id) }
++                        let score = proposal.priority
++                        if let best, score < best.score || (score == best.score && player.id >= best.offer.playerID) { continue }
++                        best = (score, pos, MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,
++                                                       releasing: exit.player.id, releaseTerms: ReleaseTerms(exit.player.id, ledger: ledger),
++                                                       negotiationNote: proposal.note))
++                    }
+                 }
+             }
+             if let best { searches.append(RivalMarketSearch(club: club.id, position: best.position, candidates: [best.offer], openings: 1)) }
+diff --git a/Sources/PersonnelCore/League/UpgradeReserve.swift b/Sources/PersonnelCore/League/UpgradeReserve.swift
+new file mode 100644
+index 0000000..00de034
+--- /dev/null
++++ b/Sources/PersonnelCore/League/UpgradeReserve.swift
+@@ -0,0 +1,52 @@
++import Foundation
++
++struct UpgradeReserve {
++    let player: Athlete
++    let savings: Int
++    /// Grade points of expected work lost, scaled to the position's starting salary.
++    let cost: Double
++}
++
++extension Career {
++    func surplusForStartingUpgrade(club: GameClub, ledger: LeagueMarket,
++                                  assessment: (Athlete) -> Valuation) -> [UpgradeReserve] {
++        guard let active = try? AvailableRoster(club) else { return [] }
++        let returners = [active.returner(for: .kickoff).id, active.returner(for: .punt).id]
++        // Four games of prior club work keep one September game from setting a reserve's role for the year.
++        let recent = teamStatistics?[club.id] ?? [:]
++        func load(_ p: Athlete) -> (unit: Double, special: Double) {
++            let prior = priorSeasons(p.id).last { $0.year == year - 1 }
++            let previous = prior?.splits?[club.id] ?? (prior?.club == club.id ? prior?.line : nil)
++            let unit = Double(recent[p.id]?.positionSnaps(at: p.position) ?? 0)
++                + Double(previous?.positionSnaps(at: p.position) ?? 0) * 4 / 17
++            let teams = Double(recent[p.id]?.specialSnaps ?? 0) + Double(previous?.specialSnaps ?? 0) * 4 / 17
++            return (unit, teams)
++        }
++        let work = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, load($0)) })
++        let starterWork = max(1, work.values.map(\.unit).max() ?? 1)
++        var reserves: [UpgradeReserve] = []
++        for pos in Position.allCases {
++            let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
++            let starters = pos.startingJobs(in: club.plan)
++            guard healthy.count > max(pos.minimumRosterDepth, starters + 1) else { continue }
++            let depth = Array(healthy.dropFirst(starters))
++            for (rank, p) in depth.enumerated() where !returners.contains(p.id) {
++                guard canReleaseReserve(p, club: club, ledger: ledger), let deal = ledger.contracts[p.id],
++                      let cover = depth.dropFirst(rank + 1).first ?? depth.last(where: { $0.id != p.id }) else { continue }
++                let savings = deal.current - (deal.releaseCharges.first ?? 0)
++                guard savings > 0 else { continue }
++                let value = assessment(p)
++                let gap = max(0, value.projectedGrade - assessment(cover).projectedGrade)
++                // Losing the first backup requires a credible next player for an injury at this position.
++                if rank == 0 && gap >= 6 { continue }
++                let duty = work[p.id]!, next = work[cover.id]!
++                let contribution = max(value.expectedRole, min(1, (duty.unit + duty.special) / starterWork))
++                let teamsGap = max(0, duty.special - next.special) / starterWork
++                let youngControl = p.age <= 25 ? min(3, deal.years - 1) : 0
++                let cost = (gap * contribution + 6 * teamsGap + Double(youngControl)) * sqrt(Double(pos.starterSalary) / 14_500)
++                reserves.append(UpgradeReserve(player: p, savings: savings, cost: cost))
++            }
++        }
++        return reserves.sorted { $0.cost == $1.cost ? $0.player.id < $1.player.id : $0.cost < $1.cost }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift b/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift
+index 5e1f4a1..a46be9f 100644
+--- a/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift
++++ b/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift
+@@ -11,7 +11,7 @@ final class CatchPursuitAngleTests: XCTestCase {
+             (6, 10, 84100038, 610, 1042, 10, 10, .inFront, false),       // Maxwell Beasley in front of Luis Jackson.
+             (17, 27, 84100241, 1716, 2749, 23, 23, .alongside, false),  // Donovan Reed stayed with Clayton Ward.
+             (25, 2, 84101113, 2510, 245, 10, 18, .trailing, false),     // Everett Khan turned upfield.
+-            (27, 5, 84107419, 2710, 543, 25, 35, .trailing, true),      // Nelson beat his man and reached the sideline.
++            (2, 24, 85106338, 213, 2449, 21, 45, .trailing, true),      // The second read beat his man and reached the sideline.
+             (27, 5, 84190907, 2710, 543, 25, 31, .trailing, true)       // Here the support defender stayed in play.
+         ]
+         for x in examples {
+@@ -35,7 +35,7 @@ final class CatchPursuitAngleTests: XCTestCase {
+             XCTAssertTrue((film.credits + film.chart).contains { $0.label == "In coverage" && $0.value == String(x.defender) })
+             if x.second {
+                 XCTAssertEqual(pass.catchPursuit?.beatenDefenderID, x.defender)
+-                if x.seed == 84107419 {
++                if x.seed == 85106338 {
+                     XCTAssertEqual(play.ranOutOfBounds, true)
+                     XCTAssertNil(play.tackle)
+                     XCTAssertNil(pass.catchPursuit?.supportTacklerID)
+diff --git a/Tests/PersonnelCoreTests/ComplementaryRouteTests.swift b/Tests/PersonnelCoreTests/ComplementaryRouteTests.swift
+index efd4591..0b698c1 100644
+--- a/Tests/PersonnelCoreTests/ComplementaryRouteTests.swift
++++ b/Tests/PersonnelCoreTests/ComplementaryRouteTests.swift
+@@ -2,6 +2,32 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ComplementaryRouteTests: XCTestCase {
++    func testTightEndRunningCalledRouteRemainsAReadWhenTheBackIsAvailable() throws {
++        let clubs = Career(seed: 6412).clubs
++        let offense = try AvailableRoster(clubs[4]), defense = try AvailableRoster(clubs[8])
++        var ordinaryEnd = 0, twoEnds = 0, firstReadBack = 0
++        for heavy in [false, true] {
++            for seed in UInt64(1)...384 {
++                var draw = RandomSource(seed: seed)
++                var formation = Formation(attackers: offense, defenders: defense, nickel: !heavy, heavy: heavy,
++                    targetDraw: draw.unit(), leftEdge: false, offensiveWear: [:], defensiveWear: [:])
++                formation.callBackfieldRoute(for: .quick, draw: &draw)
++                let pattern = formation.complementaryPattern(for: .quick, excluding: nil, draw: &draw)
++                let receiver = formation.offense[pattern.slot]
++                let outlet = formation.secondaryReceiver(keptIn: false, draw: 0, reserved: receiver.id)
++                XCTAssertNotEqual(outlet.id, receiver.id)
++                XCTAssertNotEqual(outlet.id, formation.target.id)
++                if receiver.position == .te {
++                    if heavy { twoEnds += 1 } else { ordinaryEnd += 1 }
++                }
++                if formation.target.id == formation.back.id { firstReadBack += 1 }
++            }
++        }
++        XCTAssertGreaterThan(ordinaryEnd, 0)
++        XCTAssertGreaterThan(twoEnds, 0)
++        XCTAssertGreaterThan(firstReadBack, 0)
++    }
++
+     func testDownfieldConceptDoesNotImplyTwentyMeasuredAirYards() throws {
+         var pass = PassEvidence(lookedDeep: true, target: .downfield, routeTime: 2.7, pressureTime: 3.2,
+                                 actionTime: 2.8, separated: true, pressured: false, result: .caught, yards: 27)
+diff --git a/Tests/PersonnelCoreTests/ConditionalSigningTests.swift b/Tests/PersonnelCoreTests/ConditionalSigningTests.swift
+index ee9773d..e7398f4 100644
+--- a/Tests/PersonnelCoreTests/ConditionalSigningTests.swift
++++ b/Tests/PersonnelCoreTests/ConditionalSigningTests.swift
+@@ -2,6 +2,70 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ConditionalSigningTests: XCTestCase {
++    func testFundedCrossPositionStarterKeepsInsuranceAndConsidersAnAvailableTeammate() throws {
++        var (game, user, pool, _) = try setupMarket()
++        let team = (user + 1) % game.clubs.count
++        let incoming = pool[0]
++        game.week = 1
++        let minimum = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        let flexible = try Deal(annual: 38_000, years: 1, guaranteed: 1_000, shape: .even)
++        let protectedPay = try Deal(annual: 38_000, years: 1, guaranteed: 38_000, shape: .even)
++        func skills(_ value: Double) -> Skills {
++            Skills(power: value, speed: value, technique: value, awareness: value, hands: value, stamina: value)
++        }
++        for i in game.clubs[team].players.indices {
++            let player = game.clubs[team].players[i]
++            game.market?.contracts[player.id] = minimum
++            if player.position == incoming.position { game.clubs[team].players[i].skills = skills(50) }
++        }
++        let reserve = try XCTUnwrap(game.clubs[team].depth(at: .lb).last)
++        let passer = game.clubs[team].depth(at: .qb)[1]
++        game.market?.freeAgents = [incoming]
++        var ledger = try XCTUnwrap(game.market)
++        ledger.dead[team] = []
++        ledger.contracts[reserve.id] = flexible
++        ledger.dead[team] = [ledger.cap - ledger.committed(game.clubs[team])]
++        game.market = ledger
++        func proposal(_ g: Career) throws -> MarketOffer? {
++            try g.rivalReplacementSearches(in: XCTUnwrap(g.market), priority: [incoming], user: user)
++                .first { $0.club == team }?.candidates.first
++        }
++        let winning = try XCTUnwrap(proposal(game))
++        XCTAssertEqual(winning.playerID, incoming.id)
++        XCTAssertEqual(winning.releasing, reserve.id)
++        XCTAssertNotNil(winning.releaseTerms)
++
++        var guaranteed = game
++        guaranteed.market?.contracts[reserve.id] = protectedPay
++        XCTAssertNil(try proposal(guaranteed))
++        var internalOption = game
++        // Both jobs can already be filled inside the club even though its saved starter is weaker.
++        let backups = internalOption.clubs[team].players.indices.filter { internalOption.clubs[team].players[$0].position == incoming.position }.suffix(2)
++        for index in backups { internalOption.clubs[team].players[index].skills = skills(99) }
++        XCTAssertNil(try proposal(internalOption))
++
++        var insurance = game
++        insurance.market?.contracts[reserve.id] = minimum
++        insurance.market?.contracts[passer.id] = flexible
++        let passing = insurance.clubs[team].players.indices.filter { insurance.clubs[team].players[$0].position == .qb }
++        insurance.clubs[team].players[passing[1]].skills = skills(89)
++        insurance.clubs[team].players[passing[2]].skills = skills(54)
++        var played = PlayerLine()
++        played.snaps = 350
++        played.attempts = 180
++        played.passYards = 1_240
++        insurance.statistics[passer.id] = played
++        insurance.teamStatistics = [team: [passer.id: played]]
++        XCTAssertNil(try proposal(insurance))
++
++        let human = game.clubs[user].players.map(\.id)
++        try game.resolveMarketRound()
++        XCTAssertEqual(game.market?.signings?[incoming.id]?.releasedPlayerID, reserve.id)
++        XCTAssertEqual(game.market?.dead[team]?.first, ledger.dead[team]!.first! + 1_000)
++        XCTAssertTrue(game.clubs[team].depth(at: incoming.position).prefix(2).contains { $0.id == incoming.id })
++        XCTAssertEqual(game.clubs[user].players.map(\.id), human)
++    }
++
+     func testBackLoadedOfferCanMissTheBudgetOnlyInItsSecondSeason() throws {
+         var (game, club, pool, _) = try setupMarket()
+         game.market?.phase = .freeAgency
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 377ba18..cd48d3a 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -67,17 +67,34 @@ final class FootballGameTests: XCTestCase {
+         XCTAssertEqual(plan.protectionShare(for: .quick), 0.13)
+     }
+ 
++    func testRecordedChipContactDoesNotTurnLegacyCallsIntoConfirmedHelp() throws {
++        var old = ProAssignments()
++        old.soloSets = 9; old.aidedSets = 4
++        let data = try JSONEncoder().encode(old)
++        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("chipContact"))
++        var mixed = try JSONDecoder().decode(ProAssignments.self, from: data)
++        XCTAssertEqual(mixed.passSetHelp, "9/13 sets called without help · chip contact uncharted")
++        var new = ProAssignments()
++        new.soloSets = 6; new.aidedSets = 2
++        new.chipContact = ChipContact()
++        new.chipContact?.record(true); new.chipContact?.record(false)
++        XCTAssertEqual(new.passSetHelp, "7/8 charted pass sets without help · 1 missed chip")
++        mixed.add(new)
++        XCTAssertEqual(mixed.passSetHelp, "16/17 charted pass sets without help · 1 missed chip · 4 other chips uncharted")
++        XCTAssertEqual(try JSONDecoder().decode(ProAssignments.self, from: JSONEncoder().encode(mixed)), mixed)
++    }
++
+     func testTheChipAndFirstPressureCanHaveDifferentOpponents() throws {
+         var (home, away) = clubs()
+         home.plan.extraProtection = 0.90
+         let inactive = try XCTUnwrap(away.players.firstIndex { $0.position == .dt })
+         away.players[inactive].weeksOut = 3
+         let players = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
+-        var insideWins = 0, splitPickups = 0, savedInsideFirst = 0, interiorPickups = 0
++        var insideWins = 0, splitPickups = 0, savedInsideFirst = 0, interiorPickups = 0, missedChips = 0
+         for seed in 1...12 {
+             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
+             let game = match.finish()
+-            var pressures: [Int: Int] = [:], sets: [Int: Int] = [:], helped: [Int: Int] = [:]
++            var pressures: [Int: Int] = [:], sets: [Int: Int] = [:], helped: [Int: Int] = [:], contacts: [Int: Int] = [:]
+             for play in game.events {
+                 guard let pass = play.pass else { continue }
+                 let other = try XCTUnwrap(pass.otherRush)
+@@ -106,6 +123,7 @@ final class FootballGameTests: XCTestCase {
+                         interiorPickups += 1
+                     }
+                     helped[assigned.blockerID, default: 0] += 1
++                    if chip.madeContact { contacts[assigned.blockerID, default: 0] += 1 } else { missedChips += 1 }
+                     XCTAssertEqual(play.pickupOpponentID, assigned.rusherID)
+                     if assigned.rusherID != rusher && pass.pressured && chip.madeContact && pass.blitz?.arrivedFirst != true {
+                         splitPickups += 1
+@@ -120,10 +138,13 @@ final class FootballGameTests: XCTestCase {
+                 XCTAssertEqual(line.pressures, pressures[id, default: 0])
+                 XCTAssertEqual(line.film?.passBlocks ?? 0, sets[id, default: 0])
+                 XCTAssertEqual(line.film?.assignments?.aidedSets ?? 0, helped[id, default: 0])
++                XCTAssertEqual(line.film?.assignments?.chipContact?.made ?? 0, contacts[id, default: 0])
++                XCTAssertEqual(line.film?.assignments?.chipContact?.missed ?? 0, helped[id, default: 0] - contacts[id, default: 0])
+             }
+         }
+         XCTAssertGreaterThan(insideWins, 0)
+         XCTAssertGreaterThan(splitPickups, 0)
++        XCTAssertGreaterThan(missedChips, 0)
+         XCTAssertGreaterThan(interiorPickups, 0)
+         XCTAssertGreaterThan(savedInsideFirst, 0)
+     }
+diff --git a/Tests/PersonnelCoreTests/RouteCatchRunTests.swift b/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
+index 47515f1..b758805 100644
+--- a/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
++++ b/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
+@@ -91,8 +91,15 @@ final class RouteCatchRunTests: XCTestCase {
+                     if pass.target == .outlet || backLeavingTheBackfield {
+                         let duties = try XCTUnwrap(assignments[event.id]?.duties)
+                         let cover = try XCTUnwrap(event.targetDefender)
+-                        let helper = [duties.short, duties.outlet, duties.deep].first { $0.id != cover }
+-                        XCTAssertEqual(stopped, helper?.id)
++                        if let bracket = pass.bracket, bracket.receiverID == event.targetID,
++                           pass.catchPointDefenderID == bracket.safetyID {
++                            // The safety missed the first tackle. The original cover player is still in pursuit.
++                            XCTAssertEqual(pursuit.beatenDefenderID, bracket.safetyID)
++                            XCTAssertEqual(stopped, cover)
++                        } else {
++                            let helper = [duties.short, duties.outlet, duties.deep].first { $0.id != cover }
++                            XCTAssertEqual(stopped, helper?.id)
++                        }
+                     } else {
+                         XCTAssertNotEqual(stopped, event.runSupportID)
+                     }
+diff --git a/Tests/PersonnelCoreTests/ScreenPassTests.swift b/Tests/PersonnelCoreTests/ScreenPassTests.swift
+index 7e0a849..95ef0c0 100644
+--- a/Tests/PersonnelCoreTests/ScreenPassTests.swift
++++ b/Tests/PersonnelCoreTests/ScreenPassTests.swift
+@@ -19,7 +19,13 @@ final class ScreenPassTests: XCTestCase {
+                     XCTAssertTrue(play.defensiveUnit.contains(support))
+                     XCTAssertLessThan(play.points, 6)
+                 }
+-                XCTAssertEqual(play.targetDefender, missed)
++                if let bracket = pass.bracket, bracket.receiverID == play.targetID,
++                   pass.catchPointDefenderID == bracket.safetyID {
++                    XCTAssertEqual(missed, bracket.safetyID)
++                    XCTAssertNotEqual(play.targetDefender, missed)
++                } else {
++                    XCTAssertEqual(play.targetDefender, missed)
++                }
+                 let saved = try JSONEncoder().encode(play)
+                 let reopened = try JSONDecoder().decode(PlayEvent.self, from: saved)
+                 let chart = reopened.film(name: String.init).chart

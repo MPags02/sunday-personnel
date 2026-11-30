@@ -1,0 +1,39 @@
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 4bbf8df..36a0364 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -238,8 +238,9 @@ final class FootballGameTests: XCTestCase {
+             XCTAssertEqual(backfieldHandoffs.count, game.events.filter { $0.runRead != nil }.count)
+             for run in backfieldHandoffs {
+                 let read = try XCTUnwrap(run.runRead)
++                let concept = try XCTUnwrap(run.handoffConcept)
+                 let facts = run.film(name: { String($0) }).chart
+-                XCTAssertTrue(facts.contains(FilmFact(label: "Blocking", value: read.lane.label)))
++                XCTAssertTrue(facts.contains(FilmFact(label: "Blocking", value: concept.rawValue + " · " + read.lane.label)))
+                 XCTAssertTrue(facts.contains(FilmFact(label: "Runner's read", value: read.decision)))
+                 if let contact = read.firstContact {
+                     XCTAssertTrue(run.defensiveUnit.contains(contact.defenderID))
+@@ -324,7 +325,8 @@ final class FootballGameTests: XCTestCase {
+             XCTAssertEqual(work.reduce(0) { $0 + $1.carries }, runs.count)
+             XCTAssertEqual(work.reduce(0) { $0 + $1.blocks }, runs.count * 5)
+             XCTAssertEqual(work.reduce(0) { $0 + $1.runsFaced }, runs.count * 11)
+-            XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, runs.filter { $0.offenseID == home.id && $0.sneak == nil }.count * 17)
++            let wideZoneHandoffs = backfieldHandoffs.filter { $0.handoffConcept == .wideZone }
++            XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, wideZoneHandoffs.count * 17)
+             let blockedBlitzes = passes.filter { $0.pass?.blitz?.blockerID != nil }.count
+             let aided = passes.filter { $0.extraBlocker == true && $0.pass?.blitz?.helperPicksUp != true }.count
+             XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, 2 * passes.count + blockedBlitzes - aided)
+diff --git a/Tests/PersonnelCoreTests/QuarterbackSneakTests.swift b/Tests/PersonnelCoreTests/QuarterbackSneakTests.swift
+index 8841acd..96dc62b 100644
+--- a/Tests/PersonnelCoreTests/QuarterbackSneakTests.swift
++++ b/Tests/PersonnelCoreTests/QuarterbackSneakTests.swift
+@@ -64,7 +64,8 @@ final class QuarterbackSneakTests: XCTestCase {
+                 XCTAssertEqual(line.rushUsage?.runs[.sneak]?.contacts ?? 0, plays.filter { $0.firstRunContact != nil }.count)
+                 if !plays.isEmpty {
+                     let zoneCarries = game.events.filter {
+-                        $0.carrierID == id && $0.sneak == nil && $0.attack == .zone && ($0.kind == .run || $0.kind == .fumble)
++                        $0.carrierID == id && $0.runRead != nil && $0.handoffConcept == .wideZone
++                            && ($0.kind == .run || $0.kind == .fumble)
+                     }
+                     XCTAssertEqual(line.film?.assignments?.wideZone ?? 0, zoneCarries.count)
+                     if line.film?.assignments?.carries == plays.count {

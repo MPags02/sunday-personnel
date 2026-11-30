@@ -1,0 +1,30 @@
+diff --git a/Sources/PersonnelCore/League/ReceivingOutlook.swift b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+index ca7a2ea..94f6089 100644
+--- a/Sources/PersonnelCore/League/ReceivingOutlook.swift
++++ b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+@@ -70,7 +70,8 @@ public struct ReceivingOutlook: Equatable {
+                     let guardTime = clock(for: guardSkills.interiorProtection(alongside: center))
+                     let centerTime = clock(for: center.interiorProtection(alongside: guardSkills))
+                     func reachable(deep: Bool) -> Double {
+-                        let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, deep: deep, timing: 0.5))
++                        let depth = ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: 0.5)
++                        let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, airYards: depth, timing: 0.5))
+                         var onTime = 0.0
+                         // Average four equally likely fronts and integrate over the continuous shared pocket clock.
+                         for leverage in [0.125, 0.375, 0.625, 0.875] {
+@@ -100,7 +101,14 @@ public struct ReceivingOutlook: Equatable {
+         // Reference yardage weights for each route family, before runs after the catch.
+         let shortValue = 7.5 * (1 - verticalWeight), longValue = 22.5 * verticalWeight
+         let reference = 0.30 * shortValue + 0.05 * longValue
+-        let receiving = min(1.65, max(0.45, (early * shortValue + deep * longValue) / reference + 0.55 * open))
++        let projected = (early * shortValue + deep * longValue) / reference + 0.55 * open
++        // Extra clean throws still distinguish two excellent jobs. The upper half of
++        // the receiving premium tapers as target competition limits the extra workload.
++        let upperPremium = 0.65
++        let remaining = upperPremium / 2
++        let ordinary = 1 + remaining
++        let receiving = projected <= ordinary ? max(0.45, projected)
++            : ordinary + remaining * (1 - exp(-(projected - ordinary) / remaining))
+         let helps = club.plan.extraProtection ?? (club.plan.offense == .protected ? 0.77 : 0.20)
+         let blockingShare = receiver.position == .te ? helps * 0.60 : 0
+         let blocking = max(0.65, min(1.45, 1 + (receiver.passProtectionHelp - 70) / 65))

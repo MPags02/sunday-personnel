@@ -1,0 +1,174 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index d8e2d2c..bfd8709 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -39,6 +39,7 @@ public struct FootballGame {
+         record = GameRecord(homeID: home.id, awayID: away.id)
+         record.chartsPassBreakups = true
+         record.chartsSackProtection = true
++        record.chartsLinePassSnaps = true
+         record.chartsMultiplePressures = true
+     }
+ 
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index b4f96d8..4dfa49f 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -378,6 +378,8 @@ public struct PuntingLine: Codable, Equatable {
+ 
+ public struct PlayerLine: Codable, Equatable {
+     public var snaps = 0
++    /// Dropbacks played in one of the five offensive-line slots. Older boxes omit this count.
++    public var linePassSnaps: Int?
+     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
+     public var spikes: Int?
+     public var rushes = 0, rushYards = 0, rushTD = 0
+@@ -417,6 +419,7 @@ public struct GameRecord: Codable, Equatable {
+     public var playedFixture: PlayedFixture?
+     public var chartsPassBreakups: Bool?
+     public var chartsSackProtection: Bool?
++    public var chartsLinePassSnaps: Bool?
+     public var chartsMultiplePressures: Bool?
+     public var homePoints = 0, awayPoints = 0
+     public var events: [PlayEvent] = []
+@@ -496,6 +499,16 @@ public struct GameRecord: Codable, Equatable {
+         }
+         homePoints += event.points(for: homeID)
+         awayPoints += event.points(for: awayID)
++        if chartsLinePassSnaps == true, event.spike != true, event.pass != nil, event.offensiveUnit.count == 11 {
++            switch event.kind {
++            case .completion, .incompletion, .interception, .sack, .scramble:
++                for id in event.offensiveUnit[2..<7] {
++                    let prior = players[id]?.linePassSnaps ?? 0
++                    players[id, default: PlayerLine()].linePassSnaps = prior + 1
++                }
++            default: break
++            }
++        }
+         for id in event.offensiveUnit + event.defensiveUnit {
+             players[id, default: PlayerLine()].snaps += 1
+             if [.kickoff,.punt,.fieldGoal,.missedKick].contains(event.kind) {
+diff --git a/Sources/PersonnelCore/Football/PlayerStatHeadline.swift b/Sources/PersonnelCore/Football/PlayerStatHeadline.swift
+index dab9dad..087a113 100644
+--- a/Sources/PersonnelCore/Football/PlayerStatHeadline.swift
++++ b/Sources/PersonnelCore/Football/PlayerStatHeadline.swift
+@@ -17,6 +17,11 @@ public extension PlayerLine {
+     }
+ 
+     func snapSummary(at position: Position?) -> String {
++        if let count = linePassSnaps, let position, [.ot, .og, .c].contains(position) {
++            let special = specialSnaps ?? 0
++            let work = special > 0 ? "\(max(0, snaps - special)) offense · \(special) special teams" : "\(snaps) snaps"
++            return "\(work) · \(count) recorded in pass protection"
++        }
+         guard let specialSnaps, specialSnaps > 0, let position else { return "\(snaps) snaps" }
+         let field = max(0, snaps - specialSnaps)
+         switch position {
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 18dd7a2..388cbf2 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -334,6 +334,7 @@ extension PlayerLine {
+             punting = combined
+         }
+         if let special = game.specialSnaps { specialSnaps = (specialSnaps ?? 0) + special }
++        if let passSnaps = game.linePassSnaps { linePassSnaps = (linePassSnaps ?? 0) + passSnaps }
+         if let downed = game.puntsDowned { puntsDowned = (puntsDowned ?? 0) + downed }
+         if let stops = game.puntStops { puntStops = (puntStops ?? 0) + stops }
+         if let handling = game.puntMuffs {
+diff --git a/Sources/PersonnelCore/League/LeaderGameLog.swift b/Sources/PersonnelCore/League/LeaderGameLog.swift
+index 7f8d7b5..55367fc 100644
+--- a/Sources/PersonnelCore/League/LeaderGameLog.swift
++++ b/Sources/PersonnelCore/League/LeaderGameLog.swift
+@@ -35,6 +35,9 @@ struct LeagueGameStats: Codable, Equatable {
+             if let sets = line.film?.sackProtection?.sets, sets > 0 {
+                 totals["chartedPassBlocks", default: [:]][id] = sets
+             }
++            if let snaps = line.linePassSnaps, snaps > 0 {
++                totals["linePassSnaps", default: [:]][id] = snaps
++            }
+             for (key, value) in [("passAttempts", line.attempts), ("completions", line.completions),
+                                  ("carries", line.rushes), ("catches", line.catches), ("targets", line.targets),
+                                  ("fgAttempts", line.fieldGoalAttempts), ("punts", line.punting?.punts ?? 0)] where value > 0 {
+diff --git a/Tests/PersonnelCoreTests/SackProtectionTests.swift b/Tests/PersonnelCoreTests/SackProtectionTests.swift
+index f5a78ad..305be7c 100644
+--- a/Tests/PersonnelCoreTests/SackProtectionTests.swift
++++ b/Tests/PersonnelCoreTests/SackProtectionTests.swift
+@@ -45,6 +45,36 @@ final class SackProtectionTests: XCTestCase {
+         XCTAssertEqual(edge.film(name: { String($0) }).credits.filter { $0.label == "Sack allowed" }.map(\.value), ["12"])
+     }
+ 
++    func testFiveLineSlotsGetThePlayedDropbackIncludingAReplacementOutsideTheChartedDuel() throws {
++        var game = GameRecord(homeID: 1, awayID: 2)
++        game.chartsLinePassSnaps = true
++        game.chartsSackProtection = true
++        let first = snap(helped: true)
++        game.append(first)
++        var replacement = snap(timing: .extendedPlay)
++        replacement.offensiveUnit[6] = 303
++        game.append(replacement)
++        for kind in [PlayKind.incompletion, .run, .offensivePenalty] {
++            var ignored = first
++            ignored.kind = kind
++            ignored.spike = kind == .incompletion
++            game.append(ignored)
++        }
++        XCTAssertEqual(game.players.values.compactMap(\.linePassSnaps).reduce(0, +), 10)
++        XCTAssertEqual(game.players[16]?.linePassSnaps, 1)
++        XCTAssertEqual(game.players[303]?.linePassSnaps, 1)
++        XCTAssertEqual(game.players[12]?.linePassSnaps, 2)
++        XCTAssertNil(game.players[11]?.linePassSnaps)
++        var old = GameRecord(homeID: 1, awayID: 2)
++        old.append(first)
++        var career = try XCTUnwrap(old.players[16])
++        XCTAssertNil(career.linePassSnaps)
++        career.add(try XCTUnwrap(game.players[16]))
++        XCTAssertEqual(career.linePassSnaps, 1)
++        XCTAssertTrue(career.snapSummary(at: .ot).contains("1 recorded in pass protection"))
++        XCTAssertEqual(try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(career)), career)
++    }
++
+     func testAFreeOrUnknownRushCannotBeChargedToAnotherNearbyBlocker() {
+         var unassigned = snap()
+         unassigned.blockerID = nil
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index e0d01bb..1d1a860 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -966,6 +966,8 @@ def audit(career):
+             for defender, units in box.pop("halfSackUnits", {}).items():
+                 box.setdefault("sacks", {})[defender] = units / 2
+             sets = box.get("chartedPassBlocks", {})
++            for player, snaps in box.get("linePassSnaps", {}).items():
++                by_player[str(player)]["linePassSnaps"] += snaps
+             sacks = box.get("sacksAllowed", {})
+             for player in sets.keys() | sacks.keys():
+                 count = sets.get(player, 0)
+@@ -1085,6 +1087,8 @@ def audit(career):
+             check("weekly / season passesDefended", by_player[player]["passesDefended"],
+                   line.get("passBreakups", 0) + line.get("interceptionsMade", 0), [year, player])
+             sample = (line.get("film") or {}).get("sackProtection") or {}
++            check("weekly / season offensive-line pass snaps", by_player[player]["linePassSnaps"],
++                  line.get("linePassSnaps", 0), [year, player])
+             for weekly, seasonal in (("chartedPassBlocks", "sets"), ("sacksAllowed", "sacksAllowed")):
+                 check("weekly / season " + weekly, by_player[player][weekly], sample.get(seasonal, 0), [year, player])
+ 
+@@ -1487,6 +1491,9 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+         opponent = game["awayID"] if team == game["homeID"] else game["homeID"]
+         margin = scores[team] - scores[opponent]
+         passing = kind in ("completion", "incompletion", "interception", "sack", "scramble") and not play.get("spike")
++        if game.get("chartsLinePassSnaps") and passing and play.get("pass") and len(play["offensiveUnit"]) == 11:
++            for lineman in play["offensiveUnit"][2:7]:
++                players[str(lineman)][quarter]["linePassSnaps"] += 1
+         if passing or (kind in ("run", "fumble") and play.get("carrierID") is not None):
+             call = "pass" if passing else "run"
+             by_period[quarter][call] += 1
+@@ -1682,6 +1689,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+              "defensiveSacks", "pressures", "sacksAllowed", "snaps", "specialSnaps")
+     if game.get("chartsPassBreakups"):
+         stats += ("interceptionsMade", "passBreakups")
++    if game.get("chartsLinePassSnaps"):
++        stats += ("linePassSnaps",)
+     for player in players.keys() | game["players"].keys():
+         quarters = players[player]
+         official = game["players"].get(player, {})

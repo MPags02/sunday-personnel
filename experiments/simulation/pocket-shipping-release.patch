@@ -1,0 +1,422 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 2fd17c6..9241fa0 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -285,6 +285,11 @@ public struct FootballGame {
+                                   protection: outside.protection - 9 * learning, rush: outside.rush, coverage: coverage,
+                                   attack: attack, shell: shell, yardsToGoal: 100 - spot, holdsOutlet: help)
+         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
++        matchup.rushPersonnel = (outside.rusher, inside.rusher)
++        matchup.scrambleSupport = (duties.short, duties.outlet)
++        let leftRush = group.tackle.id == group.offense[2].id
++        let safeties = leftRush ? [group.defense[9], group.defense[10]] : [group.defense[10], group.defense[9]]
++        matchup.highSafeties = safetyDown ? [group.defense[10]] : safeties
+         matchup.blitz = blitzer
+         if !help {
+             var screenCall = RandomSource(seed: random.state ^ 0xbad8cf6d12a1f390)
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index de75986..d9de470 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -32,6 +32,11 @@ public enum RushLane: String, Codable {
+     case interior = "Interior"
+ }
+ 
++public enum PocketMove: String, Codable {
++    case climb = "Stepped up"
++    case slide = "Slid outside"
++}
++
+ public struct RushAssignment: Codable, Equatable {
+     public let blockerID, rusherID: Int
+ }
+@@ -71,8 +76,9 @@ public struct PassEvidence: Codable, Equatable {
+     public let routeTime: Double
+     public let pressureTime: Double
+     public let actionTime: Double
+-    /// A sack finishes at contact. The QB abandoned his reads when the rusher threatened him.
+-    var decisionTime: Double { result == .sacked ? min(pressureTime, actionTime) : actionTime }
++    /// A QB can stop reading the route before he completes a checkdown or goes to ground.
++    var stoppedReadingAt: Double?
++    var decisionTime: Double { stoppedReadingAt ?? (result == .sacked ? min(pressureTime, actionTime) : actionTime) }
+     public let separated: Bool
+     public let pressured: Bool
+     public let result: PassResult
+@@ -85,6 +91,9 @@ public struct PassEvidence: Codable, Equatable {
+     public var screenBlock: ScreenBlock?
+     public var catchPursuit: CatchPursuit?
+     public var releasedUnderPressure: Bool?
++    public var pocketMove: PocketMove?
++    public var scrambleLane: RushLane?
++    public var scrambleTacklerID: Int?
+     public var catchable: Bool?
+     public var drop: Bool?
+     public var matchupNote: String?
+@@ -165,6 +174,9 @@ public struct PassMatchup {
+     var secondRoute: SecondRoute?
+     var screen: ScreenPass?
+     var interiorRush: (protection: Double, rush: Double)?
++    var rushPersonnel: (edge: Athlete, inside: Athlete)?
++    var scrambleSupport: (edge: Athlete, middle: Athlete)?
++    var highSafeties: [Athlete] = []
+     var blitz: Blitz?
+     var duties: CoverageDuties?
+     var coverageLearning = 0.0
+@@ -206,9 +218,18 @@ public enum Passing {
+         return chance(0.04 + qb.style.vertical * 0.40 + bias + adjustment)
+     }
+ 
+-    static func routeWindow(_ receiver: Athlete, deep: Bool, timing: Double) -> Double {
+-        (deep ? 2.52 : 1.37) + timing * 0.72 + (deep ? -0.14 : 0.12) * (receiver.style.vertical - 0.5)
+-            - (receiver.skills.technique - 65) * 0.006
++    static func routeWindow(_ receiver: Athlete, airYards: Int, backfield: Bool = false, timing: Double) -> Double {
++        // The throw can start before the receiver arrives. The receiver must still run
++        // the part of his route the ball cannot cover during its flight.
++        let stem = max(0, Double(airYards + (backfield ? 5 : 0)) - 2)
++        let stride = 8.4 + (receiver.skills.speed - 65) * 0.031
++        // A lofted vertical pass spends longer in the air than a line drive to the same spot.
++        let verticalStem = max(0, stem - 12)
++        let verticalBallSpeed = 12.5 + timing * 3.0
++        let anticipation = (stem - verticalStem) / 19 + verticalStem / verticalBallSpeed
++        let release = 1.43 + stem / stride - anticipation
++        let breakTime = 0.12 + 0.72 * timing + 0.95 * pow(timing, 4)
++        return release + breakTime - (receiver.skills.technique - 65) * 0.006
+     }
+ 
+     static func releaseTime(_ qb: Athlete, window: Double) -> Double {
+@@ -216,10 +237,12 @@ public enum Passing {
+     }
+ 
+     static func rushArrival(protection: Double, rush: Double, draw: Double) -> Double {
+-        // Even a clean win has a path to the pocket. Technique changes how long contact lasts.
++        // An assigned lineman sets and gets his hands on the rusher before they disengage.
++        // An uncovered blitzer follows his own path to the quarterback.
+         let approach = 1.39 - (rush - 65) * 0.004
++        let firstContact = min(0.74, max(0.20, 0.54 + (protection - rush) * 0.006))
+         let engagement = 3.52 * draw * exp((protection - rush) * 0.013)
+-        return approach + engagement
++        return approach + firstContact + engagement
+     }
+ 
+     static func placement(_ qb: Athlete, deep: Bool, outlet: Bool, airYards: Int? = nil) -> Double {
+@@ -231,7 +254,7 @@ public enum Passing {
+     }
+ 
+     private static func progression(_ matchup: PassMatchup, firstDeep: Bool, firstRelease: Double,
+-                                    pressure: Double, seed: UInt64) -> (read: SecondRead, release: Double)? {
++                                    pressure: Double, depthDraw: Double, seed: UInt64) -> (read: SecondRead, release: Double)? {
+         guard let route = matchup.secondRoute, pressure > firstRelease else { return nil }
+         let qb = matchup.quarterback
+         let deep = route.deep && matchup.yardsToGoal >= 12
+@@ -242,7 +265,8 @@ public enum Passing {
+                               - longWait * 0.26 - (qb.style.risk - 0.5) * 0.24)
+         guard draw.unit() < patience else { return nil }
+         let reset = firstRelease + max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
+-        let window = routeWindow(route.receiver, deep: deep, timing: draw.unit()) + 0.14
++        let routeDepth = ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: depthDraw)
++        let window = routeWindow(route.receiver, airYards: min(routeDepth, matchup.yardsToGoal), timing: draw.unit()) + 0.14
+         let ready = max(reset, window)
+         let release = max(reset, releaseTime(qb, window: window))
+         let routeSkills = route.receiver.skills, cover = route.defender.skills
+@@ -286,7 +310,12 @@ public enum Passing {
+         let window: Double
+         if let screen = matchup.screen, let screenDepth {
+             window = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
+-        } else { window = routeWindow(receiver, deep: deep, timing: timingDraw) }
++        } else {
++            let backfield = !deep && matchup.backReadAlignment == .backfield
++            let routeDepth = ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: backfield, draw: gain)
++            window = routeWindow(receiver, airYards: min(routeDepth, matchup.yardsToGoal),
++                                 backfield: backfield, timing: timingDraw)
++        }
+         let firstRelease = releaseTime(qb, window: window)
+         let blitz = matchup.shell == .press
+         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
+@@ -323,7 +352,8 @@ public enum Passing {
+         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
+         let separation = chance(baseSeparation + safetyStep)
+         let open = separationDraw < separation
+-        let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease, pressure: pressure, seed: seed)
++        let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease,
++                                                                     pressure: pressure, depthDraw: gain, seed: seed)
+         let plannedRelease = next?.release ?? firstRelease
+         var secondTarget: SecondRoute?
+         let pressured = pressure <= plannedRelease
+@@ -331,11 +361,19 @@ public enum Passing {
+         var target: PassTarget? = deep ? .downfield : .underneath
+         var outletChart: OutletCoverage?
+         var targetAirYards: Int?
++        var pocketMove: PocketMove?
++        var scrambleLane: RushLane?
++        var scrambleTackler: Int?
++        var stoppedReadingAt: Double?
+         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
+             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
+                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+             play.screen = matchup.screen?.kind
+             play.targetAirYards = targetAirYards
++            play.pocketMove = pocketMove
++            play.scrambleLane = scrambleLane
++            play.scrambleTacklerID = scrambleTackler
++            play.stoppedReadingAt = stoppedReadingAt
+             play.backReadAlignment = matchup.backReadAlignment
+             if pressured && target != nil && actionTime > pressure { play.releasedUnderPressure = true }
+             if result == .sacked { play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay }
+@@ -382,26 +420,69 @@ public enum Passing {
+         let inMotion = open && firstRelease <= pressure + closingTime
+         if pressured && !inMotion {
+             actionTime = pressure
++            stoppedReadingAt = pressure
+             let recognition = chance(0.56 + (qb.skills.awareness - 65) * 0.0065
+                 + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0))
+-            if pressureRead < recognition {
+-                if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
++            let sawPressure = pressureRead < recognition
++            let firstRusher = extraFirst ? matchup.blitz?.rusher :
++                (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
++            let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: inside,
++                extra: extra, pressure: pressure, matchup: matchup, firstRusher: firstRusher)
++            var movement = RandomSource(seed: seed ^ 0x88a3e615f9d04b27)
++            let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (maxProtect ? 0.14 : 0)
++                + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
++            let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
++            if sawPressure && !runsOnSight {
++                // He recognized the threat, but still has to redirect and deliver the ball.
++                let redirect = 0.20 + (65 - qb.skills.awareness) * 0.002 + (deep ? 0.05 : 0)
++                actionTime = pressure + min(closingTime, max(0.08, redirect))
++                let oppositeRush = interiorFirst ? protectedEdge : inside
++                let helpRush = matchup.blitz?.lane == (interiorFirst ? .edge : .interior) ? extra : .infinity
++                let space = min(oppositeRush, helpRush) - pressure
++                var footwork = RandomSource(seed: seed ^ 0xd414e2c455b9a721)
++                let reset = max(0.28, 0.49 + (68 - qb.skills.speed) * 0.005)
++                let release = max(firstRelease, pressure + reset + 0.16)
++                let firstRush = extraFirst ? matchup.blitz?.rush : (interiorFirst ? matchup.interiorRush?.rush : matchup.rush)
++                let recover = 0.62 + max(-0.16, min(0.20, (qb.skills.speed - (firstRush ?? matchup.rush)) * 0.007)) + footwork.unit() * 0.63
++                let stayWithRead = chance(0.29 + qb.style.patience * 0.34 + (qb.skills.awareness - 65) * 0.005)
++                if next == nil && matchup.interiorRush != nil && matchup.screen == nil &&
++                    pressure <= firstRelease && release <= pressure + min(space - 0.12, recover) && footwork.unit() < stayWithRead {
++                    pocketMove = interiorFirst ? .slide : .climb
++                    stoppedReadingAt = nil
++                    actionTime = release
++                    if !open && force > qb.style.risk {
++                        if maxProtect {
++                            target = nil
++                            return outcome(.thrownAway, 0)
++                        }
++                        target = .outlet
++                    }
++                } else if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
+                     target = .outlet
+                 } else {
+                     target = nil
+                     return outcome(.thrownAway, 0)
+                 }
+-            } else if escape < chance(0.12 + (qb.skills.speed - 60) * 0.012 + (interiorFirst ? 0 : matchup.edgeWidth - 0.5) * 0.22) {
++            } else if path.clearsRush(qb: qb, sawPressure: sawPressure, draw: escape) {
+                 target = nil
+-                return outcome(.scrambled, 1 + Int(gain * 10))
+-            } else if force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
++                scrambleLane = path.lane
++                actionTime = pressure + path.crossing
++                let support = path.lane == .edge ? matchup.scrambleSupport?.edge : matchup.scrambleSupport?.middle
++                let high = matchup.highSafeties.first {
++                    $0.id != matchup.duties?.short.id && $0.id != matchup.duties?.outlet.id && $0.id != matchup.blitz?.rusher.id
++                }
++                let run = path.gain(qb: qb, cover: support, safety: high, shell: matchup.shell, distanceToGoal: matchup.yardsToGoal, seed: seed)
++                scrambleTackler = run.tackler
++                return outcome(.scrambled, run.yards)
++            } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
+                 if let read = next?.read {
+                     secondTarget = matchup.secondRoute
+                     target = read.deep ? .downfield : .underneath
+                 }
+             } else {
+                 target = nil
+-                actionTime = pressure + closingTime
++                let wrap = max(0.16, 0.34 + (qb.skills.power - 65) * 0.004 + escape * 0.28)
++                actionTime = pressure + closingTime + wrap
+                 return outcome(.sacked, -3 - Int(gain * 7))
+             }
+         } else if let read = next?.read {
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index c2a14fc..24f3531 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -123,6 +123,9 @@ public extension PlayEvent {
+             film.chart.append(FilmFact(label: pass.secondRead == nil ? "Route ready" : "First route ready", value: String(format: "%.2f s", pass.routeTime)))
+             if pass.pressured, let lane = pass.rushLane { film.chart.append(FilmFact(label: "Rush lane", value: lane.rawValue)) }
+             if pass.pressured { film.chart.append(FilmFact(label: "Pressure arrival", value: String(format: "%.2f s", pass.pressureTime))) }
++            if let move = pass.pocketMove { film.chart.append(FilmFact(label: "QB movement", value: move.rawValue)) }
++            if let lane = pass.scrambleLane { film.chart.append(FilmFact(label: "Escape lane", value: lane.rawValue)) }
++            if let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }
+         } else if let kick = onside {
+             film.result = "Onside kick · \(kick.distance) yards"
+             film.credits = [FilmFact(label: "Recovery", value: name(kick.recovererID)), FilmFact(label: "Kicker", value: name(kick.kickerID))]
+diff --git a/Sources/PersonnelCore/Football/QuarterbackEscape.swift b/Sources/PersonnelCore/Football/QuarterbackEscape.swift
+new file mode 100644
+index 0000000..6c94ba0
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/QuarterbackEscape.swift
+@@ -0,0 +1,53 @@
++/// The QB must clear the first defender before another rush lane closes.
++struct QuarterbackEscape {
++    let lane: RushLane
++    let crossing: Double
++    let room: Double
++    let firstPursuit: Double
++
++    init(interiorFirst: Bool, edge: Double, inside: Double, extra: Double, pressure: Double,
++         matchup: PassMatchup, firstRusher: Athlete?) {
++        lane = interiorFirst ? .edge : .interior
++        let extraAcross = matchup.blitz?.lane == lane ? extra : .infinity
++        let opposite = interiorFirst ? edge : inside
++        room = min(opposite, extraAcross) - pressure
++        let speed = matchup.quarterback.skills.speed
++        // Climbing past a wide edge takes a shorter step than circling an interior rush.
++        let travel = interiorFirst ? 0.52 : 0.43 - (matchup.edgeWidth - 0.5) * 0.23
++        crossing = max(0.25, travel - (speed - 68) * 0.003)
++        firstPursuit = firstRusher.map { $0.skills.speed * 0.58 + $0.skills.technique * 0.42 } ?? matchup.rush
++    }
++
++    var isOpen: Bool { room >= crossing }
++
++    func clearsRush(qb: Athlete, sawPressure: Bool, draw: Double) -> Bool {
++        let balance = (qb.skills.power - 68) * 0.002
++        let advantage = (qb.skills.speed - firstPursuit) * 0.006
++        let daylight = min(0.16, max(0, room - crossing) * 0.12)
++        return isOpen && draw < chance((sawPressure ? 0.58 : 0.27) + advantage + balance + daylight)
++    }
++
++    func gain(qb: Athlete, cover: Athlete?, safety: Athlete?, shell: Coverage, distanceToGoal: Int,
++              seed: UInt64) -> (yards: Int, tackler: Int?) {
++        var draw = RandomSource(seed: seed ^ 0x2c1d9aa97d438a33)
++        let cushion = shell == .quarters ? 3.1 : shell == .disguise ? 2.2 : 1.6
++        let rally = cover.map { ($0.skills.awareness - 68) * 0.027 } ?? 0
++        let first = max(1, Int((cushion + min(1.7, room) + draw.unit() * 5.2 - rally).rounded(.down)))
++        let pursuit = cover?.skills.speed ?? firstPursuit
++        let speedEdge = qb.skills.speed - pursuit
++        let outside = lane == .edge ? 0.065 : 0.0
++        guard draw.unit() < chance(0.28 + speedEdge * 0.005 + outside) else { return (min(distanceToGoal, first), nil) }
++        let stride = draw.unit()
++        let openGain = first + 2 + Int(stride * stride * max(9, 21 + speedEdge * 0.14))
++        let freeRun = draw.unit() < chance(0.075 + speedEdge * 0.003)
++            ? openGain + draw.integer(8...38) : openGain
++        guard let safety, safety.id != cover?.id else { return (min(distanceToGoal, freeRun), nil) }
++        // The high safety reads the keeper, drives downhill and meets him upfield.
++        let downhill = (safety.skills.awareness - 68) * 0.065 + (safety.skills.speed - qb.skills.speed) * 0.055
++        let depth = shell == .quarters ? 13 : shell == .disguise ? 15 : 17
++        let meeting = max(first + 1, depth + Int((draw.unit() * 6 - 2 - downhill).rounded()))
++        guard meeting < min(freeRun, distanceToGoal) else { return (min(distanceToGoal, freeRun), nil) }
++        let tackle = chance(0.82 + (safety.skills.technique - qb.skills.power) * 0.004)
++        return draw.unit() < tackle ? (meeting, safety.id) : (min(distanceToGoal, freeRun), nil)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/ReceivingOutlook.swift b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+index ca7a2ea..cb76f89 100644
+--- a/Sources/PersonnelCore/League/ReceivingOutlook.swift
++++ b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+@@ -70,7 +70,8 @@ public struct ReceivingOutlook: Equatable {
+                     let guardTime = clock(for: guardSkills.interiorProtection(alongside: center))
+                     let centerTime = clock(for: center.interiorProtection(alongside: guardSkills))
+                     func reachable(deep: Bool) -> Double {
+-                        let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, deep: deep, timing: 0.5))
++                        let depth = ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: 0.5)
++                        let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, airYards: depth, timing: 0.5))
+                         var onTime = 0.0
+                         // Average four equally likely fronts and integrate over the continuous shared pocket clock.
+                         for leverage in [0.125, 0.375, 0.625, 0.875] {
+diff --git a/Tests/PersonnelCoreTests/PassingTests.swift b/Tests/PersonnelCoreTests/PassingTests.swift
+index 32e238b..b1bcc20 100644
+--- a/Tests/PersonnelCoreTests/PassingTests.swift
++++ b/Tests/PersonnelCoreTests/PassingTests.swift
+@@ -16,6 +16,90 @@ final class PassingTests: XCTestCase {
+         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
+     }
+ 
++    func testReceiverNeedsTimeToReachHisRouteBeforeThePassCanBeAnticipated() {
++        let receiver = matchup().receiver
++        let hitch = Passing.routeWindow(receiver, airYards: 5, timing: 0.5)
++        let crossing = Passing.routeWindow(receiver, airYards: 13, timing: 0.5)
++        let vertical = Passing.routeWindow(receiver, airYards: 32, timing: 0.5)
++        XCTAssertGreaterThan(crossing, hitch)
++        XCTAssertGreaterThan(vertical, crossing)
++        XCTAssertGreaterThan(Passing.routeWindow(receiver, airYards: 5, backfield: true, timing: 0.5), hitch)
++        var faster = receiver
++        faster.skills.speed += 12
++        XCTAssertLessThan(Passing.routeWindow(faster, airYards: 32, timing: 0.5), vertical)
++        for timing in [0.0, 0.5, 1.0] {
++            let windows = (12...48).map { Passing.routeWindow(receiver, airYards: $0, timing: timing) }
++            XCTAssertTrue(zip(windows, windows.dropFirst()).allSatisfy { $0.0 < $0.1 })
++        }
++    }
++
++    func testQuarterbackCanResetFromEitherRushLaneWithPressureStillCharged() throws {
++        var pass = matchup()
++        pass.interiorRush = (65, 78)
++        let saved = series(pass).filter { $0.pocketMove != nil }
++        XCTAssertTrue(saved.contains { $0.pocketMove == .climb })
++        XCTAssertTrue(saved.contains { $0.pocketMove == .slide })
++        for play in saved {
++            XCTAssertTrue(play.pressured)
++            XCTAssertGreaterThan(play.actionTime, play.pressureTime)
++            XCTAssertGreaterThanOrEqual(play.actionTime, play.routeTime)
++            XCTAssertEqual(play.rushLane, play.pocketMove == .climb ? .edge : .interior)
++        }
++        let example = try XCTUnwrap(saved.first)
++        let data = try JSONEncoder().encode(example)
++        XCTAssertEqual(try JSONDecoder().decode(PassEvidence.self, from: data), example)
++    }
++
++    func testSecondRushCanCloseEscapeAndScrambleCanBeatTheFirstTenYards() throws {
++        var pass = matchup()
++        pass.quarterback.skills.speed = 92
++        let trapped = QuarterbackEscape(interiorFirst: false, edge: 2.1, inside: 2.21, extra: .infinity,
++            pressure: 2.1, matchup: pass, firstRusher: nil)
++        let open = QuarterbackEscape(interiorFirst: false, edge: 2.1, inside: 3.6, extra: .infinity,
++            pressure: 2.1, matchup: pass, firstRusher: nil)
++        XCTAssertFalse(trapped.clearsRush(qb: pass.quarterback, sawPressure: true, draw: 0))
++        XCTAssertTrue(open.clearsRush(qb: pass.quarterback, sawPressure: true, draw: 0))
++        pass.interiorRush = (64, 78)
++        let runs = series(pass).filter { $0.result == .scrambled }
++        XCTAssertTrue(runs.contains { $0.yards >= 20 })
++        XCTAssertTrue(runs.contains { $0.yards <= 4 })
++        for play in runs {
++            XCTAssertTrue(play.pressured)
++            XCTAssertGreaterThan(play.actionTime, play.pressureTime)
++            XCTAssertNil(play.target)
++            XCTAssertEqual(play.scrambleLane, play.rushLane == .edge ? .interior : .edge)
++        }
++        var play = try XCTUnwrap(runs.first)
++        XCTAssertEqual(try PropertyListDecoder().decode(PassEvidence.self, from: PropertyListEncoder().encode(play)), play)
++        play.scrambleLane = nil
++        let old = try PropertyListDecoder().decode(PassEvidence.self, from: PropertyListEncoder().encode(play))
++        XCTAssertNil(old.scrambleLane)
++        pass.yardsToGoal = 3
++        XCTAssertTrue(series(pass).filter { $0.result == .scrambled }.allSatisfy { $0.yards <= 3 })
++    }
++
++    func testHighSafetyCanEndAScrambleOnlyBeforeTheGoalLine() {
++        let pass = matchup()
++        let path = QuarterbackEscape(interiorFirst: true, edge: 4.0, inside: 2.2, extra: .infinity, pressure: 2.2,
++                                    matchup: pass, firstRusher: nil)
++        let safety = Career(seed: 64511).clubs[0].depth(at: .s)[0]
++        var stops = 0
++        for seed in UInt64(0)..<2048 {
++            let open = path.gain(qb: pass.quarterback, cover: nil, safety: nil, shell: .quarters, distanceToGoal: 90, seed: seed)
++            let covered = path.gain(qb: pass.quarterback, cover: nil, safety: safety, shell: .quarters, distanceToGoal: 90, seed: seed)
++            XCTAssertLessThanOrEqual(covered.yards, open.yards)
++            if let id = covered.tackler {
++                XCTAssertEqual(id, safety.id)
++                XCTAssertLessThan(covered.yards, open.yards)
++                stops += 1
++            }
++            let goal = path.gain(qb: pass.quarterback, cover: nil, safety: safety, shell: .quarters, distanceToGoal: 4, seed: seed)
++            XCTAssertLessThanOrEqual(goal.yards, 4)
++            XCTAssertNil(goal.tackler)
++        }
++        XCTAssertGreaterThan(stops, 0)
++    }
++
+     func testVerticalQuarterbackTradesSacksForBigPlaysAndBenefitsFromPassProtection() {
+         func outcomes(vertical: Double, protection: Double) -> (sacks: Int, explosives: Int) {
+             var play = matchup()

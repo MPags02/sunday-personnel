@@ -1,0 +1,58 @@
+diff --git a/Sources/PersonnelCore/League/RivalBidding.swift b/Sources/PersonnelCore/League/RivalBidding.swift
+index f46720e..78f1117 100644
+--- a/Sources/PersonnelCore/League/RivalBidding.swift
++++ b/Sources/PersonnelCore/League/RivalBidding.swift
+@@ -73,6 +73,9 @@ extension RivalMarketSearch {
+ extension Career {
+     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int, limit: Int) throws -> RivalMarketPlan {
+         let spring = m.phase == .freeAgency
++        // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
++        let weeksUntilNeeded = spring ? MedicalCalendar.beforeContract(phase: m.phase, week: week,
++                                                                       played: completedPreseasonGames, offset: 0) : 0
+         let solicited = Set(m.offers.map(\.playerID))
+         let draftSupply = spring ? draft?.remainingSupply ?? [:] : [:]
+         var plan = RivalMarketPlan()
+@@ -107,7 +110,7 @@ extension Career {
+                 }
+             }
+             var bids: [(score: Double, position: Position, offer: MarketOffer, starterUpgrade: Bool)] = []
+-            for p in priority where p.weeksOut == 0 && !reserved.contains(p.position) {
++            for p in priority where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
+                 guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
+                 let value = evaluation(of: p, for: id)
+                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index 1796d0f..5e57652 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -68,6 +68,30 @@ final class RivalMarketTests: XCTestCase {
+         return (game, bidders, candidates)
+     }
+ 
++    func testSpringBuyerCanSignARecoveringStarterBeforeOpeningDay() throws {
++        let (base, bidders, pool) = try market(for: .qb, buyers: 1)
++        let player = pool[0].id
++        func trial(_ phase: LeaguePhase, recoveringFor weeks: Int) throws -> Career {
++            var game = base
++            game.market?.phase = phase
++            game.market?.freeAgents[0].weeksOut = weeks
++            try game.resolveMarketRound()
++            return game
++        }
++        let spring = try trial(.freeAgency, recoveringFor: 2)
++        let signing = try XCTUnwrap(spring.market?.signings?[player])
++        XCTAssertEqual(signing.club, bidders[0])
++        XCTAssertEqual(spring.clubs[signing.club].players.first { $0.id == player }?.weeksOut, 2)
++        XCTAssertGreaterThan(signing.terms.current, 750)
++        let healthy = try trial(.freeAgency, recoveringFor: 0)
++        XCTAssertEqual(healthy.market?.signings?[player]?.terms, signing.terms)
++        for phase in [LeaguePhase.camp, .season] {
++            XCTAssertNil(try trial(phase, recoveringFor: 2).market?.signings?[player])
++        }
++        let opening = MedicalCalendar.beforeContract(phase: .freeAgency, week: 1, played: 0, offset: 0)
++        XCTAssertNil(try trial(.freeAgency, recoveringFor: opening + 1).market?.signings?[player])
++    }
++
+     func testLosingTheFirstQuarterbackLeadsToARealSecondOffer() throws {
+         var (game, bidders, pool) = try market(for: .qb, buyers: 2)
+         try game.resolveMarketRound()

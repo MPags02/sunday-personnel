@@ -1,0 +1,96 @@
+diff --git a/Sources/PersonnelCore/Football/ClockPlayCalling.swift b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+new file mode 100644
+index 0000000..51b2018
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+@@ -0,0 +1,24 @@
++import Foundation
++
++extension StaffPlan {
++    func passCallRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int,
++                      trailingTimeouts: Int) -> Double {
++        let base = offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0) - (distance <= 2 ? 0.18 : 0)
++        if quarter >= 5 { return base + (seconds <= 120 && margin < 0 ? 0.21 : 0) }
++        guard quarter >= 3 && margin != 0 else { return base }
++
++        // The chasing team's timeouts stretch the clock on either side of possession.
++        let remaining = Double(seconds + (quarter == 3 ? 900 : 0) + 12 * trailingTimeouts)
++        let multipleScores = abs(margin) > 8
++        let response = 0.93 + 0.10 * ((adaptation ?? 0.5) - 0.5)
++        if margin < 0 {
++            let urgency = exp(-remaining / (multipleScores ? 770 : 230))
++            return base + (1 - base) * response * urgency
++        }
++
++        // With the lead, converting third and long can keep the opponent off the field.
++        let conversion = down >= 3 && distance >= 4 ? 0.52 : 1.0
++        let urgency = exp(-remaining / (multipleScores ? 650 : 285))
++        return base * (1 - conversion * response * urgency)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index dea1f9d..d7cf2e9 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -104,8 +104,8 @@ public struct FootballGame {
+             event.offensiveUnit = group.offense.map(\.id)
+             event.defensiveUnit = group.defense.map(\.id)
+             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
+-            let passRate = strength.offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0)
+-                + (late && trailing ? 0.21 : 0) - (distance <= 2 ? 0.18 : 0)
++            let passRate = strength.passCallRate(quarter: quarter, seconds: seconds, margin: margin,
++                                                 down: down, distance: distance, trailingTimeouts: timeouts[trailing ? side : 1 - side])
+             if kneel {
+                 event.kind = .kneel
+                 event.carrierID = group.passer.id
+diff --git a/Tests/PersonnelCoreTests/ClockPlayCallingTests.swift b/Tests/PersonnelCoreTests/ClockPlayCallingTests.swift
+new file mode 100644
+index 0000000..12443c3
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ClockPlayCallingTests.swift
+@@ -0,0 +1,32 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ClockPlayCallingTests: XCTestCase {
++    func testScoreTimeDistanceAndTimeoutsChangeTheSameOffensesCall() {
++        let coach = StaffPlan(offense: .spread, defense: .quarters)
++        func rate(_ margin: Int, _ seconds: Int = 100, _ down: Int = 1, _ timeouts: Int = 1) -> Double {
++            coach.passCallRate(quarter: 4, seconds: seconds, margin: margin, down: down, distance: 7,
++                               trailingTimeouts: timeouts)
++        }
++        XCTAssertLessThan(rate(3), rate(0))
++        XCTAssertGreaterThan(rate(-3), rate(0))
++        XCTAssertLessThan(rate(10, 420), rate(3, 420))
++        XCTAssertGreaterThan(rate(-10, 420), rate(-3, 420))
++        XCTAssertLessThan(rate(3, 100), rate(3, 700))
++        XCTAssertGreaterThan(rate(-3, 100), rate(-3, 700))
++        XCTAssertGreaterThan(rate(3, 100, 3), rate(3, 100, 1))
++        XCTAssertGreaterThan(rate(3, 100, 1, 3), rate(3, 100, 1, 0))
++        XCTAssertLessThan(rate(-3, 100, 1, 3), rate(-3, 100, 1, 0))
++    }
++
++    func testCoachingIdentityAndTheOvertimeReplySurviveTheRegulationAdjustment() {
++        let run = StaffPlan(offense: .zone, defense: .quarters)
++        let pass = StaffPlan(offense: .spread, defense: .quarters)
++        for quarter in 1...4 {
++            XCTAssertGreaterThan(pass.passCallRate(quarter: quarter, seconds: 180, margin: 3, down: 1, distance: 10, trailingTimeouts: 1),
++                                 run.passCallRate(quarter: quarter, seconds: 180, margin: 3, down: 1, distance: 10, trailingTimeouts: 1))
++        }
++        XCTAssertEqual(run.passCallRate(quarter: 1, seconds: 80, margin: -17, down: 1, distance: 10, trailingTimeouts: 1), run.offense.passRate)
++        XCTAssertEqual(run.passCallRate(quarter: 5, seconds: 80, margin: -3, down: 1, distance: 10, trailingTimeouts: 1), run.offense.passRate + 0.21)
++    }
++}
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 68a9ce8..d9408a4 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -138,6 +138,8 @@ Across the same 512 matchups, safeties drew 5,100 primary assignments and made 1
+ 
+ The same simulation supplies a played-out game, a highlight and a season sim. The week establishes staff choices, available players and matchup context. Each snap supplies personnel, score, field position, down, distance, clock and fatigue. The offense chooses a concept and protection. The defense chooses a front, rush and coverage. Assignments resolve into opportunities and decisions. The resulting event drives the clock, field position, stats, injury exposure and film.
+ 
++Coaches change their run/pass mix as the second-half clock runs down. With a lead, the staff weighs the value of another first down against the value of keeping the clock moving. Third-and-long still gives a passing team reason to throw. An offense chasing two scores starts conserving time earlier than one down a field goal. Timeouts give the trailing club more room to use its usual offense. The GM sees those choices in the play log.
++
+ **Pass example.** It is third-and-eight. Mercer prefers the deep dig. His receiver is working across a safety. The right tackle is isolated against a speed rusher.
+ 
+ | Change one thing | What happens on the example play | What the GM can learn |

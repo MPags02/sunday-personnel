@@ -1,0 +1,224 @@
+diff --git a/Sources/PersonnelCore/League/ConditionalSigning.swift b/Sources/PersonnelCore/League/ConditionalSigning.swift
+--- a/Sources/PersonnelCore/League/ConditionalSigning.swift
++++ b/Sources/PersonnelCore/League/ConditionalSigning.swift
+@@ -116,16 +116,18 @@
+         }
+     }
+ 
++    func canReleaseReserve(_ player: Athlete, club: GameClub, ledger: LeagueMarket) -> Bool {
++        guard let contract = ledger.contracts[player.id], contract.years > 0, ledger.extensions[player.id] == nil else { return false }
++        if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
++           let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
++        if let signed = ledger.signings?[player.id], signed.club == club.id, signed.terms == contract,
++           signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
++        return true
++    }
++
+     func expendableReserve(at pos: Position, healthy: [Athlete], seats: Int, club: GameClub, ledger: LeagueMarket) -> Athlete? {
+         let reserves = pos == .k || pos == .p ? healthy : Array(healthy.dropFirst(seats))
+-        let expendable = reserves.filter { player in
+-            guard let contract = ledger.contracts[player.id], ledger.extensions[player.id] == nil else { return false }
+-            if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
+-               let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
+-            if let signed = ledger.signings?[player.id], signed.club == club.id, signed.terms == contract,
+-               signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
+-            return contract.years > 0
+-        }
++        let expendable = reserves.filter { canReleaseReserve($0, club: club, ledger: ledger) }
+         func retentionGrade(_ player: Athlete) -> Double {
+             let contract = ledger.contracts[player.id]!
+             let savings = contract.current - (contract.releaseCharges.first ?? 0)
+@@ -165,6 +167,7 @@
+         for club in clubs where club.id != user && club.players.count == 53 {
+             // A trade offer already promised this roster and its cap room to another club.
+             if tradeInbox?.contains(where: { $0.buyer == club.id && $0.seller == user && $0.reason != nil }) == true { continue }
++            let spares = surplusForStartingUpgrade(club: club, ledger: ledger)
+             var best: (score: Double, position: Position, offer: MarketOffer)?
+             for pos in Position.allCases {
+                 let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
+@@ -174,24 +177,37 @@
+                 let grades = (starters + returning).map { Evaluation.grade($0, observer: club.id) }.sorted(by: >)
+                 let incumbent = grades.count < seats ? 50 : grades[seats - 1]
+                 guard let pool = available[pos], let first = pool.first, first.grade + 8 >= incumbent + 6 else { continue }
+-                let exit = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
+-                guard let exit, let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.id) else { continue }
+-                let funds = offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears)
+-                guard funds[0] >= 750 else { continue }
+-                for player in pool.prefix(while: { $0.grade + 8 >= incumbent + 6 }) {
+-                    let value = evaluation(of: player, for: club.id, releasing: exit.id)
+-                    guard value.projectedGrade >= Double(incumbent + 6), value.expectedRole >= 0.6 else { continue }
+-                    let salary = min(funds[0], value.estimate)
+-                    let initial = try value.undraftedOffer ?? Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
+-                    let proposal = RivalMarketSearch.startingOffer(initial, player: player, club: opening.club,
+-                        gradeOfIncumbent: Double(incumbent), value: value,
+-                        funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
+-                    guard proposal.priority > 0 else { continue }
+-                    let score = proposal.priority
+-                    if let best, score < best.score || (score == best.score && player.id >= best.offer.playerID) { continue }
+-                    best = (score, pos, MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,
+-                                                   releasing: exit.id, releaseTerms: ReleaseTerms(exit.id, ledger: ledger),
+-                                                   negotiationNote: proposal.note))
++                let same = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
++                let positionalSavings = same.flatMap { ledger.contracts[$0.id] }.map { $0.current - ($0.releaseCharges.first ?? 0) } ?? 0
++                var exits = same.map { [UpgradeReserve(player: $0, savings: positionalSavings, cost: 0)] } ?? []
++                exits += spares.filter { $0.player.position != pos && $0.savings > positionalSavings }
++                // A move in another room also has to improve on an available teammate who could take this job.
++                let internalCandidates = healthy.map { evaluation(of: $0, for: club.id).projectedGrade }.sorted(by: >)
++                let internalStarter = internalCandidates.count >= seats ? internalCandidates[seats - 1] : Double(incumbent)
++                var fundedAtPosition = Set<Int>()
++                for exit in exits {
++                    guard let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.player.id) else { continue }
++                    let funds = offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears)
++                    guard funds[0] >= 750 else { continue }
++                    let inHouse = exit.player.position == pos ? Double(incumbent) : max(Double(incumbent), internalStarter)
++                    let adjustedIncumbent = inHouse + exit.cost / sqrt(Double(pos.starterSalary) / 14_500)
++                    let requiredRole = exit.player.position == pos ? 0.6 : 0.8
++                    for player in pool.prefix(while: { $0.grade + 8 >= incumbent + 6 }) where !fundedAtPosition.contains(player.id) {
++                        let value = evaluation(of: player, for: club.id, releasing: exit.player.id)
++                        guard value.projectedGrade >= adjustedIncumbent + 6, value.expectedRole >= requiredRole else { continue }
++                        let salary = min(funds[0], value.estimate)
++                        let initial = try value.undraftedOffer ?? Deal(annual: salary, years: 1, guaranteed: salary / 2, shape: .even)
++                        let proposal = RivalMarketSearch.startingOffer(initial, player: player, club: opening.club,
++                            gradeOfIncumbent: adjustedIncumbent, value: value,
++                            funding: value.undraftedOffer == nil ? [funds[0]] : funds, market: ledger)
++                        guard proposal.priority > 0 else { continue }
++                        if exit.player.position == pos { fundedAtPosition.insert(player.id) }
++                        let score = proposal.priority
++                        if let best, score < best.score || (score == best.score && player.id >= best.offer.playerID) { continue }
++                        best = (score, pos, MarketOffer(playerID: player.id, clubID: club.id, deal: proposal.deal,
++                                                       releasing: exit.player.id, releaseTerms: ReleaseTerms(exit.player.id, ledger: ledger),
++                                                       negotiationNote: proposal.note))
++                    }
+                 }
+             }
+             if let best { searches.append(RivalMarketSearch(club: club.id, position: best.position, candidates: [best.offer], openings: 1)) }
+diff --git a/Sources/PersonnelCore/League/UpgradeReserve.swift b/Sources/PersonnelCore/League/UpgradeReserve.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/League/UpgradeReserve.swift
+@@ -0,0 +1,51 @@
++import Foundation
++
++struct UpgradeReserve {
++    let player: Athlete
++    let savings: Int
++    /// Grade points of expected work lost, scaled to the position's starting salary.
++    let cost: Double
++}
++
++extension Career {
++    func surplusForStartingUpgrade(club: GameClub, ledger: LeagueMarket) -> [UpgradeReserve] {
++        guard let active = try? AvailableRoster(club) else { return [] }
++        let returners = [active.returner(for: .kickoff).id, active.returner(for: .punt).id]
++        // Four games of prior club work keep one September game from setting a reserve's role for the year.
++        let recent = teamStatistics?[club.id] ?? [:]
++        func load(_ p: Athlete) -> (unit: Double, special: Double) {
++            let prior = priorSeasons(p.id).last { $0.year == year - 1 }
++            let previous = prior?.splits?[club.id] ?? (prior?.club == club.id ? prior?.line : nil)
++            let unit = Double(recent[p.id]?.positionSnaps(at: p.position) ?? 0)
++                + Double(previous?.positionSnaps(at: p.position) ?? 0) * 4 / 17
++            let teams = Double(recent[p.id]?.specialSnaps ?? 0) + Double(previous?.specialSnaps ?? 0) * 4 / 17
++            return (unit, teams)
++        }
++        let work = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, load($0)) })
++        let starterWork = max(1, work.values.map(\.unit).max() ?? 1)
++        var reserves: [UpgradeReserve] = []
++        for pos in Position.allCases {
++            let healthy = club.depth(at: pos).filter { $0.weeksOut == 0 }
++            let starters = pos.startingJobs(in: club.plan)
++            guard healthy.count > max(pos.minimumRosterDepth, starters + 1) else { continue }
++            let depth = Array(healthy.dropFirst(starters))
++            for (rank, p) in depth.enumerated() where !returners.contains(p.id) {
++                guard canReleaseReserve(p, club: club, ledger: ledger), let deal = ledger.contracts[p.id],
++                      let cover = depth.dropFirst(rank + 1).first ?? depth.last(where: { $0.id != p.id }) else { continue }
++                let savings = deal.current - (deal.releaseCharges.first ?? 0)
++                guard savings > 0 else { continue }
++                let value = evaluation(of: p, for: club.id)
++                let gap = max(0, value.projectedGrade - evaluation(of: cover, for: club.id).projectedGrade)
++                // Losing the first backup requires a credible next player for an injury at this position.
++                if rank == 0 && gap >= 6 { continue }
++                let duty = work[p.id]!, next = work[cover.id]!
++                let contribution = max(value.expectedRole, min(1, (duty.unit + duty.special) / starterWork))
++                let teamsGap = max(0, duty.special - next.special) / starterWork
++                let youngControl = p.age <= 25 ? min(3, deal.years - 1) : 0
++                let cost = (gap * contribution + 6 * teamsGap + Double(youngControl)) * sqrt(Double(pos.starterSalary) / 14_500)
++                reserves.append(UpgradeReserve(player: p, savings: savings, cost: cost))
++            }
++        }
++        return reserves.sorted { $0.cost == $1.cost ? $0.player.id < $1.player.id : $0.cost < $1.cost }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ConditionalSigningTests.swift b/Tests/PersonnelCoreTests/ConditionalSigningTests.swift
+--- a/Tests/PersonnelCoreTests/ConditionalSigningTests.swift
++++ b/Tests/PersonnelCoreTests/ConditionalSigningTests.swift
+@@ -2,6 +2,70 @@
+ @testable import PersonnelCore
+ 
+ final class ConditionalSigningTests: XCTestCase {
++    func testFundedCrossPositionStarterKeepsInsuranceAndConsidersAnAvailableTeammate() throws {
++        var (game, user, pool, _) = try setupMarket()
++        let team = (user + 1) % game.clubs.count
++        let incoming = pool[0]
++        game.week = 1
++        let minimum = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        let flexible = try Deal(annual: 38_000, years: 1, guaranteed: 1_000, shape: .even)
++        let protectedPay = try Deal(annual: 38_000, years: 1, guaranteed: 38_000, shape: .even)
++        func skills(_ value: Double) -> Skills {
++            Skills(power: value, speed: value, technique: value, awareness: value, hands: value, stamina: value)
++        }
++        for i in game.clubs[team].players.indices {
++            let player = game.clubs[team].players[i]
++            game.market?.contracts[player.id] = minimum
++            if player.position == incoming.position { game.clubs[team].players[i].skills = skills(50) }
++        }
++        let reserve = try XCTUnwrap(game.clubs[team].depth(at: .lb).last)
++        let passer = game.clubs[team].depth(at: .qb)[1]
++        game.market?.freeAgents = [incoming]
++        var ledger = try XCTUnwrap(game.market)
++        ledger.dead[team] = []
++        ledger.contracts[reserve.id] = flexible
++        ledger.dead[team] = [ledger.cap - ledger.committed(game.clubs[team])]
++        game.market = ledger
++        func proposal(_ g: Career) throws -> MarketOffer? {
++            try g.rivalReplacementSearches(in: XCTUnwrap(g.market), priority: [incoming], user: user)
++                .first { $0.club == team }?.candidates.first
++        }
++        let winning = try XCTUnwrap(proposal(game))
++        XCTAssertEqual(winning.playerID, incoming.id)
++        XCTAssertEqual(winning.releasing, reserve.id)
++        XCTAssertNotNil(winning.releaseTerms)
++
++        var guaranteed = game
++        guaranteed.market?.contracts[reserve.id] = protectedPay
++        XCTAssertNil(try proposal(guaranteed))
++        var internalOption = game
++        // Both jobs can already be filled inside the club even though its saved starter is weaker.
++        let backups = internalOption.clubs[team].players.indices.filter { internalOption.clubs[team].players[$0].position == incoming.position }.suffix(2)
++        for index in backups { internalOption.clubs[team].players[index].skills = skills(99) }
++        XCTAssertNil(try proposal(internalOption))
++
++        var insurance = game
++        insurance.market?.contracts[reserve.id] = minimum
++        insurance.market?.contracts[passer.id] = flexible
++        let passing = insurance.clubs[team].players.indices.filter { insurance.clubs[team].players[$0].position == .qb }
++        insurance.clubs[team].players[passing[1]].skills = skills(89)
++        insurance.clubs[team].players[passing[2]].skills = skills(54)
++        var played = PlayerLine()
++        played.snaps = 350
++        played.attempts = 180
++        played.passYards = 1_240
++        insurance.statistics[passer.id] = played
++        insurance.teamStatistics = [team: [passer.id: played]]
++        XCTAssertNil(try proposal(insurance))
++
++        let human = game.clubs[user].players.map(\.id)
++        try game.resolveMarketRound()
++        XCTAssertEqual(game.market?.signings?[incoming.id]?.releasedPlayerID, reserve.id)
++        XCTAssertEqual(game.market?.dead[team]?.first, ledger.dead[team]!.first! + 1_000)
++        XCTAssertTrue(game.clubs[team].depth(at: incoming.position).prefix(2).contains { $0.id == incoming.id })
++        XCTAssertEqual(game.clubs[user].players.map(\.id), human)
++    }
++
+     func testBackLoadedOfferCanMissTheBudgetOnlyInItsSecondSeason() throws {
+         var (game, club, pool, _) = try setupMarket()
+         game.market?.phase = .freeAgency

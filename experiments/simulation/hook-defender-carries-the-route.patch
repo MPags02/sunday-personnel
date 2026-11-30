@@ -1,0 +1,135 @@
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index dab4ee3..3ddf302 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -629,10 +629,16 @@ public enum Passing {
+                 shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
+                 lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket)
+             if targetBracket == nil, !outlet, (1..<10).contains(air), air < matchup.yardsToGoal,
+-               [.wr, .te].contains(catcher.position),
+-               let help = matchup.underneathCoverage?.nearest(to: catcher, geometry: geometry, travel: travel),
+-               help.distance < (arrival?.distance ?? .infinity) {
+-                arrival = help
++               [.wr, .te].contains(catcher.position), let coverage = matchup.underneathCoverage {
++                let firstThreat = coverage.threat(receiver, air: min(firstDepth, matchup.yardsToGoal), alignment: matchup.primaryAlignment, seed: seed)
++                let secondThreat = matchup.secondRoute.flatMap { second in
++                    let depth = secondary?.depth ?? ReceivingPlay.targetDepth(qb: qb,
++                        deep: second.deep && matchup.yardsToGoal >= 12, backRelease: false, draw: gain)
++                    return coverage.threat(second.receiver, air: min(depth, matchup.yardsToGoal), alignment: matchup.secondAlignment, seed: seed)
++                }
++                let atRelease = coverage.following([firstThreat, secondThreat].compactMap { $0 }, at: actionTime)
++                if let help = atRelease.nearest(to: catcher, geometry: geometry, travel: travel),
++                   help.distance < (arrival?.distance ?? .infinity) { arrival = help }
+             }
+         }
+         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
+diff --git a/Sources/PersonnelCore/Football/UnderneathZone.swift b/Sources/PersonnelCore/Football/UnderneathZone.swift
+index 4367d9d..f671163 100644
+--- a/Sources/PersonnelCore/Football/UnderneathZone.swift
++++ b/Sources/PersonnelCore/Football/UnderneathZone.swift
+@@ -3,22 +3,62 @@ import Foundation
+ struct UnderneathZone {
+     let defender: Athlete
+     let width, depth: Double
++    var widthSpeed = 0.0, depthSpeed = 0.0
++
++    /// The hook can widen with a receiver entering his area. Retain his momentum
++    /// if the quarterback throws to the other route while he is still moving.
++    func following(_ threats: [HookThreat], at release: Double) -> Self {
++        let awareness = defender.skills.awareness
++        let visible = threats.filter { $0.visibleAt < release && abs($0.width - width) <= 7 && abs($0.depth - depth) <= 5 }
++        guard let route = visible.min(by: { hypot($0.width-width, $0.depth-depth) < hypot($1.width-width, $1.depth-depth) }) else { return self }
++        let dx = route.width - width, dy = route.depth - depth
++        let gap = hypot(dx, dy)
++        // Keep inside leverage and leave a cushion to react to the break.
++        let carry = min(4.5, gap - 1.4)
++        guard carry > 0 else { return self }
++        let acceleration = 5.4 + (defender.skills.speed - 65) * 0.04
++        let half = sqrt(carry / acceleration)
++        let time = max(0, release - route.visibleAt - max(0.1, 0.27 - (awareness - 65) * 0.004))
++        let remaining = max(0, 2 * half - time)
++        let speed = acceleration * min(time, remaining)
++        let traveled = time < half ? acceleration * time * time / 2 : carry - acceleration * remaining * remaining / 2
++        return Self(defender: defender, width: width + traveled * dx / gap, depth: depth + traveled * dy / gap,
++                    widthSpeed: speed * dx / gap, depthSpeed: speed * dy / gap)
++    }
+ 
+     func distanceAtArrival(width targetWidth: Double, depth targetDepth: Double, flight: Double) -> Double {
+-        // A hook defender reads the release from his drop. He still has to plant and
+-        // accelerate to the receiver's landmark while the ball is in the air.
+-        let gap = hypot(targetWidth - width, targetDepth - depth)
++        let gap = hypot(targetWidth - width - widthSpeed * flight, targetDepth - depth - depthSpeed * flight)
+         let reaction = max(0.13, 0.29 - (defender.skills.awareness - 65) * 0.004)
+         let drive = max(0, flight - reaction)
+         let acceleration = 5.0 + (defender.skills.speed - 65) * 0.037
+-        return max(0.2, gap - acceleration * drive * drive * 0.5)
++        let topSpeed = 8.4 + (defender.skills.speed - 65) * 0.035
++        let physicalLimit = hypot(targetWidth - width, targetDepth - depth) - topSpeed * flight
++        return max(0.2, physicalLimit, gap - acceleration * drive * drive * 0.5)
+     }
+ }
+ 
++struct HookThreat {
++    let width, depth, visibleAt: Double
++}
++
+ struct UnderneathCoverage {
+     let zones: [UnderneathZone]
+     let leftOutsideID, leftSlotID: Int
+ 
++    func threat(_ receiver: Athlete, air: Int, alignment: ReceiverAlignment?, seed: UInt64) -> HookThreat? {
++        guard [.wr, .te].contains(receiver.position), (1..<10).contains(air) else { return nil }
++        let split = alignment ?? (receiver.position == .wr ? .outside : .attached)
++        let path = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: 0, seed: seed)
++        let left = receiver.id == leftOutsideID || receiver.id == leftSlotID
++        let stemSpeed = max(3.7, 5.8 + (receiver.skills.speed - 65) * 0.04)
++        return HookThreat(width: path.lateralDistance * (left ? -1 : 1), depth: Double(air),
++                          visibleAt: 0.45 + Double(air) / stemSpeed)
++    }
++
++    func following(_ routes: [HookThreat], at time: Double) -> Self {
++        Self(zones: zones.map { $0.following(routes, at: time) }, leftOutsideID: leftOutsideID, leftSlotID: leftSlotID)
++    }
++
+     func nearest(to receiver: Athlete, geometry: ThrowGeometry, travel: Double) -> FieldCatchPoint.Arrival? {
+         let left = receiver.id == leftOutsideID || receiver.id == leftSlotID
+         let width = geometry.lateralDistance * (left ? -1 : 1)
+@@ -45,7 +85,7 @@ extension Formation {
+                   player.id != second.defender.id, player.id != duties.short.id,
+                   player.id != duties.deep.id, player.id != duties.outlet.id else { continue }
+             // The outside hook widens inside the numbers. The middle hook stays
+-            // between the hashes. All three are landmarks when the quarterback releases.
++            // between the hashes. Each can carry a short route entering his area.
+             let inside = slot == 6 && !personnel.nickel
+             let offset = inside ? (locations.unit() - 0.5) * 6.0 : (3.0 + locations.unit() * 5.0) * (slot == 4 ? -1 : 1)
+             let depth = (inside ? 4.0 : 3.0) + locations.unit() * (shell == .quarters ? 4.5 : 3.5)
+diff --git a/Tests/PersonnelCoreTests/UnderneathZoneTests.swift b/Tests/PersonnelCoreTests/UnderneathZoneTests.swift
+index 68cbff0..0306631 100644
+--- a/Tests/PersonnelCoreTests/UnderneathZoneTests.swift
++++ b/Tests/PersonnelCoreTests/UnderneathZoneTests.swift
+@@ -2,6 +2,25 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class UnderneathZoneTests: XCTestCase {
++    func testHookCarriesAnEnteringReceiverAndNeedsTimeToTurnBackToTheOtherOne() {
++        let lb = Career(seed: 64511).clubs[1].depth(at: .lb)[0]
++        let initial = UnderneathZone(defender: lb, width: 5, depth: 4)
++        let inside = HookThreat(width: 1, depth: 4, visibleAt: 1.0)
++        let opposite = HookThreat(width: -5, depth: 4, visibleAt: 0)
++        let release = 1.9
++        XCTAssertEqual(initial.following([inside], at: 0.9).width, initial.width)
++        XCTAssertEqual(initial.following([opposite], at: release).width, initial.width)
++        let carried = initial.following([opposite, inside], at: release)
++        XCTAssertLessThan(carried.width, initial.width)
++        XCTAssertLessThan(carried.widthSpeed, -1)
++        let stopped = UnderneathZone(defender: lb, width: carried.width, depth: carried.depth)
++        XCTAssertLessThan(carried.distanceAtArrival(width: 1, depth: 4, flight: 0.3),
++                          stopped.distanceAtArrival(width: 1, depth: 4, flight: 0.3))
++        XCTAssertGreaterThan(carried.distanceAtArrival(width: 8, depth: 4, flight: 0.3),
++                             stopped.distanceAtArrival(width: 8, depth: 4, flight: 0.3))
++        XCTAssertEqual(initial.following([inside], at: 6).widthSpeed, 0)
++    }
++
+     func testHookOnTheOtherSideCannotPlayTheBallJustBecauseTheDepthMatches() {
+         let players = Career(seed: 64511).clubs
+         let receiver = players[0].depth(at: .te)[0], linebacker = players[1].depth(at: .lb)[0]

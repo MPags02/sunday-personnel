@@ -1,0 +1,144 @@
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -100,6 +100,44 @@
+     func offensiveUnit(twoEnds: Bool, wear: [Int: Double]) -> [Athlete] {
+         let slots = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false).offenseSlots
+         return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear))
++    }
++
++    func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double]) -> [Athlete] {
++        var defense = unit(personnel.defenseSlots, wear: wear)
++        guard personnel.nickel else { return defense }
++        // The depth chart supplies the same two outside corners as the base defense.
++        // Move a starter inside when his gain there outweighs the cost on his boundary.
++        let boundary = [defense[6], defense[7]], addition = defense[8]
++        defense[6] = addition
++        defense[7] = boundary[0]
++        defense[8] = boundary[1]
++        guard addition.position == .cb else { return defense }
++        func outside(_ player: Athlete) -> Double {
++            let skills = player.skills
++            return skills.speed * 0.48 + skills.technique * 0.36 + skills.awareness * 0.16
++        }
++        func inside(_ player: Athlete) -> Double {
++            let skills = player.skills
++            return skills.awareness * 0.40 + skills.technique * 0.32 + skills.power * 0.18 + skills.speed * 0.10
++        }
++        func receiving(_ player: Athlete) -> Double {
++            let skills = player.skills
++            return skills.technique * 0.45 + skills.hands * 0.30 + skills.speed * 0.25
++        }
++        let underneath = max(receiving(offense[9]), receiving(offense[10]))
++        var bestExchange = 5 + 3 * (1 - (club.plan.defensiveAdaptation ?? 0.5))
++        var exchange: Int?
++        for index in boundary.indices where boundary[index].position == .cb {
++            let starter = boundary[index]
++            let insideWeight = min(1.25, max(0.70, 0.90 + (underneath - receiving(offense[7 + index])) * 0.015))
++            let improvement = (inside(starter) - inside(addition)) * insideWeight - (outside(starter) - outside(addition))
++            if improvement > bestExchange {
++                bestExchange = improvement
++                exchange = index
++            }
++        }
++        if let exchange { defense.swapAt(6, 7 + exchange) }
++        return defense
+     }
+ 
+     func specialist(_ position: Position) -> Athlete {
+@@ -298,7 +336,7 @@
+          selectedOffense: [Athlete]? = nil) {
+         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
+         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
+-        let defense = defenders.unit(personnel.defenseSlots, wear: defensiveWear)
++        let defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
+         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
+         self.personnel = personnel
+         self.offense = offense
+diff --git a/Tests/PersonnelCoreTests/CornerPackageTests.swift b/Tests/PersonnelCoreTests/CornerPackageTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CornerPackageTests.swift
+@@ -0,0 +1,82 @@
++import XCTest
++@testable import PersonnelCore
++
++final class CornerPackageTests: XCTestCase {
++    private var skill: Skills {
++        Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 70, stamina: 70)
++    }
++
++    func testAddingACornerKeepsOutsideAssignmentsAndRespectsInjuryAndDepthOrder() throws {
++        let career = Career(seed: 64515)
++        let offense = try AvailableRoster(career.clubs[3]).offensiveUnit(twoEnds: false, wear: [:])
++        var club = career.clubs[4]
++        for i in club.players.indices where club.players[i].position == .cb { club.players[i].skills = skill }
++        let indices = club.players.indices.filter { club.players[$0].position == .cb }
++        XCTAssertGreaterThanOrEqual(indices.count, 4)
++        club.move(club.players[indices[2]].id, to: 0)
++        let base = ScrimmagePersonnel(twoTightEnds: false, nickel: false)
++        let nickel = ScrimmagePersonnel(twoTightEnds: false, nickel: true)
++        func check(_ club: GameClub) throws {
++            let ranks = club.depth(at: .cb).filter { $0.weeksOut == 0 }.map(\.id)
++            let defense = try AvailableRoster(club)
++            let two = defense.defensiveUnit(personnel: base, against: offense, wear: [:])
++            let three = defense.defensiveUnit(personnel: nickel, against: offense, wear: [:])
++            XCTAssertEqual(two[7...8].map(\.id), Array(ranks.prefix(2)))
++            XCTAssertEqual(three[7...8].map(\.id), two[7...8].map(\.id))
++            XCTAssertEqual(three[6].id, ranks[2])
++            XCTAssertEqual(Set(three.map(\.id)).count, 11)
++        }
++        try check(club)
++        let current = club.players.indices.filter { club.players[$0].position == .cb }
++        club.players[current[0]].weeksOut = 2
++        try check(club)
++        for i in current.dropFirst(3) { club.players[i].weeksOut = 2 }
++        let emergency = try AvailableRoster(club).defensiveUnit(personnel: nickel, against: offense, wear: [:])
++        XCTAssertNotEqual(emergency[6].position, .cb)
++        XCTAssertTrue(emergency[7...8].allSatisfy { $0.position == .cb })
++        XCTAssertEqual(Set(emergency.map(\.id)).count, 11)
++    }
++
++    func testAnOutsideStarterCanMoveInsideWhenTheThirdCornerCanCarryHisWideout() throws {
++        let career = Career(seed: 64512)
++        var club = career.clubs[0]
++        let offense = try AvailableRoster(career.clubs[1]).offensiveUnit(twoEnds: false, wear: [:])
++        let corners = club.players.indices.filter { club.players[$0].position == .cb }
++        for i in corners { club.players[i].skills = skill }
++        club.players[corners[0]].skills = Skills(power: 89, speed: 55, technique: 85, awareness: 94, hands: 70, stamina: 70)
++        club.players[corners[2]].skills = Skills(power: 56, speed: 94, technique: 76, awareness: 54, hands: 70, stamina: 70)
++        let personnel = ScrimmagePersonnel(twoTightEnds: false, nickel: true)
++        let nickel = try AvailableRoster(club).defensiveUnit(personnel: personnel, against: offense, wear: [:])
++        XCTAssertEqual(nickel[6].id, club.players[corners[0]].id)
++        XCTAssertEqual(nickel[7].id, club.players[corners[2]].id)
++        XCTAssertEqual(nickel[8].id, club.players[corners[1]].id)
++        club.plan.adaptation = 0.98
++        let sameDefense = try AvailableRoster(club).defensiveUnit(personnel: personnel, against: offense, wear: [:])
++        XCTAssertEqual(sameDefense.map(\.id), nickel.map(\.id))
++    }
++
++    func testDefensiveCallerCanUseAMarginalInsideMatchup() throws {
++        let career = Career(seed: 64514)
++        var club = career.clubs[1]
++        let corners = club.players.indices.filter { club.players[$0].position == .cb }
++        for i in corners { club.players[i].skills = skill }
++        club.players[corners[0]].skills.awareness = 85
++        club.players[corners[0]].skills.power = 95
++        var offense = try AvailableRoster(career.clubs[0]).offensiveUnit(twoEnds: false, wear: [:])
++        for i in 7...10 { offense[i].skills = skill }
++        let nickel = ScrimmagePersonnel(twoTightEnds: false, nickel: true)
++        func inside(_ club: GameClub) throws -> Int {
++            try AvailableRoster(club).defensiveUnit(personnel: nickel, against: offense, wear: [:])[6].id
++        }
++        club.plan.adaptation = 0
++        club.plan.defensiveAdaptation = 0
++        XCTAssertEqual(try inside(club), club.players[corners[2]].id)
++        club.plan.adaptation = 1
++        XCTAssertEqual(try inside(club), club.players[corners[2]].id)
++        club.plan.defensiveAdaptation = 1
++        XCTAssertEqual(try inside(club), club.players[corners[0]].id)
++        // A fast strong boundary matchup is the corresponding cost of the exchange.
++        offense[7].skills = Skills(power: 70, speed: 99, technique: 99, awareness: 70, hands: 99, stamina: 70)
++        XCTAssertEqual(try inside(club), club.players[corners[2]].id)
++    }
++}

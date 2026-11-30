@@ -1,0 +1,262 @@
+diff --git a/App/BoxScoreRoom.swift b/App/BoxScoreRoom.swift
+index f0a365b..c812121 100644
+--- a/App/BoxScoreRoom.swift
++++ b/App/BoxScoreRoom.swift
+@@ -20,9 +20,11 @@ struct BoxScoreRoom: View {
+     var body: some View {
+         let club = away ? game.awayID : game.homeID
+         List {
+-            Picker("Club", selection: $away) {
+-                Text(career.clubs[game.awayID].name).tag(true)
+-                Text(career.clubs[game.homeID].name).tag(false)
++            Section(game.periodLabel) {
++                Picker("Club", selection: $away) {
++                    Text(career.clubs[game.awayID].name).tag(true)
++                    Text(career.clubs[game.homeID].name).tag(false)
++                }
+             }
+             Picker("Box score", selection: $section) {
+                 ForEach(Report.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 59ceab7..58d9ebe 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -557,7 +557,7 @@ struct GameRoom: View {
+                 let headline = line.headline(at: position)
+                 let snaps = line.snapSummary(at: position)
+                 let facts = (snaps == headline ? [] : [snaps]) + line.boxFacts.filter { $0 != headline && $0 != "\(line.snaps) snaps" }
+-                Section("Game line") {
++                Section("Game line · \(game.periodLabel)") {
+                     Text(headline).accessibilityIdentifier("individual-game-line")
+                     if !facts.isEmpty {
+                         DisclosureGroup("Full box score") {
+@@ -566,7 +566,7 @@ struct GameRoom: View {
+                     }
+                 }
+             } else {
+-                Section("Final") {
++                Section("Final · \(game.periodLabel)") {
+                     ClubScoreLine(club: career.clubs[game.awayID], points: game.awayPoints, away: true)
+                     ClubScoreLine(club: career.clubs[game.homeID], points: game.homePoints, away: false)
+                 }.font(.headline)
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index f2b4f91..4856830 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -310,6 +310,7 @@ public struct PlayerLine: Codable, Equatable {
+ 
+ public struct GameRecord: Codable, Equatable {
+     public let homeID, awayID: Int
++    public var playedFixture: PlayedFixture?
+     public var chartsPassBreakups: Bool?
+     public var chartsSackProtection: Bool?
+     public var homePoints = 0, awayPoints = 0
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index ee20758..f830403 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -195,7 +195,8 @@ public struct Career: Codable, Equatable, Identifiable {
+             let away = weeklyPlan(for: fixture.away, against: fixture.home)
+             var match = try FootballGame(home: home.team, away: away.team,
+                                          seed: random.next(), playoff: week > 18)
+-            let game = match.finish()
++            var game = match.finish()
++            game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
+             observeMedicalAbsences(in: game)
+             for play in game.events {
+                 if let id = play.injuredID {
+diff --git a/Sources/PersonnelCore/League/CareerDecisions.swift b/Sources/PersonnelCore/League/CareerDecisions.swift
+index 9b3088e..a43af8e 100644
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -98,12 +98,12 @@ public extension Career {
+         if preseasonStatistics == nil { preseasonStatistics = [:] }
+         var injuries: [Int: Int] = [:]
+         for western in 0..<16 {
+-            let eastern = 16 + (western + year + (gameNumber - 1) * 7) % 16
+-            let westernHome = (western + gameNumber + year).isMultiple(of: 2)
+-            let home = campTeam(westernHome ? western : eastern)
+-            let away = campTeam(westernHome ? eastern : western)
++            let pair = Self.preseasonClubs(western: western, season: year + 1, game: gameNumber)
++            let home = campTeam(pair.home)
++            let away = campTeam(pair.away)
+             var match = try FootballGame(home: home, away: away, seed: random.next())
+-            let game = match.finish()
++            var game = match.finish()
++            game.playedFixture = .preseason(year: year + 1, number: gameNumber)
+             for (id, line) in game.players { preseasonStatistics?[id, default: PlayerLine()].add(line) }
+             for event in game.events {
+                 guard let id = event.injuredID else { continue }
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+index 81fb730..f9809a3 100644
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -325,6 +325,7 @@ public struct CareerDisk {
+               career.year > 0, career.year < Int.max - 4 else { throw CocoaError(.fileReadCorruptFile) }
+         career.prepareManagement()
+         career.restoreActiveLinebackerTape()
++        career.restoreLatestFixture()
+         return (career, history, envelope.savedAt)
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/PlayedFixture.swift b/Sources/PersonnelCore/League/PlayedFixture.swift
+new file mode 100644
+index 0000000..54f30d2
+--- /dev/null
++++ b/Sources/PersonnelCore/League/PlayedFixture.swift
+@@ -0,0 +1,61 @@
++public enum PlayedFixture: Codable, Equatable {
++    case scheduled(year: Int, week: Int, fixture: Int)
++    case preseason(year: Int, number: Int)
++
++    public var label: String {
++        switch self {
++        case let .scheduled(year, week, _): return "\(year) · \(Career.weekName(week))"
++        case let .preseason(year, number): return "\(year) · Preseason \(number)"
++        }
++    }
++}
++
++public extension GameRecord {
++    var periodLabel: String { playedFixture?.label ?? "Game date unrecorded" }
++}
++
++extension Career {
++    static func preseasonClubs(western: Int, season: Int, game: Int) -> (home: Int, away: Int) {
++        let prior = season - 1
++        let eastern = 16 + (western + prior + (game - 1) * 7) % 16
++        return (western + game + prior).isMultiple(of: 2) ? (western, eastern) : (eastern, western)
++    }
++
++    mutating func restoreLatestFixture() {
++        guard let game = latestGame, game.final, game.playedFixture == nil else { return }
++        let fixture = recoverFixture(for: game)
++        latestGame?.playedFixture = fixture
++    }
++
++    private func recoverFixture(for game: GameRecord) -> PlayedFixture? {
++        let western = min(game.homeID, game.awayID)
++        let possibleCamp = market?.phase == .camp && campGamesPlayed != 0
++        if possibleCamp, (0..<16).contains(western), let team = userClub, [game.homeID, game.awayID].contains(team) {
++            let numbers: [Int]
++            if let number = campGamesPlayed { numbers = (1...3).contains(number) ? [number] : [] }
++            else { numbers = preseasonStatistics?.isEmpty == false ? [1, 2, 3] : [] }
++            let played = numbers.filter {
++                let pair = Self.preseasonClubs(western: western, season: year + 1, game: $0)
++                return pair.home == game.homeID && pair.away == game.awayID
++            }
++            if played.count == 1 { return .preseason(year: year + 1, number: played[0]) }
++        }
++
++        // The same two clubs can repeat a score. Saved plays distinguish their actual fixture.
++        let archive = (filmArchive ?? []).filter { entry in
++            entry.home == game.homeID && entry.away == game.awayID &&
++                entry.homePoints == game.homePoints && entry.awayPoints == game.awayPoints &&
++                !entry.plays.isEmpty && entry.plays.allSatisfy { game.events.contains($0) }
++        }
++        if archive.count == 1 {
++            let entry = archive[0]
++            return .scheduled(year: entry.year, week: entry.week, fixture: entry.fixture)
++        }
++        guard archive.isEmpty && !possibleCamp else { return nil }
++        let matches = schedule.filter {
++            $0.home == game.homeID && $0.away == game.awayID && $0.homeScore == game.homePoints && $0.awayScore == game.awayPoints
++        }
++        guard matches.count == 1 else { return nil }
++        return .scheduled(year: year, week: matches[0].week, fixture: matches[0].id)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/PlayedFixtureTests.swift b/Tests/PersonnelCoreTests/PlayedFixtureTests.swift
+new file mode 100644
+index 0000000..3e0f862
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PlayedFixtureTests.swift
+@@ -0,0 +1,71 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PlayedFixtureTests: XCTestCase {
++    func testLastPlayedFixturePersistsIndependentlyOfOfficeCalendar() throws {
++        var career = Career(seed: 11)
++        let club = career.openings[0]
++        try career.acceptJob(club)
++        while career.latestGame == nil { try career.advanceWeek() }
++        let played = try XCTUnwrap(career.schedule.last { $0.played && $0.includes(club) })
++        let fixture = PlayedFixture.scheduled(year: career.year, week: played.week, fixture: played.id)
++        XCTAssertEqual(career.latestGame?.playedFixture, fixture)
++        career.market?.phase = .freeAgency
++        XCTAssertEqual(career.personnelYear, career.year + 1)
++        XCTAssertEqual(career.latestGame?.periodLabel, "2026 · Week \(played.week)")
++
++        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: directory) }
++        let disk = CareerDisk(directory: directory)
++        career.latestGame?.playedFixture = nil
++        try disk.save(career)
++        let loaded = try disk.load(career.id)
++        XCTAssertEqual(loaded.latestGame?.playedFixture, fixture)
++        try disk.save(loaded)
++        XCTAssertEqual(try disk.load(career.id).latestGame?.playedFixture, fixture)
++    }
++
++    func testPreseasonUsesTheGameJustPlayedAndRestoresLegacyCamp() throws {
++        var career = Career(seed: 64)
++        try career.acceptJob(career.openings[0])
++        career.market?.phase = .camp
++        for number in 1...3 {
++            try career.playPreseason()
++            XCTAssertEqual(career.latestGame?.playedFixture, .preseason(year: 2027, number: number))
++            career.latestGame?.playedFixture = nil
++            career.restoreLatestFixture()
++            XCTAssertEqual(career.latestGame?.periodLabel, "2027 · Preseason \(number)")
++        }
++        career.latestGame?.playedFixture = nil
++        career.campGamesPlayed = nil
++        career.restoreLatestFixture()
++        XCTAssertEqual(career.latestGame?.playedFixture, .preseason(year: 2027, number: 3))
++        career.latestGame?.playedFixture = nil
++        career.preseasonStatistics = nil
++        career.restoreLatestFixture()
++        XCTAssertEqual(career.latestGame?.periodLabel, "Game date unrecorded")
++    }
++
++    func testRepeatedScoreNeedsEvidenceAndUnscheduledGameStaysUndated() throws {
++        var career = Career(seed: 11)
++        let club = career.openings[0]
++        try career.acceptJob(club)
++        while career.latestGame == nil { try career.advanceWeek() }
++        let actual = try XCTUnwrap(career.schedule.first { $0.played && $0.includes(club) })
++        let original = try XCTUnwrap(career.latestGame?.playedFixture)
++        career.latestGame?.playedFixture = nil
++        var repeatGame = Fixture(id: 999, week: 21, home: actual.home, away: actual.away)
++        repeatGame.homeScore = actual.homeScore
++        repeatGame.awayScore = actual.awayScore
++        career.schedule.append(repeatGame)
++        career.restoreLatestFixture()
++        XCTAssertEqual(career.latestGame?.playedFixture, original)
++        career.latestGame?.playedFixture = nil
++        career.filmArchive = []
++        career.restoreLatestFixture()
++        XCTAssertEqual(career.latestGame?.periodLabel, "Game date unrecorded")
++        career.schedule = [repeatGame]
++        career.restoreLatestFixture()
++        XCTAssertEqual(career.latestGame?.periodLabel, "2026 · Conference finals")
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index afb71d6..5192e87 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -139,7 +139,11 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+         p.actions.append(Choice("navigate", "Manage pending offers", option: "Pending offers"))
+     }
+     if p.screen == "Standings" { p.actions.append(Choice("navigate", "GM career", option: "GM career")) }
+-    p.context = "\(t.name)   /   \(g.personnelYear)   /   \(g.calendarPeriod)   /   \(money(m.cap - m.committed(t))) cap room"
++    if (p.screen == "Film" || p.screen.hasPrefix("Box/")), let game = g.latestGame {
++        p.context = "\(t.name)   /   \(game.periodLabel)"
++    } else {
++        p.context = "\(t.name)   /   \(g.personnelYear)   /   \(g.calendarPeriod)   /   \(money(m.cap - m.committed(t))) cap room"
++    }
+     p.navigation = m.phase == .camp ? rooms + ["Cutdown"] : rooms
+     p.careerID = g.id.uuidString
+     p.year = g.year

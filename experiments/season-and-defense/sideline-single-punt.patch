@@ -1,0 +1,38 @@
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -64,7 +64,8 @@
+         if !hideReturns, let returns = specialTeamsReturnSummary { facts.append(returns) }
+         if let line = punting, let placement = line.placement, placement.charted > 0 {
+             let coverage = placement.charted < line.punts ? " charted" : ""
+-            facts.append("\(placement.outOfBounds) out of bounds on \(placement.charted)\(coverage) punts")
++            let unit = placement.charted == 1 ? "punt" : "punts"
++            facts.append("\(placement.outOfBounds) out of bounds on \(placement.charted)\(coverage) \(unit)")
+         }
+         if let handling = puntMuffs {
+             if handling.fumbles > 0 { facts.append("Muffed punts · \(handling.fumbles) · \(handling.lost) lost") }
+diff --git a/Tests/PersonnelCoreTests/PuntPlacementTests.swift b/Tests/PersonnelCoreTests/PuntPlacementTests.swift
+--- a/Tests/PersonnelCoreTests/PuntPlacementTests.swift
++++ b/Tests/PersonnelCoreTests/PuntPlacementTests.swift
+@@ -50,6 +50,11 @@
+     }
+ 
+     func testUntouchedBoundaryKicksReconcileAfterReopeningWithNoReturnOrDowningCredit() throws {
++        var single = PlayerLine()
++        single.punting = PuntingLine()
++        single.punting?.punts = 1
++        single.punting?.placement = PuntPlacementLine(charted: 1, outOfBounds: 1)
++        XCTAssertTrue(single.supportingFacts(at: .p).contains("1 out of bounds on 1 punt"))
+         let clubs = Career(seed: 9200).clubs
+         for seed in UInt64(1)...128 {
+             var sim = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
+@@ -85,7 +90,8 @@
+                 var older = PuntingLine()
+                 older.punts = 5; older.add(line)
+                 var combined = PlayerLine(); combined.punting = older
+-                XCTAssertTrue(combined.supportingFacts(at: .p).contains("\(total.out) out of bounds on \(total.all) charted punts"))
++                let unit = total.all == 1 ? "punt" : "punts"
++                XCTAssertTrue(combined.supportingFacts(at: .p).contains("\(total.out) out of bounds on \(total.all) charted \(unit)"))
+             }
+             if observedExit {return}
+         }

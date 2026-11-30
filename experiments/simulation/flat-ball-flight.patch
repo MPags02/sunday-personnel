@@ -1,0 +1,96 @@
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 041761b..24d0e2e 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -471,6 +471,10 @@ public enum Passing {
+         let afterCatch: Int
+         if let screen = matchup.screen, let block {
+             afterCatch = screen.yardsAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
++        } else if (backRelease || outlet), let defender = pursuit, let duties = matchup.duties {
++            let help = [duties.deep, duties.short].first { $0.id != defender.id }
++            afterCatch = ReceivingPlay.flatGain(receiver: catcher, defender: defender, help: help, air: air,
++                open: catchWindow, shell: matchup.shell, rotating: duties.rotatingID == defender.id, seed: seed)
+         } else {
+             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: pursuit?.skills.speed ?? cover,
+                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
+diff --git a/Sources/PersonnelCore/Football/ReceivingPlay.swift b/Sources/PersonnelCore/Football/ReceivingPlay.swift
+index 7084fed..5fbb89c 100644
+--- a/Sources/PersonnelCore/Football/ReceivingPlay.swift
++++ b/Sources/PersonnelCore/Football/ReceivingPlay.swift
+@@ -1,3 +1,5 @@
++import Foundation
++
+ enum ReceivingPlay {
+     static func outletDepth(receiver: Athlete, release: Double, draw: Double) -> Int {
+         // A back starts behind the QB. An attached end can turn upfield sooner.
+@@ -19,6 +21,38 @@ enum ReceivingPlay {
+         return 31 + Int((draw - 0.91) / 0.09 * reach)
+     }
+ 
++    static func flatGain(receiver: Athlete, defender: Athlete, help: Athlete?, air: Int,
++                         open: Bool, shell: Coverage, rotating: Bool, seed: UInt64) -> Int {
++        var ball = RandomSource(seed: seed ^ 0xc5bd83b1ee6e7903)
++        let pace = (receiver.skills.speed - defender.skills.speed) * 0.055
++        let diagnose = chance(0.55 + (defender.skills.awareness - receiver.skills.technique) * 0.010)
++        let meetsAtCatch = !open && !rotating && ball.unit() < diagnose
++        let meeting: Int
++        if meetsAtCatch {
++            meeting = ball.integer(0...2)
++        } else {
++            // A defender coming downhill must cross the line to meet a back who catches behind it.
++            let cushion = open ? (shell == .press ? 3.3 : 5.0) : 1.5
++            let downhill = max(0, cushion + ball.unit() * 4 - Double(air))
++            let lateral = (open ? 1.2 : 0.3) + ball.unit() * (open ? 3.5 : 1.8)
++            let rotation = rotating ? 1.5 : 0
++            // A defender with eyes on the passer can break while the ball travels into the flat.
++            let anticipation = max(0, min(1, 0.52 + (defender.skills.awareness - receiver.skills.technique) * 0.009))
++            let breaksEarly = !rotating && ball.unit() < anticipation
++            let closedBeforeCatch = breaksEarly ? 2.0 + ball.unit() * 5.0 : ball.unit()
++            meeting = max(0, Int((downhill * 0.80 + lateral + pace + rotation - closedBeforeCatch).rounded()))
++        }
++        let balance = receiver.skills.power * 0.40 + receiver.skills.technique * 0.35 + receiver.skills.speed * 0.25
++        let tackle = defender.skills.technique * 0.50 + defender.skills.power * 0.30 + defender.skills.awareness * 0.20
++        let escape = chance((open ? 0.17 : 0.09) + (balance - tackle) * 0.005)
++        guard ball.unit() < escape else { return meeting }
++        let next = help ?? defender
++        let closing = (receiver.skills.speed - next.skills.speed) * 0.08
++        let openField = 3 + 17 * pow(ball.unit(), 1.7) + closing
++        let breakaway = ball.unit() < chance(0.095 + (receiver.skills.speed - next.skills.speed) * 0.004)
++        return meeting + max(1, Int(openField)) + (breakaway ? ball.integer(10...42) : 0)
++    }
++
+     static func afterCatch(speed: Double, pursuit: Double, open: Bool, nearLine: Bool, seed: UInt64) -> Int {
+         var run = RandomSource(seed: seed ^ 0xaf29cac698d810c1)
+         let advantage = speed - pursuit
+diff --git a/Tests/PersonnelCoreTests/ScreenPassTests.swift b/Tests/PersonnelCoreTests/ScreenPassTests.swift
+index 11470ff..9774384 100644
+--- a/Tests/PersonnelCoreTests/ScreenPassTests.swift
++++ b/Tests/PersonnelCoreTests/ScreenPassTests.swift
+@@ -2,6 +2,27 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ScreenPassTests: XCTestCase {
++    func testUnblockedFlatDependsOnReceiverLocationAndTheAssignedDefender() {
++        let clubs = Career(seed: 9043).clubs
++        let back = clubs[0].depth(at: .rb)[0], linebacker = clubs[1].depth(at: .lb)[0]
++        let safety = clubs[1].depth(at: .s)[0]
++        var behind = 0, downfield = 0, squat = 0, losses = 0
++        for draw in UInt64(1)...2048 {
++            func gain(_ air: Int, open: Bool) -> Int {
++                ReceivingPlay.flatGain(receiver: back, defender: linebacker, help: safety, air: air, open: open,
++                                       shell: .quarters, rotating: false, seed: draw)
++            }
++            behind += gain(-4, open: true)
++            downfield += gain(4, open: true)
++            let closed = gain(-4, open: false)
++            squat += closed
++            if closed < 4 { losses += 1 }
++        }
++        XCTAssertGreaterThan(behind, downfield)
++        XCTAssertGreaterThan(behind, squat)
++        XCTAssertGreaterThan(losses, 0)
++    }
++
+     func testTheLeadBlockerChangesTheResultOnTheSameScreenCalls() {
+         let club = Career(seed: 97).clubs[0]
+         let receiver = club.depth(at: .rb)[0]

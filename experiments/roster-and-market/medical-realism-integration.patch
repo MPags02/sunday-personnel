@@ -1,0 +1,417 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index dea1f9d..372f2a7 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -144,21 +144,27 @@ public struct FootballGame {
+                 }
+             }
+             updateWear(group, play: event)
+-            if random.unit() < 0.014 {
++            if random.unit() < 0.014 && !kneel {
+                 let offensive = random.unit() < 0.5
+-                let unit = offensive ? group.offense : group.defense
+-                let player = unit[random.integer(0...(unit.count - 1))]
+-                let index = offensive ? originalSide : 1 - originalSide
+-                if rosters[index].withdraw(player) {
+-                    let treatment = rosters[index].club.plan.recovery ?? 0.65
+-                    let weeks = max(0, Int(pow(random.unit(), 2) * 10 - treatment * 1.5))
+-                    event.injuredID = player.id
+-                    event.recoveryWeeks = weeks
+-                    event.detail += " \(player.name) left the game injured."
++                let player = InGameInjury.player(in: offensive ? group.offense : group.defense, offense: offensive,
++                                                 passer: group.passer.id, play: event, draw: random.unit())
++                let team = offensive ? originalSide : 1 - originalSide
++                if rosters[team].withdraw(player) {
++                    let severity = random.unit()
++                    recordInjury(to: player, side: team, kicking: false, draw: severity, event: &event)
+                 }
+             }
+         }
+ 
++        switch event.kind {
++        case .fieldGoal, .missedKick:
++            checkKickInjury(specialist: kicker, kickingSide: originalSide, event: &event)
++        case .punt:
++            checkKickInjury(specialist: attackers.specialist(.p), kickingSide: originalSide, event: &event)
++        default:
++            break
++        }
++
+         let change = originalSide != side
+         var elapsed = random.integer(4...9)
+         let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+@@ -587,8 +593,9 @@ public struct FootballGame {
+ 
+     private mutating func kickOff() -> PlayEvent {
+         pendingKickoff = false
++        let kickingSide = 1 - side
+         let specialist = rosters[side].returner
+-        let kicker = rosters[1 - side].specialist(.k)
++        let kicker = rosters[kickingSide].specialist(.k)
+         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
+                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
+@@ -620,12 +627,40 @@ public struct FootballGame {
+             seconds = max(0, seconds - random.integer(5...12))
+         }
+         finishTouchdown(&event, expires: seconds == 0)
++        checkKickInjury(specialist: kicker, kickingSide: kickingSide, event: &event)
+         record.append(event)
+         if quarter >= 5 && overtimePossessions.count == 2 && record.homePoints != record.awayPoints { record.final = true }
+         if seconds == 0 && !record.final { endPeriod() }
+         return event
+     }
+ 
++    private mutating func recordInjury(to player: Athlete, side: Int, kicking: Bool, draw: Double, event: inout PlayEvent) {
++        event.injuredID = player.id
++        event.recoveryWeeks = InGameInjury.weeks(draw: draw, treatment: rosters[side].club.plan.recovery ?? 0.65,
++                                                kicking: kicking, age: player.age)
++        event.detail += " \(player.name) left the game injured."
++    }
++
++    private mutating func checkKickInjury(specialist: Athlete, kickingSide: Int, event: inout PlayEvent) {
++        var check = RandomSource(seed: random.state ^ UInt64(event.id) ^ 0xd5c31486b9f7620a)
++        let roll = check.unit()
++        let specialistRisk = event.kind == .punt ? 0.004 : 0.0025
++        if roll < specialistRisk {
++            if rosters[kickingSide].withdraw(specialist) {
++                recordInjury(to: specialist, side: kickingSide, kicking: true, draw: check.unit(), event: &event)
++            }
++        } else if roll < specialistRisk + 0.005, let id = event.returnerID {
++            // Only a live return exposes the runner. A tackle credited on a punt can expose the gunner.
++            let tackler = event.puntStopID
++            let onCoverage = tackler != nil && check.unit() < 0.5
++            let team = onCoverage ? kickingSide : 1 - kickingSide
++            let selected = onCoverage ? tackler : id
++            if let player = rosters[team].healthy.first(where: { $0.id == selected }), rosters[team].withdraw(player) {
++                recordInjury(to: player, side: team, kicking: false, draw: check.unit(), event: &event)
++            }
++        }
++    }
++
+     private mutating func resolveOnside(kicker: Athlete, coverage: [Athlete], deficit: Int, event: inout PlayEvent) {
+         let kickingSide = 1 - side, team = rosters[kickingSide].club
+         let timeLeft = timeouts[kickingSide]
+diff --git a/Sources/PersonnelCore/Football/InGameInjury.swift b/Sources/PersonnelCore/Football/InGameInjury.swift
+new file mode 100644
+index 0000000..0456998
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/InGameInjury.swift
+@@ -0,0 +1,42 @@
++import Foundation
++
++enum InGameInjury {
++    /// Participation always carries some exposure. A carry, catch or sack raises it on this snap.
++    static func player(in unit: [Athlete], offense: Bool, passer: Int, play: PlayEvent, draw: Double) -> Athlete {
++        var exposure: [Int: Double] = [:]
++        if offense {
++            exposure[passer] = play.pass?.pressured == true ? 0.9 : 0.55
++            let involved: Int?
++            switch play.kind {
++            case .run, .scramble, .fumble: involved = play.carrierID
++            case .completion: involved = play.targetID
++            case .sack: involved = passer
++            default: involved = nil
++            }
++            if let involved { exposure[involved] = play.readOption?.slid == true ? 0.85 : 2.5 }
++        } else if let contact = play.firstRunContact {
++            exposure[contact.defenderID] = 1.65
++        } else if let defender = play.defenderID, [.sack, .fumble, .interception].contains(play.kind) {
++            exposure[defender] = 1.65
++        }
++        let weights = unit.map { exposure[$0.id] ?? 1 }
++        var ticket = draw * weights.reduce(0, +)
++        for (player, weight) in zip(unit, weights) {
++            ticket -= weight
++            if ticket < 0 { return player }
++        }
++        return unit[unit.count - 1]
++    }
++
++    static func weeks(draw: Double, treatment: Double, kicking: Bool, age: Int) -> Int {
++        if kicking {
++            // Specialist surveillance found mostly brief absences, with a small long-rehab group.
++            if draw >= 0.93 { return 8 + Int((draw - 0.93) / 0.07 * 20) }
++            let shorter = Int(pow(draw / 0.93, 1.8) * 7 - (treatment - 0.65))
++            return max(0, shorter + (age > 30 && shorter >= 1 ? 1 : 0))
++        }
++        if draw >= 0.95 { return 18 + Int((draw - 0.95) / 0.05 * 37) }
++        if draw >= 0.90 { return 8 + Int((draw - 0.90) / 0.05 * 10) }
++        return max(0, Int(pow(draw, 2) * 10 - treatment * 1.5))
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index e34d8c6..b76fe19 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -244,12 +244,12 @@ public struct Career: Codable, Equatable, Identifiable {
+         market?.newsWeek = week
+     }
+ 
+-    mutating func recoverMedicalWeek(ending date: String) {
++    mutating func recoverMedicalTime(weeks: Int = 1, ending date: String) {
+         var reports = injuriesByPlayer
+-        market?.recoverOffRosterPlayers { InjuryRecord.recover(&$0, weeks: 1, date: date, reports: &reports) }
++        market?.recoverOffRosterPlayers { InjuryRecord.recover(&$0, weeks: weeks, date: date, reports: &reports) }
+         for club in clubs.indices {
+             for index in clubs[club].players.indices where clubs[club].players[index].weeksOut > 0 {
+-                InjuryRecord.recover(&clubs[club].players[index], weeks: 1, date: date, reports: &reports)
++                InjuryRecord.recover(&clubs[club].players[index], weeks: weeks, date: date, reports: &reports)
+             }
+         }
+         injuriesByPlayer = reports
+@@ -257,7 +257,7 @@ public struct Career: Codable, Equatable, Identifiable {
+ 
+     mutating func updateAvailability(_ injuries: [Int: Int]) {
+         let date = market?.phase == .camp ? "After \(year + 1) Preseason \(campGamesPlayed ?? 1)" : "After \(year) \(weekName)"
+-        recoverMedicalWeek(ending: date)
++        recoverMedicalTime(ending: date)
+         for club in clubs.indices {
+             clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
+             clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index dfc7f8c..394dc13 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -432,6 +432,7 @@ public extension Career {
+         } }
+         draft = office
+         market?.phase = .draft
++        recoverMedicalTime(weeks: MedicalCalendar.toDraft, ending: "Spring \(year + 1) · before the draft")
+         try advanceDraft()
+     }
+ 
+@@ -528,5 +529,6 @@ public extension Career {
+         guard let board = draft else { throw DraftError.unavailable }
+         market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
+         market?.phase = .camp
++        recoverMedicalTime(weeks: MedicalCalendar.toCamp, ending: "Summer \(year + 1) · before camp")
+     }
+ }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 2d48185..98d2e06 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -265,7 +265,7 @@ public extension Career {
+         var team = clubs[club].includingInjuredReserve(market?.reserves)
+         if let releasing { team.players.removeAll { $0.id == releasing } }
+         var weeks = market?.phase == .season ? max(1, (week > 18 ? 23 : 19) - week) : 18
+-        var recovery = market?.phase.preparesNextSeason == true ? max(0, 3 - (campGamesPlayed ?? 0)) : 0
++        var contractOffset = 0
+         if let ledger = extensionMarket {
+             let replacesTag = ledger.phase == .retention && ledger.taggedPlayers?[club] == p.id
+             let offset = replacesTag ? 0 : (ledger.contracts[p.id]?.years ?? 0)
+@@ -273,12 +273,11 @@ public extension Career {
+                 let signed = (ledger.contracts[player.id]?.years ?? 0) + (ledger.extensions[player.id]?.years ?? 0)
+                 return player.id != p.id && signed <= offset
+             }
+-            if offset > 0 {
+-                let calendarWeeks = ledger.phase.preparesNextSeason ? 22 : max(0, 23 - week)
+-                recovery += calendarWeeks + 12 + 3 // offseason medical update and the following camp
+-                weeks = 18
+-            }
++            contractOffset = offset
++            if offset > 0 { weeks = 18 }
+         }
++        let recovery = MedicalCalendar.beforeContract(phase: market?.phase ?? .season, week: week,
++                                                     played: campGamesPlayed, offset: contractOffset)
+         var atStart = p
+         if recovery > 0 {
+             for i in team.players.indices where team.players[i].weeksOut > 0 {
+diff --git a/Sources/PersonnelCore/League/MedicalCalendar.swift b/Sources/PersonnelCore/League/MedicalCalendar.swift
+new file mode 100644
+index 0000000..e5445af
+--- /dev/null
++++ b/Sources/PersonnelCore/League/MedicalCalendar.swift
+@@ -0,0 +1,25 @@
++enum MedicalCalendar {
++    static let toRetention = 5
++    static let toDraft = 6
++    static let toCamp = 16
++    static let exhibitions = 3
++    static let offseason = toRetention + toDraft + toCamp + exhibitions
++
++    /// Time from today's decision to the first week covered by a contract.
++    static func beforeContract(phase: LeaguePhase, week: Int, played: Int?, offset: Int) -> Int {
++        let fullYear = 22 + offseason
++        switch phase {
++        case .season:
++            guard offset > 0 else { return 0 }
++            return max(0, 23 - week) + offseason + (offset - 1) * fullYear
++        case .review:
++            return offseason + max(0, offset - 1) * fullYear
++        case .retention, .freeAgency:
++            return toDraft + toCamp + exhibitions + offset * fullYear
++        case .draft:
++            return toCamp + exhibitions + offset * fullYear
++        case .camp:
++            return max(0, exhibitions - (played ?? 0)) + offset * fullYear
++        }
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 4e6d386..308ec3f 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -84,7 +84,7 @@ public extension Career {
+             for var p in clubs[id].players {
+                 let recovering = p.weeksOut > 0
+                 p.age += 1
+-                InjuryRecord.recover(&p, weeks: 12, date: checkup, reports: &medical)
++                InjuryRecord.recover(&p, weeks: MedicalCalendar.toRetention, date: checkup, reports: &medical)
+                 let line = statistics[p.id] ?? PlayerLine()
+                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
+                 if random.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
+@@ -126,7 +126,7 @@ public extension Career {
+             var p = original
+             p.age += 1
+             let recovering = p.weeksOut > 0
+-            InjuryRecord.recover(&p, weeks: 12, date: checkup, reports: &medical)
++            InjuryRecord.recover(&p, weeks: MedicalCalendar.toRetention, date: checkup, reports: &medical)
+             let line = statistics[p.id] ?? PlayerLine()
+             let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: false)
+             let season = archive[p.id]?.last
+@@ -284,8 +284,8 @@ public extension Career {
+         guard clubs[user].players.count == 53 else { throw CampError.roster }
+         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
+         // The medical calendar reaches opening day even when the GM skips exhibitions.
+-        for week in min(3, max(0, campGamesPlayed ?? 0))..<3 {
+-            recoverMedicalWeek(ending: "After \(year + 1) Preseason \(week + 1)")
++        for week in min(MedicalCalendar.exhibitions, max(0, campGamesPlayed ?? 0))..<MedicalCalendar.exhibitions {
++            recoverMedicalTime(ending: "After \(year + 1) Preseason \(week + 1)")
+         }
+         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
+         try fillRivalPracticeSquads()
+diff --git a/Tests/PersonnelCoreTests/InGameInjuryTests.swift b/Tests/PersonnelCoreTests/InGameInjuryTests.swift
+new file mode 100644
+index 0000000..ac2bccb
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/InGameInjuryTests.swift
+@@ -0,0 +1,127 @@
++import XCTest
++@testable import PersonnelCore
++
++final class InGameInjuryTests: XCTestCase {
++    func testContactChangesWhichActualParticipantIsExposed() {
++        let club = Career(seed: 617).clubs[0]
++        let qb = club.depth(at: .qb)[0], rb = club.depth(at: .rb)[0]
++        let unit = [qb, rb] + Array(club.depth(at: .wr).prefix(3))
++        var play = PlayEvent(id: 3, quarter: 1, seconds: 700, offenseID: club.id, down: 2, toGo: 5,
++                             spot: 40, kind: .run, yards: 4)
++        play.carrierID = rb.id
++        func exposure(_ id: Int) -> Int {
++            (0..<200).filter {
++                InGameInjury.player(in: unit, offense: true, passer: qb.id, play: play, draw: Double($0) / 200).id == id
++            }.count
++        }
++        let pocket = exposure(qb.id), carry = exposure(rb.id)
++        XCTAssertGreaterThan(carry, pocket * 2)
++        play.kind = .sack
++        play.carrierID = nil
++        XCTAssertGreaterThan(exposure(qb.id), pocket * 2)
++        XCTAssertLessThan(exposure(rb.id), carry)
++    }
++
++    func testReadOptionSlideCarriesLessExposureThanFinishingThroughContact() throws {
++        let league = Career(seed: 78340)
++        var offense = league.clubs[7]
++        let defense = league.clubs[19]
++        offense.plan.offense = .zone
++        let id = offense.depth(at: .qb)[0].id
++        let index = try XCTUnwrap(offense.players.firstIndex { $0.id == id })
++        offense.players[index].skills.speed = 95
++        var slide: Int?, hit: Int?
++        for seed in 0..<36 where slide == nil || hit == nil {
++            var game = try FootballGame(home: offense, away: defense, seed: UInt64(92011 + seed))
++            for play in game.finish().events where play.carrierID == id && play.readOption?.kept == true {
++                let players = play.offensiveUnit.compactMap { slot in offense.players.first { $0.id == slot } }
++                let exposure = (0..<200).filter {
++                    InGameInjury.player(in: players, offense: true, passer: id, play: play, draw: Double($0) / 200).id == id
++                }.count
++                if play.readOption?.slid == true { slide = exposure }
++                if play.firstRunContact != nil { hit = exposure }
++            }
++        }
++        XCTAssertLessThan(try XCTUnwrap(slide), try XCTUnwrap(hit))
++    }
++
++    func testSpecialistsAndLongRecoveriesAppearInGamesAndSubstitutesTakeTheNextKick() throws {
++        let clubs = Career(seed: 39).clubs
++        var specialistExits: Set<Position> = [], replacements: Set<Position> = [], longest = 0
++        for seed in 1...240 {
++            var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
++            let record = match.finish()
++            var withdrawn = Set<Int>()
++            for event in record.events {
++                XCTAssertTrue(withdrawn.isDisjoint(with: event.offensiveUnit + event.defensiveUnit))
++                guard let id = event.injuredID else { continue }
++                XCTAssertTrue(withdrawn.insert(id).inserted)
++                longest = max(longest, event.recoveryWeeks ?? 0)
++                guard let club = clubs.prefix(2).first(where: { $0.players.contains { $0.id == id } }),
++                      let position = club.players.first(where: { $0.id == id })?.position,
++                      [.k, .p].contains(position) else { continue }
++                // A punter already covering an injured kicker can leave on a kickoff, and vice versa.
++                let role: Position = event.kind == .punt ? .p : .k
++                let kicks: [PlayKind] = role == .p ? [.punt] : [.kickoff, .fieldGoal, .missedKick]
++                XCTAssertTrue(kicks.contains(event.kind), "Specialist left on \(event.kind) in seed \(seed)")
++                XCTAssertEqual(event.kind == .kickoff ? event.defensiveUnit.first : event.carrierID, id)
++                specialistExits.insert(role)
++                if let next = record.events.dropFirst(event.id + 1).first(where: {
++                    kicks.contains($0.kind) && ($0.kind == .kickoff ? $0.offenseID != club.id : $0.offenseID == club.id)
++                }) {
++                    let kicker = try XCTUnwrap(next.kind == .kickoff ? next.defensiveUnit.first : next.carrierID)
++                    XCTAssertNotEqual(kicker, id)
++                    XCTAssertTrue(club.players.contains { $0.id == kicker })
++                    replacements.insert(role)
++                }
++            }
++        }
++        XCTAssertEqual(specialistExits, [.k, .p])
++        XCTAssertEqual(replacements, [.k, .p])
++        XCTAssertGreaterThan(longest, 35)
++    }
++
++    func testLongRecoveryFollowsTheSameSpringClockUsedForOffers() throws {
++        var career = Career(seed: 220)
++        let user = career.openings[0]
++        try career.acceptJob(user)
++        career.week = 23
++        career.history = [SeasonFinish(year: career.year, champion: 1, runnerUp: 2,
++                                       standings: Standings.table(career.schedule))]
++        career.market?.phase = .review
++        let id = career.clubs[user].depth(at: .qb)[0].id
++        let index = try XCTUnwrap(career.clubs[user].players.firstIndex { $0.id == id })
++        career.clubs[user].players[index].weeksOut = 36
++        career.market?.contracts[id] = try Deal(annual: 1_000, years: 3, guaranteed: 1_500, shape: .even)
++        let follow = MedicalFollowUp(position: .qb, otherStarters: [], adjustment: 0)
++        career.injuriesByPlayer = [id: [.init(year: career.year, week: 22, club: user, expectedWeeks: 36,
++                                             preseason: false, followUp: follow)]]
++        func check(_ weeks: Int, _ beforeOpening: Int) throws {
++            let p = try XCTUnwrap(career.clubs[user].players.first { $0.id == id })
++            XCTAssertEqual(p.weeksOut, weeks)
++            let phase = try XCTUnwrap(career.market?.phase)
++            XCTAssertEqual(MedicalCalendar.beforeContract(phase: phase, week: career.week,
++                                                         played: career.campGamesPlayed, offset: 0), beforeOpening)
++        }
++        try check(36, 30)
++        try career.openRetention()
++        try check(31, 25)
++        if career.userClub == nil { try career.acceptJob(career.openings[0]) }
++        try career.openFreeAgency()
++        try career.beginDraft()
++        try check(25, 19)
++        while career.market?.phase == .draft {
++            let prospect = try XCTUnwrap(career.draft?.board.first { $0.teamID == nil })
++            try career.chooseProspect(prospect.id)
++        }
++        try check(9, 3)
++        let data = try PropertyListEncoder().encode(career)
++        career = try PropertyListDecoder().decode(Career.self, from: data)
++        let gm = try XCTUnwrap(career.userClub)
++        if gm == user { try career.setCampProtection(id, keep: true) }
++        try career.completeCampRoster(for: gm)
++        try career.startNextSeason()
++        try check(6, 0)
++        XCTAssertEqual(career.injuriesByPlayer?[id]?.last?.followUp?.elapsed, 30)
++    }
++}

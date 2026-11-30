@@ -1,0 +1,70 @@
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 83824b3..3ce749c 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -353,11 +353,17 @@ public enum Evaluation {
+             sample = min(0.4, Double(reads) / 180)
+             performance = (Double(openings) / Double(reads) - 0.52) * 8
+             evidence = "No targets. Open on \(openings) of \(reads) charted reads."
+-        } else if player.position == .qb && film.attempts > 0 {
++        } else if player.position == .qb {
++            let dropbacks = film.attempts + film.sacksTaken
++            guard dropbacks > 0 else {
++                return (0, 0, film.snaps > 0 ? "No recorded pass attempts." : "Limited professional evidence.")
++            }
+             let net = Double(film.passYards - film.sacksTaken * 6 - film.interceptions * 40)
+-            sample = min(1, Double(film.attempts) / 180)
+-            performance = min(8, max(-8, net / Double(film.attempts + film.sacksTaken) - 5.5))
+-            evidence = "\(film.passYards) yards, \(film.interceptions) interceptions and \(film.sacksTaken) sacks."
++            sample = min(1, Double(max(film.attempts, 1)) / 180)
++            performance = min(8, max(-8, net / Double(dropbacks) - 5.5))
++            let interceptions = film.interceptions == 1 ? "interception" : "interceptions"
++            let sacks = film.sacksTaken == 1 ? "sack" : "sacks"
++            evidence = "\(film.passYards) yards, \(film.interceptions) \(interceptions) and \(film.sacksTaken) \(sacks)."
+         } else if player.position == .rb && film.rushes > 0 {
+             sample = min(1, Double(film.rushes) / 100)
+             performance = min(6, max(-6, (Double(film.rushYards) / Double(film.rushes) - 4) * 2))
+diff --git a/Tests/PersonnelCoreTests/ContractTests.swift b/Tests/PersonnelCoreTests/ContractTests.swift
+index c9ab6f8..0c4980f 100644
+--- a/Tests/PersonnelCoreTests/ContractTests.swift
++++ b/Tests/PersonnelCoreTests/ContractTests.swift
+@@ -2,6 +2,39 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ContractTests: XCTestCase {
++    func testQuarterbackValuationUsesQuarterbackWorkWhenThePlayerCoveredAnotherPosition() throws {
++        var game = Career(seed: 11)
++        let club = game.openings[2]
++        try game.acceptJob(club)
++        let quarterback = game.clubs[club].depth(at: .qb)[1]
++        var line = PlayerLine()
++        line.snaps = 119
++        func value(_ line: PlayerLine) -> Valuation {
++            game.statistics[quarterback.id] = line
++            return game.evaluation(of: quarterback, for: club)
++        }
++        let baseline = value(line)
++        var film = FilmCounts()
++        film.passBlocks = 13
++        film.pressuresAllowed = 0
++        line.film = film
++        let emergency = value(line)
++        XCTAssertEqual(emergency.estimate, baseline.estimate)
++        XCTAssertEqual(emergency.projectedGrade, baseline.projectedGrade)
++        XCTAssertTrue(emergency.evidence.contains("No recorded pass attempts."))
++        film.coverageReads = 10
++        line.film = film
++        XCTAssertEqual(value(line).estimate, baseline.estimate)
++        line.sacksTaken = 1
++        XCTAssertTrue(value(line).evidence.contains("1 sack."))
++        line.attempts = 123
++        line.passYards = 1_061
++        line.interceptions = 1
++        let playing = value(line)
++        XCTAssertGreaterThan(playing.estimate, emergency.estimate)
++        XCTAssertTrue(playing.evidence.contains("1061 yards, 1 interception and 1 sack."))
++    }
++
+     func testSparseCoverageUsesOnlyChartedReadsAndActualTargets() throws {
+         var game = Career(seed: 91_783)
+         let club = game.openings[0]

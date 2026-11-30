@@ -1,0 +1,256 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -412,8 +412,7 @@
+     private var staffObservations: some View {
+         Section("Staff observations") {
+             if athlete.position == .qb {
+-                Text(athlete.style.vertical > 0.6 ? "Looks downfield early in the progression." :
+-                      athlete.style.vertical < 0.35 ? "Looks for a quick completion first." : "Works through short and deep options.")
++                LabeledContent("First-read preference", value: athlete.style.firstReadPreference)
+                 LabeledContent("First read covered", value: athlete.style.coveredReadPreference)
+                 Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
+             } else {
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -55,12 +55,16 @@
+     public var assignments: ProAssignments?
+     public var receivingDepth: ReceivingDepth?
+     public var sackProtection: SackProtection?
++    public var quarterbackReads: QuarterbackReadSample?
+     func expectedOpenWindows(legacyRate: Double) -> Double {
+         let sample = assignments?.coverageReference
+         let older = max(0, (coverageReads ?? 0) - (sample?.reads ?? 0))
+         return (sample?.expected ?? 0) + Double(older) * legacyRate
+     }
+     mutating func merge(_ other: FilmCounts) {
++        if let sample = other.quarterbackReads {
++            if quarterbackReads == nil { quarterbackReads = sample } else { quarterbackReads?.add(sample) }
++        }
+         if let sample = other.sackProtection {
+             if sackProtection == nil { sackProtection = sample } else { sackProtection?.add(sample) }
+         }
+@@ -486,6 +490,9 @@
+             }
+             if let id = event.passerID {
+                 var counts = players[id]?.film ?? FilmCounts()
++                var reads = counts.quarterbackReads ?? QuarterbackReadSample()
++                reads.record(pass, kind: event.kind)
++                counts.quarterbackReads = reads
+                 if pass.lookedDeep { counts.deepLooks += 1 }
+                 if pass.target == .downfield { counts.deepAttempts += 1 }
+                 if pass.pressured { counts.pressuredDropbacks += 1 }
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -89,6 +89,7 @@
+         if catchableTargets > 0 { facts.append("\(catchableTargets) catchable \(catchableTargets == 1 ? "target" : "targets") · \(drops) \(drops == 1 ? "drop" : "drops")") }
+         if deepLooks > 0 || deepAttempts > 0 { facts.append("Downfield looks / throws · \(deepLooks)/\(deepAttempts)") }
+         if pressuredDropbacks > 0 { facts.append("\(pressuredDropbacks) pressured \(pressuredDropbacks == 1 ? "dropback" : "dropbacks")") }
++        if let summary = quarterbackReads?.pressureSummary { facts.append(summary) }
+         if passBlocks > 0 {
+             var line = "\(pressuresAllowed) \(pressuresAllowed == 1 ? "pressure" : "pressures") allowed on \(passBlocks) charted pass \(passBlocks == 1 ? "block" : "blocks")"
+             if let reference = blockingReference { line += " · " + reference.comparison(over: passBlocks) }
+diff --git a/Sources/PersonnelCore/Football/QuarterbackReadSample.swift b/Sources/PersonnelCore/Football/QuarterbackReadSample.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/QuarterbackReadSample.swift
+@@ -0,0 +1,54 @@
++import Foundation
++
++public extension Tendencies {
++    var firstReadPreference: String {
++        if vertical > 0.60 { return "Looks downfield first" }
++        if vertical < 0.35 { return "Prefers a quick first read" }
++        return "Mixes short and downfield first reads"
++    }
++}
++
++public struct QuarterbackReadSample: Codable, Equatable {
++    public private(set) var deep = 0, short = 0
++    public private(set) var deepPressures = 0, shortPressures = 0
++    public private(set) var attempts = 0
++
++    mutating func record(_ pass: PassEvidence, kind: PlayKind) {
++        if pass.lookedDeep {
++            deep += 1
++            if pass.pressured { deepPressures += 1 }
++        } else {
++            short += 1
++            if pass.pressured { shortPressures += 1 }
++        }
++        if [.completion, .incompletion, .interception].contains(kind) { attempts += 1 }
++    }
++
++    mutating func add(_ other: Self) {
++        deep += other.deep
++        short += other.short
++        deepPressures += other.deepPressures
++        shortPressures += other.shortPressures
++        attempts += other.attempts
++    }
++
++    public var pressureSummary: String? {
++        var reads: [String] = []
++        if deep > 0 { reads.append("Downfield \(deepPressures)/\(deep)") }
++        if short > 0 { reads.append("Short \(shortPressures)/\(short)") }
++        return reads.isEmpty ? nil : "Charted pressures by first read · " + reads.joined(separator: " · ")
++    }
++}
++
++public extension PlayerLine {
++    var downfieldThrowEvidence: String? {
++        guard attempts > 0 else { return nil }
++        guard let film else { return "Route film unavailable · \(attempts) total attempts" }
++        if film.quarterbackReads?.attempts == attempts {
++            return "Downfield-route throws · \(film.deepAttempts)/\(attempts) attempts"
++        }
++        // Earlier saves keep the recorded throws and official attempts but omit the charted denominator.
++        let coverage = film.quarterbackReads == nil ? "charted attempt count unavailable" : "partial route chart"
++        return "Downfield-route throws recorded · \(film.deepAttempts) · \(attempts) total attempts (\(coverage))"
++    }
++}
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -64,11 +64,18 @@
+             let vertical = attempts >= 30 ? Double(film?.deepAttempts ?? 0) / Double(attempts) > 0.24 : passer.style.vertical > 0.64
+             if vertical && team.plan.defense == .press {
+                 team.plan.blitzRate = min(0.85, (team.plan.blitzRate ?? 0.48) + 0.12 * defensiveAdjustment)
+-                coverage = "The coordinator wants a fifth rusher against \(passer.name)’s longer reads. Corners will face more isolated assignments."
++                coverage = "More five-man rushes against \(passer.name). Corners get less help outside."
+             } else if vertical {
+                 team.plan.nickelRate = min(0.92, team.plan.baseNickelRate + 0.16 * defensiveAdjustment)
+                 team.plan.blitzRate = max(0.06, (team.plan.blitzRate ?? 0.25) - 0.09 * defensiveAdjustment)
+-                coverage = "The coordinator wants another defensive back on the field against \(passer.name)’s vertical game."
++                coverage = "More snaps with five defensive backs against \(passer.name). Fewer pressure calls."
++            } else {
++                coverage = "Base pressure and coverage calls against \(passer.name)."
++            }
++            if attempts >= 30, let evidence = statistics[passer.id]?.downfieldThrowEvidence {
++                coverage += "\n" + evidence
++            } else {
++                coverage += "\nScouting · " + passer.style.firstReadPreference
+             }
+         }
+         if let back = starter(opponent, .rb), let line = statistics[back.id], line.rushes >= 18, line.rushYards >= line.rushes * 5 {
+diff --git a/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+@@ -0,0 +1,80 @@
++import XCTest
++@testable import PersonnelCore
++
++final class QuarterbackReadSampleTests: XCTestCase {
++    func testStyleDescribesPreferenceAndTheCoordinatorSwitchesToObservedThrows() {
++        var game = Career(seed: 18059)
++        let offense = 2, defense = 5
++        let qb = game.clubs[offense].depth(at: .qb).first!
++        let i = game.clubs[offense].players.firstIndex { $0.id == qb.id }!
++        game.clubs[offense].players[i].style.vertical = 0.95
++        game.clubs[defense].plan.defense = .press
++        var line = PlayerLine()
++        line.film = FilmCounts()
++        line.film?.deepLooks = 20 // Looking downfield can end in a sack or outlet.
++        line.film?.deepAttempts = 3
++        line.attempts = 29
++        game.statistics[qb.id] = line
++        let scouting = game.weeklyPlan(for: defense, against: offense)
++        XCTAssertTrue(scouting.coverageNote.contains("More five-man rushes"))
++        XCTAssertTrue(scouting.coverageNote.contains("Scouting · Looks downfield first"))
++        line.attempts = 30
++        game.statistics[qb.id] = line
++        let fromFilm = game.weeklyPlan(for: defense, against: offense)
++        XCTAssertTrue(fromFilm.coverageNote.contains("Base pressure"))
++        XCTAssertTrue(fromFilm.coverageNote.contains("3 · 30 total attempts (charted attempt count unavailable)"))
++        line.film?.deepAttempts = 8
++        game.statistics[qb.id] = line
++        XCTAssertTrue(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("More five-man rushes"))
++        line.film = nil
++        game.statistics[qb.id] = line
++        XCTAssertTrue(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("Route film unavailable"))
++        XCTAssertFalse(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("0/30"))
++    }
++
++    func testPressureByFirstReadIncludesSacksAndOutletsAndSurvivesTotalsAndLegacyMerges() throws {
++        let clubs = Career(seed: 18059).clubs
++        var career = PlayerLine()
++        var seen = Set<String>()
++        for seed in 1...24 {
++            var sim = try FootballGame(home: clubs[2], away: clubs[8], seed: UInt64(seed))
++            let result = sim.finish()
++            let qb = clubs[2].depth(at: .qb).first!.id
++            let snaps = result.events.filter { $0.passerID == qb && $0.pass != nil }
++            let line = try XCTUnwrap(result.players[qb])
++            let sample = try XCTUnwrap(line.film?.quarterbackReads)
++            let deep = snaps.filter { $0.pass!.lookedDeep }, short = snaps.filter { !$0.pass!.lookedDeep }
++            XCTAssertEqual(sample.deep, deep.count)
++            XCTAssertEqual(sample.short, short.count)
++            XCTAssertEqual(sample.deepPressures, deep.filter { $0.pass!.pressured }.count)
++            XCTAssertEqual(sample.shortPressures, short.filter { $0.pass!.pressured }.count)
++            XCTAssertEqual(sample.attempts, line.attempts)
++            XCTAssertEqual(line.downfieldThrowEvidence, "Downfield-route throws · \(line.film!.deepAttempts)/\(line.attempts) attempts")
++            XCTAssertTrue(line.supportingFacts(at: .qb).contains(try XCTUnwrap(sample.pressureSummary)))
++            XCTAssertFalse(line.headline(at: .qb).contains("pressures by first read"))
++            for e in deep {
++                if e.kind == .sack { seen.insert("sack") }
++                if e.pass?.target == .outlet { seen.insert("outlet") }
++                if e.pass?.secondRead?.targeted == true { seen.insert("second read") }
++            }
++            career.add(line)
++        }
++        XCTAssertEqual(seen, ["sack", "outlet", "second read"])
++        let aggregated = try XCTUnwrap(career.film?.quarterbackReads)
++        XCTAssertEqual(aggregated.attempts, career.attempts)
++        XCTAssertEqual(aggregated.deepPressures + aggregated.shortPressures, career.film?.pressuredDropbacks)
++        XCTAssertEqual(try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(career)).film?.quarterbackReads, aggregated)
++        var legacy = PlayerLine()
++        legacy.attempts = 33
++        legacy.film = FilmCounts()
++        legacy.film?.deepLooks = 7
++        legacy.film?.deepAttempts = 6
++        XCTAssertNil(legacy.film?.quarterbackReads)
++        XCTAssertFalse(legacy.supportingFacts(at: .qb).contains { $0.contains("pressures by first read") })
++        var mixed = legacy
++        mixed.add(career)
++        XCTAssertEqual(mixed.film?.quarterbackReads, aggregated)
++        XCTAssertTrue(mixed.downfieldThrowEvidence?.contains("partial route chart") == true)
++        XCTAssertFalse(mixed.downfieldThrowEvidence?.contains("/\(mixed.attempts)") == true)
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -478,7 +478,10 @@
+             if let id = bid.releasing { detail.append(t.players.first(where: { $0.id == id }).map { "Release \($0.name) if signed." } ?? "Agreed release unavailable.") }
+         }
+         if a.position == .qb {
+-            detail.append("Downfield tendency  ·  \(Int(a.style.vertical * 100))%\nFirst read covered · \(a.style.coveredReadPreference)\n\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks · \(line.film?.deepAttempts ?? 0) throws to downfield routes")
++            var reads = ["First-read preference · \(a.style.firstReadPreference)", "First read covered · \(a.style.coveredReadPreference)",
++                         "\(line.completions)/\(line.attempts) for \(line.passYards) yards · \(line.sacksTaken) sacks"]
++            if let evidence = line.downfieldThrowEvidence { reads.append(evidence) }
++            detail.append(reads.joined(separator: "\n"))
+         } else if [.wr,.te,.rb].contains(a.position) {
+             detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
+         } else if let f = line.film {
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -316,6 +316,15 @@
+             assert jump["code"] == "focus" and jump["option"] == route and jump["focusKey"] == starter["key"]
+             for passer in passers:
+                 line = played["players"][passer["key"]]
++                calls = [p["pass"] for p in played["events"] if "pass" in p and str(p.get("passerID")) == passer["key"]]
++                if calls:
++                    groups = []
++                    for deep, label in ((True, "Downfield"), (False, "Short")):
++                        reads = [p for p in calls if p["lookedDeep"] == deep]
++                        if reads:
++                            groups.append(f"{label} {sum(p['pressured'] for p in reads)}/{len(reads)}")
++                    split = "Charted pressures by first read · " + " · ".join(groups)
++                    assert split in passer["additionalStats"] and split not in passer["detail"]
+                 if line["attempts"] or line["sacksTaken"]:
+                     word = "sack" if line["sacksTaken"] == 1 else "sacks"
+                     assert f'{line["passTD"]} TD · {line["interceptions"]} INT · {line["sacksTaken"]} {word} taken' in passer["detail"]

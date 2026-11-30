@@ -1,0 +1,436 @@
+diff --git a/Sources/PersonnelCore/Football/Conversion.swift b/Sources/PersonnelCore/Football/Conversion.swift
+index c57c75b..6675b52 100644
+--- a/Sources/PersonnelCore/Football/Conversion.swift
++++ b/Sources/PersonnelCore/Football/Conversion.swift
+@@ -4,9 +4,12 @@ import Foundation
+ public struct ScrimmageTry: Codable, Equatable {
+     public let offense, defense: [Int]
+     let personnel: ScrimmagePersonnel
++    /// The quarterback on a called pass. A sack and a throwaway leave the target empty.
+     public let passerID: Int?
+-    public let finisherID: Int
++    /// The runner or actual target. Historical passes retain their recorded receiver.
++    public let finisherID: Int?
+     public let interceptedBy: Int?
++    public var passWindow: TryPassRecord?
+ }
+ 
+ public struct DefensiveTryReturn: Codable, Equatable {
+@@ -71,7 +74,9 @@ enum Conversion {
+ 
+     struct GoalLineMatchup {
+         let formation: Formation
+-        let passShare, passChance, rushChance: Double
++        let pass: TryPassWindow
++        let passShare, rushChance: Double
++        var passChance: Double { pass.successChance }
+ 
+         var successChance: Double { passShare * passChance + (1 - passShare) * rushChance }
+ 
+@@ -87,11 +92,9 @@ enum Conversion {
+                                   defensiveWear: wear, selectedOffense: offense)
+             formation = group
+             passShare = plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74
+-            let placement = 0.60 * group.passer.skills.technique + 0.40 * group.passer.skills.awareness
+-            let catchWindow = 0.55 * group.target.skills.hands + 0.45 * group.target.skills.technique
+-            let coverage = 0.50 * group.corner.skills.technique + 0.50 * group.corner.skills.awareness
+-            passChance = min(0.69, max(0.25, 0.445 + 0.003 * (placement - 72)
+-                + 0.0035 * (catchWindow - coverage) + 0.0025 * (group.protection - group.rush)))
++            // Preview the available pass independently of the draw that will choose a run or a pass.
++            var routeDraw = RandomSource(seed: draw.state ^ 0x8ad30122c5f79e4b)
++            pass = TryPassWindow(formation: group, offense: plan, defense: defending.club.plan, draw: &routeDraw)
+             let finish = 0.60 * group.back.skills.power + 0.40 * group.back.skills.technique
+             let tackler = 0.55 * group.defense[4].skills.power + 0.45 * group.defense[4].skills.awareness
+             rushChance = min(0.76, max(0.32, 0.555 + 0.005 * (group.runBlock - group.pursuit)
+@@ -103,18 +106,20 @@ enum Conversion {
+                           result: Double, draw: inout RandomSource) {
+         let formation = matchup.formation
+         let isPass = draw.unit() < matchup.passShare
+-        let finisher = isPass ? formation.target : formation.back
+-        let made = result < (isPass ? matchup.passChance : matchup.rushChance)
+-        var interceptor: Athlete?
+-        if isPass && !made {
+-            let coverage = formation.coverageDuties(shell: defending.club.plan.defense, safetyDown: false, draw: &draw)
+-            let coverageEdge = coverage.short.skills.awareness - formation.passer.skills.awareness
+-            if draw.unit() < min(0.09, max(0.02, 0.052 + coverageEdge / 700)) { interceptor = coverage.short }
++        let resolution = isPass ? matchup.pass.resolve(ball: result, draw: &draw) : nil
++        let made = resolution.map { $0.result == .caught } ?? (result < matchup.rushChance)
++        let finisher = isPass ? resolution?.read?.receiver : formation.back
++        let interceptor = resolution?.result == .intercepted ? resolution?.read?.defender : nil
++        var attempt = ScrimmageTry(offense: formation.offense.map(\.id), defense: formation.defense.map(\.id),
++                                   personnel: formation.personnel, passerID: isPass ? formation.passer.id : nil,
++                                   finisherID: finisher?.id, interceptedBy: interceptor?.id)
++        if let resolution {
++            attempt.passWindow = TryPassRecord(primaryID: matchup.pass.primary.receiver.id, nextRead: resolution.checkedDown,
++                route: resolution.read?.route, airYards: resolution.read?.air, defenderID: resolution.read?.defender.id,
++                rusherID: resolution.hurried ? matchup.pass.rush.rusher.id : nil,
++                blockerID: resolution.hurried ? matchup.pass.rush.blocker.id : nil, result: resolution.result)
+         }
+-        event.scrimmageTry = ScrimmageTry(offense: formation.offense.map(\.id), defense: formation.defense.map(\.id),
+-                                         personnel: formation.personnel,
+-                                         passerID: isPass ? formation.passer.id : nil, finisherID: finisher.id,
+-                                         interceptedBy: interceptor?.id)
++        event.scrimmageTry = attempt
+         if made {
+             event.points += 2
+             event.detail += " Touchdown and two-point conversion."
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index c2a14fc..31dde91 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -222,11 +222,18 @@ public extension PlayEvent {
+                 film.credits.append(FilmFact(label: "Defensive two-point return", value: name(scored.returnerID)))
+             }
+             if let blocked = player("Blocked extra point", tryBlockerID) { film.chart.append(blocked) }
++            if let attempt = scrimmageTry, let chart = attempt.passWindow {
++                let throwInfo = [chart.route?.rawValue, chart.airYards.map { "\($0) air yd" }, chart.result.rawValue].compactMap { $0 }
++                film.chart.append(FilmFact(label: "Try pass", value: throwInfo.joined(separator: " · ")))
++                if let target = player(chart.nextRead ? "Try outlet" : "Try target", attempt.finisherID) { film.chart.append(target) }
++                if let defender = player("Try coverage", chart.defenderID), chart.result != .intercepted { film.chart.append(defender) }
++                if let rusher = player("Try pressure", chart.rusherID) { film.chart.append(rusher) }
++            }
+             if let interception = player("Try intercepted by", scrimmageTry?.interceptedBy) { film.chart.append(interception) }
+             if points == 7 { film.chart.append(FilmFact(label: "Extra point", value: "Good")) }
+-            else if points == 8 { film.chart.append(FilmFact(label: "Two-point try", value: "Good")) }
++            else if points == 8 && scrimmageTry?.passWindow == nil { film.chart.append(FilmFact(label: "Two-point try", value: "Good")) }
+             else if detail.contains("extra point missed") { film.chart.append(FilmFact(label: "Extra point", value: "Missed")) }
+-            else if detail.contains("Two-point try failed") { film.chart.append(FilmFact(label: "Two-point try", value: "Failed")) }
++            else if detail.contains("Two-point try failed") && scrimmageTry?.passWindow == nil { film.chart.append(FilmFact(label: "Two-point try", value: "Failed")) }
+         }
+         else if points == 2 && kind != .fieldGoal { film.result += " · safety" }
+         if let attack { film.chart.append(FilmFact(label: "Offense", value: attack.rawValue)) }
+diff --git a/Sources/PersonnelCore/Football/PlayerGameSnap.swift b/Sources/PersonnelCore/Football/PlayerGameSnap.swift
+index 1fe7942..e64f09c 100644
+--- a/Sources/PersonnelCore/Football/PlayerGameSnap.swift
++++ b/Sources/PersonnelCore/Football/PlayerGameSnap.swift
+@@ -35,6 +35,8 @@ public extension GameRecord {
+             if let unit = play.scrimmageTry {
+                 if player == play.defensiveTryReturn?.returnerID { role = "Returned interception for 2" }
+                 else if player == unit.interceptedBy { role = "Intercepted try" }
++                else if player == unit.passWindow?.rusherID { role = unit.passWindow?.result == .sacked ? "Sacked quarterback on try" : "Pressured the try" }
++                else if player == unit.passWindow?.defenderID { role = unit.passWindow?.result == .stopped ? "Stopped catch short" : "In coverage on try" }
+                 else if player == unit.passerID { role = "Quarterback" }
+                 else if player == unit.finisherID { role = unit.passerID == nil ? "Ball carrier" : "Target" }
+                 else if unit.offense.contains(player) { role = "Try offense" }
+diff --git a/Sources/PersonnelCore/Football/ScoringSummary.swift b/Sources/PersonnelCore/Football/ScoringSummary.swift
+index d158b26..05044d4 100644
+--- a/Sources/PersonnelCore/Football/ScoringSummary.swift
++++ b/Sources/PersonnelCore/Football/ScoringSummary.swift
+@@ -281,6 +281,14 @@ extension PlayEvent {
+         guard points >= 6 else { return nil }
+         if tryBlockerID != nil { return "Extra point blocked" }
+         if scrimmageTry?.interceptedBy != nil { return "Two-point pass intercepted" }
++        if let result = scrimmageTry?.passWindow?.result {
++            switch result {
++            case .sacked: return "Sack on two-point try"
++            case .discarded: return "Two-point pass thrown away"
++            case .stopped: return "Two-point catch stopped short"
++            default: break
++            }
++        }
+         if points == 7 { return "Extra point good" }
+         if points == 8 { return "Two-point try good" }
+         if detail.contains("extra point missed") { return "Extra point missed" }
+diff --git a/Sources/PersonnelCore/Football/TryPassWindow.swift b/Sources/PersonnelCore/Football/TryPassWindow.swift
+new file mode 100644
+index 0000000..c261ae0
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/TryPassWindow.swift
+@@ -0,0 +1,141 @@
++import Foundation
++
++/// The untimed attempt has its own chart. A sack or a throwaway has no receiver or target depth.
++public struct TryPassRecord: Codable, Equatable {
++    public enum Route: String, Codable {
++        case flat = "Flat", cross = "Goal-line cross", backLine = "Back of end zone"
++    }
++    public enum Result: String, Codable {
++        case caught = "Caught for two", stopped = "Caught short", incomplete = "Incomplete"
++        case intercepted = "Intercepted", sacked = "Sacked", discarded = "Thrown away"
++    }
++    public let primaryID: Int
++    public let nextRead: Bool
++    public let route: Route?
++    public let airYards, defenderID, rusherID, blockerID: Int?
++    public let result: Result
++}
++
++/// Geometry and assignments for a called pass from the two. Actual outcomes use an independent draw.
++struct TryPassWindow {
++    typealias Route = TryPassRecord.Route
++    typealias Result = TryPassRecord.Result
++    struct Read {
++        let receiver, defender: Athlete
++        let route: Route
++        let air: Int
++        let completion, crossesPlane: Double
++
++    }
++    struct Resolution {
++        let result: Result
++        let read: Read?
++        let hurried, checkedDown: Bool
++    }
++    let quarterback: Athlete
++    let primary: Read
++    let outlet: Read?
++    let rush: ProtectionDuel
++    let pressure, sackedWhenHurried, discardsWhenHurried: Double
++    let cleanOutlet, hurriedOutlet: Double
++
++    init(formation original: Formation, offense: StaffPlan, defense: StaffPlan, draw: inout RandomSource) {
++        var formation = original
++        // A released back can be the design or the quarterback's later answer. Extra protection retains the back.
++        if draw.unit() < 0.42 { formation.callBackfieldRoute(for: offense.offense, draw: &draw) }
++        let qb = formation.passer
++        quarterback = qb
++        let jobs = formation.coverageDuties(shell: defense.defense, safetyDown: false, draw: &draw)
++        let selected: Route
++        if formation.target.id == formation.back.id && formation.backReadAlignment == .backfield {
++            selected = .flat
++        } else {
++            let backLine = 0.24 + (offense.offense == .spread ? 0.09 : 0) + (qb.style.vertical - 0.5) * 0.12
++            // The receiver can take the front pylon underneath the crossing routes. A tight end generally works through the plane.
++            let frontPylon = formation.target.position == .te ? 0.07 : 0.24
++            let landmark = draw.unit()
++            selected = landmark < backLine ? .backLine : landmark < backLine + frontPylon ? .flat : .cross
++        }
++        let depth: Int
++        switch selected {
++        case .flat: depth = draw.integer(-1...5)
++        case .cross: depth = draw.integer(2...7)
++        case .backLine: depth = draw.integer(8...12)
++        }
++        let primaryDefender = selected == .backLine ? jobs.deep : jobs.short
++        primary = Self.read(receiver: formation.target, defender: primaryDefender, route: selected, air: depth,
++                            group: formation)
++        let backStayed = formation.target.id != formation.back.id && draw.unit() < (offense.extraProtection ?? 0.38)
++        if formation.target.id != formation.back.id && !backStayed {
++            outlet = Self.read(receiver: formation.back, defender: jobs.outlet, route: .flat,
++                               air: draw.integer(-1...5), group: formation)
++        } else { outlet = nil }
++        let edge = formation.edgeMatchup, inside = formation.interiorMatchup(overCenter: draw.unit() < 0.36)
++        let edgeShare = min(0.82, max(0.26, 0.57 + (edge.advantage - inside.advantage) / 90))
++        rush = draw.unit() < edgeShare ? edge : inside
++        let blockingHelp = backStayed ? 0.035 : 0
++        pressure = min(0.56, max(0.09, 0.245 + rush.advantage * 0.0065 + (selected == .backLine ? 0.065 : 0) - blockingHelp))
++        let patience = qb.style.patience - 0.5
++        sackedWhenHurried = min(0.36, max(0.055, 0.16 + patience * 0.11 + (75 - qb.skills.speed) * 0.0018
++                                               + (75 - qb.skills.awareness) * 0.002 + (selected == .backLine ? 0.035 : 0)))
++        discardsWhenHurried = min(0.20, max(0.025, 0.074 + (0.5 - qb.style.risk) * 0.09
++                                                  + (primaryDefender.skills.awareness - formation.target.skills.technique) * 0.001))
++        let readTime = (qb.skills.awareness - 70) * 0.0015 + (0.5 - qb.style.risk) * 0.05
++        let leverage = (primaryDefender.skills.technique - formation.target.skills.technique) * 0.002
++        cleanOutlet = outlet == nil ? 0 : min(0.22, max(0.035, 0.078 + readTime + leverage))
++        hurriedOutlet = outlet == nil ? 0 : min(0.45, max(0.12, 0.25 + readTime + leverage))
++    }
++
++    private static func read(receiver: Athlete, defender: Athlete, route: Route, air: Int, group: Formation) -> Read {
++        let qb = group.passer
++        let placement = 0.60 * qb.skills.technique + 0.40 * qb.skills.awareness
++        let receiving = 0.55 * receiver.skills.hands + 0.45 * receiver.skills.technique
++        let covering = 0.50 * defender.skills.technique + 0.50 * defender.skills.awareness
++        let accuracy = (placement - 72) * 0.003 + (receiving - covering) * 0.0035
++        let finish: Double, ball: Double
++        if air < 2 {
++            // A completed pass short of the plane still has to beat a real defender to the goal line.
++            ball = min(0.94, max(0.43, 0.77 + accuracy))
++            let runner = 0.50 * receiver.skills.speed + 0.25 * receiver.skills.power + 0.25 * receiver.skills.technique
++            let pursuit = 0.50 * defender.skills.speed + 0.30 * defender.skills.awareness + 0.20 * defender.skills.power
++            finish = min(0.85, max(0.24, 0.61 - 0.045 * Double(2 - air) + (runner - pursuit) * 0.006))
++        } else {
++            // A crossing route can separate laterally. At the end line the passer has less space for placement.
++            let boundary = max(0, Double(air - 7)) * (0.005 + max(0, 75 - placement) * 0.00015)
++            ball = min(0.72, max(0.24, 0.458 + accuracy - boundary))
++            finish = 1
++        }
++        return Read(receiver: receiver, defender: defender, route: route, air: air, completion: ball, crossesPlane: finish)
++    }
++
++    private func targetChance(outletShare: Double, hurried: Bool) -> Double {
++        let hurryCost = hurried ? 0.035 : 0
++        func score(_ read: Read) -> Double { (read.completion - hurryCost) * read.crossesPlane }
++        return (1 - outletShare) * score(primary) + outletShare * score(outlet ?? primary)
++    }
++
++    var successChance: Double {
++        let clean = targetChance(outletShare: cleanOutlet, hurried: false)
++        let released = (1 - sackedWhenHurried) * (1 - discardsWhenHurried)
++        return (1 - pressure) * clean + pressure * released * targetChance(outletShare: hurriedOutlet, hurried: true)
++    }
++
++    func resolve(ball: Double, draw: inout RandomSource) -> Resolution {
++        let hurried = draw.unit() < pressure
++        if hurried && draw.unit() < sackedWhenHurried {
++            return Resolution(result: .sacked, read: nil, hurried: true, checkedDown: false)
++        }
++        if hurried && draw.unit() < discardsWhenHurried {
++            return Resolution(result: .discarded, read: nil, hurried: true, checkedDown: false)
++        }
++        let checkedDown = outlet != nil && draw.unit() < (hurried ? hurriedOutlet : cleanOutlet)
++        let read = checkedDown ? (outlet ?? primary) : primary
++        if ball < read.completion - (hurried ? 0.035 : 0) {
++            let scored = read.crossesPlane == 1 || draw.unit() < read.crossesPlane
++            return Resolution(result: scored ? .caught : .stopped, read: read, hurried: hurried, checkedDown: checkedDown)
++        }
++        let edge = read.defender.skills.awareness - quarterback.skills.awareness
++        let picked = draw.unit() < min(0.09, max(0.02, 0.052 + edge / 700))
++        return Resolution(result: picked ? .intercepted : .incomplete, read: read, hurried: hurried, checkedDown: checkedDown)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ConversionTests.swift b/Tests/PersonnelCoreTests/ConversionTests.swift
+index fa9f243..1957d6f 100644
+--- a/Tests/PersonnelCoreTests/ConversionTests.swift
++++ b/Tests/PersonnelCoreTests/ConversionTests.swift
+@@ -7,7 +7,9 @@ final class ConversionTests: XCTestCase {
+     private func touchdown(kicked: Bool) throws -> PlayEvent {
+         let scoring = try AvailableRoster(clubs[0]), defending = try AvailableRoster(clubs[1])
+         let runner = scoring.specialist(.rb)
+-        for seed in 1...1800 {
++        // A two-point score by the defense needs both a true targeted interception and a return past the offense.
++        let trials = kicked ? 1_800 : 12_000
++        for seed in 1...trials {
+             var draw = RandomSource(seed: UInt64(seed))
+             var event = PlayEvent(id: 3, quarter: 4, seconds: 7, offenseID: 0, down: 2, toGo: 1,
+                                   spot: 99, kind: .run, yards: 1)
+@@ -67,7 +69,7 @@ final class ConversionTests: XCTestCase {
+                 XCTAssertEqual(unit.interceptedBy, conversion.returnerID)
+                 XCTAssertTrue(unit.defense.contains(conversion.returnerID))
+                 XCTAssertTrue(unit.offense.contains(try XCTUnwrap(unit.passerID)))
+-                XCTAssertTrue(unit.offense.contains(unit.finisherID))
++                XCTAssertTrue(unit.offense.contains(try XCTUnwrap(unit.finisherID)))
+                 XCTAssertNil(event.extraPointKickerID)
+             }
+             let priorScores = kicked ? [3, 3] : [2, 3]
+diff --git a/Tests/PersonnelCoreTests/TryPassWindowTests.swift b/Tests/PersonnelCoreTests/TryPassWindowTests.swift
+new file mode 100644
+index 0000000..31c7f25
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/TryPassWindowTests.swift
+@@ -0,0 +1,95 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class TryPassWindowTests: XCTestCase {
++    func testConversionChartCreditsTheActualUntimedOutcomeAndNeverCreatesScrimmageStats() throws {
++        let clubs = Career(seed: 64511).clubs
++        let offense = try AvailableRoster(clubs[0]), defense = try AvailableRoster(clubs[1])
++        let names = Dictionary(uniqueKeysWithValues: (clubs[0].players + clubs[1].players).map { ($0.id, $0.name) })
++        var outcomes = Set<TryPassRecord.Result>(), sawOutlet = false, sawRun = false
++        for seed in 1...1800 {
++            var draw = RandomSource(seed: UInt64(seed))
++            let matchup = Conversion.GoalLineMatchup(scoring: offense, defending: defense, quarter: 4,
++                                                     seconds: 125, margin: -2, wear: [:], draw: &draw)
++            let ball = draw.unit()
++            var event = PlayEvent(id: 14, quarter: 4, seconds: 128, offenseID: 0, down: 1, toGo: 6,
++                                  spot: 94, kind: .run, yards: 6)
++            event.scoringTeam = clubs[0].id
++            event.points = 6
++            Conversion.twoPoints(&event, matchup: matchup, defending: defense, result: ball, draw: &draw)
++            let attempt = try XCTUnwrap(event.scrimmageTry)
++            guard let chart = attempt.passWindow else {
++                XCTAssertNil(attempt.passerID)
++                XCTAssertEqual(attempt.finisherID, matchup.formation.back.id)
++                XCTAssertEqual(event.points, ball < matchup.rushChance ? 8 : 6)
++                sawRun = true
++                continue
++            }
++            let first = outcomes.insert(chart.result).inserted
++            if chart.nextRead {
++                XCTAssertNotNil(matchup.pass.outlet)
++                XCTAssertEqual(attempt.finisherID, matchup.formation.back.id)
++                XCTAssertNotEqual(attempt.finisherID, chart.primaryID)
++                sawOutlet = true
++            }
++            if !first { continue }
++            let lostBeforeTarget = chart.result == .sacked || chart.result == .discarded
++            XCTAssertEqual(attempt.finisherID == nil, lostBeforeTarget)
++            XCTAssertEqual(chart.airYards == nil, lostBeforeTarget)
++            XCTAssertEqual(chart.route == nil, lostBeforeTarget)
++            XCTAssertEqual(chart.defenderID == nil, lostBeforeTarget)
++            if lostBeforeTarget {
++                let rusher = try XCTUnwrap(chart.rusherID), blocker = try XCTUnwrap(chart.blockerID)
++                XCTAssertTrue(attempt.defense.contains(rusher))
++                XCTAssertTrue(attempt.offense.contains(blocker))
++            } else {
++                XCTAssertTrue(attempt.offense.contains(try XCTUnwrap(attempt.finisherID)))
++                XCTAssertTrue(attempt.defense.contains(try XCTUnwrap(chart.defenderID)))
++                XCTAssertLessThanOrEqual(try XCTUnwrap(chart.airYards), 12)
++            }
++            if chart.result == .stopped { XCTAssertLessThan(try XCTUnwrap(chart.airYards), 2) }
++            if chart.result == .intercepted { XCTAssertEqual(chart.defenderID, attempt.interceptedBy) }
++            XCTAssertEqual(event.points, chart.result == .caught ? 8 : 6)
++            let copy = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(event))
++            XCTAssertEqual(copy.scrimmageTry, attempt)
++            let details = copy.film(name: { names[$0]! }).chart
++            XCTAssertTrue(details.contains { $0.label == "Try pass" && $0.value.contains(chart.result.rawValue) })
++            XCTAssertEqual(details.contains { $0.label == "Try target" || $0.label == "Try outlet" }, !lostBeforeTarget)
++            var book = GameRecord(homeID: 0, awayID: 1)
++            book.append(copy)
++            XCTAssertEqual(book.players.values.reduce(0) { $0 + $1.attempts + $1.sacksTaken + $1.targets }, 0)
++            if outcomes.count == 6 && sawRun && sawOutlet { break }
++        }
++        XCTAssertEqual(outcomes.count, 6)
++        XCTAssertTrue(sawRun && sawOutlet)
++    }
++
++    func testWideoutAndBackCanEachCatchTheBallAndBeStoppedAtTheFrontPylon() throws {
++        let clubs = Career(seed: 64511).clubs
++        let offense = try AvailableRoster(clubs[0]), defense = try AvailableRoster(clubs[1])
++        var stopped = Set<Position>()
++        for sample in 1...3000 {
++            var draw = RandomSource(seed: UInt64(sample))
++            let matchup = Conversion.GoalLineMatchup(scoring: offense, defending: defense, quarter: 4,
++                seconds: 220, margin: -2, wear: [:], draw: &draw)
++            let chart = matchup.pass.resolve(ball: 0.10, draw: &draw)
++            guard chart.result == .stopped, let read = chart.read else { continue }
++            XCTAssertLessThan(read.air, 2)
++            XCTAssertEqual(read.route, .flat)
++            stopped.insert(read.receiver.position)
++            if stopped.contains(.wr) && stopped.contains(.rb) { break }
++        }
++        XCTAssertTrue(stopped.contains(.wr))
++        XCTAssertTrue(stopped.contains(.rb))
++    }
++
++    func testOldTargetedTryCanBeReadWithoutGuessingRoutePressureOrDepth() throws {
++        let old = ScrimmageTry(offense: [11, 15], defense: [21], personnel: ScrimmagePersonnel(twoTightEnds: false, nickel: false),
++                               passerID: 11, finisherID: 15, interceptedBy: nil)
++        let decoded = try JSONDecoder().decode(ScrimmageTry.self, from: JSONEncoder().encode(old))
++        XCTAssertEqual(decoded.finisherID, 15)
++        XCTAssertEqual(decoded.passerID, 11)
++        XCTAssertNil(decoded.passWindow)
++    }
++}
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 9f9201a..2fdc0b0 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -364,7 +364,12 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+             count_units(try_unit["kicking"], try_unit["rushing"], True)
+         two_point = play.get("scrimmageTry")
+         if two_point is not None:
+-            if two_point["finisherID"] not in two_point["offense"]:
++            chart = two_point.get("passWindow") or {}
++            untargeted = chart.get("result") in ("Sacked", "Thrown away")
++            finisher = two_point.get("finisherID")
++            if untargeted and finisher is not None:
++                raise ValueError(f"Sack or throwaway credits a receiver at play {play['id']}")
++            if not untargeted and finisher not in two_point["offense"]:
+                 raise ValueError(f"Two-point target or runner missing at play {play['id']}")
+             count_units(two_point["offense"], two_point["defense"], False)
+ 
+diff --git a/docs/game-design.md b/docs/game-design.md
+index f716880..293357f 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -196,6 +196,8 @@ Players grow with instruction, meaningful reps, health and age. Coaching can imp
+ 
+ The staff chooses between its available kicker and a two-point play. At the whistle it compares the score each result would leave, the timeouts and likely remaining possessions, and the players who can line up at the two. A reliable kicker can protect a tie. A favorable short-yardage matchup can justify going for the win. Down eight after a touchdown, some staffs kick to stay seven away. Others try for two so a later touchdown can tie the game before its try. The GM can change the personnel through the depth chart. Detailed film records the coach’s aim when the choice affects a recognizable scoring margin. [NFL Next Gen Stats Decision Guide](https://www.nfl.com/news/introducing-the-next-gen-stats-decision-guide-a-new-analytics-tool-for-fourth-do)
+ 
++On a pass from the two, the first receiver can cross the goal line or work toward the back of the end zone. A released back can be the first read or give the quarterback an outlet in the flat. A catch in front of the plane still has to beat the defender. If the rush arrives first, the quarterback can be sacked or throw the ball away. The scoring play keeps its original clock. The try’s separate snap chart identifies the target, coverage and rusher when the play establishes them. [Eagles film on two-point routes and coverage assignments](https://www.philadelphiaeagles.com/news/eagle-eye-carson-wentz-s-best-play-of-the-season-19810334)
++
+ ### A last chance to get the ball back
+ 
+ In 2,048 simulated games, there were 139 kickoffs by clubs trailing by one score in the final two minutes. All kicked deep. On 84 occasions the opponent did nothing afterward except kneel. Fox River trailed 43–35 with 32 seconds and no timeouts, kicked a touchback and watched the winning quarterback kneel.

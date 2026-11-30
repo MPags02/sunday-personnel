@@ -1,0 +1,103 @@
+diff --git a/Sources/PersonnelCore/League/ReceivingOutlook.swift b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+--- a/Sources/PersonnelCore/League/ReceivingOutlook.swift
++++ b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+@@ -33,13 +33,18 @@
+     }
+     public static let method = "Reachable first reads per 100 base calls. Open receiver, unassisted protection, four-man rush."
+ 
+-    init(_ receiver: Athlete, club: GameClub, weeks: Int = 18) {
++    init(_ receiver: Athlete, club: GameClub, weeks: Int = 18, projectedDepth: [Athlete]? = nil) {
+         let qbs = club.depth(at: .qb)
+         let tackles = club.depth(at: .ot)
+         let guards = club.depth(at: .og)
+         let centers = club.depth(at: .c)
++        let depth = projectedDepth ?? club.depth(at: receiver.position)
++        // Incumbents keep their listed depth; a new signing competes for the same place as on signing day.
++        let projectedRank = depth.firstIndex { $0.id == receiver.id }
++            ?? club.preferredSigningRank(for: receiver, aheadOf: depth[...]) ?? depth.count
++        let wideoutsAhead = receiver.position == .wr ? Array(depth.prefix(projectedRank)) : []
+         let horizon = max(1, weeks)
+-        let recoveries = (qbs + tackles + guards + centers).map(\.weeksOut).filter { 0 < $0 && $0 < horizon }
++        let recoveries = (qbs + tackles + guards + centers + wideoutsAhead).map(\.weeksOut).filter { 0 < $0 && $0 < horizon }
+         let boundaries = Set(recoveries).sorted() + [horizon]
+         var start = 0, early = 0.0, deep = 0.0, open = 0.0
+         var passers: [(name: String, weeks: Int)] = []
+@@ -56,7 +61,11 @@
+                 let inside = guards.filter { $0.weeksOut <= start }.prefix(2)
+                 let replacement = Skills(power: 50, speed: 50, technique: 50, awareness: 50, hands: 50, stamina: 50)
+                 let center = centers.first { $0.weeksOut <= start }?.skills ?? replacement
+-                let vertical = Passing.downfieldShare(qb, attack: club.plan.offense, adjustment: club.plan.verticalReadAdjustment ?? 0)
++                let outside = wideoutsAhead.filter { $0.weeksOut <= start }.count < 2
++                let alignment: ReceiverAlignment = receiver.position == .te ? .attached : (outside ? .outside : .slot)
++                let routeAdjustment = ReceiverRoute.firstReadAdjustment(receiver, alignment: alignment, attack: club.plan.offense)
++                let vertical = Passing.downfieldShare(qb, attack: club.plan.offense,
++                                                     adjustment: (club.plan.verticalReadAdjustment ?? 0) + routeAdjustment)
+                 let passes = share * club.plan.offense.passRate
+                 let learning = 9 * (1 - (club.plan.offensiveFamiliarity ?? 1))
+                 func clock(for protection: Double) -> (start: Double, span: Double) {
+@@ -69,8 +78,9 @@
+                     let edge = clock(for: tackle.edgeProtection)
+                     let guardTime = clock(for: guardSkills.interiorProtection(alongside: center))
+                     let centerTime = clock(for: center.interiorProtection(alongside: guardSkills))
+-                    func reachable(deep: Bool) -> Double {
+-                        let depth = ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: false, draw: 0.5)
++                    func reachable(deep: Bool, distanceDraw: Double) -> Double {
++                        let depth = ReceiverRoute.plan(qb: qb, receiver: receiver, alignment: alignment, attack: club.plan.offense,
++                                                       deep: deep, backfield: false, draw: distanceDraw, goal: 99, seed: 0).air
+                         let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, airYards: depth, timing: 0.5))
+                         var onTime = 0.0
+                         // Average four equally likely fronts and integrate over the continuous shared pocket clock.
+@@ -83,10 +93,12 @@
+                             }
+                             onTime += (0.75 * survives(guardTime) + 0.25 * survives(centerTime)) / 4
+                         }
+-                        return onTime * chance(Passing.placement(qb, deep: deep, outlet: false) + 0.14)
++                        return onTime * chance(Passing.placement(qb, deep: deep, outlet: false, airYards: depth) + 0.14)
+                     }
+-                    early += passes * (1 - vertical) * reachable(deep: false) / 2
+-                    deep += passes * vertical * reachable(deep: true) / 2
++                    for distance in [0.25, 0.75] {
++                        early += passes * (1 - vertical) * reachable(deep: false, distanceDraw: distance) / 4
++                        deep += passes * vertical * reachable(deep: true, distanceDraw: distance) / 4
++                    }
+                 }
+             } else { open += share }
+             start = end
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -320,7 +320,7 @@
+         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
+         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
+             * availability * horizon * Double(cap) / Double(LeagueMarket.standardCap)
+-        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining) : nil
++        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining, projectedDepth: depth) : nil
+         return Valuation(estimate: max(750, Int(estimate / 50) * 50), projectedGrade: projected,
+                          expectedRole: opportunity, fit: description + roleNote, evidence: notes,
+                          earlierFilmYear: earlierFilmYear, receiving: receiving)
+diff --git a/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift b/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift
+@@ -0,0 +1,21 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceivingRouteOutlookTests: XCTestCase {
++    func testReturningOutsideStarterChangesTheProjectedRouteAssignmentForTheWeeksHePlays() {
++        var club = Career(seed: 6026).clubs[0]
++        club.plan.offense = .spread
++        let depth = club.depth(at: .wr)
++        var receiver = depth[0]
++        receiver.style.vertical = 0.95
++        let outside = ReceivingOutlook(receiver, club: club, projectedDepth: [receiver, depth[1], depth[2]])
++        var slotDepth = [depth[1], depth[2], receiver]
++        let slot = ReceivingOutlook(receiver, club: club, projectedDepth: slotDepth)
++        XCTAssertNotEqual(outside.deep, slot.deep)
++        XCTAssertNotEqual(outside.early, slot.early)
++        slotDepth[0].weeksOut = 8
++        let mixed = ReceivingOutlook(receiver, club: club, projectedDepth: slotDepth)
++        XCTAssertEqual(mixed.deep, (8 * outside.deep + 10 * slot.deep) / 18, accuracy: 0.000001)
++        XCTAssertEqual(mixed.early, (8 * outside.early + 10 * slot.early) / 18, accuracy: 0.000001)
++    }
++}

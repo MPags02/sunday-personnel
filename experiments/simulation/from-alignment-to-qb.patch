@@ -1,0 +1,93 @@
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 50ed759..0a686aa 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -398,6 +398,14 @@ public enum Passing {
+             edge = clocks.edge
+             inside = clocks.inside
+         }
++        if let front = matchup.rushPersonnel {
++            // A clean win against the blocker still leaves the trip from the line to the QB.
++            let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: firstRelease, seed: seed).depthBehindLine
++            let width = 3.65 + 3.25 * matchup.edgeWidth
++            edge = max(edge, RushApproach.firstApproach(width: width, depth: depth, rusher: front.edge, seed: seed))
++            let shade = matchup.interiorShade == true ? 1.75 : 1.1
++            inside = max(inside, RushApproach.firstApproach(width: shade, depth: depth, rusher: front.inside, seed: seed ^ 0x92e3))
++        }
+         var rushDraw = RandomSource(seed: seed ^ 0x59ba041f7623c8d1)
+         let third = matchup.blitz?.arrival(draw: rushDraw.unit()) ?? .infinity
+         let protectedInside = inside + (helpsInside ? helpTime : 0)
+diff --git a/Sources/PersonnelCore/Football/RushApproach.swift b/Sources/PersonnelCore/Football/RushApproach.swift
+new file mode 100644
+index 0000000..8e386ec
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/RushApproach.swift
+@@ -0,0 +1,16 @@
++import Foundation
++
++enum RushApproach {
++    /// Fastest direct trip from the defender's alignment to the edge of this pocket.
++    static func firstApproach(width: Double, depth: Double, rusher: Athlete, seed: UInt64) -> Double {
++        var step = RandomSource(seed: seed ^ 0xfd2cd2907eb28a16)
++        let stance = 0.6 + step.unit() * 0.9
++        let distance = max(0, hypot(width, depth + stance) - 2.5)
++        let getOff = max(0.04, 0.14 + (step.unit() - 0.5) * 0.13 - (rusher.skills.awareness - 70) * 0.001)
++        let acceleration = max(3.1, 4.75 + (rusher.skills.power - 65) * 0.027 + (step.unit() - 0.5) * 1.5)
++        let topSpeed = max(4.4, 6.7 + (rusher.skills.speed - 70) * 0.045)
++        let acceleratingDistance = topSpeed * topSpeed / (2 * acceleration)
++        if distance <= acceleratingDistance { return getOff + sqrt(2 * distance / acceleration) }
++        return getOff + topSpeed / acceleration + (distance - acceleratingDistance) / topSpeed
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/RushApproachTests.swift b/Tests/PersonnelCoreTests/RushApproachTests.swift
+new file mode 100644
+index 0000000..8e37c47
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/RushApproachTests.swift
+@@ -0,0 +1,46 @@
++import XCTest
++@testable import PersonnelCore
++
++final class RushApproachTests: XCTestCase {
++    func testNamedRushCannotThreatenBeforeReachingTheQuarterbacksSetPoint() throws {
++        let teams = Career(seed: 33781).clubs
++        var resolved = 0, limitedByTravel = 0, threwBeforeRush = 0
++        for index in 0..<6 {
++            var game = try FootballGame(home: teams[index], away: teams[index + 10], seed: UInt64(99071 + index))
++            var calls = [Int: (PassMatchup, UInt64)]()
++            game.observePass = { _, id, matchup, seed in calls[id] = (matchup, seed) }
++            for event in game.finish().events {
++                guard let pass = event.pass, let (matchup, seed) = calls[event.id], matchup.blitz == nil,
++                      let front = matchup.rushPersonnel, let lane = pass.rushLane else { continue }
++                let release = Passing.releaseTime(matchup.quarterback, window: pass.routeTime)
++                let depth = ThrowGeometry.pocket(airYards: 0, alignment: .slot, releaseTime: release, seed: seed).depthBehindLine
++                let width = lane == .edge ? 3.65 + 3.25 * matchup.edgeWidth : (matchup.interiorShade == true ? 1.75 : 1.1)
++                let earliest = RushApproach.firstApproach(width: width, depth: depth,
++                    rusher: lane == .edge ? front.edge : front.inside, seed: lane == .edge ? seed : seed ^ 0x92e3)
++                XCTAssertGreaterThanOrEqual(pass.pressureTime + 0.000001, earliest)
++                if abs(pass.pressureTime - earliest) < 0.000001 { limitedByTravel += 1 }
++                if !pass.pressured && pass.actionTime < pass.pressureTime { threwBeforeRush += 1 }
++                resolved += 1
++            }
++        }
++        XCTAssertGreaterThan(resolved, 75)
++        XCTAssertGreaterThan(limitedByTravel, 0)
++        XCTAssertGreaterThan(threwBeforeRush, 0)
++    }
++
++    func testCleanRushStillHasToCoverTheDistanceFromTheLine() throws {
++        let team = Career(seed: 64511).clubs[1]
++        var rusher = try XCTUnwrap(team.depth(at: .edge).first)
++        rusher.skills.speed = 65
++        rusher.skills.power = 65
++        var explosive = rusher
++        explosive.skills.speed = 90
++        explosive.skills.power = 88
++        for seed in UInt64(0)..<36 {
++            let wide = RushApproach.firstApproach(width: 6, depth: 8, rusher: rusher, seed: seed)
++            XCTAssertGreaterThan(wide, RushApproach.firstApproach(width: 2, depth: 8, rusher: rusher, seed: seed))
++            XCTAssertGreaterThan(wide, RushApproach.firstApproach(width: 6, depth: 5, rusher: rusher, seed: seed))
++            XCTAssertGreaterThan(wide, RushApproach.firstApproach(width: 6, depth: 8, rusher: explosive, seed: seed))
++        }
++    }
++}

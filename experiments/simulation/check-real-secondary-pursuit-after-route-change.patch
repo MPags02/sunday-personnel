@@ -1,0 +1,63 @@
+diff --git a/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift b/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift
+index 5e1f4a1..a46be9f 100644
+--- a/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift
++++ b/Tests/PersonnelCoreTests/CatchPursuitAngleTests.swift
+@@ -11,7 +11,7 @@ final class CatchPursuitAngleTests: XCTestCase {
+             (6, 10, 84100038, 610, 1042, 10, 10, .inFront, false),       // Maxwell Beasley in front of Luis Jackson.
+             (17, 27, 84100241, 1716, 2749, 23, 23, .alongside, false),  // Donovan Reed stayed with Clayton Ward.
+             (25, 2, 84101113, 2510, 245, 10, 18, .trailing, false),     // Everett Khan turned upfield.
+-            (27, 5, 84107419, 2710, 543, 25, 35, .trailing, true),      // Nelson beat his man and reached the sideline.
++            (2, 24, 85106338, 213, 2449, 21, 45, .trailing, true),      // The second read beat his man and reached the sideline.
+             (27, 5, 84190907, 2710, 543, 25, 31, .trailing, true)       // Here the support defender stayed in play.
+         ]
+         for x in examples {
+@@ -35,7 +35,7 @@ final class CatchPursuitAngleTests: XCTestCase {
+             XCTAssertTrue((film.credits + film.chart).contains { $0.label == "In coverage" && $0.value == String(x.defender) })
+             if x.second {
+                 XCTAssertEqual(pass.catchPursuit?.beatenDefenderID, x.defender)
+-                if x.seed == 84107419 {
++                if x.seed == 85106338 {
+                     XCTAssertEqual(play.ranOutOfBounds, true)
+                     XCTAssertNil(play.tackle)
+                     XCTAssertNil(pass.catchPursuit?.supportTacklerID)
+diff --git a/Tests/PersonnelCoreTests/RouteCatchRunTests.swift b/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
+index 47515f1..b758805 100644
+--- a/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
++++ b/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
+@@ -91,8 +91,15 @@ final class RouteCatchRunTests: XCTestCase {
+                     if pass.target == .outlet || backLeavingTheBackfield {
+                         let duties = try XCTUnwrap(assignments[event.id]?.duties)
+                         let cover = try XCTUnwrap(event.targetDefender)
+-                        let helper = [duties.short, duties.outlet, duties.deep].first { $0.id != cover }
+-                        XCTAssertEqual(stopped, helper?.id)
++                        if let bracket = pass.bracket, bracket.receiverID == event.targetID,
++                           pass.catchPointDefenderID == bracket.safetyID {
++                            // The safety missed the first tackle. The original cover player is still in pursuit.
++                            XCTAssertEqual(pursuit.beatenDefenderID, bracket.safetyID)
++                            XCTAssertEqual(stopped, cover)
++                        } else {
++                            let helper = [duties.short, duties.outlet, duties.deep].first { $0.id != cover }
++                            XCTAssertEqual(stopped, helper?.id)
++                        }
+                     } else {
+                         XCTAssertNotEqual(stopped, event.runSupportID)
+                     }
+diff --git a/Tests/PersonnelCoreTests/ScreenPassTests.swift b/Tests/PersonnelCoreTests/ScreenPassTests.swift
+index 7e0a849..95ef0c0 100644
+--- a/Tests/PersonnelCoreTests/ScreenPassTests.swift
++++ b/Tests/PersonnelCoreTests/ScreenPassTests.swift
+@@ -19,7 +19,13 @@ final class ScreenPassTests: XCTestCase {
+                     XCTAssertTrue(play.defensiveUnit.contains(support))
+                     XCTAssertLessThan(play.points, 6)
+                 }
+-                XCTAssertEqual(play.targetDefender, missed)
++                if let bracket = pass.bracket, bracket.receiverID == play.targetID,
++                   pass.catchPointDefenderID == bracket.safetyID {
++                    XCTAssertEqual(missed, bracket.safetyID)
++                    XCTAssertNotEqual(play.targetDefender, missed)
++                } else {
++                    XCTAssertEqual(play.targetDefender, missed)
++                }
+                 let saved = try JSONEncoder().encode(play)
+                 let reopened = try JSONDecoder().decode(PlayEvent.self, from: saved)
+                 let chart = reopened.film(name: String.init).chart

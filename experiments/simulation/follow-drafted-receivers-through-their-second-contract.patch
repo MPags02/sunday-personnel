@@ -1,0 +1,108 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index eae0494..e88becc 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -317,6 +317,37 @@ def record_lead_passer(volume, big_games, year, game, club, participants, box, i
+                           "attempts": throws, "passing_yards": gain})
+ 
+ 
++def drafted_receiver_careers(career, weekly_years):
++    """Follow a draft class through its first six complete regular seasons, including years with zero targets."""
++    players = {}
++    groups = defaultdict(list)
++    for player, file in (career.get("draftArchive") or {}).items():
++        athlete = file.get("athlete") or {}
++        position = athlete.get("position")
++        year, pick = file.get("collegeClassYear"), file.get("draftSlot")
++        if position not in ("WR", "TE") or year is None or not pick:
++            continue
++        years = range(year, year + 6)
++        if any(season not in weekly_years for season in years):
++            continue
++        rookie_to_sixth = [weekly_years[season].get(str(player), (0, 0)) for season in years]
++        targets, yards = map(list, zip(*rookie_to_sixth))
++        players[str(player)] = {"name": athlete.get("name"), "position_at_draft": position,
++                                "draft_year": year, "pick": pick, "targets": targets, "receiving_yards": yards}
++        band = "1–32" if pick <= 32 else "33–96" if pick <= 96 else "97+"
++        groups[position + " picks " + band].append((targets, yards))
++    bands = {}
++    for band, careers in sorted(groups.items()):
++        # Three targets per scheduled game in the game's 17-game regular season.
++        roles = [[target >= 51 for target in targets] for targets, _ in careers]
++        bands[band] = {"picks": len(careers), "targets_per_season_threshold": 51,
++                       "players_at_threshold_by_year": [sum(row) for row in zip(*roles)],
++                       "lost_threshold_from_year_four_to_five": sum(row[3] and not row[4] for row in roles),
++                       "first_reached_threshold_after_year_two": sum(not any(row[:2]) and any(row[2:]) for row in roles),
++                       "1000_yards_in_any_season": sum(max(yards) >= 1000 for _, yards in careers)}
++    return {"by_position_and_pick": bands, "players": players}
++
++
+ def drafted_workloads(career, weekly_years):
+     """Follow all known drafted QBs and backs, including zero-work years, through four complete seasons."""
+     players = {}
+@@ -803,6 +834,7 @@ def audit(career):
+     team_sack_leaders = {}
+     club_names = {club["id"]: club.get("name") for club in career.get("clubs", []) if "id" in club}
+     weekly_workloads = {}
++    weekly_receiving = {}
+     passer_opponents = {}
+     passer_work_by_result = {}
+     position_game_years = {}
+@@ -945,6 +977,12 @@ def audit(career):
+             team_sack_leaders[year] = club_sack_leaders(club_sack_games, club_names)
+             weekly_workloads[year] = {player: (row["passAttempts"], row["carries"], row["passing"], row["rushing"])
+                                       for player, row in by_player.items() if row["passAttempts"] or row["carries"]}
++            target_lines = {player: (row["targets"], row["receiving"]) for player, row in by_player.items()
++                            if row["targets"] or row["receiving"]}
++            season_target_lines = {player: (line.get("targets", 0), line.get("receivingYards", 0))
++                                   for player, line in lines.items() if line.get("targets") or line.get("receivingYards")}
++            if target_lines and target_lines == season_target_lines:
++                weekly_receiving[year] = target_lines
+             for player, row in leaders.items():
+                 log = sorted(receiver_games[player], key=lambda game: (game["week"], game["fixture"]))
+                 row["game_log"] = log
+@@ -1001,6 +1039,7 @@ def audit(career):
+         "sack_leaders_by_season": sack_leader_seasons,
+         "leading_pass_rushers_in_completed_seasons": pass_rusher_careers(rusher_leaders, seasons, completed, rusher_game_years, identities),
+         "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
++        "first_six_seasons_of_drafted_receivers": drafted_receiver_careers(career, weekly_receiving),
+         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
+         "passer_work_by_final_margin_200_attempts": passer_work_by_result,
+         "rushing_and_receiving_yardage_by_position": yardage_by_position(position_game_years),
+diff --git a/Tools/test_audit_draft_workload.py b/Tools/test_audit_draft_workload.py
+index c8bde75..4456a59 100644
+--- a/Tools/test_audit_draft_workload.py
++++ b/Tools/test_audit_draft_workload.py
+@@ -1,9 +1,31 @@
+ import unittest
+ 
+-from audit_simulation import drafted_workloads
++from audit_simulation import drafted_receiver_careers, drafted_workloads
+ 
+ 
+ class DraftWorkloadTests(unittest.TestCase):
++    def test_receivers_followed_through_year_six_include_unused_picks_and_lost_roles(self):
++        def pick(name, slot, year=2027):
++            return {"athlete": {"name": name, "position": "WR"}, "collegeClassYear": year, "draftSlot": slot}
++        career = {"draftArchive": {"1": pick("Starter", 9), "2": pick("Late starter", 30),
++                                  "3": pick("Unused", 97), "4": pick("Current rookie", 12, 2032),
++                                  "5": pick("Undrafted", None)}}
++        weekly = {year: {} for year in range(2027, 2033)}
++        weekly[2030] = {"1": (125, 1002)}
++        weekly[2031] = {"2": (51, 672)}
++        weekly[2032] = {"1": (1, -2)}
++        result = drafted_receiver_careers(career, weekly)
++        self.assertEqual(result["players"].keys(), {"1", "2", "3"})
++        self.assertEqual(result["players"]["1"]["receiving_yards"], [0, 0, 0, 1002, 0, -2])
++        self.assertEqual(result["players"]["3"]["targets"], [0] * 6)
++        band = result["by_position_and_pick"]["WR picks 1–32"]
++        self.assertEqual(band["players_at_threshold_by_year"], [0, 0, 0, 1, 1, 0])
++        self.assertEqual(band["lost_threshold_from_year_four_to_five"], 1)
++        self.assertEqual(band["first_reached_threshold_after_year_two"], 2)
++        self.assertEqual(band["1000_yards_in_any_season"], 1)
++        del weekly[2029]
++        self.assertFalse(drafted_receiver_careers(career, weekly)["players"])
++
+     def test_complete_rookie_windows_include_unused_picks_and_keep_season_order(self):
+         def pick(position, year, slot):
+             return {"athlete": {"position": position, "name": position + str(slot)},

@@ -1,0 +1,206 @@
+diff --git a/Sources/PersonnelCore/League/RivalBidding.swift b/Sources/PersonnelCore/League/RivalBidding.swift
+--- a/Sources/PersonnelCore/League/RivalBidding.swift
++++ b/Sources/PersonnelCore/League/RivalBidding.swift
+@@ -261,6 +261,8 @@
+                 }
+             }
+         }
+-        return plan
+-    }
+-}
++        guard spring else { return plan }
++        let pool = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
++        return fundCompetingStarters(in: plan, pool: pool, market: m)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/CompetingStarterOffers.swift b/Sources/PersonnelCore/League/CompetingStarterOffers.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/League/CompetingStarterOffers.swift
+@@ -0,0 +1,89 @@
++private struct StartingCandidate {
++    let player: Athlete
++    let value: Valuation
++    let offer: MarketOffer
++}
++
++extension Career {
++    /// Compare two live jobs before committing a club's remaining spring payroll.
++    func fundCompetingStarters(in plan: RivalMarketPlan, pool: [Int: Athlete], market: LeagueMarket) -> RivalMarketPlan {
++        var revised = plan
++        let indicesByClub = Dictionary(grouping: plan.searches.indices, by: { plan.searches[$0].club })
++        for (id, searches) in indicesByClub where searches.count > 1 {
++            let club = clubs[id]
++            var targets: [Int: StartingCandidate] = [:]
++            for index in searches {
++                let search = plan.searches[index]
++                let depth = club.depth(at: search.position) + (market.reserves?.injured[id] ?? []).filter { $0.position == search.position }
++                let jobs = search.position.startingJobs(in: club.plan)
++                let grades = depth.map { evaluation(of: $0, for: id).projectedGrade }.sorted(by: >)
++                let incumbent = grades.count < jobs ? 58 : grades[jobs - 1]
++                for bid in search.candidates.prefix(2) {
++                    guard let player = pool[bid.playerID] else { continue }
++                    let value = evaluation(of: player, for: id)
++                    if value.expectedRole >= 0.6, value.projectedGrade >= incumbent + 5,
++                       Evaluation.appeal(of: bid.deal, to: player, club: club, value: value) >= market.acceptanceTarget(for: value) {
++                        targets[player.id] = StartingCandidate(player: player, value: value, offer: bid)
++                    }
++                }
++            }
++            let firstCalls = searches.compactMap { index in plan.searches[index].candidates.first.flatMap { targets[$0.playerID] } }
++            for index in searches {
++                let search = plan.searches[index]
++                guard search.openings == 1 else { continue }
++                let otherJobs = firstCalls.filter { $0.player.position != search.position }
++                guard !otherJobs.isEmpty else { continue }
++                var bids = search.candidates
++                var changed = false, reconsiderSecond = false
++                for i in bids.indices.prefix(2) {
++                    guard let player = targets[bids[i].playerID],
++                          let terms = guaranteedSeason(for: player, alongside: otherJobs, at: club, market: market) else { continue }
++                    bids[i].deal = terms
++                    bids[i].negotiationNote = "The club budgeted for another starter."
++                    if let j = revised.inquiries[player.player.id]?.firstIndex(where: { $0.clubID == id }) {
++                        revised.inquiries[player.player.id]?[j] = bids[i]
++                    }
++                    changed = true
++                    if i == 1 { reconsiderSecond = true }
++                }
++                guard changed else { continue }
++                if reconsiderSecond, let a = pool[bids[0].playerID], let b = targets[bids[1].playerID] {
++                    let first = evaluation(of: a, for: id)
++                    if b.value.expectedRole >= first.expectedRole, b.value.projectedGrade > first.projectedGrade,
++                       bids[1].deal.tradeSurplus(annualValue: b.value.estimate, extension: nil) >
++                        bids[0].deal.tradeSurplus(annualValue: first.estimate, extension: nil) {
++                        bids.swapAt(0, 1)
++                    }
++                }
++                revised.searches[index] = RivalMarketSearch(club: id, position: search.position, candidates: bids, openings: search.openings)
++            }
++        }
++        return revised
++    }
++
++    private func guaranteedSeason(for target: StartingCandidate, alongside jobs: [StartingCandidate],
++                                  at club: GameClub, market: LeagueMarket) -> Deal? {
++        let original = target.offer.deal, player = target.player
++        guard original.years == 1, market.contracts[player.id] == nil,
++              let opening = try? signingOpening(in: market, club: club, for: player, releasing: nil),
++              original.fits(room: offerRoom(in: market, opening: opening, position: player.position, years: 1)) else { return nil }
++        func canAlsoSign(_ terms: Deal, _ other: StartingCandidate) -> Bool {
++            var ledger = market, team = club
++            ledger.contracts[player.id] = terms
++            team.players.append(player)
++            guard let next = try? signingOpening(in: ledger, club: team, for: other.player, releasing: nil) else { return false }
++            let room = offerRoom(in: ledger, opening: next, position: other.player.position, years: other.offer.deal.years)
++            return other.offer.deal.fits(room: room)
++        }
++        let competing = jobs.filter { !canAlsoSign(original, $0) }
++        guard !competing.isEmpty else { return nil }
++        let terms = Evaluation.leastExpensiveTerms(upTo: original.current, terms: { annual in
++            try! Deal(annual: annual, years: 1, guaranteed: annual, shape: .even)
++        }, accepted: {
++            $0.guaranteed >= original.guaranteed &&
++                Evaluation.appeal(of: $0, to: player, club: club, value: target.value) >= market.acceptanceTarget(for: target.value)
++        })
++        guard let terms, terms.current < original.current, competing.contains(where: { canAlsoSign(terms, $0) }) else { return nil }
++        return terms
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/CompetingStarterOfferTests.swift b/Tests/PersonnelCoreTests/CompetingStarterOfferTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CompetingStarterOfferTests.swift
+@@ -0,0 +1,92 @@
++import XCTest
++@testable import PersonnelCore
++
++final class CompetingStarterOfferTests: XCTestCase {
++    func testACommittedSecondStarterCanMakeOneGuaranteedSeasonWorthOffering() throws {
++        var spring = Career(seed: 6026)
++        try spring.acceptJob(spring.openings[0])
++        let id = try XCTUnwrap(spring.clubs.first { $0.id != spring.userClub }?.id)
++        var market = try XCTUnwrap(spring.market)
++        market.phase = .freeAgency
++        market.round = 1
++        market.contracts = [:]
++        market.dead[id] = []
++        spring.draft = nil
++        spring.clubs[id].players.removeAll { $0.position == .qb || $0.position == .wr }
++        let club = spring.clubs[id]
++        func player(_ position: Position, skills: Double) throws -> Athlete {
++            var p = try XCTUnwrap(market.freeAgents.first { $0.position == position })
++            p.skills = Skills(power: skills, speed: skills, technique: skills, awareness: skills, hands: skills, stamina: skills)
++            p.age = 27
++            p.weeksOut = 0
++            return p
++        }
++        let qb = try player(.qb, skills: 87), receiver = try player(.wr, skills: 84)
++        var other = try XCTUnwrap(market.freeAgents.first { $0.position == .qb && $0.id != qb.id })
++        other.skills = Skills(power: 72, speed: 72, technique: 72, awareness: 72, hands: 72, stamina: 72)
++        other.age = 34
++        let pool = [qb.id: qb, receiver.id: receiver, other.id: other]
++        market.freeAgents = [qb, receiver, other]
++        spring.market = market
++        let q = spring.evaluation(of: qb, for: id), w = spring.evaluation(of: receiver, for: id)
++        XCTAssertGreaterThanOrEqual(q.expectedRole, 0.8)
++        XCTAssertGreaterThanOrEqual(w.expectedRole, 0.8)
++        let salary = q.estimate * 6 / 5
++        let original = try Deal(annual: salary, years: 1, guaranteed: salary / 3, shape: .even)
++        let wrSalary = max(w.estimate, salary)
++        let wrTerms = try Deal(annual: wrSalary, years: 2, guaranteed: wrSalary, shape: .even)
++        let guaranteed = try XCTUnwrap(Evaluation.leastExpensiveTerms(upTo: salary, terms: {
++            try! Deal(annual: $0, years: 1, guaranteed: $0, shape: .even)
++        }, accepted: {
++            $0.guaranteed >= original.guaranteed && Evaluation.appeal(of: $0, to: qb, club: club, value: q) >= market.acceptanceTarget(for: q)
++        }))
++        XCTAssertGreaterThan(salary - guaranteed.current, 2_000)
++        var booked = market, signedClub = club
++        booked.contracts[qb.id] = guaranteed
++        signedClub.players.append(qb)
++        let receiverRoom = spring.signingRoom(booked, club: signedClub, signing: .wr)
++        let debt = receiverRoom - wrTerms.current - 1_000
++        market.dead[id] = [debt]
++        XCTAssertGreaterThanOrEqual(spring.signingRoom(market, club: club, signing: .qb), original.current)
++        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: wrTerms, to: receiver, club: club, value: w), market.acceptanceTarget(for: w))
++        let qbBid = MarketOffer(playerID: qb.id, clubID: id, deal: original)
++        let wrBid = MarketOffer(playerID: receiver.id, clubID: id, deal: wrTerms)
++        let qbSearch = RivalMarketSearch(club: id, position: .qb, candidates: [qbBid], openings: 1)
++        let wrSearch = RivalMarketSearch(club: id, position: .wr, candidates: [wrBid], openings: 1)
++        let inquiry = [qb.id: [qbBid]]
++        func plan(_ jobs: [RivalMarketSearch], _ m: LeagueMarket) -> RivalMarketPlan {
++            spring.fundCompetingStarters(in: RivalMarketPlan(searches: jobs, inquiries: inquiry), pool: pool, market: m)
++        }
++        let revised = plan([qbSearch, wrSearch], market)
++        XCTAssertEqual(revised.searches[0].candidates[0].deal, guaranteed)
++        XCTAssertEqual(revised.inquiries[qb.id]?.first?.deal, guaranteed)
++        XCTAssertEqual(revised.searches[1].candidates[0].deal, wrTerms)
++        XCTAssertEqual(plan([qbSearch], market).searches[0].candidates[0].deal, original)
++        XCTAssertEqual(plan([qbSearch, wrSearch], booked).searches[0].candidates[0].deal, original)
++        var ampleRoom = market
++        ampleRoom.dead[id] = []
++        XCTAssertEqual(plan([qbSearch, wrSearch], ampleRoom).searches[0].candidates[0].deal, original)
++        var noRoom = market
++        noRoom.dead[id] = [debt + 3_000]
++        XCTAssertEqual(plan([qbSearch, wrSearch], noRoom).searches[0].candidates[0].deal, original)
++        var futureDebt = market
++        futureDebt.dead[id] = [debt, market.cap]
++        XCTAssertEqual(plan([qbSearch, wrSearch], futureDebt).searches[0].candidates[0].deal, original)
++        var secure = qbBid
++        secure.deal = try Deal(annual: salary, years: 1, guaranteed: salary, shape: .even)
++        let secureSearch = RivalMarketSearch(club: id, position: .qb, candidates: [secure], openings: 1)
++        XCTAssertEqual(plan([secureSearch, wrSearch], market).searches[0].candidates[0].deal, secure.deal)
++        var minimum = wrBid
++        minimum.deal = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        let poorBid = RivalMarketSearch(club: id, position: .wr, candidates: [minimum], openings: 1)
++        XCTAssertEqual(plan([qbSearch, poorBid], market).searches[0].candidates[0].deal, original)
++
++        // The other quarterback keeps his actual multi-year terms. Both are still available as fallbacks.
++        let veteran = MarketOffer(playerID: other.id, clubID: id,
++                                 deal: try Deal(annual: q.estimate, years: 2, guaranteed: q.estimate, shape: .even))
++        let twoQBs = RivalMarketSearch(club: id, position: .qb, candidates: [veteran, qbBid], openings: 1)
++        let ranked = plan([twoQBs, wrSearch], market).searches[0].candidates
++        XCTAssertEqual(ranked.map(\.playerID), [qb.id, other.id])
++        XCTAssertEqual(ranked.map(\.deal), [guaranteed, veteran.deal])
++    }
++}

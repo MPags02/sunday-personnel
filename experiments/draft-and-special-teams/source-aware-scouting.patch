@@ -1,0 +1,148 @@
+diff --git a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+index 1fc542c..c49daaf 100644
+--- a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
++++ b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+@@ -131,7 +131,12 @@ public extension Prospect {
+         guard !relevant.isEmpty else { return brief }
+ 
+         let ratings = individualRatings(observer: observer, using: relevant)
+-        var best: (bound: Int, text: String, skill: PersonnelSkill)?, risk: (bound: Int, text: String, skill: PersonnelSkill)?
++        // A workout or interview can tip the projection even when the film alone is inconclusive.
++        let checks = relevant.filter { $0.method != .film }
++        let filmRatings = studied.flatMap { checks.isEmpty ? nil : individualRatings(observer: observer, using: [$0]) }
++        let testingRatings = filmRatings == nil ? [] : individualRatings(observer: observer, using: checks)
++        typealias Finding = (bound: Int, text: String, takeaway: String, short: String)
++        var best: Finding?, risk: Finding?
+         var unmeasured: String?, unresolved: String?
+         for (skill, label) in measurements {
+             guard let rating = ratings.first(where: { $0.id == skill.rawValue }),
+@@ -156,14 +161,45 @@ public extension Prospect {
+                 }
+             }
+             // A range that crosses the neutral role benchmark cannot support a directional label.
+-            if enoughFilm, low > max(66, best?.bound ?? 66) { best = (low, "Projects to \(job) · \(evidence)", skill) }
+-            if enoughFilm, high < min(66, risk?.bound ?? 66) { risk = (high, "May struggle to \(job) · \(evidence)", skill) }
++            func finding(strength: Bool) -> Finding {
++                let bound = strength ? low : high
++                let claim = strength ? "Projects to \(job)" : "May struggle to \(job)"
++                let observed = role.quickRead(for: skill, strength: strength)
++                let filmClaim = (bound, "\(claim) · \(evidence)", observed, observed)
++                guard let filmRatings,
++                      let check = checks.first(where: { $0.method.evidenceWeight(for: skill) > 0 }),
++                      let test = testingRatings.first(where: { $0.id == skill.rawValue }),
++                      let testLow = test.low, let testHigh = test.high else { return filmClaim }
++                let tape = filmRatings.first { $0.id == skill.rawValue }
++                let confirmed = strength ? (tape?.low ?? 66) > 66 : (tape?.high ?? 66) < 66
++                if confirmed { return filmClaim }
++                let method = check.method == .interview ? "interview" : "workout"
++                let detail = "\(claim) · \(method) \(label.lowercased()) \(testLow)–\(testHigh)"
++                    + (tape?.low == nil ? "" : " · \(evidence)")
++                let opposed = strength ? (tape?.high ?? 66) < 66 : (tape?.low ?? 66) > 66
++                let read, short: String
++                if opposed {
++                    read = "Film and \(method) disagree on his \(label.lowercased())."
++                    short = "Scouts disagree on his \(label.lowercased())."
++                } else if strength && testLow > 66 {
++                    read = "His \(method) suggests he can \(job)."
++                    short = "\(method.capitalized) favors his \(label.lowercased())."
++                } else if strength {
++                    read = "Scouts project him to \(job)."
++                    short = "Scouts like his \(label.lowercased())."
++                } else {
++                    read = "Can he \(job)?"
++                    short = "Check his \(label.lowercased())."
++                }
++                return (bound, detail, read, short)
++            }
++            if enoughFilm, low > max(66, best?.bound ?? 66) { best = finding(strength: true) }
++            if enoughFilm, high < min(66, risk?.bound ?? 66) { risk = finding(strength: false) }
+             if unresolved == nil, !enoughFilm || (low <= 66 && high >= 66) { unresolved = "Can he \(job)? \(evidence)." }
+         }
+         if studied != nil {
+-            let points = [best.map { role.quickRead(for: $0.skill, strength: true) },
+-                          risk.map { role.quickRead(for: $0.skill, strength: false) }].compactMap { $0 }
+-            if !points.isEmpty { brief.takeaway = points.joined(separator: " ") }
++            if let best, let risk { brief.takeaway = best.short + " " + risk.short }
++            else if let point = best ?? risk { brief.takeaway = point.takeaway }
+             else {
+                 switch role.name {
+                 case "Long-range kicker": brief.takeaway = "Can he make long field goals?"
+diff --git a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+index ae3bc8f..62b783d 100644
+--- a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
++++ b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+@@ -2,6 +2,74 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ProspectScoutingBriefTests: XCTestCase {
++    func testACrossCheckCanTipAProjectionWithoutBecomingAnObservedCollegeWin() throws {
++        var base = Career(seed: 85391)
++        let club = try XCTUnwrap(base.openings.first)
++        try base.acceptJob(club)
++        for (name, roleName, method, sample) in [("Lorenzo Fields", "Field stretcher", ScoutMethod.workout, "41/68"),
++                                                  ("Tariq Blake", "Zone coverage", .interview, "10/15")] {
++            var career = base
++            let index = try XCTUnwrap(career.draft?.board.firstIndex { $0.athlete.name == name })
++            let prospect = try XCTUnwrap(career.draft?.board[index])
++            let role = try XCTUnwrap(PlayerRole.options(at: prospect.athlete.position).first { $0.name == roleName })
++            try career.scout(prospect.id, method: .film, roleName: roleName)
++            let film = try XCTUnwrap(career.draft?.board[index])
++            XCTAssertTrue(film.scoutingBrief(for: role, observer: club).takeaway.hasSuffix("?"))
++            try career.scout(prospect.id, method: method)
++            let mixed = try XCTUnwrap(career.draft?.board[index])
++            let brief = mixed.scoutingBrief(for: role, observer: club)
++            let source = method == .workout ? "workout" : "interview"
++            XCTAssertTrue(brief.takeaway.contains(source), brief.takeaway)
++            XCTAssertTrue(brief.takeaway.contains("suggests"), brief.takeaway)
++            XCTAssertFalse(brief.takeaway.contains(where: { $0.isNumber }))
++            let detail = try XCTUnwrap(brief.strength)
++            XCTAssertTrue(detail.contains(sample) && detail.contains(source), detail)
++            XCTAssertEqual(mixed.collegeAssignments, film.collegeAssignments)
++            let saved = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(mixed))
++            XCTAssertEqual(saved.scoutingBrief(for: role, observer: club), brief)
++        }
++
++        var mixed = base
++        let guardIndex = try XCTUnwrap(mixed.draft?.board.firstIndex { $0.athlete.name == "Dante Clay" })
++        let guardFile = try XCTUnwrap(mixed.draft?.board[guardIndex])
++        let movement = PlayerRole.options(at: guardFile.athlete.position)[1]
++        try mixed.scout(guardFile.id, method: .film, roleName: movement.name)
++        try mixed.scout(guardFile.id, method: .workout)
++        let mixedBrief = try XCTUnwrap(mixed.draft?.board[guardIndex]).scoutingBrief(for: movement, observer: club)
++        XCTAssertNotNil(mixedBrief.strength)
++        XCTAssertNotNil(mixedBrief.concern)
++        XCTAssertTrue(mixedBrief.takeaway.contains("Workout"), mixedBrief.takeaway)
++        XCTAssertTrue(mixedBrief.takeaway.contains("late on outside runs"), mixedBrief.takeaway)
++        XCTAssertLessThanOrEqual(mixedBrief.takeaway.count, 85)
++
++        let index = try XCTUnwrap(base.draft?.board.firstIndex { $0.athlete.name == "Matthew Burke" })
++        let blocker = try XCTUnwrap(base.draft?.board[index])
++        let role = PlayerRole.options(at: .ot)[0]
++        try base.scout(blocker.id, method: .film, roleName: role.name)
++        let supported = try XCTUnwrap(base.draft?.board[index]).scoutingBrief(for: role, observer: club).takeaway
++        XCTAssertEqual(supported, "Holds up alone as a pass blocker.")
++        try base.scout(blocker.id, method: .interview)
++        XCTAssertEqual(try XCTUnwrap(base.draft?.board[index]).scoutingBrief(for: role, observer: club).takeaway, supported)
++    }
++
++    func testAConflictingWorkoutAndFilmReadingKeepTheirOwnEvidence() throws {
++        var game = Career(seed: 87037)
++        let club = try XCTUnwrap(game.openings.first)
++        try game.acceptJob(club)
++        let index = try XCTUnwrap(game.draft?.board.firstIndex { $0.athlete.name == "Darius Logan" })
++        let player = try XCTUnwrap(game.draft?.board[index])
++        let role = PlayerRole.options(at: .c)[1]
++        try game.scout(player.id, method: .film, roleName: role.name)
++        try game.scout(player.id, method: .workout)
++        let file = try XCTUnwrap(game.draft?.board[index])
++        let read = file.scoutingBrief(for: role, observer: club)
++        XCTAssertEqual(read.takeaway, "Keeps the running lane open. Scouts disagree on his movement speed.")
++        let mixed = try XCTUnwrap(read.concern)
++        XCTAssertTrue(mixed.contains("workout movement speed 35–51"))
++        XCTAssertTrue(mixed.contains("6/8 reach blocks"))
++        XCTAssertTrue(read.source.contains("Game film") && read.source.contains("Position workout"))
++    }
++
+     func testCatchingUsesDeliveredTargetsWhileOffBallSkillsUseTheRoutes() throws {
+         var game = Career(seed: 6026)
+         let club = try XCTUnwrap(game.openings.first)

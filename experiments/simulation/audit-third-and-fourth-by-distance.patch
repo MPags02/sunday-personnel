@@ -1,0 +1,115 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index dd2ff06..0baf3de 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -664,6 +664,50 @@ def rushing_gain_report(carries):
+     return report
+ 
+ 
++def record_conversion_downs(ledger, game):
++    """Keep conversion opportunities, target depth, and fourth-down decisions in their original situations."""
++    scores = Counter()
++    for play in game["events"]:
++        kind = play["kind"]
++        team = play["offenseID"]
++        other = game["awayID"] if team == game["homeID"] else game["homeID"]
++        margin = scores[team] - scores[other]
++        for club, points in scoring_credits(play, "scoringTeam"):
++            scores[club] += points
++        down, distance = play.get("down"), play.get("toGo")
++        if down not in (3, 4) or distance is None or play.get("spike"):
++            continue
++        if kind in ("offensivePenalty", "defensivePenalty", "kneel", "kickoff"):
++            continue
++        band = "1–2" if distance <= 2 else "3–6" if distance <= 6 else "7–10" if distance <= 10 else "11+"
++        converted = play.get("firstDown", False) or (play.get("scoringTeam") == team and play.get("points", 0) >= 6)
++        kicks = ("punt", "fieldGoal", "missedKick")
++        if down == 4:
++            spot = play["spot"]
++            area = "Own 1–39" if spot < 40 else "Own 40 to opponent 35" if spot <= 65 else "Opponent 34 or closer"
++            phase = "Q1–3 within 10" if play["quarter"] <= 3 and abs(margin) <= 10 else "Other"
++            row = ledger["fourth_down"].setdefault(phase, {}).setdefault(area, {}).setdefault(band, Counter())
++            if kind == "punt":
++                row["punts"] += 1
++            elif kind in kicks:
++                row["field_goal_attempts"] += 1
++            else:
++                row["attempted_conversions"] += 1
++                row["converted"] += int(converted)
++        elif kind not in kicks:
++            row = ledger["third_down"].setdefault(band, Counter())
++            row["plays"] += 1
++            row["converted"] += int(converted)
++            if kind in ("completion", "incompletion", "interception") and play.get("targetID") is not None:
++                air = (play.get("pass") or {}).get("targetAirYards")
++                if air is None:
++                    row["targets_without_depth"] += 1
++                else:
++                    row["targets_with_depth"] += 1
++                    row["targets_at_sticks_or_beyond"] += int(air >= distance)
++                    row["converted_on_target_short_of_sticks"] += int(converted and air < distance)
++
++
+ def late_game_possessions(game):
+     """Follow one-score fourth-quarter possessions from the first snap at or below 2:00."""
+     scores = Counter()
+@@ -1025,6 +1069,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                     player_lines = 0
+                     featured_games = 0
+                     late_drives = []
++                    conversion_downs = {}
+                 for index in range(seasons):
+                     year = start_year + index
+                     if play_by_play:
+@@ -1039,6 +1084,8 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                                                            rush_clock, carries, require_read_charts=True, passer_periods=passers)
+                                 passer_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "passers": passers})
+                                 late_drives.extend(late_game_possessions(game))
++                                ledger = conversion_downs.setdefault(year, {"third_down": {}, "fourth_down": {}})
++                                record_conversion_downs(ledger, game)
+                                 record_passing_depth(passer_depths, year, game)
+                                 seen.add(fixture["fixture"])
+                         if len(seen) != 17:
+@@ -1083,6 +1130,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+             result["featured_play_by_play"]["individual_passing_by_game_and_quarter"] = passer_games
+             result["featured_play_by_play"]["rushing_gains_by_call"] = rushing_gain_report(carries)
+             result["featured_play_by_play"]["one_score_possessions_in_final_two_minutes"] = late_drives
++            result["featured_play_by_play"]["conversion_downs_by_year"] = conversion_downs
+             result["featured_play_by_play"]["pass_rush_timing"] = {
+                 group: {"plays": len(times), "mean_seconds": round(sum(times) / len(times), 3),
+                         "median_seconds": round(median(times), 3),
+diff --git a/Tools/test_audit_clock.py b/Tools/test_audit_clock.py
+index b0be626..433dd8d 100644
+--- a/Tools/test_audit_clock.py
++++ b/Tools/test_audit_clock.py
+@@ -1,6 +1,29 @@
+ import unittest
+ 
+-from audit_simulation import late_game_possessions
++from audit_simulation import late_game_possessions, record_conversion_downs
++
++
++class ConversionDownTests(unittest.TestCase):
++    def test_target_depth_conversion_and_fourth_down_choices_follow_the_actual_snap(self):
++        def snap(down, distance, kind, **fields):
++            return {"quarter": 2, "offenseID": 1, "down": down, "toGo": distance,
++                    "spot": 50, "kind": kind, **fields}
++        game = {"homeID": 1, "awayID": 2, "events": [
++            snap(3, 7, "completion", targetID=9, firstDown=True, **{"pass": {"targetAirYards": 3}}),
++            snap(3, 10, "incompletion", targetID=9, **{"pass": {"targetAirYards": 10}}),
++            snap(3, 7, "incompletion", targetID=9), snap(3, 7, "incompletion"),
++            snap(3, 7, "incompletion", spike=True), snap(3, 7, "defensivePenalty", firstDown=True),
++            snap(4, 3, "completion", points=7, scoringTeam=1), snap(4, 3, "punt"),
++            snap(4, 3, "missedKick"), snap(4, 3, "fieldGoal", scoringTeam=1, points=3),
++            snap(4, 3, "run", quarter=4, spot=30)]}
++        ledger = {"third_down": {}, "fourth_down": {}}
++        record_conversion_downs(ledger, game)
++        self.assertEqual(ledger["third_down"]["7–10"], {"plays": 4, "converted": 1, "targets_with_depth": 2,
++                         "targets_at_sticks_or_beyond": 1, "converted_on_target_short_of_sticks": 1,
++                         "targets_without_depth": 1})
++        self.assertEqual(ledger["fourth_down"]["Q1–3 within 10"]["Own 40 to opponent 35"]["3–6"],
++                         {"attempted_conversions": 1, "converted": 1, "punts": 1, "field_goal_attempts": 2})
++        self.assertEqual(ledger["fourth_down"]["Other"]["Own 1–39"]["3–6"]["converted"], 0)
+ 
+ 
+ class LatePossessionTests(unittest.TestCase):

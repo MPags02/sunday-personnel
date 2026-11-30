@@ -1,0 +1,549 @@
+diff --git a/App/MatchupBrief.swift b/App/MatchupBrief.swift
+--- a/App/MatchupBrief.swift
++++ b/App/MatchupBrief.swift
+@@ -21,7 +21,7 @@
+                         }
+                     }
+                     if let line = game.statistics[duel.rusher.id], let reps = line.film?.rushOpportunities, reps > 0 {
+-                        LabeledContent("Pass rush", value: "\(line.defensiveSacks) sacks · \(line.pressures) pressures")
++                        LabeledContent("Pass rush", value: "\(line.defensiveSacks.formatted()) sacks · \(line.pressures) pressures")
+                     }
+                     NavigationLink("Review \(duel.blocker.name)’s file") { AthleteCard(athlete: duel.blocker, line: game.statistics[duel.blocker.id]) }
+                 }
+diff --git a/Sources/PersonnelCore/Football/BoxScore.swift b/Sources/PersonnelCore/Football/BoxScore.swift
+--- a/Sources/PersonnelCore/Football/BoxScore.swift
++++ b/Sources/PersonnelCore/Football/BoxScore.swift
+@@ -65,7 +65,7 @@
+         if rushes > 0 { parts.append("\(rushes) \(rushes == 1 ? "carry" : "carries") · \(rushYards) yd · \(rushTD) rush TD") }
+         if targets > 0 { parts.append("\(catches)/\(targets) receiving · \(receivingYards) yd · \(receivingTD) rec TD") }
+         if let depth = receivingDepthSummary { parts.append("Catches/targets · \(depth)") }
+-        if pressures > 0 || defensiveSacks > 0 { parts.append("\(pressures) pressures · \(defensiveSacks) sacks") }
++        if pressures > 0 || defensiveSacks > 0 { parts.append("\(pressures) pressures · \(defensiveSacks.formatted()) sacks") }
+         if let count = passBreakups { parts.append("\(count) pass \(count == 1 ? "breakup" : "breakups")") }
+         if let count = interceptionsMade { parts.append("\(count) defensive INT") }
+         if fieldGoalAttempts > 0 { parts.append("\(fieldGoals)/\(fieldGoalAttempts) FG") }
+diff --git a/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift b/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift
+--- a/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift
++++ b/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift
+@@ -74,7 +74,7 @@
+         switch position {
+         case .edge, .dt:
+             guard defensiveSacks > 0 || pressures > 0 || positionSnaps(at: position) > 0 else { return nil }
+-            facts.append("\(defensiveSacks) \(defensiveSacks == 1 ? "sack" : "sacks")")
++            facts.append("\(defensiveSacks.formatted()) \(defensiveSacks == 1 ? "sack" : "sacks")")
+             facts.append("\(pressures) \(pressures == 1 ? "pressure" : "pressures")")
+         case .lb, .cb, .s:
+             if position == .lb, let stops = runContacts, stops.contacts > 0 {
+@@ -88,7 +88,7 @@
+                 if let picks = interceptionsMade { facts.append("\(picks) \(qualifier)INT") }
+                 if let breakups = passBreakups { facts.append("\(breakups) \(qualifier)\(breakups == 1 ? "breakup" : "breakups")") }
+             }
+-            if defensiveSacks > 0 { facts.append("\(defensiveSacks) \(defensiveSacks == 1 ? "sack" : "sacks")") }
++            if defensiveSacks > 0 { facts.append("\(defensiveSacks.formatted()) \(defensiveSacks == 1 ? "sack" : "sacks")") }
+             if facts.isEmpty, takeaways > 0 { facts.append("\(takeaways) \(takeaways == 1 ? "takeaway" : "takeaways")") }
+             if facts.isEmpty, let reads = film?.coverageReads, reads > 0 { facts.append("\(reads) coverage reads") }
+             if facts.isEmpty, let runs = film?.assignments?.runsFaced, runs > 0 { facts.append("On field for \(runs) runs") }
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -422,7 +422,13 @@
+             description = "\(interceptor.name) intercepted \(group.passer.name)"
+         case .sacked:
+             event.kind = .sack
+-            description = "\(firstRusher.name) sacked \(group.passer.name)"
++            let finisher = pass.sackFinish.flatMap { finish in group.defense.first { $0.id == finish.firstID } } ?? firstRusher
++            event.defenderID = finisher.id
++            if let shared = pass.sackFinish?.sharedID, let partner = group.defense.first(where: { $0.id == shared }) {
++                description = "\(finisher.name) and \(partner.name) sacked \(group.passer.name)"
++            } else {
++                description = "\(finisher.name) sacked \(group.passer.name)"
++            }
+         case .scrambled:
+             event.kind = .scramble
+             event.carrierID = group.passer.id
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -326,7 +326,9 @@
+     public var rushes = 0, rushYards = 0, rushTD = 0
+     public var rushUsage: RushUsage?
+     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
+-    public var defensiveSacks = 0, takeaways = 0, pressures = 0
++    /// Older game books store this count as a whole number. Both normalized save formats decode it as Double.
++    public var defensiveSacks: Double = 0
++    public var takeaways = 0, pressures = 0
+     public var passBreakups, interceptionsMade: Int?
+     public var coverageCharted: Bool?
+     public var runContacts: RunContactLine?
+@@ -668,7 +670,12 @@
+         }
+         if let defender = event.defenderID {
+             if event.kind == .interception { players[defender, default: PlayerLine()].interceptionsMade = (players[defender]?.interceptionsMade ?? 0) + 1 }
+-            if event.kind == .sack { players[defender, default: PlayerLine()].defensiveSacks += 1 }
++            if event.kind == .sack {
++                if let partner = event.pass?.sackFinish?.sharedID, partner != defender {
++                    players[defender, default: PlayerLine()].defensiveSacks += 0.5
++                    players[partner, default: PlayerLine()].defensiveSacks += 0.5
++                } else { players[defender, default: PlayerLine()].defensiveSacks += 1 }
++            }
+             if [.interception,.fumble].contains(event.kind) { players[defender, default: PlayerLine()].takeaways += 1 }
+         }
+     }
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -105,7 +105,7 @@
+     public let routeTime: Double
+     public let pressureTime: Double
+     public let actionTime: Double
+-    /// A sack finishes at contact. The QB abandoned his reads when the rusher threatened him.
++    /// The QB abandoned his reads when threatened. On a sack the action clock records first contact.
+     var decisionTime: Double {
+         result == .sacked || result == .scrambled || redirectedAtPressure == true ? min(pressureTime, actionTime) : actionTime
+     }
+@@ -122,6 +122,7 @@
+     public var screen: ScreenKind?
+     public var screenBlock: ScreenBlock?
+     public var catchPursuit: CatchPursuit?
++    public var sackFinish: SackFinish?
+     public var releasedUnderPressure: Bool?
+     public var scrambleLane: RushLane?
+     public var scrambleTacklerID: Int?
+@@ -394,10 +395,21 @@
+         var catchDefender: Athlete?
+         var redirected = false
+         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
++            var finish: SackFinish?
++            if result == .sacked, let front = matchup.rushPersonnel {
++                func approach(_ rusher: Athlete, _ lane: RushLane, _ threat: Double, free: Bool = false) -> SackFinish.Approach {
++                    let close = PocketRelease.contact(lane: lane, free: free, quarterback: qb, defender: rusher, seed: seed)
++                    return .init(player: rusher, contact: max(0.65, threat) + close)
++                }
++                var arrivals = [approach(front.edge, .edge, protectedEdge)]
++                if matchup.interiorRush != nil { arrivals.append(approach(front.inside, .interior, protectedInside)) }
++                if let blitz = matchup.blitz { arrivals.append(approach(blitz.rusher, blitz.lane, extra, free: blitz.blocker == nil)) }
++                finish = SackFinish.resolve(quarterback: qb, rushers: arrivals, seed: seed)
++            }
+             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
+-                         actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
++                         actionTime: finish?.firstContact ?? actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+             if redirected { play.redirectedAtPressure = true }
+             play.screen = matchup.screen?.kind
+             play.firstVerticalPattern = primary?.pattern
+             play.firstBreakAtMarker = marker?.depth
+             play.targetAirYards = targetAirYards
+@@ -404,7 +416,10 @@
+             play.scrambleTacklerID = scrambleTackler
+             play.backReadAlignment = matchup.backReadAlignment
+             if pressured && target != nil && actionTime > pressure { play.releasedUnderPressure = true }
+-            if result == .sacked { play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay }
++            if result == .sacked {
++                play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay
++                play.sackFinish = finish
++            }
+             if matchup.interiorRush != nil { play.rushLane = interiorFirst ? .interior : .edge }
+             if let call = matchup.blitz {
+                 play.blitz = BlitzChart(rusherID: call.rusher.id, blockerID: call.blocker?.id, lane: call.lane,
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -78,6 +78,11 @@
+                 film.chart += [player("Intended target", targetID)].compactMap { $0 }
+             } else if let fact = player("Target", targetID) { film.credits.append(fact) }
+             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
++            if pass.result == .sacked, let finisher = defenderID {
++                if let partner = pass.sackFinish?.sharedID {
++                    film.credits.append(FilmFact(label: "Shared sack", value: "\(name(finisher)) and \(name(partner))"))
++                } else if finisher != rusherID, let fact = player("Sack", finisher) { film.credits.append(fact) }
++            }
+             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
+             if let blitz = pass.blitz {
+                 film.chart.append(FilmFact(label: "Blitz", value: "\(name(blitz.rusherID)) · \(blitz.lane.rawValue)"))
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -44,7 +44,7 @@
+         let front = lead == .dt || lead == .edge
+         let coverage = lead == .lb || lead == .cb || lead == .s
+         if !front {
+-            if !coverage && defensiveSacks > 0 { facts.append("\(defensiveSacks) defensive \(defensiveSacks == 1 ? "sack" : "sacks")") }
++            if !coverage && defensiveSacks > 0 { facts.append("\(defensiveSacks.formatted()) defensive \(defensiveSacks == 1 ? "sack" : "sacks")") }
+             if pressures > 0 { facts.append("\(pressures) \(pressures == 1 ? "pressure" : "pressures")") }
+         }
+         if !coverage, let picks = interceptionsMade { facts.append("\(picks) " + (coverageCharted == false ? "charted defensive INT" : "defensive INT")) }
+diff --git a/Sources/PersonnelCore/Football/SackProtection.swift b/Sources/PersonnelCore/Football/SackProtection.swift
+--- a/Sources/PersonnelCore/Football/SackProtection.swift
++++ b/Sources/PersonnelCore/Football/SackProtection.swift
+@@ -15,7 +15,8 @@
+         guard let pass, pass.result == .sacked, pass.pressured, let timing = pass.sackTiming else { return .uncharted }
+         if timing == .extendedPlay { return .extendedPlay }
+         // The recorded rusher must have won his assigned lane against a blocker on this snap.
+-        guard pass.rushLane != nil, let blockerID, let rusherID, defenderID == rusherID,
++        guard pass.rushLane != nil, let blockerID, let rusherID,
++              defenderID == rusherID || (pass.sackFinish != nil && pass.sackFinish?.firstID == defenderID),
+               defensiveUnit.contains(rusherID) else { return .unassigned }
+         let solePickup = pass.blitz?.helperPicksUp == true && pass.blitz?.rusherID == rusherID &&
+             pass.blitz?.blockerID == blockerID && pass.pickup?.playerID == blockerID && offensiveUnit.contains(blockerID)
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -423,7 +423,7 @@
+             let assignments = rushes == 1 ? "rush" : "rushes"
+             evidence = "\(film.pressures) \(pressure) on \(rushes) charted \(assignments)"
+                 + (chart.rushingReference.map { " · " + $0.benchmark(total: rushes) } ?? "")
+-                + " · \(film.defensiveSacks) \(film.defensiveSacks == 1 ? "sack" : "sacks")."
++                + " · \(film.defensiveSacks.formatted()) \(film.defensiveSacks == 1 ? "sack" : "sacks")."
+         } else if player.position == .k && film.fieldGoalAttempts > 0 {
+             sample = min(1, Double(film.fieldGoalAttempts) / 25)
+             performance = min(5, max(-6, (Double(film.fieldGoals) / Double(film.fieldGoalAttempts) - 0.77) * 18))
+diff --git a/Sources/PersonnelCore/League/LeaderGameLog.swift b/Sources/PersonnelCore/League/LeaderGameLog.swift
+--- a/Sources/PersonnelCore/League/LeaderGameLog.swift
++++ b/Sources/PersonnelCore/League/LeaderGameLog.swift
+@@ -22,7 +22,9 @@
+         for (id, line) in played {
+             for stat in LeaderStat.allCases {
+                 let value = stat.count(line)
+-                if value != 0 { totals[stat.rawValue, default: [:]][id] = value }
++                if stat == .sacks && value != value.rounded(.down) {
++                    totals["halfSackUnits", default: [:]][id] = Int(value * 2)
++                } else if value != 0 { totals[stat.rawValue, default: [:]][id] = Int(value) }
+             }
+             if let sets = line.film?.sackProtection?.sets, sets > 0 {
+                 totals["chartedPassBlocks", default: [:]][id] = sets
+@@ -58,8 +60,12 @@
+         guard let totals = read() else { return nil }
+         let sets = totals["chartedPassBlocks"]?[player]
+         guard stat != .sacksAllowed || sets != nil else { return nil }
++        func recorded(_ stat: LeaderStat) -> Double? {
++            if stat == .sacks, let units = totals["halfSackUnits"]?[player] { return Double(units) / 2 }
++            return totals[stat.rawValue]?[player].map(Double.init)
++        }
+         var game = LeaderGameLine(year: year, week: week, fixture: fixture, home: home, away: away, homePoints: homePoints,
+-                                  awayPoints: awayPoints, club: club, value: stat.flatMap { totals[$0.rawValue]?[player] } ?? 0, passBlocks: sets)
++                                  awayPoints: awayPoints, club: club, value: stat.flatMap(recorded) ?? 0, passBlocks: sets)
+         func count(_ key: String) -> Int { totals[key]?[player] ?? 0 }
+         if count("passAttempts") > 0 { game.facts.append(("Passing", "\(count("completions"))/\(count("passAttempts")) for \(count("passing")) yd")) }
+         if count("carries") > 0 { game.facts.append(("Rushing", "\(count("carries")) \(count("carries") == 1 ? "carry" : "carries") for \(count("rushing")) yd")) }
+@@ -72,7 +78,7 @@
+         }
+         for other in LeaderStat.allCases where other != stat && ![.passing, .rushing, .receiving, .fieldGoals, .puntsInside20].contains(other) {
+             if other == .sacksAllowed && stat == nil && sets != nil { continue }
+-            if let recorded = totals[other.rawValue]?[player] { game.facts.append((other.label, recorded.formatted())) }
++            if let recorded = recorded(other) { game.facts.append((other.label, recorded.formatted())) }
+         }
+         if let position {
+             let first: String
+@@ -117,7 +123,8 @@
+ 
+ public struct LeaderGameLine: Identifiable {
+     public var id: Int { year * 1000 + fixture }
+-    public let year, week, fixture, home, away, homePoints, awayPoints, club, value: Int
++    public let year, week, fixture, home, away, homePoints, awayPoints, club: Int
++    public let value: Double
+     public let passBlocks: Int?
+     fileprivate var facts: [(label: String, value: String)] = []
+     fileprivate var boxHeadline: String?
+@@ -142,7 +149,7 @@
+                 ? "\(first.label) · \(first.value)" : first.value
+         }
+         if stat == .sacksAllowed, let sets = passBlocks {
+-            return Self.protectionLine(sacks: value, sets: sets)
++            return Self.protectionLine(sacks: Int(value), sets: sets)
+         }
+         return value.formatted()
+     }
+diff --git a/Sources/PersonnelCore/League/LeagueHistory.swift b/Sources/PersonnelCore/League/LeagueHistory.swift
+--- a/Sources/PersonnelCore/League/LeagueHistory.swift
++++ b/Sources/PersonnelCore/League/LeagueHistory.swift
+@@ -100,7 +100,7 @@
+                 grade: Evaluation.grade(p, observer: observer, evidence: line.positionSnaps(at: p.position)), splits: splits.count > 1 ? splits : nil))
+             let passing = Double(line.passYards) / 64 + Double(line.passTD * 3 - line.interceptions * 2)
+             let skill = Double(line.rushYards + line.receivingYards) / 15 + Double(line.rushTD + line.receivingTD) * 4
+-            let defensive = Double(line.defensiveSacks * 4 + line.takeaways * 7) + Double(line.pressures) * 0.38
++            let defensive = line.defensiveSacks * 4 + Double(line.takeaways * 7) + Double(line.pressures) * 0.38
+             let value = max(skill, passing)
+             if value > (offense?.1 ?? -.infinity) { offense = (p,value) }
+             if defensive > (defense?.1 ?? -.infinity) { defense = (p,defensive) }
+diff --git a/Sources/PersonnelCore/League/LeagueRankings.swift b/Sources/PersonnelCore/League/LeagueRankings.swift
+--- a/Sources/PersonnelCore/League/LeagueRankings.swift
++++ b/Sources/PersonnelCore/League/LeagueRankings.swift
+@@ -23,22 +23,22 @@
+         }
+     }
+ 
+-    func count(_ line: PlayerLine) -> Int {
++    func count(_ line: PlayerLine) -> Double {
+         switch self {
+-        case .passing: return line.passYards
+-        case .rushing: return line.rushYards
+-        case .receiving: return line.receivingYards
+-        case .touchdowns: return line.rushTD + line.receivingTD
+-        case .sacksAllowed: return line.sacksAllowed ?? 0
++        case .passing: return Double(line.passYards)
++        case .rushing: return Double(line.rushYards)
++        case .receiving: return Double(line.receivingYards)
++        case .touchdowns: return Double(line.rushTD + line.receivingTD)
++        case .sacksAllowed: return Double(line.sacksAllowed ?? 0)
+         case .sacks: return line.defensiveSacks
+-        case .pressures: return line.pressures
+-        case .takeaways: return line.takeaways
+-        case .defensiveInterceptions: return line.interceptionsMade ?? 0
+-        case .passesDefended: return (line.passBreakups ?? 0) + (line.interceptionsMade ?? 0)
+-        case .fieldGoals: return line.fieldGoals
+-        case .puntsInside20: return line.punting?.insideTwenty ?? 0
+-        case .kickReturnYards: return line.returnBreakdown?.kickoffs.yards ?? 0
+-        case .puntReturnYards: return line.returnBreakdown?.punts.yards ?? 0
++        case .pressures: return Double(line.pressures)
++        case .takeaways: return Double(line.takeaways)
++        case .defensiveInterceptions: return Double(line.interceptionsMade ?? 0)
++        case .passesDefended: return Double((line.passBreakups ?? 0) + (line.interceptionsMade ?? 0))
++        case .fieldGoals: return Double(line.fieldGoals)
++        case .puntsInside20: return Double(line.punting?.insideTwenty ?? 0)
++        case .kickReturnYards: return Double(line.returnBreakdown?.kickoffs.yards ?? 0)
++        case .puntReturnYards: return Double(line.returnBreakdown?.punts.yards ?? 0)
+         }
+     }
+ }
+@@ -46,11 +46,12 @@
+ public struct LeaderContribution {
+     public let year: Int
+     public let club: Int?
+-    public let total: Int
++    public let total: Double
+ }
+ 
+ public struct LeagueLeader: Identifiable {
+-    public let id, rank, total: Int
++    public let id, rank: Int
++    public let total: Double
+     public let name: String
+     public let athlete: Athlete?
+     public let contributions: [LeaderContribution]
+@@ -60,7 +61,7 @@
+     /// A nil season spans every regular season in this universe.
+     func leagueLeaders(in season: Int?, for stat: LeaderStat) -> [LeagueLeader] {
+         let archive = playerHistory ?? [:]
+-        var totals: [Int: Int] = [:]
++        var totals: [Int: Double] = [:]
+         for (id, rows) in archive {
+             for row in rows where season == nil || row.year == season {
+                 totals[id, default: 0] += stat.count(row.line)
+@@ -81,7 +82,7 @@
+             let player = people[id]?.player ?? retirees?.last(where: { $0.id == id })?.athlete
+             var contributions: [LeaderContribution] = []
+ 
+-            func appendSeason(_ seasonYear: Int, total: Int, club: Int?, splits: [Int: PlayerLine]?) {
++            func appendSeason(_ seasonYear: Int, total: Double, club: Int?, splits: [Int: PlayerLine]?) {
+                 var remainder = total
+                 if let splits {
+                     for team in splits.keys.sorted() {
+diff --git a/Tests/PersonnelCoreTests/BlitzTests.swift b/Tests/PersonnelCoreTests/BlitzTests.swift
+--- a/Tests/PersonnelCoreTests/BlitzTests.swift
++++ b/Tests/PersonnelCoreTests/BlitzTests.swift
+@@ -33,7 +33,8 @@
+                     XCTAssertEqual(snap.blockerID, call.blockerID)
+                     if call.blockerID == nil { XCTAssertNil(snap.sackAllowedBy); free += 1 }
+                     if snap.kind == .sack {
+-                        XCTAssertEqual(snap.defenderID, call.rusherID)
++                        XCTAssertEqual(snap.defenderID, try XCTUnwrap(pass.sackFinish).firstID)
++                        XCTAssertTrue(snap.defensiveUnit.contains(try XCTUnwrap(snap.defenderID)))
+                         if let pos = positions[call.rusherID] { rushPositions.insert(pos) }
+                         let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(snap))
+                         XCTAssertEqual(saved.sackResponsibility, snap.sackResponsibility)
+diff --git a/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift b/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
+--- a/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
++++ b/Tests/PersonnelCoreTests/DefenseSpecialTeamsStatsTests.swift
+@@ -19,7 +19,7 @@
+                 let picks = game.events.filter { $0.kind == .interception && $0.defenderID == id }
+                 let defended = game.events.filter { $0.kind == .incompletion && $0.pass?.breakupByID == id }
+                 if let pd = line.passesDefended { XCTAssertEqual(pd, picks.count + defended.count) }
+-                XCTAssertEqual(LeaderStat.defensiveInterceptions.count(line), picks.count)
++                XCTAssertEqual(LeaderStat.defensiveInterceptions.count(line), Double(picks.count))
+                 let tries = game.events.filter { $0.extraPointKickerID == id }
+                 let returnedPicks = picks.filter { $0.returnerID == id }
+                 XCTAssertEqual(line.returnBreakdown?.interceptions.attempts ?? 0, returnedPicks.count)
+diff --git a/Tests/PersonnelCoreTests/SackProtectionTests.swift b/Tests/PersonnelCoreTests/SackProtectionTests.swift
+--- a/Tests/PersonnelCoreTests/SackProtectionTests.swift
++++ b/Tests/PersonnelCoreTests/SackProtectionTests.swift
+@@ -102,14 +102,15 @@
+                 let players = club == game.homeID ? archived.home : archived.away
+                 let defense = club == game.homeID ? archived.away : archived.home
+                 XCTAssertEqual(players.reduce(0) { $0 + $1.line.sacksTaken }, sacks.count)
+-                XCTAssertEqual(defense.reduce(0) { $0 + $1.line.defensiveSacks }, sacks.count)
++                XCTAssertEqual(defense.reduce(0) { $0 + $1.line.defensiveSacks }, Double(sacks.count))
+                 var onBlocker = 0, afterRead = 0, unblocked = 0
+                 for play in sacks {
+                     switch play.sackResponsibility {
+                     case .blocker(let blocker):
+                         XCTAssertTrue(play.offensiveUnit[2...6].contains(blocker) ||
+                                       (play.pass?.blitz?.helperPicksUp == true && play.pass?.pickup?.playerID == blocker))
+-                        XCTAssertEqual(play.rusherID, play.defenderID)
++                        XCTAssertTrue(play.defensiveUnit.contains(try XCTUnwrap(play.rusherID)))
++                        XCTAssertEqual(play.defenderID, try XCTUnwrap(play.pass?.sackFinish).firstID)
+                         XCTAssertNil(play.pass?.secondRead)
+                         onBlocker += 1
+                         if play.pass?.rushLane == .edge { edges += 1 } else { interior += 1 }
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -431,6 +431,8 @@
+             seen.add(key)
+             where = list(key)
+             box = plistlib.loads(game["counts"])
++            for defender, units in box.pop("halfSackUnits", {}).items():
++                box.setdefault("sacks", {})[defender] = units / 2
+             sets = box.get("chartedPassBlocks", {})
+             sacks = box.get("sacksAllowed", {})
+             for player in sets.keys() | sacks.keys():
+@@ -812,12 +814,19 @@
+                     rush_clock["pressure_to_sack"].append(finish - onset)
+         if kind == "sack":
+             credit("passerID", "sacksTaken")
+-            credit("defenderID", "defensiveSacks")
++            partner = (passing_film.get("sackFinish") or {}).get("sharedID")
++            if partner is not None and partner != play.get("defenderID"):
++                credit("defenderID", "defensiveSacks", 0.5)
++                players[str(partner)][quarter]["defensiveSacks"] += 0.5
++            else:
++                credit("defenderID", "defensiveSacks")
+             if game.get("chartsSackProtection") and passing_film.get("sackTiming") == "beforeFirstRelease":
+                 # Only charge the recorded blocker if this defender beat his assignment on the field.
+                 blocker, rusher = play.get("blockerID"), play.get("rusherID")
+-                if (passing_film.get("rushLane") and blocker in play.get("offensiveUnit", [])
+-                        and rusher in play.get("defensiveUnit", []) and rusher == play.get("defenderID")):
++                finisher = play.get("defenderID")
++                if (finisher is not None and passing_film.get("rushLane") and blocker in play.get("offensiveUnit", [])
++                        and rusher in play.get("defensiveUnit", []) and (rusher == finisher
++                        or (passing_film.get("sackFinish") or {}).get("firstID") == finisher)):
+                     credit("blockerID", "sacksAllowed")
+         if kind in ("run", "fumble", "scramble", "kneel"):
+             credit("carrierID", "rushes")
+diff --git a/Windows/Engine/MatchupPage.swift b/Windows/Engine/MatchupPage.swift
+--- a/Windows/Engine/MatchupPage.swift
++++ b/Windows/Engine/MatchupPage.swift
+@@ -26,7 +26,7 @@
+         page.rows.append(player(duel.blocker, role: "Blocker", file: "Roster", facts: blocking))
+         var rush = [matchup]
+         if let line = game.statistics[duel.rusher.id], let reps = line.film?.rushOpportunities, reps > 0 {
+-            rush.append("\(line.defensiveSacks) sacks · \(line.pressures) pressures on \(reps) rushes")
++            rush.append("\(line.defensiveSacks.formatted()) sacks · \(line.pressures) pressures on \(reps) rushes")
+         }
+         page.rows.append(player(duel.rusher, role: "Rusher", file: rivalFile, facts: rush))
+     }
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -549,7 +549,7 @@
+             detail.append("\(line.targets) targets · \(line.catches) catches · \(line.receivingYards) receiving yards · \(line.rushYards) rushing yards")
+         } else if let f = line.film {
+             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
+-            if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks) sacks") }
++            if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks.formatted()) sacks") }
+             if let reads = f.coverageReads, reads > 1 { detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) takeaways") }
+         }
+         var actions: [Choice] = []
+diff --git a/Sources/PersonnelCore/Football/SackFinish.swift b/Sources/PersonnelCore/Football/SackFinish.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/SackFinish.swift
+@@ -0,0 +1,40 @@
++import Foundation
++
++/// A defender arriving after control is established receives no sack credit.
++public struct SackFinish: Codable, Equatable {
++    public let firstID: Int
++    public let sharedID: Int?
++    public let firstContact: Double
++    public let sharedContact: Double?
++    public let securedAt: Double
++
++    struct Approach {
++        let player: Athlete
++        let contact: Double
++    }
++
++    static func resolve(quarterback: Athlete, rushers: [Approach], seed: UInt64) -> Self? {
++        let arrivals = rushers.sorted { $0.contact == $1.contact ? $0.player.id < $1.player.id : $0.contact < $1.contact }
++        guard let first = arrivals.first else { return nil }
++        var balance = RandomSource(seed: seed ^ 0x35ba594dd78291a4)
++        // The first defender has to stop the QB's body. A stronger passer can stay on his feet longer.
++        let leverage = (quarterback.skills.power - first.player.skills.power) / 100
++        let wrapTime = min(0.46, max(0.14, 0.31 + leverage * 0.25 + (balance.unit() - 0.5) * 0.18))
++        let alone = first.contact + wrapTime
++        for rush in arrivals.dropFirst() where rush.player.id != first.player.id {
++            // Each must plant and load the tackle. A late hand on a secured passer does no work.
++            let grip = max(0.04, 0.08 + (quarterback.skills.power - rush.player.skills.technique) * 0.0014)
++            let loaded = rush.contact + grip
++            guard loaded < alone else { continue }
++            let force = min(1.65, max(0.65, 1 + (rush.player.skills.power - first.player.skills.power) * 0.011))
++            let jointWork = (alone - loaded) / (1 + force)
++            let secured = loaded + jointWork
++            let partnerShare = jointWork * force / wrapTime
++            // A small assist can shorten the finish without sharing equal responsibility for the sack.
++            let shared = partnerShare >= 0.30
++            return Self(firstID: first.player.id, sharedID: shared ? rush.player.id : nil, firstContact: first.contact,
++                        sharedContact: shared ? rush.contact : nil, securedAt: secured)
++        }
++        return Self(firstID: first.player.id, sharedID: nil, firstContact: first.contact, sharedContact: nil, securedAt: alone)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/SackFinishTests.swift b/Tests/PersonnelCoreTests/SackFinishTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/SackFinishTests.swift
+@@ -0,0 +1,55 @@
++import XCTest
++@testable import PersonnelCore
++
++final class SackFinishTests: XCTestCase {
++    func testTwoActiveRushersCanSecureTheTackleButLateContactEarnsNothing() throws {
++        let teams = Career(seed: 33781).clubs
++        let passer = teams[0].depth(at: .qb)[0]
++        let edge = teams[1].depth(at: .edge)[0], tackle = teams[1].depth(at: .dt)[0]
++        let first = SackFinish.Approach(player: edge, contact: 2.7)
++        func finish(other: Athlete, at time: Double) throws -> SackFinish {
++            try XCTUnwrap(SackFinish.resolve(quarterback: passer, rushers: [.init(player: other, contact: time), first], seed: 8))
++        }
++        let shared = try finish(other: tackle, at: 2.72)
++        XCTAssertEqual(shared.firstID, edge.id)
++        XCTAssertEqual(shared.sharedID, tackle.id)
++        XCTAssertLessThan(try XCTUnwrap(shared.sharedContact), shared.securedAt)
++        XCTAssertNil(try finish(other: tackle, at: shared.securedAt - 0.001).sharedID)
++        XCTAssertNil(try finish(other: tackle, at: shared.securedAt + 0.3).sharedID)
++        XCTAssertNil(try finish(other: edge, at: 2.71).sharedID)
++        XCTAssertEqual(try finish(other: tackle, at: 2.25).firstID, tackle.id)
++    }
++
++    func testHistoricalIntegerGameAndFractionalGameSurviveASeasonAndCareerReopen() throws {
++        var career = Career(seed: 48416)
++        let player = career.clubs[0].depth(at: .dt)[0]
++        var line = PlayerLine()
++        line.snaps = 8
++        let object = try PropertyListSerialization.propertyList(from: PropertyListEncoder().encode(line), format: nil)
++        var old = try XCTUnwrap(object as? [String: Any])
++        old["defensiveSacks"] = 2
++        let data = try PropertyListSerialization.data(fromPropertyList: old, format: .binary, options: 0)
++        let oldLine = try PropertyListDecoder().decode(PlayerLine.self, from: data)
++        XCTAssertEqual(oldLine.defensiveSacks, 2)
++        var prior = GameRecord(homeID: 0, awayID: 1), recent = prior
++        prior.players[player.id] = oldLine
++        line.defensiveSacks = 0.5
++        recent.players[player.id] = line
++        let fixtures = [Fixture(id: 0, week: 1, home: 0, away: 1), Fixture(id: 16, week: 2, home: 0, away: 1)]
++        career.leagueGameStats = try zip([prior,recent], fixtures).map { game, fixture in
++            try XCTUnwrap(LeagueGameStats(game, year: career.year, fixture: fixture, homeRoster: [player.id]))
++        }
++        var total = oldLine
++        total.add(line)
++        career.statistics = [player.id: total]
++        let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(career))
++        for scope in [reopened.year, nil] as [Int?] {
++            let leader = try XCTUnwrap(reopened.leagueLeaders(in: scope, for: .sacks).first)
++            XCTAssertEqual(leader.id, player.id)
++            XCTAssertEqual(leader.total, 2.5)
++            let weeks = reopened.leaderGames(for: player.id, season: scope, stat: .sacks)
++            XCTAssertEqual(weeks.map(\.value), [0.5, 2])
++            XCTAssertEqual(weeks.map { $0.valueLabel(for: .sacks) }, ["0.5","2"])
++        }
++    }
++}

@@ -1,0 +1,133 @@
+diff --git a/Sources/PersonnelCore/Football/FieldCatchPoint.swift b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+index 384e0fb..082ce49 100644
+--- a/Sources/PersonnelCore/Football/FieldCatchPoint.swift
++++ b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+@@ -46,10 +46,18 @@ extension Formation {
+ }
+ 
+ enum FieldCatchPoint {
+-    static func defenderInReach(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
++    struct Arrival {
++        let defender: Athlete
++        let distance, releaseDistance: Double
++        let trackedBall: Bool
++
++        var inReach: Bool { distance < 2 }
++    }
++
++    static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
+                                 alignment: ReceiverAlignment?, air: Int, goal: Int, vertical: Bool,
+-                                lead: Double, seed: UInt64) -> Athlete? {
+-        guard air >= 10, air < goal, receiver.position == .wr || receiver.position == .te else { return nil }
++                                lead: Double, seed: UInt64) -> Arrival? {
++        guard air >= 6, air < goal, receiver.position == .wr || receiver.position == .te else { return nil }
+         let depth = Double(air)
+         // Start from the first defender’s leverage at release. The relative speed and the
+         // defender’s view of the ball determine whether that window widens during the throw.
+@@ -67,18 +75,43 @@ enum FieldCatchPoint {
+             change = 0.72 + (receiver.skills.technique - defender.skills.technique) * 0.031
+                 + (receiver.skills.speed - defender.skills.speed) * 0.012
+         }
+-        if phase.unit() < facing { change -= 1.45 + (defender.skills.awareness - 68) * 0.017 }
++        let tracked = phase.unit() < facing
++        if tracked { change -= 1.45 + (defender.skills.awareness - 68) * 0.017 }
+         var room = min(15, max(0.15, initial + flight * change))
+         var nearest = defender
+-        if let support, vertical || air >= 20 {
++        if let support {
+             var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
+             let inside = alignment == .slot || alignment == .attached
+-            // A same-side safety can stay over the seam; a far safety must cross the formation.
+-            let angle = (support.acrossField ? 4.6 : inside ? 2.3 : 3.0) + 5.2 * path.unit()
+-            let drive = 1.15 + (support.defender.skills.awareness - 70) * 0.015 + (support.defender.skills.speed - 70) * 0.018
+-            let helpRoom = max(0.4, angle - flight * drive)
+-            if helpRoom < room { room = helpRoom; nearest = support.defender }
++            let helper = support.defender
++            let helpRoom: Double
++            if vertical || air >= 20 {
++                let angle = (support.acrossField ? 4.6 : inside ? 2.3 : 3.0) + 5.2 * path.unit()
++                let drive = 1.15 + (helper.skills.awareness - 70) * 0.015 + (helper.skills.speed - 70) * 0.018
++                helpRoom = max(0.4, angle - flight * drive)
++            } else {
++                // An available safety must see the break and actually drive from his landmark.
++                let landmark = (shell == .press ? 15.0 : 11.0) + path.unit() * 6
++                let width = (support.acrossField ? 11.2 : inside ? 1.8 : 4.1) + path.unit() * 6
++                let reaction = max(0.14, 0.29 - (helper.skills.awareness - 68) * 0.004)
++                let stride = 7.2 + (helper.skills.speed - 68) * 0.045
++                helpRoom = max(0.35, hypot(width, landmark - depth) - max(0, flight - reaction) * stride)
++            }
++            if helpRoom < room { room = helpRoom; nearest = helper }
+         }
+-        return room < 2 ? nearest : nil
++        return Arrival(defender: nearest, distance: room, releaseDistance: initial, trackedBall: tracked)
++    }
++
++    /// The quarterback and receiver have completed their part of an otherwise catchable throw.
++    /// A second defender still needs to reach around the receiver and play the ball legally.
++    static func challenge(_ arrival: Arrival, receiver: Athlete, quarterback: Athlete,
++                          placement: Double, fromHelp: Bool, seed: UInt64) -> PassResult? {
++        let defender = arrival.defender
++        var draw = RandomSource(seed: seed ^ 0xa2d17fc96034be85)
++        let reach = (fromHelp ? 0.57 : 0.42) + (1 - arrival.distance) * 0.21 + (placement - 0.5) * 0.60
++            + (defender.skills.awareness - receiver.skills.technique) * 0.004
++            + (defender.skills.technique - receiver.skills.hands) * 0.005 - (quarterback.skills.technique - 68) * 0.0025
++        guard draw.unit() < min(0.91, max(0.03, reach)) else { return nil }
++        let secure = 0.18 + (defender.skills.hands - receiver.skills.hands) * 0.004 + (placement - 0.5) * 0.18
++        return draw.unit() < min(0.44, max(0.035, secure)) ? .intercepted : .incomplete
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 3d148dd..c9ddde6 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -415,7 +415,8 @@ public enum Passing {
+         var targetAirYards: Int?
+         var scrambleLane: RushLane?
+         var scrambleTackler: Int?
+-        var catchDefender: Athlete?
++        var arrival: FieldCatchPoint.Arrival?
++        var catchDefender: Athlete? { arrival?.inReach == true ? arrival?.defender : nil }
+         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
+             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
+                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+@@ -544,7 +545,7 @@ public enum Passing {
+         let lead = secondTarget == nil ? separation - separationDraw : next?.lead ?? 0
+         if !outlet && matchup.screen == nil, let defender = secondTarget?.defender ?? assigned {
+             let alignment = secondTarget != nil ? matchup.secondAlignment : matchup.primaryAlignment
+-            catchDefender = FieldCatchPoint.defenderInReach(receiver: catcher, defender: defender, support: support,
++            arrival = FieldCatchPoint.arrival(receiver: catcher, defender: defender, support: support,
+                 shell: matchup.shell, alignment: alignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow, lead: lead, seed: seed)
+         }
+         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
+@@ -555,6 +556,11 @@ public enum Passing {
+             catchWindow = chart.open
+             windowEffect = catchWindow ? 0.035 : -0.14
+         }
++        // The receiver can leave a defender behind after a covered release. The throw was
++        // already committed, so a late opening can recover only part of the original window.
++        if !catchWindow, let flight = arrival, flight.releaseDistance < 2, flight.distance >= 3 {
++            windowEffect += min(0.20, (flight.distance - 2) * 0.07)
++        }
+         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air)
+         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
+         let routeAlignment = outlet ? matchup.outletAlignment : (secondTarget == nil ? matchup.primaryAlignment : matchup.secondAlignment)
+@@ -591,6 +597,19 @@ public enum Passing {
+             dropped.drop = true
+             return dropped
+         }
++        let fromHelp = catchDefender != nil && catchDefender?.id == support?.defender.id
++        if let arrival, arrival.inReach,
++           fromHelp || (catchWindow && arrival.releaseDistance >= 2 && arrival.trackedBall),
++           let result = FieldCatchPoint.challenge(arrival, receiver: catcher, quarterback: qb,
++                                                  placement: ball / completion, fromHelp: fromHelp, seed: seed) {
++            var defended = outcome(result, 0)
++            defended.catchable = false
++            if result == .incomplete {
++                defended.breakupByID = arrival.defender.id
++                defended.breakupContact = .ball
++            }
++            return defended
++        }
+         let pursuit = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
+         let block = matchup.screen?.block(receiver: catcher, seed: seed)
+         let afterCatch: Int

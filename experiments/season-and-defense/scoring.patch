@@ -1,0 +1,587 @@
+diff --git a/App/ArchivedGameRoom.swift b/App/ArchivedGameRoom.swift
+--- a/App/ArchivedGameRoom.swift
++++ b/App/ArchivedGameRoom.swift
+@@ -50,6 +50,7 @@
+                 ClubScoreLine(club: game.clubs[entry.away], points: entry.awayPoints, away: true)
+                 ClubScoreLine(club: game.clubs[entry.home], points: entry.homePoints, away: false)
+             } header: { Text("\(String(entry.year)) · \(Career.weekName(entry.week))") }
++            ScoringSummaryLink(career: game, archive: entry)
+             if let saved = entry.gameBook {
+                 NavigationLink("Box score") {
+                     if let book = saved.read() {
+@@ -88,6 +89,7 @@
+         let team = game.clubs[away ? entry.away : entry.home].name
+         let players = away ? book.away : book.home
+         List {
++            ScoringSummaryLink(career: game, archive: entry)
+             Picker("Club", selection: $away) {
+                 Text(game.clubs[entry.away].name).tag(true)
+                 Text(game.clubs[entry.home].name).tag(false)
+diff --git a/App/BoxScoreRoom.swift b/App/BoxScoreRoom.swift
+--- a/App/BoxScoreRoom.swift
++++ b/App/BoxScoreRoom.swift
+@@ -20,6 +20,7 @@
+     var body: some View {
+         let club = away ? game.awayID : game.homeID
+         List {
++            ScoringSummaryLink(career: career, game: game)
+             Section(game.periodLabel) {
+                 Picker("Club", selection: $away) {
+                     Text(career.clubs[game.awayID].name).tag(true)
+@@ -151,7 +152,7 @@
+     }
+ 
+     private var summary: some View {
+-        let situation = play.kind == .kickoff ? play.filmClock : "\(play.filmClock) · \(play.down) & \(play.toGo)"
++        let situation = !play.showsOffensiveDown ? play.filmClock : "\(play.filmClock) · \(play.down) & \(play.toGo)"
+         return VStack(alignment: .leading, spacing: 3) {
+             Text("\(situation) · \(club)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+             Text(film.result).font(.headline).foregroundStyle(.primary)
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -552,6 +552,7 @@
+                 }.font(.headline)
+             }
+             if playerID == nil {
++                ScoringSummaryLink(career: career, game: game)
+                 NavigationLink("Box score") { BoxScoreRoom(game: game, career: career) }
+             }
+             Section {
+diff --git a/App/ScoringSummaryRoom.swift b/App/ScoringSummaryRoom.swift
+new file mode 100644
+--- /dev/null
++++ b/App/ScoringSummaryRoom.swift
+@@ -0,0 +1,53 @@
++import SwiftUI
++
++struct ScoringSummaryLink: View {
++    let career: Career
++    let summary: GameScoringSummary?
++    let away, home, awayScore, homeScore: Int
++    let clips: [PlayEvent]
++
++    init(career: Career, game: GameRecord) {
++        self.career = career; summary = game.scoringSummary; clips = game.events
++        away = game.awayID; home = game.homeID; awayScore = game.awayPoints; homeScore = game.homePoints
++    }
++
++    init(career: Career, archive: FilmEntry) {
++        self.career = career; summary = archive.recordedScoringSummary; clips = archive.plays
++        away = archive.away; home = archive.home; awayScore = archive.awayPoints; homeScore = archive.homePoints
++    }
++
++    var body: some View {
++        if let summary {
++            NavigationLink("Scoring plays") {
++                let name = career.filmNameLookup()
++                List {
++                    Section(summary.finalLabel) {
++                        ClubScoreLine(club: career.clubs[away], points: awayScore, away: true)
++                        ClubScoreLine(club: career.clubs[home], points: homeScore, away: false)
++                    }
++                    if summary.plays.isEmpty { Text("No scoring plays") }
++                    ForEach(summary.plays.reversed()) { row in
++                        let clip = clips.first { $0.id == row.id }
++                        if let clip {
++                            NavigationLink {
++                                List {
++                                    scoringRow(row, name: name)
++                                    FilmRow(play: clip, club: career.clubs[clip.filmClubID].name, film: clip.film(name: name))
++                                }.navigationTitle("Scoring play")
++                            } label: { scoringRow(row, name: name) }
++                        } else { scoringRow(row, name: name) }
++                    }
++                }.navigationTitle("Scoring plays").navigationBarTitleDisplayMode(.inline)
++            }
++        }
++    }
++
++    private func scoringRow(_ row: ScoringPlay, name: (Int) -> String) -> some View {
++        VStack(alignment: .leading, spacing: 3) {
++            Text("\(row.clock) · \(career.clubs[row.clubID].name)").font(.caption).foregroundStyle(.secondary)
++            Text(row.description(name: name)).font(.headline)
++            Text("\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home").font(.subheadline).monospacedDigit()
++            if let conversion = row.conversion { Text(conversion).font(.caption).foregroundStyle(.secondary) }
++        }
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/BoxScore.swift b/Sources/PersonnelCore/Football/BoxScore.swift
+--- a/Sources/PersonnelCore/Football/BoxScore.swift
++++ b/Sources/PersonnelCore/Football/BoxScore.swift
+@@ -13,9 +13,15 @@
+ }
+ 
+ public extension PlayEvent {
+-    var filmClubID: Int { onside?.recoveringClub ?? offenseID }
++    var filmClubID: Int { (points > 0 ? scoringTeam : nil) ?? onside?.recoveringClub ?? offenseID }
++    var showsOffensiveDown: Bool { kind != .kickoff && filmClubID == offenseID }
+     var filmResult: String { onside != nil ? "Onside recovery" : kind.rawValue }
+-    var filmYards: String { onside.map { "\($0.distance) kick" } ?? String(yards) }
++    var filmYards: String {
++        if let onside { return "\(onside.distance) kick" }
++        if kind == .fieldGoal || kind == .missedKick { return "\(117 - spot) kick" }
++        if points >= 6, [.punt, .kickoff, .interception, .fumble].contains(kind), let returnYards { return "\(returnYards) return" }
++        return String(yards)
++    }
+ 
+     var schemeSummary: String? {
+         guard let attack, let coverage else { return nil }
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -55,7 +55,14 @@
+             if pass.target == .downfield {
+                 film.result += (pass.targetAirYards ?? 0) >= 20 ? " · deep target" : " · downfield route"
+             } else if pass.target == .outlet { film.result += " · checkdown" }
+-            if let fact = player("Target", targetID) { film.credits.append(fact) }
++            let receivingTD = points >= 6 && kind == .completion
++            let pickSix = points >= 6 && kind == .interception
++            if receivingTD {
++                film.credits += [player("Scorer", targetID), player("Passer", passerID)].compactMap { $0 }
++            } else if pickSix {
++                film.credits += [player("Interception", returnerID ?? defenderID)].compactMap { $0 }
++                film.chart += [player("Intended target", targetID)].compactMap { $0 }
++            } else if let fact = player("Target", targetID) { film.credits.append(fact) }
+             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
+             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
+             switch sackResponsibility {
+@@ -66,7 +73,7 @@
+             case nil: break
+             }
+             let intervention = kind == .interception ? defenderID : pass.breakupByID
+-            if let fact = player(kind == .interception ? "Interception" : "Breakup", intervention) { film.credits.append(fact) }
++            if !pickSix, let fact = player(kind == .interception ? "Interception" : "Breakup", intervention) { film.credits.append(fact) }
+             if let fact = player("In coverage", targetDefender) {
+                 if intervention == targetDefender { film.chart.append(fact) } else { film.credits.append(fact) }
+             }
+@@ -88,7 +95,7 @@
+                 let fact = FilmFact(label: "Pickup", value: "\(name(pickup.playerID))\(opponent) · \(result)")
+                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
+             }
+-            film.chart += [player("Quarterback", targetID == nil ? nil : passerID), player("First read", firstReadID),
++            film.chart += [player("Quarterback", targetID == nil || receivingTD ? nil : passerID), player("First read", firstReadID),
+                            player("Blocker", sackAllowedBy == nil ? blockerID : nil)].compactMap { $0 }
+             if let read = pass.secondRead {
+                 let status = read.open.map { $0 ? "Open" : "Covered" } ?? "Rush arrived first"
+@@ -134,7 +141,7 @@
+                 if let position = puntFieldPosition {
+                     let field = points >= 6 ? FilmFact(label: "Net punt", value: "\(position.netYards) yd") :
+                         FilmFact(label: "Receiving start", value: "\(yardLine(position.receivingSpot)) · \(position.netYards) yd net")
+-                    film.credits.insert(field, at: 0)
++                    if points >= 6 { film.chart.append(field) } else { film.credits.insert(field, at: 0) }
+                     if let catchers = puntFairCatch {
+                         film.credits.append(FilmFact(label: "Fair catch", value: name(catchers.receiverID)))
+                         film.credits.append(FilmFact(label: "Closing gunner", value: name(catchers.gunnerID)))
+diff --git a/Sources/PersonnelCore/Football/ScoringSummary.swift b/Sources/PersonnelCore/Football/ScoringSummary.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ScoringSummary.swift
+@@ -0,0 +1,108 @@
++import Foundation
++
++public struct ScoringPlay: Codable, Equatable, Identifiable {
++    public enum Action: String, Codable {
++        case fieldGoal = "Field goal", rushing = "Rushing TD", receiving = "Receiving TD"
++        case kickoff = "Kick return TD", punt = "Punt return TD", pick = "Interception return TD"
++        case recovery = "Fumble recovery TD", safety = "Safety", touchdown = "Touchdown"
++    }
++
++    public let id, clubID, quarter, seconds, points, awayScore, homeScore: Int
++    public let action: Action
++    public let scorer, passer, yards: Int?
++    public let conversion: String?
++
++    init(_ play: PlayEvent, club: Int, awayScore: Int, homeScore: Int) {
++        id = play.id; quarter = play.quarter; seconds = play.seconds; points = play.points
++        clubID = club; self.awayScore = awayScore; self.homeScore = homeScore
++        passer = play.kind == .completion && play.points >= 6 ? play.passerID : nil
++        conversion = play.conversionSummary
++        if play.points == 2 {
++            action = .safety; scorer = play.kind == .sack ? play.defenderID : nil; yards = nil
++        } else {
++            switch play.kind {
++            case .fieldGoal: action = .fieldGoal; scorer = play.carrierID; yards = 117 - play.spot
++            case .completion: action = .receiving; scorer = play.targetID; yards = play.yards
++            case .run, .scramble, .kneel: action = .rushing; scorer = play.carrierID; yards = play.yards
++            case .kickoff: action = .kickoff; scorer = play.returnerID; yards = play.returnYards
++            case .punt: action = .punt; scorer = play.returnerID; yards = play.returnYards
++            case .interception: action = .pick; scorer = play.returnerID ?? play.defenderID; yards = play.returnYards
++            case .fumble: action = .recovery; scorer = play.returnerID ?? (club == play.offenseID ? nil : play.defenderID); yards = play.returnYards
++            default: action = .touchdown; scorer = nil; yards = nil
++            }
++        }
++    }
++
++    public var clock: String { String(format: "%@ %d:%02d", quarter > 4 ? "OT\(quarter - 4)" : "Q\(quarter)", seconds / 60, seconds % 60) }
++    public var score: String { "\(awayScore)–\(homeScore)" }
++
++    public func scoreChange(home: Int) -> String {
++        let before = clubID == home ? "\(awayScore)–\(homeScore - points)" : "\(awayScore - points)–\(homeScore)"
++        return "\(before) → \(score)"
++    }
++
++    public func description(name: (Int) -> String) -> String {
++        var facts = [scorer.map(name), (yards.map { "\($0)-yard " + action.rawValue.prefix(1).lowercased() + action.rawValue.dropFirst() } ?? action.rawValue)].compactMap { $0 }
++        if let passer { facts.append("from " + name(passer)) }
++        return facts.joined(separator: " · ")
++    }
++
++    public func change(home: Int) -> String {
++        let forHome = clubID == home
++        let after = forHome ? homeScore - awayScore : awayScore - homeScore
++        let before = after - points
++        if after == 0 { return "Ties the game" }
++        if awayScore + homeScore == points { return "Opens the scoring" }
++        if before <= 0 && after > 0 { return "Takes the lead" }
++        return after > 0 ? "Extends the lead" : "Cuts the deficit"
++    }
++}
++
++public struct GameScoringSummary: Codable, Equatable {
++    public let plays: [ScoringPlay]
++    public let finalQuarter: Int?
++
++    init?(events: [PlayEvent], home: Int, away: Int, finalHome: Int, finalAway: Int, completeFilm: Bool) {
++        var homeScore = 0, awayScore = 0, entries: [ScoringPlay] = []
++        var scored = Set<Int>()
++        for play in events where play.points > 0 {
++            guard scored.insert(play.id).inserted else { return nil }
++            guard let scorer = play.scoringTeam, scorer == home || scorer == away else { return nil }
++            if scorer == home { homeScore += play.points } else { awayScore += play.points }
++            entries.append(ScoringPlay(play, club: scorer, awayScore: awayScore, homeScore: homeScore))
++        }
++        // Older highlight reels only establish the running score if they account for every point.
++        guard homeScore == finalHome, awayScore == finalAway else { return nil }
++        plays = entries
++        let last = events.last?.quarter
++        finalQuarter = completeFilm ? last : nil
++    }
++
++    public var finalLabel: String {
++        guard let q = finalQuarter else { return plays.contains { $0.quarter > 4 } ? "Final / OT" : "Final" }
++        return q <= 4 ? "Final" : q == 5 ? "Final / OT" : "Final / \(q - 4)OT"
++    }
++}
++
++public extension GameRecord {
++    var scoringSummary: GameScoringSummary? {
++        GameScoringSummary(events: events, home: homeID, away: awayID, finalHome: homePoints, finalAway: awayPoints, completeFilm: true)
++    }
++}
++
++public extension FilmEntry {
++    var recordedScoringSummary: GameScoringSummary? {
++        scoringSummary ?? GameScoringSummary(events: plays, home: home, away: away, finalHome: homePoints, finalAway: awayPoints, completeFilm: false)
++    }
++}
++
++extension PlayEvent {
++    var conversionSummary: String? {
++        guard points >= 6 else { return nil }
++        if points == 7 { return "Extra point good" }
++        if points == 8 { return "Two-point try good" }
++        if detail.contains("extra point missed") { return "Extra point missed" }
++        if detail.contains("Two-point try failed") { return "Two-point try failed" }
++        return nil
++    }
++}
+diff --git a/Sources/PersonnelCore/League/FilmArchive.swift b/Sources/PersonnelCore/League/FilmArchive.swift
+--- a/Sources/PersonnelCore/League/FilmArchive.swift
++++ b/Sources/PersonnelCore/League/FilmArchive.swift
+@@ -7,6 +7,7 @@
+     public let plays: [PlayEvent]
+     public var reviewPlayID: Int?
+     public var reviewNote: String?
++    public var scoringSummary: GameScoringSummary?
+     public var gameBook: ArchivedGameBook?
+ }
+ 
+@@ -93,6 +94,7 @@
+         let moment = FilmEntry(year: year, week: week, fixture: fixture.id, home: fixture.home, away: fixture.away,
+                                homePoints: game.homePoints, awayPoints: game.awayPoints, plays: selected.sorted { $0.id < $1.id },
+                                reviewPlayID: study?.play.id, reviewNote: note,
++                               scoringSummary: game.scoringSummary,
+                                gameBook: ArchivedGameBook(GameBook(game: game, clubs: clubs)))
+         if filmArchive == nil { filmArchive = [] }
+         filmArchive?.append(moment)
+diff --git a/Tests/PersonnelCoreTests/PlayFilmTests.swift b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+--- a/Tests/PersonnelCoreTests/PlayFilmTests.swift
++++ b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+@@ -35,7 +35,8 @@
+         XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Receiving start: Opponent 47 · 5 yd net", "Returner: 44"])
+         returned.returnYards = 92
+         returned.points = 7
+-        XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Net punt: -42 yd", "Returner: 44"])
++        XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Returner: 44"])
++        XCTAssertTrue(returned.film(name: name).chart.contains { $0.line == "Net punt: -42 yd" })
+         XCTAssertTrue(returned.film(name: name).result.contains("touchdown"))
+ 
+         for kind in [PlayKind.fumble, .kickoff] {
+diff --git a/Tests/PersonnelCoreTests/ScoringSummaryTests.swift b/Tests/PersonnelCoreTests/ScoringSummaryTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ScoringSummaryTests.swift
+@@ -0,0 +1,104 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ScoringSummaryTests: XCTestCase {
++    private func play(_ id: Int, _ kind: PlayKind, _ points: Int, club: Int, quarter: Int = 1) -> PlayEvent {
++        var play = PlayEvent(id: id, quarter: quarter, seconds: 39, offenseID: 1, down: 4, toGo: 2, spot: 84, kind: kind, yards: 16)
++        play.points = points
++        play.scoringTeam = club
++        return play
++    }
++
++    func testResultScorerAndRunningScoreAcrossPossessionChangesAndOvertime() throws {
++        var fieldGoal = play(1, .fieldGoal, 3, club: 1)
++        fieldGoal.carrierID = 11
++        var punt = play(17, .punt, 7, club: 2)
++        punt.yards = 41
++        punt.returnerID = 25
++        punt.returnYards = 74
++        var catchTD = play(37, .completion, 6, club: 1)
++        catchTD.targetID = 12
++        catchTD.passerID = 10
++        catchTD.detail = "Touchdown. The extra point missed."
++        var safety = play(63, .run, 2, club: 2)
++        safety.defenderID = 23 // An incidental ID without an official safety attribution.
++        var winner = play(108, .fieldGoal, 3, club: 2, quarter: 5)
++        winner.offenseID = 2
++        winner.carrierID = 20
++        var game = GameRecord(homeID: 2, awayID: 1)
++        for snap in [fieldGoal, punt, catchTD, safety, winner] { game.append(snap) }
++        let summary = try XCTUnwrap(game.scoringSummary)
++        XCTAssertEqual(summary.plays.map(\.score), ["3–0", "3–7", "9–7", "9–9", "9–12"])
++        XCTAssertEqual(summary.plays.map { $0.change(home: 2) }, ["Opens the scoring", "Takes the lead", "Takes the lead", "Ties the game", "Takes the lead"])
++        XCTAssertEqual(summary.plays.last?.scoreChange(home: 2), "9–9 → 9–12")
++        XCTAssertEqual(summary.plays.last?.clock, "OT1 0:39")
++        XCTAssertEqual(summary.finalLabel, "Final / OT")
++        XCTAssertEqual(summary.plays.map(\.scorer), [11, 25, 12, nil, 20])
++        XCTAssertEqual(summary.plays.map(\.passer), [nil, nil, 10, nil, nil])
++        XCTAssertEqual(summary.plays.map(\.conversion), [nil, "Extra point good", "Extra point missed", nil, nil])
++        XCTAssertEqual(summary.plays.map(\.yards), [33, 74, 16, nil, 33])
++        XCTAssertEqual(punt.filmClubID, 2)
++        XCTAssertFalse(punt.showsOffensiveDown)
++        XCTAssertEqual(punt.filmYards, "74 return")
++        XCTAssertEqual(fieldGoal.filmYards, "33 kick")
++        XCTAssertEqual(summary.plays[2].description(name: { "Player \($0)" }), "Player 12 · 16-yard receiving TD · from Player 10")
++
++        var pick = play(83, .interception, 8, club: 2)
++        pick.defenderID = 28
++        pick.returnYards = 73
++        let defensiveScore = ScoringPlay(pick, club: 2, awayScore: 20, homeScore: 8)
++        XCTAssertEqual(defensiveScore.action, .pick)
++        XCTAssertEqual(defensiveScore.scorer, 28)
++        XCTAssertEqual(defensiveScore.conversion, "Two-point try good")
++        XCTAssertEqual(defensiveScore.change(home: 2), "Cuts the deficit")
++        XCTAssertEqual(pick.filmYards, "73 return")
++        let kickReturn = ScoringPlay(play(92, .kickoff, 6, club: 2), club: 2, awayScore: 12, homeScore: 18)
++        XCTAssertNil(kickReturn.scorer)
++        XCTAssertNil(kickReturn.yards)
++        XCTAssertNil(kickReturn.conversion)
++    }
++
++    func testLegacyHighlightsOnlyGiveRunningScoresWhenComplete() throws {
++        let first = play(3, .run, 7, club: 1)
++        let last = play(20, .fieldGoal, 3, club: 2)
++        var entry = FilmEntry(year: 2026, week: 1, fixture: 0, home: 2, away: 1, homePoints: 3, awayPoints: 7, plays: [first])
++        XCTAssertNil(entry.recordedScoringSummary)
++        let full = try XCTUnwrap(GameScoringSummary(events: [first, last], home: 2, away: 1, finalHome: 3, finalAway: 7, completeFilm: true))
++        entry.scoringSummary = full
++        let stored = try PropertyListEncoder().encode(entry)
++        XCTAssertEqual(try PropertyListDecoder().decode(FilmEntry.self, from: stored).recordedScoringSummary, full)
++        let old = FilmEntry(year: 2026, week: 1, fixture: 0, home: 2, away: 1, homePoints: 3, awayPoints: 7, plays: [first, last])
++        let legacy = try PropertyListDecoder().decode(FilmEntry.self, from: PropertyListEncoder().encode(old))
++        XCTAssertNil(legacy.scoringSummary)
++        XCTAssertEqual(legacy.recordedScoringSummary?.plays, full.plays)
++        XCTAssertNil(legacy.recordedScoringSummary?.finalQuarter)
++        var unknown = first
++        unknown.scoringTeam = nil
++        XCTAssertNil(GameScoringSummary(events: [unknown], home: 2, away: 1, finalHome: 0, finalAway: 7, completeFilm: true))
++        XCTAssertNil(GameScoringSummary(events: [first, first], home: 2, away: 1, finalHome: 0, finalAway: 14, completeFilm: false))
++        let scoreless = GameScoringSummary(events: [], home: 2, away: 1, finalHome: 0, finalAway: 0, completeFilm: false)
++        XCTAssertEqual(scoreless?.plays, [])
++    }
++
++    func testLiveGameScoringIndexMatchesEveryOfficialScoreAndNamedTouchdown() throws {
++        let career = Career(seed: 8873)
++        for seed in 1...48 {
++            let home = career.clubs[seed % 32], away = career.clubs[(seed + 5) % 32]
++            var simulation = try FootballGame(home: home, away: away, seed: UInt64(seed))
++            let game = simulation.finish()
++            let summary = try XCTUnwrap(game.scoringSummary)
++            XCTAssertEqual(summary.plays.map(\.id), game.events.filter { $0.points > 0 }.map(\.id))
++            XCTAssertEqual(summary.plays.filter { $0.clubID == home.id }.map(\.points).reduce(0,+), game.homePoints)
++            XCTAssertEqual(summary.plays.filter { $0.clubID == away.id }.map(\.points).reduce(0,+), game.awayPoints)
++            for score in summary.plays {
++                let snap = game.events[score.id]
++                XCTAssertEqual(score.clubID, snap.filmClubID)
++                if score.action == .receiving {
++                    let first = snap.film(name: String.init).credits.prefix(2)
++                    XCTAssertEqual(first.map(\.label), ["Scorer", "Passer"])
++                    XCTAssertEqual(first.map(\.value), [String(try XCTUnwrap(snap.targetID)), String(try XCTUnwrap(snap.passerID))])
++                }
++            }
++        }
++    }
++}
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -246,6 +246,7 @@
+                 else if (page.screen.Contains("/Book") && page.columns.Length == 3) widths = new[] {3.2, 1.0, 1.0};
+                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 3) widths = new[] {1.7, 2.2, .7};
+                 else if (page.screen.StartsWith("Box/") && page.columns.Length == 4 && page.columns[3] != "Yards") widths = new[] { 0.83, 1.6, 2.05, 1.52 };
++                else if (page.screen == "Scoring plays" || page.screen.EndsWith("/Scoring")) widths = new[] {0.85, 1.65, 2.7, 0.9};
+                 else if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
+                 else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
+                 else if (page.screen == "Draft tracker" || page.screen == "All draft picks") widths = new[] {2.35, 0.55, 2.0, 0.85};
+diff --git a/Windows/Engine/BoxScorePage.swift b/Windows/Engine/BoxScorePage.swift
+--- a/Windows/Engine/BoxScorePage.swift
++++ b/Windows/Engine/BoxScorePage.swift
+@@ -33,7 +33,7 @@
+                  focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
+     let film = play.film(name: name, focus: focus, staffReview: staffReview)
+     let club = career.clubs[play.filmClubID].name
+-    let situation = play.kind == .kickoff ? "" : " · \(play.down) & \(play.toGo)"
++    let situation = !play.showsOffensiveDown ? "" : " · \(play.down) & \(play.toGo)"
+     let result = staffReview == nil ? film.result : "Staff film · " + film.result
+     let detail = ["\(play.filmClock)\(situation) · \(club)"] + film.credits.map(\.line)
+     var cells = [play.filmClock, club, result, play.filmYards]
+@@ -76,7 +76,7 @@
+                 plays = game.events.filter { $0.sackAllowedBy == player }
+             } else { plays = game.events.filter { $0.includes(player: player) } }
+         } else { plays = [] }
+-        page.columns = ["Quarter", "Possession", "Result", "Yards"]
++        page.columns = ["Quarter", "Club", "Result", "Yards"]
+         if let columns = MatchupColumns(focus) { page.columns = ["Time", columns.first, "Result", columns.second] }
+         let name = career.filmNameLookup()
+         page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) }
+@@ -123,6 +123,7 @@
+         page.rows.append(Entry(key: String(id), cells: [name, headline, position?.rawValue ?? ""],
+                                detail: headline, actions: actions, card: card, additionalStats: line.supportingFacts(at: position)))
+     }
++    if game.scoringSummary != nil { page.actions.insert(Choice("navigate", "Scoring plays", option: "Scoring plays"), at: 0) }
+     if let passer = leadingPasser {
+         var shortcut = Choice("focus", "QB line · \(passer.name)", option: base)
+         shortcut.focusKey = String(passer.id)
+diff --git a/Windows/Engine/FilmArchivePage.swift b/Windows/Engine/FilmArchivePage.swift
+--- a/Windows/Engine/FilmArchivePage.swift
++++ b/Windows/Engine/FilmArchivePage.swift
+@@ -5,14 +5,20 @@
+     let path = room.split(separator: "/")
+     if let value = path.dropFirst().first, let id = Int(value),
+        let entry = archive.last(where: { $0.id == id }) {
++        if path.count == 3, path[2] == "Scoring", let summary = entry.recordedScoringSummary {
++            return scoringSummaryPage(game, summary: summary, home: entry.home, away: entry.away,
++                                      homeScore: entry.homePoints, awayScore: entry.awayPoints, film: entry.plays,
++                                      back: "Archive/\(id)", room: room)
++        }
+         if path.count >= 3, path[2] == "Book", let book = entry.gameBook?.read() {
+             return archivedBookPage(game, entry: entry, book: book, room: room)
+         }
+         var page = Page(screen: room, title: "\(game.clubs[entry.away].name) at \(game.clubs[entry.home].name)",
+                         subtitle: "\(entry.year) · \(Career.weekName(entry.week)) · Final \(entry.awayPoints)–\(entry.homePoints)",
+-                        columns: ["Time", "Possession", "Play", "Yards"])
++                        columns: ["Time", "Club", "Play", "Yards"])
+         page.actions = [Choice("navigate", "Back to film archive", option: "Archive")]
+         if entry.gameBook != nil { page.actions.append(Choice("navigate", "Box score", option: "Archive/\(id)/Book")) }
++        if entry.recordedScoringSummary != nil { page.actions.insert(Choice("navigate", "Scoring plays", option: "Archive/\(id)/Scoring"), at: 0) }
+         page.identity = ClubIdentity.all[entry.home]
+         page.visiting = ClubIdentity.all[entry.away]
+         let name = game.filmNameLookup()
+@@ -70,6 +76,7 @@
+     page.actions = [Choice("navigate", away + " players", option: base + "/Book/Away"),
+                     Choice("navigate", home + " players", option: base + "/Book/Home"),
+                     Choice("navigate", "Key plays", option: base)]
++    if entry.recordedScoringSummary != nil { page.actions.insert(Choice("navigate", "Scoring plays", option: base + "/Scoring"), at: 0) }
+     page.rows = book.totals.map { total in
+         Entry(key: total.label, cells: [total.label, String(total.away), String(total.home)],
+               detail: "\(away) · \(total.away)\n\(home) · \(total.home)")
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -107,10 +107,15 @@
+                                     grade: String(Evaluation.grade(waiver.athlete, observer: t.id)), gradeLabel: "Staff grade", context: "On waivers", contextLabel: "Status"),
+                                 careerNotes: g.medicalHistory(for: waiver.id), reports: PlayerReports(g, player: waiver.athlete, observer: t.id)))
+         }
++    case "Scoring plays":
++        guard let f = g.latestGame, let summary = f.scoringSummary else { return desktopPage(g, "Film") }
++        p = scoringSummaryPage(g, summary: summary, home: f.homeID, away: f.awayID, homeScore: f.homePoints,
++                               awayScore: f.awayPoints, film: f.events, back: "Film", room: room)
+     case "Film":
+-        p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Possession", "Result", "Yards"])
++        p = Page(screen: room, title: "Game film", subtitle: "Select a snap from your latest game to read the play.", columns: ["Quarter", "Club", "Result", "Yards"])
+         if g.filmArchive?.isEmpty == false { p.actions.append(Choice("navigate", "Film archive", option: "Archive")) }
+         if let f = g.latestGame {
++            if f.scoringSummary != nil { p.actions.insert(Choice("navigate", "Scoring plays", option: "Scoring plays"), at: 0) }
+             p.actions.append(Choice("navigate", "Box score", option: "Box/\(f.homeID == id ? f.homeID : f.awayID)"))
+             p.identity = ClubIdentity.all[f.homeID]
+             p.visiting = ClubIdentity.all[f.awayID]
+diff --git a/Windows/Engine/ScoringSummaryPage.swift b/Windows/Engine/ScoringSummaryPage.swift
+new file mode 100644
+--- /dev/null
++++ b/Windows/Engine/ScoringSummaryPage.swift
+@@ -0,0 +1,24 @@
++import Foundation
++
++func scoringSummaryPage(_ career: Career, summary: GameScoringSummary, home: Int, away: Int,
++                        homeScore: Int, awayScore: Int, film: [PlayEvent], back: String, room: String) -> Page {
++    let visitor = career.clubs[away].name, host = career.clubs[home].name
++    var page = Page(screen: room, title: "Scoring plays",
++                    subtitle: "\(summary.finalLabel) · \(visitor) \(awayScore) at \(host) \(homeScore)",
++                    columns: ["Time", "Scoring club", "Scorer / play", "Away–Home"])
++    page.actions = [Choice("navigate", "Back to game film", option: back)]
++    page.identity = ClubIdentity.all[home]
++    page.visiting = ClubIdentity.all[away]
++    let name = career.filmNameLookup()
++    let clips = Set(film.map(\.id))
++    page.rows = summary.plays.reversed().map { row in
++        let club = career.clubs[row.clubID].name
++        let detail = ["\(row.clock) · \(club)", row.description(name: name), "\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home", row.conversion].compactMap { $0 }
++        var replay = Choice("focus", "Watch this snap", option: back)
++        replay.focusKey = String(row.id)
++        return Entry(key: String(row.id), cells: [row.clock, club, row.description(name: name), row.score],
++                     detail: detail.joined(separator: "\n"), actions: clips.contains(row.id) ? [replay] : [])
++    }
++    if page.rows.isEmpty { page.subtitle += " · No scoring plays" }
++    return page
++}
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -357,11 +357,31 @@
+             snaps = send("view", screen=player_film)
+             assert len(snaps["rows"]) == played["players"][blocker["key"]]["snaps"]
+             assert snaps["actions"][0]["option"] == route
+-            route = box["actions"][0]["option"]
++            route = next(a["option"] for a in box["actions"] if a["title"].startswith("View "))
++            assert box["actions"][0]["title"] == "Scoring plays"
++        scoring = send("view", screen=film["actions"][0]["option"])
++        events = [p for p in played["events"] if p["points"]]
++        assert [r["key"] for r in scoring["rows"]] == [str(p["id"]) for p in reversed(events)]
++        away_score, home_score = 0, 0
++        for snap, row in zip(events, reversed(scoring["rows"])):
++            if snap["scoringTeam"] == played["homeID"]:
++                home_score += snap["points"]
++            else:
++                away_score += snap["points"]
++            assert row["cells"][-1] == f"{away_score}–{home_score}"
++            assert row["cells"][1] == saved_game["clubs"][snap["scoringTeam"]]["name"]
++            watch = next(a for a in row["actions"] if a["title"] == "Watch this snap")
++            assert watch["option"] == "Film" and watch["focusKey"] == row["key"]
+         archived = send("view", screen="Archive")["rows"][0]
+         film_route = archived["actions"][0]["option"]
+         archived_page = send("view", screen=film_route)
+         stored_film = archived_page["rows"]
++        archived_scores = send("view", screen=archived_page["actions"][0]["option"])
++        assert [r["cells"] for r in archived_scores["rows"]] == [r["cells"] for r in scoring["rows"]]
++        clips = {r["key"] for r in stored_film}
++        for row in archived_scores["rows"]:
++            assert bool(row["actions"]) == (row["key"] in clips)
++
+         book_route = next(a["option"] for a in archived_page["actions"] if a["title"] == "Box score")
+         book = send("view", screen=book_route)
+         assert next(r for r in book["rows"] if r["key"] == "Points")["cells"][1:] == [str(played["awayPoints"]), str(played["homePoints"])]

@@ -1,0 +1,109 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 0545f0f..4b6780b 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -304,6 +304,44 @@ def running_back_age_report(career, seasons, completed):
+     return {"seasons": result, "1000_yard_seasons_at_33_or_older": veteran_seasons}
+ 
+ 
++def offensive_return_workloads(seasons, completed, identities):
++    """Follow offensive touches alongside kickoff and punt returns for the same player-season."""
++    report = {}
++    for year in sorted(completed):
++        lines = seasons.get(year, {})
++        charted_year = any(line.get("returnBreakdown") is not None for line in lines.values())
++        heavy_rushers, dual_roles = [], []
++        for player, line in lines.items():
++            carries, catches = line.get("rushes", 0), line.get("catches", 0)
++            if not (carries or catches):
++                continue
++            splits = line.get("returnBreakdown") or {}
++            kickoffs, punts = splits.get("kickoffs", {}), splits.get("punts", {})
++            charted = sum(part.get("attempts", 0) for part in splits.values())
++            unknown = max(0, (line.get("returns") or 0) - charted)
++            kr, pr = kickoffs.get("attempts", 0), punts.get("attempts", 0)
++            known_roles = bool(splits) or (charted_year and unknown == 0)
++            if carries < 300 and not (kr or pr):
++                continue
++            name, position = identities.get((year, player), (None, None))
++            row = {"player_id": player, "name": name, "position": position, "carries": carries, "catches": catches,
++                   "scrimmage_touches": carries + catches, "unclassified_returns": unknown,
++                   "charted_kickoff_returns": kr if known_roles else None,
++                   "charted_punt_returns": pr if known_roles else None,
++                   "charted_kickoff_yards": kickoffs.get("yards", 0) if known_roles else None,
++                   "charted_punt_yards": punts.get("yards", 0) if known_roles else None}
++            if carries >= 300:
++                heavy_rushers.append(row)
++            if kr or pr:
++                dual_roles.append(row)
++        heavy_rushers.sort(key=lambda row: (-row["carries"], row["player_id"]))
++        dual_roles.sort(key=lambda row: (-row["scrimmage_touches"],
++                                        -row["charted_kickoff_returns"] - row["charted_punt_returns"], row["player_id"]))
++        report[year] = {"has_charted_returns": charted_year, "300_carry_players": heavy_rushers,
++                        "busiest_offensive_players_with_charted_returns": dual_roles[:5]}
++    return report
++
++
+ def team_sack_history(seasons):
+     """A club's opponents supply its sack total, including sacks without a blocker charge."""
+     changes = []
+@@ -476,6 +514,7 @@ def audit(career):
+         "completed_seasons": len(completed), "coverage": dict(coverage),
+         "team_game": {k: distribution(v) for k, v in team_games.items()},
+         "running_back_usage_by_age": running_back_age_report(career, seasons, completed),
++        "offensive_and_return_workloads": offensive_return_workloads(seasons, completed, identities),
+         "points_per_team_by_quarter_featured_games": {k: distribution(v) for k, v in quarters.items()},
+         "single_game_individual_leader": {k: distribution(v) for k, v in single_game_highs.items()},
+         "regular_season_leader": {k: distribution(v) for k, v in season_highs.items()},
+diff --git a/Tools/test_audit_returns.py b/Tools/test_audit_returns.py
+new file mode 100644
+index 0000000..8943ca3
+--- /dev/null
++++ b/Tools/test_audit_returns.py
+@@ -0,0 +1,33 @@
++import unittest
++
++from audit_simulation import offensive_return_workloads
++
++
++class ReturnWorkloadTests(unittest.TestCase):
++    def test_workloads_keep_kicks_punts_and_unclassified_returns_separate(self):
++        seasons = {2034: {
++            "7": {"rushes": 338, "catches": 43, "returns": 58, "returnBreakdown": {
++                "kickoffs": {"attempts": 33, "yards": 820}, "punts": {"attempts": 25, "yards": 265}}},
++            "8": {"rushes": 301, "returns": 4},
++            "9": {"rushes": 2, "catches": 100, "returns": 6,
++                  "returnBreakdown": {"punts": {"attempts": 1, "yards": -2}, "interceptions": {"attempts": 4}}},
++            "4": {"rushes": 300}, "2": {"catches": 60, "returns": 2,
++                                         "returnBreakdown": {"interceptions": {"attempts": 2}}},
++        }, 2033: {"1": {"rushes": 315}}, 2035: {"7": {"rushes": 305}}}
++        roles = {(2034, "7"): ("Walter Chandler", "RB")}
++        reports = offensive_return_workloads(seasons, {2033, 2034}, roles)
++        self.assertNotIn(2035, reports)
++        self.assertIsNone(reports[2033]["300_carry_players"][0]["charted_kickoff_returns"])
++        lead, legacy, no_returns = reports[2034]["300_carry_players"]
++        self.assertEqual((lead["name"], lead["scrimmage_touches"], lead["charted_kickoff_returns"],
++                          lead["charted_punt_returns"], lead["charted_punt_yards"]), ("Walter Chandler", 381, 33, 25, 265))
++        self.assertIsNone(legacy["charted_punt_returns"])
++        self.assertEqual(legacy["unclassified_returns"], 4)
++        self.assertEqual(no_returns["charted_punt_returns"], 0)
++        dual = reports[2034]["busiest_offensive_players_with_charted_returns"]
++        self.assertEqual([r["player_id"] for r in dual], ["7", "9"])
++        self.assertEqual((dual[1]["charted_punt_yards"], dual[1]["unclassified_returns"]), (-2, 1))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/docs/development.md b/docs/development.md
+index bde0bd3..4280cf2 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -20,6 +20,8 @@ Add `--seasons 8` to follow the same players through eight consecutive seasons.
+ 
+ Check football at three scales. Within games, compare scoring by quarter, volume per team and individual peaks. For each season, compare the median and upper tail of player production, role shares and the league leaders. Across a dynasty, inspect career totals and how often a league record changes hands. Use the counts of available fixtures and seasons alongside every distribution. Featured scoring sequences and league-wide regular-season records have different coverage.
+ 
++Read the same player's carries, catches, kickoff returns and punt returns together. One archived 2044 season gave Walter Chandler 317 carries, 60 receptions, 23 kickoff returns and 30 punt returns. The workload report lists every 300-carry season and the five busiest offensive players who returned kicks or punts each year. Returns without a recorded type in an older save stay unclassified.
++
+ The running back age report tracks carries, share of carries, yards per carry and 1,000-yard seasons in each age group. Each qualifying veteran season also names the back. The game ages players when retention begins. The report uses that calendar for current and retired players. Carries from historical backs whose age is unavailable still count toward the league total.
+ 
+ The audit reports league passing efficiency for every completed season and counts carries and targets by position. Individual distributions include QBs with 200 combined pass attempts and sacks, backs with 100 carries, and backs, receivers or tight ends with 60 targets. These groups let a change in pass protection show up in the typical QB's sacks taken as well as the highest single-season total. Historical player seasons without a saved position contribute to league totals and appear under `Unknown` for position counts.

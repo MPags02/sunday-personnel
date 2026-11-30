@@ -1,0 +1,312 @@
+diff --git a/Sources/PersonnelCore/League/CollegeAssignment.swift b/Sources/PersonnelCore/League/CollegeAssignment.swift
+index 61c44cd..1fe7846 100644
+--- a/Sources/PersonnelCore/League/CollegeAssignment.swift
++++ b/Sources/PersonnelCore/League/CollegeAssignment.swift
+@@ -55,6 +55,15 @@ public struct CollegeAssignment: Codable, Equatable {
+     public let reps: Int
+     let wins, primaryWins, supportingWins: Int
+     var linebackerRuns: LinebackerRunTape?
++    var receiving: CollegeReceivingTape?
++
++    var chartsReceivingHands: Bool { roleName == "Possession receiver" || roleName == "Receiving tight end" }
++
++    func skillSample(for skill: PersonnelSkill) -> (count: Int, unit: String) {
++        if skill == .hands, chartsReceivingHands { return (receiving?.catchable ?? 0, "catchable throws") }
++        if let linebackerRuns { return (linebackerRuns.contacts, "first contacts") }
++        return (reps, "reps")
++    }
+ 
+     public var inventory: String { "\(reps) \(unit) on film" }
+ 
+@@ -95,13 +104,18 @@ public struct CollegeAssignment: Codable, Equatable {
+             return Reading(center: measured.center + impression, variance: measured.variance + interpretation * interpretation)
+         }
+         let successes: Int, benchmark: Double
+-        if let skill {
++        let count = skill.map { skillSample(for: $0).count } ?? reps
++        guard count > 0 else { return Reading(center: 66, variance: 1_000_000) }
++        if skill == .hands, let receiving, chartsReceivingHands {
++            successes = receiving.catches
++            benchmark = CollegeReceivingTape.neutralCatchRate
++        } else if let skill {
+             successes = role.contribution(of: skill) == 0.6 ? primaryWins : supportingWins
+             benchmark = 0.6
+         } else { successes = wins; benchmark = role.collegeBenchmark }
+         // Half a rep on each side keeps a perfect or winless sample finite.
+-        let rate = (Double(successes) + 0.5) / Double(reps + 1)
+-        let sampling = 576 / (Double(max(1, reps)) * rate * (1 - rate))
++        let rate = (Double(successes) + 0.5) / Double(count + 1)
++        let sampling = 576 / (Double(max(1, count)) * rate * (1 - rate))
+         let center = 66 + 24 * log(rate / (1 - rate) * (1 - benchmark) / benchmark) + impression
+         return Reading(center: center, variance: sampling + interpretation * interpretation)
+     }
+@@ -122,10 +136,13 @@ public struct CollegeAssignment: Codable, Equatable {
+         }
+         let assignment = unit.prefix(1).uppercased() + unit.dropFirst()
+         let count = "\(assignment) · \(wins)/\(reps) " + (position == .k ? "made" : "wins")
+-        if reps < 12 { return count + "\nSmall film sample" }
++        if reps < 12 && !chartsReceivingHands { return count + "\nSmall film sample" }
+         let cues = PersonnelSkill.report(at: position).compactMap { skill, label -> String? in
+             let share = role.contribution(of: skill)
+             guard share > 0 else { return nil }
++            if skill == .hands, chartsReceivingHands {
++                return "Catching · " + (receiving?.finding ?? "Catchable throws uncharted")
++            }
+             return "\(label) · \(share == 0.60 ? primaryWins : supportingWins)/\(reps)"
+         }
+         return ([count] + cues).joined(separator: "\n")
+diff --git a/Sources/PersonnelCore/League/CollegeClass.swift b/Sources/PersonnelCore/League/CollegeClass.swift
+index 41bd664..deb6151 100644
+--- a/Sources/PersonnelCore/League/CollegeClass.swift
++++ b/Sources/PersonnelCore/League/CollegeClass.swift
+@@ -51,12 +51,14 @@ struct CollegeProgram {
+             let blocking = p.position == .te && offense == .protected
+             let routes = Int(Double(passSnaps) * (blocking ? 0.53 : 0.91))
+             let targets = max(1, Int(Double(routes) * (0.18 + p.skills.technique / 800 + noise * 0.1)))
+-            let catches = Int(Double(targets) * min(0.86, max(0.4, 0.65 + (p.skills.hands - 65) / 180 - (p.style.vertical - 0.5) * 0.14)))
+             let context = blocking ? "Stayed in to block on \(passSnaps - routes) passing downs." :
+                 offense == .spread ? "Worked against off coverage in spread sets." : "Worked back to the ball on early reads."
+             let vertical = Int(Double(routes) * ((offense == .spread ? 0.33 : 0.09) + p.style.vertical * 0.2))
+-            let jobs = p.position == .te ? assignments(passSnaps - routes, "pass-protection assignments", routes, "pass routes") :
++            var jobs = p.position == .te ? assignments(passSnaps - routes, "pass-protection assignments", routes, "pass routes") :
+                 assignments(vertical, "vertical releases", Int(Double(routes - vertical) * 0.72), "underneath routes")
++            let season = CollegeReceivingTape.season(for: p, school: self, routes: routes, roleRoutes: jobs[1].reps, targets: targets)
++            jobs[1].receiving = season.role
++            let catches = season.totalCatches
+             return ("\(context) Drew \(targets) targets on \(routes) routes.",
+                     "\(catches) catches · \(Int(Double(catches) * (9 + 6 * p.style.vertical + noise * 3))) receiving yards", jobs)
+         case .rb:
+diff --git a/Sources/PersonnelCore/League/CollegeReceivingTape.swift b/Sources/PersonnelCore/League/CollegeReceivingTape.swift
+new file mode 100644
+index 0000000..7538976
+--- /dev/null
++++ b/Sources/PersonnelCore/League/CollegeReceivingTape.swift
+@@ -0,0 +1,41 @@
++import Foundation
++
++/// One receiver's charted role targets, with delivery separated from the catch.
++struct CollegeReceivingTape: Codable, Equatable {
++    static let neutralCatchRate = 0.82
++    var targets = 0, catchable = 0, catches = 0
++
++    var finding: String {
++        guard catchable > 0 else { return "No catchable throws · \(targets) targets" }
++        return "\(catches)/\(catchable) catchable throws · \(targets) targets"
++    }
++
++    static func season(for receiver: Athlete, school: CollegeProgram, routes: Int, roleRoutes: Int, targets: Int)
++        -> (totalCatches: Int, role: Self) {
++        // Receivers on the same school-year tape share a delivery environment.
++        // Keep this pass-location stream independent of the league's future draft classes.
++        let program = CollegeProgram.all.firstIndex { $0.name == school.name } ?? 0
++        var situation = RandomSource(seed: UInt64(program + 1) &* 7_919 &+ UInt64(receiver.id / 1000) &* 31_337)
++        let delivery = 0.70 + situation.unit() * 0.25
++        var film = RandomSource(seed: UInt64(receiver.id) &* 71_891 &+ UInt64(routes) &* 1_063)
++        let odds = neutralCatchRate / (1 - neutralCatchRate) * exp((receiver.skills.hands - 66) / 24)
++        let finish = odds / (1 + odds)
++        var chart = Self(), total = 0, remaining = targets
++        for route in 0..<routes where remaining > 0 {
++            guard film.unit() * Double(routes - route) < Double(remaining) else { continue }
++            remaining -= 1
++            // Uncharted routes include the downfield work of a possession receiver.
++            let inRole = route < roleRoutes
++            let arrives = film.unit() < delivery - (inRole ? 0 : 0.08 * receiver.style.vertical)
++            let catchDraw = film.unit()
++            let caught = arrives && catchDraw < finish
++            if caught { total += 1 }
++            if inRole {
++                chart.targets += 1
++                if arrives { chart.catchable += 1 }
++                if caught { chart.catches += 1 }
++            }
++        }
++        return (total, chart)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index deaaa0f..698e19d 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -35,8 +35,17 @@ public struct ScoutVisit: Identifiable, Codable, Equatable {
+     public var contactEvidence: [String]?
+     public var displayFinding: String {
+         // Earlier saves filed measured reps and individual skills as consecutive sentences.
+-        guard method == .film, finding.contains(" graded as wins.") || finding.contains(" made.") else { return finding }
+-        return finding.replacingOccurrences(of: ". ", with: ".\n")
++        guard method == .film else { return finding }
++        var lines = finding
++        if finding.contains(" graded as wins.") || finding.contains(" made.") {
++            lines = finding.replacingOccurrences(of: ". ", with: ".\n")
++        }
++        guard roleName == "Possession receiver" || roleName == "Receiving tight end" else { return lines }
++        // Earlier route charts counted a hands cue on every route. Keep their other observations.
++        return lines.components(separatedBy: "\n").map { line in
++            let oldCue = line.hasPrefix("Catching · ") || line.hasPrefix("Catching held up")
++            return oldCue && !line.localizedCaseInsensitiveContains("catchable") ? "Catching · Catchable throws uncharted" : line
++        }.joined(separator: "\n")
+     }
+     public var report: String { ([displayFinding] + (runTiming?.lines ?? []) + (contactEvidence ?? [])).joined(separator: "\n") }
+ }
+diff --git a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+index 5ce9ee2..1fc542c 100644
+--- a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
++++ b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+@@ -143,7 +143,10 @@ public extension Prospect {
+             var evidence = "\(label.lowercased()) \(low)–\(high)"
+             var enoughFilm = true
+             if studied != nil, let file, file.reps > 0 {
+-                if let tape = file.linebackerRuns, skill == .awareness, tape.contacts > 0 {
++                if skill == .hands, file.chartsReceivingHands {
++                    evidence = file.receiving?.finding ?? "catchable throws uncharted"
++                    enoughFilm = (file.receiving?.catchable ?? 0) >= 8
++                } else if let tape = file.linebackerRuns, skill == .awareness, tape.contacts > 0 {
+                     evidence = "\(tape.early)/\(tape.contacts) contacts by the expected depth"
+                     enoughFilm = tape.contacts >= 8
+                 } else if file.linebackerRuns == nil {
+diff --git a/Sources/PersonnelCore/League/SkillScouting.swift b/Sources/PersonnelCore/League/SkillScouting.swift
+index 0cd8795..0effc67 100644
+--- a/Sources/PersonnelCore/League/SkillScouting.swift
++++ b/Sources/PersonnelCore/League/SkillScouting.swift
+@@ -85,13 +85,16 @@ public extension Prospect {
+         let covered = Set(skills.compactMap { skill, _ -> PersonnelSkill? in
+             visits.contains { visit in
+                 let role = roles.first { $0.name == visit.roleName }
+-                if let role, visit.method == .film, let file = assignment(for: role), (file.linebackerRuns?.contacts ?? file.reps) == 0 { return false }
++                if let role, visit.method == .film, let file = assignment(for: role), file.skillSample(for: skill).count == 0 { return false }
+                 return visit.method.evidenceWeight(for: skill, role: role) > 0
+             } ? skill : nil
+         })
+         return choices.compactMap { method, role in
+             guard !visits.contains(where: { $0.method == method && $0.roleName == role?.name }) else { return nil }
+-            let measures = skills.filter { method.evidenceWeight(for: $0.0, role: role) > 0 }
++            let measures = skills.filter { skill, _ in
++                if let role, let file = assignment(for: role), file.skillSample(for: skill).count == 0 { return false }
++                return method.evidenceWeight(for: skill, role: role) > 0
++            }
+             return ScoutAssignment(method: method, roleName: role?.name,
+                                    firstLook: measures.filter { !covered.contains($0.0) }.map { $0.1 },
+                                    crossCheck: measures.filter { covered.contains($0.0) }.map { $0.1 },
+@@ -112,6 +115,7 @@ extension Prospect {
+         return PersonnelSkill.report(at: athlete.position).map { rating, label in
+             var total = 0.0, weighted = 0.0
+             var sources: [String] = []
++            var tapeObserver: Int?
+             for visit in visits {
+                 let relevance: Double, source: String, salt: Int
+                 switch visit.method {
+@@ -121,14 +125,15 @@ extension Prospect {
+                         source = roles[i].name + " film"
+                         salt = i + 1
+                         if let file = assignment(for: roles[i]) {
+-                            let measured = file.linebackerRuns?.contacts ?? file.reps
+-                            guard relevance > 0, measured > 0 else { continue }
++                            let sample = file.skillSample(for: rating)
++                            guard relevance > 0, sample.count > 0 else { continue }
++                            if tapeObserver == nil { tapeObserver = visit.observingClub ?? observer }
+                             let read = file.reading(role: roles[i], skill: rating, staff: visit.weight ?? 160,
+                                                     observer: visit.observingClub ?? observer, playerID: id)
+                             let weight = 10_000 * relevance / read.variance
+                             weighted += read.center * weight
+                             total += weight
+-                            sources.append(source + " (\(measured) \(file.linebackerRuns == nil ? "reps" : "first contacts"))")
++                            sources.append(source + " (\(sample.count) \(sample.unit))")
+                             continue
+                         }
+                     } else {
+@@ -166,11 +171,9 @@ extension Prospect {
+             }
+             // A tiny college sample is anchored by the broad personnel file.
+             // Workouts and legacy reports retain their original standalone estimates.
+-            if collegeAssignments != nil, let filing = visits.first(where: { visit in
+-                visit.method == .film && roles.contains { $0.name == visit.roleName && $0.filmWeight(for: rating.key) > 0 }
+-            }) {
++            if let tapeObserver {
+                 let priorWeight = 10_000.0 / (15 * 15)
+-                weighted += Double(Evaluation.grade(athlete, observer: filing.observingClub ?? observer)) * priorWeight
++                weighted += Double(Evaluation.grade(athlete, observer: tapeObserver)) * priorWeight
+                 total += priorWeight
+             }
+             let center = min(99, max(25, Int((weighted / total).rounded())))
+diff --git a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+index d667500..ae3bc8f 100644
+--- a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
++++ b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+@@ -2,6 +2,69 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ProspectScoutingBriefTests: XCTestCase {
++    func testCatchingUsesDeliveredTargetsWhileOffBallSkillsUseTheRoutes() throws {
++        var game = Career(seed: 6026)
++        let club = try XCTUnwrap(game.openings.first)
++        try game.acceptJob(club)
++        let prospects = try XCTUnwrap(game.draft).board
++        for position: Position in [.wr, .te] {
++            let role = PlayerRole.options(at: position)[1]
++            let p = try XCTUnwrap(prospects.first { prospect in
++                prospect.athlete.position == position && (prospect.assignment(for: role)?.receiving?.catchable ?? 0) > 0
++            })
++            let file = try XCTUnwrap(p.assignment(for: role))
++            let receiving = try XCTUnwrap(file.receiving)
++            XCTAssertLessThanOrEqual(receiving.catches, receiving.catchable)
++            XCTAssertLessThanOrEqual(receiving.catchable, receiving.targets)
++            XCTAssertLessThan(receiving.targets, file.reps)
++            var trial = game
++            try trial.scout(p.id, method: .film, roleName: role.name)
++            let saved = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(
++                try XCTUnwrap(trial.draft?.board.first { $0.id == p.id })))
++            let ratings = saved.individualRatings(observer: club)
++            XCTAssertTrue(try XCTUnwrap(ratings.first { $0.id == PersonnelSkill.hands.rawValue }).evidence.contains("\(receiving.catchable) catchable throws"))
++            let other = try XCTUnwrap(ratings.first { $0.id != PersonnelSkill.hands.rawValue && $0.low != nil })
++            XCTAssertTrue(other.evidence.contains("\(file.reps) reps"))
++            XCTAssertTrue(try XCTUnwrap(saved.visits.first).report.contains(receiving.finding))
++            if position == .te { XCTAssertTrue(try XCTUnwrap(p.collegeProduction).hasPrefix("\(receiving.catches) catches")) }
++        }
++    }
++
++    func testUnchartedAndEmptyHandsFilmPreserveOnlyEarnedWorkoutEvidence() throws {
++        var base = Career(seed: 6026)
++        let club = try XCTUnwrap(base.openings.first)
++        try base.acceptJob(club)
++        let role = PlayerRole.options(at: .te)[1]
++        let index = try XCTUnwrap(base.draft?.board.firstIndex { $0.athlete.position == .te })
++        let id = try XCTUnwrap(base.draft?.board[index].id)
++        let job = try XCTUnwrap(base.draft?.board[index].collegeAssignments?.firstIndex { $0.roleName == role.name })
++        for tape: CollegeReceivingTape? in [nil, .init(targets: 4, catchable: 0, catches: 0)] {
++            var game = base
++            game.draft?.board[index].collegeAssignments?[job].receiving = tape
++            let p = try XCTUnwrap(game.draft?.board[index])
++            let file = try XCTUnwrap(p.assignment(for: role))
++            let read = file.reading(role: role, skill: .hands, staff: 150, observer: club, playerID: id)
++            XCTAssertGreaterThan(read.variance, 100_000)
++            let plan = try XCTUnwrap(p.scoutingAssignments.first { $0.roleName == role.name })
++            XCTAssertFalse(plan.firstLook.contains("Catching"))
++            try game.scout(id, method: .workout)
++            let trained = try XCTUnwrap(game.draft?.board[index].individualRatings(observer: club).first { $0.label == "Catching" })
++            try game.scout(id, method: .film, roleName: role.name)
++            let filed = try XCTUnwrap(game.draft?.board[index])
++            let current = try XCTUnwrap(filed.individualRatings(observer: club).first { $0.label == "Catching" })
++            XCTAssertEqual(trained.low, current.low)
++            XCTAssertEqual(trained.high, current.high)
++            XCTAssertEqual(current.evidence, "Position workout")
++            XCTAssertTrue(try XCTUnwrap(filed.visits.last).report.lowercased().contains("catchable"))
++            XCTAssertFalse(filed.scoutingBrief(for: role, observer: club).strength?.contains("safe hands") ?? false)
++        }
++        var visit = ScoutVisit(method: .film, year: 2026, week: 1, source: "Original scout",
++                               finding: "Pass routes · 78/147 wins\nCatching · 88/147\nSpeed · 102/147", roleName: role.name)
++        XCTAssertEqual(visit.displayFinding, "Pass routes · 78/147 wins\nCatching · Catchable throws uncharted\nSpeed · 102/147")
++        visit.roleName = "Pass protector"
++        XCTAssertEqual(visit.displayFinding, visit.finding)
++    }
++
+     func testWorkoutTakeawaysShowTheFiledDrillRegardlessOfBoardRole() throws {
+         var career = Career(seed: 76314)
+         let club = try XCTUnwrap(career.openings.first)
+@@ -56,7 +119,7 @@ final class ProspectScoutingBriefTests: XCTestCase {
+     }
+ 
+     func testRoleBriefUsesOnlyFiledRoleEvidenceAcrossPositions() throws {
+-        var career = Career(seed: 11)
++        var career = Career(seed: 6026)
+         let club = try XCTUnwrap(career.openings.first)
+         try career.acceptJob(club)
+         let board = try XCTUnwrap(career.draft).board

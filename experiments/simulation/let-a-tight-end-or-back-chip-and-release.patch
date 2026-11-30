@@ -1,0 +1,193 @@
+diff --git a/Sources/PersonnelCore/Football/ChipOutlet.swift b/Sources/PersonnelCore/Football/ChipOutlet.swift
+new file mode 100644
+index 0000000..9db15a1
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ChipOutlet.swift
+@@ -0,0 +1,20 @@
++extension Athlete {
++    /// The back comes from depth. An attached end can turn straight into the flat after contact.
++    var chipOutletTime: Double {
++        let breakTime = position == .rb ? 2.38 : 2.14
++        return min(2.75, max(1.76, breakTime - (skills.awareness - 65) * 0.005 - (skills.speed - 65) * 0.004))
++    }
++
++    func calledToChipAndRelease(in attack: Attack, draw: Double) -> Bool {
++        guard position == .te || position == .rb else { return false }
++        let share: Double
++        switch attack {
++        case .protected: share = 0.24
++        case .spread: share = 0.49
++        case .zone: share = 0.57
++        case .quick: share = 0.64
++        }
++        let receiving = (skills.hands - passProtectionHelp) * 0.004
++        return draw < min(0.82, max(0.06, share + receiving - (position == .rb ? 0.17 : 0)))
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index d8e2d2c..32f8ebd 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -404,6 +404,10 @@ public struct FootballGame {
+         matchup.primaryAlignment = firstSplit ?? .attached
+         matchup.secondAlignment = secondSplit ?? .attached
+         matchup.outletAlignment = group.routeAlignment(for: outlet) ?? .attached
++        if help && matchup.frontHelpLane == .edge && blitzer?.helperPicksUp != true && event.pressureResponse != .protectInside {
++            var chipCall = RandomSource(seed: random.state ^ 0x9384d0a4c7162e5b)
++            matchup.releaseAfterEdgeChip = outlet.calledToChipAndRelease(in: attack, draw: chipCall.unit())
++        }
+         let bracket = group.bracketReceiver(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id,
+                                             shell: shell, plan: rosters[1 - side].club.plan, recent: recentDropbacks[side], seed: random.state)
+         matchup.bracket = bracket
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index f4e3522..d53297e 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -82,6 +82,7 @@ public struct ProtectionPickup: Codable, Equatable {
+     let expectedContact: Int
+     var opponentID: Int?
+     var lane: RushLane?
++    var outletReadyTime: Double?
+ }
+ 
+ public struct OutletCoverage: Codable, Equatable {
+@@ -221,6 +222,7 @@ public struct PassMatchup {
+     var screen: ScreenPass?
+     var interiorRush: (protection: Double, rush: Double)?
+     var frontHelpLane: RushLane = .edge
++    var releaseAfterEdgeChip = false
+     var interiorShade: Bool?
+     var rushPersonnel: (edge: Athlete, inside: Athlete)?
+     var scrambleSupport: (edge: Athlete, middle: Athlete)?
+@@ -391,7 +393,13 @@ public enum Passing {
+         let opponentRush = matchup.blitz.flatMap { $0.helperPicksUp ? $0.rush : nil } ?? frontOpponent
+         let matchupEdge = matchup.outlet.passProtectionHelp - opponentRush - (blitz ? 4 : 0)
+         let contacted = maxProtect && pickup.unit() < chance(0.76 + matchupEdge * 0.009)
+-        let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
++        let chips = matchup.releaseAfterEdgeChip && !picksUpBlitz && !helpsInside
++        // A chip redirects the edge once. A protector who stays can sustain a longer engagement.
++        let helpTime = contacted ? min(chips ? 0.55 : 0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
++        let chipReady: Double? = chips && contacted ? matchup.outlet.chipOutletTime : nil
++        func outletAvailable(at time: Double) -> Bool {
++            !maxProtect || (chipReady.map { time >= $0 } ?? false)
++        }
+         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
+         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
+             - overload - (matchup.edgeWidth - 0.5) * 0.40
+@@ -512,6 +520,9 @@ public enum Passing {
+                                                boughtRelease: contacted && !pressured && max(0.65, min(inside, edge, third)) <= plannedRelease,
+                                                expectedContact: Int((neutral * 100).rounded()),
+                                                lane: picksUpBlitz ? matchup.blitz?.lane : matchup.frontHelpLane)
++                if let chipReady, play.actionTime >= chipReady {
++                    play.pickup?.outletReadyTime = chipReady
++                }
+             }
+             let defender: String
+             switch assigned?.position {
+@@ -545,11 +556,11 @@ public enum Passing {
+             let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: protectedInside,
+                 extra: extra, pressure: pressure, matchup: matchup, firstRusher: firstRusher)
+             var movement = RandomSource(seed: seed ^ 0x88a3e615f9d04b27)
+-            let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (maxProtect ? 0.14 : 0)
++            let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (outletAvailable(at: pressure) ? 0 : 0.14)
+                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
+             let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
+             if sawPressure && !runsOnSight {
+-                if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
++                if outletAvailable(at: pressure) && matchup.screen == nil && pressure >= 1.35 {
+                     target = .outlet
+                 } else {
+                     target = nil
+@@ -580,13 +591,13 @@ public enum Passing {
+             if read.open == true || force < qb.style.risk {
+                 secondTarget = matchup.secondRoute
+                 target = read.deep ? .downfield : .underneath
+-            } else if !maxProtect {
++            } else if outletAvailable(at: actionTime) {
+                 target = .outlet
+             } else {
+                 target = nil
+                 return outcome(.thrownAway, 0)
+             }
+-        } else if deep && !open && !maxProtect && force > qb.style.risk {
++        } else if deep && !open && outletAvailable(at: actionTime) && force > qb.style.risk {
+             target = .outlet
+         }
+ 
+@@ -595,7 +606,14 @@ public enum Passing {
+         let backRelease = matchup.backReadAlignment == .backfield && !outlet && !longThrow && secondTarget == nil
+         let routeYards: Int
+         if let screenDepth { routeYards = screenDepth }
+-        else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
++        else if outlet {
++            let depth = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain)
++            if let chipReady {
++                let initialDepth = matchup.outlet.position == .rb ? -1 : 0
++                let distance = Int(max(0, actionTime - chipReady) * (3.5 + matchup.outlet.skills.speed * 0.026))
++                routeYards = min(depth, initialDepth + distance)
++            } else { routeYards = depth }
++        }
+         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
+         else if secondTarget == nil, let marker { routeYards = marker.depth }
+         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index e24cdb6..f3a549b 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -133,7 +133,8 @@ public extension PlayEvent {
+             if let pickup = pass.pickup {
+                 let result = pickup.boughtRelease ? "bought time" : (pickup.madeContact ? "contact" : "missed")
+                 let opponent = pickupOpponentID.map { " vs. \(name($0))" } ?? ""
+-                let fact = FilmFact(label: "Pickup", value: "\(name(pickup.playerID))\(opponent) · \(result)")
++                let label = pickup.outletReadyTime == nil ? "Pickup" : "Chip and release"
++                let fact = FilmFact(label: label, value: "\(name(pickup.playerID))\(opponent) · \(result)")
+                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
+             }
+             let firstRead = firstReadID.map { id in
+diff --git a/Tests/PersonnelCoreTests/PassingTests.swift b/Tests/PersonnelCoreTests/PassingTests.swift
+index bd0d5c7..c445f36 100644
+--- a/Tests/PersonnelCoreTests/PassingTests.swift
++++ b/Tests/PersonnelCoreTests/PassingTests.swift
+@@ -16,6 +16,42 @@ final class PassingTests: XCTestCase {
+         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
+     }
+ 
++    func testAChipOutletCannotBeTargetedUntilTheHelperHasContactedAndClearedTheEdge() throws {
++        var held = matchup()
++        held.holdsOutlet = true
++        var chip = held
++        chip.releaseAfterEdgeChip = true
++        var outletTargets = 0, early = 0, missed = 0
++        for seed in 0..<4096 {
++            XCTAssertNotEqual(Passing.resolve(held, seed: UInt64(seed)).target, .outlet)
++            let play = Passing.resolve(chip, seed: UInt64(seed))
++            let pickup = try XCTUnwrap(play.pickup)
++            if !pickup.madeContact { missed += 1 }
++            if play.actionTime < chip.outlet.chipOutletTime { early += 1 }
++            if !pickup.madeContact || play.actionTime < chip.outlet.chipOutletTime {
++                XCTAssertNil(pickup.outletReadyTime)
++                XCTAssertNotEqual(play.target, .outlet)
++            }
++            if play.target == .outlet {
++                outletTargets += 1
++                let ready = try XCTUnwrap(pickup.outletReadyTime)
++                XCTAssertGreaterThanOrEqual(play.actionTime, ready)
++                XCTAssertEqual(pickup.playerID, chip.outlet.id)
++                let maxDepth = -1 + Int((play.actionTime - ready) * (3.5 + chip.outlet.skills.speed * 0.026))
++                XCTAssertLessThanOrEqual(try XCTUnwrap(play.targetAirYards), maxDepth)
++            }
++        }
++        XCTAssertGreaterThan(outletTargets, 0)
++        XCTAssertGreaterThan(early, 0)
++        XCTAssertGreaterThan(missed, 0)
++        chip.interiorRush = (protection: 65, rush: 80)
++        chip.frontHelpLane = .interior
++        for play in series(chip) {
++            XCTAssertNil(play.pickup?.outletReadyTime)
++            XCTAssertNotEqual(play.target, .outlet)
++        }
++    }
++
+     func testSecondRushCanCloseEscapeAndScrambleCanBeatTheFirstTenYards() throws {
+         var pass = matchup()
+         pass.quarterback.skills.speed = 92

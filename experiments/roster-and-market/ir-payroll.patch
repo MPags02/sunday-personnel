@@ -1,0 +1,78 @@
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index d29b59b..2d48185 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -146,10 +146,21 @@ public struct LeagueMarket: Codable, Equatable {
+         return phase != .retention || renewedDuringRetention?.contains(playerID) != true
+     }
+ 
++    func tagSalaryAverages(clubs: [GameClub]) -> [String: Int] {
++        var signed = clubs.flatMap(\.players)
++        if let reserves {
++            signed += reserves.injured.values.flatMap { $0 }
++            signed += reserves.practice.values.flatMap { $0 }
++        }
++        let groups = Dictionary(grouping: signed, by: { $0.position.rawValue })
++        return groups.mapValues { players in
++            let top = players.compactMap { contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
++            return top.reduce(0, +) / max(1, top.count)
++        }
++    }
++
+     public func tagPrice(_ p: Athlete, clubs: [GameClub]) -> Int {
+-        let peers = clubs.flatMap(\.players).filter { $0.position == p.position }
+-            .compactMap { contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
+-        let average = frozenTagPrices?[p.position.rawValue] ?? peers.reduce(0,+) / max(1, peers.count)
++        let average = frozenTagPrices?[p.position.rawValue] ?? tagSalaryAverages(clubs: clubs)[p.position.rawValue] ?? 0
+         return max(750, average, (contracts[p.id]?.originalAnnual ?? 750) * 120 / 100)
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index bdd81da..18b80f0 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -43,10 +43,7 @@ public extension Career {
+         m.round = 0
+         m.tagged = []
+         m.taggedPlayers = [:]
+-        m.frozenTagPrices = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
+-            let salaries = clubs.flatMap { $0.depth(at: position) }.compactMap { m.contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
+-            return (position.rawValue, salaries.reduce(0,+) / max(1, salaries.count))
+-        })
++        m.frozenTagPrices = m.tagSalaryAverages(clubs: clubs)
+         m.rights = [:]
+         m.offers = []
+         m.counters = nil
+diff --git a/Tests/PersonnelCoreTests/ContractTests.swift b/Tests/PersonnelCoreTests/ContractTests.swift
+index 0c4980f..7f0dbbb 100644
+--- a/Tests/PersonnelCoreTests/ContractTests.swift
++++ b/Tests/PersonnelCoreTests/ContractTests.swift
+@@ -35,6 +35,28 @@ final class ContractTests: XCTestCase {
+         XCTAssertTrue(playing.evidence.contains("1061 yards, 1 interception and 1 sack."))
+     }
+ 
++    func testInjuredReserveCannotChangeTheLeagueTagPriceOrThePlayerSalaryFloor() throws {
++        var league = Career(seed: 114)
++        let club = league.openings[0]
++        try league.acceptJob(club)
++        let safeties = league.clubs[club].depth(at: .s), star = safeties[0], candidate = safeties[1]
++        let starDeal = try Deal(annual: 30_000, years: 2, guaranteed: 10_000, shape: .even)
++        let small = try Deal(annual: 1_000, years: 1, guaranteed: 0, shape: .even)
++        league.market?.contracts[star.id] = starDeal
++        league.market?.contracts[candidate.id] = small
++        let index = try XCTUnwrap(league.clubs[club].players.firstIndex { $0.id == star.id })
++        league.clubs[club].players[index].weeksOut = 3
++        let price = try XCTUnwrap(league.market?.tagPrice(candidate, clubs: league.clubs))
++        try league.placeOnIR(star.id)
++        XCTAssertEqual(league.market?.tagPrice(candidate, clubs: league.clubs), price)
++        XCTAssertEqual(league.market?.tagPrice(star, clubs: league.clubs), 36_000)
++        league.week = 23
++        league.market?.phase = .review
++        try league.openRetention()
++        XCTAssertEqual(league.market?.frozenTagPrices?[Position.s.rawValue], price)
++        XCTAssertEqual(league.market?.tagPrice(candidate, clubs: league.clubs), price)
++    }
++
+     func testSparseCoverageUsesOnlyChartedReadsAndActualTargets() throws {
+         var game = Career(seed: 91_783)
+         let club = game.openings[0]

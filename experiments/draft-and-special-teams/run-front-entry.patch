@@ -1,0 +1,342 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 60d772a..4cf9b6b 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -558,33 +558,58 @@ public struct FootballGame {
+         let initialLane = blockedLane + (event.readOption?.handoffLaneAdjustment ?? 0)
+         let lane = initialLane - support
+         var timing = RandomSource(seed: random.state ^ 0x41c64e6d)
+-        var read = RunRead(space: lane, zone: zone, back: back, draw: timing.unit())
+-        let timingGain = read.timingYards(zone: zone)
++        let decisionDraw = timing.unit()
++        var read = RunRead(space: lane, zone: zone, back: back, draw: decisionDraw)
+         let tired = max(0, wear[back.id, default: 0] - 0.55)
++        let unblockedTrack = read.lane == .open
++        let earlyRead = RunRead(space: 0, zone: zone, back: back, draw: decisionDraw)
++        var frontDraw = RandomSource(seed: timing.state ^ 0x55aec327f217a381)
++        let frontContact = event.shortYardage == nil ? RunFrontContact(in: group, zone: zone,
++            optionGive: event.readOption != nil, underCenter: event.personnel?.underCenter,
++            read: read, earlyRead: earlyRead, tired: tired, random: &frontDraw) : nil
++        if frontContact?.acrossAtExchange == true { read = earlyRead }
++        let timingGain = read.timingYards(zone: zone)
+         let escape = min(0.42, max(0.16, 0.31 + (back.skills.speed - safety.skills.speed) * 0.003 - tired * 0.15))
+         let yards: Double
+-        if lane < 0.20 {
+-            let first = initialLane >= 0.20 ? boxSafety.id : event.shortYardage?.defenderID
+-            let front = group.defense.first { $0.id == first } ?? group.defense[4]
+-            let wall = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: front.skills)
+-            let gain = 0.98 + wall.powerAdvantage * 0.009 - random.unit() * (zone ? 2.8 : 2.0) + timingGain + wall.readAdvantage * 0.4
+-            let penetration = min(1.25, (0.20 - lane) * 5)
+-            yards = gain + min(0, gain) * penetration
+-            if let first, Int(yards.rounded()) < 100 - spot {
+-                read.firstContact = RunRead.Contact(defenderID: first, escaped: false)
+-            }
+-            event.detail = initialLane >= 0.20 ? "\(boxSafety.name) filled the crease before \(back.name) could clear the line." :
+-                "\(back.name) met penetration behind the line."
+-        } else if lane > 0.82 && random.unit() < escape {
+-            let stride = random.unit()
+-            let breakaway = min(0.23, max(0.06, 0.16 + (back.skills.speed - safety.skills.speed) * 0.0025))
+-            if stride > 1 - breakaway {
+-                yards = 35 + (stride - 1 + breakaway) / breakaway * (35 + back.skills.speed * 0.25) + timingGain
+-                event.detail = "\(back.name) outran \(safety.name) down the sideline."
++        if read.lane == .penetration {
++            let wrap = random.unit()
++            if let contact = frontContact, initialLane < 0.20 || contact.acrossAtExchange {
++                let finish = contact.finish(back: back, tired: tired, wrap: wrap, random: &frontDraw)
++                if finish.escaped, unblockedTrack {
++                    let lostTime = min(1.0, (finish.yards - contact.depth) / (4.4 + back.skills.speed * 0.030))
++                    let stride = max(0, frontDraw.unit() - lostTime * 0.18)
++                    let open = RunFrontContact.openField(back: back, safety: safety, stride: stride)
++                    yards = max(finish.yards, contact.depth + open.yards - lostTime * (2.7 + safety.skills.speed * 0.018))
++                } else {
++                    yards = finish.yards
++                }
++                let mark = Int(contact.depth.rounded())
++                if mark < 100 - spot {
++                    let block = RunRead.Contact.Block(blockerID: contact.blocker.id,
++                        exchangeTenths: Int((contact.exchangeTime * 10).rounded()),
++                        contactTenths: Int((contact.contactTime * 10).rounded()), beatenAtExchange: contact.acrossAtExchange)
++                    read.firstContact = RunRead.Contact(defenderID: contact.defender.id, escaped: finish.escaped,
++                                                        yardsFromLine: mark >= -spot ? mark : nil, block: block)
++                }
++                event.detail = "\(contact.defender.name) beat \(contact.blocker.name) to \(back.name)'s track."
+             } else {
+-                yards = 8 + stride / (1 - breakaway) * (9 + back.skills.speed * 0.16) + timingGain
+-                event.detail = "\(back.name) beat \(safety.name)'s pursuit into open field."
++                let first = initialLane >= 0.20 ? boxSafety.id : event.shortYardage?.defenderID
++                let front = group.defense.first { $0.id == first } ?? group.defense[4]
++                let wall = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: front.skills)
++                let gain = 0.98 + wall.powerAdvantage * 0.009 - wrap * (zone ? 2.8 : 2.0) + timingGain + wall.readAdvantage * 0.4
++                let penetration = min(1.25, (0.20 - lane) * 5)
++                yards = gain + min(0, gain) * penetration
++                if let first, Int(yards.rounded()) < 100 - spot {
++                    read.firstContact = RunRead.Contact(defenderID: first, escaped: false)
++                }
++                event.detail = initialLane >= 0.20 ? "\(boxSafety.name) filled the crease before \(back.name) could clear the line." :
++                    "\(back.name) met penetration behind the line."
+             }
++        } else if lane > 0.82 && random.unit() < escape {
++            let open = RunFrontContact.openField(back: back, safety: safety, stride: random.unit())
++            yards = open.yards + timingGain
++            event.detail = open.outran ? "\(back.name) outran \(safety.name) down the sideline."
++                : "\(back.name) beat \(safety.name)'s pursuit into open field."
+         } else {
+             let space = min(1, (lane - 0.20) / 0.80)
+             var fitDraw = RandomSource(seed: random.state ^ 0xa91f072bc355d4e3)
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 6e0ec9b..194adb5 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -189,7 +189,8 @@ public extension PlayEvent {
+                 if let contact = firstRunContact {
+                     let result = carriedTackleAcrossGoal ? "through contact for TD" : (contact.escaped ? "tackle broken" : "tackle made")
+                     let gain = contact.yardsFromLine.map { " · \(yards - $0) yd after" } ?? ""
+-                    let value = "\(name(contact.defenderID)) · \(result)\(gain)"
++                    let block = contact.block.map { " vs \(name($0.blockerID))" } ?? ""
++                    let value = "\(name(contact.defenderID))\(block) · \(result)\(gain)"
+                     if focus == .runSupport && runSupportID == contact.defenderID {
+                         film.credits.append(FilmFact(label: "Run support", value: value))
+                     } else {
+diff --git a/Sources/PersonnelCore/Football/RunFrontContact.swift b/Sources/PersonnelCore/Football/RunFrontContact.swift
+new file mode 100644
+index 0000000..55bbe5a
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/RunFrontContact.swift
+@@ -0,0 +1,91 @@
++import Foundation
++
++/// The front can disrupt a handoff only when a defender clears his blocker and
++/// reaches the runner's track before the runner gets beyond the line.
++struct RunFrontContact {
++    private struct Block {
++        let blocker, defender: Athlete
++        let arrival, gap: Double
++    }
++
++    let blocker, defender: Athlete
++    let exchangeTime, contactTime, depth: Double
++    let acrossAtExchange: Bool
++    private let gap, upfieldSpeed: Double
++
++    init?(in group: Formation, zone: Bool, optionGive: Bool, underCenter: Bool?, read: RunRead, earlyRead: RunRead? = nil,
++          tired: Double, random: inout RandomSource) {
++        let left = group.tackle.id == group.offense[2].id
++        let guardPlayer = group.offense[left ? 3 : 5]
++        let tackle = group.defense[left ? 2 : 1]
++        // An ordinary uncharted snap uses a range of exchange depths. An option
++        // give comes from the gun, with its earlier exchange and slower approach.
++        let gun = optionGive || underCenter == false
++        let knownAlignment = gun || underCenter == true
++        let meshCenter = gun ? 1.19 : (knownAlignment ? 1.34 : 1.27)
++        exchangeTime = meshCenter + (random.unit() - 0.5) * 0.43
++        let exchangeDepth = (gun ? 4.55 : (knownAlignment ? 5.45 : 5.05)) + (random.unit() - 0.5) * 1.75
++        let runner = group.back.skills
++        let stride = max(2, (gun ? 3.85 : 4.75) + (runner.speed - 65) * 0.021
++                         + (random.unit() - 0.5) * 1.65 - tired * 0.4)
++        let width = optionGive ? 0.9 + random.unit() * 1.4
++            : zone ? 1.3 + random.unit() * 3.8 : 0.7 + random.unit() * 2.25
++        let crossfield = width + random.unit() * (zone ? 5.8 : 4.1)
++        let shade = 0.7 + random.unit() * 2.0
++
++        func duel(_ blocker: Athlete, _ defender: Athlete, landmark: Double, edge: Bool, reaction: Double) -> Block {
++            let line = blocker.skills, front = defender.skills
++            let anchor = edge && zone ? line.speed * 0.36 + line.technique * 0.64
++                : line.power * 0.50 + line.technique * 0.50
++            let rush = edge ? front.speed * 0.39 + front.technique * 0.40 + front.power * 0.21
++                : front.power * 0.46 + front.technique * 0.42 + front.speed * 0.12
++            let distance = abs(landmark - width)
++            let shed = 0.84 + (anchor - rush) * 0.008 + reaction * 1.83
++            let arrival = shed + distance / (3.7 + front.speed * 0.019)
++            return Block(blocker: blocker, defender: defender, arrival: arrival, gap: distance)
++        }
++
++        let inside = duel(shade < 1.25 ? group.offense[4] : guardPlayer, tackle,
++                          landmark: shade, edge: false, reaction: random.unit())
++        let outside = duel(group.tackle, group.edge, landmark: 4.6, edge: true, reaction: random.unit())
++        let first = !optionGive && outside.arrival < inside.arrival ? outside : inside
++        blocker = first.blocker
++        defender = first.defender
++        gap = first.gap
++        let downhill = 2.45 + defender.skills.speed * 0.022
++        // The runner moves from the exchange toward the line. The defender
++        // starts half a yard across it after clearing his blocker and closing laterally.
++        let frontAtExchange = 0.5 - max(0, exchangeTime - first.arrival) * downhill
++        acrossAtExchange = frontAtExchange < -0.5 && gap <= 3
++        let runnerRead = acrossAtExchange ? (earlyRead ?? read) : read
++        upfieldSpeed = (stride - (runnerRead.pressed ? 0.46 : 0)) * exchangeDepth / hypot(exchangeDepth, crossfield)
++        let pursuitStart = max(exchangeTime, first.arrival)
++        let backDepth = -exchangeDepth + (pursuitStart - exchangeTime) * upfieldSpeed
++        let defenderDepth = 0.5 - (pursuitStart - first.arrival) * downhill
++        guard backDepth < defenderDepth else { return nil }
++        let closingTime = (defenderDepth - backDepth) / (downhill + upfieldSpeed)
++        contactTime = pursuitStart + closingTime
++        depth = defenderDepth - closingTime * downhill
++    }
++
++    /// The same safety pursuit applies once the runner reaches an already-open lane.
++    static func openField(back: Athlete, safety: Athlete, stride: Double) -> (yards: Double, outran: Bool) {
++        let speed = back.skills.speed
++        let breakaway = min(0.23, max(0.06, 0.16 + (speed - safety.skills.speed) * 0.0025))
++        if stride > 1 - breakaway {
++            return (35 + (stride - 1 + breakaway) / breakaway * (35 + speed * 0.25), true)
++        }
++        return (8 + stride / (1 - breakaway) * (9 + speed * 0.16), false)
++    }
++
++    func finish(back: Athlete, tired: Double, wrap: Double, random: inout RandomSource) -> (yards: Double, escaped: Bool) {
++        let angle = min(1, max(0, 0.20 + gap * 0.11 + (random.unit() - 0.5) * 0.58))
++        let power = back.skills.power - (defender.skills.power + defender.skills.technique) * 0.5
++        let travel = max(0, 0.80 + angle * 3.5 + (wrap - 0.5) * 2.9 + (upfieldSpeed - 3.6) * 0.32
++                         + power * 0.024 - tired)
++        let escape = 0.035 + angle * 0.31 + (back.skills.speed - defender.skills.speed) * 0.0016
++        let escaped = random.unit() < min(0.43, max(0.018, escape))
++        let secondLevel = escaped ? 1.5 + random.unit() * (3.3 + max(0, back.skills.speed - 60) * 0.055) : 0
++        return (depth + travel + secondLevel, escaped)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/RunRead.swift b/Sources/PersonnelCore/Football/RunRead.swift
+index 114616f..8ba9b46 100644
+--- a/Sources/PersonnelCore/Football/RunRead.swift
++++ b/Sources/PersonnelCore/Football/RunRead.swift
+@@ -67,11 +67,18 @@ public struct RunRead: Codable, Equatable {
+         public let escaped: Bool
+         /// Official yards from the line at first contact, when the spot was charted.
+         public internal(set) var yardsFromLine: Int?
++        /// Available only when the front defender actually wins his assigned block.
++        struct Block: Codable, Equatable {
++            let blockerID, exchangeTenths, contactTenths: Int
++            let beatenAtExchange: Bool
++        }
++        var block: Block?
+     }
+     public internal(set) var firstContact: Contact?
+     var fitTrack: RunFitArrival.Track?
+     public var decision: String {
+         let action = pressed ? "Pressed the block" : "Got downhill immediately"
++        if firstContact?.block?.beatenAtExchange == true { return action + " · Front across at handoff" }
+         return action + (fitTrack.map { " · \($0.rawValue)" } ?? "")
+     }
+ 
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index af896c8..3e2d5eb 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -192,7 +192,9 @@ final class FootballGameTests: XCTestCase {
+                     XCTAssertTrue(run.defensiveUnit.contains(contact.defenderID))
+                     let result = run.carriedTackleAcrossGoal ? "through contact for TD" : (contact.escaped ? "tackle broken" : "tackle made")
+                     let gain = contact.yardsFromLine.map { " · \(run.yards - $0) yd after" } ?? ""
+-                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID) · \(result)\(gain)")))
++                    let block = contact.block.map { " vs \($0.blockerID)" } ?? ""
++                    if let id = contact.block?.blockerID { XCTAssertTrue(run.offensiveUnit.contains(id)) }
++                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID)\(block) · \(result)\(gain)")))
+                     tackleOutcomes.insert(contact.escaped)
+                 } else {
+                     XCTAssertFalse(facts.contains { $0.label == "First contact" })
+diff --git a/Tests/PersonnelCoreTests/RunFrontContactTests.swift b/Tests/PersonnelCoreTests/RunFrontContactTests.swift
+new file mode 100644
+index 0000000..6a80380
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/RunFrontContactTests.swift
+@@ -0,0 +1,102 @@
++import XCTest
++@testable import PersonnelCore
++
++final class RunFrontContactTests: XCTestCase {
++    func testBothSidesUseTheirActualBlockAndAnOptionGiveLeavesTheReadEndAlone() throws {
++        let clubs = Career(seed: 68411).clubs
++        let offense = try AvailableRoster(clubs[4]), defense = try AvailableRoster(clubs[2])
++        for left in [false, true] {
++            let group = Formation(attackers: offense, defenders: defense, nickel: true, heavy: false,
++                                  targetDraw: 0.3, leftEdge: left, offensiveWear: [:], defensiveWear: [:])
++            let read = RunRead(space: 0, zone: true, back: group.back, draw: 0.5)
++            for give in [false, true] {
++                var blockers = Set<Int>(), missedTheBack = false
++                for seed in 1...200 {
++                    var draw = RandomSource(seed: UInt64(seed))
++                    guard let entry = RunFrontContact(in: group, zone: true, optionGive: give, underCenter: nil,
++                                                      read: read, tired: 0, random: &draw) else {
++                        missedTheBack = true
++                        continue
++                    }
++                    blockers.insert(entry.blocker.id)
++                    XCTAssertLessThan(entry.exchangeTime, entry.contactTime)
++                    XCTAssertLessThanOrEqual(entry.depth, 0.5)
++                    if entry.defender.id == group.edge.id {
++                        XCTAssertFalse(give)
++                        XCTAssertEqual(entry.blocker.id, group.tackle.id)
++                    } else {
++                        XCTAssertEqual(entry.defender.id, group.defense[left ? 2 : 1].id)
++                        XCTAssertTrue([group.offense[4].id, group.offense[left ? 3 : 5].id].contains(entry.blocker.id))
++                    }
++                }
++                XCTAssertTrue(missedTheBack)
++                XCTAssertTrue(blockers.contains(group.offense[4].id))
++                XCTAssertTrue(blockers.contains(group.offense[left ? 3 : 5].id))
++                XCTAssertEqual(blockers.contains(group.tackle.id), !give)
++            }
++        }
++    }
++
++    func testSameRepsSeparateTheGuardsBlockFromTheBackFinishingContact() throws {
++        let clubs = Career(seed: 80711).clubs
++        var club = clubs[3]
++        let id = try XCTUnwrap(club.depth(at: .og).first { $0.weeksOut == 0 }?.id)
++        let defense = try AvailableRoster(clubs[5])
++        func contacts(grade: Double) throws -> (hits: Int, totalDepth: Double) {
++            let index = try XCTUnwrap(club.players.firstIndex { $0.id == id })
++            club.players[index].skills.power = grade
++            club.players[index].skills.technique = grade
++            let group = Formation(attackers: try AvailableRoster(club), defenders: defense, nickel: false,
++                                  heavy: true, targetDraw: 0.3, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
++            var hits = 0, strongerFinishes = 0, depth = 0.0
++            for seed in 1...300 {
++                var draw = RandomSource(seed: UInt64(seed))
++                let read = RunRead(space: 0, zone: false, back: group.back, draw: 0.5)
++                guard let front = RunFrontContact(in: group, zone: false, optionGive: true, underCenter: false,
++                                                  read: read, tired: 0, random: &draw), front.blocker.id == id else { continue }
++                hits += 1
++                depth += front.depth
++                var powerful = group.back, lighter = group.back
++                powerful.skills.power = 90
++                lighter.skills.power = 50
++                var sameDraw = draw
++                let strong = front.finish(back: powerful, tired: 0, wrap: 0.75, random: &draw)
++                let light = front.finish(back: lighter, tired: 0, wrap: 0.75, random: &sameDraw)
++                XCTAssertGreaterThanOrEqual(strong.yards, light.yards)
++                if strong.yards > light.yards { strongerFinishes += 1 }
++                XCTAssertEqual(strong.escaped, light.escaped)
++                XCTAssertGreaterThanOrEqual(light.yards, front.depth)
++            }
++            XCTAssertGreaterThan(strongerFinishes, hits / 2)
++            return (hits, depth)
++        }
++        let reserve = try contacts(grade: 50), starter = try contacts(grade: 90)
++        XCTAssertGreaterThan(reserve.hits, starter.hits)
++        XCTAssertGreaterThan(starter.hits, 0)
++        XCTAssertGreaterThan(starter.totalDepth / Double(starter.hits), reserve.totalDepth / Double(reserve.hits))
++    }
++
++    func testRecordedBlockReopensAndAnOlderContactKeepsItsOriginalFilm() throws {
++        let clubs = Career(seed: 68411).clubs
++        var game = try FootballGame(home: clubs[4], away: clubs[2], seed: 14)
++        let plays = game.finish().events.filter { $0.firstRunContact?.block != nil }
++        XCTAssertFalse(plays.isEmpty)
++        for play in plays {
++            let contact = try XCTUnwrap(play.firstRunContact)
++            let block = try XCTUnwrap(contact.block)
++            XCTAssertTrue(play.defensiveUnit.contains(contact.defenderID))
++            XCTAssertTrue(play.offensiveUnit.contains(block.blockerID))
++            XCTAssertNil(play.shortYardage)
++            XCTAssertGreaterThan(block.contactTenths, block.exchangeTenths)
++            XCTAssertEqual(play.runRead?.decision.contains("Front across at handoff"), block.beatenAtExchange)
++            XCTAssertEqual(try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play)), play)
++            XCTAssertTrue(play.film(name: String.init).chart.contains { $0.label == "First contact" && $0.value.contains("vs \(block.blockerID) ") })
++        }
++        var previous = try XCTUnwrap(plays.first)
++        previous.runRead?.firstContact?.block = nil
++        let legacy = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(previous))
++        XCTAssertNil(legacy.firstRunContact?.block)
++        XCTAssertEqual(legacy.firstRunContact, previous.firstRunContact)
++        XCTAssertFalse(legacy.film(name: String.init).chart.contains { $0.label == "First contact" && $0.value.contains(" vs ") })
++    }
++}

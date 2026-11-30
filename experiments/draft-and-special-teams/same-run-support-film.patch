@@ -1,0 +1,54 @@
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 1f68f9b..4b6ed90 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -180,9 +180,14 @@ public extension PlayEvent {
+                 }
+                 if let contact = firstRunContact {
+                     let result = contact.escaped ? "tackle broken" : "tackle made"
+-                    film.chart.append(FilmFact(label: "First contact", value: "\(name(contact.defenderID)) · \(result)"))
++                    let value = "\(name(contact.defenderID)) · \(result)"
++                    if focus == .runSupport && runSupportID == contact.defenderID {
++                        film.credits.append(FilmFact(label: "Run support", value: value))
++                    } else {
++                        film.chart.append(FilmFact(label: "First contact", value: value))
++                    }
+                 }
+-                if let fact = player("Run support", runSupportID) {
++                if runSupportID != firstRunContact?.defenderID, let fact = player("Run support", runSupportID) {
+                     if focus == .runSupport { film.credits.append(fact) } else { film.chart.append(fact) }
+                 }
+             case .punt, .kickoff:
+diff --git a/Tests/PersonnelCoreTests/RunSupportFilmTests.swift b/Tests/PersonnelCoreTests/RunSupportFilmTests.swift
+new file mode 100644
+index 0000000..bfb7b6f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/RunSupportFilmTests.swift
+@@ -0,0 +1,27 @@
++import XCTest
++@testable import PersonnelCore
++
++final class RunSupportFilmTests: XCTestCase {
++    func testSupportAndContactShareOneFactOnlyWhenTheDefenderIsTheSame() throws {
++        let runningBack = try XCTUnwrap(Career(seed: 68196).clubs[2].depth(at: .rb).first)
++        var carry = PlayEvent(id: 12, quarter: 2, seconds: 691, offenseID: 0, down: 2,
++                              toGo: 1, spot: 43, kind: .run, yards: 2)
++        carry.carrierID = runningBack.id
++        carry.runRead = RunRead(space: 0.16, zone: true, back: runningBack, draw: 0.8)
++        carry.runRead?.firstContact = RunRead.Contact(defenderID: 77, escaped: false)
++        carry.runSupportID = 77
++        for focus: BoxStat? in [nil, .runSupport] {
++            let film = carry.film(name: String.init, focus: focus)
++            let facts = (film.credits + film.chart).filter { $0.value.hasPrefix("77") }
++            XCTAssertEqual(facts.count, 1)
++            XCTAssertEqual(facts.first?.value, "77 · tackle made")
++            XCTAssertEqual(facts.first?.label, focus == .runSupport ? "Run support" : "First contact")
++        }
++        carry.runSupportID = 91
++        let separate = carry.film(name: String.init)
++        XCTAssertTrue(separate.chart.contains(FilmFact(label: "First contact", value: "77 · tackle made")))
++        XCTAssertTrue(separate.chart.contains(FilmFact(label: "Run support", value: "91")))
++        carry.runRead?.firstContact = nil
++        XCTAssertTrue(carry.film(name: String.init).chart.contains(FilmFact(label: "Run support", value: "91")))
++    }
++}

@@ -1,0 +1,41 @@
+diff --git a/Tests/PersonnelCoreTests/CatchPointCreditTests.swift b/Tests/PersonnelCoreTests/CatchPointCreditTests.swift
+index a11cda0..56d5a73 100644
+--- a/Tests/PersonnelCoreTests/CatchPointCreditTests.swift
++++ b/Tests/PersonnelCoreTests/CatchPointCreditTests.swift
+@@ -5,6 +5,7 @@ final class CatchPointCreditTests: XCTestCase {
+     func testTheNearSafetyCanPlayTheBallWhileTheOriginalReceiverAssignmentStaysVisible() throws {
+         let clubs = Career(seed: 64513).clubs
+         var examples = Set<String>()
++        var sawSupportChangeTheRun = false
+         // Start with three filed interceptions, breakups or catches involving a help defender.
+         let seeds = [UInt64(2), 32, 318] + Array(UInt64(0)..<512)
+         for seed in seeds {
+@@ -29,7 +30,16 @@ final class CatchPointCreditTests: XCTestCase {
+                 XCTAssertEqual(single.actionTime, pass.actionTime)
+                 XCTAssertEqual(single.pressureTime, pass.pressureTime)
+                 XCTAssertEqual(single.result, pass.result)
+-                XCTAssertEqual(single.yards, pass.yards)
++                if pass.result == .caught, let air = pass.targetAirYards {
++                    let toGoal = 100 - play.spot
++                    for run in [single, pass] {
++                        XCTAssertGreaterThanOrEqual(run.yards, min(air, toGoal))
++                        XCTAssertLessThanOrEqual(run.yards, toGoal)
++                    }
++                    if single.yards != pass.yards { sawSupportChangeTheRun = true }
++                } else {
++                    XCTAssertEqual(single.yards, pass.yards)
++                }
+                 XCTAssertEqual(single.targetAirYards, pass.targetAirYards)
+                 XCTAssertEqual(single.drop, pass.drop)
+                 let file = play.film { String($0) }
+@@ -54,8 +64,9 @@ final class CatchPointCreditTests: XCTestCase {
+                 let decoded = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(earlier))
+                 XCTAssertNil(decoded.pass?.catchPointDefenderID)
+             }
+-            if examples.count == 4 { break }
++            if examples.count == 4 && sawSupportChangeTheRun { break }
+         }
+         XCTAssertEqual(examples, ["arrival", "breakup", "interception", "original defender"])
++        XCTAssertTrue(sawSupportChangeTheRun)
+     }
+ }

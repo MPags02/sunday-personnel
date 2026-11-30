@@ -1,0 +1,142 @@
+diff --git a/App/QuarterbackFitRoom.swift b/App/QuarterbackFitRoom.swift
+index a2a4984..241ddc5 100644
+--- a/App/QuarterbackFitRoom.swift
++++ b/App/QuarterbackFitRoom.swift
+@@ -12,7 +12,7 @@ struct QuarterbackFitRoom: View {
+     @State private var second: PassingProjection?
+ 
+     private let tableLabels = ["Net yards / play", "Scouting range", "Downfield throws", "Sacks",
+-                               "Interceptions", "First pressure · inside / edge", "Second read · throws / pressures"]
++                               "Interceptions", "Scrambles · yards per run", "First pressure · inside / edge", "Second read · throws / pressures"]
+ 
+     private var candidates: [Prospect] {
+         (career.draft?.board ?? []).filter { $0.id != prospect.id && $0.athlete.position == .qb && $0.teamID == nil }
+diff --git a/Sources/PersonnelCore/League/QuarterbackProjection.swift b/Sources/PersonnelCore/League/QuarterbackProjection.swift
+index 6aeb4c7..384b587 100644
+--- a/Sources/PersonnelCore/League/QuarterbackProjection.swift
++++ b/Sources/PersonnelCore/League/QuarterbackProjection.swift
+@@ -3,17 +3,21 @@ import Foundation
+ public struct PassingProjection: Equatable {
+     public let name, scouting: String
+     public let netYards, deepRate, sackRate, pickRate: Double
++    public let scrambleRate: Double
++    public let yardsPerScramble: Double?
+     public let lowYards, highYards: Double
+     public let insidePressureRate, edgePressureRate, secondTargetRate, latePressureRate: Double
+ 
+     public var readings: [String] {
+         func number(_ value: Double) -> String { String(format: "%.1f", value) }
+         return [number(netYards), lowYards == highYards ? "—" : "\(number(lowYards))–\(number(highYards))",
+-                number(deepRate), number(sackRate), number(pickRate), "\(number(insidePressureRate)) / \(number(edgePressureRate))",
++                number(deepRate), number(sackRate), number(pickRate), "\(number(scrambleRate)) / \(yardsPerScramble.map(number) ?? "—")",
++                "\(number(insidePressureRate)) / \(number(edgePressureRate))",
+                 "\(number(secondTargetRate)) / \(number(latePressureRate))"]
+     }
+     public static let measures = ["Net yards / passing play", "Skill scenarios · net yards",
+-                                  "Downfield throws / 100 dropbacks", "Sacks / 100 dropbacks", "Interceptions / 100 dropbacks", "First pressure / 100 · inside / edge",
++                                  "Downfield throws / 100 dropbacks", "Sacks / 100 dropbacks", "Interceptions / 100 dropbacks",
++                                  "Scrambles / 100 dropbacks · yards per scramble", "First pressure / 100 · inside / edge",
+                                   "Second read / 100 · throws / pressures"]
+ 
+     public func comparison(with other: Self) -> String {
+@@ -32,6 +36,8 @@ private struct PracticeCall {
+ 
+ private struct PassingRead {
+     let yards, deep, sacks, picks, insidePressure, edgePressure: Double
++    let scrambleRate: Double
++    let yardsPerScramble: Double?
+     let secondThrows, latePressure: Double
+     let longReads, longPressures, shortReads, shortPressures: Int
+     var protection: String {
+@@ -54,7 +60,7 @@ public struct PassingEnvironment {
+     public static let method = "Both passers get the same routes, protection and coverages. Net yards includes sack losses and excludes scrambles. The span uses the low and high skill reads in today's file. It describes scouting uncertainty under these calls."
+ 
+     private func rates(_ passer: Athlete) -> PassingRead {
+-        var yards = 0, deep = 0, sacks = 0, picks = 0, scrambles = 0
++        var yards = 0, deep = 0, sacks = 0, picks = 0, scrambles = 0, scrambleYards = 0
+         var longReads = 0, longPressures = 0, shortPressures = 0
+         var insidePressures = 0, secondThrows = 0, latePressures = 0
+         let trials = 16
+@@ -80,8 +86,10 @@ public struct PassingEnvironment {
+                 if snap.target == .downfield { deep += 1 }
+                 if snap.result == .sacked { sacks += 1 }
+                 if snap.result == .intercepted { picks += 1 }
+-                if snap.result == .scrambled { scrambles += 1 }
+-                else { yards += max(look.yardsToGoal - 100, snap.yards) }
++                if snap.result == .scrambled {
++                    scrambles += 1
++                    scrambleYards += min(snap.yards, look.yardsToGoal)
++                } else { yards += max(look.yardsToGoal - 100, snap.yards) }
+             }
+         }
+         let total = calls.count * trials
+@@ -89,6 +97,8 @@ public struct PassingEnvironment {
+                            sacks: 100 * Double(sacks) / Double(total), picks: 100 * Double(picks) / Double(total),
+                            insidePressure: 100 * Double(insidePressures) / Double(total),
+                            edgePressure: 100 * Double(longPressures + shortPressures - insidePressures) / Double(total),
++                           scrambleRate: 100 * Double(scrambles) / Double(total),
++                           yardsPerScramble: scrambles > 0 ? Double(scrambleYards) / Double(scrambles) : nil,
+                            secondThrows: 100 * Double(secondThrows) / Double(total),
+                            latePressure: 100 * Double(latePressures) / Double(total),
+                            longReads: longReads, longPressures: longPressures, shortReads: total - longReads, shortPressures: shortPressures)
+@@ -117,6 +127,7 @@ public struct PassingEnvironment {
+             "Using a broad estimate for " + missing.joined(separator: ", ") + "."
+         return PassingProjection(name: file.athlete.name, scouting: [read.note, evidence, middle.protection].joined(separator: " "), netYards: middle.yards,
+                                  deepRate: middle.deep, sackRate: middle.sacks, pickRate: middle.picks,
++                                 scrambleRate: middle.scrambleRate, yardsPerScramble: middle.yardsPerScramble,
+                                  lowYards: min(low, high, middle.yards), highYards: max(low, high, middle.yards),
+                                  insidePressureRate: middle.insidePressure, edgePressureRate: middle.edgePressure,
+                                  secondTargetRate: middle.secondThrows, latePressureRate: middle.latePressure)
+@@ -127,6 +138,7 @@ public struct PassingEnvironment {
+         let result = rates(starter)
+         return PassingProjection(name: starter.name, scouting: "Current QB1 · staff practice estimate. " + result.protection, netYards: result.yards,
+                                  deepRate: result.deep, sackRate: result.sacks, pickRate: result.picks,
++                                 scrambleRate: result.scrambleRate, yardsPerScramble: result.yardsPerScramble,
+                                  lowYards: result.yards, highYards: result.yards,
+                                  insidePressureRate: result.insidePressure, edgePressureRate: result.edgePressure,
+                                  secondTargetRate: result.secondThrows, latePressureRate: result.latePressure)
+diff --git a/Tests/PersonnelCoreTests/PassingProjectionTests.swift b/Tests/PersonnelCoreTests/PassingProjectionTests.swift
+index 5de9a69..8b0217b 100644
+--- a/Tests/PersonnelCoreTests/PassingProjectionTests.swift
++++ b/Tests/PersonnelCoreTests/PassingProjectionTests.swift
+@@ -16,6 +16,11 @@ final class PassingProjectionTests: XCTestCase {
+         XCTAssertLessThan(first.lowYards, first.highYards)
+         XCTAssertGreaterThan(first.secondTargetRate, 0)
+         XCTAssertGreaterThan(first.latePressureRate, 0)
++        XCTAssertGreaterThan(first.scrambleRate, 0)
++        XCTAssertGreaterThan(try XCTUnwrap(first.yardsPerScramble), 0)
++        XCTAssertEqual(first.readings.count, PassingProjection.measures.count)
++        let index = try XCTUnwrap(PassingProjection.measures.firstIndex { $0.hasPrefix("Scrambles /") })
++        XCTAssertEqual(first.readings[index], String(format: "%.1f / %.1f", first.scrambleRate, try XCTUnwrap(first.yardsPerScramble)))
+         XCTAssertLessThan(first.latePressureRate, first.insidePressureRate + first.edgePressureRate)
+         XCTAssertEqual(first, career.passingEnvironment(for: club).projection(for: qb))
+         XCTAssertEqual(career, original)
+diff --git a/Windows/test-desktop.ps1 b/Windows/test-desktop.ps1
+index 4f23725..dfc9cc8 100644
+--- a/Windows/test-desktop.ps1
++++ b/Windows/test-desktop.ps1
+@@ -293,7 +293,7 @@ try {
+         Start-Sleep -Milliseconds 100
+     } until ([DateTime]::UtcNow -gt $deadline)
+     if (!$report) { throw 'The quarterback comparison window did not open.' }
+-    foreach ($label in 'Net yards / passing play','Sacks / 100 dropbacks','Second read / 100 · throws / pressures','Back to board') {
++    foreach ($label in 'Net yards / passing play','Sacks / 100 dropbacks','Scrambles / 100 dropbacks · yards per scramble','Second read / 100 · throws / pressures','Back to board') {
+         $match = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$label)
+         $item = $report.FindFirst($scope,$match)
+         if (!$item -or $item.Current.IsOffscreen) { throw "Quarterback comparison should show $label before scrolling." }
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index f471377..49ee819 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -227,6 +227,11 @@ def test(engine, saves):
+         assert [c["portrait"] for c in projected["comparisonCards"]] == [prospect["card"]["portrait"], other["card"]["portrait"]]
+         assert "practice calls against" in projected["subtitle"] and "broad estimate" in projected["context"]
+         assert projected == send("projectPasser", key=prospect["key"], option=other["key"])
++        mobility = next(row for row in projected["rows"] if row["cells"][0] == "Scrambles / 100 dropbacks · yards per scramble")
++        for cell in mobility["cells"][1:]:
++            rate, gain = cell.split(" / ")
++            assert 0 <= float(rate) <= 100
++            assert float(gain) >= 0 if gain != "—" else float(rate) == 0
+         late = next(row for row in projected["rows"] if row["cells"][0] == "Second read / 100 · throws / pressures")
+         assert all(all(float(value) > 0 for value in pair.split(" / ")) for pair in late["cells"][1:])
+         assert before_report == save_path.read_bytes()

@@ -1,0 +1,390 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 28a6266..8d9b8bf 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -322,9 +322,11 @@ struct AthleteCard: View {
+                     let file = career.playerAffiliation(athlete.id)
+                     let contract = career.market?.contracts[athlete.id]
+                     let affiliation = file.club.map { career.clubs[$0].name } ?? (file.retired ? "League archive" : "Free agent")
++                    let grade = file.retired ? career.priorSeasons(athlete.id).reversed().compactMap(\.grade).first.map(String.init) ?? "—"
++                        : String(Evaluation.grade(athlete, observer: career.userClub ?? file.club ?? 0))
+                     FootballPlayerCard(face: PlayerCardFace(athlete, career: career.id, affiliation: affiliation,
+-                        edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: String(Evaluation.grade(athlete, observer: career.userClub ?? file.club ?? 0)),
+-                        gradeLabel: "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
++                        edition: file.retired ? "Career archive" : "\(career.personnelYear) player file", grade: grade,
++                        gradeLabel: file.retired ? "Last filed grade" : "Staff grade", context: file.status ?? contract.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned",
+                         contextLabel: file.status == nil ? "Contract" : "Status"))
+                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
+                     if receivesRoutes {
+@@ -363,8 +365,11 @@ struct AthleteCard: View {
+                                     Section("Draft night · \(String(call.year))") {
+                                         LabeledContent(call.role, value: "\(call.low)–\(call.high)")
+                                     }
++                                } else if let filed = prospect?.filedBoardRole {
++                                    Section("College scouting") { Text(filed) }
+                                 }
+                                 Section("Evidence") {
++                                    if let sample = prospect?.professionalRoleSample(in: recent.line) { Text(sample) }
+                                     ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                                 }
+                             }.navigationTitle("Development")
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index 6d8309a..2dafecb 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -347,23 +347,45 @@ struct LeagueHistoryRoom: View {
+                 if game.filmArchive?.isEmpty == false {
+                     NavigationLink("Archived game film") { FilmIndex(game: game) }
+                 }
+-                if let club = game.userClub {
+-                    let retired = (game.retirees ?? []).filter { $0.clubID == club }
+-                    if !retired.isEmpty {
+-                        NavigationLink("Club retirements") {
+-                            List(retired.reversed()) { row in
+-                                NavigationLink("\(String(row.year)) · \(row.athlete.position.rawValue) \(row.athlete.name)") {
+-                                    AthleteCard(athlete: row.athlete, line: nil)
+-                                }
+-                            }.navigationTitle("Club retirements")
+-                        }
+-                    }
++                if game.retirees?.isEmpty == false {
++                    NavigationLink("Retired players") { RetirementDirectoryRoom(game: game) }
+                 }
+             }
+         }.navigationTitle("League history")
+     }
+ }
+ 
++private struct RetirementDirectoryRoom: View {
++    let game: Career
++    @State private var query = ""
++    @State private var ownClub = false
++
++    var body: some View {
++        let terms = query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
++        let players = game.retirementDirectory.filter { player in
++            let fields = [player.athlete.name, player.athlete.position.rawValue, game.retirementClub(player), String(player.year)]
++            return (!ownClub || player.clubID == game.userClub)
++                && terms.allSatisfy { term in fields.contains { $0.localizedStandardContains(term) } }
++        }
++        List {
++            if game.userClub != nil { Toggle("My club only", isOn: $ownClub) }
++            if players.isEmpty { ContentUnavailableView.search(text: query) }
++            ForEach(players) { player in
++                NavigationLink {
++                    AthleteCard(athlete: player.athlete, line: nil)
++                } label: {
++                    VStack(alignment: .leading) {
++                        Text(player.athlete.name).font(.headline)
++                        Text("\(player.athlete.position.rawValue) · \(game.retirementClub(player)) · \(String(player.year))")
++                            .font(.subheadline).foregroundStyle(.secondary)
++                    }
++                }
++            }
++        }
++        .navigationTitle("Retired players").searchable(text: $query, prompt: "Player, position, last club or year")
++    }
++}
++
+ private struct ChampionshipIndex: View {
+     let game: Career
+     @State private var query = ""
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+new file mode 100644
+index 0000000..1c8f5c3
+--- /dev/null
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -0,0 +1,49 @@
++extension Career {
++    /// Stored retirements include players who never qualified for a leaderboard.
++    public var retirementDirectory: [RetiredPlayer] {
++        (retirees ?? []).sorted {
++            if $0.year != $1.year { return $0.year > $1.year }
++            if $0.athlete.name != $1.athlete.name { return $0.athlete.name < $1.athlete.name }
++            return $0.id < $1.id
++        }
++    }
++
++    public func retirementClub(_ player: RetiredPlayer) -> String {
++        clubs.indices.contains(player.clubID) ? clubs[player.clubID].name : "Club unrecorded"
++    }
++}
++
++public extension Prospect {
++    /// Cite the work actually charted for the role. Exposure alone is not an individual win.
++    func professionalRoleSample(in line: PlayerLine) -> String? {
++        guard let role = selectionProjection?.role ?? boardRole else { return nil }
++        let duties = line.film?.assignments
++        let sample: String
++        switch (athlete.position, role) {
++        case (.rb, "Zone runner"), (.rb, "Power runner"):
++            guard let duties, duties.blocks == 0, duties.runsFaced == 0, duties.wideZone <= duties.carries else { return nil }
++            let zone = role == "Zone runner"
++            let count = zone ? duties.wideZone : duties.carries - duties.wideZone
++            sample = duties.carries > 0 ? "\(count)/\(duties.carries) charted carries \(zone ? "in wide zone" : "outside wide zone")"
++                                       : "No designed carries charted"
++        case (.wr, "Field stretcher"), (.wr, "Possession receiver"):
++            guard let depth = line.film?.receivingDepth, depth.targets > 0 else { return nil }
++            let deep = role == "Field stretcher"
++            let count = deep ? depth.deepTargets : depth.targets - depth.deepTargets
++            sample = "\(count)/\(depth.targets) charted targets \(deep ? "at 20+ air yards" : "under 20 air yards")"
++        case (.cb, "Man coverage"), (.s, "Man coverage"), (.lb, "Man coverage"),
++             (.cb, "Zone coverage"), (.s, "Zone coverage"), (.lb, "Zone coverage"):
++            guard let duties else { return nil }
++            let man = role == "Man coverage"
++            let total = duties.manReads + duties.zoneReads
++            sample = total > 0 ? "\(man ? duties.manReads : duties.zoneReads)/\(total) charted first reads in \(man ? "man" : "zone")"
++                               : "No first-read coverage charted"
++        case (.ot, "Pass protector"), (.og, "Pass protector"), (.c, "Pass protector"):
++            guard let duties else { return nil }
++            let total = duties.soloSets + duties.aidedSets
++            sample = total > 0 ? "\(duties.soloSets)/\(total) charted pass sets without help" : "No pass sets charted"
++        default: return nil
++        }
++        return "\(role) · \(sample)"
++    }
++}
+diff --git a/Sources/PersonnelCore/League/CollegeAssignment.swift b/Sources/PersonnelCore/League/CollegeAssignment.swift
+index c7b9a22..5f3a7ad 100644
+--- a/Sources/PersonnelCore/League/CollegeAssignment.swift
++++ b/Sources/PersonnelCore/League/CollegeAssignment.swift
+@@ -152,14 +152,19 @@ public extension Prospect {
+         return "\(role.name) · \(grade.low)–\(grade.high)"
+     }
+ 
++    var filedBoardRole: String? {
++        guard selectionProjection == nil, let boardRole else { return nil }
++        let grade = visits.last?.observingClub.flatMap { filedRoleRange(observer: $0) }
++        return "Our board role · " + (grade ?? boardRole)
++    }
++
+     var originalScoutingNotes: [String] {
+         var notes: [String] = []
+         if let call = selectionProjection {
+             notes.append(call.summary)
+             if let outlook = call.passingOutlook { notes.append(outlook) }
+-        } else if let boardRole {
+-            let grade = visits.last?.observingClub.flatMap { filedRoleRange(observer: $0) }
+-            notes.append("Our board role · " + (grade ?? boardRole))
++        } else if let filedBoardRole {
++            notes.append(filedBoardRole)
+         }
+         notes.append(collegeNote)
+         notes += (collegeAssignments ?? []).map { "\($0.roleName) · \($0.inventory)" }
+diff --git a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+new file mode 100644
+index 0000000..1a2d364
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+@@ -0,0 +1,50 @@
++import XCTest
++@testable import PersonnelCore
++
++final class CareerPlayerFileTests: XCTestCase {
++    func testFiledRoleComparedWithChartedWorkForDraftedAndUndraftedPlayers() throws {
++        var game = Career(seed: 523965)
++        try game.acceptJob(22)
++        var runner = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .rb })
++        var line = PlayerLine()
++        var duties = ProAssignments()
++        duties.carries = 20
++        line.film = FilmCounts()
++        line.film?.assignments = duties
++        runner.boardRole = "Zone runner"
++        XCTAssertEqual(runner.filedBoardRole, "Our board role · Zone runner")
++        XCTAssertEqual(runner.professionalRoleSample(in: line), "Zone runner · 0/20 charted carries in wide zone")
++        runner.selectionProjection = DraftRoleProjection(year: 2027, low: 54, high: 68, role: "Zone runner")
++        runner.boardRole = "Power runner"
++        XCTAssertNil(runner.filedBoardRole)
++        line.film?.assignments?.wideZone = 17
++        XCTAssertEqual(runner.professionalRoleSample(in: line), "Zone runner · 17/20 charted carries in wide zone")
++        line.film?.assignments?.blocks = 2
++        XCTAssertNil(runner.professionalRoleSample(in: line))
++        line.film = nil
++        line.rushes = 20
++        XCTAssertNil(runner.professionalRoleSample(in: line))
++
++        var receiver = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .wr })
++        receiver.boardRole = "Field stretcher"
++        var depth = ReceivingDepth()
++        depth.record(airYards: 20, caught: false)
++        depth.record(airYards: 19, caught: true)
++        line.film = FilmCounts()
++        line.film?.receivingDepth = depth
++        line.targets = 5
++        XCTAssertEqual(receiver.professionalRoleSample(in: line), "Field stretcher · 1/2 charted targets at 20+ air yards")
++    }
++
++    func testDirectoryKeepsOrdinaryPlayersAndUnknownLastClub() throws {
++        var game = Career(seed: 523965)
++        let first = try XCTUnwrap(game.clubs[1].players.first)
++        let second = try XCTUnwrap(game.clubs[0].players.first)
++        game.retirees = [RetiredPlayer(athlete: first, clubID: 1, year: 2027),
++                         RetiredPlayer(athlete: second, clubID: -1, year: 2028)]
++        let directory = game.retirementDirectory
++        XCTAssertEqual(directory.map(\.id), [second.id, first.id])
++        XCTAssertEqual(game.retirementClub(directory[0]), "Club unrecorded")
++        XCTAssertEqual(game.retirementClub(directory[1]), game.clubs[1].name)
++    }
++}
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index c0af06b..e0e0231 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -234,6 +234,7 @@ namespace SundayPersonnel {
+                 else if (page.screen == "Film" || page.screen.StartsWith("Archive/") || page.screen.EndsWith("/Final") || (page.screen.StartsWith("Box/") && page.columns.Length == 4)) widths = new[] {0.85, 2.15, 2.15, 0.65};
+                 else if (page.screen == "History") widths = new[] {0.85, 2.45, 2.45};
+                 else if (page.screen == "Draft tracker" || page.screen == "All draft picks") widths = new[] {2.35, 0.55, 2.0, 0.85};
++                else if (page.screen.StartsWith("History/Retired")) widths = new[] {2.45, 0.65, 2.45, 0.95};
+                 else if (page.screen.StartsWith("History/")) widths = new[] {2.15, 2.1, 1.6};
+                 else if (page.screen.StartsWith("Box/")) widths = new[] {2.6, 1.2, 0.9};
+                 else if (page.screen == "Archive") widths = new[] {1.3, 3.1, 0.9};
+diff --git a/Windows/Engine/LeagueHistoryPage.swift b/Windows/Engine/LeagueHistoryPage.swift
+index 08c7f40..6c4f6c1 100644
+--- a/Windows/Engine/LeagueHistoryPage.swift
++++ b/Windows/Engine/LeagueHistoryPage.swift
+@@ -2,12 +2,14 @@ import Foundation
+ 
+ func leagueHistoryPage(_ career: Career, room: String) -> Page {
+     let path = room.split(separator: "/")
++    if path.count > 1, path[1] == "Retired" { return retiredPlayersPage(career, room: room, path: path) }
+     let finals = (career.filmArchive ?? []).filter { $0.week == 22 }
+     guard path.count >= 2, let year = Int(path[1]), let finish = career.history.first(where: { $0.year == year }) else {
+         var page = Page(screen: "History", title: "League history",
+                         subtitle: career.history.isEmpty ? "The first championship is still ahead." : "Choose a season to revisit the final, awards and standings.",
+                         columns: ["Season", "Champion", "Runner-up"])
+         page.actions = [Choice("navigate", "Back to standings", option: "Standings")]
++        if career.retirees?.isEmpty == false { page.actions.insert(Choice("navigate", "Retired players", option: "History/Retired"), at: 0) }
+         page.rows = career.history.reversed().map { season in
+             let champion = career.clubs[season.champion].name, runner = career.clubs[season.runnerUp].name
+             let final = finals.last { $0.year == season.year }
+@@ -90,3 +92,33 @@ func leagueHistoryPage(_ career: Career, room: String) -> Page {
+     }
+     return page
+ }
++
++private func retiredPlayersPage(_ career: Career, room: String, path: [Substring]) -> Page {
++    let base = "History/Retired"
++    if path.count == 3, let id = Int(path[2]), let record = career.retirees?.first(where: { $0.id == id }) {
++        let player = record.athlete, team = career.retirementClub(record)
++        let seasons = career.priorSeasons(id)
++        let filed = seasons.reversed().compactMap(\.grade).first
++        var page = Page(screen: room, title: player.name, subtitle: "Retired after \(record.year) · \(team)",
++                        columns: ["Player", "Pos", "Last club", "Retired"])
++        page.actions = [Choice("navigate", "Back to retired players", option: base)]
++        let face = PlayerCardFace(player, career: career.id, affiliation: team, edition: "Retired after \(record.year)",
++                                  grade: filed.map(String.init) ?? "—", gradeLabel: "Last filed grade",
++                                  context: String(seasons.count), contextLabel: "Recorded seasons")
++        page.rows = [Entry(key: String(id), cells: [player.name, player.position.rawValue, team, String(record.year)],
++                           detail: page.subtitle, card: face,
++                           careerNotes: careerFileNotes(career, player: player, observer: career.userClub, moves: career.playerMoves(id)),
++                           reports: PlayerReports(career, player: player, observer: career.userClub))]
++        return page
++    }
++    var page = Page(screen: base, title: "Retired players", subtitle: "Search by player, position, last club or retirement year.",
++                    columns: ["Player", "Pos", "Last club", "Retired"])
++    page.actions = [Choice("navigate", "League history", option: "History")]
++    page.rows = career.retirementDirectory.map { record in
++        let player = record.athlete, team = career.retirementClub(record)
++        return Entry(key: String(player.id), cells: [player.name, player.position.rawValue, team, String(record.year)],
++                     detail: "Retired after \(record.year) · \(team)",
++                     actions: [Choice("navigate", "Open player file", option: "\(base)/\(player.id)")])
++    }
++    return page
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -396,11 +396,35 @@
+         if let season = g.priorSeasons(player.id).last(where: { $0.development != nil }), let review = season.development {
+             var notes = ["\(season.year) season review"]
+             notes += review.findings(for: season, at: player.position, observer: observer)
+-            if let call = pick?.selectionProjection { notes.append(call.summary) }
++            if let filed = pick?.selectionProjection?.summary ?? pick?.filedBoardRole { notes.append(filed) }
++            if let sample = pick?.professionalRoleSample(in: season.line) { notes.append(sample) }
+             notes += review.evidence(for: season, at: player.position, observer: observer)
+             development = notes
+         }
+     }
++}
++
++func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [String]) -> [String] {
++    var history = g.medicalHistory(for: a.id) + moves
++    if let file = g.collegeFile(for: a.id) {
++        if let slot = file.draftSlot, let club = file.teamID, g.clubs.indices.contains(club) {
++            history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(file.school).")
++        } else {
++            history.append(g.collegeEntry(for: file))
++        }
++    }
++    for season in (g.playerHistory?[a.id] ?? []).reversed() {
++        let line = season.line
++        var stats = ["\(line.snaps) snaps"]
++        if let punting = line.punting { stats.append(punting.summary) }
++        if line.attempts > 0 { stats.append("\(line.passYards) passing yd · \(line.passTD) TD") }
++        if line.rushes > 0 { stats.append("\(line.rushYards) rushing yd") }
++        if line.targets > 0 { stats.append("\(line.receivingYards) receiving yd") }
++        if line.pressures > 0 { stats.append("\(line.pressures) \(line.pressures == 1 ? "pressure" : "pressures")") }
++        let team = g.clubs.indices.contains(season.club) ? g.clubs[season.club].name : "Club unrecorded"
++        history.append((["\(season.year) · \(team)", stats.joined(separator: " · ")] + season.developmentNotes(at: a.position, observer: observer)).joined(separator: "\n"))
++    }
++    return history
+ }
+ 
+ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
+@@ -485,25 +509,7 @@
+                                   edition: market ? "\(g.personnelYear) free agency" : "\(g.personnelYear) active roster",
+                                   grade: grade, gradeLabel: "Staff grade", context: market ? money(v.estimate) : contract,
+                                   contextLabel: market ? "Club estimate / yr" : "Contract")
+-        var history = g.medicalHistory(for: a.id) + (moves[a.id] ?? [])
+-        if let file = g.collegeFile(for: a.id) {
+-            if let slot = file.draftSlot, let club = file.teamID, g.clubs.indices.contains(club) {
+-                history.append("Drafted #\(slot) by \(g.clubs[club].name) out of \(file.school).")
+-            } else {
+-                history.append(g.collegeEntry(for: file))
+-            }
+-        }
+-        for season in (g.playerHistory?[a.id] ?? []).reversed() {
+-            let line = season.line
+-            var stats = ["\(line.snaps) snaps"]
+-            if let punting = line.punting { stats.append(punting.summary) }
+-            if line.attempts > 0 { stats.append("\(line.passYards) passing yd · \(line.passTD) TD") }
+-            if line.rushes > 0 { stats.append("\(line.rushYards) rushing yd") }
+-            if line.targets > 0 { stats.append("\(line.receivingYards) receiving yd") }
+-            if line.pressures > 0 { stats.append("\(line.pressures) pressures") }
+-            let team = g.clubs.indices.contains(season.club) ? g.clubs[season.club].name : "Club unrecorded"
+-            history.append((["\(season.year) · \(team)", stats.joined(separator: " · ")] + season.developmentNotes(at: a.position, observer: t.id)).joined(separator: "\n"))
+-        }
++        let history = careerFileNotes(g, player: a, observer: t.id, moves: moves[a.id] ?? [])
+         var reports = PlayerReports(g, player: a, observer: t.id)
+         if let read = g.receiverValuationRead(for: a, club: t.id, value: v) {
+             reports.valuation = read.lines + ["Agent priority · " + v.agentFocus(for: a)]
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index c2a8e55..af8e724 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -577,6 +577,14 @@ def test(engine, saves):
+         assert next(a for a in gm["actions"] if a["code"] == "retire")["confirm"]
+         retired = send("retire", screen=gm["screen"])
+         assert retired["phase"] == "Retired" and any("Retired as GM" in r["cells"][0] for r in retired["rows"])
++        history = send("view", screen="History")
++        directory_route = next(a["option"] for a in history["actions"] if a["title"] == "Retired players")
++        directory = send("view", screen=directory_route)
++        ordinary = next(r for r in directory["rows"] if r["cells"][0] != mvp["cells"][1])
++        assert "card" not in ordinary and len(ordinary["cells"]) == 4
++        player_route = ordinary["actions"][0]["option"]
++        player_file = send("view", screen=player_route)["rows"][0]
++        assert player_file["card"]["name"] == ordinary["cells"][0] and "Last filed grade" == player_file["card"]["gradeLabel"]
+         saved = save_path.read_bytes()
+         shelf = send("shelf")
+         assert shelf["rows"][0]["actions"][0]["title"] == "Open career archive"
+@@ -584,7 +592,8 @@ def test(engine, saves):
+         proc = launch()
+         assert send("load", key=career)["rows"] == retired["rows"]
+         assert send("view", screen="Roster")["screen"] == "GM career"
+-        for route in ["History", "History/2026", "Leaders/career/pressures", film_route, away_book_route, f"Club/{user}"]:
++        assert send("view", screen=player_route)["rows"][0] == player_file
++        for route in ["History", directory_route, player_route, "History/2026", "Leaders/career/pressures", film_route, away_book_route, f"Club/{user}"]:
+             archive_page = send("view", screen=route)
+             assert archive_page["rows"] and archive_page["phase"] == "Retired"
+             assert all(a["code"] == "navigate" for row in [archive_page] + archive_page["rows"] for a in row.get("actions", []))

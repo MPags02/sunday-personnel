@@ -1,0 +1,436 @@
+diff --git a/App/ArchivedGameRoom.swift b/App/ArchivedGameRoom.swift
+--- a/App/ArchivedGameRoom.swift
++++ b/App/ArchivedGameRoom.swift
+@@ -63,7 +63,7 @@
+             Section("Key plays") {
+                 ForEach(entry.plays) { play in
+                     let note = entry.reviewPlayID == play.id ? entry.reviewNote : nil
+-                    FilmRow(play: play, club: game.clubs[play.filmClubID].name, film: play.film(name: name, staffReview: note))
++                    FilmRow(play: play, club: game.clubs[play.filmClubID].name, film: play.film(name: name, staffReview: note, clubName: { game.clubs[$0].name }))
+                 }
+             }
+         }.navigationTitle("Key plays")
+diff --git a/App/BoxScoreRoom.swift b/App/BoxScoreRoom.swift
+--- a/App/BoxScoreRoom.swift
++++ b/App/BoxScoreRoom.swift
+@@ -69,7 +69,7 @@
+                     List {
+                         Section {
+                             ForEach(plays) { play in
+-                                FilmRow(play: play, club: career.clubs[play.filmClubID].name, film: play.film(name: name, focus: stat))
++                                FilmRow(play: play, club: career.clubs[play.filmClubID].name, film: play.film(name: name, focus: stat, clubName: { career.clubs[$0].name }))
+                             }
+                         } header: {
+                             Text(stat.title).font(.title2.bold()).foregroundStyle(.primary)
+diff --git a/App/BroadcastRoom.swift b/App/BroadcastRoom.swift
+--- a/App/BroadcastRoom.swift
++++ b/App/BroadcastRoom.swift
+@@ -43,7 +43,7 @@
+                 if !visible.isEmpty {
+                     Section("Play by play") {
+                         ForEach(visible.suffix(15).reversed()) { event in
+-                            FilmRow(play: event, club: career.clubs[event.filmClubID].name, film: event.film(name: name))
++                            FilmRow(play: event, club: career.clubs[event.filmClubID].name, film: event.film(name: name, clubName: { career.clubs[$0].name }))
+                         }
+                     }
+                 }
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -574,7 +574,7 @@
+                     return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20
+                 }) { play in
+                     FilmRow(play: play, club: career.clubs[play.filmClubID].name,
+-                            film: play.film(name: name, focus: sacksOnly && hasSacks ? .sacks : nil))
++                            film: play.film(name: name, focus: sacksOnly && hasSacks ? .sacks : nil, clubName: { career.clubs[$0].name }))
+                 }
+             }
+         }.navigationTitle(playerID.map(name) ?? "Game film")
+diff --git a/App/ScoringSummaryRoom.swift b/App/ScoringSummaryRoom.swift
+--- a/App/ScoringSummaryRoom.swift
++++ b/App/ScoringSummaryRoom.swift
+@@ -32,7 +32,7 @@
+                             NavigationLink {
+                                 List {
+                                     scoringRow(row, name: name)
+-                                    FilmRow(play: clip, club: career.clubs[clip.filmClubID].name, film: clip.film(name: name))
++                                    FilmRow(play: clip, club: career.clubs[clip.filmClubID].name, film: clip.film(name: name, clubName: { career.clubs[$0].name }))
+                                 }.navigationTitle("Scoring play")
+                             } label: { scoringRow(row, name: name) }
+                         } else { scoringRow(row, name: name) }
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -192,6 +192,17 @@
+             record.final = true
+         }
+         if seconds == 0 && !record.final { endPeriod() }
++        if event.kind == .punt && event.points == 0 {
++            let ending: PuntChart.Ending?
++            if record.final { ending = .game }
++            else if event.quarter == 2 && quarter == 3 { ending = .half }
++            else if event.quarter == 4 && quarter == 5 { ending = .overtime }
++            else { ending = nil }
++            if let ending {
++                event.puntChart?.ending = ending
++                record.events[event.id].puntChart?.ending = ending
++            }
++        }
+         return event
+     }
+ 
+@@ -454,6 +465,9 @@
+         let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
+         let landing = min(100, spot + distance)
+         event.kind = .punt
++        event.puntChart = PuntChart(receivingClub: rosters[receiver].club.id,
++                                    kickingScore: side == 0 ? record.homePoints : record.awayPoints,
++                                    receivingScore: receiver == 0 ? record.homePoints : record.awayPoints)
+         event.carrierID = punter.id
+         event.yards = landing - spot
+         event.offensiveUnit = coverage.map(\.id)
+@@ -471,9 +485,25 @@
+         let placement = directional ? (punter.skills.technique - 35) * 0.13 : 0
+         let space = Double(random.integer(-12...15)) + (blocking - pursuit(gunner)) * 0.24 - placement
+         let start = 100 - landing
++        if let loose = PuntChart.unfielded(at: start, space: space, pursuit: pursuit(gunner), blocking: blocking,
++                                           risk: runner.style.risk, directional: directional, seed: random.state) {
++            event.yards = 100 - loose.spot - spot
++            event.puntChart?.bounce = PuntChart.Bounce(landingSpot: start, downedBy: loose.covered ? gunner.id : nil)
++            let field = loose.spot == 50 ? "midfield" : (loose.spot < 50 ? "the receiving team’s \(loose.spot)" : "the kicking team’s \(100 - loose.spot)")
++            if loose.spot == 0 {
++                event.detail = "\(punter.name)’s punt rolled into the end zone for a touchback."
++            } else if loose.covered {
++                event.detail = "\(gunner.name) downed \(punter.name)’s punt at \(field)."
++            } else {
++                event.detail = "\(punter.name)’s punt rolled dead at \(field)."
++            }
++            changePossession(at: loose.spot == 0 ? 20 : loose.spot)
++            return
++        }
+         if space + (runner.style.risk - 0.5) * 12 < -4 {
+             event.puntFairCatch = PuntFairCatch(receiverID: runner.id, gunnerID: gunner.id)
+-            event.detail = "\(runner.name) called for a fair catch at his own \(start) with \(gunner.name) closing."
++            let field = start == 50 ? "midfield" : (start < 50 ? "his own \(start)" : "the opponent’s \(100 - start)")
++            event.detail = "\(runner.name) called for a fair catch at \(field) with \(gunner.name) closing."
+             changePossession(at: start)
+             return
+         }
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -22,6 +22,7 @@
+     public var returnerID, returnYards: Int?
+     public var puntStopID: Int?
+     public var puntFairCatch: PuntFairCatch?
++    public var puntChart: PuntChart?
+     public var onside: OnsideKick?
+     public var attack: Attack?
+     public var coverage: Coverage?
+@@ -309,6 +310,7 @@
+     public var specialSnaps: Int?
+     public var onsideRecoveries: Int?
+     public var puntStops: Int?
++    public var puntsDowned: Int?
+     public var punting: PuntingLine?
+     func positionSnaps(at position: Position) -> Int {
+         if position == .k || position == .p { return specialSnaps ?? snaps }
+@@ -393,6 +395,9 @@
+             kicks.extraPointAttempts += 1
+             if event.points == 7 { kicks.extraPoints += 1 }
+             players[id, default: PlayerLine()].kickScoring = kicks
++        }
++        if let gunner = event.puntChart?.bounce?.downedBy, event.kind == .punt {
++            players[gunner, default: PlayerLine()].puntsDowned = (players[gunner]?.puntsDowned ?? 0) + 1
+         }
+         if let gunner = event.puntStopID {
+             players[gunner, default: PlayerLine()].puntStops = (players[gunner]?.puntStops ?? 0) + 1
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -60,6 +60,7 @@
+         if !hideReturns, let returns = specialTeamsReturnSummary { facts.append(returns) }
+         if let picks = returnBreakdown?.interceptions.summary("Interception returns") { facts.append(picks) }
+         if returns == nil, let returnYards { facts.append("\(returnYards) return yards") }
++        if let downed = puntsDowned, downed > 0 { facts.append("\(downed) \(downed == 1 ? "punt" : "punts") downed in coverage") }
+         if let stops = puntStops, stops > 0 { facts.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards") }
+         if let count = onsideRecoveries, count > 0 { facts.append("\(count) onside \(count == 1 ? "recovery" : "recoveries")") }
+         if let film { facts += film.supportingStatFacts }
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -36,7 +36,7 @@
+ 
+     var filmClock: String { String(format: "%@ %d:%02d", quarter > 4 ? "OT\(quarter - 4)" : "Q\(quarter)", seconds / 60, seconds % 60) }
+ 
+-    func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil) -> PlayFilm {
++    func film(name: (Int) -> String, focus: BoxStat? = nil, staffReview: String? = nil, clubName: ((Int) -> String)? = nil) -> PlayFilm {
+         var film = PlayFilm(result: "")
+         func player(_ label: String, _ id: Int?) -> FilmFact? { id.map { FilmFact(label: label, value: name($0)) } }
+         func yardLine(_ spot: Int) -> String {
+@@ -135,13 +135,28 @@
+                 let kick = kind == .punt ? "Punt" : "Kickoff"
+                 if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
+                 else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
++                else if let bounce = puntChart?.bounce { film.result = bounce.downedBy == nil ? "Punt · rolled dead" : "Punt · downed" }
+                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
+                 else { film.result = kick }
+                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
+                 if let position = puntFieldPosition {
++                    let chart = puntChart
++                    let receiver = chart.flatMap { clubName?($0.receivingClub) }
++                    let receivingSpot = [receiver, yardLine(position.receivingSpot)].compactMap { $0 }.joined(separator: " · ")
++                    let label = chart != nil && chart?.ending == nil ? "Receiving start" : "Receiving spot"
+                     let field = points >= 6 ? FilmFact(label: "Net punt", value: "\(position.netYards) yd") :
+-                        FilmFact(label: "Receiving start", value: "\(yardLine(position.receivingSpot)) · \(position.netYards) yd net")
++                        FilmFact(label: label, value: "\(receivingSpot) · \(position.netYards) yd net")
+                     if points >= 6 { film.chart.append(field) } else { film.credits.insert(field, at: 0) }
++                    if let ending = chart?.ending { film.result += " · " + ending.rawValue }
++                    if let chart {
++                        let kicking = clubName?(offenseID) ?? "Kicking team"
++                        let receiving = receiver ?? "Receiving team"
++                        film.chart.append(FilmFact(label: "Score at kick", value: "\(kicking) \(chart.kickingScore) · \(receiving) \(chart.receivingScore)"))
++                    }
++                    if let bounce = chart?.bounce {
++                        film.chart.append(FilmFact(label: "First bounce", value: yardLine(bounce.landingSpot)))
++                        if let fact = player("Downed by", bounce.downedBy) { film.credits.append(fact) }
++                    }
+                     if let catchers = puntFairCatch {
+                         film.credits.append(FilmFact(label: "Fair catch", value: name(catchers.receiverID)))
+                         film.credits.append(FilmFact(label: "Closing gunner", value: name(catchers.gunnerID)))
+diff --git a/Sources/PersonnelCore/Football/PuntChart.swift b/Sources/PersonnelCore/Football/PuntChart.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PuntChart.swift
+@@ -0,0 +1,32 @@
++import Foundation
++
++public struct PuntChart: Codable, Equatable {
++    public enum Ending: String, Codable {
++        case half = "Halftime", overtime = "End of regulation", game = "Final"
++    }
++    public struct Bounce: Codable, Equatable {
++        /// The first bounce, measured from the receiving team's goal line.
++        public let landingSpot: Int
++        public let downedBy: Int?
++    }
++
++    public let receivingClub, kickingScore, receivingScore: Int
++    public var bounce: Bounce?
++    public var ending: Ending?
++
++    /// A returner may leave a difficult kick alone, especially near his goal line.
++    static func unfielded(at landing: Int, space: Double, pursuit: Double, blocking: Double,
++                          risk: Double, directional: Bool, seed: UInt64) -> (spot: Int, covered: Bool)? {
++        var draw = RandomSource(seed: seed ^ 0x2d9ec5b46a7f3811)
++        let nearGoal = max(0, Double(14 - landing) / 13)
++        let difficult = max(0, min(0.16, -space / 65))
++        let leave = 0.015 + 0.61 * nearGoal + difficult + (0.5 - risk) * 0.09 + (directional ? 0.035 : 0)
++        guard draw.unit() < chance(leave) else { return nil }
++
++        let roll = draw.integer(-2...10)
++        let reaches = draw.unit() < chance(0.65 + (pursuit - blocking) * 0.012 - space * 0.012 + (directional ? 0.08 : 0))
++        let yardsToGunner = max(0, 4 + Int((space * 0.15 - (pursuit - blocking) * 0.05).rounded()) + draw.integer(-4...4))
++        let dead = max(0, landing - (reaches ? min(roll, yardsToGunner) : roll))
++        return (dead, dead > 0 && reaches)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -314,6 +314,7 @@
+             punting = combined
+         }
+         if let special = game.specialSnaps { specialSnaps = (specialSnaps ?? 0) + special }
++        if let downed = game.puntsDowned { puntsDowned = (puntsDowned ?? 0) + downed }
+         if let stops = game.puntStops { puntStops = (puntStops ?? 0) + stops }
+         if let recoveries = game.onsideRecoveries { onsideRecoveries = (onsideRecoveries ?? 0) + recoveries }
+         if let count = game.returns {
+diff --git a/Tests/PersonnelCoreTests/PlayFilmTests.swift b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+--- a/Tests/PersonnelCoreTests/PlayFilmTests.swift
++++ b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+@@ -11,11 +11,11 @@
+         let legacy = try PropertyListDecoder().decode(PlayEvent.self, from: oldData)
+         let name = { (id: Int) in String(id) }
+         let oldFilm = legacy.film(name: name)
+-        XCTAssertEqual(oldFilm.credits.map(\.line), ["Receiving start: Own 8 · 50 yd net"])
++        XCTAssertEqual(oldFilm.credits.map(\.line), ["Receiving spot: Own 8 · 50 yd net"])
+         XCTAssertTrue(oldFilm.chart.contains { $0.label == "Original call" && $0.value.contains("Francisco Ross") })
+ 
+         punt.puntFairCatch = PuntFairCatch(receiverID: 44, gunnerID: 246)
+-        XCTAssertEqual(punt.film(name: name).credits.map(\.line), ["Receiving start: Own 8 · 50 yd net", "Fair catch: 44", "Closing gunner: 246"])
++        XCTAssertEqual(punt.film(name: name).credits.map(\.line), ["Receiving spot: Own 8 · 50 yd net", "Fair catch: 44", "Closing gunner: 246"])
+         XCTAssertNil(punt.returnerID)
+         XCTAssertNil(punt.puntStopID)
+ 
+@@ -25,14 +25,14 @@
+         touchback.puntFairCatch = nil
+         touchback.detail = ""
+         XCTAssertEqual(touchback.film(name: name).result, "Punt · touchback")
+-        XCTAssertEqual(touchback.film(name: name).credits.map(\.line), ["Receiving start: Own 20 · 31 yd net"])
++        XCTAssertEqual(touchback.film(name: name).credits.map(\.line), ["Receiving spot: Own 20 · 31 yd net"])
+ 
+         var returned = punt
+         returned.puntFairCatch = nil
+         returned.detail = ""
+         returned.returnerID = 44
+         returned.returnYards = 45
+-        XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Receiving start: Opponent 47 · 5 yd net", "Returner: 44"])
++        XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Receiving spot: Opponent 47 · 5 yd net", "Returner: 44"])
+         returned.returnYards = 92
+         returned.points = 7
+         XCTAssertEqual(returned.film(name: name).credits.map(\.line), ["Returner: 44"])
+@@ -42,7 +42,7 @@
+         for kind in [PlayKind.fumble, .kickoff] {
+             returned.kind = kind
+             XCTAssertNil(returned.puntFieldPosition)
+-            XCTAssertFalse(returned.film(name: name).credits.contains { $0.label == "Receiving start" || $0.label == "Net punt" })
++            XCTAssertFalse(returned.film(name: name).credits.contains { $0.label == "Receiving spot" || $0.label == "Net punt" })
+         }
+     }
+ 
+diff --git a/Tests/PersonnelCoreTests/PuntChartTests.swift b/Tests/PersonnelCoreTests/PuntChartTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PuntChartTests.swift
+@@ -0,0 +1,105 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PuntChartTests: XCTestCase {
++    func testNoReturnIsDistinctFromFairCatchTackleTouchbackAndUnnamedDeadBall() throws {
++        var punt = PlayEvent(id: 0, quarter: 2, seconds: 3, offenseID: 8, down: 4, toGo: 9, spot: 50, kind: .punt, yards: 48)
++        punt.carrierID = 851
++        punt.offensiveUnit = [851, 833]
++        punt.defensiveUnit = [312]
++        punt.puntChart = PuntChart(receivingClub: 3, kickingScore: 7, receivingScore: 10,
++                                    bounce: .init(landingSpot: 6, downedBy: 833), ending: .half)
++        let film = punt.film(name: String.init, clubName: { "Club \($0)" })
++        XCTAssertEqual(film.result, "Punt · downed · Halftime")
++        XCTAssertEqual(film.credits.map(\.line), ["Receiving spot: Club 3 · Own 2 · 48 yd net", "Downed by: 833"])
++        XCTAssertTrue(film.chart.contains { $0.line == "Score at kick: Club 8 7 · Club 3 10" })
++        XCTAssertTrue(film.chart.contains { $0.line == "First bounce: Own 6" })
++        var game = GameRecord(homeID: 8, awayID: 3)
++        game.append(punt)
++        XCTAssertEqual(game.players[833]?.puntsDowned, 1)
++        XCTAssertNil(game.players[833]?.puntStops)
++        XCTAssertNil(game.players[312]?.returns)
++        XCTAssertEqual(game.players[851]?.punting?.insideTwenty, 1)
++        XCTAssertEqual(game.players[851]?.punting?.net, 48)
++        var season = PlayerLine()
++        season.add(try XCTUnwrap(game.players[833]))
++        let shown = [season.headline(at: .cb)] + season.supportingFacts(at: .cb)
++        XCTAssertEqual(shown.filter { $0 == "1 punt downed in coverage" }.count, 1)
++        let restored = try PropertyListDecoder().decode(GameRecord.self, from: PropertyListEncoder().encode(game))
++        XCTAssertEqual(restored, game)
++
++        punt.puntChart?.bounce = .init(landingSpot: 6, downedBy: nil)
++        punt.puntChart?.ending = nil
++        XCTAssertEqual(punt.film(name: String.init).result, "Punt · rolled dead")
++        XCTAssertFalse(punt.film(name: String.init).credits.contains { $0.label == "Downed by" })
++        punt.yards = 50
++        XCTAssertEqual(punt.film(name: String.init).result, "Punt · touchback")
++        XCTAssertEqual(punt.puntFieldPosition?.receivingSpot, 20)
++        XCTAssertEqual(punt.puntFieldPosition?.netYards, 30)
++        punt.puntChart = nil
++        let legacy = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(punt))
++        XCTAssertEqual(legacy.film(name: String.init).credits.map(\.line), ["Receiving spot: Own 20 · 30 yd net"])
++        XCTAssertNil(legacy.puntChart)
++    }
++
++    func testLivePuntsReconcileScoringPossessionOfficialYardsAndIndividualCredits() throws {
++        let career = Career(seed: 38111)
++        var seen = Set<String>()
++        for seed in 1...192 {
++            let home = career.clubs[seed % 32], away = career.clubs[(seed + 11) % 32]
++            var sim = try FootballGame(home: home, away: away, seed: UInt64(seed))
++            let game = sim.finish()
++            var score = [home.id: 0, away.id: 0], downedBy: [Int:Int] = [:], punts: [Int:PuntingLine] = [:]
++            for (i, e) in game.events.enumerated() {
++                if e.kind == .punt {
++                    let chart = try XCTUnwrap(e.puntChart), position = try XCTUnwrap(e.puntFieldPosition)
++                    let receiver = e.offenseID == home.id ? away.id : home.id
++                    XCTAssertEqual(chart.receivingClub, receiver)
++                    XCTAssertEqual(chart.kickingScore, score[e.offenseID])
++                    XCTAssertEqual(chart.receivingScore, score[receiver])
++                    let punter = try XCTUnwrap(e.carrierID)
++                    punts[punter,default:PuntingLine()].punts += 1
++                    punts[punter,default:PuntingLine()].yards += e.yards
++                    punts[punter,default:PuntingLine()].net += position.netYards
++                    if position.receivingSpot < 20 { punts[punter,default:PuntingLine()].insideTwenty += 1 }
++                    if let bounce = chart.bounce {
++                        XCTAssertNil(e.returnerID)
++                        XCTAssertNil(e.returnYards)
++                        XCTAssertNil(e.puntFairCatch)
++                        XCTAssertNil(e.puntStopID)
++                        if e.spot + e.yards == 100 {
++                            XCTAssertNil(bounce.downedBy)
++                            XCTAssertEqual(position.receivingSpot, 20)
++                            seen.insert("rolled touchback")
++                        } else if let scorer = bounce.downedBy {
++                            XCTAssertTrue(e.offensiveUnit.contains(scorer))
++                            XCTAssertFalse(e.defensiveUnit.contains(scorer))
++                            downedBy[scorer,default:0] += 1
++                            seen.insert("coverage downed")
++                        } else { seen.insert("rolled dead") }
++                    }
++                    if e.points == 0 {
++                        let next = (i + 1 < game.events.count) ? game.events[i + 1] : nil
++                        if let next, next.kind != .kickoff {
++                            XCTAssertEqual(next.offenseID, receiver)
++                            XCTAssertEqual(next.spot, position.receivingSpot)
++                            XCTAssertEqual(next.down, 1)
++                            XCTAssertNil(chart.ending)
++                        } else if next == nil { XCTAssertEqual(chart.ending, .game) }
++                        else {
++                            XCTAssertEqual(chart.ending, e.quarter == 2 ? .half : .overtime)
++                            seen.insert("ending")
++                        }
++                    }
++                }
++                if let team = e.scoringTeam { score[team,default:0] += e.points }
++            }
++            XCTAssertEqual(game.players.compactMapValues(\.puntsDowned), downedBy)
++            for (id, expected) in punts {
++                let line = try XCTUnwrap(game.players[id]?.punting)
++                XCTAssertEqual([line.punts,line.yards,line.net,line.insideTwenty], [expected.punts,expected.yards,expected.net,expected.insideTwenty])
++            }
++        }
++        XCTAssertEqual(seen, ["rolled touchback", "coverage downed", "rolled dead", "ending"])
++    }
++}
+diff --git a/Windows/Engine/BoxScorePage.swift b/Windows/Engine/BoxScorePage.swift
+--- a/Windows/Engine/BoxScorePage.swift
++++ b/Windows/Engine/BoxScorePage.swift
+@@ -31,7 +31,7 @@
+ 
+ func gameFilmRow(_ play: PlayEvent, in career: Career, name: (Int) -> String,
+                  focus: BoxStat? = nil, staffReview: String? = nil) -> Entry {
+-    let film = play.film(name: name, focus: focus, staffReview: staffReview)
++    let film = play.film(name: name, focus: focus, staffReview: staffReview, clubName: { career.clubs[$0].name })
+     let club = career.clubs[play.filmClubID].name
+     let situation = !play.showsOffensiveDown ? "" : " · \(play.down) & \(play.toGo)"
+     let result = staffReview == nil ? film.result : "Staff film · " + film.result
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -298,6 +298,19 @@
+                 checked += 1
+             assert checked > 0, position
+         names = {p["id"]: p["name"] for team in saved_game["clubs"] for p in team["players"]}
++        film_rows = {row["key"]: row for row in film["rows"]}
++        for punt in (snap for snap in played["events"] if snap["kind"] == "punt"):
++            chart = punt["puntChart"]
++            row = film_rows[str(punt["id"])]
++            kicking = saved_game["clubs"][punt["offenseID"]]["name"]
++            receiving = saved_game["clubs"][chart["receivingClub"]]["name"]
++            assert f"Score at kick: {kicking} {chart['kickingScore']} · {receiving} {chart['receivingScore']}" in row["snapChart"]
++            if not punt["points"]:
++                label = "Receiving spot" if chart.get("ending") else "Receiving start"
++                assert f"{label}: {receiving} ·" in row["detail"]
++            gunner = chart.get("bounce", {}).get("downedBy")
++            if gunner is not None:
++                assert f"Downed by: {names[gunner]}" in row["detail"] and "Returner:" not in row["detail"]
+         route = next(a["option"] for a in film["actions"] if a["title"] == "Box score")
+         for club in [user, played["awayID"] if played["homeID"] == user else played["homeID"]]:
+             box = send("view", screen=route)

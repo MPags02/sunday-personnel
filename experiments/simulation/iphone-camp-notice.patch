@@ -1,0 +1,13 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 03d76fa..8070763 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -576,7 +576,7 @@ struct DraftRoom: View {
+                     Button("Trade this pick") { tradingPick = pick }
+                 }
+             } else if !board.order.isEmpty {
+-                Text(career.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
++                Text(store.career?.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+             } else {
+                 Text(assignments).font(.body).fixedSize(horizontal: false, vertical: true)
+             }

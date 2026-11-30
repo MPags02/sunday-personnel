@@ -1,0 +1,171 @@
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 4dfa49f..0e58cf0 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -381,6 +381,7 @@ public struct PlayerLine: Codable, Equatable {
+     /// Dropbacks played in one of the five offensive-line slots. Older boxes omit this count.
+     public var linePassSnaps: Int?
+     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
++    public var sackLoss: SackLoss?
+     public var spikes: Int?
+     public var rushes = 0, rushYards = 0, rushTD = 0
+     public var rushUsage: RushUsage?
+@@ -745,7 +746,12 @@ public struct GameRecord: Codable, Equatable {
+                     if event.points >= 6 { players[qb, default: PlayerLine()].passTD += 1 }
+                 }
+                 if event.kind == .interception { players[qb, default: PlayerLine()].interceptions += 1 }
+-            case .sack: players[qb, default: PlayerLine()].sacksTaken += 1
++            case .sack:
++                players[qb, default: PlayerLine()].sacksTaken += 1
++                var loss = players[qb]?.sackLoss ?? SackLoss()
++                loss.count += 1
++                loss.yards += max(0, -event.yards)
++                players[qb, default: PlayerLine()].sackLoss = loss
+             default: break
+             }
+         }
+diff --git a/Sources/PersonnelCore/Football/SackLoss.swift b/Sources/PersonnelCore/Football/SackLoss.swift
+new file mode 100644
+index 0000000..c9e9646
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/SackLoss.swift
+@@ -0,0 +1,11 @@
++/// Count measured sacks separately so career totals can include seasons before yardage was filed.
++public struct SackLoss: Equatable, Codable {
++    public var count = 0
++    public var yards = 0
++
++    /// Older gamebooks used a six-yard estimate in the quarterback evaluation.
++    func evaluationYards(totalSacks: Int) -> Int {
++        yards + 6 * max(0, totalSacks - count)
++    }
++}
++
+diff --git a/Sources/PersonnelCore/Football/SkillPositionHeadline.swift b/Sources/PersonnelCore/Football/SkillPositionHeadline.swift
+index dd39ad8..910c681 100644
+--- a/Sources/PersonnelCore/Football/SkillPositionHeadline.swift
++++ b/Sources/PersonnelCore/Football/SkillPositionHeadline.swift
+@@ -2,6 +2,9 @@ extension PlayerLine {
+     var passingStatLine: String {
+         let passing = "\(completions)/\(attempts) comp/att · \(passYards) pass yd · \(passTD) TD · \(interceptions) INT"
+         let sacks = "\(sacksTaken) \(sacksTaken == 1 ? "sack" : "sacks") taken"
++        if let loss = sackLoss, loss.count == sacksTaken, sacksTaken > 0 {
++            return passing + " · " + sacks + " (−\(loss.yards) yd)"
++        }
+         return passing + " · " + sacks
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index e50e46a..0d40b95 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -310,6 +310,12 @@ extension PlayerLine {
+         passYards += game.passYards
+         interceptions += game.interceptions
+         sacksTaken += game.sacksTaken
++        if let recorded = game.sackLoss {
++            var combined = sackLoss ?? SackLoss()
++            combined.count += recorded.count
++            combined.yards += recorded.yards
++            sackLoss = combined
++        }
+         passTD += game.passTD
+         rushes += game.rushes
+         rushYards += game.rushYards
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 2811224..dcaac0c 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -458,7 +458,8 @@ public enum Evaluation {
+             guard dropbacks > 0 else {
+                 return (0, 0, film.snaps > 0 ? "No recorded pass attempts." : "Limited professional evidence.")
+             }
+-            let net = Double(film.passYards + (scramble?.yards ?? 0) - film.sacksTaken * 6 - film.interceptions * 40)
++            let lostYards = (film.sackLoss ?? SackLoss()).evaluationYards(totalSacks: film.sacksTaken)
++            let net = Double(film.passYards + (scramble?.yards ?? 0) - lostYards - film.interceptions * 40)
+             sample = min(1, Double(max(film.attempts + (scramble?.carries ?? 0), 1)) / 180)
+             let keeps = film.rushUsage.flatMap { quarterbackRuns?.designedKeepCredit($0, dropbacks: dropbacks) } ?? 0
+             performance = min(8, max(-8, net / Double(dropbacks) - 5.5 + keeps))
+diff --git a/Sources/PersonnelCore/League/LeaderGameLog.swift b/Sources/PersonnelCore/League/LeaderGameLog.swift
+index 2ddc846..40e3b41 100644
+--- a/Sources/PersonnelCore/League/LeaderGameLog.swift
++++ b/Sources/PersonnelCore/League/LeaderGameLog.swift
+@@ -38,6 +38,10 @@ struct LeagueGameStats: Codable, Equatable {
+             if let snaps = line.linePassSnaps, snaps > 0 {
+                 totals["linePassSnaps", default: [:]][id] = snaps
+             }
++            if let loss = line.sackLoss {
++                totals["measuredSacksTaken", default: [:]][id] = loss.count
++                totals["sackYardsLost", default: [:]][id] = loss.yards
++            }
+             for (key, value) in [("passAttempts", line.attempts), ("completions", line.completions),
+                                  ("carries", line.rushes), ("catches", line.catches), ("targets", line.targets),
+                                  ("fgAttempts", line.fieldGoalAttempts), ("punts", line.punting?.punts ?? 0)] where value > 0 {
+@@ -58,19 +62,21 @@ struct LeagueGameStats: Codable, Equatable {
+         guard let counts = read() else { return [] }
+         func offense(_ players: [Int], defenders: [Int], club: Int, opponent: Int) -> QuarterbackOpponentWork? {
+             let passing = counts["passAttempts"] ?? [:]
+-            let passers = players.filter { passing[$0, default: 0] > 0 }
++            let measured = counts["measuredSacksTaken"] ?? [:]
++            let passers = players.filter { passing[$0, default: 0] > 0 || measured[$0, default: 0] > 0 }
+             let attempts = passers.reduce(0) { $0 + passing[$1, default: 0] }
+-            guard attempts > 0 else { return nil }
++            guard !passers.isEmpty else { return nil }
+             func sum(_ stat: String) -> Int { passers.reduce(0) { $0 + (counts[stat]?[$1] ?? 0) } }
+             let sacks = defenders.reduce(0.0) { total, player in
+                 if let halves = counts["halfSackUnits"]?[player] { return total + Double(halves) / 2 }
+                 return total + Double(counts["sacks"]?[player] ?? 0)
+             }
+-            // Use the club's existing film scale for sack losses and lost possessions.
++            let loss = SackLoss(count: sum("measuredSacksTaken"), yards: sum("sackYardsLost"))
++            let totalSacks = max(Int(sacks.rounded()), loss.count)
+             let interceptions = defenders.reduce(0) { $0 + (counts["defensiveInterceptions"]?[$1] ?? 0) }
+             return QuarterbackOpponentWork(club: club, opponent: opponent,
+-                plays: Double(attempts + sum("carries")) + sacks,
+-                yards: Double(sum("passing") + sum("rushing") - 40 * interceptions) - 6 * sacks)
++                plays: Double(attempts + sum("carries") + totalSacks),
++                yards: Double(sum("passing") + sum("rushing") - 40 * interceptions - loss.evaluationYards(totalSacks: totalSacks)))
+         }
+         return [offense(homePlayers, defenders: awayPlayers, club: home, opponent: away),
+                 offense(awayPlayers, defenders: homePlayers, club: away, opponent: home)].compactMap { $0 }
+diff --git a/Tests/PersonnelCoreTests/SackProtectionTests.swift b/Tests/PersonnelCoreTests/SackProtectionTests.swift
+index 8cc7122..463f8a3 100644
+--- a/Tests/PersonnelCoreTests/SackProtectionTests.swift
++++ b/Tests/PersonnelCoreTests/SackProtectionTests.swift
+@@ -3,6 +3,36 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class SackProtectionTests: XCTestCase {
++    func testSackYardageFollowsTheOfficialSpotThroughWeekSeasonAndMixedCareer() throws {
++        var game = GameRecord(homeID: 1, awayID: 2)
++        for (index, yards) in [0, -1, -15].enumerated() {
++            var play = snap()
++            play.yards = yards
++            if index == 2 { play.defenderID = nil }
++            game.append(play)
++        }
++        let qb = try XCTUnwrap(game.players[10])
++        XCTAssertEqual(qb.sackLoss, SackLoss(count: 3, yards: 16))
++        XCTAssertEqual(qb.attempts, 0)
++        XCTAssertEqual(qb.passYards, 0)
++        XCTAssertEqual(qb.rushYards, 0)
++        XCTAssertTrue(qb.headline(at: .qb).contains("3 sacks taken (−16 yd)"))
++        let fixture = Fixture(id: 1, week: 2, home: 1, away: 2)
++        let weekly = try XCTUnwrap(LeagueGameStats(game, year: 2030, fixture: fixture, homeRoster: Set(10...20)))
++        let stored = try PropertyListDecoder().decode(LeagueGameStats.self, from: PropertyListEncoder().encode(weekly))
++        let work = try XCTUnwrap(stored.quarterbackWork().first { $0.club == 1 })
++        XCTAssertEqual(work.plays, 3)
++        XCTAssertEqual(work.yards, -16)
++        var career = PlayerLine()
++        career.sacksTaken = 2
++        career.add(qb)
++        XCTAssertEqual(career.sacksTaken, 5)
++        XCTAssertEqual(career.sackLoss, qb.sackLoss)
++        XCTAssertEqual(career.sackLoss?.evaluationYards(totalSacks: career.sacksTaken), 28)
++        XCTAssertFalse(career.headline(at: .qb).contains("−16 yd"))
++        XCTAssertEqual(try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(career)), career)
++    }
++
+     private func snap(_ lane: RushLane = .edge, timing: SackTiming? = .beforeFirstRelease,
+                       result: PassResult = .sacked, helped: Bool = false) -> PlayEvent {
+         var play = PlayEvent(id: 1, quarter: 2, seconds: 89, offenseID: 1, down: 3, toGo: 8, spot: 50,

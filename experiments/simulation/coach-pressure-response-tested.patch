@@ -1,0 +1,348 @@
+diff --git a/App/MatchupBrief.swift b/App/MatchupBrief.swift
+index 75301ef..972e7f6 100644
+--- a/App/MatchupBrief.swift
++++ b/App/MatchupBrief.swift
+@@ -14,8 +14,14 @@ struct MatchupBrief: View {
+                     LabeledContent("Rush lane", value: duel.lane.rawValue)
+                     LabeledContent("Blocker", value: duel.blocker.name)
+                     LabeledContent("Rusher", value: duel.rusher.name)
+-                    if let film = game.statistics[duel.blocker.id]?.film, film.passBlocks > 0 {
+-                        LabeledContent("Pressures allowed", value: "\(film.pressuresAllowed) in \(film.passBlocks) blocks")
++                    if let line = game.statistics[duel.blocker.id], let headline = line.protectionHeadline {
++                        Text(headline).font(.headline)
++                        if let film = line.film {
++                            LabeledContent("Pressures allowed", value: String(film.pressuresAllowed))
++                        }
++                    }
++                    if let line = game.statistics[duel.rusher.id], let reps = line.film?.rushOpportunities, reps > 0 {
++                        LabeledContent("Pass rush", value: "\(line.defensiveSacks) sacks · \(line.pressures) pressures")
+                     }
+                     NavigationLink("Review \(duel.blocker.name)’s file") { AthleteCard(athlete: duel.blocker, line: game.statistics[duel.blocker.id]) }
+                 }
+@@ -33,7 +39,7 @@ struct MatchupBrief: View {
+                 if let note = plan.readOptionNote { LabeledContent("Read option", value: note) }
+                 LabeledContent("Opposing defense", value: defense.plan.defense.rawValue)
+                 Text(plan.protectionNote)
+-                LabeledContent("Planned extra protection", value: (plan.team.plan.extraProtection ?? 0.2).formatted(.percent.precision(.fractionLength(0))))
++                LabeledContent("Planned extra protection", value: plan.team.plan.baseProtectionShare.formatted(.percent.precision(.fractionLength(0))))
+                 Text(opposing.coverageNote)
+                 LabeledContent("Opponent pressure calls", value: (opposing.team.plan.blitzRate ?? 0.25).formatted(.percent.precision(.fractionLength(0))))
+             }
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index e3b42e9..e59b10f 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -20,6 +20,7 @@ public struct FootballGame {
+     private var wear: [Int: Double] = [:]
+     private var workloadFloor: [Int: Double] = [:]
+     private var recentRushes: [[Int?]] = [[], []]
++    private var recentDropbacks: [[PlayEvent]] = [[], []]
+     public private(set) var record: GameRecord
+     /// Capture the staff's calls for a scouting exercise without consuming another random draw.
+     var observePass: ((Int, Int, PassMatchup, UInt64) -> Void)?
+@@ -142,13 +143,16 @@ public struct FootballGame {
+                 event.detail = "\(group.passer.name) took a knee."
+             } else if random.unit() < chance(passRate) {
+                 if !chooseSneak(group, front: shortFront, inPlaceOfPass: true, event: &event) {
+-                    let pressuredRecently = record.events.suffix(14).filter { $0.offenseID == attackers.club.id && $0.pass?.pressured == true }.count
+-                    let adjusts = pressuredRecently >= 2 && random.unit() < (strength.adaptation ?? 0.5)
+-                    let attack = adjusts ? Attack.quick : strength.offense
++                    let pressures = recentDropbacks[originalSide].filter { $0.pass?.pressured == true && $0.pass?.screen == nil }
++                    let adjusts = pressures.count >= 2 && random.unit() < (strength.adaptation ?? 0.5)
++                    let response = adjusts ? group.protectionResponse(to: pressures, scheme: strength.offense) : nil
++                    event.pressureResponse = response
++                    let attack = response == .quickRelease ? Attack.quick : strength.offense
+                     let pressureRate = defensivePlan.blitzRate ?? (defensivePlan.defense == .press ? 0.54 : 0.20)
+                     let blitz = random.unit() < chance(pressureRate + (down >= 3 ? 0.10 : 0))
+                     let shell: Coverage = blitz ? .press : (defensivePlan.defense == .press ? .disguise : defensivePlan.defense)
+-                    let help = random.unit() < (strength.extraProtection ?? (attack == .protected ? 0.77 : 0.20))
++                    let usualHelp = random.unit() < strength.protectionShare(for: attack)
++                    let help = response.map { $0 != .quickRelease } ?? usualHelp
+                     let learning = 1 - (strength.offensiveFamiliarity ?? 1)
+                     let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
+                     resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
+@@ -226,6 +230,10 @@ public struct FootballGame {
+         }
+         finishTouchdown(&event, at: max(0, seconds - elapsed))
+         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
++        if event.pass != nil {
++            if recentDropbacks[originalSide].count == 5 { recentDropbacks[originalSide].removeFirst() }
++            recentDropbacks[originalSide].append(event)
++        }
+         record.append(event)
+         seconds = max(0, seconds - elapsed)
+         if quarter >= 5 && record.homePoints != record.awayPoints
+@@ -275,7 +283,9 @@ public struct FootballGame {
+         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
+         group.callBackfieldRoute(for: attack, draw: &concept)
+         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
+-        let outlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
++        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
++        let backCanStay = group.back.position == .rb && group.back.id != group.target.id
++        let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
+         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
+         var pressureCall = RandomSource(seed: random.state ^ 0xb374c69e1025a83d)
+         let blitzer = shell == .press ? group.blitz(helper: help ? outlet : nil, safetyDown: safetyDown,
+@@ -300,7 +310,8 @@ public struct FootballGame {
+             // The back scans the front before either rush gets home. An attached end chips outside.
+             let recognition = (front.unit() - 0.5) * max(4, (100 - outlet.skills.awareness) * 0.40)
+             let frontThreat = insideShade ? 18.0 : -27.0
+-            if inside.advantage - outside.advantage + frontThreat + recognition > 3 {
++            let sidelineCall = event.pressureResponse?.insideHelpBias ?? 0
++            if inside.advantage - outside.advantage + frontThreat + sidelineCall + recognition > 3 {
+                 matchup.frontHelpLane = .interior
+             }
+         }
+@@ -582,6 +593,8 @@ public struct FootballGame {
+             event.detail = "Pass interference on \(name). Ball at the foul and an automatic first down."
+         } else { return false }
+         event.pass = nil
++        event.pressureResponse = nil
++        event.extraBlocker = nil
+         event.runRead = nil
+         event.readOption = nil
+         event.shortYardage = nil
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index b2bae36..8ff4d62 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -28,6 +28,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var coverage: Coverage?
+     var personnel: ScrimmagePersonnel?
+     public var extraBlocker: Bool?
++    public var pressureResponse: PressureResponse?
+     public var offensiveUnit: [Int] = []
+     public var defensiveUnit: [Int] = []
+     public var pass: PassEvidence?
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index ba5a6c7..cfcb770 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -32,6 +32,39 @@ public enum RushLane: String, Codable {
+     case interior = "Interior"
+ }
+ 
++public enum PressureResponse: String, Codable {
++    case quickRelease = "Quicker throw with an outlet"
++    case protectInside = "Help inside"
++    case protectEdge = "Help on the edge"
++
++    var insideHelpBias: Double {
++        switch self {
++        case .protectInside: return 18
++        case .protectEdge: return -18
++        case .quickRelease: return 0
++        }
++    }
++}
++
++extension Formation {
++    func protectionResponse(to pressures: [PlayEvent], scheme: Attack) -> PressureResponse {
++        guard scheme == .protected || scheme == .spread else { return .quickRelease }
++        let interior = interiorMatchup(overCenter: false).rusher
++        var losses = [Int: Int]()
++        for play in pressures {
++            guard let pass = play.pass, let rusher = play.rusherID,
++                  pass.blitz?.arrivedFirst != true, play.pickupOpponentID != rusher else { continue }
++            let release = play.passerID == passer.id ? Passing.releaseTime(passer, window: pass.routeTime) : pass.routeTime
++            if pass.pressureTime <= release || pass.sackTiming == .beforeFirstRelease {
++                losses[rusher, default: 0] += 1
++            }
++        }
++        if losses[interior.id, default: 0] >= 2 && back.position == .rb && back.id != target.id { return .protectInside }
++        if losses[edge.id, default: 0] >= 2 { return .protectEdge }
++        return .quickRelease
++    }
++}
++
+ public struct RushAssignment: Codable, Equatable {
+     public let blockerID, rusherID: Int
+ }
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index 5185e57..764dd6c 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -100,6 +100,11 @@ public enum Coverage: String, Codable, CaseIterable {
+ 
+ public struct StaffPlan: Equatable, Codable {
+     var baseNickelRate: Double { nickelRate ?? (defense == .quarters ? 0.76 : 0.53) }
++    public var baseProtectionShare: Double { protectionShare(for: offense) }
++
++    func protectionShare(for attack: Attack) -> Double {
++        extraProtection ?? (attack == .protected ? 0.77 : 0.20)
++    }
+ 
+     public var offense: Attack
+     public var defense: Coverage
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 138fbb6..43c146a 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -53,6 +53,9 @@ public extension PlayEvent {
+             case .intercepted: film.result = "Interception"
+             case .thrownAway: film.result = "Throwaway"
+             }
++            if let response = pressureResponse {
++                film.chart.append(FilmFact(label: "Protection adjustment", value: response.rawValue))
++            }
+             if let screen = pass.screen { film.result += " · " + screen.rawValue.lowercased() }
+             if let block = pass.screenBlock {
+                 let result = block.sealed ? "sealed the edge" : "edge held"
+diff --git a/Sources/PersonnelCore/Football/PlayerRole.swift b/Sources/PersonnelCore/Football/PlayerRole.swift
+index 3ec4428..a61835d 100644
+--- a/Sources/PersonnelCore/Football/PlayerRole.swift
++++ b/Sources/PersonnelCore/Football/PlayerRole.swift
+@@ -71,7 +71,7 @@ public struct PlayerRole {
+         let primary: Bool
+         switch position {
+         case .qb,.wr: primary = [.spread,.protected].contains(plan.offense)
+-        case .te: primary = (plan.extraProtection ?? 0.2) >= 0.45
++        case .te: primary = plan.baseProtectionShare >= 0.45
+         case .rb: primary = plan.offense == .zone
+         case .ot,.og,.c: primary = plan.offense != .zone
+         case .edge,.dt: primary = (plan.blitzRate ?? 0.25) >= 0.30
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index ad67c27..712a6a3 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -278,7 +278,7 @@ public enum Evaluation {
+         }
+         let fit: Double
+         let description: String
+-        let protectionShare = club.plan.extraProtection ?? (club.plan.offense == .protected ? 0.77 : 0.20)
++        let protectionShare = club.plan.baseProtectionShare
+         switch player.position {
+         case .qb:
+             let deep = [.spread, .protected].contains(club.plan.offense)
+diff --git a/Sources/PersonnelCore/League/ReceivingOutlook.swift b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+index ca7a2ea..5635757 100644
+--- a/Sources/PersonnelCore/League/ReceivingOutlook.swift
++++ b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+@@ -101,7 +101,7 @@ public struct ReceivingOutlook: Equatable {
+         let shortValue = 7.5 * (1 - verticalWeight), longValue = 22.5 * verticalWeight
+         let reference = 0.30 * shortValue + 0.05 * longValue
+         let receiving = min(1.65, max(0.45, (early * shortValue + deep * longValue) / reference + 0.55 * open))
+-        let helps = club.plan.extraProtection ?? (club.plan.offense == .protected ? 0.77 : 0.20)
++        let helps = club.plan.baseProtectionShare
+         let blockingShare = receiver.position == .te ? helps * 0.60 : 0
+         let blocking = max(0.65, min(1.45, 1 + (receiver.passProtectionHelp - 70) / 65))
+         support = receiving * (1 - blockingShare) + blocking * blockingShare
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index 8d0f183..a60cbb8 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -48,11 +48,11 @@ public extension Career {
+                     protection = "\(rusher.name) threatens \(blocker.name) inside. The coach wants an earlier first read, giving up some downfield shots."
+                 } else if team.plan.offense == .quick {
+                     team.plan.verticalReadAdjustment = -0.10 * adjustment
+-                    team.plan.extraProtection = max(0.04, (team.plan.extraProtection ?? 0.2) - 0.09 * adjustment)
++                    team.plan.extraProtection = max(0.04, team.plan.baseProtectionShare - 0.09 * adjustment)
+                     protection = "To help \(blocker.name) against \(rusher.name), the coach wants earlier throws and an available outlet."
+                 } else {
+                     let extra = (quarterback.style.vertical > 0.55 ? 0.24 : 0.16) * adjustment
+-                    team.plan.extraProtection = min(0.94, (team.plan.extraProtection ?? 0.2) + extra)
++                    team.plan.extraProtection = min(0.94, team.plan.baseProtectionShare + extra)
+                     protection = "The coach will keep a back or tight end in more often to help \(blocker.name) against \(rusher.name). That costs \(quarterback.name) an outlet."
+                 }
+             } else if risk < -6 && quarterback.style.vertical > 0.55 {
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 6eb546f..13dfbe7 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -9,6 +9,64 @@ final class FootballGameTests: XCTestCase {
+         return (home, away)
+     }
+ 
++    func testCoachRespondsToTheOffensesOwnDropbacksAcrossPossessions() throws {
++        var (home, away) = clubs()
++        home.plan.offense = .spread
++        away.plan.offense = .protected
++        home.plan.adaptation = 1
++        away.plan.adaptation = 1
++        home.plan.extraProtection = 0.10
++        away.plan.extraProtection = 0.15
++        var afterLongDrive = 0
++        var responses: Set<String> = []
++        for seed in 1...48 {
++            var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
++            var history = [Int: [PlayEvent]]()
++            for event in match.finish().events {
++                guard event.pass != nil else {
++                    XCTAssertNil(event.pressureResponse)
++                    continue
++                }
++                let recent = history[event.offenseID, default: []]
++                let pressures = recent.filter { $0.pass?.pressured == true && $0.pass?.screen == nil }
++                XCTAssertEqual(event.pressureResponse != nil, pressures.count >= 2)
++                if let call = event.pressureResponse {
++                    responses.insert(call.rawValue)
++                    XCTAssertEqual(event.extraBlocker, call != .quickRelease)
++                    if call == .quickRelease {
++                        XCTAssertEqual(event.attack, .quick)
++                    } else if let pass = event.pass {
++                        let lane: RushLane = call == .protectInside ? .interior : .edge
++                        let firstFrontRusher = pass.blitz?.arrivedFirst == true ? pass.blitz?.displaced?.rusherID : event.rusherID
++                        let repeatedRusher = try XCTUnwrap(pass.rushLane == lane ? firstFrontRusher : pass.otherRush?.rusherID)
++                        XCTAssertTrue(event.defensiveUnit.contains(repeatedRusher))
++                        let previousLosses = pressures.filter {
++                            $0.rusherID == repeatedRusher && $0.pickupOpponentID != repeatedRusher && $0.pass?.blitz?.arrivedFirst != true
++                        }
++                        XCTAssertGreaterThanOrEqual(previousLosses.count, 2)
++                    }
++                    if let previous = recent.last, event.id - previous.id > 14 { afterLongDrive += 1 }
++                    let film = event.film(name: String.init)
++                    XCTAssertTrue(film.chart.contains(FilmFact(label: "Protection adjustment", value: call.rawValue)))
++                }
++                history[event.offenseID] = Array((recent + [event]).suffix(5))
++            }
++        }
++        XCTAssertEqual(responses, Set([PressureResponse.quickRelease, .protectInside, .protectEdge].map(\.rawValue)))
++        XCTAssertGreaterThan(afterLongDrive, 0)
++    }
++
++    func testProtectionShareRespectsCoachPreferencesAndLegacySchemeDefaults() {
++        var plan = clubs().0.plan
++        plan.offense = .protected
++        plan.extraProtection = nil
++        XCTAssertEqual(plan.baseProtectionShare, 0.77)
++        XCTAssertEqual(plan.protectionShare(for: .quick), 0.20)
++        plan.extraProtection = 0.13
++        XCTAssertEqual(plan.baseProtectionShare, 0.13)
++        XCTAssertEqual(plan.protectionShare(for: .quick), 0.13)
++    }
++
+     func testTheChipAndFirstPressureCanHaveDifferentOpponents() throws {
+         var (home, away) = clubs()
+         home.plan.extraProtection = 0.90
+diff --git a/Windows/Engine/MatchupPage.swift b/Windows/Engine/MatchupPage.swift
+index c9d0141..e817994 100644
+--- a/Windows/Engine/MatchupPage.swift
++++ b/Windows/Engine/MatchupPage.swift
+@@ -18,14 +18,15 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
+     if let duel = own.protectionMatchup {
+         let matchup = "\(duel.lane.rawValue) · \(duel.blocker.name) vs. \(duel.rusher.name)"
+         var blocking = [matchup]
+-        if let film = game.statistics[duel.blocker.id]?.film, film.passBlocks > 0 {
+-            blocking.append("Season film · \(film.pressuresAllowed) pressures allowed on \(film.passBlocks) pass blocks")
++        if let line = game.statistics[duel.blocker.id], let headline = line.protectionHeadline {
++            blocking.append(headline)
++            if let film = line.film { blocking.append("Pressures allowed · \(film.pressuresAllowed)") }
+         }
+         blocking.append(own.protectionNote)
+         page.rows.append(player(duel.blocker, role: "Blocker", file: "Roster", facts: blocking))
+         var rush = [matchup]
+         if let line = game.statistics[duel.rusher.id], let reps = line.film?.rushOpportunities, reps > 0 {
+-            rush.append("Season film · \(line.pressures) pressures on \(reps) rushes")
++            rush.append("\(line.defensiveSacks) sacks · \(line.pressures) pressures on \(reps) rushes")
+         }
+         page.rows.append(player(duel.rusher, role: "Rusher", file: rivalFile, facts: rush))
+     }
+@@ -48,7 +49,7 @@ func matchupPage(_ game: Career, club: GameClub, fixture: Fixture) -> Page {
+     if let note = own.readOptionNote {
+         page.rows.append(Entry(key: "read-option", cells: ["Run package", "Read option"], detail: note))
+     }
+-    let extra = offense.extraProtection ?? (offense.offense == .protected ? 0.77 : 0.20)
++    let extra = offense.baseProtectionShare
+     let blitz = defense.blitzRate ?? (defense.defense == .press ? 0.54 : 0.20)
+     page.rows.append(Entry(key: "offense", cells: ["Our offense", offense.offense.rawValue],
+                            detail: "Planned extra protection · \(Int((extra * 100).rounded()))%\n\(own.protectionNote)"))

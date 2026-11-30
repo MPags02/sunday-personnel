@@ -1,0 +1,163 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 3f3891d..3ffd0a9 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -396,6 +396,8 @@ public struct FootballGame {
+         let bracket = group.bracketReceiver(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id,
+                                             shell: shell, plan: rosters[1 - side].club.plan, recent: recentDropbacks[side], seed: random.state)
+         matchup.bracket = bracket
++        matchup.underneathCoverage = group.underneathCoverage(shell: shell, duties: duties, second: second,
++                                                              rushing: blitzer?.rusher.id, bracket: bracket, seed: random.state)
+         let margin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+         matchup.finalPassingChance = down == 4 || (quarter >= 4 && seconds <= 6 && margin <= 0)
+         matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown,
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index ecef970..dab4ee3 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -228,6 +228,7 @@ public struct PassMatchup {
+     var blitz: Blitz?
+     var duties: CoverageDuties?
+     var routeSupport: RouteSupportAssignments?
++    var underneathCoverage: UnderneathCoverage?
+     var bracket: ReceiverBracket?
+     var finalPassingChance = false
+     var verticalCall: VerticalPlayCall?
+@@ -627,6 +628,12 @@ public enum Passing {
+             arrival = FieldCatchPoint.arrival(receiver: catcher, defender: defender, support: support,
+                 shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
+                 lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket)
++            if targetBracket == nil, !outlet, (1..<10).contains(air), air < matchup.yardsToGoal,
++               [.wr, .te].contains(catcher.position),
++               let help = matchup.underneathCoverage?.nearest(to: catcher, geometry: geometry, travel: travel),
++               help.distance < (arrival?.distance ?? .infinity) {
++                arrival = help
++            }
+         }
+         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
+         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
+@@ -672,7 +679,7 @@ public enum Passing {
+             dropped.drop = true
+             return dropped
+         }
+-        if let arrival, arrival.defender.id == support?.defender.id,
++        if let arrival, arrival.defender.id != targetMarker?.id,
+            let result = FieldCatchPoint.challenge(arrival, receiver: catcher, quarterback: qb, placement: ball / completion, seed: seed) {
+             var defended = outcome(result, 0)
+             defended.catchable = false
+diff --git a/Sources/PersonnelCore/Football/UnderneathZone.swift b/Sources/PersonnelCore/Football/UnderneathZone.swift
+new file mode 100644
+index 0000000..4367d9d
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/UnderneathZone.swift
+@@ -0,0 +1,56 @@
++import Foundation
++
++struct UnderneathZone {
++    let defender: Athlete
++    let width, depth: Double
++
++    func distanceAtArrival(width targetWidth: Double, depth targetDepth: Double, flight: Double) -> Double {
++        // A hook defender reads the release from his drop. He still has to plant and
++        // accelerate to the receiver's landmark while the ball is in the air.
++        let gap = hypot(targetWidth - width, targetDepth - depth)
++        let reaction = max(0.13, 0.29 - (defender.skills.awareness - 65) * 0.004)
++        let drive = max(0, flight - reaction)
++        let acceleration = 5.0 + (defender.skills.speed - 65) * 0.037
++        return max(0.2, gap - acceleration * drive * drive * 0.5)
++    }
++}
++
++struct UnderneathCoverage {
++    let zones: [UnderneathZone]
++    let leftOutsideID, leftSlotID: Int
++
++    func nearest(to receiver: Athlete, geometry: ThrowGeometry, travel: Double) -> FieldCatchPoint.Arrival? {
++        let left = receiver.id == leftOutsideID || receiver.id == leftSlotID
++        let width = geometry.lateralDistance * (left ? -1 : 1)
++        var nearest: FieldCatchPoint.Arrival?
++        for zone in zones {
++            let gap = zone.distanceAtArrival(width: width, depth: Double(geometry.airYards), flight: travel)
++            if gap < 2 && gap < (nearest?.distance ?? .infinity) {
++                nearest = .init(defender: zone.defender, distance: gap)
++            }
++        }
++        return nearest
++    }
++}
++
++extension Formation {
++    func underneathCoverage(shell: Coverage, duties: CoverageDuties, second: SecondRoute,
++                            rushing: Int?, bracket: ReceiverBracket?, seed: UInt64) -> UnderneathCoverage? {
++        guard shell != .press else { return nil }
++        var locations = RandomSource(seed: seed ^ 0x1949ffda59ca7267)
++        var zones = [UnderneathZone]()
++        for slot in 4...6 {
++            let player = defense[slot]
++            guard player.id != rushing, player.id != bracket?.safety.id, player.id != duties.rotatingID,
++                  player.id != second.defender.id, player.id != duties.short.id,
++                  player.id != duties.deep.id, player.id != duties.outlet.id else { continue }
++            // The outside hook widens inside the numbers. The middle hook stays
++            // between the hashes. All three are landmarks when the quarterback releases.
++            let inside = slot == 6 && !personnel.nickel
++            let offset = inside ? (locations.unit() - 0.5) * 6.0 : (3.0 + locations.unit() * 5.0) * (slot == 4 ? -1 : 1)
++            let depth = (inside ? 4.0 : 3.0) + locations.unit() * (shell == .quarters ? 4.5 : 3.5)
++            zones.append(UnderneathZone(defender: player, width: offset, depth: depth))
++        }
++        return zones.isEmpty ? nil : UnderneathCoverage(zones: zones, leftOutsideID: offense[7].id, leftSlotID: offense[9].id)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/UnderneathZoneTests.swift b/Tests/PersonnelCoreTests/UnderneathZoneTests.swift
+new file mode 100644
+index 0000000..68cbff0
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/UnderneathZoneTests.swift
+@@ -0,0 +1,48 @@
++import XCTest
++@testable import PersonnelCore
++
++final class UnderneathZoneTests: XCTestCase {
++    func testHookOnTheOtherSideCannotPlayTheBallJustBecauseTheDepthMatches() {
++        let players = Career(seed: 64511).clubs
++        let receiver = players[0].depth(at: .te)[0], linebacker = players[1].depth(at: .lb)[0]
++        let zone = UnderneathZone(defender: linebacker, width: -6, depth: 4)
++        let near = UnderneathCoverage(zones: [zone], leftOutsideID: -1, leftSlotID: receiver.id)
++        let far = UnderneathCoverage(zones: [zone], leftOutsideID: -1, leftSlotID: -2)
++        let path = ThrowGeometry(depthBehindLine: 7, lateralDistance: 7.2, airYards: 5)
++        XCTAssertEqual(near.nearest(to: receiver, geometry: path, travel: 0.55)?.defender.id, linebacker.id)
++        XCTAssertNil(far.nearest(to: receiver, geometry: path, travel: 0.55))
++        XCTAssertLessThan(zone.distanceAtArrival(width: -8.6, depth: 5, flight: 0.9),
++                          zone.distanceAtArrival(width: -8.6, depth: 5, flight: 0.3))
++    }
++
++    func testUnderneathHelpComesOnlyFromAnAvailablePlayerAndSurvivesTheGameBook() throws {
++        let clubs = Career(seed: 7281).clubs
++        var interventions = 0
++        for seed in 0..<32 {
++            var game = try FootballGame(home: clubs[seed], away: clubs[(seed + 9) % 32], seed: UInt64(13320 + seed))
++            var responsible = [Int: Set<Int>]()
++            game.observePass = { _, snap, call, _ in
++                guard let coverage = call.underneathCoverage, let duties = call.duties else { return }
++                XCTAssertNotEqual(call.shell, .press)
++                for zone in coverage.zones {
++                    XCTAssertFalse([duties.short.id, duties.deep.id, duties.outlet.id].contains(zone.defender.id))
++                    XCTAssertNotEqual(zone.defender.id, call.blitz?.rusher.id)
++                    XCTAssertNotEqual(zone.defender.id, call.secondRoute?.defender.id)
++                    XCTAssertNotEqual(zone.defender.id, call.bracket?.safety.id)
++                }
++                responsible[snap] = Set(coverage.zones.map { $0.defender.id })
++            }
++            for play in game.finish().events {
++                guard let pass = play.pass, let near = pass.catchPointDefenderID, responsible[play.id]?.contains(near) == true else { continue }
++                XCTAssertTrue(play.defensiveUnit.contains(near))
++                XCTAssertNotEqual(play.targetDefender, near)
++                if pass.breakupByID == near || (play.kind == .interception && play.defenderID == near) {
++                    interventions += 1
++                    let saved = try PropertyListEncoder().encode(play)
++                    XCTAssertEqual(try PropertyListDecoder().decode(PlayEvent.self, from: saved), play)
++                }
++            }
++        }
++        XCTAssertGreaterThan(interventions, 0)
++    }
++}

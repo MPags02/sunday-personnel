@@ -1,0 +1,96 @@
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index fa4f0d7..84ea5ee 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -244,21 +244,27 @@ public struct Career: Codable, Equatable, Identifiable {
+         market?.newsWeek = week
+     }
+ 
+-    mutating func updateAvailability(_ injuries: [Int: Int]) {
+-        let date = market?.phase == .camp ? "After \(year + 1) Preseason \(campGamesPlayed ?? 1)" : "After \(year) \(weekName)"
++    mutating func recoverMedicalWeek(ending date: String) {
+         var reports = injuriesByPlayer
+         market?.recoverOffRosterPlayers { InjuryRecord.recover(&$0, weeks: 1, date: date, reports: &reports) }
++        for club in clubs.indices {
++            for index in clubs[club].players.indices where clubs[club].players[index].weeksOut > 0 {
++                InjuryRecord.recover(&clubs[club].players[index], weeks: 1, date: date, reports: &reports)
++            }
++        }
++        injuriesByPlayer = reports
++    }
++
++    mutating func updateAvailability(_ injuries: [Int: Int]) {
++        let date = market?.phase == .camp ? "After \(year + 1) Preseason \(campGamesPlayed ?? 1)" : "After \(year) \(weekName)"
++        recoverMedicalWeek(ending: date)
+         for club in clubs.indices {
+             clubs[club].plan.offensiveFamiliarity = min(1, (clubs[club].plan.offensiveFamiliarity ?? 1) + 0.07)
+             clubs[club].plan.defensiveFamiliarity = min(1, (clubs[club].plan.defensiveFamiliarity ?? 1) + 0.07)
+             for index in clubs[club].players.indices {
+-                if clubs[club].players[index].weeksOut > 0 {
+-                    InjuryRecord.recover(&clubs[club].players[index], weeks: 1, date: date, reports: &reports)
+-                }
+                 if let weeks = injuries[clubs[club].players[index].id] { clubs[club].players[index].weeksOut = weeks }
+             }
+         }
+-        injuriesByPlayer = reports
+     }
+ 
+     private mutating func addNextRound() throws {
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 18b80f0..4e6d386 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -283,6 +283,10 @@ public extension Career {
+         if market?.offers.isEmpty == false { try resolveMarketRound() }
+         guard clubs[user].players.count == 53 else { throw CampError.roster }
+         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
++        // The medical calendar reaches opening day even when the GM skips exhibitions.
++        for week in min(3, max(0, campGamesPlayed ?? 0))..<3 {
++            recoverMedicalWeek(ending: "After \(year + 1) Preseason \(week + 1)")
++        }
+         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
+         try fillRivalPracticeSquads()
+         if let board = draft {
+diff --git a/Tests/PersonnelCoreTests/MedicalHistoryTests.swift b/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
+index c44143c..7164a95 100644
+--- a/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
++++ b/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
+@@ -24,6 +24,38 @@ final class MedicalHistoryTests: XCTestCase {
+         }
+     }
+ 
++    func testOpeningDayRecoversOnlyTheUnplayedCampWeeksOnAndOffRoster() throws {
++        var base = Career(seed: 71)
++        let user = base.openings[0]
++        try base.acceptJob(user)
++        base.market?.phase = .camp
++        base.history = [SeasonFinish(year: base.year, champion: 1, runnerUp: 2,
++                                     standings: Standings.table(base.schedule))]
++        let starter = base.clubs[user].players[0]
++        base.clubs[user].players[0].weeksOut = 4
++        var reserve = try XCTUnwrap(base.market?.freeAgents.removeFirst())
++        reserve.weeksOut = 2
++        base.market?.reserves = ReserveLists()
++        base.market?.reserves?.injured[user] = [reserve]
++        let follow = MedicalFollowUp(position: reserve.position, otherStarters: [], adjustment: 0)
++        base.injuriesByPlayer = [reserve.id: [.init(year: base.year + 1, week: 1, club: user, expectedWeeks: 2,
++                                                   preseason: true, followUp: follow)]]
++        try base.completeCampRoster(for: user)
++        for played in 0...3 {
++            var career = base
++            career.campGamesPlayed = played
++            try career.startNextSeason()
++            let active = try XCTUnwrap(career.clubs[user].players.first { $0.id == starter.id })
++            XCTAssertEqual(active.weeksOut, 4 - (3 - played))
++            let injured = try XCTUnwrap(career.market?.reserves?.injured[user]?.first)
++            XCTAssertEqual(injured.weeksOut, max(0, 2 - (3 - played)))
++            let check = try XCTUnwrap(career.injuriesByPlayer?[reserve.id]?.last?.followUp)
++            let expectedDate = played <= 1 ? "After \(career.year) Preseason \(played + 2)" : nil
++            XCTAssertEqual(check.clearance, expectedDate)
++            XCTAssertEqual(check.games, 0)
++        }
++    }
++
+     func testReserveCoverUsesActualSnapsAndTheGMCanKeepTheNewStarter() throws {
+         var career = Career(seed: 448)
+         let club = career.openings[2]

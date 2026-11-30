@@ -1,0 +1,84 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index a0ff484..e211091 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -107,7 +107,23 @@ def receiving_leaders(lines):
+                            "yards_per_target": round(yards / targets, 2) if targets else None,
+                            "yards_per_catch": round(yards / catches, 2) if catches else None,
+                            "catch_pct": round(100 * catches / targets, 1) if targets else None}
+-        depth = (line.get("film") or {}).get("receivingDepth")
++        film = line.get("film") or {}
++        if "firstReads" in film and "wonWindow" in film:
++            leaders[player]["first_read_opportunities"] = film["firstReads"]
++            leaders[player]["first_read_windows_won"] = film["wonWindow"]
++        if second := (film.get("assignments") or {}).get("secondRoutes"):
++            leaders[player]["second_read_opportunities"] = second["reads"]
++            leaders[player]["second_read_windows_won"] = second["openings"]
++            leaders[player]["second_read_targets"] = second["targets"]
++            leaders[player]["second_read_catches"] = second["catches"]
++        if outlets := film.get("outletTargets"):
++            leaders[player]["targets_charted_for_outlets"] = outlets["chartedTargets"]
++            leaders[player]["outlet_targets"] = outlets["outlets"]
++            leaders[player]["outlet_catches"] = outlets["catches"]
++        if "catchableTargets" in film and "drops" in film:
++            leaders[player]["catchable_targets"] = film["catchableTargets"]
++            leaders[player]["drops"] = film["drops"]
++        depth = film.get("receivingDepth")
+         if depth:
+             leaders[player]["charted_targets"] = depth["targets"]
+             leaders[player]["targets_20_plus_air_yards"] = depth["deepTargets"]
+@@ -152,6 +168,15 @@ def season_profiles(career, seasons, completed):
+                 group = cohorts[pos + ", 60+ targets"]
+                 for field in ("targets", "catches", "receivingYards", "receivingTD"):
+                     group[field].append(line.get(field, 0))
++            if pos == "WR" and line.get("targets", 0) >= 140:
++                group = cohorts["WR, 140+ targets"]
++                group["catch_pct"].append(round(100 * line.get("catches", 0) / line["targets"], 2))
++                film = line.get("film") or {}
++                if film.get("firstReads", 0) > 0 and "wonWindow" in film:
++                    group["first_read_open_pct"].append(round(100 * film["wonWindow"] / film["firstReads"], 2))
++                depth = film.get("receivingDepth") or {}
++                if depth.get("targets", 0) > 0:
++                    group["targets_20_plus_air_yards_pct"].append(round(100 * depth["deepTargets"] / depth["targets"], 2))
+             if pos == "RB" and line.get("rushes", 0) >= 100:
+                 group = cohorts["RB, 100+ carries"]
+                 for field in ("rushes", "rushYards", "rushTD"):
+diff --git a/Tools/test_audit_receiving.py b/Tools/test_audit_receiving.py
+index ca7a9cd..a28fd4a 100644
+--- a/Tools/test_audit_receiving.py
++++ b/Tools/test_audit_receiving.py
+@@ -23,6 +23,21 @@ class ReceivingLeaderTests(unittest.TestCase):
+         self.assertEqual(report["1"]["charted_targets"], 100)
+         self.assertEqual(receiving_leaders({"0": {"receivingYards": 0}}), {})
+ 
++    def test_underneath_windows_and_checkdowns_have_distinct_denominators(self):
++        line = {"receivingYards": 1555, "targets": 179, "catches": 163, "film": {
++            "firstReads": 175, "wonWindow": 152, "catchableTargets": 164, "drops": 1,
++            "assignments": {"secondRoutes": {"reads": 14, "openings": 12, "targets": 13, "catches": 12}},
++            "outletTargets": {"chartedTargets": 179, "outlets": 0, "catches": 0}}}
++        leader = receiving_leaders({"11": line})["11"]
++        self.assertEqual((leader["first_read_windows_won"], leader["first_read_opportunities"]), (152, 175))
++        self.assertEqual((leader["second_read_windows_won"], leader["second_read_opportunities"]), (12, 14))
++        self.assertEqual((leader["second_read_targets"], leader["second_read_catches"]), (13, 12))
++        self.assertEqual((leader["outlet_targets"], leader["targets_charted_for_outlets"]), (0, 179))
++        self.assertEqual((leader["catchable_targets"], leader["drops"]), (164, 1))
++        del line["film"]
++        for field in ("first_read_opportunities", "second_read_opportunities", "outlet_targets", "catchable_targets"):
++            self.assertNotIn(field, receiving_leaders({"11": line})["11"])
++
+     def test_a_traded_receiver_has_a_separate_denominator_for_each_club(self):
+         games = []
+         for index in range(272):
+diff --git a/docs/development.md b/docs/development.md
+index 8dfef91..b226271 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -2,7 +2,7 @@
+ 
+ ## Testing the football simulation
+ 
+-For each completed season, the career audit lists the receiving yardage leader, anyone tied for the lead, and every other 2,000-yard receiver. Each line includes targets, catch rate and yards per catch. Complete weekly records also supply the best game, the number of 100-yard games, and each club’s share of full-season pass attempts thrown to the player. Players who change clubs get one share for each club. Deep target and catch counts include only throws with recorded air yards.
++For each completed season, the career audit lists every receiving yardage leader and every other 2,000-yard receiver. Each line includes targets, catch rate and yards per catch. Complete weekly records supply the best game, the number of 100-yard games and the player's share of pass attempts at each club. Where film exists, the report shows first- and second-read windows won and their opportunities, checkdowns, catchable balls and drops. Deep targets include only throws with recorded air yards. A separate distribution covers catch rates, first-read wins and deep target shares for receivers with at least 140 targets.
+ 
+ The Windows build plays two seeded league seasons and reconciles all 544 regular-season games across the offseason and a save reload. Run `python Tools/audit_simulation.py --engine path/to/PersonnelEngine.exe --seed 64511 --seasons 2 --play-by-play` to repeat it. For the GM’s 17 regular-season games each year, the audit rebuilds individual box scores by quarter, including sacks allowed, pressures and snaps. It also counts runs and passes by score margin and game clock. Scrambles and sacks count as called passes. Kneels are excluded from play selection.
+ 

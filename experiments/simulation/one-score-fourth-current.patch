@@ -1,0 +1,78 @@
+diff --git a/Sources/PersonnelCore/Football/ClockPlayCalling.swift b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+index 8f48460..d1bae91 100644
+--- a/Sources/PersonnelCore/Football/ClockPlayCalling.swift
++++ b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+@@ -1,6 +1,15 @@
+ import Foundation
+ 
+ extension StaffPlan {
++    /// A field goal while down four to six only helps if a defensive stop leaves time for another kick.
++    func needsTouchdownOnThisDrive(quarter: Int, seconds: Int, margin: Int, down: Int, toGo: Int, timeouts: Int) -> Bool {
++        guard quarter >= 4, seconds <= 120, (-8 ... -4).contains(margin) else { return false }
++        guard quarter == 4, margin >= -6, down == 4, seconds > 70,
++              toGo >= 15 + Int(aggression * 5) else { return true }
++        return OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds - 7, deficit: -margin - 3,
++                                         timeouts: timeouts, aggression: aggression)
++    }
++
+     /// Down nine through eleven, either scoring order can still tie or win the game.
+     func kickBeforeLastPossession(quarter: Int, seconds: Int, margin: Int, down: Int, toGo: Int, spot: Int,
+                                   timeouts: Int, kicker: Athlete, draw: Double) -> Bool? {
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index e59b10f..577c5b7 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -76,7 +76,8 @@ public struct FootballGame {
+         let withinRange = kickDistance <= kickRange
+         let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
+             down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
+-        let mustScoreTD = late && margin < -3 && margin >= -8 && seconds <= 70
++        let mustScoreTD = strength.needsTouchdownOnThisDrive(quarter: quarter, seconds: seconds, margin: margin,
++                                                            down: down, toGo: distance, timeouts: timeouts[side])
+         // A punt or an insufficient field goal on the overtime reply ends the game.
+         let replyNeedsOffense = quarter >= 5 && trailing && (!withinRange || margin < -3)
+         let emergencyFourth = down == 4 && !withinRange && kicker.position != .k
+diff --git a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+index 0263571..fdf0a72 100644
+--- a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
++++ b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+@@ -31,6 +31,26 @@ final class FieldGoalClockTests: XCTestCase {
+         XCTAssertNil(call(145, -10, 4, 7, 18))
+     }
+ 
++    func testLateFourthDownCanStillUseTwoFieldGoalsWhenThereIsTimeForAStop() {
++        var staff = Career(seed: 64517).clubs[0].plan
++        staff.aggression = 0.5
++        func needsTD(_ deficit: Int, _ seconds: Int, _ yards: Int, _ timeouts: Int, down: Int = 4, quarter: Int = 4) -> Bool {
++            staff.needsTouchdownOnThisDrive(quarter: quarter, seconds: seconds, margin: -deficit,
++                                            down: down, toGo: yards, timeouts: timeouts)
++        }
++        XCTAssertTrue(needsTD(5, 82, 4, 2))
++        XCTAssertTrue(needsTD(7, 114, 20, 3))
++        XCTAssertFalse(needsTD(4, 82, 20, 3))
++        XCTAssertTrue(needsTD(4, 82, 20, 0))
++        XCTAssertTrue(needsTD(4, 60, 20, 3))
++        XCTAssertTrue(needsTD(4, 110, 20, 3, down: 3))
++        XCTAssertTrue(needsTD(4, 82, 20, 3, quarter: 5))
++        XCTAssertFalse(needsTD(3, 82, 4, 2))
++        XCTAssertFalse(needsTD(9, 82, 4, 2))
++        XCTAssertFalse(needsTD(5, 121, 4, 2))
++        XCTAssertFalse(needsTD(5, 82, 4, 2, quarter: 2))
++    }
++
+     func testOffenseCanUseOnlyTimeLeftAtTheWhistleInItsKickersRange() {
+         func stop(clock: Int = 35, distance: Int = 57, range: Int = 57, timeouts: Int = 1,
+                   quarter: Int = 4, margin: Int = 0, playoff: Bool = false) -> Int? {
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 3928463..d03c6c1 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -160,6 +160,8 @@ The same simulation supplies a played-out game, a highlight and a season sim. Th
+ 
+ Coaches change their run/pass mix as the second-half clock runs down. With a lead, the staff weighs the value of another first down against the value of keeping the clock moving. Third-and-long still gives a passing team reason to throw. An offense chasing two scores starts conserving time earlier than one down a field goal. Timeouts give the trailing club more room to use its usual offense. The GM sees those choices in the play log.
+ 
++When a touchdown can erase the deficit and a field goal leaves the team behind, coaches normally keep the offense on the field in the final two minutes. A very long fourth down can justify the kick when two field goals would tie or win and the club has enough time to force a punt. Across 32 late fourth downs, 1,853 paired game endings produced 323 offensive wins by trying the down and 93 by kicking. With 82 seconds left, three timeouts and fourth-and-20 at the opponent’s 43, kicking won six of 64 replays and going for it won three. The NFL reference contained 388 one-score possessions down four through eight in the final two minutes of the 2021–25 regular seasons. None ended in a field-goal attempt. [nflverse play-by-play data](https://nflreadr.nflverse.com/reference/load_pbp.html)
++
+ **Pass example.** It is third-and-eight. Mercer prefers the deep dig. His receiver is working across a safety. The right tackle is isolated against a speed rusher.
+ 
+ | Change one thing | What happens on the example play | What the GM can learn |

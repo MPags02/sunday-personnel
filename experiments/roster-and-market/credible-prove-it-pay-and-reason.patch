@@ -1,0 +1,99 @@
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 3ce749c..b481169 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -134,14 +134,20 @@ public struct Valuation: Equatable {
+ }
+ 
+ struct OfferAppeal {
+-    let pay, security, role, nextContract: Double
++    let pay, security, role, futureOpportunity: Double
+     var receiving: ReceivingOutlook?
++    // An earlier return to free agency can earn a discount up to the pay on offer.
++    var nextContract: Double { min(pay, futureOpportunity) }
+     var total: Double { pay + security + role + nextContract }
+ 
+     func signingReason(over alternative: OfferAppeal, deal: Deal, other: Deal) -> String {
+-        if let here = receiving, let there = alternative.receiving, !here.unsettled, here.support > there.support,
+-           (role + nextContract) * (1 - there.support / here.support) > total - alternative.total {
+-            return "The receiving opportunity with \(here.quarterbacks) tipped the decision. His focus was \(here.work.lowercased())."
++        if let here = receiving, let there = alternative.receiving, !here.unsettled, here.support > there.support {
++            let supportRatio = there.support / here.support
++            let nextContractThere = min(pay, futureOpportunity * supportRatio)
++            let supportAdvantage = role * (1 - supportRatio) + nextContract - nextContractThere
++            if supportAdvantage > total - alternative.total {
++                return "The receiving opportunity with \(here.quarterbacks) tipped the decision. His focus was \(here.work.lowercased())."
++            }
+         }
+         let advantages = [pay - alternative.pay, security - alternative.security,
+                           role - alternative.role, nextContract - alternative.nextContract]
+@@ -468,7 +474,7 @@ public enum Evaluation {
+         let upside = deal.years <= 2 && player.age <= 29 ? (3 - Double(deal.years)) * 0.17 : 0
+         let opportunity = Double(value.estimate) * situation
+         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
+-                           nextContract: opportunity * upside * preferences.ambition, receiving: receiving)
++                           futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
+     }
+ }
+ 
+diff --git a/Tests/PersonnelCoreTests/ContractTests.swift b/Tests/PersonnelCoreTests/ContractTests.swift
+index 7f0dbbb..d8a6ff8 100644
+--- a/Tests/PersonnelCoreTests/ContractTests.swift
++++ b/Tests/PersonnelCoreTests/ContractTests.swift
+@@ -266,6 +266,56 @@ final class ContractTests: XCTestCase {
+         XCTAssertGreaterThan(securityPreferences, 100)
+     }
+ 
++    private func youngReceiverMarket() -> (GameClub, Athlete, Valuation) {
++        var random = RandomSource(seed: 812)
++        var club = RosterFactory.club(id: 0, name: "Flint Hills", firstPlayerID: 1, random: &random)
++        club.plan.offense = .spread
++        for i in club.players.indices where [.qb, .ot, .og, .c].contains(club.players[i].position) {
++            club.players[i].skills = Skills(power: 95, speed: 85, technique: 95, awareness: 95, hands: 80, stamina: 90)
++        }
++        for i in club.players.indices where club.players[i].position == .qb { club.players[i].style.vertical = 1 }
++        var player = RosterFactory.athlete(id: 3_027_097, position: .wr, age: 26, level: 84, random: &random)
++        player.style.vertical = 1
++        let value = Valuation(estimate: 20_300, projectedGrade: 84, expectedRole: 1, fit: "", evidence: "")
++        return (club, player, value)
++    }
++
++    func testYoungReceiverDeclinesMinimumButAcceptsDiscountedOneYearOffer() throws {
++        let (club, player, value) = youngReceiverMarket()
++        var random = RandomSource(seed: 27)
++        var market = LeagueMarket(clubs: [club], random: &random)
++        market.round = 4
++        let ask = market.acceptanceTarget(for: value)
++        let minimum = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
++        let bridge = try Deal(annual: 10_000, years: 1, guaranteed: 10_000, shape: .even)
++        XCTAssertLessThan(Evaluation.appeal(of: minimum, to: player, club: club, value: value), ask)
++        XCTAssertGreaterThan(Evaluation.appeal(of: bridge, to: player, club: club, value: value), ask)
++    }
++
++    func testGuaranteedPayExplainsAWinWhenBothQuarterbacksAlreadySupportTheMaximumFutureCredit() throws {
++        let (club, player, value) = youngReceiverMarket()
++        var alternative = club
++        for i in alternative.players.indices where alternative.players[i].position == .qb {
++            alternative.players[i].skills = Skills(power: 45, speed: 85, technique: 45, awareness: 45, hands: 80, stamina: 90)
++        }
++        let guaranteed = try Deal(annual: 7_000, years: 1, guaranteed: 7_000, shape: .even)
++        let competing = try Deal(annual: 7_000, years: 1, guaranteed: 6_300, shape: .even)
++        let here = Evaluation.assess(guaranteed, for: player, club: club, value: value)
++        let there = Evaluation.assess(competing, for: player, club: alternative, value: value)
++        let sameQuarterback = Evaluation.assess(guaranteed, for: player, club: alternative, value: value)
++        XCTAssertGreaterThan(here.total, sameQuarterback.total)
++        XCTAssertGreaterThan(sameQuarterback.total, there.total)
++        XCTAssertEqual(here.nextContract, there.nextContract)
++        XCTAssertEqual(here.signingReason(over: there, deal: guaranteed, other: competing),
++                       "The $7.00M guarantee gave this offer its strongest advantage.")
++
++        let smallerGuarantee = try Deal(annual: 7_000, years: 1, guaranteed: 6_800, shape: .even)
++        let betterQuarterback = Evaluation.assess(smallerGuarantee, for: player, club: club, value: value)
++        XCTAssertGreaterThan(betterQuarterback.total, sameQuarterback.total)
++        XCTAssertTrue(betterQuarterback.signingReason(over: sameQuarterback, deal: smallerGuarantee, other: guaranteed)
++            .contains("tipped the decision"))
++    }
++
+     func testReceivingOfferFollowsActualPassersIncludingTheBackupAndAnIRReturn() throws {
+         var game = Career(seed: 918)
+         let club = game.openings[0]

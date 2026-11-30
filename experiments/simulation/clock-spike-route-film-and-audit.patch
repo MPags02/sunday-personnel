@@ -1,0 +1,203 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 276dcc7..cec7f87 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -460,6 +460,7 @@ struct AthleteCard: View {
+             if athlete.position == .qb {
+                 LabeledContent("First-read preference", value: athlete.style.firstReadPreference)
+                 LabeledContent("First read covered", value: athlete.style.coveredReadPreference)
++                if let line, line.film != nil, let evidence = line.downfieldThrowEvidence { Text(evidence) }
+                 Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
+             } else {
+                 switch athlete.position {
+diff --git a/Sources/PersonnelCore/Football/QuarterbackReadSample.swift b/Sources/PersonnelCore/Football/QuarterbackReadSample.swift
+index 5a35efd..37e0b26 100644
+--- a/Sources/PersonnelCore/Football/QuarterbackReadSample.swift
++++ b/Sources/PersonnelCore/Football/QuarterbackReadSample.swift
+@@ -48,18 +48,21 @@ public struct QuarterbackReadSample: Codable, Equatable {
+ }
+ 
+ public extension PlayerLine {
++    internal var routeAttempts: Int { attempts - (spikes ?? 0) }
++
+     /// In a partial chart the recorded throws establish a lower bound, even if older attempts lack routes.
+     internal var frequentlyThrowsDownfield: Bool? {
+-        guard attempts >= 30, let film else { return nil }
+-        if Double(film.deepAttempts) / Double(attempts) > 0.24 { return true }
+-        return film.quarterbackReads?.attempts == attempts ? false : nil
++        guard routeAttempts >= 30, let film else { return nil }
++        if Double(film.deepAttempts) / Double(routeAttempts) > 0.24 { return true }
++        return film.quarterbackReads?.attempts == routeAttempts ? false : nil
+     }
+ 
+     var downfieldThrowEvidence: String? {
+-        guard attempts > 0 else { return nil }
++        guard routeAttempts > 0 else { return nil }
+         guard let film else { return "Route film unavailable · \(attempts) total attempts" }
+-        if film.quarterbackReads?.attempts == attempts {
+-            return "Downfield-route throws · \(film.deepAttempts)/\(attempts) attempts"
++        if film.quarterbackReads?.attempts == routeAttempts {
++            let label = routeAttempts == attempts ? "attempts" : "attempts excluding spikes"
++            return "Downfield-route throws · \(film.deepAttempts)/\(routeAttempts) \(label)"
+         }
+         // Earlier saves keep the recorded throws and official attempts but omit the charted denominator.
+         let coverage = film.quarterbackReads == nil ? "charted attempt count unavailable" : "partial route chart"
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index f994ad0..df9a65f 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -80,7 +80,7 @@ public extension Career {
+             if attackFirstRead, let pressure = reads?.pressureSummary {
+                 coverage += "\n" + pressure
+             } else {
+-                if let line, line.attempts >= 30, let evidence = line.downfieldThrowEvidence {
++                if let line, line.routeAttempts >= 30, let evidence = line.downfieldThrowEvidence {
+                     coverage += "\n" + evidence
+                 }
+                 if chartedThrows == nil { coverage += "\nScouting · " + passer.style.firstReadPreference }
+diff --git a/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+index 1887fd9..64522e3 100644
+--- a/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
++++ b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+@@ -50,6 +50,28 @@ final class QuarterbackReadSampleTests: XCTestCase {
+         XCTAssertFalse(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("0/30"))
+     }
+ 
++    func testClockManagementLeavesTheQuarterbacksRouteSampleIntact() throws {
++        var attempts = PlayerLine()
++        attempts.attempts = 30
++        attempts.film = FilmCounts()
++        attempts.film?.deepAttempts = 7
++        attempts.film?.quarterbackReads = try sample(deep: 12, short: 19, deepPressures: 6, shortPressures: 4, attempts: 30)
++        var spike = PlayerLine()
++        spike.attempts = 1
++        spike.spikes = 1
++        XCTAssertNil(spike.downfieldThrowEvidence)
++        attempts.add(spike)
++        XCTAssertEqual(attempts.attempts, 31)
++        XCTAssertEqual(attempts.frequentlyThrowsDownfield, false)
++        XCTAssertEqual(attempts.downfieldThrowEvidence, "Downfield-route throws · 7/30 attempts excluding spikes")
++
++        var historical = PlayerLine()
++        historical.attempts = 4
++        attempts.add(historical)
++        XCTAssertNil(attempts.frequentlyThrowsDownfield)
++        XCTAssertTrue(attempts.downfieldThrowEvidence?.contains("partial route chart") == true)
++    }
++
+     func testPressureCoachUsesFirstReadFilmEvenWhenFewThrowsReachTheDownfieldRoute() throws {
+         var game = Career(seed: 18059)
+         let qb = game.clubs[2].depth(at: .qb).first!
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 21057b2..dd2ff06 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -141,6 +141,10 @@ def quarterback_read_history(seasons, completed, identities):
+             if attempts < 200 or position not in ("QB", None):
+                 continue
+             row = {"year": year, "name": name, "attempts": attempts, "sacks": line.get("sacksTaken", 0)}
++            spikes = line.get("spikes", 0)
++            route_attempts = attempts - spikes
++            if spikes:
++                row.update(spikes=spikes, route_attempts=route_attempts)
+             film = line.get("film") or {}
+             reads = film.get("quarterbackReads")
+             if "deepAttempts" in film:
+@@ -149,8 +153,8 @@ def quarterback_read_history(seasons, completed, identities):
+                 row.update(charted_attempts=reads["attempts"], downfield_first_reads=reads["deep"],
+                            short_first_reads=reads["short"], pressured_downfield_first_reads=reads["deepPressures"],
+                            pressured_short_first_reads=reads["shortPressures"])
+-                if reads["attempts"] == attempts and "deepAttempts" in film:
+-                    row["downfield_route_throw_pct"] = round(100 * film["deepAttempts"] / attempts, 1)
++                if route_attempts > 0 and reads["attempts"] == route_attempts and "deepAttempts" in film:
++                    row["downfield_route_throw_pct"] = round(100 * film["deepAttempts"] / route_attempts, 1)
+             history[player].append(row)
+     return dict(history)
+ 
+@@ -904,6 +908,15 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+                 if not math.isfinite(onset) or onset < 0:
+                     raise ValueError(f"Invalid pressure time at play {play['id']}: {onset}")
+                 rush_clock["snap_to_pressure"].append(onset)
++                if kind in ("completion", "incompletion", "interception") and "actionTime" in passing_film:
++                    elapsed = passing_film["actionTime"] - onset
++                    if not math.isfinite(elapsed) or elapsed < 0:
++                        raise ValueError(f"Release precedes charted pressure at play {play['id']}")
++                    rush_clock["pressure_to_release"].append(elapsed)
++                    if passing_film.get("result") == "thrownAway":
++                        rush_clock["pressure_to_throwaway"].append(elapsed)
++                    elif passing_film.get("target") == "outlet":
++                        rush_clock["pressure_to_outlet"].append(elapsed)
+                 if kind == "sack" and "actionTime" in passing_film:
+                     finish = passing_film["actionTime"]
+                     if not math.isfinite(finish) or finish < onset:
+@@ -1073,6 +1086,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+             result["featured_play_by_play"]["pass_rush_timing"] = {
+                 group: {"plays": len(times), "mean_seconds": round(sum(times) / len(times), 3),
+                         "median_seconds": round(median(times), 3),
++                        "at_same_instant": sum(time == 0 for time in times),
+                         "under_2_seconds": sum(time < 2 for time in times),
+                         "under_2_5_seconds": sum(time < 2.5 for time in times)}
+                 for group, times in sorted(rush_clock.items())
+diff --git a/Tools/test_audit_quarterback.py b/Tools/test_audit_quarterback.py
+index c3bb3f8..1b55445 100644
+--- a/Tools/test_audit_quarterback.py
++++ b/Tools/test_audit_quarterback.py
+@@ -52,6 +52,31 @@ class QuarterbackFilmTests(unittest.TestCase):
+         with self.assertRaisesRegex(ValueError, "spikes"):
+             audit_plays(game, periods, scores, require_read_charts=True)
+ 
++    def test_a_spike_leaves_a_complete_passing_chart_and_partial_coverage_is_still_unknown(self):
++        reads = {"deep": 50, "short": 152, "deepPressures": 22, "shortPressures": 38, "attempts": 200}
++        full = {"attempts": 201, "spikes": 1, "film": {"deepAttempts": 30, "quarterbackReads": reads}}
++        seasons = {2028: {"3": full}, 2029: {"3": {**full, "attempts": 202}}}
++        rows = quarterback_read_history(seasons, set(seasons), {})["3"]
++        self.assertEqual((rows[0]["attempts"], rows[0]["route_attempts"], rows[0]["downfield_route_throw_pct"]), (201, 200, 15.0))
++        self.assertNotIn("downfield_route_throw_pct", rows[1])
++
++    def test_pressure_to_release_distinguishes_checkdowns_throwaways_and_uncharted_plays(self):
++        def snap(index, film):
++            return {"id": index, "passerID": 9, "quarter": 1, "offenseID": 0, "kind": "incompletion", "pass": film}
++        game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 1},
++                "events": [snap(1, {"pressured": True, "pressureTime": 2, "actionTime": 2, "result": "thrownAway"}),
++                           snap(2, {"pressured": True, "pressureTime": 2, "actionTime": 2.25, "target": "outlet"}),
++                           snap(3, {"pressured": True}), snap(4, {"pressured": False, "actionTime": 2})],
++                "players": {"9": {"attempts": 4}}}
++        times = defaultdict(list)
++        audit_plays(game, defaultdict(Counter), defaultdict(Counter), rush_clock=times)
++        self.assertEqual(times["pressure_to_release"], [0, 0.25])
++        self.assertEqual(times["pressure_to_outlet"], [0.25])
++        self.assertEqual(times["pressure_to_throwaway"], [0])
++        game["events"][1]["pass"]["actionTime"] = 1.9
++        with self.assertRaisesRegex(ValueError, "precedes charted pressure"):
++            audit_plays(game, defaultdict(Counter), defaultdict(Counter), rush_clock=defaultdict(list))
++
+     def test_sack_and_short_throw_rebuild_two_first_reads_but_one_attempt(self):
+         reads = {"deep": 1, "short": 1, "deepPressures": 1, "shortPressures": 0, "attempts": 1}
+         game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index ca38268..046410f 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -437,6 +437,9 @@ struct PlayerReports: Encodable {
+             let splits = g.statClubSplits(for: player.id, year: season.year, at: player.position)
+             let period = "\(season.year) regular season" + (splits.isEmpty ? "" : " · \(splits.count)-club total")
+             seasonStats = [period + " · " + headline] + splits + season.line.supportingFacts(at: player.position)
++            if player.position == .qb, season.line.film != nil, let routes = season.line.downfieldThrowEvidence {
++                seasonStats?.append(routes)
++            }
+         }
+         let pick = g.collegeFile(for: player.id)
+         if let pick {
+diff --git a/docs/development.md b/docs/development.md
+index 0aec600..ec129bf 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -16,6 +16,8 @@ The Windows play-by-play audit tracks one-score fourth-quarter possessions from
+ 
+ A timing check across 1,024 games found 1,446 cases in which the live play had to be over before 2:00 and the next snap came below 2:00. The official clock now stops at 2:00 between plays or at the whistle if the play is still live. Replaying the same fixtures recorded 2,048 regulation warnings, including 385 after a play ran through 2:00. The warning leaves both clubs’ charged timeouts available. Regular-season overtime follows fourth-quarter timing. Playoff overtime uses the corresponding end-of-half periods. [NFL Rule 3, Section 41 and Rule 16](https://operations.nfl.com/rules-officiating/2026-nfl-rulebook)
+ 
++The featured-game audit reports the elapsed time from pressure to release for throws, checkdowns and throwaways. It separately counts releases at the exact instant pressure arrives. A clock spike has no route read. Iron Harbor’s Hayden Albright finished 2032 with 645 official attempts, one spike and 49 downfield-route throws on 644 eligible attempts. His season card shows the 644-throw sample alongside his official passing line.
++
+ The career audit follows each passer with at least 200 attempts through every qualifying season. Each row keeps the number of downfield and short first reads, how often each drew pressure, and the number of throws to downfield routes. A sack, scramble or outlet can follow a downfield first read. The play-by-play check rebuilds read counts and pressure counts from each quarterback's snaps, quarter by quarter. Older saves retain their recorded sample sizes. A partial route chart has no season-wide throw percentage.
+ 
+ For a downfield passing reference, 11.6% of 85,884 identified NFL regulation targets in the 2021–25 regular seasons traveled at least 20 air yards. Mean target depth was 7.79 yards overall and 8.60 on 16,894 fourth-quarter targets by trailing teams. Use official pass attempts with a named receiver and recorded air yards, excluding spikes, sacks and two-point tries. On the Windows build at d97f895, two matched-definition samples from 51 featured games had 48 of 1,064 and 74 of 1,703 targets reach 20 air yards. Fourth-quarter target depth while trailing was 5.36 and 5.05 yards. Track where the route goes, when the quarterback releases, and how much field remains. [nflverse play-by-play data](https://nflreadr.nflverse.com/reference/load_pbp.html)

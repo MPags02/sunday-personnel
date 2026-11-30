@@ -1,0 +1,50 @@
+diff --git a/Tests/PersonnelCoreTests/InGameInjuryTests.swift b/Tests/PersonnelCoreTests/InGameInjuryTests.swift
+index ac2bccb..7dacdb9 100644
+--- a/Tests/PersonnelCoreTests/InGameInjuryTests.swift
++++ b/Tests/PersonnelCoreTests/InGameInjuryTests.swift
+@@ -46,18 +46,15 @@ final class InGameInjuryTests: XCTestCase {
+     }
+ 
+     func testSpecialistsAndLongRecoveriesAppearInGamesAndSubstitutesTakeTheNextKick() throws {
+-        let clubs = Career(seed: 39).clubs
+         var specialistExits: Set<Position> = [], replacements: Set<Position> = [], longest = 0
+-        for seed in 1...240 {
+-            var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
+-            let record = match.finish()
++        func check(_ record: GameRecord, teams: [GameClub], seed: Int) throws {
+             var withdrawn = Set<Int>()
+             for event in record.events {
+                 XCTAssertTrue(withdrawn.isDisjoint(with: event.offensiveUnit + event.defensiveUnit))
+                 guard let id = event.injuredID else { continue }
+                 XCTAssertTrue(withdrawn.insert(id).inserted)
+                 longest = max(longest, event.recoveryWeeks ?? 0)
+-                guard let club = clubs.prefix(2).first(where: { $0.players.contains { $0.id == id } }),
++                guard let club = teams.first(where: { $0.players.contains { $0.id == id } }),
+                       let position = club.players.first(where: { $0.id == id })?.position,
+                       [.k, .p].contains(position) else { continue }
+                 // A punter already covering an injured kicker can leave on a kickoff, and vice versa.
+@@ -76,6 +73,24 @@ final class InGameInjuryTests: XCTestCase {
+                 }
+             }
+         }
++        // These filed openers include clubs that had another kick after their specialist left.
++        for seed in [9230, 9232, 9241] {
++            var career = Career(seed: UInt64(seed))
++            try career.acceptJob(career.openings[0])
++            let user = try XCTUnwrap(career.userClub)
++            let fixture = try XCTUnwrap(career.schedule.first { $0.week == 1 && $0.includes(user) })
++            try career.advanceWeek()
++            let record = try XCTUnwrap(career.latestGame)
++            let filed = try XCTUnwrap(career.archivedGame(for: fixture))
++            XCTAssertEqual(filed.homePoints, record.homePoints)
++            XCTAssertEqual(filed.awayPoints, record.awayPoints)
++            try check(record, teams: [career.clubs[fixture.home], career.clubs[fixture.away]], seed: seed)
++        }
++        let clubs = Array(Career(seed: 39).clubs.prefix(2))
++        for seed in 1...240 {
++            var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
++            try check(match.finish(), teams: clubs, seed: seed)
++        }
+         XCTAssertEqual(specialistExits, [.k, .p])
+         XCTAssertEqual(replacements, [.k, .p])
+         XCTAssertGreaterThan(longest, 35)

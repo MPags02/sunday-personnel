@@ -1,0 +1,450 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 1f729b9..9d2bb2a 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -634,7 +634,7 @@ public struct FootballGame {
+ 
+     private mutating func resolvePunt(_ event: inout PlayEvent) {
+         let punter = rosters[side].specialist(.p), receiver = 1 - side
+-        let runner = rosters[receiver].returner
++        let runner = rosters[receiver].returner(for: .punt, wear: wear, nearGoal: spot >= 45)
+         let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
+         let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
+         let directional = rosters[side].club.plan.directionalPunts == true
+@@ -749,13 +749,14 @@ public struct FootballGame {
+     private mutating func kickOff() -> PlayEvent {
+         pendingKickoff = false
+         let kickingSide = 1 - side
+-        let specialist = rosters[side].returner
+         let kicker = rosters[kickingSide].specialist(.k)
++        let deep = rosters[side].kickoffReceivers(wear: wear, kicker: kicker, seed: random.state)
++        let specialist = deep.fielding
+         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
+                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
+                               kind: .kickoff, yards: 0)
+-        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist)
++        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist, partner: deep.partner)
+         let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker)
+         event.offensiveUnit = returning.map(\.id)
+         event.defensiveUnit = coverage.map(\.id)
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index 764dd6c..b18b7f0 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -111,6 +111,8 @@ public struct StaffPlan: Equatable, Codable {
+     public var aggression: Double
+     public var adaptation: Double?
+     public var defensiveAdaptation: Double?
++    // Set on the weekly roster from completed scrimmage assignments.
++    var scrimmageLoad: [Int: Double]?
+     public var directionalPunts: Bool?
+     public var recovery: Double?
+     public var extraProtection: Double?
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index e7a9aca..c888687 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -145,14 +145,6 @@ struct AvailableRoster {
+             ?? lastResort(for: position, excluding: [])
+     }
+ 
+-    var returner: Athlete {
+-        let regulars = [.wr, .rb, .cb].flatMap { (position: Position) in byPosition[position] ?? [] }
+-        let cover = regulars.isEmpty ? healthy.filter { !$0.position.protectOnEmergencyDuty } : regulars
+-        let eligible = cover.isEmpty ? healthy : cover
+-        func fit(_ player: Athlete) -> Double { player.skills.speed + 0.4 * player.skills.hands }
+-        return eligible.max { fit($0) < fit($1) }!
+-    }
+-
+     mutating func withdraw(_ player: Athlete) -> Bool {
+         guard healthy.count > 11 else { return false }
+         healthy.removeAll { $0.id == player.id }
+@@ -162,9 +154,9 @@ struct AvailableRoster {
+     }
+ }
+ 
+-private extension Position {
++extension Position {
+     // These are emergency neighbors, after all available players at the requested position.
+-    var coverPositions: [Position] {
++    fileprivate var coverPositions: [Position] {
+         switch self {
+         case .c: return [.og, .ot]
+         case .og: return [.c, .ot]
+diff --git a/Sources/PersonnelCore/Football/ReturnDeployment.swift b/Sources/PersonnelCore/Football/ReturnDeployment.swift
+new file mode 100644
+index 0000000..6c5e8ea
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ReturnDeployment.swift
+@@ -0,0 +1,93 @@
++enum ReturnDuty {
++    case kickoff, punt
++
++    func ability(of player: Athlete, nearGoal: Bool = false) -> Double {
++        let s = player.skills
++        switch self {
++        case .kickoff:
++            // Read the first lane and carry speed through contact.
++            let fit = 0.46 * s.speed + 0.23 * s.awareness + 0.19 * s.power + 0.12 * s.hands
++            // Receivers and backs regularly track and carry the ball in the open field.
++            switch player.position {
++            case .wr: return fit + 8
++            case .rb: return fit + 4
++            case .s: return fit - 13
++            default: return fit - 4
++            }
++        case .punt:
++            // Track the descending ball and judge the closing coverage before turning upfield.
++            let fit = nearGoal
++                ? 0.16 * s.speed + 0.48 * s.hands + 0.30 * s.awareness + 0.06 * s.technique
++                : 0.41 * s.speed + 0.34 * s.hands + 0.19 * s.awareness + 0.06 * s.technique
++            switch player.position {
++            case .wr: return fit + 15
++            case .rb: return fit - 5
++            case .s: return fit - 14
++            default: return fit - 1
++            }
++        }
++    }
++}
++
++private struct ReturnCandidate {
++    let player: Athlete
++    let value: Double
++}
++
++extension AvailableRoster {
++    /// The staff can use a starter who is clearly better than the other healthy returners.
++    /// Its next series also needs the players carrying the heaviest scrimmage assignments.
++    func returner(for duty: ReturnDuty, wear: [Int: Double] = [:], nearGoal: Bool = false) -> Athlete {
++        choices(for: duty, wear: wear, nearGoal: nearGoal).first.player
++    }
++
++    func kickoffReceivers(wear: [Int: Double], kicker: Athlete, seed: UInt64) -> (fielding: Athlete, partner: Athlete?) {
++        let choices = choices(for: .kickoff, wear: wear, nearGoal: false)
++        guard let second = choices.second, choices.first.value - second.value <= 10 else {
++            return (choices.first.player, nil)
++        }
++        let lead = choices.first.player
++        let difference = ReturnDuty.kickoff.ability(of: lead) - ReturnDuty.kickoff.ability(of: second.player)
++        let placement = 0.36 + (kicker.skills.technique - 65) * 0.002 + difference * 0.006
++        var direction = RandomSource(seed: seed ^ 0x8d23c790f51ba64e)
++        return direction.unit() < min(0.52, max(0.23, placement)) ? (second.player, lead) : (lead, second.player)
++    }
++
++    private func choices(for duty: ReturnDuty, wear: [Int: Double], nearGoal: Bool) -> (first: ReturnCandidate, second: ReturnCandidate?) {
++        var first: ReturnCandidate?
++        var second: ReturnCandidate?
++        for position in [Position.wr, .rb, .cb, .s] {
++            let group = byPosition[position] ?? []
++            for (rank, player) in group.enumerated() {
++                let role: Double
++                switch (position, rank) {
++                case (.rb, 0):
++                    let relief = group.dropFirst().first?.grade ?? 40
++                    role = 22 + min(6, max(0, Double(player.grade - relief) * 0.25))
++                case (.rb, 1): role = 4
++                case (.wr, 0): role = 24
++                case (.wr, 1): role = 20
++                case (.wr, 2): role = club.plan.offense == .protected ? 7 : 14
++                case (.cb, 0), (.cb, 1), (.s, 0), (.s, 1): role = 23
++                case (.cb, 2): role = 6 + 10 * club.plan.baseNickelRate
++                default: role = 0
++                }
++                let work = club.plan.scrimmageLoad?[player.id] ?? 0
++                // A punt returner can protect the next series by signaling a fair catch.
++                let seriesWork = role + 12 * work
++                let deploymentCost = duty == .punt ? 0.78 * seriesWork : seriesWork
++                let value = duty.ability(of: player, nearGoal: nearGoal) - deploymentCost - 5 * wear[player.id, default: 0]
++                if value > (first?.value ?? -Double.infinity) {
++                    second = first
++                    first = ReturnCandidate(player: player, value: value)
++                } else if value > (second?.value ?? -Double.infinity) {
++                    second = ReturnCandidate(player: player, value: value)
++                }
++            }
++        }
++        if let first { return (first, second) }
++        let fieldPlayers = healthy.filter { !$0.position.protectOnEmergencyDuty }
++        let cover = (fieldPlayers.isEmpty ? healthy : fieldPlayers).max { duty.ability(of: $0) < duty.ability(of: $1) }!
++        return (ReturnCandidate(player: cover, value: duty.ability(of: cover)), nil)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift b/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift
+index a10b355..5c16cd5 100644
+--- a/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift
++++ b/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift
+@@ -18,7 +18,7 @@ enum SpecialTeamsUnit {
+ }
+ 
+ extension AvailableRoster {
+-    func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil) -> [Athlete] {
++    func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil, partner: Athlete? = nil) -> [Athlete] {
+         var assigned: [Int: Athlete] = [:]
+         if let specialist { assigned[0] = specialist }
+         if duty == .kickProtection {
+@@ -35,11 +35,13 @@ extension AvailableRoster {
+             assigned[duty == .kickProtection ? 2 : 1] = available.dropFirst().first ?? available.first
+         }
+         if duty == .kickoffReturn {
++            if let partner { assigned[1] = partner }
++            let alreadyDeep = Set(assigned.values.map(\.id))
+             // One setup blocker can cross-train when he can reach and block defenders in space.
+             let eligible: [Position] = [.rb, .wr, .te, .lb, .s, .cb, .edge, .og, .ot]
+             let reserves = eligible.flatMap { position in
+                 (byPosition[position] ?? []).dropFirst(position.startingJobs(in: club.plan))
+-            }.filter { $0.id != specialist?.id }
++            }.filter { !alreadyDeep.contains($0.id) }
+             func openFieldBlocking(_ player: Athlete) -> Double {
+                 0.65 * player.skills.speed + 0.25 * player.skills.technique + 0.10 * player.skills.power
+             }
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index cd6c21b..f994ad0 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -10,6 +10,7 @@ public struct WeeklyGamePlan {
+ public extension Career {
+     func weeklyPlan(for id: Int, against rival: Int) -> WeeklyGamePlan {
+         var team = clubs[id]
++        team.plan.scrimmageLoad = returnWorkload(for: id)
+         let opponent = clubs[rival]
+         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
+         let adjustment = team.plan.adaptation ?? 0.5
+@@ -97,3 +98,25 @@ public extension Career {
+                               readOptionNote: readOptionNote)
+     }
+ }
++
++private extension Career {
++    func returnWorkload(for club: Int) -> [Int: Double]? {
++        let completed = schedule.lazy.filter { $0.week <= 18 && $0.week < self.week && $0.played && $0.includes(club) }.count
++        let current = teamStatistics?[club] ?? [:]
++        let trust = min(1, Double(completed) / 4)
++        func load(_ line: PlayerLine?, games: Int) -> Double {
++            guard let line, games > 0 else { return 0 }
++            let split = line.returnBreakdown
++            let teams = line.specialSnaps ?? ((split?.kickoffs.attempts ?? 0) + (split?.punts.attempts ?? 0))
++            return min(1, Double(max(0, line.snaps - teams)) / (45 * Double(games)))
++        }
++        var work: [Int: Double] = [:]
++        for player in clubs[club].players where [.wr, .rb, .cb, .s].contains(player.position) {
++            let previous = load(market?.lastSeason[player.id], games: 17)
++            let recent = load(current[player.id], games: completed)
++            let expected = (1 - trust) * previous + trust * recent
++            if expected > 0 { work[player.id] = expected }
++        }
++        return work.isEmpty ? nil : work
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+index 8f4e1a5..ac07c05 100644
+--- a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
++++ b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+@@ -165,9 +165,9 @@ final class PersonnelGroupingTests: XCTestCase {
+         let out: [Position] = [.wr,.rb,.cb,.k,.p]
+         for index in team.players.indices where out.contains(team.players[index].position) { team.players[index].weeksOut = 3 }
+         let short = try AvailableRoster(team)
+-        XCTAssertNotEqual(short.returner.position, .qb)
++        XCTAssertNotEqual(short.returner(for: .kickoff).position, .qb)
+         XCTAssertNotEqual(short.specialist(.k).position, .qb)
+-        XCTAssertEqual(Set(short.specialTeams(.kickoffReturn, specialist: short.returner).map(\.id)).count, 11)
++        XCTAssertEqual(Set(short.specialTeams(.kickoffReturn, specialist: short.returner(for: .kickoff)).map(\.id)).count, 11)
+         XCTAssertFalse(short.handsTeam.contains { $0.position == .qb })
+ 
+         // At the 11-player floor, an unrelated specialist may be the only player left.
+diff --git a/Tests/PersonnelCoreTests/ReturnDeploymentTests.swift b/Tests/PersonnelCoreTests/ReturnDeploymentTests.swift
+new file mode 100644
+index 0000000..2af8019
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReturnDeploymentTests.swift
+@@ -0,0 +1,152 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReturnDeploymentTests: XCTestCase {
++    private func skills(_ value: Double) -> Skills {
++        Skills(power: value, speed: value, technique: value, awareness: value, hands: value, stamina: value)
++    }
++
++    private func footballTeam() -> (team: GameClub, star: Int, kick: Int, punt: Int) {
++        var team = Career(seed: 38_081).clubs[0]
++        for index in team.players.indices {
++            team.players[index].skills = skills(48)
++            team.players[index].weeksOut = 0
++        }
++        let backs = team.players.indices.filter { team.players[$0].position == .rb }
++        let receivers = team.players.indices.filter { team.players[$0].position == .wr }
++        team.players[backs[0]].skills = skills(99)
++        team.players[backs[2]].skills = Skills(power: 94, speed: 96, technique: 60, awareness: 72, hands: 59, stamina: 80)
++        team.players[receivers[3]].skills = Skills(power: 47, speed: 76, technique: 77, awareness: 91, hands: 96, stamina: 77)
++        return (team, team.players[backs[0]].id, team.players[backs[2]].id, team.players[receivers[3]].id)
++    }
++
++    func testHealthyDepthCanSplitDutiesAndAnExceptionalStarterCanCover() throws {
++        let fixture = footballTeam()
++        var squad = try AvailableRoster(fixture.team)
++        XCTAssertEqual(squad.returner(for: .kickoff).id, fixture.kick)
++        XCTAssertEqual(squad.returner(for: .punt).id, fixture.punt)
++        XCTAssertTrue(squad.withdraw(fixture.team.players.first { $0.id == fixture.kick }!))
++        XCTAssertTrue(squad.withdraw(fixture.team.players.first { $0.id == fixture.punt }!))
++        XCTAssertEqual(squad.returner(for: .kickoff).id, fixture.star)
++        XCTAssertEqual(squad.returner(for: .punt).id, fixture.star)
++        XCTAssertEqual(squad.club.depth(at: .rb).first?.id, fixture.star)
++    }
++
++    func testTwoDeepCoverageFieldsTheActualKickAndLosesItsPartnerWhenHeIsHurt() throws {
++        let fixture = footballTeam()
++        var team = fixture.team
++        let corners = team.players.indices.filter { team.players[$0].position == .cb }
++        team.players[corners[3]].skills = skills(99)
++        let second = team.players[corners[3]]
++        var squad = try AvailableRoster(team)
++        let kicker = squad.specialist(.k)
++        var fielders = Set<Int>()
++        for seed in UInt64(1)...64 {
++            let pair = squad.kickoffReceivers(wear: [:], kicker: kicker, seed: seed)
++            fielders.insert(pair.fielding.id)
++            let other = try XCTUnwrap(pair.partner)
++            XCTAssertNotEqual(pair.fielding.id, other.id)
++            let unit = squad.specialTeams(.kickoffReturn, specialist: pair.fielding, partner: other)
++            XCTAssertEqual(unit.prefix(2).map(\.id), [pair.fielding.id, other.id])
++            XCTAssertEqual(Set(unit.map(\.id)).count, 11)
++        }
++        XCTAssertEqual(fielders, Set([fixture.kick, second.id]))
++        XCTAssertTrue(squad.withdraw(second))
++        XCTAssertTrue(squad.withdraw(fixture.team.players.first { $0.id == fixture.punt }!))
++        let pair = squad.kickoffReceivers(wear: [:], kicker: kicker, seed: 4)
++        XCTAssertEqual(pair.fielding.id, fixture.kick)
++        XCTAssertNil(pair.partner)
++    }
++
++    func testAnExceptionalFullTimeReceiverCanKeepPuntsWithACredibleKickoffPartner() throws {
++        let fixture = footballTeam()
++        var team = fixture.team
++        for index in team.players.indices { team.players[index].skills = skills(46) }
++        let receivers = team.players.indices.filter { team.players[$0].position == .wr }
++        team.players[receivers[0]].skills = skills(99)
++        team.players[receivers[3]].skills = skills(67)
++        let starter = team.players[receivers[0]].id
++        team.plan.scrimmageLoad = [starter: 1]
++        let squad = try AvailableRoster(team)
++        XCTAssertEqual(squad.returner(for: .punt).id, starter)
++        XCTAssertEqual(squad.returner(for: .kickoff).id, team.players[receivers[3]].id)
++    }
++
++    func testACompressedPuntFavorsTheMoreReliableCatcher() throws {
++        let fixture = footballTeam()
++        var team = fixture.team
++        let receivers = team.players.indices.filter { team.players[$0].position == .wr }
++        team.players[receivers[3]].skills = Skills(power: 60, speed: 99, technique: 70, awareness: 65, hands: 73, stamina: 80)
++        team.players[receivers[4]].skills = Skills(power: 60, speed: 60, technique: 80, awareness: 91, hands: 95, stamina: 80)
++        let squad = try AvailableRoster(team)
++        XCTAssertEqual(squad.returner(for: .punt).id, team.players[receivers[3]].id)
++        XCTAssertEqual(squad.returner(for: .punt, nearGoal: true).id, team.players[receivers[4]].id)
++    }
++
++    func testWeeklyDeploymentUsesRecordedScrimmageWorkAndPreservesTheClubChart() throws {
++        var career = Career(seed: 91_811)
++        try career.acceptJob(career.openings[0])
++        let club = try XCTUnwrap(career.userClub)
++        for _ in 0..<6 { try career.advanceWeek() }
++        let team = career.clubs[club]
++        let opponent = career.clubs.first { $0.id != club }!.id
++        let snaps = try XCTUnwrap(career.teamStatistics?[club])
++        let load = try XCTUnwrap(career.weeklyPlan(for: club, against: opponent).team.plan.scrimmageLoad)
++        let games = career.schedule.filter { $0.played && $0.includes(club) }.count
++        XCTAssertGreaterThanOrEqual(games, 4)
++        let starter = try XCTUnwrap(team.depth(at: .wr).first(where: { (snaps[$0.id]?.snaps ?? 0) > 40 }))
++        let line = try XCTUnwrap(snaps[starter.id])
++        let teams = line.specialSnaps ?? ((line.returnBreakdown?.kickoffs.attempts ?? 0) + (line.returnBreakdown?.punts.attempts ?? 0))
++        let expected = min(1, Double(line.snaps - teams) / (45 * Double(games)))
++        XCTAssertEqual(load[starter.id] ?? 0, expected, accuracy: 0.00001)
++        XCTAssertNil(career.clubs[club].plan.scrimmageLoad)
++    }
++
++    func testUnclassifiedOldReturnsDoNotEraseScrimmageAssignments() throws {
++        var career = Career(seed: 91_812)
++        try career.acceptJob(career.openings[0])
++        let club = try XCTUnwrap(career.userClub)
++        let corner = try XCTUnwrap(career.clubs[club].depth(at: .cb).first)
++        var line = PlayerLine()
++        line.snaps = 540
++        line.returns = 7
++        line.takeaways = 7
++        career.market?.lastSeason[corner.id] = line
++        let rival = career.clubs.first { $0.id != club }!.id
++        let plan = career.weeklyPlan(for: club, against: rival).team.plan
++        XCTAssertEqual(plan.scrimmageLoad?[corner.id] ?? 0, 540.0 / (17 * 45), accuracy: 0.00001)
++    }
++
++    func testActualReturnersReceiptsAndYardsSurviveGamebookReload() throws {
++        let fixture = footballTeam()
++        let opponent = Career(seed: 38_081).clubs[1]
++        var sawKick = false, sawPunt = false
++        for seed in UInt64(1)...16 {
++            var simulation = try FootballGame(home: fixture.team, away: opponent, seed: seed)
++            let book = simulation.finish()
++            let reopened = try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(book))
++            var kick: [Int: [Int]] = [:], punt: [Int: [Int]] = [:]
++            for event in reopened.events {
++                guard let returner = event.returnerID, let yards = event.returnYards else { continue }
++                if event.kind == .kickoff && event.offenseID == fixture.team.id {
++                    XCTAssertEqual(event.offensiveUnit.first, returner)
++                    sawKick = sawKick || returner == fixture.kick
++                    kick[returner, default: []].append(yards)
++                }
++                if event.kind == .punt && event.offenseID == opponent.id {
++                    XCTAssertEqual(event.defensiveUnit.first, returner)
++                    sawPunt = sawPunt || returner == fixture.punt
++                    punt[returner, default: []].append(yards)
++                }
++            }
++            for id in Set(kick.keys).union(punt.keys) {
++                let line = try XCTUnwrap(reopened.players[id]?.returnBreakdown)
++                XCTAssertEqual(line.kickoffs.attempts, kick[id, default: []].count)
++                XCTAssertEqual(line.kickoffs.yards, kick[id, default: []].reduce(0, +))
++                XCTAssertEqual(line.punts.attempts, punt[id, default: []].count)
++                XCTAssertEqual(line.punts.yards, punt[id, default: []].reduce(0, +))
++            }
++        }
++        XCTAssertTrue(sawKick && sawPunt)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift b/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift
+index 9836e55..7ed6ba7 100644
+--- a/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift
++++ b/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift
+@@ -17,8 +17,8 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
+         XCTAssertEqual(punt[1].id, reserveCenter.id)
+         XCTAssertEqual(punt[SpecialTeamsUnit.puntGunnerSlots].map(\.position), [.cb, .wr])
+         let kickCoverage = roster.specialTeams(.kickoffCoverage, specialist: kicker)
+-        let kickReturn = roster.specialTeams(.kickoffReturn, specialist: roster.returner)
+-        let puntReturn = roster.specialTeams(.puntReturn, specialist: roster.returner)
++        let kickReturn = roster.specialTeams(.kickoffReturn, specialist: roster.returner(for: .kickoff))
++        let puntReturn = roster.specialTeams(.puntReturn, specialist: roster.returner(for: .punt))
+         for unit in [kickCoverage, kickReturn, puntReturn] {
+             XCTAssertFalse(unit.contains { $0.id == reserveCenter.id })
+             XCTAssertGreaterThanOrEqual(unit.filter { [.s, .cb, .lb].contains($0.position) }.count, 4)
+@@ -29,7 +29,7 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
+         let index = try XCTUnwrap(mobile.players.firstIndex { $0.id == guardID })
+         mobile.players[index].skills = Skills(power: 99, speed: 99, technique: 99, awareness: 80, hands: 60, stamina: 80)
+         let mobileRoster = try AvailableRoster(mobile)
+-        let trained = mobileRoster.specialTeams(.kickoffReturn, specialist: mobileRoster.returner)
++        let trained = mobileRoster.specialTeams(.kickoffReturn, specialist: mobileRoster.returner(for: .kickoff))
+         XCTAssertEqual(trained.last?.id, guardID)
+         XCTAssertTrue(roster.withdraw(kicker))
+         let backup = roster.specialTeams(.kickProtection, specialist: roster.specialist(.k))
+diff --git a/docs/game-design.md b/docs/game-design.md
+index a104233..7f70bd4 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -322,6 +322,8 @@ Incoming offers and packages you build show the current and following season’s
+ 
+ Scoring plays show the game clock when the points went up. Film keeps the clock at the snap. A late go-ahead kick or two-point try names the deciding score and shows the intermediate scoreboard. A go-ahead offensive drive requires a complete possession on film. Defensive and kick returns stand on their own. Historical scoring plays with only the snap clock carry a “snap” label. [Super Bowl LVII official gamebook](https://media.eagles.1rmg.com/wp-content/uploads/2022/05/12222456/Gamebook_vs._KC_SUPERBOWL_2-12-23.pdf)
+ 
++The special teams coach chooses the kickoff and punt returners. Kickoffs reward finding a lane at speed. On punts near the goal line, tracking the ball and judging coverage carry more weight. The staff considers the next healthy returner, the scrimmage depth chart, work on recent film and fatigue. Two credible kickoff returners can cover different sides of the field. The player who fields the kick gets the return and yards. A starter can still earn a return job when the alternatives cost the team too much field position. [Rams on Kyren Williams and the depth behind him](https://www.therams.com/news/top-takeaways-sean-mcvay-press-conference-initial-53-man-roster-2024-season-ernest-jones-trade-kyren-williams-punt-returner) [Packers on Keisean Nixon's defensive and return work](https://www.packers.com/news/keisean-nixon-has-been-everything-the-packers-needed-2024-season)
++
+ Both clubs can score on the same touchdown entry. A defender who returns a blocked extra point or an intercepted two-point pass scores two. The kick rush can bring an interior lineman, edge, linebacker or defensive back. The gamebook credits the actual returner on the try, keeps those points out of ordinary touchdown and interception totals, and records both units at the untimed snap. [NFL Guide for Statisticians](https://www.nflgsis.com/gsis/documentation/stadiumguides/guide_for_statisticians.pdf) [NFL Rule 11, Section 3](https://media.nfl.com/content/dam/communications/Official%20Playing%20Rules/2026%20Official%20Playing%20Rules.pdf) [Philadelphia at Tampa Bay official gamebook](https://static.www.nfl.com/gamecenter/7d40a736-1312-11ef-afd1-646009f18b2e.pdf)
+ 
+ All 32 professional clubs have original crests and distinct home and away uniforms. The club report displays both uniforms, the standings identify each team by crest and the film scoreboard dresses the visitors in their road colors. A professional player card uses the current club’s crest and uniform. The athlete’s face follows his career identity through a trade. The draft class keeps its college colors. [Club art and original prompts](club-art.md)

@@ -1,0 +1,261 @@
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index 06e0ced..dc5974c 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -165,7 +165,8 @@ struct TradeDesk: View {
+             if let game = store.career {
+                 if !game.tradeWindowOpen { Text("The trade window is closed.") }
+                 else {
+-                    if draftPartner == nil, let inbox = game.tradeInbox, !inbox.isEmpty {
++                    let inbox = game.availableTradeCalls
++                    if draftPartner == nil && !inbox.isEmpty {
+                         Section("Incoming calls") {
+                             ForEach(inbox) { trade in
+                                 VStack(alignment: .leading) {
+@@ -230,7 +231,7 @@ struct TradeDesk: View {
+ 
+     private func assetNames(_ assets: TradeAssets, owner: Int, in game: Career) -> String {
+         let names = game.clubs[owner].players.filter { assets.players.contains($0.id) }.map(\.name)
+-        let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map { game.pickLabel($0) }
++        let picks = game.availablePicks(owner).filter { assets.picks.contains($0.id) }.map(game.tradeOfferPickLabel)
+         return (names + picks).isEmpty ? "Select assets" : (names + picks).joined(separator: ", ")
+     }
+ }
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 81cc360..7365d93 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -233,14 +233,7 @@ public struct Career: Codable, Equatable, Identifiable {
+             archiveStatistics()
+         }
+         week += 1
+-        if !tradeWindowOpen { tradeInbox = [] }
+-        else if tradeInbox?.isEmpty == false {
+-            tradeInbox = tradeInbox?.filter { offer in
+-                guard offer.reason != nil else { return true }
+-                let players = clubs[userClub].players.filter { offer.wanted.players.contains($0.id) }
+-                return players.allSatisfy { $0.weeksOut == 0 } && (try? assess(offer))?.feasible == true
+-            }
+-        }
++        refreshTradeCalls()
+         market?.newsWeek = week
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 46950bb..d29b59b 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -229,7 +229,6 @@ public extension Career {
+             if seasonEnded { market?.phase = .review }
+         }
+         if market?.comparables == nil { updateComparables() }
+-        withdrawUnpricedTradeCalls()
+         if market?.newsYear == nil {
+             let offseason = market?.phase != .season && market?.phase != .review
+             market?.newsYear = offseason ? year + 1 : year
+@@ -248,6 +247,7 @@ public extension Career {
+                 }
+             }
+         }
++        refreshTradeCalls()
+     }
+ 
+     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil) -> Valuation {
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+index c0be713..6cf13d4 100644
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -67,10 +67,19 @@ public extension Career {
+         return terms.isEmpty ? nil : terms
+     }
+ 
+-    internal mutating func withdrawUnpricedTradeCalls() {
+-        if let calls = tradeInbox {
+-            tradeInbox = calls.filter { $0.pricedExtensions == extensionsInTrade($0) }
+-        }
++    private func currentCallTerms(_ call: TradeProposal) -> Bool {
++        guard let user = userClub, call.seller == user, call.pricedExtensions == extensionsInTrade(call) else { return false }
++        // Rival-initiated calls for reinforcements require the requested player to be healthy.
++        return call.reason == nil || !clubs[user].players.contains { call.wanted.players.contains($0.id) && $0.weeksOut > 0 }
++    }
++
++    var availableTradeCalls: [TradeProposal] {
++        guard tradeWindowOpen else { return [] }
++        return (tradeInbox ?? []).filter { currentCallTerms($0) && (try? assess($0))?.feasible == true }
++    }
++
++    internal mutating func refreshTradeCalls() {
++        if tradeInbox?.isEmpty == false { tradeInbox = availableTradeCalls }
+     }
+ 
+     /// Populate the inherited pick ledger with completed, cap-legal transactions.
+@@ -117,6 +126,15 @@ public extension Career {
+         return knownDraftSlot(pick).map { round + " · #\($0.slot)" } ?? round
+     }
+ 
++    func tradeOfferPickLabel(_ pick: PickRight) -> String {
++        let round = "\(pick.year) round \(pick.round)"
++        let label = knownDraftSlot(pick).map { "\(round) · #\($0.slot)" } ?? round
++        let needsOrigin = pick.original != pick.owner || availablePicks(pick.owner).contains {
++            $0.id != pick.id && $0.year == pick.year && $0.round == pick.round
++        }
++        return needsOrigin ? "\(label) (\(clubs[pick.original].name))" : label
++    }
++
+     func expectedPickValue(_ pick: PickRight) -> Double {
+         let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
+         if let quote = knownDraftSlot(pick) {
+@@ -284,7 +302,7 @@ public extension Career {
+     mutating func submitTrade(_ trade: TradeProposal) throws {
+         let assessment = try assess(trade)
+         if trade.seller == userClub {
+-            guard tradeInbox?.contains(trade) == true, trade.pricedExtensions == extensionsInTrade(trade) else { throw TradeError.refused }
++            guard tradeInbox?.contains(trade) == true, currentCallTerms(trade) else { throw TradeError.refused }
+         } else if !assessment.acceptable { throw TradeError.refused }
+         guard assessment.feasible else { throw TradeError.refused }
+         var next = self
+@@ -327,6 +345,7 @@ public extension Career {
+         market?.appendNews("\(clubs[trade.buyer].name) traded \(give) to \(clubs[trade.seller].name) for \(get)." + context,
+                            clubs: [trade.buyer,trade.seller], players: (sent + acquired).map(\.id))
+         tradeInbox?.removeAll { $0.id == trade.id }
++        refreshTradeCalls()
+     }
+ 
+     func counteroffer(to trade: TradeProposal) -> TradeProposal? {
+@@ -345,7 +364,7 @@ public extension Career {
+         guard tradeWindowOpen else { throw TradeError.deadline }
+         guard let user = userClub, let p = clubs[user].players.first(where: { $0.id == id }),
+               (market?.contracts[id]?.years ?? 0) > 0 else { throw TradeError.ownership }
+-        var replies = (tradeInbox ?? []).filter { !$0.wanted.players.contains(id) }
++        let otherCalls = availableTradeCalls.filter { !$0.wanted.players.contains(id) }
+         var options: [(Double,TradeProposal)] = []
+         for buyer in clubs.indices where buyer != user {
+             let wanted = TradeAssets(players: [id])
+@@ -369,8 +388,7 @@ public extension Career {
+             options.append((returned, proposal))
+         }
+         let best = options.sorted { $0.0 > $1.0 }.prefix(3)
+-        replies.append(contentsOf: best.map { $0.1 })
+-        tradeInbox = replies
++        tradeInbox = best.map { $0.1 } + otherCalls
+         market?.appendNews(best.isEmpty ? "No club offered a viable return for \(p.name)." :
+                             "\(best.count) club(s) called about \(p.name). Offers are in the trade desk.")
+     }
+diff --git a/Tests/PersonnelCoreTests/TradeContractTests.swift b/Tests/PersonnelCoreTests/TradeContractTests.swift
+index f70d7d8..d39d2c0 100644
+--- a/Tests/PersonnelCoreTests/TradeContractTests.swift
++++ b/Tests/PersonnelCoreTests/TradeContractTests.swift
+@@ -46,6 +46,63 @@ final class TradeContractTests: XCTestCase {
+         XCTAssertTrue(try game.assess(tag).feasible)
+     }
+ 
++    func testAcceptingACallKeepsOnlyOffersWithAssetsAndRoom() throws {
++        var game = Career(seed: 11)
++        let user = game.openings[2]
++        try game.acceptJob(user)
++        let rivals = Array(game.clubs.indices.filter { $0 != user }.prefix(3))
++        let reserve = try XCTUnwrap(game.clubs[user].depth(at: .qb).last)
++        let tackle = try XCTUnwrap(game.clubs[user].depth(at: .ot).last)
++        let pick = try XCTUnwrap(game.availablePicks(rivals[0]).first)
++        func offer(_ id: UInt64, buyer: Int, wanted: Athlete, sendPick: Bool = false) throws -> TradeProposal {
++            let back = try XCTUnwrap(game.clubs[buyer].depth(at: wanted.position).last)
++            return TradeProposal(id: id, buyer: buyer, seller: user,
++                offered: TradeAssets(players: [back.id], picks: sendPick ? [pick.id] : []),
++                wanted: TradeAssets(players: [wanted.id]), year: game.year, week: game.week)
++        }
++        let winner = try offer(1, buyer: rivals[0], wanted: reserve, sendPick: true)
++        let samePlayer = try offer(2, buyer: rivals[1], wanted: reserve)
++        let samePick = try offer(3, buyer: rivals[0], wanted: tackle, sendPick: true)
++        let separate = try offer(4, buyer: rivals[2], wanted: tackle)
++        let calls = [winner, samePlayer, samePick, separate]
++        let deal = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        for call in calls {
++            for id in call.wanted.players + call.offered.players { game.market?.contracts[id] = deal }
++        }
++        game.tradeInbox = calls
++        XCTAssertEqual(game.availableTradeCalls, calls)
++        try game.submitTrade(winner)
++        XCTAssertEqual(game.tradeInbox, [separate])
++        XCTAssertThrowsError(try game.submitTrade(samePlayer))
++        XCTAssertThrowsError(try game.submitTrade(samePick))
++
++        game.tradeInbox = calls
++        game.prepareManagement()
++        XCTAssertEqual(game.tradeInbox, [separate])
++        game.market?.dead[rivals[2]] = [LeagueMarket.standardCap]
++        XCTAssertTrue(game.availableTradeCalls.isEmpty)
++        XCTAssertThrowsError(try game.submitTrade(separate))
++        game.market?.dead[rivals[2]] = []
++        XCTAssertEqual(game.availableTradeCalls, [separate])
++        game.week = 10
++        XCTAssertTrue(game.availableTradeCalls.isEmpty)
++        XCTAssertThrowsError(try game.submitTrade(separate))
++    }
++
++    func testTradeOfferIdentifiesAcquiredAndDuplicateRoundPicks() {
++        var game = Career(seed: 11)
++        let own = PickRight(year: game.year + 2, round: 2, original: 3, owner: 3)
++        let acquired = PickRight(year: own.year, round: own.round, original: 4, owner: 3)
++        let label = "\(own.year) round 2"
++        game.pickRights = [own]
++        XCTAssertEqual(game.tradeOfferPickLabel(own), label)
++        game.pickRights?.append(acquired)
++        XCTAssertEqual(game.tradeOfferPickLabel(own), "\(label) (\(game.clubs[3].name))")
++        XCTAssertEqual(game.tradeOfferPickLabel(acquired), "\(label) (\(game.clubs[4].name))")
++        game.pickRights = [acquired]
++        XCTAssertEqual(game.tradeOfferPickLabel(acquired), "\(label) (\(game.clubs[4].name))")
++    }
++
+     func testChangingAPlayersDealWithdrawsAnEarlierCall() throws {
+         var game = Career(seed: 27)
+         let user = game.openings[0], other = (user + 1) % game.clubs.count
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index bf9bcfc..2a5b676 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -517,6 +517,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+                 let price = money(m.tagPrice(a, clubs: g.clubs))
+                 actions.append(Choice("tag", "Tag for \(price)", confirm: "Use your franchise tag on \(a.name) for \(price) fully guaranteed?"))
+             }
++            if g.tradeWindowOpen && (m.contracts[a.id]?.years ?? 0) > 0 { actions.append(Choice("shopPlayer", "Shop player to the league")) }
+             if [.season,.retention,.freeAgency,.camp].contains(m.phase) { actions.append(Choice("release", "Release player", confirm: "Release \(a.name)? Remaining guarantees count against the cap.")) }
+         }
+         if let c = g.agentCounter(for: a.id, extending: !market) {
+@@ -583,10 +584,10 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
+     }
+     func assets(_ assets: TradeAssets, club: Int) -> String {
+         let names = g.clubs[club].players.filter { assets.players.contains($0.id) }.map(\.name)
+-        let picks = g.availablePicks(club).filter { assets.picks.contains($0.id) }.map(selection)
++        let picks = g.availablePicks(club).filter { assets.picks.contains($0.id) }.map(g.tradeOfferPickLabel)
+         return (names + picks).joined(separator: ", ")
+     }
+-    for call in g.tradeInbox ?? [] where call.seller == t.id && g.tradeWindowOpen {
++    for call in g.availableTradeCalls {
+         let offered = assets(call.offered, club: call.buyer), wanted = assets(call.wanted, club: t.id)
+         let terms = [call.reason, "Receive  ·  \(offered)", "Send  ·  \(wanted)"].compactMap { $0 }
+         let detail = (terms + g.tradeImpact(call, for: t.id)).joined(separator: "\n\n")
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index bd1a655..9431426 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -332,6 +332,9 @@ func respond(_ r: Request) throws -> Page {
+         guard let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }),
+               let index = game.clubs[club].depth(at: player.position).firstIndex(where: { $0.id == id }) else { throw DealError.notEligible }
+         game.clubs[club].move(id, to: index + (r.action == "raise" ? -1 : 1))
++    case "shopPlayer":
++        try game.shop(id)
++        destination = "Trade calls"
+     case "release": try game.release(id)
+     case "tag": try game.useTag(on: id)
+     case "extend": try game.negotiateExtension(id, deal: r.deal())
+@@ -376,6 +379,10 @@ func respond(_ r: Request) throws -> Page {
+         current = game
+     }
+     var page = desktopPage(game, destination)
++    if r.action == "shopPlayer", let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }) {
++        let count = game.availableTradeCalls.filter { $0.wanted.players.contains(id) }.count
++        page.subtitle = count == 0 ? "No offers for \(player.name)." : "\(count) \(count == 1 ? "offer" : "offers") for \(player.name)."
++    }
+     page.notice = notice
+     return page
+ }

@@ -1,0 +1,39 @@
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -313,8 +313,16 @@
+             }
+         }
+         if let attack {
+-            let snap = personnel?.underCenter.map { $0 ? " · under center" : " · shotgun" } ?? ""
+-            film.chart.append(FilmFact(label: "Offense", value: attack.rawValue + snap))
++            let underCenter = personnel?.underCenter
++            let call = runRead == nil ? nil : handoffConcept
++            if call?.rawValue == attack.rawValue {
++                if let underCenter {
++                    film.chart.append(FilmFact(label: "Alignment", value: underCenter ? "Under center" : "Shotgun"))
++                }
++            } else {
++                let snap = underCenter.map { $0 ? " · under center" : " · shotgun" } ?? ""
++                film.chart.append(FilmFact(label: call == nil ? "Offense" : "Offensive scheme", value: attack.rawValue + snap))
++            }
+         }
+         if let coverage { film.chart.append(FilmFact(label: "Coverage", value: coverage.rawValue)) }
+         if let emergency = personnel?.emergencyPlayers {
+--- a/Tests/PersonnelCoreTests/HandoffConceptTests.swift
++++ b/Tests/PersonnelCoreTests/HandoffConceptTests.swift
+@@ -65,6 +65,15 @@
+                 let concept = try XCTUnwrap(event.handoffConcept)
+                 let blocking = try XCTUnwrap(event.film(name: String.init).chart.first { $0.label == "Blocking" })
+                 XCTAssertTrue(blocking.value.hasPrefix(concept.rawValue))
++                let chart = event.film(name: String.init).chart
++                if concept.rawValue == event.attack?.rawValue {
++                    XCTAssertFalse(chart.contains { $0.label == "Offensive scheme" || $0.label == "Offense" })
++                    if let underCenter = event.personnel?.underCenter {
++                        XCTAssertEqual(chart.first { $0.label == "Alignment" }?.value, underCenter ? "Under center" : "Shotgun")
++                    }
++                } else {
++                    XCTAssertTrue(chart.contains { $0.label == "Offensive scheme" })
++                }
+                 XCTAssertTrue(event.offensiveUnit.contains(try XCTUnwrap(event.carrierID)))
+                 witnessed.insert("\(event.offenseID) \(concept.rawValue)")
+             }

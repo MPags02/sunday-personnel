@@ -1,0 +1,71 @@
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 1032a08..4d2eb3c 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -151,6 +151,8 @@ struct OfferAppeal {
+     var nextContract: Double { min(pay, futureOpportunity) }
+     var total: Double { pay + security + role + nextContract }
+ 
++    static func earlyMarketWeight(years: Int) -> Double { Double(max(0, 3 - years)) * 0.17 }
++
+     func signingReason(over alternative: OfferAppeal, deal: Deal, other: Deal) -> String {
+         if let here = receiving, let there = alternative.receiving, !here.unsettled, here.support > there.support {
+             let supportRatio = there.support / here.support
+@@ -178,6 +180,15 @@ struct OfferAppeal {
+                 ? "The shorter deal gave him a better chance to play his way into his next contract."
+                 : "He valued the chance to produce here before his next negotiation."
+         }
++        if deal.years <= 2, deal.years < other.years, futureOpportunity > 0, deal.originalAnnual <= other.originalAnnual,
++           deal.guaranteed <= other.guaranteed {
++            // Isolate the effect of waiting longer to negotiate at this same club and salary.
++            let laterWeight = Self.earlyMarketWeight(years: other.years) / Self.earlyMarketWeight(years: deal.years)
++            let creditWithLongerTerm = min(pay, futureOpportunity * laterWeight)
++            if nextContract - creditWithLongerTerm > total - alternative.total {
++                return "He chose the \(deal.years)-year offer over \(other.years) years to negotiate his next contract sooner."
++            }
++        }
+         return "The timing and expected pay per season made this his preferred offer."
+     }
+ }
+@@ -519,7 +530,7 @@ public enum Evaluation {
+         let stability = preferences.security * Double(deal.guaranteed) * 0.18
+         let receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)
+         let situation = value.expectedRole * (receiving?.support ?? 1)
+-        let upside = deal.years <= 2 && player.age <= 29 ? (3 - Double(deal.years)) * 0.17 : 0
++        let upside = player.age <= 29 ? OfferAppeal.earlyMarketWeight(years: deal.years) : 0
+         let opportunity = Double(value.estimate) * situation
+         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
+                            futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index 59b911f..9e77b41 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -333,6 +333,28 @@ final class RivalMarketTests: XCTestCase {
+         XCTAssertTrue(early.signingReason(over: longer, deal: one, other: three).contains("next contract"))
+     }
+ 
++    func testEarlierNegotiationOnlyExplainsTheChoiceWhenItsTermAdvantageChangesTheWinner() throws {
++        let one = try Deal(annual: 18_759, years: 1, guaranteed: 8_816, shape: .even)
++        let three = try Deal(annual: 19_200, years: 3, guaranteed: 25_920, shape: .even)
++        let receiver = OfferAppeal(pay: 18_759, security: 344, role: 1_228, futureOpportunity: 866)
++        let rival = OfferAppeal(pay: 17_178, security: 1_011, role: 2_180, futureOpportunity: 0)
++        XCTAssertGreaterThan(receiver.total, rival.total)
++        XCTAssertLessThan(receiver.total - receiver.nextContract, rival.total)
++        XCTAssertEqual(receiver.signingReason(over: rival, deal: one, other: three),
++                       "He chose the 1-year offer over 3 years to negotiate his next contract sooner.")
++
++        let two = try Deal(annual: 19_200, years: 2, guaranteed: 20_000, shape: .even)
++        XCTAssertGreaterThan(receiver.total - receiver.nextContract / 2, rival.total)
++        XCTAssertTrue(receiver.signingReason(over: rival, deal: one, other: two).contains("pay per season"))
++        let bridge = try Deal(annual: 18_759, years: 2, guaranteed: 8_816, shape: .even)
++        let four = try Deal(annual: 19_200, years: 4, guaranteed: 25_920, shape: .even)
++        XCTAssertEqual(receiver.signingReason(over: rival, deal: bridge, other: four),
++                       "He chose the 2-year offer over 4 years to negotiate his next contract sooner.")
++        let capped = OfferAppeal(pay: 18_759, security: 344, role: 1_228, futureOpportunity: 40_000)
++        let cappedRival = OfferAppeal(pay: 18_000, security: 300, role: 1_200, futureOpportunity: 40_000)
++        XCTAssertTrue(capped.signingReason(over: cappedRival, deal: one, other: two).contains("pay per season"))
++    }
++
+     func testEarlyReserveOfferCompetesWithFundedStartingInterest() throws {
+         var spring = Career(seed: 6026)
+         let user = spring.openings[0]

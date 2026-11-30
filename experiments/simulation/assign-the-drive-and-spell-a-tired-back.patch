@@ -1,0 +1,107 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 43e2e76..ff9758f 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -22,6 +22,7 @@ public struct FootballGame {
+     private var pendingTry: Double?
+     private var wear: [Int: Double] = [:]
+     private var backfieldWork: [Int: BackfieldWorkload] = [:]
++    private var seriesBackID: Int?
+     private var recentRushes: [[Int?]] = [[], []]
+     private var recentDropbacks: [[PlayEvent]] = [[], []]
+     public private(set) var record: GameRecord
+@@ -149,7 +150,13 @@ public struct FootballGame {
+                 seconds: seconds, margin: margin, chasingTimeouts: timeouts[margin > 0 ? 1-side : side],
+                 seed: random.state, event: &event)
+             openingDriveSnap = false
+-            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief)
++            if seriesBackID == nil || !(attackers.byPosition[.rb] ?? []).contains(where: { $0.id == seriesBackID }) {
++                var assignment = RandomSource(seed: random.state ^ 0xb5be8993b6147e6b)
++                seriesBackID = attackers.backToStartSeries(wear: wear, work: backfieldWork, draw: assignment.unit())
++            }
++            let seriesLoad = seriesBackID.flatMap { backfieldWork[$0]?.floor } ?? 0
++            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
++                                                    continuingBack: seriesBackID, sustainedWork: seriesLoad)
+             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
+                                                                 margin: margin, down: down, distance: distance, spot: spot)
+@@ -1035,6 +1042,7 @@ public struct FootballGame {
+ 
+     private mutating func resetSeries(at yard: Int) {
+         openingDriveSnap = true
++        seriesBackID = nil
+         spot = min(99, max(1, yard))
+         down = 1
+         lineToGain = min(100, spot + 10)
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index 422bec4..5bca4f3 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -97,10 +97,33 @@ struct AvailableRoster {
+         return result
+     }
+ 
+-    func offensiveUnit(twoEnds: Bool, wear: [Int: Double], quarterback: Athlete? = nil) -> [Athlete] {
++    func backToStartSeries(wear: [Int: Double], work: [Int: BackfieldWorkload], draw: Double) -> Int? {
++        guard let backs=byPosition[.rb], let lead=backs.first else { return nil }
++        guard let relief=backs.dropFirst().first, work[lead.id] != nil || work[relief.id] != nil else { return lead.id }
++        let difference=Double(lead.grade-relief.grade)
++        let fatigue=wear[lead.id,default:0]-wear[relief.id,default:0]
++        let reliefShare=min(0.55,max(0.025,0.24-0.016*difference+0.24*fatigue))
++        return draw < reliefShare ? relief.id : lead.id
++    }
++
++    func offensiveUnit(twoEnds: Bool, wear: [Int: Double], quarterback: Athlete? = nil, continuingBack: Int? = nil,
++                       sustainedWork: Double = 0) -> [Athlete] {
+         let slots = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false).offenseSlots
++        var assigned = quarterback.map { [0: $0] } ?? [:]
++        if let continuingBack, let backs = byPosition[.rb],
++           let runner = backs.first(where: { $0.id == continuingBack }),
++           let alternate = backs.first(where: { $0.id != continuingBack }) {
++            // Re-evaluate a back between drives. Within his series the staff can leave him
++            // on the field through several touches if his conditioning and relief warrant it.
++            let endurance = min(1, max(0, (runner.skills.stamina - 40) / 55))
++            let jobGap = min(0.38, max(-0.20, Double(runner.grade - alternate.grade) * 0.012))
++            let limit = 0.86 + 0.25 * endurance + jobGap + 0.80 * sustainedWork
++            if wear[continuingBack, default: 0] < limit {
++                assigned[1] = runner
++            }
++        }
+         return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear),
+-                    assigned: quarterback.map { [0: $0] })
++                    assigned: assigned)
+     }
+ 
+     func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double]) -> [Athlete] {
+diff --git a/Tests/PersonnelCoreTests/BackfieldDevelopmentTests.swift b/Tests/PersonnelCoreTests/BackfieldDevelopmentTests.swift
+index bd1e91c..359cac9 100644
+--- a/Tests/PersonnelCoreTests/BackfieldDevelopmentTests.swift
++++ b/Tests/PersonnelCoreTests/BackfieldDevelopmentTests.swift
+@@ -59,4 +59,27 @@ final class BackfieldDevelopmentTests: XCTestCase {
+         XCTAssertGreaterThan(worked.recovery, 0)
+         XCTAssertGreaterThan(worked.floor, conditioned.floor)
+     }
++
++    func testBackCanFinishHisSeriesAndGetReliefWhenExhaustedOrHurt() throws {
++        var club = Career(seed: 84217).clubs[5]
++        let backs = club.depth(at: .rb)
++        let lead = backs[0].id, relief = backs[1].id
++        for i in club.players.indices where club.players[i].position == .rb {
++            club.players[i].skills = backs[0].skills
++            club.players[i].skills.stamina = 85
++            club.players[i].weeksOut = 0
++        }
++        let roster = try AvailableRoster(club)
++        XCTAssertEqual(roster.backToStartSeries(wear: [:], work: [:], draw: 0), lead)
++        let work = [lead: BackfieldWorkload(touches: 20, stamina: 85)]
++        XCTAssertEqual(roster.backToStartSeries(wear: [:], work: work, draw: 0.01), relief)
++        XCTAssertEqual(roster.backToStartSeries(wear: [:], work: work, draw: 0.95), lead)
++        XCTAssertEqual(roster.offensiveUnit(twoEnds: true, wear: [lead: 1.25], continuingBack: lead, sustainedWork: 0.65)[1].id, lead)
++        XCTAssertEqual(roster.offensiveUnit(twoEnds: true, wear: [lead: 1.25])[1].id, relief)
++        XCTAssertEqual(roster.offensiveUnit(twoEnds: false, wear: [lead: 2.0], continuingBack: lead)[1].id, relief)
++        let index = try XCTUnwrap(club.players.firstIndex { $0.id == lead })
++        club.players[index].weeksOut = 2
++        let available = try AvailableRoster(club)
++        XCTAssertEqual(available.offensiveUnit(twoEnds: false, wear: [:], continuingBack: lead)[1].id, relief)
++    }
+ }

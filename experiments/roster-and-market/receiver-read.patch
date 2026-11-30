@@ -1,0 +1,236 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index fa39c5c..4276150 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -275,6 +275,11 @@ struct DealEditor: View {
+                         }
+                         LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
+                         LabeledContent("Agent priority", value: value.agentFocus(for: player))
++                        if let read = career.receiverValuationRead(for: player, club: club, value: value) {
++                            DisclosureGroup("Receiver valuation") {
++                                ForEach(read.lines, id: \.self) { Text($0) }
++                            }
++                        }
+                     }
+                     Section("Offer") {
+                         Stepper("Years · \(years)", value: $years, in: 1...7)
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index e6f4849..529de7d 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -274,9 +274,7 @@ public extension Career {
+             atStart.weeksOut = max(0, p.weeksOut - recovery)
+         }
+         let current = statistics[p.id]
+-        let prior = market?.lastSeason[p.id]
+-        var evidence = prior ?? PlayerLine()
+-        if let current { evidence.add(current) }
++        let evidence = recentContractFilm(p.id)
+         let scout = staffMember(.scouting, club: club)
+         let quality = (scout?.evaluation ?? 65) + (scout?.specialty == p.position ? 8 : 0)
+         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
+diff --git a/Sources/PersonnelCore/League/ReceiverValuation.swift b/Sources/PersonnelCore/League/ReceiverValuation.swift
+new file mode 100644
+index 0000000..27c2533
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ReceiverValuation.swift
+@@ -0,0 +1,47 @@
++import Foundation
++
++public struct ReceiverValuationRead {
++    public let production, opportunities, execution, job: String
++    public var lines: [String] { [production, opportunities, execution, job] }
++}
++
++extension Career {
++    func recentContractFilm(_ player: Int) -> PlayerLine {
++        var film = market?.lastSeason[player] ?? PlayerLine()
++        if let current = statistics[player] { film.add(current) }
++        return film
++    }
++
++    public func receiverValuationRead(for player: Athlete, club: Int, value: Valuation) -> ReceiverValuationRead? {
++        guard let outlook = value.receiving else { return nil }
++        let film = recentContractFilm(player.id)
++        let tape = film.film
++        let second = tape?.assignments?.secondRoutes
++        let reads = (tape?.firstReads ?? 0) + (second?.reads ?? 0)
++        let openings = (tape?.wonWindow ?? 0) + (second?.openings ?? 0)
++        let production = "Recent production · \(film.catches) \(film.catches == 1 ? "catch" : "catches") · \(film.receivingYards) yd"
++        // Older saves can carry box scores from before receivers had tracking.
++        let samples = [market?.lastSeason[player.id], statistics[player.id]].compactMap { $0 }
++        let tracked = samples.filter { sample in
++            guard let chart = sample.film else { return false }
++            return chart.firstReads > 0 || (chart.assignments?.secondRoutes?.reads ?? 0) > 0 ||
++                chart.catchableTargets > 0 || (chart.receivingDepth?.targets ?? 0) > 0
++        }.reduce(0) { $0 + $1.targets }
++        let opportunities: String
++        if film.targets == 0 { opportunities = "Targets · None in recent film" }
++        else if tracked == 0 { opportunities = "Targets · \(film.targets) · Catchability uncharted" }
++        else {
++            let missing = film.targets - tracked
++            let sample = tracked < 35 ? " · Limited sample" : ""
++            opportunities = "Catchable · \(tape?.catchableTargets ?? 0)/\(tracked) targets" +
++                (missing > 0 ? " · \(missing) uncharted" : "") + sample
++        }
++        let separation = reads > 0 ? "Open · \(openings)/\(reads) charted reads" : "Separation uncharted"
++        let hands: String
++        if let tape, tape.catchableTargets > 0 { hands = "\(tape.drops) \(tape.drops == 1 ? "drop" : "drops")" }
++        else { hands = "Hands untested" }
++        let job = "\(clubs[club].name) · \(value.job) · QB \(outlook.quarterbacks)"
++        return ReceiverValuationRead(production: production, opportunities: opportunities,
++                                     execution: separation + " · " + hands, job: job)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ReceiverValuationTests.swift b/Tests/PersonnelCoreTests/ReceiverValuationTests.swift
+new file mode 100644
+index 0000000..ec61577
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceiverValuationTests.swift
+@@ -0,0 +1,77 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceiverValuationTests: XCTestCase {
++    func testRecentFilmIncludesBothReadsAndShowsTheBuyingClub() throws {
++        var game = Career(seed: 64)
++        try game.acceptJob(game.openings[0])
++        let receiver = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .wr })
++        let club = try XCTUnwrap(game.userClub)
++        var prior = PlayerLine()
++        prior.targets = 4
++        prior.catches = 2
++        prior.receivingYards = 30
++        var film = FilmCounts()
++        film.firstReads = 4
++        film.wonWindow = 2
++        film.catchableTargets = 3
++        film.drops = 1
++        prior.film = film
++        var current = PlayerLine()
++        current.targets = 4
++        current.catches = 3
++        current.receivingYards = 23
++        current.film = FilmCounts()
++        current.film?.catchableTargets = 3
++        var second = SecondRouteWork()
++        second.reads = 7
++        second.openings = 5
++        current.film?.assignments = ProAssignments()
++        current.film?.assignments?.secondRoutes = second
++        game.market?.lastSeason[receiver.id] = prior
++        game.statistics[receiver.id] = current
++
++        for buyer in [club, (club + 1) % game.clubs.count] {
++            let value = game.evaluation(of: receiver, for: buyer)
++            let report = try XCTUnwrap(game.receiverValuationRead(for: receiver, club: buyer, value: value))
++            XCTAssertEqual(report.production, "Recent production · 5 catches · 53 yd")
++            XCTAssertEqual(report.opportunities, "Catchable · 6/8 targets · Limited sample")
++            XCTAssertEqual(report.execution, "Open · 7/11 charted reads · 1 drop")
++            XCTAssertTrue(report.job.contains(game.clubs[buyer].name))
++            XCTAssertTrue(report.job.contains(value.job))
++            XCTAssertTrue(report.job.contains(try XCTUnwrap(value.receiving?.quarterbacks)))
++        }
++        let passer = try XCTUnwrap(game.clubs[club].depth(at: .qb).first)
++        XCTAssertNil(game.receiverValuationRead(for: passer, club: club, value: game.evaluation(of: passer, for: club)))
++    }
++
++    func testUntargetedAndUntrackedFilmDoNotGradeHandsOrInventMisses() throws {
++        var game = Career(seed: 114)
++        try game.acceptJob(game.openings[0])
++        let receiver = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .te })
++        let club = try XCTUnwrap(game.userClub)
++        var newer = PlayerLine()
++        var tape = FilmCounts()
++        tape.firstReads = 1
++        newer.film = tape
++        game.statistics[receiver.id] = newer
++        func read(_ career: Career) throws -> ReceiverValuationRead {
++            let value = career.evaluation(of: receiver, for: club)
++            return try XCTUnwrap(career.receiverValuationRead(for: receiver, club: club, value: value))
++        }
++        XCTAssertEqual(try read(game).opportunities, "Targets · None in recent film")
++        XCTAssertEqual(try read(game).execution, "Open · 0/1 charted reads · Hands untested")
++
++        var untracked = PlayerLine()
++        untracked.targets = 20
++        untracked.catches = 11
++        game.market?.lastSeason[receiver.id] = untracked
++        XCTAssertEqual(try read(game).opportunities, "Targets · 20 · Catchability uncharted")
++        newer.targets = 45
++        newer.catches = 35
++        newer.film?.catchableTargets = 35
++        game.statistics[receiver.id] = newer
++        XCTAssertEqual(try read(game).opportunities, "Catchable · 35/45 targets · 20 uncharted")
++        XCTAssertEqual(try read(game).production, "Recent production · 46 catches · 0 yd")
++    }
++}
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index 1de647a..df26adf 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -46,6 +46,7 @@ namespace SundayPersonnel {
+     public class PlayerReports {
+         public string[] development { get; set; }
+         public string[] draft { get; set; }
++        public string[] valuation { get; set; }
+     }
+     public class Page {
+         public string careerID { get; set; }
+@@ -336,7 +337,9 @@ namespace SundayPersonnel {
+             var row = records.SelectedItem as Entry;
+             string nextKey = row == null ? null : row.key;
+             if (reportKey != nextKey) {
+-                selectedFile = "Player profile";
++                selectedFile = page.screen == "Free agents" && row != null && row.reports != null && row.reports.valuation != null
++                    && !(row.actions ?? new Choice[0]).Any(choice => choice.code == "withdraw" || choice.code == "counter")
++                    ? "Receiver valuation" : "Player profile";
+                 Control<ScrollViewer>("ReportScroll").ScrollToTop();
+             }
+             reportKey = nextKey;
+@@ -361,6 +364,7 @@ namespace SundayPersonnel {
+         void ShowPlayerFiles(Entry row, StackPanel report) {
+             var sections = new Dictionary<string, string[]>();
+             sections.Add("Player profile", null);
++            if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
+             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
+             if (row.reports != null && row.reports.draft != null) sections.Add("Original scouting file", row.reports.draft);
+             sections.Add("Career history", row.careerNotes);
+@@ -373,7 +377,8 @@ namespace SundayPersonnel {
+             Action show = () => {
+                 var notes = sections[selectedFile];
+                 foreach (Button action in Control<WrapPanel>("ItemActions").Children.OfType<Button>()) {
+-                    action.Visibility = notes == null || page.screen == "Undrafted rookies" ? Visibility.Visible : Visibility.Collapsed;
++                    action.Visibility = notes == null || selectedFile == "Receiver valuation" || page.screen == "Undrafted rookies"
++                        ? Visibility.Visible : Visibility.Collapsed;
+                 }
+                 FitPlayerCard();
+                 Control<TextBlock>("Detail").Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 86f60d4..c9e73c6 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -377,7 +377,7 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
+ }
+ 
+ struct PlayerReports: Encodable {
+-    var development, draft: [String]?
++    var development, draft, valuation: [String]?
+ 
+     init(_ g: Career, player: Athlete, observer: Int?) {
+         let pick = g.collegeFile(for: player.id)
+@@ -504,9 +504,13 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+             let team = g.clubs.indices.contains(season.club) ? g.clubs[season.club].name : "Club unrecorded"
+             history.append((["\(season.year) · \(team)", stats.joined(separator: " · ")] + season.developmentNotes(at: a.position, observer: t.id)).joined(separator: "\n"))
+         }
++        var reports = PlayerReports(g, player: a, observer: t.id)
++        if let read = g.receiverValuationRead(for: a, club: t.id, value: v) {
++            reports.valuation = read.lines + ["Agent priority · " + v.agentFocus(for: a)]
++        }
+         p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade, String(a.age), market ? money(v.estimate) : contract],
+                             detail: detail.joined(separator: "\n\n"), actions: actions, card: face, careerNotes: history,
+-                            reports: PlayerReports(g, player: a, observer: t.id)))
++                            reports: reports))
+     }
+     return p
+ }

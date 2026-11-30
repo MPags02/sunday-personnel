@@ -1,0 +1,213 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 3f3891d..e9daa83 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -15,6 +15,8 @@ public struct FootballGame {
+     private var timeouts = [3, 3]
+     private var overtimePossessions: Set<Int> = []
+     private var pendingKickoff = true
++    private var openingDriveSnap = true
++    private var quarterbacks: [QuarterbackRotation]
+     private var clockRunning = false
+     private var overtimeDefensiveScore = false
+     private var pendingTry: Double?
+@@ -28,6 +30,7 @@ public struct FootballGame {
+ 
+     public init(home: GameClub, away: GameClub, seed: UInt64, playoff: Bool = false) throws {
+         rosters = try [AvailableRoster(home), AvailableRoster(away)]
++        quarterbacks = rosters.map { QuarterbackRotation(starterID: $0.byPosition[.qb]?.first?.id) }
+         var source = RandomSource(seed: seed)
+         openingReceiver = source.integer(0...1)
+         side = openingReceiver
+@@ -142,7 +145,11 @@ public struct FootballGame {
+             let defensivePlan = defenders.club.plan
+             let nickelDraw = random.unit()
+             let heavy = random.unit() < strength.twoTightEndRate
+-            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
++            let relief = quarterbacks[side].passer(in: attackers, openingDrive: openingDriveSnap, quarter: quarter,
++                seconds: seconds, margin: margin, chasingTimeouts: timeouts[margin > 0 ? 1-side : side],
++                seed: random.state, event: &event)
++            openingDriveSnap = false
++            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief)
+             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
+                                                                 margin: margin, down: down, distance: distance, spot: spot)
+@@ -995,6 +1002,7 @@ public struct FootballGame {
+     }
+ 
+     private mutating func resetSeries(at yard: Int) {
++        openingDriveSnap = true
+         spot = min(99, max(1, yard))
+         down = 1
+         lineToGain = min(100, spot + 10)
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 167a764..105235f 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -33,6 +33,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var extraBlocker: Bool?
+     public var pressureResponse: PressureResponse?
+     public var offensiveUnit: [Int] = []
++    public var quarterbackChange: QuarterbackChange?
+     public var defensiveUnit: [Int] = []
+     public var pass: PassEvidence?
+     public var extraPointKickerID: Int?
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index c69962a..6470718 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -97,9 +97,10 @@ struct AvailableRoster {
+         return result
+     }
+ 
+-    func offensiveUnit(twoEnds: Bool, wear: [Int: Double]) -> [Athlete] {
++    func offensiveUnit(twoEnds: Bool, wear: [Int: Double], quarterback: Athlete? = nil) -> [Athlete] {
+         let slots = ScrimmagePersonnel(twoTightEnds: twoEnds, nickel: false).offenseSlots
+-        return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear))
++        return unit(slots, wear: wear, wideouts: receivers(for: twoEnds ? 2 : 3, wear: wear),
++                    assigned: quarterback.map { [0: $0] })
+     }
+ 
+     func defensiveUnit(personnel: ScrimmagePersonnel, against offense: [Athlete], wear: [Int: Double]) -> [Athlete] {
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index bd7b3cd..808b2c5 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -318,6 +318,10 @@ public extension PlayEvent {
+             }
+             if !changes.isEmpty { film.chart.append(FilmFact(label: "Emergency cover", value: changes.joined(separator: ", "))) }
+         }
++        if let change = quarterbackChange {
++            film.chart.append(FilmFact(label: change.starterReturning ? "Starter returns" : "QB relief",
++                value: "\(name(change.incomingID)) for \(name(change.outgoingID))"))
++        }
+         if let staffReview { film.chart.append(FilmFact(label: "Staff review", value: staffReview)) }
+         if let clock = twoMinuteWarningClock {
+             film.chart.append(FilmFact(label: "Two-minute warning", value: String(format: "%d:%02d", clock / 60, clock % 60)))
+diff --git a/Sources/PersonnelCore/Football/QuarterbackRelief.swift b/Sources/PersonnelCore/Football/QuarterbackRelief.swift
+new file mode 100644
+index 0000000..5d646fa
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/QuarterbackRelief.swift
+@@ -0,0 +1,55 @@
++import Foundation
++
++public struct QuarterbackChange: Codable, Equatable {
++    public let incomingID, outgoingID: Int
++    public let starterReturning: Bool
++}
++
++struct QuarterbackRotation {
++    let starterID: Int?
++    private(set) var reliefID: Int?
++
++    mutating func passer(in roster: AvailableRoster, openingDrive: Bool, quarter: Int, seconds: Int, margin: Int,
++                         chasingTimeouts: Int, seed: UInt64, event: inout PlayEvent) -> Athlete? {
++        guard quarter >= 4, let room = roster.byPosition[.qb], room.count >= 2,
++              let starter = room.first, starter.id == starterID else {
++            reliefID = nil
++            return nil
++        }
++        if let previous = reliefID {
++            guard let reserve = room.first(where: { $0.id == previous }) else {
++                reliefID = nil
++                return nil
++            }
++            if openingDrive && (quarter > 4 || abs(margin) <= 16) {
++                reliefID = nil
++                event.quarterbackChange = .init(incomingID: starter.id, outgoingID: reserve.id, starterReturning: true)
++                return starter
++            }
++            return reserve
++        }
++        guard openingDrive, quarter == 4, abs(margin) >= 17 else { return nil }
++        let reserve = room[1]
++        let probability = roster.club.plan.reliefChance(margin: margin, seconds: seconds,
++            chasingTimeouts: chasingTimeouts, starter: starter, reserve: reserve)
++        var sideline = RandomSource(seed: seed ^ 0x6986be9e2a9cdf2d)
++        guard sideline.unit() < probability else { return nil }
++        reliefID = reserve.id
++        event.quarterbackChange = .init(incomingID: reserve.id, outgoingID: starter.id, starterReturning: false)
++        return reserve
++    }
++}
++
++extension StaffPlan {
++    /// Chance that a staff opens a new fourth-quarter drive with its backup.
++    /// Based on first substitutions by margin and time in 2021–25 regular-season drives.
++    func reliefChance(margin: Int, seconds: Int, chasingTimeouts: Int, starter: Athlete, reserve: Athlete) -> Double {
++        guard abs(margin) >= 17 else { return 0 }
++        let size = Double(min(40, abs(margin)) - 21) / 7
++        let time = Double(seconds - 300 + 8 * (chasingTimeouts - 2)) / 120
++        let clock = margin > 0 ? -0.93 + 2.02 * size - 0.58 * time : -1.89 + 0.70 * size - 0.43 * time
++        let trust = min(0.4, max(-0.4, (reserve.skills.awareness - starter.skills.awareness) * 0.017))
++        let patience = (aggression - 0.5) * (margin > 0 ? -0.55 : -0.90)
++        return 1 / (1 + exp(-(clock + trust + patience)))
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/QuarterbackReliefTests.swift b/Tests/PersonnelCoreTests/QuarterbackReliefTests.swift
+new file mode 100644
+index 0000000..650520f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/QuarterbackReliefTests.swift
+@@ -0,0 +1,60 @@
++import XCTest
++@testable import PersonnelCore
++
++final class QuarterbackReliefTests: XCTestCase {
++    func testRoomStaysIntactAndStarterCanReturnWhenGameTightens() throws {
++        let roster = try AvailableRoster(Career(seed: 64511).clubs[0])
++        let qbs = try XCTUnwrap(roster.byPosition[.qb])
++        let first = qbs[0], backup = qbs[1]
++        let plan = roster.club.plan
++        func chance(_ lead: Int, _ seconds: Int) -> Double {
++            plan.reliefChance(margin: lead, seconds: seconds, chasingTimeouts: 2, starter: first, reserve: backup)
++        }
++        XCTAssertEqual(chance(16, 60), 0)
++        XCTAssertGreaterThan(chance(28, 160), chance(20, 160))
++        XCTAssertGreaterThan(chance(28, 160), chance(28, 800))
++        XCTAssertGreaterThan(chance(28, 160), chance(-28, 160))
++        var rotation = QuarterbackRotation(starterID: first.id)
++        var play = PlayEvent(id: 1, quarter: 4, seconds: 160, offenseID: roster.club.id, down: 1, toGo: 10, spot: 30, kind: .run, yards: 2)
++        func next(_ opens: Bool, _ margin: Int, _ seed: UInt64, _ available: AvailableRoster) -> Athlete? {
++            play.quarterbackChange = nil
++            return rotation.passer(in: available, openingDrive: opens, quarter: 4, seconds: 160,
++                margin: margin, chasingTimeouts: 2, seed: seed, event: &play)
++        }
++        XCTAssertNil(next(false, 30, 1, roster))
++        for seed in UInt64(0)..<64 where rotation.reliefID == nil { _ = next(true, 30, seed, roster) }
++        XCTAssertEqual(rotation.reliefID, backup.id)
++        XCTAssertEqual(play.quarterbackChange?.outgoingID, first.id)
++        XCTAssertEqual(next(false, 15, 1, roster)?.id, backup.id)
++        XCTAssertNil(play.quarterbackChange)
++        XCTAssertEqual(next(true, 15, 1, roster)?.id, first.id)
++        XCTAssertEqual(play.quarterbackChange?.starterReturning, true)
++        var hurt = roster
++        XCTAssertTrue(hurt.withdraw(first))
++        XCTAssertNil(next(true, 35, 0, hurt))
++        XCTAssertEqual(roster.byPosition[.qb]?.first?.id, first.id)
++    }
++
++    func testReliefActuallyTakesSnapsAndFilmNamesBothQuarterbacks() throws {
++        let clubs = Career(seed: 64511).clubs
++        let room = clubs[0].depth(at: .qb)
++        var appearances = 0
++        for i in 0..<24 {
++            var game = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(7951+i),
++                fourthQuarterSeconds: 270, homeDriveAt: 26, homeTimeouts: 2, homeDeficit: 32)
++            let record = game.finish()
++            guard let play = record.events.first(where: { $0.offenseID == clubs[0].id && $0.quarterbackChange != nil }),
++                  let change = play.quarterbackChange else { continue }
++            XCTAssertEqual(change.incomingID, room[1].id)
++            XCTAssertFalse(play.offensiveUnit.contains(room[0].id))
++            XCTAssertTrue(play.offensiveUnit.contains(room[1].id))
++            XCTAssertGreaterThan(record.players[room[1].id]?.snaps ?? 0, 0)
++            XCTAssertTrue(play.film(name: String.init).chart.contains { $0.label == "QB relief" && $0.value == "\(room[1].id) for \(room[0].id)" })
++            let saved = try PropertyListEncoder().encode(play)
++            XCTAssertEqual(try PropertyListDecoder().decode(PlayEvent.self, from: saved).quarterbackChange, change)
++            appearances += 1
++        }
++        XCTAssertGreaterThan(appearances, 0)
++        XCTAssertLessThan(appearances, 24)
++    }
++}

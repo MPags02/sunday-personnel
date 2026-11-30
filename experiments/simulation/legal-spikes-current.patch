@@ -1,0 +1,287 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index b03be7f..1756a8f 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -15,6 +15,7 @@ public struct FootballGame {
+     private var timeouts = [3, 3]
+     private var overtimePossessions: Set<Int> = []
+     private var pendingKickoff = true
++    private var clockRunning = false
+     private var overtimeDefensiveScore = false
+     private var pendingTry: Double?
+     private var wear: [Int: Double] = [:]
+@@ -37,14 +38,15 @@ public struct FootballGame {
+         record.chartsSackProtection = true
+     }
+ 
+-    /// Start a tied fourth-quarter series with the home offense in possession.
++    /// Start a fourth-quarter series with the home offense in possession.
+     init(home: GameClub, away: GameClub, seed: UInt64, fourthQuarterSeconds: Int, homeDriveAt yard: Int,
+-         homeTimeouts: Int) throws {
++         homeTimeouts: Int, homeDeficit: Int = 0) throws {
+         try self.init(home: home, away: away, seed: seed)
+         quarter = 4
+         seconds = fourthQuarterSeconds
+         side = 0
+         timeouts[0] = homeTimeouts
++        record.awayPoints = homeDeficit
+         pendingKickoff = false
+         resetSeries(at: yard)
+     }
+@@ -74,6 +76,13 @@ public struct FootballGame {
+         let kickDistance = 117 - spot
+         let kickRange = placekicking.range
+         let withinRange = kickDistance <= kickRange
++        let last = record.events.last
++        let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && withinRange && timeouts[side] == 0
++        let spikeWindow = seconds <= 15 || (seconds <= 23 && margin > -3 && placekicking.accuracy(from: kickDistance) >= 0.75)
++        let spike = closingKick && clockRunning && seconds >= 2 && spikeWindow && down < 4
++            && last?.offenseID == attackers.club.id && last?.injuredID == nil && last?.offensiveUnit.count == 11
++        let readyToKick = closingKick && last?.spike == true && last?.offenseID == attackers.club.id
++        clockRunning = false
+         let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
+             down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
+         let mustScoreTD = strength.needsTouchdownOnThisDrive(quarter: quarter, seconds: seconds, margin: margin,
+@@ -89,7 +98,17 @@ public struct FootballGame {
+         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
+             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
+         let kick = firstOfTwo ?? (down == 4 && withinRange && !chaseFourth)
+-        if !kneel && (endOfHalfKick || kick) {
++        if spike, let last, let quarterbackID = last.offensiveUnit.first,
++           let qb = attackers.healthy.first(where: { $0.id == quarterbackID }) {
++            event.kind = .incompletion
++            event.spike = true
++            event.passerID = qb.id
++            event.personnel = last.personnel
++            event.offensiveUnit = last.offensiveUnit
++            event.defensiveUnit = last.defensiveUnit
++            event.detail = "\(qb.name) spiked the ball to stop the clock."
++            down += 1
++        } else if !kneel && (endOfHalfKick || kick || readyToKick) {
+             event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
+             event.defensiveUnit = defenders.specialTeams(.kickRush).map(\.id)
+             let accuracy = placekicking.accuracy(from: kickDistance)
+@@ -204,7 +223,7 @@ public struct FootballGame {
+         }
+ 
+         let change = originalSide != side
+-        let liveSeconds = random.integer(4...9)
++        let liveSeconds = event.spike == true ? 1 : random.integer(4...9)
+         var elapsed = liveSeconds
+         let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+         if !deadBall {
+@@ -224,6 +243,7 @@ public struct FootballGame {
+                     timeouts[clockManager] -= 1
+                     event.timeoutTeam = rosters[clockManager].club.id
+                 } else {
++                    clockRunning = true
+                     if lateHalf && trailing { elapsed += random.integer(7...14) }
+                     else if outOfBounds { elapsed += random.integer(15...25) }
+                     else if quarter >= 4 && margin > 0 && seconds <= 300 { elapsed += random.integer(35...40) }
+@@ -235,6 +255,7 @@ public struct FootballGame {
+                                               atWhistle: seconds - liveSeconds, nextSnap: seconds - elapsed) {
+             elapsed = seconds - warning
+             event.twoMinuteWarningClock = warning
++            clockRunning = false
+         }
+         finishTouchdown(&event, at: max(0, seconds - elapsed))
+         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
+@@ -748,6 +769,7 @@ public struct FootballGame {
+     }
+ 
+     private mutating func kickOff() -> PlayEvent {
++        clockRunning = false
+         pendingKickoff = false
+         let kickingSide = 1 - side
+         let specialist = rosters[side].returner
+@@ -860,6 +882,7 @@ public struct FootballGame {
+     }
+ 
+     private mutating func endPeriod() {
++        clockRunning = false
+         if quarter == 4 || quarter >= 5 {
+             if record.homePoints != record.awayPoints || (quarter >= 5 && !playoff) {
+                 if quarter < 5 || !playoff || overtimePossessions.count == 2 {
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 8f10b36..7049709 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -14,6 +14,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var quarter, seconds, offenseID, down, toGo, spot: Int
+     public var kind: PlayKind
+     public var yards: Int
++    public var spike: Bool?
+     public var passerID, carrierID, targetID, defenderID: Int?
+     public var firstReadID, blockerID, rusherID: Int?
+     public var coverID: Int?
+@@ -321,6 +322,7 @@ public struct PuntingLine: Codable, Equatable {
+ public struct PlayerLine: Codable, Equatable {
+     public var snaps = 0
+     public var attempts = 0, completions = 0, passYards = 0, interceptions = 0, sacksTaken = 0, passTD = 0
++    public var spikes: Int?
+     public var rushes = 0, rushYards = 0, rushTD = 0
+     public var rushUsage: RushUsage?
+     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
+@@ -610,6 +612,7 @@ public struct GameRecord: Codable, Equatable {
+             switch event.kind {
+             case .completion, .incompletion, .interception:
+                 players[qb, default: PlayerLine()].attempts += 1
++                if event.spike == true { players[qb, default: PlayerLine()].spikes = (players[qb]?.spikes ?? 0) + 1 }
+                 if event.kind == .completion {
+                     players[qb, default: PlayerLine()].completions += 1
+                     players[qb, default: PlayerLine()].passYards += event.yards
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 32035d8..3f210ed 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -44,7 +44,10 @@ public extension PlayEvent {
+             spot == 50 ? "Midfield" : (spot < 50 ? "Own \(spot)" : "Opponent \(100 - spot)")
+         }
+         let distance = "\(abs(yards)) \(abs(yards) == 1 ? "yard" : "yards")"
+-        if let pass {
++        if spike == true {
++            film.result = "Spike · clock stopped"
++            film.credits = [player("Quarterback", passerID)].compactMap { $0 }
++        } else if let pass {
+             switch pass.result {
+             case .caught: film.result = yards < 0 ? "Complete · loss of \(distance)" : "Complete · \(distance)"
+             case .incomplete: film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 7a61642..b672bbc 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -299,6 +299,7 @@ extension PlayerLine {
+         addDefensiveSpecialTeamsStats(game)
+         snaps += game.snaps
+         attempts += game.attempts
++        if let count = game.spikes { spikes = (spikes ?? 0) + count }
+         completions += game.completions
+         passYards += game.passYards
+         interceptions += game.interceptions
+diff --git a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+index fdf0a72..b01ba25 100644
+--- a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
++++ b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+@@ -51,6 +51,49 @@ final class FieldGoalClockTests: XCTestCase {
+         XCTAssertFalse(needsTD(5, 82, 4, 2, quarter: 2))
+     }
+ 
++    func testSpikeKeepsTheKickAndCountsAsAnUntargetedPassAttempt() throws {
++        let league = Career(seed: 64512)
++        var witnessed = 0
++        for trial in 0..<160 {
++            let home = league.clubs[trial % 32], away = league.clubs[(trial + 1) % 32]
++            let deficit = trial % 3 + 1
++            var game = try FootballGame(home: home, away: away, seed: UInt64(41600 + trial),
++                                        fourthQuarterSeconds: 29, homeDriveAt: 75, homeTimeouts: 0,
++                                        homeDeficit: deficit)
++            for _ in 0..<8 {
++                let previous = game.record.events.last
++                let oldLines = game.record.players
++                guard let play = game.advance() else { break }
++                guard play.spike == true else { continue }
++                witnessed += 1
++                let prior = try XCTUnwrap(previous), qb = try XCTUnwrap(play.passerID)
++                XCTAssertNil(prior.timeoutTeam)
++                XCTAssertTrue([.run, .completion, .scramble, .sack].contains(prior.kind))
++                XCTAssertEqual(play.offensiveUnit, prior.offensiveUnit)
++                XCTAssertEqual(play.defensiveUnit, prior.defensiveUnit)
++                XCTAssertEqual(play.kind, .incompletion)
++                XCTAssertNil(play.targetID)
++                XCTAssertNil(play.pass)
++                let line = try XCTUnwrap(game.record.players[qb])
++                XCTAssertEqual(line.attempts, (oldLines[qb]?.attempts ?? 0) + 1)
++                XCTAssertEqual(line.spikes, (oldLines[qb]?.spikes ?? 0) + 1)
++                XCTAssertEqual(line.completions, oldLines[qb]?.completions ?? 0)
++                var total = PlayerLine()
++                total.add(line)
++                XCTAssertEqual(total.spikes, line.spikes)
++                let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play))
++                XCTAssertEqual(restored.film(name: String.init).result, "Spike · clock stopped")
++                let kick = try XCTUnwrap(game.advance())
++                XCTAssertTrue([.fieldGoal, .missedKick].contains(kick.kind))
++                XCTAssertEqual(kick.down, play.down + 1)
++                XCTAssertEqual(kick.spot, play.spot)
++                XCTAssertEqual(kick.seconds, play.seconds - 1)
++                break
++            }
++        }
++        XCTAssertGreaterThan(witnessed, 1)
++    }
++
+     func testOffenseCanUseOnlyTimeLeftAtTheWhistleInItsKickersRange() {
+         func stop(clock: Int = 35, distance: Int = 57, range: Int = 57, timeouts: Int = 1,
+                   quarter: Int = 4, margin: Int = 0, playoff: Bool = false) -> Int? {
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 4b6780b..3163b64 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -185,7 +185,7 @@ def season_profiles(career, seasons, completed):
+                 scrambled = dict(zip(runs[::2], runs[1::2])).get("Scrambles", {})
+                 carries = scrambled.get("carries", 0)
+                 sacks = line.get("sacksTaken", 0)
+-                dropbacks = line.get("attempts", 0) + sacks + carries
++                dropbacks = line.get("attempts", 0) - (line.get("spikes") or 0) + sacks + carries
+                 if dropbacks >= 250:
+                     quarterback_lines.append((dropbacks, sacks, carries, scrambled.get("yards", 0)))
+             if pos in ("RB", "TE", "WR") and line.get("targets", 0) >= 60:
+@@ -597,7 +597,9 @@ def late_game_possessions(game):
+                 active["snaps"] += 1
+                 if (qb := play.get("passerID")) is not None and kind in ("completion", "incompletion", "interception", "sack", "scramble"):
+                     line = active["passers"].setdefault(str(qb), Counter())
+-                    line["dropbacks"] += 1
++                    line["dropbacks"] += int(not play.get("spike"))
++                    if play.get("spike"):
++                        line["spikes"] += 1
+                     line["attempts"] += int(kind in ("completion", "incompletion", "interception"))
+                     line["completions"] += int(kind == "completion")
+                     line["yards"] += play["yards"] if kind == "completion" else 0
+@@ -627,7 +629,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+         quarter, team, kind = play["quarter"], play["offenseID"], play["kind"]
+         opponent = game["awayID"] if team == game["homeID"] else game["homeID"]
+         margin = scores[team] - scores[opponent]
+-        passing = kind in ("completion", "incompletion", "interception", "sack", "scramble")
++        passing = kind in ("completion", "incompletion", "interception", "sack", "scramble") and not play.get("spike")
+         if passing or (kind in ("run", "fumble") and play.get("carrierID") is not None):
+             call = "pass" if passing else "run"
+             by_period[quarter][call] += 1
+@@ -674,6 +676,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+ 
+         if kind in ("completion", "incompletion", "interception"):
+             credit("passerID", "attempts")
++            if play.get("spike"):
++                credit("passerID", "spikes")
+             credit("targetID", "targets")
+         if kind == "interception":
+             credit("passerID", "interceptions")
+@@ -785,7 +789,7 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+     for side in ("home", "away"):
+         if scores[game[side + "ID"]] != game[side + "Points"]:
+             raise ValueError(f"Scoring plays disagree with the final score for {side} in {fixture}")
+-    stats = ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken",
++    stats = ("attempts", "spikes", "completions", "passYards", "passTD", "interceptions", "sacksTaken",
+              "rushes", "rushYards", "targets", "catches", "receivingYards", "receivingTD",
+              "defensiveSacks", "pressures", "sacksAllowed", "snaps", "specialSnaps")
+     for player in players.keys() | game["players"].keys():
+diff --git a/Tools/test_audit_quarterback.py b/Tools/test_audit_quarterback.py
+index d6f0f12..556d32c 100644
+--- a/Tools/test_audit_quarterback.py
++++ b/Tools/test_audit_quarterback.py
+@@ -5,6 +5,17 @@ from audit_simulation import audit, audit_plays, quarterback_read_history
+ 
+ 
+ class QuarterbackFilmTests(unittest.TestCase):
++    def test_clock_spike_is_an_attempt_without_a_receiver_or_a_coverage_read(self):
++        game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
++                "events": [{"id": 1, "kind": "incompletion", "spike": True, "quarter": 4, "seconds": 9,
++                            "offenseID": 0, "passerID": 9}], "players": {"9": {"attempts": 1, "spikes": 1}}}
++        periods, scores = defaultdict(Counter), defaultdict(Counter)
++        audit_plays(game, periods, scores, require_read_charts=True)
++        self.assertEqual(sum(row["pass"] for row in periods.values()), 0)
++        del game["players"]["9"]["spikes"]
++        with self.assertRaisesRegex(ValueError, "spikes"):
++            audit_plays(game, periods, scores, require_read_charts=True)
++
+     def test_sack_and_short_throw_rebuild_two_first_reads_but_one_attempt(self):
+         reads = {"deep": 1, "short": 1, "deepPressures": 1, "shortPressures": 0, "attempts": 1}
+         game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},

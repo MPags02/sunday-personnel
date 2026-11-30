@@ -1,0 +1,165 @@
+diff --git a/Sources/PersonnelCore/Football/QuarterbackReadSample.swift b/Sources/PersonnelCore/Football/QuarterbackReadSample.swift
+index c876159..5a35efd 100644
+--- a/Sources/PersonnelCore/Football/QuarterbackReadSample.swift
++++ b/Sources/PersonnelCore/Football/QuarterbackReadSample.swift
+@@ -32,6 +32,13 @@ public struct QuarterbackReadSample: Codable, Equatable {
+         attempts += other.attempts
+     }
+ 
++    var oftenPressuredOnDownfieldReads: Bool {
++        guard deep >= 20, short >= 20, Double(deep) / Double(deep + short) >= 0.40 else { return false }
++        let downfieldRate = Double(deepPressures) / Double(deep)
++        let shortRate = Double(shortPressures) / Double(short)
++        return downfieldRate >= 0.50 && downfieldRate - shortRate >= 0.15
++    }
++
+     public var pressureSummary: String? {
+         var reads: [String] = []
+         if deep > 0 { reads.append("Downfield \(deepPressures)/\(deep)") }
+@@ -41,6 +48,13 @@ public struct QuarterbackReadSample: Codable, Equatable {
+ }
+ 
+ public extension PlayerLine {
++    /// In a partial chart the recorded throws establish a lower bound, even if older attempts lack routes.
++    internal var frequentlyThrowsDownfield: Bool? {
++        guard attempts >= 30, let film else { return nil }
++        if Double(film.deepAttempts) / Double(attempts) > 0.24 { return true }
++        return film.quarterbackReads?.attempts == attempts ? false : nil
++    }
++
+     var downfieldThrowEvidence: String? {
+         guard attempts > 0 else { return nil }
+         guard let film else { return "Route film unavailable · \(attempts) total attempts" }
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index a60cbb8..cd6c21b 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -61,10 +61,12 @@ public extension Career {
+             }
+         }
+         if let passer = starter(opponent, .qb) {
+-            let film = statistics[passer.id]?.film
+-            let attempts = statistics[passer.id]?.attempts ?? 0
+-            let vertical = attempts >= 30 ? Double(film?.deepAttempts ?? 0) / Double(attempts) > 0.24 : passer.style.vertical > 0.64
+-            if vertical && team.plan.defense == .press {
++            let line = statistics[passer.id]
++            let chartedThrows = line?.frequentlyThrowsDownfield
++            let vertical = chartedThrows ?? (passer.style.vertical > 0.64)
++            let reads = line?.film?.quarterbackReads
++            let attackFirstRead = team.plan.defense == .press && reads?.oftenPressuredOnDownfieldReads == true
++            if team.plan.defense == .press && (vertical || attackFirstRead) {
+                 team.plan.blitzRate = min(0.85, (team.plan.blitzRate ?? 0.48) + 0.12 * defensiveAdjustment)
+                 coverage = "More five-man rushes against \(passer.name). Corners get less help outside."
+             } else if vertical {
+@@ -74,10 +76,13 @@ public extension Career {
+             } else {
+                 coverage = "Base pressure and coverage calls against \(passer.name)."
+             }
+-            if attempts >= 30, let evidence = statistics[passer.id]?.downfieldThrowEvidence {
+-                coverage += "\n" + evidence
++            if attackFirstRead, let pressure = reads?.pressureSummary {
++                coverage += "\n" + pressure
+             } else {
+-                coverage += "\nScouting · " + passer.style.firstReadPreference
++                if let line, line.attempts >= 30, let evidence = line.downfieldThrowEvidence {
++                    coverage += "\n" + evidence
++                }
++                if chartedThrows == nil { coverage += "\nScouting · " + passer.style.firstReadPreference }
+             }
+         }
+         if let back = starter(opponent, .rb), let line = statistics[back.id], line.rushes >= 18, line.rushYards >= line.rushes * 5 {
+diff --git a/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+index 7e0394f..1887fd9 100644
+--- a/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
++++ b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+@@ -2,7 +2,12 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class QuarterbackReadSampleTests: XCTestCase {
+-    func testStyleDescribesPreferenceAndTheCoordinatorSwitchesToObservedThrows() {
++    private func sample(deep: Int, short: Int, deepPressures: Int, shortPressures: Int, attempts: Int) throws -> QuarterbackReadSample {
++        let fields = ["deep": deep, "short": short, "deepPressures": deepPressures, "shortPressures": shortPressures, "attempts": attempts]
++        return try JSONDecoder().decode(QuarterbackReadSample.self, from: JSONEncoder().encode(fields))
++    }
++
++    func testStyleDescribesPreferenceAndTheCoordinatorSwitchesToObservedThrows() throws {
+         var game = Career(seed: 18059)
+         let offense = 2, defense = 5
+         let qb = game.clubs[offense].depth(at: .qb).first!
+@@ -21,17 +26,58 @@ final class QuarterbackReadSampleTests: XCTestCase {
+         line.attempts = 30
+         game.statistics[qb.id] = line
+         let fromFilm = game.weeklyPlan(for: defense, against: offense)
+-        XCTAssertTrue(fromFilm.coverageNote.contains("Base pressure"))
++        XCTAssertTrue(fromFilm.coverageNote.contains("More five-man rushes"))
++        XCTAssertTrue(fromFilm.coverageNote.contains("Scouting · Looks downfield first"))
+         XCTAssertTrue(fromFilm.coverageNote.contains("3 · 30 total attempts (charted attempt count unavailable)"))
++        line.film?.quarterbackReads = try sample(deep: 20, short: 14, deepPressures: 8, shortPressures: 2, attempts: 30)
++        game.statistics[qb.id] = line
++        let complete = game.weeklyPlan(for: defense, against: offense)
++        XCTAssertTrue(complete.coverageNote.contains("Base pressure"))
++        XCTAssertTrue(complete.coverageNote.contains("3/30 attempts"))
++        line.film?.quarterbackReads = try sample(deep: 8, short: 6, deepPressures: 3, shortPressures: 1, attempts: 12)
++        game.statistics[qb.id] = line
++        let partial = game.weeklyPlan(for: defense, against: offense)
++        XCTAssertTrue(partial.coverageNote.contains("partial route chart"))
++        XCTAssertTrue(partial.coverageNote.contains("Scouting · Looks downfield first"))
++        game.clubs[offense].players[i].style.vertical = 0.15
+         line.film?.deepAttempts = 8
+         game.statistics[qb.id] = line
+         XCTAssertTrue(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("More five-man rushes"))
+         line.film = nil
+         game.statistics[qb.id] = line
+         XCTAssertTrue(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("Route film unavailable"))
++        XCTAssertTrue(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("Scouting · Prefers a quick first read"))
+         XCTAssertFalse(game.weeklyPlan(for: defense, against: offense).coverageNote.contains("0/30"))
+     }
+ 
++    func testPressureCoachUsesFirstReadFilmEvenWhenFewThrowsReachTheDownfieldRoute() throws {
++        var game = Career(seed: 18059)
++        let qb = game.clubs[2].depth(at: .qb).first!
++        var line = PlayerLine()
++        line.attempts = 315
++        line.film = FilmCounts()
++        line.film?.deepAttempts = 72
++        // Cole Briggs' season: pressure on 97 of 159 downfield reads and 25 of 216 short reads.
++        line.film?.quarterbackReads = try sample(deep: 159, short: 216, deepPressures: 97, shortPressures: 25, attempts: 315)
++        game.statistics[qb.id] = line
++        game.clubs[5].plan.defense = .press
++        let pressure = game.weeklyPlan(for: 5, against: 2)
++        XCTAssertTrue(pressure.coverageNote.contains("Downfield 97/159 · Short 25/216"))
++        XCTAssertGreaterThan(pressure.team.plan.blitzRate ?? 0, game.clubs[5].plan.blitzRate ?? 0.48)
++        game.clubs[5].plan.defense = .quarters
++        XCTAssertTrue(game.weeklyPlan(for: 5, against: 2).coverageNote.contains("Base pressure"))
++        game.clubs[5].plan.defense = .press
++        for reads in [
++            try sample(deep: 11, short: 14, deepPressures: 9, shortPressures: 1, attempts: 20),
++            try sample(deep: 159, short: 216, deepPressures: 42, shortPressures: 25, attempts: 315),
++            try sample(deep: 159, short: 216, deepPressures: 97, shortPressures: 125, attempts: 315)
++        ] {
++            line.film?.quarterbackReads = reads
++            game.statistics[qb.id] = line
++            XCTAssertFalse(game.weeklyPlan(for: 5, against: 2).coverageNote.contains("Charted pressures by first read"))
++        }
++    }
++
+     func testPressureByFirstReadIncludesSacksAndOutletsAndSurvivesTotalsAndLegacyMerges() throws {
+         let clubs = Career(seed: 18059).clubs
+         var career = PlayerLine()
+diff --git a/docs/development.md b/docs/development.md
+index cbb2a56..b20bf13 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -26,6 +26,12 @@ For a fourth-quarter play-calling reference, the 2021–25 NFL regular seasons h
+ 
+ The first 30-season audit matched the weekly and annual player totals across 8,160 games for all 13 checked statistics. It also found a median individual season sack leader of 26 and a 313-sack career. Eight fresh leagues on build 8f08974 credited every sack to an edge rusher or defensive tackle. The 2025 NFL season record was 23 and Bruce Smith recorded 200 in a career. Trace each sack to the rush assignment, the protection and the time to throw. Test the player distribution again after changing those matchups. [NFL season record](https://www.nfl.com/news/browns-de-myles-garrett-reaches-23-sacks-sets-new-nfl-single-season-record) · [Bruce Smith’s career](https://www.profootballhof.com/players/bruce-smith) · [Vikings on pressure assignments](https://www.vikings.com/news/defense-performance-improvement-next-gen-stats-offseason-2025)
+ 
++A pressure-oriented coordinator can use repeated pressure on a quarterback's downfield first reads when preparing for an opponent. The coach needs at least 20 charted reads at each depth. In the eight-season test, Cole Briggs saw pressure on 97 of 159 downfield first reads and 25 of 216 short first reads. He threw to a downfield route on 72 of 315 attempts. The defense can send another rusher against that tendency at the cost of coverage outside. Pressure counts describe the outcome of the play. Assigning blame to a blocker requires the individual rush matchup. [Eagles film on rush timing and coverage](https://www.philadelphiaeagles.com/news/eagle-eye-jim-schwartz-s-attack-defense-16818150)
++
++A paired late-drive test held the quarterback, protection, coverage and random draw fixed on 1,102 fourth-quarter dropbacks. Each offense trailed by one score with two minutes or less and needed at least 25 more yards to reach the end zone or an estimated field-goal position. Increasing the chance of starting downfield by 12 percentage points produced 97 targets of 20 air yards or more, up from 67. Sacks rose from 65 to 78 and completed pass yards went from 7,470 to 7,441. The experiment measures the individual play. Drive success still depends on the score, remaining clock and where the catch ends.
++
++For the Briggs exhibition, Flint Hills used its saved roster and started him at quarterback. His team played each of ten pressure-oriented opponents 64 times with identical game seeds. Recognizing his first-read pressure pattern raised five-man rushes from 11,269 to 13,108 and sacks from 2,398 to 2,461. Flint Hills won nine fewer games overall, but won eight more against Port Union. These exhibition results describe those personnel matchups.
++
+ ## Design agreement and implementation
+ 
+ Use the [whole-game design](game-design.md) as the working agreement. Walk through two jobs with the same ownership target and different rosters, then follow a career through a dismissal and a new opening. For each major choice, establish what the GM knows, what the coaches control, what the GM gives up and when they can tell whether it worked.

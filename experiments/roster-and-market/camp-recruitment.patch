@@ -1,0 +1,608 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index e92e699..ca26bbb 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -282,7 +282,9 @@ struct DealEditor: View {
+                         }
+                     }
+                     Section("Offer") {
+-                        Stepper("Years · \(years)", value: $years, in: 1...7)
++                        if let term = career.initialRookieTerm(for: player, club: club), !extending {
++                            LabeledContent("First rookie contract", value: "\(term) years")
++                        } else { Stepper("Years · \(years)", value: $years, in: 1...7) }
+                         LabeledContent("Annual salary ($m)") { TextField("Salary", value: $annual, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("annual-offer") }
+                         LabeledContent("Total guarantee ($m)") { TextField("Guarantee", value: $guarantee, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                         Picker("Salary loading", selection: $shape) {
+@@ -359,8 +361,10 @@ struct DealEditor: View {
+             .navigationBarTitleDisplayMode(.inline)
+             .task {
+                 guard !initialized, let career = store.career else { return }
+-                annual = Double(career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil).estimate) / 1000
++                let value = career.evaluation(of: player, for: club, extensionMarket: extending ? career.market : nil)
++                annual = Double(value.estimate) / 1000
+                 guarantee = annual
++                if let rookie = value.undraftedOffer { setTerms(rookie) }
+                 if let offer = career.market?.offers.first(where: { $0.playerID == player.id && $0.clubID == club }) {
+                     setTerms(offer.deal)
+                     fallback = offer.fallbackAtPosition == true
+@@ -569,7 +573,7 @@ struct DraftRoom: View {
+                     Button("Trade this pick") { tradingPick = pick }
+                 }
+             } else if !board.order.isEmpty {
+-                Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
++                Text(career.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+             } else {
+                 Text(assignments).font(.body).fixedSize(horizontal: false, vertical: true)
+             }
+@@ -600,7 +604,7 @@ struct DraftRoom: View {
+         }
+         if !searching {
+             Section {
+-                Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
++                Text(career.campRecruitingNotice ?? "Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
+                 if let notice = career.draft?.tradedPinNotice(for: club) {
+                     NavigationLink(notice) { DraftTrackerRoom(club: club, tradePinsOnly: true) }
+                 }
+diff --git a/Sources/PersonnelCore/League/CampRecruitment.swift b/Sources/PersonnelCore/League/CampRecruitment.swift
+new file mode 100644
+index 0000000..83ae4e9
+--- /dev/null
++++ b/Sources/PersonnelCore/League/CampRecruitment.swift
+@@ -0,0 +1,84 @@
++import Foundation
++
++extension Career {
++    func isFirstCampContract(_ player: Athlete, market: LeagueMarket) -> Bool {
++        guard market.phase == .camp, market.contracts[player.id] == nil, market.signings?[player.id] == nil,
++              draft?.board.contains(where: { $0.id == player.id && $0.teamID == nil }) == true,
++              market.freeAgents.contains(where: { $0.id == player.id }) else { return false }
++        // A practice deal or a prior release can predate an active-market signing report in an existing career.
++        let recorded = market.transactionSeasons?[market.newsYear ?? year + 1] ?? []
++        return !recorded.contains { move in
++            move.phase == .camp && move.playerIDs?.contains(player.id) == true
++                && (move.waiver != nil || move.summary.hasSuffix(" released \(player.name).")
++                    || move.summary.hasSuffix(" practice squad."))
++        }
++    }
++
++    func campRookieIDs(in market: LeagueMarket) -> Set<Int> {
++        guard market.phase == .camp, let draft else { return [] }
++        return Set(draft.board.filter { $0.teamID == nil && isFirstCampContract($0.athlete, market: market) }.map(\.id))
++    }
++
++    public func initialRookieTerm(for player: Athlete, club: Int) -> Int? {
++        guard let market, isFirstCampContract(player, market: market) else { return nil }
++        // Preserve a bid already on the books when an older career is opened.
++        return market.offers.first { $0.clubID == club && $0.playerID == player.id }?.deal.years ?? RookieScale.undraftedYears
++    }
++    public var campRecruitingNotice: String? {
++        guard market?.phase == .camp, let draft else { return nil }
++        let next = max(completedPreseasonGames + 1, (draft.recruitedForExhibition ?? 0) + 1)
++        return next <= MedicalCalendar.exhibitions ? "Rival bids before exhibition \(next)" : nil
++    }
++
++    mutating func settleCampRecruitment(before exhibition: Int) throws {
++        guard let office = draft, let market else { return }
++        let pending = Set(market.offers.map(\.playerID))
++        let rookieBid = !pending.isEmpty && !campRookieIDs(in: market).isDisjoint(with: pending)
++        if office.recruitedForExhibition != exhibition || rookieBid {
++            try resolveMarketRound(settlingWaivers: false, automaticCampRecruitment: true)
++        }
++    }
++
++    /// A camp contract buys a real place on the preseason roster. The regular cutdown still decides the 53.
++    func campRookieSearches(in ledger: LeagueMarket, players: [Athlete], user: Int, limit: Int,
++                            exhibition: Int) -> [RivalMarketSearch] {
++        guard !players.isEmpty else { return [] }
++        let pool = Dictionary(grouping: players.filter { $0.weeksOut == 0 }, by: \.position)
++        var searches: [RivalMarketSearch] = []
++        for club in clubs where club.id != user && club.players.count < limit {
++            let room = ledger.cap - ledger.committed(club)
++            guard room >= 750 else { continue }
++            let observer = staffMember(.scouting, club: club.id)?.evaluation ?? 65
++            var rooms: [(position: Position, score: Double, offers: [MarketOffer])] = []
++            for pos in Position.allCases {
++                guard let rookies = pool[pos] else { continue }
++                let depth = club.depth(at: pos).filter { $0.weeksOut == 0 }
++                let grades = depth.map { Evaluation.grade($0, observer: club.id, scoutQuality: observer) }.sorted(by: >)
++                let boundary = grades.count < pos.rosterSize ? 45 : grades[pos.rosterSize - 1]
++                let crowded = max(0, grades.count - pos.rosterSize)
++                let openings = max(0, pos.rosterSize - grades.count)
++                var offers: [(score: Double, offer: MarketOffer)] = []
++                for rookie in rookies {
++                    let grade = Evaluation.grade(rookie, observer: club.id, scoutQuality: observer)
++                    let margin = grade - boundary
++                    // Even a full position can audition a genuine challenger. A fourth body for a one-player job needs a clear edge.
++                    guard margin >= -6 + 5 * crowded else { continue }
++                    let value = evaluation(of: rookie, for: club.id)
++                    guard let deal = value.undraftedOffer else { continue }
++                    let score = Double(min(30, margin) + min(3, openings) * 4) + 6 * value.expectedRole
++                    offers.append((score, MarketOffer(playerID: rookie.id, clubID: club.id, deal: deal)))
++                }
++                offers.sort { $0.score == $1.score ? $0.offer.playerID < $1.offer.playerID : $0.score > $1.score }
++                if let first = offers.first {
++                    rooms.append((pos, first.score, offers.prefix(4).map(\.offer)))
++                }
++            }
++            rooms.sort { $0.score == $1.score ? $0.position.rawValue < $1.position.rawValue : $0.score > $1.score }
++            let invitations = min(limit - club.players.count, exhibition == 1 ? 2 : 1)
++            for room in rooms.prefix(invitations) {
++                searches.append(RivalMarketSearch(club: club.id, position: room.position, candidates: room.offers, openings: 1))
++            }
++        }
++        return searches
++    }
++}
+diff --git a/Sources/PersonnelCore/League/CareerDecisions.swift b/Sources/PersonnelCore/League/CareerDecisions.swift
+index cd15cf8..f93282a 100644
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -111,6 +111,7 @@ public extension Career {
+ 
+     private mutating func playCampWeek(_ user: Int) throws {
+         let gameNumber = completedPreseasonGames + 1
++        try settleCampRecruitment(before: gameNumber)
+         func campTeam(_ id: Int) -> GameClub {
+             var team = clubs[id]
+             for position in Position.allCases {
+diff --git a/Sources/PersonnelCore/League/ConditionalSigning.swift b/Sources/PersonnelCore/League/ConditionalSigning.swift
+index fcda45f..3ebae3c 100644
+--- a/Sources/PersonnelCore/League/ConditionalSigning.swift
++++ b/Sources/PersonnelCore/League/ConditionalSigning.swift
+@@ -49,6 +49,7 @@ public struct ReleaseOption: Identifiable {
+ extension Career {
+     func contractOutlook(for player: Athlete, club id: Int, deal: Deal, extending: Bool, releasing: Int? = nil) throws -> ContractOutlook {
+         guard var ledger = market, clubs.indices.contains(id) else { throw DealError.notEligible }
++        if !extending, let term = initialRookieTerm(for: player, club: id), deal.years != term { throw DealError.rookieTerm }
+         let club = clubs[id]
+         let needsSpot = !extending && releasing == nil && club.players.count >= (ledger.phase == .season ? 53 : 90)
+         var offset = 0
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index cb8b42a..c9f0008 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -52,6 +52,7 @@ public enum DealError: String, Error, LocalizedError {
+     case overCap = "This offer exceeds the club's available cap."
+     case notEligible = "The player is unavailable for this move."
+     case tagUsed = "This club has already used its franchise tag."
++    case rookieTerm = "Use the first rookie contract term shown for this player."
+     case wrongPhase = "This transaction is unavailable in the current league phase."
+     case expired = "The offer has expired."
+     case fullRoster = "Make room on the roster before completing this transaction."
+@@ -120,6 +121,7 @@ public struct Valuation: Equatable {
+     public let evidence: String
+     var earlierFilmYear: Int?
+     public internal(set) var receiving: ReceivingOutlook?
++    public internal(set) var undraftedOffer: Deal?
+ 
+     public var job: String {
+         expectedRole >= 0.80 ? "Starter workload" : expectedRole >= 0.60 ? "Competing to start" : "Reserve workload"
+@@ -193,7 +195,12 @@ public enum Evaluation {
+         let fraction: Double
+         let shape: SalaryShape
+         let reason: String
+-        if preferences.seeksEarlyMarket(age: player.age, value: value) && offer.years > 1 {
++        if let rookie = value.undraftedOffer {
++            years = offer.years
++            fraction = Double(max(rookie.guaranteed, offer.guaranteed)) / Double(offer.originalAnnual * offer.years)
++            shape = .even
++            reason = "His agent is negotiating guarantees on his first rookie contract."
++        } else if preferences.seeksEarlyMarket(age: player.age, value: value) && offer.years > 1 {
+             years = preferences.ambition > 0.72 ? 1 : 2
+             fraction = years == 1 ? 1 : 0.72
+             shape = .front
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index 90bd43c..deaaa0f 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -186,6 +186,7 @@ public struct DraftOffice: Codable, Equatable {
+     // A draft already in progress in a historical save finishes on its original scale.
+     var usesSlotPricing: Bool? = true
+     var ranksByDraftCapital: Bool?
++    var recruitedForExhibition: Int?
+ 
+     func quote(at index: Int) -> DraftPickQuote {
+         let round = order[index].round, slot = index + 1
+@@ -296,6 +297,15 @@ public struct DraftPickQuote: Equatable {
+ 
+ enum RookieScale {
+     static let years = 4
++    static let undraftedYears = 3
++    static func undraftedOffer(for value: Valuation) -> Deal? {
++        let readiness = max(0, min(1, (value.projectedGrade - 45) / 38))
++        let opportunity = max(0, min(1, (value.expectedRole - 0.25) / 0.75))
++        // Teams compete for a first rookie contract with guarantees and the chance to make the roster.
++        let guarantee = Int((50 * readiness * opportunity).rounded()) * 5
++        return try? Deal(annual: annual(slot: 224), years: undraftedYears, guaranteed: guarantee, shape: .even)
++    }
++
+     // Fixed-cap league amounts, in thousands. Interpolate by overall pick across round boundaries.
+     private static let anchors = [(1, 6_200), (8, 4_400), (32, 2_000), (64, 1_050),
+                                   (96, 850), (128, 800), (224, 750)]
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index c5e6ae6..40bafb7 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -293,6 +293,12 @@ public extension Career {
+         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
+                                      scoutQuality: quality,
+                                      priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason, weeksRemaining: weeks)
++        if let m = market, extensionMarket == nil, isFirstCampContract(p, market: m),
++           let offer = RookieScale.undraftedOffer(for: value) {
++            return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
++                             expectedRole: value.expectedRole, fit: value.fit, evidence: "Undrafted rookie pay scale.",
++                             receiving: value.receiving, undraftedOffer: offer)
++        }
+         let history = (injuriesByPlayer?[p.id] ?? []).filter { $0.year >= year - 2 }
+         // A single short absence carries little information. Repeated, substantial absences
+         // temper the projected salary even after the player returns to full availability.
+@@ -416,6 +422,7 @@ public extension Career {
+             throw DealError.notEligible
+         }
+         guard [.season,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
++        if let term = initialRookieTerm(for: p, club: id), term != deal.years { throw DealError.rookieTerm }
+         let opening = try signingOpening(in: m, club: clubs[id], for: p, releasing: releasing)
+         guard deal.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: deal.years)) else { throw DealError.overCap }
+         let offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback,
+@@ -443,17 +450,31 @@ public extension Career {
+         try resolveMarketRound(settlingWaivers: true)
+     }
+ 
+-    internal mutating func resolveMarketRound(settlingWaivers: Bool) throws {
++    internal mutating func resolveMarketRound(settlingWaivers: Bool, automaticCampRecruitment: Bool = false) throws {
+         guard userClub != nil, let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
+         if settlingWaivers { settleWaivers() }
+         guard let user = userClub, var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
+             throw DealError.wrongPhase
+         }
+         let freeAgency = m.phase == .freeAgency
+-        let priority = m.freeAgents.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
++        let rookies = campRookieIDs(in: m)
++        let exhibition = completedPreseasonGames + 1
++        let recruiting = m.phase == .camp && remainingPreseasonGames > 0 && draft?.recruitedForExhibition != exhibition
++        // A pending rookie bid settles with the GM's entire ordered offer list. Other offers keep their usual deadline.
++        let requested = Set(m.offers.map(\.playerID))
++        let holdOffers = automaticCampRecruitment && rookies.isDisjoint(with: requested)
++        let pool = automaticCampRecruitment ? m.freeAgents.filter {
++            rookies.contains($0.id) || (!holdOffers && requested.contains($0.id))
++        } : m.freeAgents
++        let priority = pool.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+         let limit = m.phase == .season ? 53 : 90
+-        let plan = try rivalMarketPlan(in: m, priority: priority, user: user, limit: limit)
++        let regular = m.phase == .camp ? priority.filter { !rookies.contains($0.id) } : priority
++        let plan = regular.isEmpty ? RivalMarketPlan() : try rivalMarketPlan(in: m, priority: regular, user: user, limit: limit)
+         var searches = plan.searches
++        if recruiting {
++            searches += campRookieSearches(in: m, players: priority.filter { rookies.contains($0.id) },
++                                               user: user, limit: limit, exhibition: exhibition)
++        }
+         if dueForUpgradeReview {
+             searches += try rivalReplacementSearches(in: m, priority: priority, user: user)
+             m.lastUpgradeReviewYear = year
+@@ -461,7 +482,7 @@ public extension Career {
+         }
+         let agents = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
+         let rank = Dictionary(uniqueKeysWithValues: priority.enumerated().map { ($1.id, $0) })
+-        var userOffers = m.offers
++        var userOffers = holdOffers ? [] : m.offers
+         var outcomes: [Int: BidOutcome] = [:]
+         var interestedClubs: [Int: Int] = [:]
+         var earlierResponses: [Int: BidOutcome] = [:]
+@@ -472,12 +493,19 @@ public extension Career {
+             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
+             for i in searches.indices where searches[i].active {
+                 let club = clubs[searches[i].club], pos = searches[i].position
+-                guard let next = agents[searches[i].candidates[searches[i].cursor].playerID],
+-                      let opening = try? signingOpening(in: m, club: club, for: next, releasing: searches[i].candidates[searches[i].cursor].releasing) else { continue }
+-                let room = offerRoom(in: m, opening: opening, position: pos, years: 4)
+-                for bid in searches[i].nextOffers(signed: signed, room: room) {
+-                    bids[bid.offer.playerID, default: []].append(bid.offer)
+-                    pursuers[bid.offer.playerID, default: []].append((i, bid.after))
++                while searches[i].active {
++                    let next = searches[i].candidates[searches[i].cursor]
++                    guard let player = agents[next.playerID],
++                          let opening = try? signingOpening(in: m, club: club, for: player, releasing: next.releasing) else {
++                        searches[i].cursor += 1
++                        continue
++                    }
++                    let room = offerRoom(in: m, opening: opening, position: pos, years: 4)
++                    for bid in searches[i].nextOffers(signed: signed, room: room) {
++                        bids[bid.offer.playerID, default: []].append(bid.offer)
++                        pursuers[bid.offer.playerID, default: []].append((i, bid.after))
++                    }
++                    break
+                 }
+             }
+             guard !bids.isEmpty else { break }
+@@ -517,14 +545,15 @@ public extension Career {
+                     } else if let prior = bid.after { searches[i].lostBids.append(prior) }
+                 }
+             }
+-        } while freeAgency && searches.contains(where: \.active)
++        } while (freeAgency || recruiting) && searches.contains(where: \.active)
+         m.freeAgents.removeAll { signed.contains($0.id) }
+         if freeAgency {
+             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
+                                                             agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs, earlierResponses: earlierResponses)
+             m.round += 1
+         }
+-        m.offers = []
++        if !holdOffers { m.offers = [] }
++        if recruiting { draft?.recruitedForExhibition = exhibition }
+         market = m
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 9034fea..312d678 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -235,6 +235,7 @@ public extension Career {
+         }
+         let chart = Dictionary(grouping: club.players, by: \.position)
+         var available = m.freeAgents
++        let rookies = campRookieIDs(in: m)
+         available.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+         for position in Position.allCases {
+             let missing = max(0, choices.slots[position, default: 0] - (chart[position]?.count ?? 0))
+@@ -244,7 +245,8 @@ public extension Career {
+                 guard room >= 750 else { throw CampError.cap }
+                 let limit = min(room, max(750, room / max(1, remaining) / 2))
+                 let candidate = available.firstIndex {
+-                    $0.position == position && !released.contains($0.id) && max(750, $0.position.starterSalary * max(0, $0.grade - 54) / 55) <= limit
++                    $0.position == position && !released.contains($0.id)
++                        && (rookies.contains($0.id) || max(750, $0.position.starterSalary * max(0, $0.grade - 54) / 55) <= limit)
+                 }
+                 let player: Athlete
+                 if let candidate { player = available.remove(at: candidate) }
+@@ -255,7 +257,11 @@ public extension Career {
+                     player = RosterFactory.athlete(id: freeID, position: position, age: age, level: Double(random.integer(39...53)), random: &random)
+                 }
+                 let salary = min(limit, max(750, player.position.starterSalary * max(0, player.grade - 54) / 55))
+-                m.contracts[player.id] = try Deal(annual: salary, years: 1, guaranteed: salary / 4, shape: .even)
++                if rookies.contains(player.id), let rookie = evaluation(of: player, for: id).undraftedOffer {
++                    m.contracts[player.id] = rookie
++                } else {
++                    m.contracts[player.id] = try Deal(annual: salary, years: 1, guaranteed: salary / 4, shape: .even)
++                }
+                 club.players.append(player)
+                 m.appendNews("\(club.name) signed \(player.name) to the opening roster.", clubs: [club.id], players: [player.id])
+             }
+diff --git a/Tests/PersonnelCoreTests/CampRecruitmentTests.swift b/Tests/PersonnelCoreTests/CampRecruitmentTests.swift
+new file mode 100644
+index 0000000..905451e
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CampRecruitmentTests.swift
+@@ -0,0 +1,106 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class CampRecruitmentTests: XCTestCase {
++    private func camp() throws -> (Career, [Athlete], Athlete) {
++        var game = Career(seed: 33_801)
++        try game.acceptJob(game.openings[0])
++        var board = try XCTUnwrap(game.draft)
++        let positions: [Position] = [.ot, .lb, .wr]
++        var prospects = try positions.map { position in try XCTUnwrap(board.board.first { $0.athlete.position == position }) }
++        for index in prospects.indices {
++            let grade = Double(80 + index)
++            prospects[index].athlete.skills = Skills(power: grade, speed: grade, technique: grade, awareness: grade, hands: grade, stamina: grade)
++        }
++        let veterans = try XCTUnwrap(game.market?.freeAgents.first)
++        board.board = prospects
++        game.draft = board
++        game.market?.phase = .camp
++        game.market?.round = 7
++        game.market?.freeAgents = prospects.map(\.athlete) + [veterans]
++        return (game, prospects.map(\.athlete), veterans)
++    }
++
++    func testNormalUserBidCanWinAContestedCampContractBeforeTheFirstExhibition() throws {
++        var (game, rookies, _) = try camp()
++        let user = try XCTUnwrap(game.userClub), rookie = rookies[0]
++        XCTAssertTrue(rookies.allSatisfy { game.market?.contracts[$0.id] == nil })
++        for p in game.clubs[user].players { game.market?.contracts[p.id] = nil }
++        let deal = try Deal(annual: 1_500, years: 3, guaranteed: 1_500, shape: .even)
++        try game.makeOffer(to: rookie.id, deal: deal)
++        XCTAssertFalse(game.clubs[user].players.contains { $0.id == rookie.id })
++        try game.settleCampRecruitment(before: 1)
++        let signing = try XCTUnwrap(game.market?.signings?[rookie.id])
++        XCTAssertEqual(signing.club, user)
++        XCTAssertGreaterThan(signing.bidders, 1)
++        XCTAssertEqual(game.market?.contracts[rookie.id], deal)
++        XCTAssertEqual(game.clubs[user].players.filter { $0.id == rookie.id }.count, 1)
++        XCTAssertFalse(game.market!.freeAgents.contains { $0.id == rookie.id })
++        XCTAssertEqual(game.draft?.recruitedForExhibition, 1)
++        // Loading or revisiting a completed recruiting window cannot sign a player twice.
++        let reopened = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
++        game = reopened
++        try game.settleCampRecruitment(before: 1)
++        XCTAssertEqual(game, reopened)
++    }
++
++    func testFirstRookieScaleEndsAfterSigningAndSurvivesWaiverRelease() throws {
++        var (game, rookies, veteran) = try camp()
++        let user = try XCTUnwrap(game.userClub), rookie = rookies[0]
++        let opening = try XCTUnwrap(game.evaluation(of: rookie, for: user).undraftedOffer)
++        XCTAssertEqual(opening.originalAnnual, RookieScale.annual(slot: 224))
++        XCTAssertEqual(opening.years, 3)
++        XCTAssertTrue((0...250).contains(opening.guaranteed))
++        XCTAssertNil(game.evaluation(of: veteran, for: user).undraftedOffer)
++        XCTAssertEqual(game.campRecruitingNotice, "Rival bids before exhibition 1")
++        for p in game.clubs[user].players { game.market?.contracts[p.id] = nil }
++        let expiredTerms = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        XCTAssertThrowsError(try game.makeOffer(to: rookie.id, deal: expiredTerms)) { XCTAssertEqual($0 as? DealError, .rookieTerm) }
++        XCTAssertThrowsError(try game.contractOutlook(for: rookie, club: user, deal: expiredTerms, extending: false))
++        game.market?.offers = [MarketOffer(playerID: rookie.id, clubID: user, deal: expiredTerms)]
++        game = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
++        XCTAssertEqual(game.initialRookieTerm(for: rookie, club: user), 1)
++        try game.makeOffer(to: rookie.id, deal: expiredTerms)
++        game.withdrawOffer(to: rookie.id)
++        XCTAssertEqual(game.initialRookieTerm(for: rookie, club: user), 3)
++        let terms = try Deal(annual: 1_500, years: 3, guaranteed: 1_500, shape: .even)
++        try game.makeOffer(to: rookie.id, deal: terms)
++        try game.settleCampRecruitment(before: 1)
++        XCTAssertEqual(game.market?.signings?[rookie.id]?.club, user)
++        XCTAssertTrue(game.market!.freeAgents.contains { $0.id == veteran.id })
++        XCTAssertEqual(game.campRecruitingNotice, "Rival bids before exhibition 2")
++        XCTAssertNil(game.evaluation(of: rookie, for: user).undraftedOffer)
++        try game.release(rookie.id)
++        XCTAssertTrue(game.market!.reserves!.waivers.contains { $0.id == rookie.id })
++        XCTAssertNil(game.evaluation(of: rookie, for: user).undraftedOffer)
++        // Once waivers clear, an old signing report still distinguishes him from a first-time camp prospect.
++        game.market?.reserves?.waivers.removeAll { $0.id == rookie.id }
++        game.market?.freeAgents.append(rookie)
++        XCTAssertNil(game.evaluation(of: rookie, for: user).undraftedOffer)
++    }
++
++    func testRivalsRecruitBeforeGamesWithoutTakingAClubOrVeteranDecisionFromTheGM() throws {
++        var (game, rookies, veteran) = try camp()
++        let user = try XCTUnwrap(game.userClub)
++        let order = game.clubs[user].players.map(\.id)
++        let terms = try Deal(annual: 800, years: 1, guaranteed: 100, shape: .even)
++        try game.makeOffer(to: veteran.id, deal: terms)
++        let held = game.market?.offers
++        var fast = game
++        try game.playPreseason()
++        XCTAssertEqual(game.clubs[user].players.map(\.id), order)
++        XCTAssertEqual(game.market?.offers, held)
++        XCTAssertTrue(rookies.contains { game.market?.signings?[$0.id] != nil })
++        game = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
++        try game.playPreseason()
++        try game.playPreseason()
++        try fast.finishPreseason()
++        XCTAssertEqual(game.market?.offers, held)
++        XCTAssertEqual(game.draft?.recruitedForExhibition, 3)
++        XCTAssertEqual(game.clubs, fast.clubs)
++        XCTAssertEqual(game.market, fast.market)
++        XCTAssertEqual(game.preseasonStatistics, fast.preseasonStatistics)
++        XCTAssertTrue(rookies.contains { (game.preseasonStatistics?[$0.id]?.snaps ?? 0) > 0 })
++    }
++}
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index c08fc05..53b5e17 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -26,6 +26,7 @@ namespace SundayPersonnel {
+         public string confirm { get; set; }
+         public int? annual { get; set; }
+         public int? years { get; set; }
++        public int? fixedYears { get; set; }
+         public int? guaranteed { get; set; }
+         public string structure { get; set; }
+         public bool? fallback { get; set; }
+@@ -569,7 +570,8 @@ namespace SundayPersonnel {
+                 return box;
+             };
+             var annual = input("Annual salary ($ millions)", (choice.annual.Value / 1000m).ToString("0.###"));
+-            var term = input("Years", (choice.years ?? 2).ToString());
++            var term = input(choice.fixedYears.HasValue ? "First rookie contract (years)" : "Years", (choice.fixedYears ?? choice.years ?? 2).ToString());
++            term.IsReadOnly = choice.fixedYears.HasValue;
+             AutomationProperties.SetAutomationId(term, "offer-years");
+             var guarantee = input("Total guaranteed ($ millions)", ((choice.guaranteed ?? choice.annual.Value) / 1000m).ToString("0.###"));
+             var shape = new ComboBox { ItemsSource = new[] {"Even", "Front-loaded", "Back-loaded"}, SelectedIndex = 0 };
+@@ -619,7 +621,7 @@ namespace SundayPersonnel {
+             footer.Children.Add(impact);
+             footer.Children.Add(Copy(bidding ? "The player can sign or wait in the next round." : "The agent responds to this extension now.", 13, "Muted", false));
+             var buttons = new WrapPanel { Margin = new Thickness(0, 5, 0, 0) };
+-            string submitLabel = bidding ? (choice.years.HasValue ? "Update bid" : "Submit bid") : "Offer extension";
++            string submitLabel = bidding ? (choice.title == "Edit offer" ? "Update bid" : "Submit bid") : "Offer extension";
+             var submit = new Button { Content = submitLabel, IsEnabled = false, IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
+             submit.SetResourceReference(Button.BackgroundProperty, "Primary");
+             submit.SetResourceReference(Button.ForegroundProperty, "OnPrimary");
+diff --git a/Windows/Engine/BiddingResultsPage.swift b/Windows/Engine/BiddingResultsPage.swift
+index 34f1728..6b5af8c 100644
+--- a/Windows/Engine/BiddingResultsPage.swift
++++ b/Windows/Engine/BiddingResultsPage.swift
+@@ -40,7 +40,9 @@ func pendingOffersPage(_ career: Career, _ club: GameClub, _ market: LeagueMarke
+     let pool = Dictionary(uniqueKeysWithValues: market.freeAgents.map { ($0.id, $0) })
+     page.rows = offers.enumerated().compactMap { index, bid in
+         guard let player = pool[bid.playerID] else { return nil }
+-        var actions = [Choice.editOffer(bid)]
++        var edit = Choice.editOffer(bid)
++        edit.fixedYears = career.initialRookieTerm(for: player, club: club.id)
++        var actions = [edit]
+         if index > 0 { actions.append(Choice("prioritize", "Make first priority")) }
+         actions.append(Choice("withdraw", "Withdraw offer"))
+         let salary = String(format: "$%.2fM", Double(bid.deal.originalAnnual) / 1_000)
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 8437a2a..81904c4 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -533,7 +533,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         var actions: [Choice] = []
+         if market {
+             if [.season,.freeAgency,.camp].contains(m.phase) {
+-                var offer = bid.map(Choice.editOffer) ?? Choice("offer", "Make offer", annual: v.estimate)
++                var offer = bid.map(Choice.editOffer) ?? Choice.newOffer(v)
++                if bid != nil { offer.fixedYears = g.initialRookieTerm(for: a, club: t.id) }
+                 if bid == nil { offer.releasing = g.agentCounter(for: a.id, extending: false)?.releasing }
+                 actions.append(offer)
+             }
+@@ -706,7 +707,8 @@ private func undraftedPage(_ game: Career, _ team: GameClub, _ market: LeagueMar
+     var page = Page(screen: "Undrafted rookies", title: "Undrafted rookies", subtitle: "",
+                     columns: ["Player", "Pos", "Status", "School"])
+     let pool = game.undraftedRookies
+-    page.subtitle = "\(pool.filter(\.available).count) free agents · \(pool.count) undrafted"
++    page.subtitle = ["\(pool.filter(\.available).count) free agents · \(pool.count) undrafted", game.campRecruitingNotice]
++        .compactMap { $0 }.joined(separator: " · ")
+     page.actions = [Choice("navigate", "Draft tracker", option: "Draft tracker")]
+     if !market.offers.isEmpty { page.actions.append(Choice("navigate", "Pending offers", option: "Pending offers")) }
+     let moves = game.rosterMoves(for: Set(pool.map(\.id)))
+@@ -715,8 +717,9 @@ private func undraftedPage(_ game: Career, _ team: GameClub, _ market: LeagueMar
+         let actions: [Choice]
+         if rookie.available {
+             let bid = market.offers.first { $0.playerID == rookie.id && $0.clubID == team.id }
+-            let estimate = game.evaluation(of: player, for: team.id).estimate
+-            var offer = bid.map(Choice.editOffer) ?? Choice("offer", "Make offer", annual: estimate)
++            let value = game.evaluation(of: player, for: team.id)
++            var offer = bid.map(Choice.editOffer) ?? Choice.newOffer(value)
++            if bid != nil { offer.fixedYears = game.initialRookieTerm(for: player, club: team.id) }
+             if bid == nil { offer.releasing = game.agentCounter(for: player.id, extending: false)?.releasing }
+             actions = [offer, Choice("focus", "Open free-agent file", option: "Free agents")]
+         } else if rookie.reserveList == "On waivers", rookie.club != team.id { actions = [Choice("navigate", "Review waiver", option: "Waiver/\(rookie.id)")] }
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 41c134d..552ecf2 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -29,6 +29,7 @@ struct Choice: Encodable {
+     var confirm: String?
+     var annual: Int?
+     var years, guaranteed: Int?
++    var fixedYears: Int?
+     var structure: String?
+     var fallback: Bool?
+     var releasing: Int?
+@@ -40,6 +41,14 @@ struct Choice: Encodable {
+         self.annual = annual
+     }
+ 
++    static func newOffer(_ value: Valuation) -> Choice {
++        var choice = Choice("offer", "Make offer", annual: value.estimate)
++        choice.years = value.undraftedOffer?.years
++        choice.guaranteed = value.undraftedOffer?.guaranteed
++        choice.fixedYears = value.undraftedOffer?.years
++        return choice
++    }
++
+     static func editOffer(_ offer: MarketOffer) -> Choice {
+         var choice = Choice("offer", "Edit offer", annual: offer.deal.originalAnnual)
+         choice.years = offer.deal.years
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index f471377..5b0ed37 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -669,9 +669,13 @@ def test(engine, saves):
+         assert camp_pool["screen"] == "Undrafted rookies" and any(a.get("option") == "Draft tracker" for a in camp_pool["actions"])
+         unsigned = camp_pool["rows"][0]
+         assert unsigned["actions"][0]["code"] == "offer" and "careerNotes" in unsigned
++        opening_offer = unsigned["actions"][0]
++        assert (opening_offer["annual"], opening_offer["years"], opening_offer["fixedYears"]) == (750, 3, 3)
++        assert 0 <= opening_offer["guaranteed"] <= 250 and "Rival bids before exhibition 1" in camp_pool["subtitle"]
+         assert unsigned["cells"][2] == "Free agent" and unsigned["reports"]["draft"][0] == "Undrafted · " + unsigned["cells"][3]
+         same_player = next(r for r in send("view", screen="Free agents")["rows"] if r["key"] == unsigned["key"])
+         assert same_player["reports"]["draft"] == unsigned["reports"]["draft"]
++        assert next(a for a in same_player["actions"] if a["code"] == "offer") == opening_offer
+         rookies = [r for r in send("view", screen="Roster")["rows"] if r["key"] in signed]
+         assert len(rookies) == len(signed)
+         for row in rookies:

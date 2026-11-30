@@ -1,0 +1,48 @@
+diff --git a/.github/workflows/iphone.yml b/.github/workflows/iphone.yml
+index 88602e4..692f7e9 100644
+--- a/.github/workflows/iphone.yml
++++ b/.github/workflows/iphone.yml
+@@ -25,7 +25,7 @@ jobs:
+     runs-on: macos-26
+     timeout-minutes: 45
+     env:
+-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
++      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+       LARGE_SCREENSHOTS: ${{ inputs.large_screenshots || false }}
+       ACCESSIBILITY_ONLY: ${{ inputs.accessibility_only || false }}
+     steps:
+@@ -36,24 +36,27 @@ jobs:
+           set -euo pipefail
+           sudo xcode-select --switch "$DEVELOPER_DIR"
+           xcodebuild -runFirstLaunch
+-          runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-2
++          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
++          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
+           if ! xcrun simctl list runtimes -j | jq -e --arg runtime "$runtime" 'any(.runtimes[]; .identifier == $runtime and .isAvailable)' >/dev/null; then
+-            xcodebuild -downloadPlatform iOS -buildVersion 26.2
++            xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
+           fi
+-          model=iPhone-17-Pro
++          model='iPhone 17 Pro'
+           tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests)
+           if [[ "$ACCESSIBILITY_ONLY" == true ]]; then
+             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testCompareQuarterbacksAtAccessibilityTextSize)
+           elif [[ "$LARGE_SCREENSHOTS" == true ]]; then
+-            model=iPhone-17-Pro-Max
++            model='iPhone 17 Pro Max'
+             tests=(-only-testing:SundayPersonnelUITests/CareerFlowTests/testFindLateRoundProspectWithoutScrolling
+                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testHireSetDepthChartScoutAndReadGameFilm
+                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFullRosterOfferRetainsItsNamedRelease
+                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
+           fi
+-          device=$(xcrun simctl create "Career playtest" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
+-          xcrun simctl bootstatus "$device" -b
+-          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination "platform=iOS Simulator,id=$device" "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
++          device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
++          if ! xcrun simctl list devices available -j | jq -e --arg rt "$runtime" --arg name "$model" 'any(.devices[$rt][]?; .name == $name)' >/dev/null; then
++            xcrun simctl create "$model" "$device_type" "$runtime"
++          fi
++          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,name=$model,OS=$sdk" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+       - name: Export screenshots
+         if: always()
+         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"

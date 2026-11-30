@@ -1,0 +1,399 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index cec7f87..cee5cff 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -485,6 +485,12 @@ struct AthleteCard: View {
+         List {
+             Text(line.headline(at: athlete.position)).font(.headline)
+             gameLogLink(year: year, career: career)
++            let alignment = career.receivingAlignmentFile(for: athlete.id)
++            if !alignment.isEmpty {
++                NavigationLink("Receiving alignment") {
++                    ReceivingAlignmentRoom(periods: alignment)
++                }
++            }
+             if !splits.isEmpty {
+                 Section("By club") { ForEach(splits, id: \.self) { Text($0) } }
+             }
+@@ -539,6 +545,22 @@ struct AthleteCard: View {
+     }
+ }
+ 
++private struct ReceivingAlignmentRoom: View {
++    let periods: [ReceivingAlignmentPeriod]
++    @State private var selected = 0
++
++    var body: some View {
++        List {
++            if periods.count > 1 {
++                Picker("Period", selection: $selected) {
++                    ForEach(periods.indices, id: \.self) { index in Text(periods[index].title).tag(index) }
++                }.pickerStyle(.menu)
++            } else { Text(periods[0].title).font(.headline) }
++            ForEach(periods[selected].rows, id: \.self) { Text($0) }
++        }.navigationTitle("Receiving alignment")
++    }
++}
++
+ struct CollegeScoutingFile: View {
+     let prospect: Prospect
+     let career: Career
+diff --git a/App/LeagueLeaders.swift b/App/LeagueLeaders.swift
+index 995de99..340ca72 100644
+--- a/App/LeagueLeaders.swift
++++ b/App/LeagueLeaders.swift
+@@ -43,6 +43,12 @@ struct LeagueLeaders: View {
+                                     AthleteCard(athlete: athlete, line: game.statistics[row.id])
+                                 }
+                             }
++                            if stat == .receiving {
++                                let alignment = game.receivingAlignmentRows(for: row.id, season: season)
++                                if !alignment.isEmpty {
++                                    DisclosureGroup("Receiving alignment") { ForEach(alignment, id: \.self) { Text($0) } }
++                                }
++                            }
+                             Section("By season and club") {
+                                 ForEach(Array(row.contributions.enumerated()), id: \.offset) { _, part in
+                                     let name = part.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil }
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 3997315..a66bb3d 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -73,6 +73,7 @@ public struct FilmCounts: Codable, Equatable {
+     public var blockingReference, rushingReference: PressureReference?
+     public var rushPressureSample: RushPressureSample?
+     public var assignments: ProAssignments?
++    public var receivingAlignment: ReceivingAlignmentTotals?
+     public var receivingDepth: ReceivingDepth?
+     public var outletTargets: ReceiverOutletSample?
+     public var sackProtection: SackProtection?
+@@ -89,6 +90,9 @@ public struct FilmCounts: Codable, Equatable {
+         if let sample = other.sackProtection {
+             if sackProtection == nil { sackProtection = sample } else { sackProtection?.add(sample) }
+         }
++        if let sample = other.receivingAlignment {
++            if receivingAlignment == nil { receivingAlignment = sample } else { receivingAlignment?.add(sample) }
++        }
+         if let sample = other.receivingDepth {
+             if receivingDepth == nil { receivingDepth = sample } else { receivingDepth?.add(sample) }
+         }
+@@ -665,6 +669,12 @@ public struct GameRecord: Codable, Equatable {
+         }
+         if let target = event.targetID {
+             players[target, default: PlayerLine()].targets += 1
++            if let alignment = TargetAlignment(event, target: target) {
++                var film = players[target]?.film ?? FilmCounts()
++                if film.receivingAlignment == nil { film.receivingAlignment = ReceivingAlignmentTotals() }
++                film.receivingAlignment?.record(alignment, caught: event.kind == .completion, yards: event.yards)
++                players[target, default: PlayerLine()].film = film
++            }
+             if event.kind == .completion {
+                 players[target, default: PlayerLine()].catches += 1
+                 players[target, default: PlayerLine()].receivingYards += event.yards
+diff --git a/Sources/PersonnelCore/Football/ReceivingAlignmentTotals.swift b/Sources/PersonnelCore/Football/ReceivingAlignmentTotals.swift
+new file mode 100644
+index 0000000..f56efbd
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ReceivingAlignmentTotals.swift
+@@ -0,0 +1,65 @@
++import Foundation
++
++enum TargetAlignment: String, Codable, CaseIterable {
++    case outside = "Outside", slot = "Slot", inline = "In-line", backfield = "Backfield", other = "Other"
++
++    init?(_ play: PlayEvent, target: Int) {
++        guard let personnel = play.personnel, personnel.offenseSlots.count == play.offensiveUnit.count,
++              let index = play.offensiveUnit.firstIndex(of: target) else { return nil }
++        let assignment = personnel.offenseSlots[index]
++        switch ReceiverAlignment(slot: index, assignment: assignment) {
++        case .outside: self = .outside
++        case .slot: self = .slot
++        case .attached: self = .inline
++        case nil:
++            if assignment == .rb { self = play.pass?.backReadAlignment == .slot ? .slot : .backfield }
++            else { self = .other }
++        }
++    }
++}
++
++private struct ReceivingCount: Codable, Equatable {
++    var targets = 0, catches = 0, yards = 0
++
++    mutating func add(_ other: Self) {
++        targets += other.targets; catches += other.catches; yards += other.yards
++    }
++
++    func row(_ label: String) -> String { "\(label) · \(catches)/\(targets) caught · \(yards) yd" }
++}
++
++public struct ReceivingAlignmentTotals: Codable, Equatable {
++    private var locations: [TargetAlignment: ReceivingCount] = [:]
++
++    init() {}
++
++    mutating func record(_ alignment: TargetAlignment, caught: Bool, yards: Int) {
++        locations[alignment, default: ReceivingCount()].add(ReceivingCount(targets: 1, catches: caught ? 1 : 0,
++                                                                          yards: caught ? yards : 0))
++    }
++
++    mutating func add(_ other: Self) {
++        for (location, counts) in other.locations { locations[location, default: ReceivingCount()].add(counts) }
++    }
++
++    func rows(targets: Int, catches: Int, yards: Int) -> [String] {
++        var result: [String] = []
++        var known = ReceivingCount()
++        for location in TargetAlignment.allCases {
++            guard let counts = locations[location], counts.targets > 0 else { continue }
++            result.append(counts.row(location.rawValue))
++            known.add(counts)
++        }
++        if !result.isEmpty, targets > known.targets {
++            let uncharted = ReceivingCount(targets: targets - known.targets, catches: catches - known.catches, yards: yards - known.yards)
++            result.append(uncharted.row("Alignment uncharted"))
++        }
++        return result
++    }
++}
++
++public extension PlayerLine {
++    var receivingAlignmentRows: [String] {
++        film?.receivingAlignment?.rows(targets: targets, catches: catches, yards: receivingYards) ?? []
++    }
++}
+diff --git a/Sources/PersonnelCore/League/LeagueHistory.swift b/Sources/PersonnelCore/League/LeagueHistory.swift
+index 59174c8..08992d6 100644
+--- a/Sources/PersonnelCore/League/LeagueHistory.swift
++++ b/Sources/PersonnelCore/League/LeagueHistory.swift
+@@ -11,6 +11,12 @@ public struct PlayerSeason: Equatable, Codable, Identifiable {
+     public var development: DevelopmentReview?
+ }
+ 
++public struct ReceivingAlignmentPeriod {
++    public let year: Int?
++    public let title: String
++    public let rows: [String]
++}
++
+ public struct LeagueHonors: Equatable, Codable, Identifiable {
+     public var id: Int { year }
+     public let year, mvp, defender, rookie: Int
+@@ -66,6 +72,48 @@ public extension Career {
+         return lines
+     }
+ 
++    func receivingAlignmentFile(for id: Int) -> [ReceivingAlignmentPeriod] {
++        let history = priorSeasons(id)
++        let live = history.last?.year == year ? nil : statistics[id]
++        guard live?.film?.receivingAlignment != nil || history.contains(where: { $0.line.film?.receivingAlignment != nil }) else { return [] }
++        var combined = PlayerLine()
++        var periods: [ReceivingAlignmentPeriod] = []
++        var seasonsWithTargets = 0
++        func rows(_ line: PlayerLine) -> [String] {
++            let known = line.receivingAlignmentRows
++            return known.isEmpty ? ["Alignment uncharted · \(line.catches)/\(line.targets) caught · \(line.receivingYards) yd"] : known
++        }
++        func append(_ period: Int, _ line: PlayerLine, club: Int?, splits: [Int: PlayerLine]?) {
++            guard line.targets > 0 else { return }
++            combined.add(line)
++            seasonsWithTargets += 1
++            let teams = splits?.filter { $0.value.targets > 0 } ?? [:]
++            let onlyTeam = teams.count == 1 ? teams.first : nil
++            let completeClub = onlyTeam.flatMap { team, part in
++                part.targets == line.targets && part.catches == line.catches && part.receivingYards == line.receivingYards ? team : nil
++            }
++            let knownClub = completeClub ?? (splits == nil ? club : nil)
++            let team = knownClub.flatMap { clubs.indices.contains($0) ? clubs[$0].name : nil }
++            periods.append(ReceivingAlignmentPeriod(year: period, title: String(period) + (team.map { " · " + $0 } ?? ""), rows: rows(line)))
++            if !teams.isEmpty && completeClub == nil {
++                for id in teams.keys.sorted() {
++                    guard clubs.indices.contains(id), let part = teams[id] else { continue }
++                    periods.append(ReceivingAlignmentPeriod(year: period, title: "\(period) · \(clubs[id].name)", rows: rows(part)))
++                }
++            }
++        }
++        if let live { append(year, live, club: nil, splits: teamStatistics?.compactMapValues { $0[id] }) }
++        for item in history.reversed() { append(item.year, item.line, club: item.club, splits: item.splits) }
++        guard seasonsWithTargets > 1 else { return periods }
++        return [ReceivingAlignmentPeriod(year: nil, title: "Career regular seasons", rows: rows(combined))] + periods
++    }
++
++    func receivingAlignmentRows(for id: Int, season: Int?) -> [String] {
++        let file = receivingAlignmentFile(for: id)
++        if let season { return file.first { $0.year == season }?.rows ?? [] }
++        return file.first?.rows ?? []
++    }
++
+     func priorSeasons(_ playerID: Int) -> [PlayerSeason] { playerHistory?[playerID] ?? [] }
+ 
+     func currentPersonnel() -> [Int: (player: Athlete, club: Int)] {
+diff --git a/Tests/PersonnelCoreTests/ReceivingAlignmentTests.swift b/Tests/PersonnelCoreTests/ReceivingAlignmentTests.swift
+new file mode 100644
+index 0000000..2f53631
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceivingAlignmentTests.swift
+@@ -0,0 +1,66 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceivingAlignmentTests: XCTestCase {
++    private func target(_ id: Int, slot: Int, yards: Int?, flexed: Bool = false, charted: Bool = true) -> PlayEvent {
++        var event = PlayEvent(id: 1, quarter: 1, seconds: 500, offenseID: 1, down: 1, toGo: 10, spot: 40,
++                              kind: yards == nil ? .incompletion : .completion, yards: yards ?? 0)
++        event.offensiveUnit = Array(500...510)
++        event.offensiveUnit[slot] = id
++        if charted { event.personnel = ScrimmagePersonnel(twoTightEnds: false, nickel: true) }
++        event.targetID = id
++        event.pass = PassEvidence(lookedDeep: false, target: .underneath, routeTime: 2, pressureTime: 3,
++                                  actionTime: 2, separated: true, pressured: false, result: yards == nil ? .incomplete : .caught, yards: yards ?? 0)
++        if flexed { event.pass?.backReadAlignment = .slot }
++        return event
++    }
++
++    func testTargetAssignmentsIncludeFlexedBacksEmergencySpotsAndNegativeYards() throws {
++        let receiver = 101
++        var book = GameRecord(homeID: 1, awayID: 2)
++        book.append(target(receiver, slot: 7, yards: 24))
++        book.append(target(receiver, slot: 8, yards: nil))
++        book.append(target(receiver, slot: 10, yards: -2))
++        book.append(target(receiver, slot: 9, yards: 7))
++        book.append(target(receiver, slot: 1, yards: 5))
++        book.append(target(receiver, slot: 1, yards: 13, flexed: true))
++        book.append(target(receiver, slot: 3, yards: 1))
++        book.append(target(receiver, slot: 7, yards: 11, charted: false))
++        let line = try XCTUnwrap(book.players[receiver])
++        XCTAssertEqual(line.targets, 8)
++        XCTAssertEqual(line.catches, 7)
++        XCTAssertEqual(line.receivingYards, 59)
++        XCTAssertEqual(line.receivingAlignmentRows, ["Outside · 1/2 caught · 24 yd", "Slot · 2/2 caught · 11 yd",
++                       "In-line · 1/1 caught · 7 yd", "Backfield · 1/1 caught · 5 yd", "Other · 1/1 caught · 1 yd",
++                       "Alignment uncharted · 1/1 caught · 11 yd"])
++        let reopened = try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(line))
++        XCTAssertEqual(reopened, line)
++    }
++
++    func testRegularSeasonAndCareerAggregateOnceAcrossClubMovesAndOlderSeasons() throws {
++        var career = Career(seed: 646)
++        let receiver = 101
++        var old = PlayerLine()
++        old.targets = 3; old.catches = 1; old.receivingYards = 12
++        var first = GameRecord(homeID: 1, awayID: 2), second = GameRecord(homeID: 1, awayID: 2)
++        first.append(target(receiver, slot: 7, yards: 21))
++        second.append(target(receiver, slot: 10, yards: 9))
++        let outside = try XCTUnwrap(first.players[receiver]), slot = try XCTUnwrap(second.players[receiver])
++        var traded = outside
++        traded.add(slot)
++        career.playerHistory = [receiver: [PlayerSeason(year: career.year - 2, club: 1, line: old),
++                                            PlayerSeason(year: career.year - 1, club: 2, line: traded, splits: [1: outside, 2: slot])]]
++        career.statistics[receiver] = slot
++        career.teamStatistics = [2: [receiver: slot]]
++        let history = career.receivingAlignmentFile(for: receiver)
++        XCTAssertEqual(history.first?.rows, ["Outside · 1/1 caught · 21 yd", "Slot · 2/2 caught · 18 yd", "Alignment uncharted · 1/3 caught · 12 yd"])
++        XCTAssertEqual(career.receivingAlignmentRows(for: receiver, season: career.year), ["Slot · 1/1 caught · 9 yd"])
++        XCTAssertEqual(history.first { $0.title == "\(career.year - 1) · \(career.clubs[1].name)" }?.rows, outside.receivingAlignmentRows)
++        XCTAssertEqual(history.first { $0.title == "\(career.year - 1) · \(career.clubs[2].name)" }?.rows, slot.receivingAlignmentRows)
++        career.playerHistory?[receiver]?.append(PlayerSeason(year: career.year, club: 2, line: slot))
++        XCTAssertEqual(career.receivingAlignmentFile(for: receiver).first?.rows, history.first?.rows)
++        career.playerHistory = [receiver: [PlayerSeason(year: career.year - 2, club: 1, line: old)]]
++        career.statistics = [:]
++        XCTAssertTrue(career.receivingAlignmentFile(for: receiver).isEmpty)
++    }
++}
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index 53b5e17..322efd1 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -54,6 +54,11 @@ namespace SundayPersonnel {
+         public string[] draftOverview { get; set; }
+         public string[] valuation { get; set; }
+         public string[] seasonStats { get; set; }
++        public AlignmentSection[] receivingAlignment { get; set; }
++    }
++    public class AlignmentSection {
++        public string title { get; set; }
++        public string[] rows { get; set; }
+     }
+     public class OfferCheck {
+         public string summary { get; set; }
+@@ -411,6 +416,7 @@ namespace SundayPersonnel {
+                 sections.Add("Season statistics", row.reports.seasonStats);
+                 Control<TextBlock>("Detail").Text = row.reports.seasonStats[0] + "\n\n" + row.detail;
+             }
++            if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
+             if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);
+             if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
+             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
+@@ -432,6 +438,10 @@ namespace SundayPersonnel {
+                 Control<TextBlock>("Detail").Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
+                 report.Children.Clear();
+                 if (notes == null) return;
++                if (selectedFile == "Receiving alignment") {
++                    ShowReceivingAlignment(report, row.reports.receivingAlignment);
++                    return;
++                }
+                 if (selectedFile == "Original scouting file" && row.reports.draftOverview != null) {
+                     var overview = row.reports.draftOverview;
+                     for (int i = 0; i < overview.Length; i++) {
+@@ -472,6 +482,24 @@ namespace SundayPersonnel {
+             show();
+         }
+ 
++        void ShowReceivingAlignment(StackPanel report, AlignmentSection[] periods) {
++            var facts = new StackPanel();
++            Action<int> select = index => {
++                facts.Children.Clear();
++                foreach (var note in periods[index].rows) facts.Children.Add(Copy(note, 14, "Ink", false));
++            };
++            if (periods.Length > 1) {
++                var period = new ComboBox { ItemsSource = periods.Select(p => p.title).ToArray(), SelectedIndex = 0,
++                    HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 4) };
++                AutomationProperties.SetName(period, "Receiving period");
++                AutomationProperties.SetAutomationId(period, "receiving-period");
++                period.SelectionChanged += delegate { if (period.SelectedIndex >= 0) select(period.SelectedIndex); };
++                report.Children.Add(period);
++            } else { report.Children.Add(Copy(periods[0].title, 14, "Ink", true)); }
++            report.Children.Add(facts);
++            select(0);
++        }
++
+         Button MakeButton(string text, string id, bool primary, Action action) {
+             var button = new Button { Content = text };
+             AutomationProperties.SetAutomationId(button, id);
+diff --git a/Windows/Engine/LeagueLeaderPage.swift b/Windows/Engine/LeagueLeaderPage.swift
+index 94edd99..652fffc 100644
+--- a/Windows/Engine/LeagueLeaderPage.swift
++++ b/Windows/Engine/LeagueLeaderPage.swift
+@@ -53,7 +53,8 @@ func leagueLeaderPage(_ game: Career, room: String) -> Page {
+             return "\(part.year) · \(team) · \(part.total.formatted())"
+         }
+         return Entry(key: String(row.id), cells: [row.name, String(row.rank), row.total.formatted()], detail: facts.joined(separator: "\n"),
+-                     actions: [Choice("navigate", "Games", option: base + "/games/\(row.id)")], card: card)
++                     actions: [Choice("navigate", "Games", option: base + "/games/\(row.id)")], card: card,
++                     additionalStats: stat == .receiving ? game.receivingAlignmentRows(for: row.id, season: year) : nil)
+     }
+     return page
+ }
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 283a31f..0c5f376 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -425,11 +425,19 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
+     return page
+ }
+ 
++struct AlignmentSection: Encodable {
++    let title: String
++    let rows: [String]
++}
++
+ struct PlayerReports: Encodable {
+     var development, draft, draftOverview, valuation, seasonStats: [String]?
++    var receivingAlignment: [AlignmentSection]?
+     var gameLog, playoffLog: String?
+ 
+     init(_ g: Career, player: Athlete, observer: Int?) {
++        let alignment = g.receivingAlignmentFile(for: player.id)
++        if !alignment.isEmpty { receivingAlignment = alignment.map { AlignmentSection(title: $0.title, rows: $0.rows) } }
+         if g.hasPlayedPlayoffs { playoffLog = "Player playoffs/\(player.id)/career" }
+         if let season = g.latestStatSeason(for: player.id) {
+             gameLog = "Player games/\(player.id)/\(season.year)"

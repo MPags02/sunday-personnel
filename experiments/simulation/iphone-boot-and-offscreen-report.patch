@@ -1,0 +1,49 @@
+diff --git a/.github/workflows/iphone.yml b/.github/workflows/iphone.yml
+index 692f7e9..e3bec0b 100644
+--- a/.github/workflows/iphone.yml
++++ b/.github/workflows/iphone.yml
+@@ -53,10 +53,12 @@ jobs:
+                    -only-testing:SundayPersonnelUITests/CareerFlowTests/testFileEditAndWithdrawWaiverClaimFromFullRoster)
+           fi
+           device_type="com.apple.CoreSimulator.SimDeviceType.${model// /-}"
+-          if ! xcrun simctl list devices available -j | jq -e --arg rt "$runtime" --arg name "$model" 'any(.devices[$rt][]?; .name == $name)' >/dev/null; then
+-            xcrun simctl create "$model" "$device_type" "$runtime"
++          device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" --arg name "$model" 'first(.devices[$rt][]? | select(.name == $name) | .udid) // empty')
++          if [[ -z "$device" ]]; then
++            device=$(xcrun simctl create "$model" "$device_type" "$runtime")
+           fi
+-          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,name=$model,OS=$sdk" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
++          xcrun simctl bootstatus "$device" -b
++          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 "${tests[@]}" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Career.xcresult"
+       - name: Export screenshots
+         if: always()
+         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Career.xcresult" --output-path "$RUNNER_TEMP/Screenshots"
+diff --git a/UITests/CareerFlowTests.swift b/UITests/CareerFlowTests.swift
+index 9bb42b9..2155284 100644
+--- a/UITests/CareerFlowTests.swift
++++ b/UITests/CareerFlowTests.swift
+@@ -357,7 +357,11 @@ final class CareerFlowTests: XCTestCase {
+             if film.exists && film.isEnabled { tap(film, app: app); awaitIdle(app) }
+             XCTAssertTrue(pick.isHittable, "The pick stays available while reading the report.")
+             if selections == 0 {
+-                filedTakeaway = app.staticTexts["scout-role-brief"].label
++                let brief = app.staticTexts["scout-role-brief"]
++                // Studying film leaves the report on a lower row in the lazy list.
++                for _ in 0..<6 where !brief.exists { app.swipeDown(velocity: .slow) }
++                XCTAssertTrue(brief.waitForExistence(timeout: 10))
++                filedTakeaway = brief.label
+                 XCTAssertFalse(filedTakeaway.isEmpty)
+             }
+             pick.tap()
+@@ -372,7 +376,10 @@ final class CareerFlowTests: XCTestCase {
+                 XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
+                 XCTAssertFalse(app.buttons["draft-player"].exists)
+                 XCTAssertTrue(app.staticTexts["draft-role-projection"].label.contains(filedRole))
+-                XCTAssertEqual(app.staticTexts["scout-role-brief"].label, filedTakeaway)
++                let archivedBrief = app.staticTexts["scout-role-brief"]
++                for _ in 0..<6 where !archivedBrief.exists { app.swipeUp(velocity: .slow) }
++                XCTAssertTrue(archivedBrief.waitForExistence(timeout: 10))
++                XCTAssertEqual(archivedBrief.label, filedTakeaway)
+                 app.navigationBars.buttons.element(boundBy: 0).tap()
+                 tap(app.buttons["All selections"], app: app)
+                 XCTAssertTrue(app.navigationBars["Draft tracker"].exists)

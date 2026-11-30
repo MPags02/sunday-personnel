@@ -1,0 +1,283 @@
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index a5ae2fd..0421c60 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -10,6 +10,7 @@ using System.Threading.Tasks;
+ using System.Web.Script.Serialization;
+ using System.Windows;
+ using System.Windows.Automation;
++using System.Windows.Automation.Peers;
+ using System.Windows.Controls;
+ using System.Windows.Data;
+ using System.Windows.Markup;
+@@ -50,7 +51,12 @@ namespace SundayPersonnel {
+         public string[] valuation { get; set; }
+         public string[] seasonStats { get; set; }
+     }
++    public class OfferCheck {
++        public string summary { get; set; }
++        public bool canSubmit { get; set; }
++    }
+     public class Page {
++        public OfferCheck offerCheck { get; set; }
+         public string careerID { get; set; }
+         public int? year { get; set; }
+         public string error { get; set; }
+@@ -522,6 +528,7 @@ namespace SundayPersonnel {
+             };
+             var annual = input("Annual salary ($ millions)", (choice.annual.Value / 1000m).ToString("0.###"));
+             var term = input("Years", (choice.years ?? 2).ToString());
++            AutomationProperties.SetAutomationId(term, "offer-years");
+             var guarantee = input("Total guaranteed ($ millions)", ((choice.guaranteed ?? choice.annual.Value) / 1000m).ToString("0.###"));
+             var shape = new ComboBox { ItemsSource = new[] {"Even", "Front-loaded", "Back-loaded"}, SelectedIndex = 0 };
+             if (choice.structure != null) shape.SelectedItem = choice.structure;
+@@ -562,52 +569,105 @@ namespace SundayPersonnel {
+                 fallback.SetResourceReference(CheckBox.ForegroundProperty, "Ink");
+                 panel.Children.Add(fallback);
+             }
+-            var buttons = new WrapPanel { Margin = new Thickness(16, 6, 16, 12) };
+-            var submit = new Button { Content = "Submit terms", IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
++            var bidding = choice.code == "offer";
++            var footer = new StackPanel { Margin = new Thickness(16, 4, 16, 10) };
++            var impact = Copy("Checking cap charges…", 14, "Ink", true);
++            AutomationProperties.SetAutomationId(impact, "offer-cap-impact");
++            AutomationProperties.SetLiveSetting(impact, AutomationLiveSetting.Polite);
++            footer.Children.Add(impact);
++            footer.Children.Add(Copy(bidding ? "The player can sign or wait in the next round." : "The agent responds to this extension now.", 13, "Muted", false));
++            var buttons = new WrapPanel { Margin = new Thickness(0, 5, 0, 0) };
++            string submitLabel = bidding ? (choice.years.HasValue ? "Update bid" : "Submit bid") : "Offer extension";
++            var submit = new Button { Content = submitLabel, IsEnabled = false, IsDefault = true, Padding = new Thickness(9, 4, 9, 4) };
+             submit.SetResourceReference(Button.BackgroundProperty, "Primary");
+             submit.SetResourceReference(Button.ForegroundProperty, "OnPrimary");
+             var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(7, 0, 0, 0), Padding = submit.Padding };
+-            var preview = new Button { Content = "Review cap charges", Margin = cancel.Margin, Padding = submit.Padding };
++            var preview = new Button { Content = "Review cap charges", IsEnabled = false, Margin = cancel.Margin, Padding = submit.Padding };
+             buttons.Children.Add(submit); buttons.Children.Add(preview); buttons.Children.Add(cancel);
+-            Grid.SetRow(buttons, 1);
++            footer.Children.Add(buttons);
++            Grid.SetRow(footer, 1);
+             content.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+-            content.Children.Add(buttons);
++            content.Children.Add(footer);
+             dialog.Content = content;
++
++            Action<string> showImpact = message => {
++                if (impact.Text == message) return;
++                impact.Text = message;
++                var peer = FrameworkElementAutomationPeer.FromElement(impact);
++                if (peer != null) peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
++            };
+             Func<Dictionary<string, object>> readTerms = delegate {
+                 int salary, years, guaranteed;
+-                if (!TryReadMillions(annual.Text, out salary) || !int.TryParse(term.Text, out years) ||
+-                    !TryReadMillions(guarantee.Text, out guaranteed) || salary < 750 || years < 1 || years > 7 ||
+-                    guaranteed < 0 || guaranteed > (long)years * salary) {
+-                    Prompt(dialog, "Revise terms", "Enter at least $0.75M per year, 1–7 years and a guarantee within the contract total. Use up to three decimal places for dollar amounts in millions.", false);
++                if (!TryReadMillions(annual.Text, out salary) || salary < 750) {
++                    showImpact("Enter an annual salary of at least $0.75M, with up to three decimal places.");
++                    return null;
++                }
++                if (!int.TryParse(term.Text, out years) || years < 1 || years > 7) {
++                    showImpact("Choose a contract length of 1–7 years.");
++                    return null;
++                }
++                if (!TryReadMillions(guarantee.Text, out guaranteed) || guaranteed > (long)years * salary) {
++                    showImpact("Enter a guarantee between zero and the total contract value, with up to three decimal places.");
+                     return null;
+                 }
+                 var terms = new Dictionary<string, object> { {"annual", salary}, {"years", years}, {"guaranteed", guaranteed}, {"option", shape.SelectedItem} };
+-                if (choice.code == "offer") {
++                if (bidding) {
+                     terms["fallback"] = fallback.IsChecked == true;
+                     var outgoing = release.SelectedIndex < 0 ? null : rosterOptions[release.SelectedIndex];
+                     if (outgoing != null && outgoing.key.Length > 0) terms["releasing"] = int.Parse(outgoing.key);
+                 }
+                 return terms;
+             };
+-            preview.Click += async delegate {
++
++            Page forecast = null;
++            int revision = 0;
++            var delay = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
++            Action changed = delegate {
++                revision++;
++                delay.Stop();
++                forecast = null;
++                submit.IsEnabled = preview.IsEnabled = false;
++                if (!dialog.IsVisible || (bidding && release.SelectedIndex < 0) || readTerms() == null) return;
++                impact.Text = "Checking cap charges…";
++                delay.Start();
++            };
++            delay.Tick += async delegate {
++                delay.Stop();
++                int requested = revision;
+                 var terms = readTerms();
+                 if (terms == null) return;
+                 terms["action"] = "previewTerms";
+                 terms["screen"] = page.screen;
+                 terms["key"] = playerKey;
+-                content.IsEnabled = false;
+                 try {
+-                    var forecast = await ReadPage(terms);
+-                    if (!dialog.IsVisible) return;
+-                    if (forecast.error != null) Prompt(dialog, "Cap charges", forecast.error, false);
+-                    else ShowForecast(dialog, forecast, "Cap charges",
+-                        forecast.context + "\n\nDraft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.", "Back to terms");
++                    var answer = await ReadPage(terms);
++                    if (!dialog.IsVisible || revision != requested) return;
++                    if (answer.error != null || answer.offerCheck == null) {
++                        showImpact(answer.error ?? "Cap charges are unavailable.");
++                        return;
++                    }
++                    forecast = answer;
++                    showImpact(answer.offerCheck.summary);
++                    submit.IsEnabled = answer.offerCheck.canSubmit;
++                    preview.IsEnabled = true;
+                 } catch (Exception error) {
+-                    if (dialog.IsVisible) Prompt(dialog, "Cap charges", error.Message, false);
+-                } finally { content.IsEnabled = true; }
++                    if (dialog.IsVisible && revision == requested) showImpact(error.Message);
++                }
++            };
++            annual.TextChanged += delegate { changed(); };
++            term.TextChanged += delegate { changed(); };
++            guarantee.TextChanged += delegate { changed(); };
++            shape.SelectionChanged += delegate { changed(); };
++            release.SelectionChanged += delegate { changed(); };
++            dialog.Loaded += delegate { changed(); };
++            dialog.Closed += delegate { delay.Stop(); revision++; };
++            preview.Click += delegate {
++                if (forecast != null) ShowForecast(dialog, forecast, "Cap charges",
++                    forecast.context + "\n\nDraft picks and vacant roster spots reduce the room available. If you release the player after a season, the remaining guarantee still counts against the cap.", "Back to terms");
+             };
+             Dictionary<string, object> result = null;
+             submit.Click += delegate {
++                if (forecast == null || !forecast.offerCheck.canSubmit) return;
+                 result = readTerms();
+                 if (result != null) dialog.DialogResult = true;
+             };
+diff --git a/Windows/Engine/ContractPreview.swift b/Windows/Engine/ContractPreview.swift
+index fc20c64..d8235ed 100644
+--- a/Windows/Engine/ContractPreview.swift
++++ b/Windows/Engine/ContractPreview.swift
+@@ -12,6 +12,25 @@ func agentView(_ player: Athlete, value: Valuation, includePractice: Bool = fals
+     return lines.joined(separator: "\n")
+ }
+ 
++struct OfferCheck: Encodable {
++    let summary: String
++    let canSubmit: Bool
++
++    init(_ outlook: ContractOutlook) {
++        var lines: [String] = []
++        if let first = outlook.seasons.first {
++            let remaining = first.room >= 0 ? "\(contractDollars(first.room)) signing room left" : "\(contractDollars(-first.room)) short"
++            lines.append("\(first.year) cap charge \(contractDollars(first.salary)) · \(remaining)")
++            if first.room >= 0, let later = outlook.seasons.dropFirst().first(where: { $0.room < 0 }) {
++                lines.append("\(later.year) signing budget · \(contractDollars(-later.room)) short")
++            }
++        }
++        if outlook.needsRosterSpot { lines.append("Choose a player to release if signed.") }
++        summary = lines.joined(separator: "\n")
++        canSubmit = outlook.fitsCap && !outlook.needsRosterSpot
++    }
++}
++
+ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal, releasing: Int? = nil) throws -> Page {
+     guard let id = game.userClub, let ledger = game.market else { throw DealError.notEligible }
+     let pool = extending ? game.clubs[id].players : ledger.freeAgents
+@@ -19,6 +38,7 @@ func contractPreview(_ game: Career, playerID: Int, extending: Bool, deal: Deal,
+     let outlook = try game.contractOutlook(for: player, club: id, deal: deal, extending: extending, releasing: releasing)
+     var page = Page(screen: "Contract preview", title: player.name, subtitle: "",
+                     columns: ["Season", "Cap charge", "Room after deal", "Owed if cut afterward"])
++    page.offerCheck = OfferCheck(outlook)
+     let over = outlook.seasons.filter { $0.room < 0 }.map { String($0.year) }
+     page.rows = outlook.seasons.map { season in
+         let year = String(season.year)
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 35080e5..1b4a23a 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -81,6 +81,7 @@ struct Page: Encodable {
+     var identity: ClubIdentity?
+     var visiting: ClubIdentity?
+     var comparisonCards: [PlayerCardFace]?
++    var offerCheck: OfferCheck?
+ }
+ 
+ struct DesktopError: LocalizedError {
+diff --git a/Windows/test-desktop.ps1 b/Windows/test-desktop.ps1
+index 4b89321..997010d 100644
+--- a/Windows/test-desktop.ps1
++++ b/Windows/test-desktop.ps1
+@@ -37,7 +37,7 @@ function ResizeDesktop([double]$width, [double]$height) {
+     }
+     throw "Could not resize the game window to $width by $height. Last state: $lastState"
+ }
+-function WaitControl([string]$value, [switch]$ByName) {
++function WaitControl([string]$value, [switch]$ByName, [switch]$IncludeDisabled) {
+     $property = if ($ByName) { [System.Windows.Automation.AutomationElement]::NameProperty } else { [System.Windows.Automation.AutomationElement]::AutomationIdProperty }
+     $match = [System.Windows.Automation.PropertyCondition]::new($property, $value)
+     $timer = [Diagnostics.Stopwatch]::StartNew()
+@@ -45,7 +45,7 @@ function WaitControl([string]$value, [switch]$ByName) {
+     while ($timer.Elapsed.TotalSeconds -lt 150) {
+         foreach ($win in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $pidMatch)) {
+             $item = $win.FindFirst($scope, $match)
+-            if ($item -and $item.Current.IsEnabled -and !$item.Current.IsOffscreen) { return $item }
++            if ($item -and ($IncludeDisabled -or $item.Current.IsEnabled) -and !$item.Current.IsOffscreen) { return $item }
+         }
+         if ($desktop.HasExited) { throw "Desktop exited before '$value'." }
+         Start-Sleep -Milliseconds 160
+@@ -211,12 +211,20 @@ try {
+     Click 'room-Free agents'
+     Click offer
+     $ownerBounds = $owner.Current.BoundingRectangle
+-    foreach ($name in 'Annual salary ($ millions)','Total guaranteed ($ millions)','Release if signed','Submit terms','Review cap charges','Cancel') {
+-        $bounds = (WaitControl $name -ByName).Current.BoundingRectangle
++    foreach ($name in 'Annual salary ($ millions)','Years','Total guaranteed ($ millions)','Release if signed','Submit bid','Review cap charges','Cancel') {
++        $bounds = (WaitControl $name -ByName -IncludeDisabled).Current.BoundingRectangle
+         if ($bounds.Height -lt 12 -or $bounds.Top -lt $ownerBounds.Top -or $bounds.Bottom -gt $ownerBounds.Bottom) {
+             throw "Contract control '$name' needs scrolling in the minimum window."
+         }
+     }
++    $impact = WaitControl 'offer-cap-impact'
++    $deadline = [DateTime]::UtcNow.AddSeconds(10)
++    while ($impact.Current.Name -notmatch '[0-9]{4} cap charge' -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 75 }
++    if ($impact.Current.Name -notmatch '[0-9]{4} cap charge' -or $impact.Current.IsOffscreen) { throw 'Missing the live cap charge before submission.' }
++    $years = (WaitControl 'offer-years').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
++    $years.SetValue('8')
++    $null = WaitControl 'Choose a contract length of 1–7 years.' -ByName
++    if ((WaitControl 'Submit bid' -ByName -IncludeDisabled).Current.IsEnabled) { throw 'An invalid term retained the previous offer approval.' }
+     (WaitControl 'Cancel' -ByName).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+     ResizeDesktop $beforeOffer.Width $beforeOffer.Height
+     Click room-Scouting
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 97f510a..6b1ebbf 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -144,6 +144,8 @@ def test(engine, saves):
+         no_exit = send("previewTerms", screen="Free agents", key=receiver["key"],
+                        annual=750, guaranteed=750, years=1, option="Even")
+         assert "Choose a player to release" in no_exit["subtitle"] and "Choose a player" not in preview["subtitle"]
++        assert not no_exit["offerCheck"]["canSubmit"] and "Choose a player to release" in no_exit["offerCheck"]["summary"]
++        assert preview["offerCheck"]["canSubmit"] and "Choose a player" not in preview["offerCheck"]["summary"]
+         assert "Projected QB · " + backup_name in preview["context"]
+         assert "four-man rush" in preview["context"] and "Agent priority" in preview["context"]
+         reserve = options["rows"][1]
+@@ -188,6 +190,7 @@ def test(engine, saves):
+         extension = send("previewTerms", screen="Roster", key=eligible["key"], annual=2000, years=2, guaranteed=3000, option="Front-loaded")
+         assert [r["key"] for r in extension["rows"]] == [str(first_year), str(first_year + 1)]
+         assert extension["rows"][0]["cells"][1::2] == ["$2,400,000", "$600,000"]
++        assert extension["offerCheck"]["summary"].startswith(f"{first_year} cap charge $2,400,000")
+         qb = qbs[1]["key"]
+         page = send("raise", screen="Roster", key=qb)
+         assert next(r for r in page["rows"] if r["key"] == qb)["cells"][1] == "QB1"
+@@ -476,6 +479,8 @@ def test(engine, saves):
+         assert [r["cells"][3] for r in forecast["rows"]] == ["$900,000", "$0"]
+         expensive = send("previewTerms", screen="Free agents", key=first, annual=250_000, years=1, guaranteed=0, option="Even")
+         assert "2027" in expensive["subtitle"] and expensive["rows"][0]["cells"][2].startswith("Short $")
++        assert forecast["offerCheck"]["canSubmit"] and "2027 cap charge $1,000,000" in forecast["offerCheck"]["summary"]
++        assert not expensive["offerCheck"]["canSubmit"] and "short" in expensive["offerCheck"]["summary"]
+         assert source.read_bytes() == before_preview
+         send("offer", screen="Free agents", key=second, annual=1250, years=2, guaranteed=900, option="Back-loaded", fallback=True)
+         page = send("offer", screen="Free agents", key=first, annual=4500, years=1, guaranteed=4500, option="Even")

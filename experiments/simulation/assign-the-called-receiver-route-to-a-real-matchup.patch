@@ -1,0 +1,121 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index cc1bd0a..5bd2155 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -334,6 +334,7 @@ public struct FootballGame {
+                                       learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
+         var group = formation
+         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
++        group.callFirstRoute(for: attack)
+         group.callBackfieldRoute(for: attack, draw: &concept)
+         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
+         // With everyone released, the coordinator installs both reads before choosing the safety valve.
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index ed1c8e1..f8bf329 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -259,6 +259,7 @@ struct Formation {
+     let offense, defense: [Athlete]
+     let passer, back, edge, tackle: Athlete
+     private(set) var target, corner: Athlete
++    private let receiverDraw: Double
+     private(set) var backReadAlignment: BackReadAlignment?
+     let protection, rush, runBlock, pursuit: Double
+ 
+@@ -321,6 +322,50 @@ struct Formation {
+         return draw < min(0.90, max(0.08, share)) ? end : back
+     }
+ 
++    /// The coordinator chooses the progression before seeing the coverage rotation.
++    /// Only receivers already in the formation can be the first read.
++    mutating func callFirstRoute(for attack: Attack) {
++        let speedWeight: Double
++        switch attack {
++        case .protected: speedWeight = 0.42
++        case .spread: speedWeight = 0.34
++        case .zone: speedWeight = 0.26
++        case .quick: speedWeight = 0.17
++        }
++        let alignments = [(7, 0.31), (8, 0.25), (9, 0.20), (10, 0.24)]
++        // The original call specifies a detached route or a release from the line.
++        // The depth chart also supplies the assigned alignment for an emergency replacement.
++        guard let originalSlot = offense.firstIndex(where: { $0.id == target.id }) else { return }
++        let attached = personnel.offenseSlots[originalSlot] == .te
++        var previous = 0.0, ticket = 0.0, share = 0.0
++        var choices = [(slot: Int, weight: Double)]()
++        for (slot, frequency) in alignments {
++            let start = previous
++            previous += frequency
++            guard (personnel.offenseSlots[slot] == .te) == attached else { continue }
++            ticket += max(0, min(frequency, receiverDraw - start))
++            share += frequency
++            let marker = defense[slot >= 9 ? 6 : slot]
++            let receiver = offense[slot]
++            let route = receiver.skills.hands * 0.28 + receiver.skills.speed * speedWeight
++                + receiver.skills.technique * (0.72 - speedWeight)
++            let coverage = marker.skills.speed * speedWeight + marker.skills.awareness * 0.28
++                + marker.skills.technique * (0.72 - speedWeight)
++            let weight = frequency * exp(min(1.1, max(-1.1, (route - coverage) / 21)))
++            choices.append((slot, weight))
++        }
++        guard choices.count > 1 else { return }
++        var point = ticket / share * choices.reduce(0) { $0 + $1.weight }
++        for (slot, weight) in choices {
++            point -= weight
++            if point <= 0 || slot == choices.last?.slot {
++                target = offense[slot]
++                corner = defense[slot >= 9 ? 6 : slot]
++                return
++            }
++        }
++    }
++
+     mutating func callBackfieldRoute(for attack: Attack, draw: inout RandomSource) {
+         let base: Double, slotShare: Double
+         switch attack {
+@@ -350,6 +395,7 @@ struct Formation {
+         self.personnel = personnel
+         self.offense = offense
+         self.defense = defense
++        receiverDraw = targetDraw
+         passer = offense[0]
+         back = offense[1]
+         let outside = targetDraw < 0.31 ? 7 : 8
+diff --git a/Tests/PersonnelCoreTests/PrimaryReceiverCallTests.swift b/Tests/PersonnelCoreTests/PrimaryReceiverCallTests.swift
+new file mode 100644
+index 0000000..c2bd5e8
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PrimaryReceiverCallTests.swift
+@@ -0,0 +1,32 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PrimaryReceiverCallTests: XCTestCase {
++    func testAReceiverWhoCanWinHisRouteGetsMoreCalledReadsAgainstTheSameFront() throws {
++        let teams = Career(seed: 64513).clubs
++        let roster = try AvailableRoster(teams[0]), opponent = try AvailableRoster(teams[1])
++        let actual = roster.offensiveUnit(twoEnds: false, wear: [:])
++        var improved = actual
++        improved[7].skills.hands = 96
++        improved[7].skills.technique = 96
++        improved[7].skills.speed = 96
++        func calls(_ unit: [Athlete]) -> [Int: Int] {
++            var result = [Int: Int]()
++            for trial in 0..<250 {
++                var group = Formation(attackers: roster, defenders: opponent, nickel: true, heavy: false,
++                                      targetDraw: (Double(trial) + 0.5) / 250, leftEdge: true,
++                                      offensiveWear: [:], defensiveWear: [:], selectedOffense: unit)
++                let attached = group.target.position == .te
++                group.callFirstRoute(for: .quick)
++                XCTAssertEqual(group.target.position == .te, attached)
++                result[group.target.id, default: 0] += 1
++                let slot = unit.firstIndex(where: { $0.id == group.target.id })!
++                XCTAssertEqual(group.corner.id, group.defense[slot < 9 ? slot : 6].id)
++            }
++            return result
++        }
++        let before = calls(actual), after = calls(improved)
++        XCTAssertEqual(Set(after.keys), Set(actual[7...10].map(\.id)))
++        XCTAssertGreaterThan(after[actual[7].id]!, before[actual[7].id]!)
++    }
++}

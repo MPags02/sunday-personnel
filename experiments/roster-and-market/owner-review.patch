@@ -1,0 +1,383 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index beb98f8..ad677a8 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -54,7 +54,7 @@ struct ClubTabs: View {
+ 
+     private var office: some View {
+         let team = career.clubs[club]
+-        let standings = Standings.table(career.schedule)
++        let owner = career.ownershipReport(for: club)
+         let fixture = career.matchup(for: club)
+         return List {
+             Section {
+@@ -65,7 +65,8 @@ struct ClubTabs: View {
+                         ClubCrest(club: club).frame(width: 43,height: 43)
+                         Text(team.name).font(.system(.largeTitle, design: .serif).bold())
+                     }
+-                    Text("\(standings[club].label)  ·  \(career.offices[club].mandate)").font(.subheadline)
++                    Text(owner.target).font(.subheadline)
++                    if let progress = owner.progress { Text(progress).font(.caption) }
+                 }.foregroundStyle(.white).padding(.vertical, 12)
+             }.listRowBackground(Ink.green)
+             if let events = career.calendarEvents, let first = events.first {
+@@ -160,7 +161,7 @@ struct ClubTabs: View {
+                 }
+                 Section("Season review") {
+                     LabeledContent("Champion", value: career.clubs[finish.champion].name)
+-                    LabeledContent("Your record", value: standings[club].label)
++                    LabeledContent("Your record", value: Standings.table(career.schedule)[club].label)
+                 }
+             }
+             let injured = team.players.filter { $0.weeksOut > 0 }
+@@ -178,7 +179,8 @@ struct ClubTabs: View {
+                 NavigationLink("Manage staff") { StaffRoom(club: club) }
+             }
+             Section("Career") {
+-                if let review = career.offices[club].lastReview { Text("Owner’s last review · " + review) }
++                Text(owner.pressure)
++                if let review = owner.priorReview { Text(review) }
+                 NavigationLink("Career options") { CareerOptions() }
+                 Button("Retire as GM") { confirmRetirement = true }
+             }
+diff --git a/App/SundayPersonnelApp.swift b/App/SundayPersonnelApp.swift
+index 76a3d0f..05afa15 100644
+--- a/App/SundayPersonnelApp.swift
++++ b/App/SundayPersonnelApp.swift
+@@ -129,7 +129,7 @@ struct JobBoard: View {
+                             ClubCrest(club: id).frame(width: 38, height: 38).accessibilityHidden(true)
+                             VStack(alignment: .leading, spacing: 4) {
+                                 Text(team.name).font(.system(.headline, design: .serif))
+-                                Text(owner.mandate).font(.subheadline)
++                                Text(owner.condition).font(.subheadline)
+                                 Text("\(career.lastSeasonWins(for: id)) wins last year · \(owner.patience)-year review")
+                                     .font(.footnote).foregroundStyle(.secondary)
+                                 if let market = career.market {
+@@ -157,11 +157,11 @@ private struct InterviewBrief: View {
+         List {
+             Section(ClubIdentity.all[club].colorNames) { ClubKits(club: ClubIdentity.all[club]) }
+             Section("Owner") {
+-                Text(owner.mandate).font(.headline)
++                Text(career.ownershipReport(for: club).target).font(.headline)
+                 LabeledContent("Review horizon", value: "\(owner.patience) season(s)")
+                 LabeledContent("Last season", value: "\(career.lastSeasonWins(for: club)) wins")
+                 Text(owner.reason)
+-                if let last = owner.lastReview { Text(last) }
++                if let last = career.ownershipReport(for: club).priorReview { Text(last) }
+             }
+             Section("Coaching staff") {
+                 LabeledContent("Head coach", value: owner.coach)
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 2712238..80fd982 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -13,6 +13,8 @@ public struct JobOpening: Identifiable, Codable, Equatable {
+     public var lastWins, targetWins, patience: Int
+     public var reason, coach: String
+     public var lastReview: String?
++    var reviewedTargetWins: Int?
++    var nextTargetAdjustment: Int?
+     public var mandate: String {
+         switch targetWins {
+         case 12...: return "Contend for the title"
+@@ -27,13 +29,13 @@ public struct JobOpening: Identifiable, Codable, Equatable {
+         switch targetWins {
+         case 12...:
+             if lastPlayoffWeek >= 21 { return (true, "Reached the conference final or better.") }
+-            return (false, "Ownership expected a title challenge. The club fell short of the conference final.")
++            return (false, "Missed the conference final.")
+         case 10...:
+             return lastPlayoffWeek >= 19 ? (true, "Earned a playoff berth.") : (false, "Missed the playoffs.")
+         case 8...:
+             return wins > losses ? (true, "Finished with a winning record.") : (false, "Finished without a winning record.")
+         default:
+-            return (wins >= targetWins, "Won \(wins) games against an ownership target of \(targetWins).")
++            return (wins >= targetWins, "Won \(wins) \(wins == 1 ? "game" : "games") against an ownership target of \(targetWins).")
+         }
+     }
+ }
+@@ -143,7 +145,9 @@ public struct Career: Codable, Equatable, Identifiable {
+         userClub = id
+         latestGame = nil
+         openings = []
+-        staffOffice?.jobs.append("\(year) · Hired by \(clubs[id].name).")
++        let appointment = "\(personnelYear) · Hired by \(clubs[id].name)."
++        staffOffice?.pressure[id] = 0
++        staffOffice?.jobs.append(appointment)
+     }
+ 
+     public func matchup(for id: Int) -> Fixture? {
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index cdfceeb..bdd81da 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -70,6 +70,16 @@ public extension Career {
+             m.reserves = ReserveLists()
+         }
+         reviewOffices()
++        if let finish = history.last {
++            // First-year and older careers predate the opening-day owner outlook. Use the
++            // league's saved random state without changing any football or roster decisions.
++            var firstReview = random
++            for row in finish.standings {
++                let adjustment = offices[row.id].nextTargetAdjustment ?? firstReview.integer(-1...2)
++                offices[row.id].lastWins = row.wins
++                offices[row.id].targetWins = max(5, min(13, row.wins + adjustment))
++            }
++        }
+         for id in clubs.indices {
+             let charges = m.dead[id] ?? []
+             m.dead[id] = Array(charges.dropFirst())
+@@ -301,8 +311,9 @@ public extension Career {
+             pickRights?.append(PickRight(year: future, round: r, original: id, owner: id))
+         } }
+         for row in finish.standings {
+-            offices[row.id].lastWins = row.wins
+-            offices[row.id].targetWins = max(5, min(13, row.wins + random.integer(-1...2)))
++            // The owner's outlook informs the following review. The published target
++            // already guided this spring's job market, signings and draft.
++            offices[row.id].nextTargetAdjustment = random.integer(-1...2)
+         }
+         market?.phase = .season
+         campProtected = nil
+diff --git a/Sources/PersonnelCore/League/OwnershipReport.swift b/Sources/PersonnelCore/League/OwnershipReport.swift
+new file mode 100644
+index 0000000..1fd1b86
+--- /dev/null
++++ b/Sources/PersonnelCore/League/OwnershipReport.swift
+@@ -0,0 +1,79 @@
++import Foundation
++
++public extension JobOpening {
++    var condition: String { Self.condition(for: targetWins) }
++
++    static func condition(for target: Int) -> String {
++        switch target {
++        case 12...: return "Reach the conference final"
++        case 10...: return "Reach the playoffs"
++        case 8...: return "Finish with a winning record"
++        default: return "Win \(target) games"
++        }
++    }
++}
++
++extension JobOpening {
++    func pressureAfterReview(_ pressure: Int, met: Bool) -> Int { met ? max(0, pressure - 1) : pressure + 1 }
++}
++
++public struct OwnershipReport {
++    public let target, pressure: String
++    public let progress, priorReview: String?
++    public var detail: [String] { [progress, pressure, priorReview].compactMap { $0 } }
++}
++
++public extension Career {
++    func ownershipReport(for id: Int) -> OwnershipReport {
++        let office = offices[id]
++        let target = "\(personnelYear) target · \(office.condition)"
++        let balance = staffOffice?.pressure[id] ?? 0
++        let protected = userClub == id && staffOffice?.secureJob == true
++        let remaining = office.patience - balance
++        let pressure: String
++        if protected { pressure = "Job security guaranteed" }
++        else if remaining <= 0 { pressure = "Dismissal threshold reached" }
++        else if remaining == 1 { pressure = "One more missed target risks dismissal" }
++        else { pressure = "\(remaining) more missed targets risk dismissal" }
++        let isSpring = market?.phase.preparesNextSeason == true
++        let prior = office.lastReview.map { "\(isSpring ? year : year - 1) club review · " + $0 }
++        guard !isSpring else {
++            return OwnershipReport(target: target, pressure: pressure, progress: nil, priorReview: prior)
++        }
++        let table = Standings.table(schedule)
++        let row = table[id]
++        let games = row.wins + row.losses + row.ties
++        let left = 17 - games
++        let remainingGames = "\(left) \(left == 1 ? "game" : "games") left"
++        let round = schedule.filter { $0.week > 18 && $0.includes(id) }.map(\.week).max() ?? 0
++        var status: String
++        if market?.phase == .review, let finish = history.last, finish.year == year {
++            let result = office.evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
++            status = "\(year) final · \(row.label) · \(result.assessment)"
++            let atRisk = office.pressureAfterReview(balance, met: result.met) >= office.patience && !protected
++            let decision = atRisk ? "Retention meeting · Dismissal pending" : "Retention meeting · Job secure"
++            return OwnershipReport(target: target, pressure: decision, progress: status, priorReview: prior)
++        } else if week > 18 {
++            let seeded = Standings.seeds(table, conference: id / 16).contains(id)
++            let lost = schedule.contains { $0.week > 18 && $0.includes(id) && $0.winner != nil && $0.winner != id }
++            let result: String
++            if office.targetWins >= 12 && seeded && round < 21 && !lost { result = "Still in title contention" }
++            else { result = office.evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: max(round, seeded ? 19 : 0), champion: false).assessment }
++            status = "\(year) · \(row.label) · \(result)"
++        } else if games == 0 { status = "Season has not started" }
++        else if office.targetWins < 8 {
++            let needed = max(0, office.targetWins - row.wins)
++            let progress = needed == 0 ? "Win target met" : "\(needed) more \(needed == 1 ? "win" : "wins") needed"
++            status = "\(row.label) · \(progress) · \(remainingGames)"
++        } else if office.targetWins >= 10 {
++            let seed = Standings.seeds(table, conference: id / 16).firstIndex(of: id)
++            let position = seed.map { "Currently #\($0 + 1) in the playoff field" } ?? "Outside current playoff field"
++            status = "\(row.label) · \(position) · \(remainingGames)"
++        } else {
++            let progress = row.wins > row.losses + left ? "Winning record secured" :
++                (row.wins + left <= row.losses ? "Winning record out of reach" : remainingGames)
++            status = "\(row.label) · \(progress)"
++        }
++        return OwnershipReport(target: target, pressure: pressure, progress: status, priorReview: prior)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 1aca8a7..8b5f55a 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -157,7 +157,8 @@ public extension Career {
+             let round = schedule.filter { $0.includes(id) && $0.week > 18 }.map(\.week).max() ?? 0
+             let review = offices[id].evaluate(wins: row.wins, losses: row.losses, lastPlayoffWeek: round, champion: finish.champion == id)
+             offices[id].lastReview = review.assessment
+-            front.pressure[id] = review.met ? max(0, front.pressure[id] - 1) : front.pressure[id] + 1
++            offices[id].reviewedTargetWins = offices[id].targetWins
++            front.pressure[id] = offices[id].pressureAfterReview(front.pressure[id], met: review.met)
+             if front.pressure[id] >= offices[id].patience && !(id == user && front.secureJob) {
+                 vacancies.append(id)
+                 front.pressure[id] = 0
+@@ -214,7 +215,7 @@ extension Career {
+               let finish = history.last,
+               let previous = finish.standings.first(where: { dismissalEvent(club: $0.id, record: $0.label, season: finish.year) == event }) else { return nil }
+         let owner = offices[previous.id]
+-        let mandate = owner.targetWins < 8 ? "Win \(owner.targetWins) games" : owner.mandate
++        let mandate = JobOpening.condition(for: owner.reviewedTargetWins ?? owner.targetWins)
+         return "Dismissed by \(clubs[previous.id].name) after \(previous.label) · \(mandate) · \(owner.patience)-season review"
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/CareerDecisionTests.swift b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+index 6c505b1..ecb0a2b 100644
+--- a/Tests/PersonnelCoreTests/CareerDecisionTests.swift
++++ b/Tests/PersonnelCoreTests/CareerDecisionTests.swift
+@@ -41,7 +41,7 @@ final class CareerDecisionTests: XCTestCase {
+         XCTAssertFalse(game.openings.contains(first))
+         let decision = try XCTUnwrap(game.vacancyOwnerDecision)
+         XCTAssertTrue(decision.contains(game.clubs[first].name))
+-        XCTAssertTrue(decision.contains(game.offices[first].mandate))
++        XCTAssertTrue(decision.contains("Reach the conference final"))
+         XCTAssertTrue(decision.contains("1-season review"))
+         var otherDeparture = game
+         otherDeparture.staffOffice?.jobs.append("Departed voluntarily.")
+diff --git a/Tests/PersonnelCoreTests/OwnershipReportTests.swift b/Tests/PersonnelCoreTests/OwnershipReportTests.swift
+new file mode 100644
+index 0000000..9e90803
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/OwnershipReportTests.swift
+@@ -0,0 +1,64 @@
++import XCTest
++@testable import PersonnelCore
++
++final class OwnershipReportTests: XCTestCase {
++    func testMandatesArePublishedAtReviewAndSurviveTheOffseason() throws {
++        var game = Career(seed: 11)
++        let original = game.openings[0]
++        try game.acceptJob(original)
++        game.offices[original].targetWins = 12
++        game.offices[original].patience = 1
++        while !game.seasonEnded { try game.advanceWeek() }
++        let final = game.ownershipReport(for: original)
++        XCTAssertTrue(final.target.contains("2026 target · Reach the conference final"))
++        XCTAssertTrue(try XCTUnwrap(final.progress).contains("2026 final"))
++        XCTAssertEqual(final.pressure, "Retention meeting · Dismissal pending")
++        try game.openRetention()
++        let offered = try XCTUnwrap(game.openings.first)
++        XCTAssertTrue(try XCTUnwrap(game.vacancyOwnerDecision).contains("Reach the conference final"))
++        let advertised = game.ownershipReport(for: offered).target
++        let incumbent = game.clubs.indices.first { $0 != offered && $0 != original }!
++        let incumbentTarget = game.ownershipReport(for: incumbent).target
++        XCTAssertTrue(try XCTUnwrap(game.ownershipReport(for: offered).priorReview).contains("2026 club review"))
++        game.staffOffice?.pressure[offered] = 1
++        try game.acceptJob(offered)
++        XCTAssertEqual(game.staffOffice?.pressure[offered], 0)
++        XCTAssertTrue(try XCTUnwrap(game.staffOffice?.jobs.last).hasPrefix("2027"))
++        XCTAssertEqual(game.ownershipReport(for: offered).target, advertised)
++        try game.openFreeAgency()
++        try game.beginDraft()
++        while game.market?.phase == .draft {
++            let prospect = try XCTUnwrap(game.draft?.board.first { $0.teamID == nil })
++            try game.chooseProspect(prospect.id)
++        }
++        try game.completeCampRoster(for: offered)
++        try game.startNextSeason()
++        XCTAssertEqual(game.ownershipReport(for: offered).target, advertised)
++        XCTAssertEqual(game.ownershipReport(for: incumbent).target, incumbentTarget)
++        XCTAssertEqual(game.ownershipReport(for: offered).progress, "Season has not started")
++        XCTAssertTrue(try XCTUnwrap(game.ownershipReport(for: offered).priorReview).contains("2026 club review"))
++    }
++
++    func testMidseasonLegacyMandateAndPlayoffStatus() throws {
++        var game = Career(seed: 3)
++        let club = game.openings[1]
++        try game.acceptJob(club)
++        game.offices[club].lastReview = "Finished with a winning record."
++        game.offices[club].targetWins = 10
++        while game.week < 9 { try game.advanceWeek() }
++        let old = try PropertyListEncoder().encode(game)
++        let saved = try PropertyListDecoder().decode(Career.self, from: old)
++        let midway = saved.ownershipReport(for: club)
++        XCTAssertEqual(midway.target, "2026 target · Reach the playoffs")
++        XCTAssertEqual(midway.priorReview, "2025 club review · Finished with a winning record.")
++        XCTAssertTrue(try XCTUnwrap(midway.progress).contains("playoff field"))
++        XCTAssertEqual(game.offices[club].nextTargetAdjustment, nil)
++        while game.week < 19 { try game.advanceWeek() }
++        let seeds = Standings.seeds(Standings.table(game.schedule), conference: club / 16)
++        XCTAssertTrue(try XCTUnwrap(game.ownershipReport(for: club).progress).contains(seeds.contains(club) ? "Earned a playoff berth" : "Missed the playoffs"))
++        game.staffOffice?.secureJob = true
++        game.offices[club].targetWins = 5
++        XCTAssertTrue(game.ownershipReport(for: club).target.contains("Win 5 games"))
++        XCTAssertEqual(game.ownershipReport(for: club).pressure, "Job security guaranteed")
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 462902f..9d0e607 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -16,11 +16,11 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+             let team = g.clubs[candidate], job = g.offices[candidate]
+             var interview = rivalPage(g, team, m, observer: candidate)
+             interview.screen = room
+-            interview.subtitle = "\(job.mandate) · \(job.patience)-season evaluation horizon"
++            interview.subtitle = "\(g.ownershipReport(for: candidate).target) · \(job.patience)-season evaluation horizon"
+             interview.actions = [Choice("job", "Accept \(team.name) job", option: String(candidate)), Choice("navigate", "Back to job offers", option: "Office")]
+             var brief = [job.reason, interviewFinances(g, team: team, market: m)]
+             brief += g.interviewQuestions(for: candidate)
+-            if let review = job.lastReview { brief.append(review) }
++            if let review = g.ownershipReport(for: candidate).priorReview { brief.append(review) }
+             interview.rows.insert(Entry(key: "offer", cells: ["Owner's offer", "Interview", ""], detail: brief.joined(separator: "\n\n")), at: 0)
+             interview.context = "\(g.personnelYear)   /   GM vacancies"
+             interview.careerID = g.id.uuidString
+@@ -32,7 +32,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+         p.rows = g.openings.map { id in
+             let job = g.offices[id], team = g.clubs[id]
+             let room = g.market.map { money($0.cap - $0.committed(team)) } ?? "—"
+-            return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.mandate, "\(job.patience) yr", room],
++            return Entry(key: String(id), cells: [team.name, "\(g.lastSeasonWins(for: id)) wins", job.condition, "\(job.patience) yr", room],
+                          detail: "Head coach: \(job.coach)\nOffense: \(team.plan.offense.rawValue)   ·   Defense: \(team.plan.defense.rawValue)",
+                          actions: [Choice("navigate", "Inspect the job", option: "Interview/\(id)"), Choice("job", "Accept job")], clubID: id)
+         }
+@@ -282,7 +282,8 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+         p.actions.append(Choice("navigate", "Last bidding round", option: "Bidding results"))
+     }
+     let office = g.offices[t.id]
+-    var notes = [("Ownership", office.mandate, office.lastReview ?? office.reason),
++    let owner = g.ownershipReport(for: t.id)
++    var notes = [("Ownership", owner.target, owner.detail.joined(separator: "\n")),
+                  ("Coaching staff", t.plan.offense.rawValue + " / " + t.plan.defense.rawValue, "Head coach  ·  \(g.staffMember(.head, club: t.id)?.name ?? office.coach)"),
+                  ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))")]
+     if m.phase == .season, let game = g.matchup(for: t.id) {
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 923441b..fee4e9c 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -258,7 +258,7 @@ At retention, a dated development review follows each returning player, includin
+ 
+ In one completed career, 54 archived plays across 21 games included six punts and zero sacks. The archive had treated kick distance as a long offensive gain. It now values scores, turnovers, gains from scrimmage and actual return yards in the context of the score. It also files a representative snap from a recurring protection, coverage, run or punt-coverage matchup with the players' names and the count from the full game. The league schedule opens available film on both platforms. Windows can reopen earlier seasons from the Film room.
+ 
+-Job interviews surface up to two decisions from the actual depth chart, such as a successor close to an aging starter, an injured starter with limited cover, a young starter under club control or several starters approaching free agency together. The owner’s evaluation follows the stated mandate. The GM chooses how to address the personnel decisions. A Windows candidate can inspect the full roster, cap commitments, moves and draft rights before accepting or returning to the other offers. Mid-career vacancies show the most recent completed record.
++Job interviews surface up to two decisions from the actual depth chart, such as a successor close to an aging starter, an injured starter with limited cover, a young starter under club control or several starters approaching free agency together. The owner’s evaluation follows the stated mandate. The GM chooses how to address the personnel decisions. A Windows candidate can inspect the full roster, cap commitments, moves and draft rights before accepting or returning to the other offers. Mid-career vacancies show the most recent completed record. After each season review, owners publish the coming season’s target before job offers, retention, free agency and the draft. That target holds through the next review. The office shows the current record or playoff position, the number of missed targets that put the job at risk, and the year of the previous assessment.
+ 
+ Recovery advances for players on waivers, in free agency and on practice squads each time the league plays a regular-season or preseason week. A player cut by one club can clear waivers, recover with another club's practice squad and be ready when a job opens. Moving between those lists uses the same remaining recovery time.
+ 

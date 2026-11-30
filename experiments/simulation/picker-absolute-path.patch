@@ -1,0 +1,20 @@
+diff --git a/Windows/test-desktop.ps1 b/Windows/test-desktop.ps1
+index dfc9cc8..e3e4739 100644
+--- a/Windows/test-desktop.ps1
++++ b/Windows/test-desktop.ps1
+@@ -142,10 +142,12 @@ public static class CareerFileInput {
+                 seen.Add("Edit " + id);
+                 if (id != 1001 && id != 1148 && id != 1152) return true;
+                 SendMessage(item, 0x00B1, IntPtr.Zero, new IntPtr(-1));
+-                foreach (char value in path) SendMessage(item, 0x0102, new IntPtr((int)value), IntPtr.Zero);
+-                var actual = new StringBuilder(path.Length + 4);
++                // The native Open dialog can resolve an unquoted filename against its current folder.
++                string typed = title.ToString() == "Import career" ? "\"" + path + "\"" : path;
++                foreach (char value in typed) SendMessage(item, 0x0102, new IntPtr((int)value), IntPtr.Zero);
++                var actual = new StringBuilder(typed.Length + 4);
+                 ReadText(item, 0x000D, new IntPtr(actual.Capacity), actual);
+-                if (actual.ToString() != path) return true;
++                if (actual.ToString() != typed) return true;
+                 submitted = PostMessage(dialog, 0x0111, new IntPtr(1), IntPtr.Zero);
+                 return !submitted;
+             }, IntPtr.Zero);

@@ -1,0 +1,462 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -36,6 +36,7 @@
+         record = GameRecord(homeID: home.id, awayID: away.id)
+         record.chartsPassBreakups = true
+         record.chartsSackProtection = true
++        record.chartsMultiplePressures = true
+     }
+ 
+     /// Start a fourth-quarter series with the home offense in possession.
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -67,6 +67,7 @@
+     public var passBlocks = 0, pressuresAllowed = 0
+     public var coverageReads, openWindowsAllowed, timesTargeted, catchesAllowed, rushOpportunities: Int?
+     public var blockingReference, rushingReference: PressureReference?
++    public var rushPressureSample: RushPressureSample?
+     public var assignments: ProAssignments?
+     public var receivingDepth: ReceivingDepth?
+     public var outletTargets: ReceiverOutletSample?
+@@ -103,6 +104,11 @@
+         if let rushes = other.rushOpportunities { rushOpportunities = (rushOpportunities ?? 0) + rushes }
+         if let sample = other.blockingReference { blockingReference = sample.combined(with: blockingReference) }
+         if let sample = other.rushingReference { rushingReference = sample.combined(with: rushingReference) }
++        if let incoming = other.rushPressureSample {
++            var sample = rushPressureSample ?? RushPressureSample()
++            sample.add(incoming)
++            rushPressureSample = sample
++        }
+         if let work = other.assignments {
+             if assignments == nil { assignments = work } else { assignments?.add(work) }
+         }
+@@ -355,6 +361,7 @@
+     public var playedFixture: PlayedFixture?
+     public var chartsPassBreakups: Bool?
+     public var chartsSackProtection: Bool?
++    public var chartsMultiplePressures: Bool?
+     public var homePoints = 0, awayPoints = 0
+     public var events: [PlayEvent] = []
+     public var players: [Int: PlayerLine] = [:]
+@@ -369,7 +376,7 @@
+     }
+ 
+     private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
+-                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, sackAllowed: Bool?) {
++                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
+         let reference: PressureReference?
+         if let helped, let coverage {
+             reference = PressureReference(deep: deep, helped: helped, manPressure: coverage == .press,
+@@ -387,15 +394,25 @@
+                 counts.sackProtection = sample
+             }
+             if let reference { counts.blockingReference = reference.combined(with: counts.blockingReference) }
+-            if pressured { counts.pressuresAllowed += 1 }
++            if chartsMultiplePressures == true {
++                var sample = counts.rushPressureSample ?? RushPressureSample()
++                sample.record(rushing: false, additional: additional)
++                counts.rushPressureSample = sample
++            }
++            if pressured || additional { counts.pressuresAllowed += 1 }
+             players[blocker, default: PlayerLine()].film = counts
+         }
+         if let rusher {
+             var counts = players[rusher]?.film ?? FilmCounts()
+             counts.rushOpportunities = (counts.rushOpportunities ?? 0) + 1
+             if let reference { counts.rushingReference = reference.combined(with: counts.rushingReference) }
++            if chartsMultiplePressures == true {
++                var sample = counts.rushPressureSample ?? RushPressureSample()
++                sample.record(rushing: true, additional: additional)
++                counts.rushPressureSample = sample
++            }
+             players[rusher, default: PlayerLine()].film = counts
+-            if pressured { players[rusher, default: PlayerLine()].pressures += 1 }
++            if pressured || additional { players[rusher, default: PlayerLine()].pressures += 1 }
+         }
+     }
+ 
+@@ -532,6 +549,7 @@
+             let charted = chartsSackProtection == true && responsibility != .uncharted && (responsibility != .unassigned || freeRush)
+             let frontHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
+             let helpLane = pass.pickup?.lane ?? .edge
++            let additional = Set(event.additionalPressureParticipants.map(\.rusherID))
+             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
+                        deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
+                        helpLane: helpLane, coverage: event.coverage, pressured: pass.pressured,
+@@ -539,15 +557,17 @@
+             if let other = pass.otherRush, let first = pass.rushLane {
+                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
+                            deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
+-                           sackAllowed: charted ? false : nil)
++                           additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
+             }
+             if let blitz = pass.blitz {
+                 if let placed = blitz.displaced {
+                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+-                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
++                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
++                               additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
+                 } else {
+                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+-                               helped: false, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
++                               helped: false, coverage: event.coverage, pressured: false,
++                               additional: additional.contains(blitz.rusherID), sackAllowed: charted ? false : nil)
+                 }
+             }
+             if let id = event.firstReadID {
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -133,6 +133,7 @@
+     public var rushLane: RushLane?
+     public var sackTiming: SackTiming?
+     public var otherRush: RushAssignment?
++    public var additionalPressures: [RushPressure]?
+     public var blitz: BlitzChart?
+     public var secondRead: SecondRead?
+     public var deepSafetyID: Int?
+@@ -409,6 +410,12 @@
+             if let call = matchup.blitz {
+                 play.blitz = BlitzChart(rusherID: call.rusher.id, blockerID: call.blocker?.id, lane: call.lane,
+                                         rotationID: call.replacement, helperPicksUp: call.helperPicksUp, arrivedFirst: extraFirst)
++            }
++            if pressured {
++                let first = extraFirst ? matchup.blitz?.rusher : (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
++                let cutoff = result == .scrambled ? pressure : play.actionTime
++                play.additionalPressures = matchup.additionalPressures(first: first?.id, edge: protectedEdge, inside: protectedInside,
++                                                                       extra: extra, until: cutoff)
+             }
+             if deep && assigned?.position == .s { play.deepSafetyID = assigned?.id }
+             play.secondRead = next?.read
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -79,6 +79,10 @@
+             } else if let fact = player("Target", targetID) { film.credits.append(fact) }
+             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
+             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
++            let joined = additionalPressureParticipants
++            if !joined.isEmpty {
++                film.chart.append(FilmFact(label: "Also pressured", value: joined.map { name($0.rusherID) }.joined(separator: ", ")))
++            }
+             if let blitz = pass.blitz {
+                 film.chart.append(FilmFact(label: "Blitz", value: "\(name(blitz.rusherID)) · \(blitz.lane.rawValue)"))
+                 film.chart.append(FilmFact(label: "Blitz protection", value: blitz.blockerID.map(name) ?? "Free rusher"))
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -101,12 +101,16 @@
+         if let summary = quarterbackReads?.pressureSummary { facts.append(summary) }
+         if passBlocks > 0 {
+             var line = "\(pressuresAllowed) \(pressuresAllowed == 1 ? "pressure" : "pressures") allowed on \(passBlocks) charted pass \(passBlocks == 1 ? "block" : "blocks")"
+-            if let reference = blockingReference { line += " · " + reference.comparison(over: passBlocks) }
++            if let sample = rushPressureSample, sample.additionalAllowed > 0 { line += " · \(sample.additionalAllowed) after the first threat" }
++            if let reference = blockingReference { line += " · " + reference.comparison(over: passBlocks, firstOnly: rushPressureSample != nil) }
++            if passBlocks > (rushPressureSample?.passBlocks ?? 0) { line += " · Earlier blocks chart first pressure only" }
+             facts.append(line)
+         } else if let reference = blockingReference { facts.append("Protection · " + reference.summary) }
+         if let rushes = rushOpportunities, rushes > 0 {
+             var line = "\(rushes) charted pass rushes"
+-            if let reference = rushingReference { line += " · " + reference.comparison(over: rushes) }
++            if let sample = rushPressureSample, sample.joined > 0 { line += " · \(sample.joined) additional \(sample.joined == 1 ? "pressure" : "pressures")" }
++            if let reference = rushingReference { line += " · " + reference.comparison(over: rushes, firstOnly: rushPressureSample != nil) }
++            if rushes > (rushPressureSample?.rushes ?? 0) { line += " · Earlier rushes chart first pressure only" }
+             facts.append(line)
+         } else if let reference = rushingReference { facts.append("Rush · " + reference.summary) }
+         if let reads = coverageReads, reads > 0 {
+@@ -125,8 +129,11 @@
+ 
+ 
+ private extension PressureReference {
+-    func comparison(over total: Int) -> String {
++    func comparison(over total: Int, firstOnly: Bool) -> String {
+         let average = String(format: "%.1f", expected)
++        if firstOnly {
++            return "\(pressures) first \(pressures == 1 ? "pressure" : "pressures") vs \(average) expected on \(sets) comparable snaps"
++        }
+         if sets == total { return "\(average) pressures expected" }
+         return "\(pressures) recorded vs \(average) expected on \(sets) comparable snaps"
+     }
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -124,7 +124,7 @@
+                 football += work.contactsAboveExpected * 14 / Double(work.sets + 12)
+             }
+             let expectedAllowed = f.blockingReference.expectedPressures(total: f.passBlocks, legacyRate: 1.0 / 6)
+-            football += (expectedAllowed - Double(f.pressuresAllowed)) / Double(10 + f.passBlocks) * 18
++            football += (expectedAllowed - Double(f.firstPressuresAllowed)) / Double(10 + f.passBlocks) * 18
+             let routes = f.assignments?.secondRoutes
+             let reads = f.firstReads + (routes?.reads ?? 0)
+             football += Double(2 * (f.wonWindow + (routes?.openings ?? 0)) - reads) / Double(8 + reads) * 3
+@@ -134,7 +134,7 @@
+             football += (f.expectedOpenWindows(legacyRate: 0.50) - Double(f.openWindowsAllowed ?? 0)) / Double(8 + (f.coverageReads ?? 0)) * 6
+             let rushes = f.rushOpportunities ?? 0
+             let expectedCreated = f.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
+-            football += (Double(line.pressures) - expectedCreated) / Double(8 + rushes) * 15
++            football += (Double(line.firstPressures) - expectedCreated) / Double(8 + rushes) * 15
+         }
+         if let p = line.punting { football += Double(p.net - p.expectedNet) / Double(12 + p.punts) * 0.35 }
+         return max(-6, min(6, football))
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -410,19 +410,19 @@
+         } else if let chart = film.film, chart.passBlocks > 0 {
+             let expected = chart.blockingReference.expectedPressures(total: chart.passBlocks, legacyRate: 0.20)
+             sample = min(1, Double(chart.passBlocks) / 120)
+-            performance = min(6, max(-6, (expected - Double(chart.pressuresAllowed)) * 24 / Double(chart.passBlocks)))
++            performance = min(6, max(-6, (expected - Double(chart.firstPressuresAllowed)) * 24 / Double(chart.passBlocks)))
+             let pressure = chart.pressuresAllowed == 1 ? "pressure" : "pressures"
+             let blocks = chart.passBlocks == 1 ? "block" : "blocks"
+             evidence = "\(chart.pressuresAllowed) \(pressure) allowed on \(chart.passBlocks) charted \(blocks)"
+-                + (chart.blockingReference.map { " · " + $0.benchmark(total: chart.passBlocks) } ?? "") + "."
++                + (chart.blockingReference.map { " · " + (chart.rushPressureSample != nil ? "\(chart.firstPressuresAllowed) first, " : "") + $0.benchmark(total: chart.passBlocks) } ?? "") + "."
+         } else if let chart = film.film, let rushes = chart.rushOpportunities, rushes > 0 {
+             let expected = chart.rushingReference.expectedPressures(total: rushes, legacyRate: 0.20)
+             sample = min(1, Double(rushes) / 100)
+-            performance = min(6, max(-5, (Double(film.pressures) - expected) * 23 / Double(rushes)))
++            performance = min(6, max(-5, (Double(film.firstPressures) - expected) * 23 / Double(rushes)))
+             let pressure = film.pressures == 1 ? "pressure" : "pressures"
+             let assignments = rushes == 1 ? "rush" : "rushes"
+             evidence = "\(film.pressures) \(pressure) on \(rushes) charted \(assignments)"
+-                + (chart.rushingReference.map { " · " + $0.benchmark(total: rushes) } ?? "")
++                + (chart.rushingReference.map { " · " + (chart.rushPressureSample != nil ? "\(film.firstPressures) first, " : "") + $0.benchmark(total: rushes) } ?? "")
+                 + " · \(film.defensiveSacks) \(film.defensiveSacks == 1 ? "sack" : "sacks")."
+         } else if player.position == .k && film.fieldGoalAttempts > 0 {
+             sample = min(1, Double(film.fieldGoalAttempts) / 25)
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -32,7 +32,7 @@
+         func pressureRisk(_ duel: ProtectionDuel) -> Double {
+             guard let film = statistics[duel.blocker.id]?.film, film.passBlocks >= 25 else { return duel.advantage }
+             let expected = film.blockingReference.expectedPressures(total: film.passBlocks, legacyRate: 0.20)
+-            let excess = (Double(film.pressuresAllowed) - expected) / Double(film.passBlocks + 35)
++            let excess = (Double(film.firstPressuresAllowed) - expected) / Double(film.passBlocks + 35)
+             return duel.advantage + min(8, max(-8, excess * 65))
+         }
+         let matchup = matchups.max { pressureRisk($0) < pressureRisk($1) }
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -97,6 +97,7 @@
+                 sets[inside.blockerID, default: 0] += 1
+                 if let blocker = pass.blitz?.blockerID { sets[blocker, default: 0] += 1 }
+                 if pass.pressured { pressures[rusher, default: 0] += 1 }
++                for additional in play.additionalPressureParticipants { pressures[additional.rusherID, default: 0] += 1 }
+                 if insideFirst && pass.pressured { insideWins += 1 }
+                 if let chip = pass.pickup, pass.blitz?.helperPicksUp != true {
+                     let assigned = chip.lane == .interior ? inside : edge
+@@ -268,7 +269,10 @@
+             let blitzes = passes.compactMap { $0.pass?.blitz }
+             XCTAssertEqual(blocking.reduce(0) { $0 + $1.sets }, 2 * passes.count + blockedBlitzes)
+             XCTAssertEqual(rushing.reduce(0) { $0 + $1.sets }, 2 * passes.count + blitzes.count)
+-            XCTAssertEqual(rushing.reduce(0) { $0 + $1.pressures }, passes.filter { $0.pass?.pressured == true }.count)
++            let pressuredDropbacks = passes.filter { $0.pass?.pressured == true }.count
++            XCTAssertEqual(rushing.reduce(0) { $0 + $1.pressures }, pressuredDropbacks)
++            let additionalPressures = passes.reduce(0) { $0 + $1.additionalPressureParticipants.count }
++            XCTAssertEqual(game.players.values.reduce(0) { $0 + $1.pressures }, pressuredDropbacks + additionalPressures)
+             let freeRush = passes.reduce(0.0) { sum, snap in
+                 guard let pass = snap.pass, let blitz = pass.blitz, blitz.blockerID == nil else { return sum }
+                 let reference = PressureReference(deep: pass.lookedDeep, helped: false, manPressure: snap.coverage == .press,
+diff --git a/Tests/PersonnelCoreTests/PlayerSupportingFactsTests.swift b/Tests/PersonnelCoreTests/PlayerSupportingFactsTests.swift
+--- a/Tests/PersonnelCoreTests/PlayerSupportingFactsTests.swift
++++ b/Tests/PersonnelCoreTests/PlayerSupportingFactsTests.swift
+@@ -49,6 +49,7 @@
+         XCTAssertEqual(protection[0], "14 offense · 3 special teams snaps")
+         XCTAssertTrue(protection[1].contains("2 pressures allowed on 7 charted pass blocks"))
+         XCTAssertTrue(protection[1].contains("comparable"))
++        XCTAssertTrue(protection[1].contains("Earlier blocks chart first pressure only"))
+         var back = PlayerLine()
+         back.snaps = 21; back.specialSnaps = 4; back.coverageCharted = true
+         back.passBreakups = 2; back.interceptionsMade = 1; back.takeaways = 2; back.defensiveSacks = 1; back.pressures = 2
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -799,6 +799,15 @@
+                 throw_clock[group].append(seconds)
+         if passing and passing_film.get("pressured"):
+             credit("rusherID", "pressures")
++            additional = passing_film.get("additionalPressures", [])
++            first = play.get("rusherID")
++            named = {first}
++            for threat in additional:
++                defender = threat["rusherID"]
++                if defender in named or defender not in play.get("defensiveUnit", []):
++                    raise ValueError(f"Invalid additional pressure at play {play['id']}")
++                named.add(defender)
++                players[str(defender)][quarter]["pressures"] += 1
+             if rush_clock is not None and "pressureTime" in passing_film:
+                 onset = passing_film["pressureTime"]
+                 if not math.isfinite(onset) or onset < 0:
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -317,7 +317,13 @@
+                 assignment = ("block" if sets == 1 else "blocks") if blocking else ("rush" if sets == 1 else "rushes")
+                 sample = chart["blockingReference" if blocking else "rushingReference"]
+                 expected = sample["expectedHundredths"] / 100
+-                summary = f"{pressures} {subject} on {sets} charted {assignment} · {expected:.1f} expected"
++                comparison = f"{expected:.1f} expected"
++                if "rushPressureSample" in chart:
++                    extra = chart["rushPressureSample"]["additionalAllowed" if blocking else "joined"]
++                    first = pressures - extra
++                    assert first == sample["pressures"], (position, row["key"], first, sample)
++                    comparison = f"{first} first, {comparison}"
++                summary = f"{pressures} {subject} on {sets} charted {assignment} · {comparison}"
+                 assert summary in row["detail"], (position, row["key"], summary, row["detail"])
+                 checked += 1
+             assert checked > 0, position
+diff --git a/Sources/PersonnelCore/Football/RushPressure.swift b/Sources/PersonnelCore/Football/RushPressure.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/RushPressure.swift
+@@ -0,0 +1,63 @@
++import Foundation
++
++public struct RushPressure: Codable, Equatable {
++    public let rusherID: Int
++    public let arrival: Double
++}
++
++/// A charted duel counts once for each participant. Older film credited only the first threat.
++public struct RushPressureSample: Codable, Equatable {
++    public private(set) var rushes = 0, joined = 0, passBlocks = 0, additionalAllowed = 0
++
++    mutating func record(rushing: Bool, additional: Bool) {
++        if rushing {
++            rushes += 1
++            if additional { joined += 1 }
++        } else {
++            passBlocks += 1
++            if additional { additionalAllowed += 1 }
++        }
++    }
++
++    mutating func add(_ other: Self) {
++        rushes += other.rushes
++        joined += other.joined
++        passBlocks += other.passBlocks
++        additionalAllowed += other.additionalAllowed
++    }
++}
++
++extension PassMatchup {
++    /// The first pressure remains the QB's decision event. Another named duel may reach the
++    /// passer before the ball leaves or the tackle begins. A contain lane left behind by
++    /// an escaping quarterback cannot earn a second pressure at the old pocket landmark.
++    func additionalPressures(first: Int?, edge: Double, inside: Double, extra: Double, until end: Double) -> [RushPressure]? {
++        guard let front = rushPersonnel, let first else { return nil }
++        var arrivals: [RushPressure] = []
++        func consider(_ id: Int, _ clock: Double) {
++            let threat = max(0.65, clock)
++            guard id != first, threat <= end, !arrivals.contains(where: { $0.rusherID == id }) else { return }
++            arrivals.append(RushPressure(rusherID: id, arrival: threat))
++        }
++        consider(front.edge.id, edge)
++        if interiorRush != nil { consider(front.inside.id, inside) }
++        if let blitz { consider(blitz.rusher.id, extra) }
++        return arrivals.isEmpty ? nil : arrivals.sorted { ($0.arrival, $0.rusherID) < ($1.arrival, $1.rusherID) }
++    }
++}
++
++extension PlayEvent {
++    var additionalPressureParticipants: [RushPressure] {
++        guard let pass, pass.pressured, let extra = pass.additionalPressures else { return [] }
++        let named = [pass.otherRush?.rusherID, pass.blitz?.rusherID, pass.blitz?.displaced?.rusherID]
++        return extra.filter { $0.rusherID != rusherID && named.contains($0.rusherID) && defensiveUnit.contains($0.rusherID) }
++    }
++}
++
++extension FilmCounts {
++    var firstPressuresAllowed: Int { pressuresAllowed - (rushPressureSample?.additionalAllowed ?? 0) }
++}
++
++extension PlayerLine {
++    var firstPressures: Int { pressures - (film?.rushPressureSample?.joined ?? 0) }
++}
+diff --git a/Tests/PersonnelCoreTests/MultiplePressureTests.swift b/Tests/PersonnelCoreTests/MultiplePressureTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/MultiplePressureTests.swift
+@@ -0,0 +1,77 @@
++import XCTest
++@testable import PersonnelCore
++
++final class MultiplePressureTests: XCTestCase {
++    func testActualPocketClockExcludesLateAndDuplicateRushers() throws {
++        let teams = Career(seed: 64513).clubs
++        let qb = teams[0].depth(at: .qb)[0], receiver = teams[0].depth(at: .wr)[0]
++        let edge = teams[1].depth(at: .edge)[0], inside = teams[1].depth(at: .dt)[0]
++        let blitzer = teams[1].depth(at: .lb)[0]
++        var matchup = PassMatchup(quarterback: qb, receiver: receiver, outlet: teams[0].depth(at: .rb)[0],
++                                  protection: 72, rush: 70, coverage: 68, attack: .spread, shell: .press)
++        matchup.rushPersonnel = (edge, inside)
++        matchup.interiorRush = (70, 72)
++        matchup.blitz = Blitz(rusher: blitzer, lane: .interior, blocker: nil, helperPicksUp: false, replacement: nil)
++        func arrivals(until time: Double) -> [RushPressure] {
++            matchup.additionalPressures(first: edge.id, edge: 2.1, inside: 2.3, extra: 2.45, until: time) ?? []
++        }
++        XCTAssertTrue(arrivals(until: 2.1).isEmpty)
++        XCTAssertEqual(arrivals(until: 2.35).map(\.rusherID), [inside.id])
++        XCTAssertEqual(arrivals(until: 2.45).map(\.rusherID), [inside.id, blitzer.id])
++        matchup.rushPersonnel = (edge, edge)
++        XCTAssertEqual(arrivals(until: 2.45).map(\.rusherID), [blitzer.id])
++    }
++
++    func testOneTeamPressureTwoPlayerCreditsOneSackChargeAndLegacySave() throws {
++        var play = PlayEvent(id: 1, quarter: 2, seconds: 89, offenseID: 1, down: 3, toGo: 8, spot: 50, kind: .sack, yards: -5)
++        play.offensiveUnit = Array(10...20)
++        play.defensiveUnit = Array(100...110)
++        play.passerID = 10
++        play.rusherID = 100
++        play.defenderID = 100
++        play.blockerID = 12
++        play.extraBlocker = false
++        play.coverage = .quarters
++        var pass = PassEvidence(lookedDeep: false, target: nil, routeTime: 2.8, pressureTime: 2.1,
++                                actionTime: 2.45, separated: false, pressured: true, result: .sacked, yards: -5)
++        pass.rushLane = .edge
++        pass.sackTiming = .beforeFirstRelease
++        pass.otherRush = RushAssignment(blockerID: 13, rusherID: 101)
++        pass.additionalPressures = [.init(rusherID: 101, arrival: 2.3), .init(rusherID: 999, arrival: 2.2)]
++        play.pass = pass
++        var game = GameRecord(homeID: 1, awayID: 2)
++        game.chartsSackProtection = true
++        game.chartsMultiplePressures = true
++        game.append(play)
++        XCTAssertEqual(game.players[10]?.film?.pressuredDropbacks, 1)
++        XCTAssertEqual(game.players[100]?.pressures, 1)
++        XCTAssertEqual(game.players[100]?.firstPressures, 1)
++        XCTAssertEqual(game.players[101]?.pressures, 1)
++        XCTAssertEqual(game.players[101]?.firstPressures, 0)
++        XCTAssertNil(game.players[999])
++        XCTAssertEqual(game.players[12]?.film?.pressuresAllowed, 1)
++        XCTAssertEqual(game.players[13]?.film?.pressuresAllowed, 1)
++        XCTAssertEqual(game.players[13]?.film?.firstPressuresAllowed, 0)
++        XCTAssertEqual(game.players[12]?.sacksAllowed, 1)
++        XCTAssertEqual(game.players[13]?.sacksAllowed, 0)
++        XCTAssertEqual(play.sackAllowedBy, 12)
++        XCTAssertEqual(play.additionalPressureParticipants.map(\.rusherID), [101])
++        let film = play.film(name: String.init)
++        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: "100")))
++        XCTAssertTrue(film.chart.contains(FilmFact(label: "Also pressured", value: "101")))
++        pass.additionalPressures = nil
++        play.pass = pass
++        var historical = GameRecord(homeID: 1, awayID: 2)
++        historical.append(play)
++        let old = try PropertyListDecoder().decode(GameRecord.self, from: PropertyListEncoder().encode(historical))
++        XCTAssertNil(old.chartsMultiplePressures)
++        XCTAssertEqual(old.players[101]?.pressures, 0)
++        XCTAssertEqual(old.players[100]?.firstPressures, 1)
++        var career = try XCTUnwrap(old.players[101])
++        career.add(try XCTUnwrap(game.players[101]))
++        XCTAssertEqual(career.pressures, 1)
++        XCTAssertEqual(career.firstPressures, 0)
++        XCTAssertEqual(career.film?.rushPressureSample?.rushes, 1)
++        XCTAssertEqual(career.film?.rushOpportunities, 2)
++    }
++}

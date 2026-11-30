@@ -1,0 +1,756 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 6c9a0bd234b2571d1217d47def2c075c19fd4bb8..5a7aaff21eff2d45e121536805b9419df42e2139 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -432,7 +432,7 @@ struct AthleteCard: View {
+                                     Section("College scouting") { Text(filed) }
+                                 }
+                                 Section("Evidence") {
+-                                    if let sample = prospect?.professionalRoleSample(in: recent.line) { Text(sample) }
++                                    if let sample = prospect?.professionalRoleSample(in: recent) { Text(sample) }
+                                     ForEach(review.evidence(for: recent, at: athlete.position, observer: career.userClub), id: \.self) { Text($0) }
+                                 }
+                             }.navigationTitle("Development")
+diff --git a/Sources/PersonnelCore/Football/ClosingRunFit.swift b/Sources/PersonnelCore/Football/ClosingRunFit.swift
+index e19123d24ae09a8a3f2327837cdd1383ad3da257..2723b1d2624bf9dac2e97d3ff14a822cb3012977 100644
+--- a/Sources/PersonnelCore/Football/ClosingRunFit.swift
++++ b/Sources/PersonnelCore/Football/ClosingRunFit.swift
+@@ -31,6 +31,24 @@ extension RunFitArrival {
+     private var slope: Double { trackWidth * (track == .outside ? 0.045 : 0.019) }
+     private var fitterSide: Double { fitWidth - trackWidth - slope * fitDepth }
+ 
++    /// A linebacker who catches the back beyond his original depth is running
++    /// downfield with him. Their motion at the wrap determines how far they carry.
++    func travelInPursuit(at contact: Double, ordinary: Double, runner: Athlete, tired: Double,
++                         pressed: Bool, seed: UInt64) -> Double {
++        let pastAlignment = contact - fitDepth
++        guard linebackerAssignment, pastAlignment > 0 else { return ordinary }
++        let path = RunSupportTrack(fit: self, runner: runner, pressed: pressed, seed: seed)
++        let runnerForward = path.runnerSpeed / hypot(1, path.slope)
++        var balance = RandomSource(seed: seed ^ 0x86b5d094d24b103f)
++        let footing = balance.unit() + balance.unit() + balance.unit() - 1.5
++        let resistance = (defender.skills.power + defender.skills.technique) / 2
++        let stopTime = max(0, 1 + footing + (runner.skills.power - resistance) * 0.008 - tired * 0.12)
++        let travel = 0.5 * runnerForward * stopTime
++        // The contact mark describes the ball. The players' shoulders can
++        // still be level as he first draws alongside his original landmark.
++        return ordinary + (travel - ordinary) * min(1, pastAlignment / 0.75)
++    }
++
+     func closingFit(after first: SupportRunContact, fittedDepth: Double, soloTravel: Double,
+                     runner: Athlete, tired: Double) -> Double? {
+         let gap = fittedDepth - first.depth, side = fitterSide
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 7b03d5505fbd5fe4097252b0386ab1c1edeaf166..43e2e763d01e0f39654b5109c895fa284a8453be 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -153,7 +153,7 @@ public struct FootballGame {
+             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
+                                                                 margin: margin, down: down, distance: distance, spot: spot)
+-            let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
++            var group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
+                                   defensiveWear: wear, selectedOffense: offense)
+             event.personnel = group.personnel
+@@ -168,6 +168,8 @@ public struct FootballGame {
+             }
+             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
+             var lookDraw = RandomSource(seed: random.state ^ 0xa9c510d2ef13a647)
++            var runDraw = RandomSource(seed: random.state ^ 0x8376ae0c0c5189f3)
++            group.runConcept = HandoffConcept.call(for: strength, in: group, front: shortFront, draw: runDraw.unit())
+             let shortCall = shortFront.flatMap {
+                 let hurry = ShortYardageCall.hurry(quarter: quarter, seconds: seconds, margin: margin,
+                                                    timeouts: timeouts[side], withinKickRange: withinRange)
+@@ -203,7 +205,7 @@ public struct FootballGame {
+             } else {
+                 event.attack = strength.offense
+                 event.shortYardage = shortFront
+-                resolveRun(group, zone: strength.offense == .zone, safetyDown: safetyDown, event: &event)
++                resolveRun(group, safetyDown: safetyDown, event: &event)
+             }
+             if !enforceLiveFoul(group, event: &event) {
+                 if safetyDown {
+@@ -542,11 +544,13 @@ public struct FootballGame {
+         return false
+     }
+ 
+-    private mutating func resolveRun(_ group: Formation, zone: Bool, safetyDown: Bool, event: inout PlayEvent) {
++    private mutating func resolveRun(_ group: Formation, safetyDown: Bool, event: inout PlayEvent) {
++        let zone = group.runConcept == .wideZone
+         let back = group.back
+         var jointFinish: (spot: Double, credit: TackleCredit)?
+         let offense = rosters[side].club.plan
+         if chooseSneak(group, front: event.shortYardage, inPlaceOfPass: false, event: &event) { return }
++        event.handoffConcept = group.runConcept
+         let share = ReadOption.callShare(quarterback: group.passer, back: back, plan: offense, edge: group.edge)
+         var mesh = RandomSource(seed: random.state ^ 0xd38d8ad4bcf7ec11)
+         var track = RandomSource(seed: random.state ^ 0x452821e638d01377)
+@@ -667,11 +671,16 @@ public struct FootballGame {
+                                                         soloTravel: wrap.gained, runner: back, tired: tired) {
+                         jointFinish = (stopped, TackleCredit(playerID: support.player.id, assistID: arrival.defender.id))
+                     }
+-                } else if event.readOption == nil, event.shortYardage == nil,
+-                          let support = arrival.closingSupport(in: group, at: fittedDepth, soloTravel: wrap.gained,
+-                              shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed,
+-                              tired: tired, seed: random.state) {
+-                    jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id))
++                } else if event.readOption == nil, event.shortYardage == nil {
++                    if Int(fittedDepth.rounded()) < 100 - spot {
++                        wrap.gained = arrival.travelInPursuit(at: fittedDepth, ordinary: wrap.gained, runner: back,
++                                                            tired: tired, pressed: read.pressed, seed: random.state)
++                    }
++                    if let support = arrival.closingSupport(in: group, at: fittedDepth, soloTravel: wrap.gained,
++                            shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed,
++                            tired: tired, seed: random.state) {
++                        jointFinish = (support.depth, TackleCredit(playerID: defender.id, assistID: support.player.id))
++                    }
+                 }
+             }
+             yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
+@@ -762,6 +771,7 @@ public struct FootballGame {
+         event.pressureResponse = nil
+         event.extraBlocker = nil
+         event.runRead = nil
++        event.handoffConcept = nil
+         event.readOption = nil
+         event.shortYardage = nil
+         event.personnel?.underCenter = nil
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 105235ff1470cdf679d7bfa69059c10345ef7c84..b4f96d88aea14513d652650bc9d3036b13a171f9 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -43,6 +43,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var tryBlockerID: Int?
+     public var defensiveTryReturn: DefensiveTryReturn?
+     public var runRead: RunRead?
++    var handoffConcept: HandoffConcept?
+     public var readOption: ReadOption?
+     public var shortYardage: ShortYardageFront?
+     public var sneak: QuarterbackSneak?
+@@ -327,12 +328,24 @@ public struct ProAssignments: Codable, Equatable {
+ 
+     public var summary: [String] { summary(includingCarries: true) }
+ 
+-    func summary(includingCarries: Bool) -> [String] {
+-        var runs: [String] = [], notes: [String] = []
++    /// The wide-zone total may also include carries or defensive exposure on a two-way player.
++    var movementBlockingSample: String? {
++        guard blocks > 0 else { return nil }
++        if carries == 0, runsFaced == 0, wideZone <= blocks { return runSummary(includingCarries: false) }
++        return "\(blocks) run-blocking snaps"
++    }
++
++    private func runSummary(includingCarries: Bool) -> String? {
++        var runs: [String] = []
+         if includingCarries && carries > 0 { runs.append("\(carries) designed carries") }
+         if blocks > 0 { runs.append("\(blocks) run-blocking snaps") }
+         if runsFaced > 0 { runs.append("on defense for \(runsFaced) designed runs") }
+-        if !runs.isEmpty { notes.append(runs.joined(separator: ", ") + " (\(wideZone) wide zone)") }
++        return runs.isEmpty ? nil : runs.joined(separator: ", ") + " (\(wideZone) wide zone)"
++    }
++
++    func summary(includingCarries: Bool) -> [String] {
++        var notes: [String] = []
++        if let runs = runSummary(includingCarries: includingCarries) { notes.append(runs) }
+         if let passSetHelp { notes.append(passSetHelp) }
+         if let secondRoutes { notes.append(secondRoutes.receiving) }
+         if let secondCoverage { notes.append(secondCoverage.defending) }
+@@ -563,7 +576,9 @@ public struct GameRecord: Codable, Equatable {
+         }
+         if let attack = event.attack, event.kind == .run || event.kind == .fumble,
+            event.pass == nil, let runner = event.carrierID, event.offensiveUnit.count == 11 {
+-            let zone = attack == .zone && event.sneak == nil ? 1 : 0
++            let wideZone = event.handoffConcept.map { $0 == .wideZone && event.readOption?.kept != true }
++                ?? (attack == .zone && event.sneak == nil)
++            let zone = wideZone ? 1 : 0
+             chart(runner) { $0.carries += 1; $0.wideZone += zone }
+             // Both tackles, both guards and the center occupy slots 2...6 in Formation.
+             for id in event.offensiveUnit[2...6] { chart(id) { $0.blocks += 1; $0.wideZone += zone } }
+diff --git a/Sources/PersonnelCore/Football/HandoffConcept.swift b/Sources/PersonnelCore/Football/HandoffConcept.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..a336daa12aafa50bc1ec6999560f4d378245258f
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/HandoffConcept.swift
+@@ -0,0 +1,34 @@
++import Foundation
++
++/// The two blocking families the scrimmage model can resolve. The runner may cut
++/// back on either call. His eventual track does not identify the blocking concept.
++enum HandoffConcept: String, Codable {
++    case wideZone = "Wide zone"
++    case downhill = "Downhill"
++
++    static func call(for coach: StaffPlan, in group: Formation, front: ShortYardageFront?, draw: Double) -> Self {
++        let base: Double
++        switch coach.offense {
++        case .zone: base = 0.45
++        case .quick: base = 0.31
++        case .spread: base = 0.33
++        case .protected: base = 0.16
++        }
++
++        let left = group.tackle.id == group.offense[2].id
++        let interior = group.defense[left ? 2 : 1].skills
++        let edge = group.edge
++        let insideAnchor = (interior.power + interior.technique) / 2
++        let edgeContain = (edge.skills.power + edge.skills.speed) / 2
++        let blocks = (group.wideZoneBlock - group.downhillBlock + insideAnchor - edgeContain) * 0.006
++        let back = group.back
++        let runner = (back.skills.speed - back.skills.power) * 0.002 + (back.style.patience - 0.5) * 0.12
++        // An edge that plays wide can stretch the track. A pinched short-yardage
++        // front closes the middle, which can make the perimeter worth the risk.
++        let width = (0.5 - edge.style.vertical) * 0.18
++        let short = front.map { ($0.pinched ? 0.10 : -0.12) * $0.alignmentWeight } ?? 0
++        let adjusts = 0.55 + 0.70 * (coach.adaptation ?? 0.5)
++        let share = min(0.82, max(0.06, base + (blocks + runner + width + short) * adjusts))
++        return draw < share ? .wideZone : .downhill
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index 5560f2d31450e63a798e70c56736906a1967d12d..422bec465e8012b6c95686813462d184bb19ff3e 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -261,7 +261,10 @@ struct Formation {
+     let passer, back, edge, tackle: Athlete
+     private(set) var target, corner: Athlete
+     private(set) var backReadAlignment: BackReadAlignment?
+-    let protection, rush, runBlock, pursuit: Double
++    let protection, rush, pursuit: Double
++    let wideZoneBlock, downhillBlock: Double
++    var runConcept: HandoffConcept
++    var runBlock: Double { runConcept == .wideZone ? wideZoneBlock : downhillBlock }
+ 
+     static func passProtection(tackleTechnique: Double, tacklePower: Double, interior: Double) -> Double {
+         tackleTechnique * 0.47 + tacklePower * 0.25 + interior * 0.28
+@@ -369,9 +372,10 @@ struct Formation {
+         protection = Self.passProtection(tackleTechnique: tackle.technique, tacklePower: tackle.power, interior: interior)
+         let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
+         rush = edge.skills.technique * 0.38 + edge.skills.speed * 0.34 + insideRush * 0.28
+-        let zone = attackers.club.plan.offense == .zone
+         let playsideGuard = offense[leftEdge ? 3 : 5]
+-        runBlock = zone ? (playsideGuard.skills.speed + tackle.technique + interior) / 3 : (tackle.power + interior * 2) / 3
++        wideZoneBlock = (playsideGuard.skills.speed + tackle.technique + interior) / 3
++        downhillBlock = (tackle.power + interior * 2) / 3
++        runConcept = attackers.club.plan.offense == .zone ? .wideZone : .downhill
+         pursuit = (insideRush + defense[4].skills.awareness + defense[5].skills.speed) / 3
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index fddd5b3f0c3dba194499bc4896d88042af9c32aa..e24cdb6cebb0144d90dc33c78d2ca79c223cdd5a 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -191,7 +191,8 @@ public extension PlayEvent {
+                     }
+                 }
+                 if let read = runRead {
+-                    film.chart.append(FilmFact(label: "Blocking", value: read.lane.label))
++                    let block = handoffConcept.map { $0.rawValue + " · " + read.lane.label } ?? read.lane.label
++                    film.chart.append(FilmFact(label: "Blocking", value: block))
+                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
+                 }
+                 if let contact = firstRunContact {
+@@ -312,8 +313,16 @@ public extension PlayEvent {
+             }
+         }
+         if let attack {
+-            let snap = personnel?.underCenter.map { $0 ? " · under center" : " · shotgun" } ?? ""
+-            film.chart.append(FilmFact(label: "Offense", value: attack.rawValue + snap))
++            let underCenter = personnel?.underCenter
++            let call = runRead == nil ? nil : handoffConcept
++            if call?.rawValue == attack.rawValue {
++                if let underCenter {
++                    film.chart.append(FilmFact(label: "Alignment", value: underCenter ? "Under center" : "Shotgun"))
++                }
++            } else {
++                let snap = underCenter.map { $0 ? " · under center" : " · shotgun" } ?? ""
++                film.chart.append(FilmFact(label: call == nil ? "Offense" : "Offensive scheme", value: attack.rawValue + snap))
++            }
+         }
+         if let coverage { film.chart.append(FilmFact(label: "Coverage", value: coverage.rawValue)) }
+         if let emergency = personnel?.emergencyPlayers {
+diff --git a/Sources/PersonnelCore/Football/RunFitArrival.swift b/Sources/PersonnelCore/Football/RunFitArrival.swift
+index de48ab05a34cffffe94949121faf091d7b1b6570..1f1e3586d79323648799b6d5d701c94b369a6f4e 100644
+--- a/Sources/PersonnelCore/Football/RunFitArrival.swift
++++ b/Sources/PersonnelCore/Football/RunFitArrival.swift
+@@ -7,6 +7,7 @@ struct RunFitArrival {
+     enum Track: String, Codable { case inside = "Inside", outside = "Outside", cutback = "Cutback" }
+     let track: Track
+     let defender: Athlete
++    let linebackerAssignment: Bool
+     let trackWidth: Double
+     let fitWidth, fitDepth: Double
+ 
+@@ -65,6 +66,7 @@ struct RunFitArrival {
+         }
+         if safetyDown { fit(group.defense[9], width: -5.4, depth: 4.8) }
+         defender = winner
++        linebackerAssignment = !safetyDown || winner.id != group.defense[9].id
+         fitWidth = chosenWidth
+         fitDepth = chosenDepth
+     }
+diff --git a/Sources/PersonnelCore/League/CareerPlayerFile.swift b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+index 924ef357e405d74d3f0b80f8cfc4bc789019b222..db528f8b6ee6116b6735bb877482cc4ca1c36df0 100644
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -39,7 +39,34 @@ extension Career {
+     }
+ }
+ 
++extension PlayerLine {
++    var movementBlockingEvidence: String? {
++        if let sample = film?.assignments?.movementBlockingSample { return sample }
++        guard snaps > 0 else { return nil }
++        if let specialSnaps, specialSnaps == snaps { return "No offensive snaps" }
++        return film?.assignments == nil ? "Run-blocking assignments uncharted" : "No run-blocking assignments recorded"
++    }
++
++    var linebackerContactEvidence: String? {
++        if let contact = runContacts, contact.contacts > 0 {
++            return "\(contact.stops)/\(contact.contacts) first-contact stops against the run"
++        }
++        guard snaps > 0 else { return nil }
++        guard specialSnaps != nil else { return "No first contacts recorded against the run" }
++        let defense = positionSnaps(at: .lb)
++        guard defense > 0 else { return "No defensive snaps" }
++        return "No first contacts recorded against the run · \(defense) defensive \(defense == 1 ? "snap" : "snaps")"
++    }
++}
++
+ public extension Prospect {
++    /// The coach's review cites the same evidence when he trained at this filed role.
++    func professionalRoleSample(in season: PlayerSeason) -> String? {
++        if let role = selectionProjection?.role ?? boardRole, role == season.development?.role,
++           (role == PlayerRole.runFit.name || role == "Movement blocker") { return nil }
++        return professionalRoleSample(in: season.line)
++    }
++
+     /// Cite the work actually charted for the role. Exposure alone is not an individual win.
+     func professionalRoleSample(in line: PlayerLine) -> String? {
+         guard let role = selectionProjection?.role ?? boardRole else { return nil }
+@@ -67,6 +94,9 @@ public extension Prospect {
+             let deep = role == "Field stretcher"
+             let count = deep ? depth.deepTargets : depth.targets - depth.deepTargets
+             sample = "\(count)/\(depth.targets) charted targets \(deep ? "at 20+ air yards" : "under 20 air yards")"
++        case (.lb, "Run-fit linebacker"):
++            guard let contact = line.linebackerContactEvidence else { return nil }
++            sample = contact
+         case (.cb, "Man coverage"), (.s, "Man coverage"), (.lb, "Man coverage"),
+              (.cb, "Zone coverage"), (.s, "Zone coverage"), (.lb, "Zone coverage"):
+             guard let duties else { return nil }
+@@ -74,6 +104,9 @@ public extension Prospect {
+             let total = duties.manReads + duties.zoneReads
+             sample = total > 0 ? "\(man ? duties.manReads : duties.zoneReads)/\(total) charted first reads in \(man ? "man" : "zone")"
+                                : "No first-read coverage charted"
++        case (.ot, "Movement blocker"), (.og, "Movement blocker"), (.c, "Movement blocker"):
++            guard let movement = line.movementBlockingEvidence else { return nil }
++            sample = movement
+         case (.ot, "Pass protector"), (.og, "Pass protector"), (.c, "Pass protector"):
+             guard let duties else { return nil }
+             sample = duties.passSetHelp ?? "No pass sets charted"
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index 40e33cd9aa3d85af1697e4512e4cea5109c669c8..7af79288c4b20785d95bc8535a92422033ec0a4f 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -49,16 +49,21 @@ public struct DevelopmentReview: Equatable, Codable {
+         return findings
+     }
+ 
++    private func assignmentEvidence(for season: PlayerSeason, at position: Position) -> String? {
++        if position == .lb, role == PlayerRole.runFit.name { return season.line.linebackerContactEvidence }
++        if [.ot, .og, .c].contains(position), role == "Movement blocker" { return season.line.movementBlockingEvidence }
++        let reps = DevelopmentWork.assignment(position, season.line)
++        return reps.count > 0 ? "\(reps.count) \(reps.description) on season film." : nil
++    }
++
+     public func findings(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
+         let findings = observations(at: position, observer: observer)
+         if !findings.isEmpty { return findings }
+-        let reps = DevelopmentWork.assignment(position, season.line)
+-        return reps.count > 0 ? ["\(reps.count) \(reps.description) on season film."] : ["\(season.line.snaps) regular-season snaps."]
++        return [assignmentEvidence(for: season, at: position) ?? "\(season.line.snaps) regular-season snaps."]
+     }
+ 
+     public func evidence(for season: PlayerSeason, at position: Position, observer: Int?) -> [String] {
+         let line = season.line
+-        let reps = DevelopmentWork.assignment(position, line)
+         var notes: [String] = []
+         if observer == club {
+             notes.append("\(coach) · \(role.lowercased())")
+@@ -67,14 +72,15 @@ public struct DevelopmentReview: Equatable, Codable {
+             }
+             if recovering { notes.append("Rehab · Limited practice at season’s end") }
+             else if clubReps == 0 && ![.k, .p].contains(position) { notes.append("Evaluation · Practice and meetings") }
+-            if reps.count > 0 { notes.append("\(reps.count) \(reps.description) on season film.") }
++            if let sample = assignmentEvidence(for: season, at: position) { notes.append(sample) }
+         }
+         if let teams = line.specialSnaps, teams > 0 {
+             notes.append("\(teams) of \(line.snaps) snaps came on special teams.")
+         } else if line.snaps == 0 && practiceSquad {
+             notes.append("Practice squad · No regular-season snaps")
+         }
+-        notes += line.film?.assignments?.summary ?? []
++        let roleSample = role == "Movement blocker" ? line.movementBlockingEvidence : nil
++        notes += (line.film?.assignments?.summary ?? []).filter { $0 != roleSample }
+         return notes
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+index 31a88c8acb257efcaa028e5b599c2d7ffe8baad1..f91f2b9dec1757a5995182d3abbf27e0fbfccdcb 100644
+--- a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
++++ b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+@@ -215,6 +215,8 @@ public extension Prospect {
+         brief.concern = risk?.text
+         if studied == nil {
+             brief.question = roleQuestion
++        } else if role.chartsRunFits, unmeasured != nil {
++            brief.question = "Can he wrap up the runner when he fills the gap?"
+         } else if let unmeasured {
+             brief.question = "How does his \(unmeasured.lowercased()) hold up in this role?"
+         } else if [.ot, .og, .c].contains(athlete.position), role.name == "Pass protector" {
+diff --git a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+index 5e95deec7428a04c3a26ab672108a9ae845e6745..5c32eec283ca9cb8c98b435df4e1b566a7248f8c 100644
+--- a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
++++ b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+@@ -120,6 +120,66 @@ final class CareerPlayerFileTests: XCTestCase {
+         XCTAssertEqual(receiver.professionalRoleSample(in: line), "Field stretcher · 1/2 charted targets at 20+ air yards")
+     }
+ 
++    func testRunFitReviewsCiteThePlayersOwnContactAndKeepOtherClubObservationsPrivate() throws {
++        var game = Career(seed: 95614)
++        try game.acceptJob(game.openings[0])
++        var prospect = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .lb })
++        prospect.boardRole = PlayerRole.runFit.name
++        let coach = DevelopmentReview(club: 2, coach: "Coach", role: PlayerRole.runFit.name,
++                                      practiceSquad: false, recovering: false, gain: .awareness, loss: nil, clubReps: 50)
++        var line = PlayerLine()
++        line.snaps = 60
++        line.specialSnaps = 10
++        var work = ProAssignments()
++        work.runsFaced = 24
++        line.film = FilmCounts()
++        line.film?.coverageReads = 3
++        line.film?.assignments = work
++        var season = PlayerSeason(year: 2027, club: 2, line: line, development: coach)
++        XCTAssertEqual(coach.findings(for: season, at: .lb, observer: 1), ["No first contacts recorded against the run · 50 defensive snaps"])
++        XCTAssertFalse(coach.findings(for: season, at: .lb, observer: 1).joined().contains("Improved"))
++        line.runContacts = RunContactLine(contacts: 6, stops: 4)
++        season = PlayerSeason(year: 2027, club: 2, line: line, development: coach)
++        let contact = "4/6 first-contact stops against the run"
++        XCTAssertEqual(coach.findings(for: season, at: .lb, observer: 1), [contact])
++        XCTAssertTrue(coach.evidence(for: season, at: .lb, observer: 2).contains(contact))
++        XCTAssertEqual(prospect.professionalRoleSample(in: line), "Run-fit linebacker · " + contact)
++        XCTAssertNil(prospect.professionalRoleSample(in: season))
++        let coverage = DevelopmentReview(club: 2, coach: "Coach", role: "Man coverage",
++                                         practiceSquad: false, recovering: false, gain: nil, loss: nil, clubReps: 50)
++        season.development = coverage
++        XCTAssertEqual(coverage.findings(for: season, at: .lb, observer: 1), ["3 charted coverage assignments on season film."])
++        XCTAssertEqual(prospect.professionalRoleSample(in: season), "Run-fit linebacker · " + contact)
++        line.runContacts = nil
++        line.specialSnaps = 60
++        XCTAssertEqual(prospect.professionalRoleSample(in: line), "Run-fit linebacker · No defensive snaps")
++    }
++    func testMovementBlockerReviewUsesActualRunAssignmentsAndLeavesMixedWideZoneTotalsUnallocated() {
++        var line = PlayerLine()
++        line.snaps = 35
++        line.specialSnaps = 2
++        XCTAssertEqual(line.movementBlockingEvidence, "Run-blocking assignments uncharted")
++        var work = ProAssignments()
++        work.blocks = 15
++        work.wideZone = 7
++        var film = FilmCounts()
++        film.assignments = work
++        line.film = film
++        let coach = DevelopmentReview(club: 2, coach: "Coach", role: "Movement blocker", practiceSquad: false,
++                                      recovering: false, gain: nil, loss: nil, clubReps: 33)
++        let season = PlayerSeason(year: 2027, club: 2, line: line, development: coach)
++        let fact = "15 run-blocking snaps (7 wide zone)"
++        XCTAssertEqual(coach.findings(for: season, at: .og, observer: 1), [fact])
++        XCTAssertEqual(coach.notes(for: season, at: .og, observer: 1).filter { $0 == fact }.count, 1)
++        XCTAssertEqual(coach.notes(for: season, at: .og, observer: 2).filter { $0 == fact }.count, 1)
++        work.runsFaced = 2
++        line.film?.assignments = work
++        XCTAssertEqual(line.movementBlockingEvidence, "15 run-blocking snaps")
++        line.film = nil
++        line.specialSnaps = line.snaps
++        XCTAssertEqual(line.movementBlockingEvidence, "No offensive snaps")
++    }
++
+     func testDirectoryKeepsOrdinaryPlayersAndUnknownLastClub() throws {
+         var game = Career(seed: 523965)
+         let first = try XCTUnwrap(game.clubs[1].players.first)
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 4bbf8dfa6c684d3a90ccba683c80355c455325f5..36a03647f8b9c8dd2f1bf336d702b9c50902bfc9 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -238,8 +238,9 @@ final class FootballGameTests: XCTestCase {
+             XCTAssertEqual(backfieldHandoffs.count, game.events.filter { $0.runRead != nil }.count)
+             for run in backfieldHandoffs {
+                 let read = try XCTUnwrap(run.runRead)
++                let concept = try XCTUnwrap(run.handoffConcept)
+                 let facts = run.film(name: { String($0) }).chart
+-                XCTAssertTrue(facts.contains(FilmFact(label: "Blocking", value: read.lane.label)))
++                XCTAssertTrue(facts.contains(FilmFact(label: "Blocking", value: concept.rawValue + " · " + read.lane.label)))
+                 XCTAssertTrue(facts.contains(FilmFact(label: "Runner's read", value: read.decision)))
+                 if let contact = read.firstContact {
+                     XCTAssertTrue(run.defensiveUnit.contains(contact.defenderID))
+@@ -324,7 +325,8 @@ final class FootballGameTests: XCTestCase {
+             XCTAssertEqual(work.reduce(0) { $0 + $1.carries }, runs.count)
+             XCTAssertEqual(work.reduce(0) { $0 + $1.blocks }, runs.count * 5)
+             XCTAssertEqual(work.reduce(0) { $0 + $1.runsFaced }, runs.count * 11)
+-            XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, runs.filter { $0.offenseID == home.id && $0.sneak == nil }.count * 17)
++            let wideZoneHandoffs = backfieldHandoffs.filter { $0.handoffConcept == .wideZone }
++            XCTAssertEqual(work.reduce(0) { $0 + $1.wideZone }, wideZoneHandoffs.count * 17)
+             let blockedBlitzes = passes.filter { $0.pass?.blitz?.blockerID != nil }.count
+             let aided = passes.filter { $0.extraBlocker == true && $0.pass?.blitz?.helperPicksUp != true }.count
+             XCTAssertEqual(work.reduce(0) { $0 + $1.soloSets }, 2 * passes.count + blockedBlitzes - aided)
+diff --git a/Tests/PersonnelCoreTests/HandoffConceptTests.swift b/Tests/PersonnelCoreTests/HandoffConceptTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e7f8abbe249b163480413f3a0cebe30446f4ede
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/HandoffConceptTests.swift
+@@ -0,0 +1,100 @@
++import XCTest
++@testable import PersonnelCore
++
++final class HandoffConceptTests: XCTestCase {
++    func testTheCallerCanUseBothConceptsAndRespondToAvailableBlockersAndTheFront() throws {
++        let clubs = Career(seed: 80711).clubs
++        var team = clubs[3]
++        let defense = try AvailableRoster(clubs[5])
++        let movementGuard = try XCTUnwrap(team.depth(at: .og).first(where: { $0.weeksOut == 0 })?.id)
++        let back = try XCTUnwrap(team.depth(at: .rb).first(where: { $0.weeksOut == 0 })?.id)
++        func group() throws -> Formation {
++            Formation(attackers: try AvailableRoster(team), defenders: defense, nickel: true, heavy: false,
++                      targetDraw: 0.5, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
++        }
++        func wides(_ g: Formation, _ plan: StaffPlan, _ front: ShortYardageFront? = nil) -> Int {
++            (0..<1000).filter { HandoffConcept.call(for: plan, in: g, front: front, draw: (Double($0) + 0.5) / 1000) == .wideZone }.count
++        }
++        let opening = try group()
++        var plan = team.plan
++        plan.offense = .zone
++        let zone = wides(opening, plan)
++        plan.offense = .protected
++        let downhill = wides(opening, plan)
++        XCTAssertGreaterThan(zone, downhill)
++        XCTAssertLessThan(zone, 1000)
++        XCTAssertGreaterThan(downhill, 0)
++        plan.offense = .zone
++        let pinched = ShortYardageFront(yardsToGoal: 1, shortDown: true, group: opening, plan: defense.club.plan,
++                                       recent: [], offenseID: team.id, draw: 0)
++        let open = ShortYardageFront(yardsToGoal: 1, shortDown: true, group: opening, plan: defense.club.plan,
++                                     recent: [], offenseID: team.id, draw: 0.99)
++        XCTAssertGreaterThan(wides(opening, plan, pinched), wides(opening, plan, open))
++
++        plan.offense = .quick
++        let i = try XCTUnwrap(team.players.firstIndex { $0.id == movementGuard })
++        team.players[i].skills.speed = 40
++        let slow = try group()
++        team.players[i].skills.speed = 90
++        let fast = try group()
++        XCTAssertEqual(fast.offense[3].id, movementGuard)
++        XCTAssertGreaterThan(wides(fast, plan), wides(slow, plan))
++        let r = try XCTUnwrap(team.players.firstIndex { $0.id == back })
++        team.players[r].style.patience = 0.05
++        let direct = try group()
++        team.players[r].style.patience = 0.95
++        let patient = try group()
++        XCTAssertEqual(patient.back.id, back)
++        XCTAssertGreaterThan(wides(patient, plan), wides(direct, plan))
++    }
++
++    func testAPlayedHandoffKeepsItsRealBlockingCallAcrossFilmAndOldSaveDecoding() throws {
++        var clubs = Career(seed: 95614).clubs
++        clubs[0].plan.offense = .protected
++        clubs[1].plan.offense = .zone
++        var witnessed = Set<String>()
++        for seed in 1...8 {
++            var game = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
++            let record = game.finish()
++            for dead in record.events where dead.kind == .offensivePenalty || dead.kind == .defensivePenalty || dead.sneak != nil {
++                XCTAssertNil(dead.handoffConcept)
++            }
++            let real = record.events.filter { $0.runRead != nil && ($0.kind == .run || $0.kind == .fumble) }
++            let runners = Set(real.compactMap(\.carrierID))
++            for event in real {
++                let concept = try XCTUnwrap(event.handoffConcept)
++                let blocking = try XCTUnwrap(event.film(name: String.init).chart.first { $0.label == "Blocking" })
++                XCTAssertTrue(blocking.value.hasPrefix(concept.rawValue))
++                let chart = event.film(name: String.init).chart
++                if concept.rawValue == event.attack?.rawValue {
++                    XCTAssertFalse(chart.contains { $0.label == "Offensive scheme" || $0.label == "Offense" })
++                    if let underCenter = event.personnel?.underCenter {
++                        XCTAssertEqual(chart.first { $0.label == "Alignment" }?.value, underCenter ? "Under center" : "Shotgun")
++                    }
++                } else {
++                    XCTAssertTrue(chart.contains { $0.label == "Offensive scheme" })
++                }
++                XCTAssertTrue(event.offensiveUnit.contains(try XCTUnwrap(event.carrierID)))
++                witnessed.insert("\(event.offenseID) \(concept.rawValue)")
++            }
++            for id in runners {
++                let wides = real.filter { $0.carrierID == id && $0.handoffConcept == .wideZone }.count
++                XCTAssertEqual(record.players[id]?.film?.assignments?.wideZone ?? 0, wides)
++            }
++            let actual = try XCTUnwrap(real.first)
++            let saved = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(actual))
++            XCTAssertEqual(saved.handoffConcept, actual.handoffConcept)
++            var legacy = actual
++            legacy.handoffConcept = nil
++            let older = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(legacy))
++            XCTAssertNil(older.handoffConcept)
++            XCTAssertEqual(older.film(name: String.init).chart.first { $0.label == "Blocking" }?.value, actual.runRead?.lane.label)
++            XCTAssertEqual(older.firstRunContact, actual.firstRunContact)
++            var oldBook = GameRecord(homeID: record.homeID, awayID: record.awayID)
++            oldBook.append(older)
++            let runner = try XCTUnwrap(older.carrierID)
++            XCTAssertEqual(oldBook.players[runner]?.film?.assignments?.wideZone, older.attack == .zone ? 1 : 0)
++        }
++        XCTAssertEqual(witnessed.count, 4)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/LinebackerRunFitTests.swift b/Tests/PersonnelCoreTests/LinebackerRunFitTests.swift
+index acded86531f0b84bbfc27ed27c72a38293252bf9..97e5e93cde9a3bd5f8333f8ce6217a2f4f806911 100644
+--- a/Tests/PersonnelCoreTests/LinebackerRunFitTests.swift
++++ b/Tests/PersonnelCoreTests/LinebackerRunFitTests.swift
+@@ -23,6 +23,8 @@ final class LinebackerRunFitTests: XCTestCase {
+             let oldMan = p.scoutingEstimate(observer: 23, role: PlayerRole.options(at: .lb)[0])
+             try game.scout(p.id, method: .film, roleName: role.name)
+             let seen = try XCTUnwrap(game.draft?.board.first { $0.id == p.id })
++            XCTAssertEqual(seen.scoutingBrief(for: role, observer: 23).question,
++                           "Can he wrap up the runner when he fills the gap?")
+             XCTAssertEqual(oldMan, seen.scoutingEstimate(observer: 23, role: PlayerRole.options(at: .lb)[0]))
+             let measured = seen.individualRatings(observer: 23).filter { $0.low != nil }
+             XCTAssertEqual(measured.map(\.label), ["Play recognition"])
+diff --git a/Tests/PersonnelCoreTests/QuarterbackSneakTests.swift b/Tests/PersonnelCoreTests/QuarterbackSneakTests.swift
+index 8841acd41146212a698427d95bbee82d5b6248d5..96dc62b2b9c6589fe5ab7a2037b9c010b20525ab 100644
+--- a/Tests/PersonnelCoreTests/QuarterbackSneakTests.swift
++++ b/Tests/PersonnelCoreTests/QuarterbackSneakTests.swift
+@@ -64,7 +64,8 @@ final class QuarterbackSneakTests: XCTestCase {
+                 XCTAssertEqual(line.rushUsage?.runs[.sneak]?.contacts ?? 0, plays.filter { $0.firstRunContact != nil }.count)
+                 if !plays.isEmpty {
+                     let zoneCarries = game.events.filter {
+-                        $0.carrierID == id && $0.sneak == nil && $0.attack == .zone && ($0.kind == .run || $0.kind == .fumble)
++                        $0.carrierID == id && $0.runRead != nil && $0.handoffConcept == .wideZone
++                            && ($0.kind == .run || $0.kind == .fumble)
+                     }
+                     XCTAssertEqual(line.film?.assignments?.wideZone ?? 0, zoneCarries.count)
+                     if line.film?.assignments?.carries == plays.count {
+diff --git a/Tests/PersonnelCoreTests/RunPursuitFinishTests.swift b/Tests/PersonnelCoreTests/RunPursuitFinishTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..2f9f468bb96e30f59c8c62439a5a2641388313d5
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/RunPursuitFinishTests.swift
+@@ -0,0 +1,76 @@
++import XCTest
++@testable import PersonnelCore
++
++final class RunPursuitFinishTests: XCTestCase {
++    func testAnEmergencyLinebackerFinishesFromBehindWhileTheRolledSafetyKeepsHisFit() throws {
++        let clubs = Career(seed: 10862).clubs
++        var thin = clubs[3]
++        thin.players.removeAll { $0.position == .lb }
++        let group = Formation(attackers: try AvailableRoster(clubs[19]), defenders: try AvailableRoster(thin),
++                              nickel: true, heavy: false, targetDraw: 0.4, leftEdge: true,
++                              offensiveWear: [:], defensiveWear: [:])
++        let box = Set(group.defense[4...5].map(\.id))
++        var random = RandomSource(seed: 12)
++        let fit = RunFitArrival(in: group, track: .inside, space: 0.7, safetyDown: false, scraping: nil,
++                                draw: &random)
++        XCTAssertTrue(box.contains(fit.defender.id))
++        XCTAssertTrue(fit.linebackerAssignment)
++        XCTAssertNotEqual(fit.defender.id, group.defense[9].id)
++        XCTAssertNotEqual(fit.defender.position, .lb)
++        let samples = (0..<50).map { seed in
++            fit.travelInPursuit(at: fit.fitDepth + 2, ordinary: 0.1, runner: group.back,
++                                tired: 0, pressed: false, seed: UInt64(seed))
++        }
++        XCTAssertGreaterThan(samples.max() ?? 0, 1)
++        var rolledSafetyFits = 0
++        for seed in UInt64(0)..<100 {
++            var alignment = RandomSource(seed: seed)
++            let rolled = RunFitArrival(in: group, track: .outside, space: 0.7, safetyDown: true,
++                                       scraping: nil, draw: &alignment)
++            guard rolled.defender.id == group.defense[9].id else { continue }
++            rolledSafetyFits += 1
++            XCTAssertFalse(rolled.linebackerAssignment)
++            XCTAssertEqual(rolled.travelInPursuit(at: rolled.fitDepth + 2, ordinary: 0.1,
++                                                  runner: group.back, tired: 0, pressed: false, seed: seed), 0.1)
++        }
++        XCTAssertGreaterThan(rolledSafetyFits, 0)
++    }
++
++    func testChasingTheBackCarriesTheWrapPastTheOriginalAlignment() throws {
++        let clubs = Career(seed: 10862).clubs
++        let group = Formation(attackers: try AvailableRoster(clubs[19]), defenders: try AvailableRoster(clubs[3]),
++                              nickel: true, heavy: false, targetDraw: 0.4, leftEdge: true,
++                              offensiveWear: [:], defensiveWear: [:])
++        var alignment = RandomSource(seed: 12)
++        let fit = RunFitArrival(in: group, track: .outside, space: 0.7, safetyDown: false, scraping: nil,
++                                draw: &alignment)
++        XCTAssertEqual(fit.defender.position, .lb)
++        var slower = group.back, faster = group.back
++        slower.skills.speed = 55
++        faster.skills.speed = 90
++        var stronger = faster
++        stronger.skills.power = 95
++        faster.skills.power = 60
++        var slowTravel = 0.0, fastTravel = 0.0, tiredTravel = 0.0, strongTravel = 0.0
++        slower.skills.power = faster.skills.power
++        for seed in UInt64(0)..<240 {
++            func advance(_ runner: Athlete, at depth: Double, tired: Double = 0, prior: Double = 0.3) -> Double {
++                fit.travelInPursuit(at: depth, ordinary: prior, runner: runner, tired: tired,
++                                    pressed: false, seed: seed)
++            }
++            XCTAssertEqual(advance(faster, at: fit.fitDepth - 2), 0.3)
++            XCTAssertEqual(advance(faster, at: fit.fitDepth), 0.3)
++            let full = fit.fitDepth + 1.5
++            let travel = advance(faster, at: full)
++            XCTAssertGreaterThanOrEqual(travel, 0)
++            XCTAssertEqual(advance(faster, at: full, prior: 4), travel, accuracy: 0.000001)
++            slowTravel += advance(slower, at: full)
++            tiredTravel += advance(faster, at: full, tired: 1)
++            strongTravel += advance(stronger, at: full)
++            fastTravel += travel
++        }
++        XCTAssertGreaterThan(fastTravel, slowTravel)
++        XCTAssertGreaterThan(fastTravel, tiredTravel)
++        XCTAssertGreaterThan(strongTravel, fastTravel)
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 16d7aeed5125261b6205ed466c64af30ddb833ff..53f9346e35a84441a73a9752acc33705c7d76679 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -472,7 +472,7 @@ struct PlayerReports: Encodable {
+             notes += review.findings(for: season, at: player.position, observer: observer)
+             if let filed = pick?.selectionProjection?.summary ?? pick?.filedBoardRole { notes.append(filed) }
+             if let takeaway = pick?.selectionProjection?.takeaway { notes.append(takeaway) }
+-            if let sample = pick?.professionalRoleSample(in: season.line) { notes.append(sample) }
++            if let sample = pick?.professionalRoleSample(in: season) { notes.append(sample) }
+             notes += review.evidence(for: season, at: player.position, observer: observer)
+             development = notes
+         }
+@@ -520,7 +520,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         let canExtend = !market && m.canExtend(a.id)
+         let v = g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
+         let line = g.statistics[a.id] ?? m.lastSeason[a.id] ?? PlayerLine()
+-        var contract = d.map { "\($0.years) yr · \(money($0.current))" } ?? "Unsigned"
++        var contract = d.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned"
+         if m.rights[a.id] == t.id { contract = "Expiring" }
+         let role = PlayerRole.preferred(at: a.position, in: t.plan)
+         let estimateLabel = canExtend ? "Club extension estimate" : "Club estimate"
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 63ede74330ae7593c269ee5d3b1377a6b49d6661..cd30f1e5dfa32ae4820cfdd5c009a05613815ddf 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -368,6 +368,8 @@ Defensive coordinators now set their own weekly personnel and pressure adjustmen
+ 
+ In 1,024 matched games per setting, changing only the visiting coordinator's willingness to adjust reduced the home team's yards per designed rush from 5.92 to 5.42 between the lowest and highest settings. The home team attempted 6,649 deep passes against the first defense and 7,033 against the second, gaining 97.3 and 101.2 deep passing yards per game respectively. A fresh thirty-season run with these adjustments averaged 62.14 offensive plays per team per game. The median annual carries leader had 365.5 carries, the highest had 406, and six player-seasons exceeded 2,105 rushing yards.
+ 
++**Choosing the run.** The offensive play caller mixes wide zone and downhill runs. A mobile guard, a patient back or a pinched inside front can make wide zone attractive. A power back or a strong contain defender gives the caller a reason to attack inside. Each handoff uses the called blocking family for the playside block, the runner’s read and the defense’s fit. The existing Blocking line on film shows the call. The player file counts the back’s actual wide-zone carries and the line’s assignments. [Rams run design](https://www.therams.com/news/feature-how-the-rams-built-the-most-successful-designed-run-game-of-the-last-decade-in-2025)
++
+ **Scouting a running back’s timing.** A visit charts when a back waits for a block and when he gets downhill. Separate developing blocks, open creases and early penetration. Show the number of chances in each situation. Both Alonzo Porter and Malachi Brooks had 20 zone carries on tape. Porter hit the open crease on six of six chances and waited on three of eight developing blocks. Brooks hit three of six open creases and waited on five of six developing blocks. An uncharted back keeps an empty comparison cell labeled “Uncharted.” Drafting the player preserves what the scout saw. Philadelphia’s film study illustrates a back waiting for the crease and another cutting back when a linebacker overpursues. [Eagles film study](https://www.philadelphiaeagles.com/news/eagle-eye-how-mathews-murray-fit-in-philly-15086531)
+ 
+ Pro film shows the blocking and the runner’s decision on the same snap. In 6,144 matched games using the first-contact model below, behind the stronger line the patient and downhill backs averaged 4.33 and 4.32 yards per zone carry. On gap runs behind that line the downhill back averaged 4.98 and the patient back averaged 4.83. In a separate matched group, a powerful back averaged 5.89 yards on gap runs against physically weaker linebackers and 5.26 against stronger tacklers.

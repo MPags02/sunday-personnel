@@ -1,0 +1,599 @@
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -110,6 +110,11 @@
+                     }
+                     NavigationLink("Advance several weeks") {
+                         AdvanceCalendar(week: career.week)
++                    }
++                    if let last = career.previousClubGame(club) {
++                        NavigationLink { ArchivedGameRoom(game: career, entry: last) } label: {
++                            LabeledContent("Last game · \(Career.weekName(last.week))", value: last.result(for: club, in: career))
++                        }
+                     }
+                 }
+                 Section("Optional this week") {
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -314,6 +314,11 @@
+         p.rows.insert(Entry(key: "waiver-report", cells: ["Optional this week", "Waiver wire report"],
+                             detail: "Available players, recent claims and clearances.",
+                             actions: [Choice("navigate", "Open report", option: "Waiver wire report")]), at: briefingCount)
++        if let last = g.previousClubGame(t.id) {
++            p.rows.insert(Entry(key: "last-game", cells: ["Last game · \(Career.weekName(last.week))", last.result(for: t.id, in: g)],
++                                detail: last.result(for: t.id, in: g),
++                                actions: [Choice("navigate", "Open game", option: "Archive/\(last.id)")]), at: 0)
++        }
+     }
+     if let events = g.calendarEvents {
+         p.rows = events.enumerated().map { index, event in
+--- a/App/LeagueLeaders.swift
++++ b/App/LeagueLeaders.swift
+@@ -32,6 +32,9 @@
+                         List {
+                             LabeledContent(stat.label, value: row.total.formatted())
+                                 .accessibilityIdentifier("league-leader-total")
++                            NavigationLink("Games") {
++                                LeaderGameLogRoom(game: game, player: row, season: season, stat: stat)
++                            }
+                             if let athlete = row.athlete {
+                                 NavigationLink("Player file") {
+                                     AthleteCard(athlete: athlete, line: game.statistics[row.id])
+@@ -60,3 +63,56 @@
+         .searchable(text: $query, prompt: "Find a leader")
+     }
+ }
++
++private struct LeaderGameLogRoom: View {
++    let game: Career
++    let player: LeagueLeader
++    let season: Int?
++    let stat: LeaderStat
++
++    var body: some View {
++        let rows = game.leaderGames(for: player.id, season: season, stat: stat)
++        List {
++            Section {
++                if rows.isEmpty { Text("No individual games on file.").foregroundStyle(.secondary) }
++                ForEach(rows) { row in
++                    let label = VStack(alignment: .leading, spacing: 3) {
++                        Text("\(String(row.year)) · \(Career.weekName(row.week))").font(.caption).foregroundStyle(.secondary)
++                        Text(row.resultLabel(in: game))
++                        Text(row.valueLabel(for: stat)).bold()
++                    }
++                    if let entry = game.filmArchive?.first(where: { $0.id == row.id && $0.gameBook != nil }) {
++                        NavigationLink {
++                            if let book = entry.gameBook?.read(),
++                               let individual = (row.club == row.home ? book.home : book.away).first(where: { $0.id == player.id }) {
++                                ArchivedPlayerGameRoom(game: game, entry: entry, book: book, player: individual, away: row.club == row.away)
++                            } else {
++                                ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
++                            }
++                        } label: { label }
++                    } else {
++                        NavigationLink {
++                            List {
++                                Section {
++                                    Text(game.clubs[row.club].name)
++                                    Text(row.resultLabel(in: game))
++                                } header: { Text("\(String(row.year)) · \(Career.weekName(row.week))") }
++                                Section {
++                                    ForEach(Array(row.gameFacts(for: stat).enumerated()), id: \.offset) { _, fact in
++                                        LabeledContent(fact.label, value: fact.value)
++                                    }
++                                }
++                            }.navigationTitle(player.name).navigationBarTitleDisplayMode(.inline)
++                        } label: { label }
++                    }
++                }
++            } header: {
++                Text("\(stat.label) · \(player.total.formatted()) total")
++            } footer: {
++                if !rows.isEmpty, let coverage = game.leaderGameCoverage(for: player, season: season, games: rows) { Text(coverage) }
++            }
++        }
++        .navigationTitle(player.name)
++        .navigationBarTitleDisplayMode(.inline)
++    }
++}
+--- a/App/ArchivedGameRoom.swift
++++ b/App/ArchivedGameRoom.swift
+@@ -107,30 +107,7 @@
+                 }
+                 ForEach(players.filter { position == nil || $0.position == position }) { player in
+                     NavigationLink {
+-                        List {
+-                            if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away) {
+-                                FootballPlayerCard(face: face)
+-                            }
+-                            let headline = player.line.headline(at: player.position)
+-                            Text(headline).font(.headline)
+-                            if let recorded = book.sackPlays {
+-                                let allowed = recorded.filter { $0.sackAllowedBy == player.id }
+-                                if !allowed.isEmpty {
+-                                    NavigationLink("Watch sacks allowed · \(allowed.count)") {
+-                                        let name = game.filmNameLookup()
+-                                        List(allowed) { play in
+-                                            FilmRow(play: play, club: game.clubs[play.offenseID].name, film: play.film(name: name, focus: .sacks))
+-                                        }.navigationTitle("Sacks allowed")
+-                                    }
+-                                }
+-                            }
+-                            let facts = player.line.supportingFacts(at: player.position)
+-                            if !facts.isEmpty {
+-                                DisclosureGroup("Full box score") {
+-                                    ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
+-                                }
+-                            }
+-                        }.navigationTitle(player.name).navigationBarTitleDisplayMode(.inline)
++                        ArchivedPlayerGameRoom(game: game, entry: entry, book: book, player: player, away: away)
+                     } label: {
+                         GameLineLabel(career: game.id, id: player.id, team: team, away: away, name: player.name,
+                                       position: player.position, summary: player.line.headline(at: player.position))
+@@ -147,3 +124,39 @@
+         .onChange(of: away) { _, _ in position = nil }
+     }
+ }
++
++struct ArchivedPlayerGameRoom: View {
++    let game: Career
++    let entry: FilmEntry
++    let book: GameBook
++    let player: GameBook.Player
++    let away: Bool
++
++    var body: some View {
++        let team = game.clubs[away ? entry.away : entry.home].name
++        List {
++            if let face = PlayerCardFace(archived: player, career: game.id, club: team, entry: entry, away: away) {
++                FootballPlayerCard(face: face)
++            }
++            let headline = player.line.headline(at: player.position)
++            Text(headline).font(.headline)
++            if let recorded = book.sackPlays {
++                let allowed = recorded.filter { $0.sackAllowedBy == player.id }
++                if !allowed.isEmpty {
++                    NavigationLink("Watch sacks allowed · \(allowed.count)") {
++                        let name = game.filmNameLookup()
++                        List(allowed) { play in
++                            FilmRow(play: play, club: game.clubs[play.offenseID].name, film: play.film(name: name, focus: .sacks))
++                        }.navigationTitle("Sacks allowed")
++                    }
++                }
++            }
++            let facts = player.line.supportingFacts(at: player.position)
++            if !facts.isEmpty {
++                DisclosureGroup("Full box score") {
++                    ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
++                }
++            }
++        }.navigationTitle(player.name).navigationBarTitleDisplayMode(.inline)
++    }
++}
+--- a/Windows/Engine/LeagueLeaderPage.swift
++++ b/Windows/Engine/LeagueLeaderPage.swift
+@@ -24,6 +24,47 @@
+     }
+ 
+     let leaders = game.leagueLeaders(in: year, for: stat)
++    if path.count >= 5, path[3] == "games", let id = Int(path[4]), let player = leaders.first(where: { $0.id == id }) {
++        let rows = game.leaderGames(for: id, season: year, stat: stat)
++        if path.count == 6, let fixture = Int(path[5]), let row = rows.first(where: { $0.id == fixture }) {
++            var back = Choice("focus", "Back to game log", option: base + "/games/\(id)")
++            back.focusKey = String(fixture)
++            if game.filmArchive?.contains(where: { $0.id == row.id && $0.gameBook != nil }) == true {
++                let side = row.club == row.home ? "Home" : "Away"
++                var page = filmArchivePage(game, room: "Archive/\(row.id)/Book/\(side)")
++                page.screen = room
++                page.actions.insert(back, at: 0)
++                return page
++            }
++            var page = Page(screen: room, title: player.name,
++                            subtitle: "\(row.year) · \(Career.weekName(row.week)) · \(game.clubs[row.club].name) · \(row.resultLabel(in: game))",
++                            columns: ["Statistic", "Game line"])
++            page.actions = [back]
++            page.rows = row.gameFacts(for: stat).map { label, value in
++                Entry(key: label, cells: [label, value], detail: value)
++            }
++            return page
++        }
++        var page = Page(screen: room, title: player.name, subtitle: "\(scopeLabel) · \(stat.label) · \(player.total.formatted()) total",
++                        columns: ["Game", "Result", stat.label])
++        var back = Choice("focus", "Back to leaders", option: base)
++        back.focusKey = String(id)
++        page.actions = [back]
++        page.rows = rows.map { row in
++            let week = "\(row.year) · \(Career.weekName(row.week))"
++            var actions: [Choice] = []
++            if game.filmArchive?.contains(where: { $0.id == row.id && $0.gameBook != nil }) == true {
++                var choice = Choice("focus", "Open player's box score", option: room + "/\(row.id)")
++                choice.focusKey = String(id)
++                actions.append(choice)
++            } else { actions.append(Choice("navigate", "Open game line", option: room + "/\(row.id)")) }
++            let line = stat == .sacksAllowed ? row.valueLabel(for: stat) : "\(stat.label) · \(row.value.formatted())"
++            return Entry(key: String(row.id), cells: [week, row.resultLabel(in: game), row.valueLabel(for: stat)],
++                         detail: line + "\n" + row.resultLabel(in: game), actions: actions)
++        }
++        if let coverage = game.leaderGameCoverage(for: player, season: year, games: rows) { page.subtitle += " · " + coverage }
++        return page
++    }
+     var page = Page(screen: base, title: stat.label, subtitle: "\(scopeLabel) · Regular season",
+                     columns: ["Player", "Rank", stat.label])
+     page.actions = [Choice("navigate", "Statistic", option: base + "/stat"), Choice("navigate", "Season", option: base + "/years")]
+@@ -43,7 +84,8 @@
+             let team = part.club.flatMap { game.clubs.indices.contains($0) ? game.clubs[$0].name : nil } ?? "Club unrecorded"
+             return "\(part.year) · \(team) · \(part.total.formatted())"
+         }
+-        return Entry(key: String(row.id), cells: [row.name, String(row.rank), row.total.formatted()], detail: facts.joined(separator: "\n"), card: card)
++        return Entry(key: String(row.id), cells: [row.name, String(row.rank), row.total.formatted()], detail: facts.joined(separator: "\n"),
++                     actions: [Choice("navigate", "Games", option: base + "/games/\(row.id)")], card: card)
+     }
+     return page
+ }
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -77,6 +77,8 @@
+     public var openingDepthReports: [Int: [OpeningDepthDecision]]?
+     public var teamStatistics: [Int: [Int: PlayerLine]]?
+     public var filmArchive: [FilmEntry]?
++    var leagueGameStats: [LeagueGameStats]?
++    var leagueGameSeasons: [Int: ArchivedLeagueGames]?
+     public var injuriesByPlayer: [Int: [InjuryRecord]]?
+     public var random: RandomSource
+     public var seasonEnded: Bool { week > 22 }
+@@ -210,6 +212,10 @@
+             if week <= 18 {
+                 staffOffice?.creditRegularSeasonGame(schedule[index])
+                 let home = Set(clubs[fixture.home].players.map(\.id))
++                if let record = LeagueGameStats(game, year: year, fixture: fixture, homeRoster: home) {
++                    if leagueGameStats == nil { leagueGameStats = [] }
++                    leagueGameStats?.append(record)
++                }
+                 if teamStatistics == nil { teamStatistics = [:] }
+                 for (id, line) in game.players {
+                     statistics[id, default: PlayerLine()].add(line)
+@@ -230,6 +236,7 @@
+                                         standings: Standings.table(schedule)))
+             market?.phase = .review
+             archiveStatistics()
++            archiveLeagueGames()
+         }
+         week += 1
+         refreshTradeCalls()
+--- a/Sources/PersonnelCore/League/FilmArchive.swift
++++ b/Sources/PersonnelCore/League/FilmArchive.swift
+@@ -9,6 +9,10 @@
+     public var reviewNote: String?
+     public var scoringSummary: GameScoringSummary?
+     public var gameBook: ArchivedGameBook?
++
++    public func result(for club: Int, in game: Career) -> String {
++        game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
++    }
+ }
+ 
+ private enum Matchup: Hashable {
+@@ -46,6 +50,17 @@
+ }
+ 
+ public extension Career {
++    internal func gameResult(for club: Int, home: Int, away: Int, homePoints: Int, awayPoints: Int) -> String {
++        let hosting = club == home
++        let own = hosting ? homePoints : awayPoints, other = hosting ? awayPoints : homePoints
++        let result = own > other ? "W" : (own < other ? "L" : "T")
++        return "\(result) \(own)–\(other) \(hosting ? "vs." : "at") \(clubs[hosting ? away : home].name)"
++    }
++
++    func previousClubGame(_ club: Int) -> FilmEntry? {
++        filmArchive?.last { $0.year == year && $0.week < week && ($0.home == club || $0.away == club) }
++    }
++
+     func archivedGame(for fixture: Fixture) -> FilmEntry? {
+         filmArchive?.last { $0.year == year && $0.fixture == fixture.id }
+     }
+--- a/Sources/PersonnelCore/League/LeagueRankings.swift
++++ b/Sources/PersonnelCore/League/LeagueRankings.swift
+@@ -1,7 +1,7 @@
+ import Foundation
+ 
+ public enum LeaderStat: String, CaseIterable {
+-    case passing, rushing, receiving, touchdowns, sacks, pressures, takeaways
++    case passing, rushing, receiving, touchdowns, sacksAllowed, sacks, pressures, takeaways
+     case defensiveInterceptions, passesDefended, fieldGoals, puntsInside20, kickReturnYards, puntReturnYards
+ 
+     public var label: String {
+@@ -10,6 +10,7 @@
+         case .rushing: return "Rushing yards"
+         case .receiving: return "Receiving yards"
+         case .touchdowns: return "Scrimmage TD"
++        case .sacksAllowed: return "Most sacks allowed (charted)"
+         case .sacks: return "Defensive sacks"
+         case .pressures: return "Pressures"
+         case .takeaways: return "Takeaways"
+@@ -28,6 +29,7 @@
+         case .rushing: return line.rushYards
+         case .receiving: return line.receivingYards
+         case .touchdowns: return line.rushTD + line.receivingTD
++        case .sacksAllowed: return line.sacksAllowed ?? 0
+         case .sacks: return line.defensiveSacks
+         case .pressures: return line.pressures
+         case .takeaways: return line.takeaways
+--- /dev/null
++++ b/Sources/PersonnelCore/League/LeaderGameLog.swift
+@@ -0,0 +1,184 @@
++import Foundation
++
++/// Regular-season leaderboard contributions. Full play-by-play stays in featured game books.
++struct LeagueGameStats: Codable, Equatable {
++    let year, week, fixture, away, home, awayPoints, homePoints: Int
++    private let awayPlayers, homePlayers: [Int]
++    private let counts: Data
++    var id: Int { year * 1000 + fixture }
++
++    init?(_ game: GameRecord, year: Int, fixture: Fixture, homeRoster: Set<Int>) {
++        self.year = year
++        self.week = fixture.week
++        self.fixture = fixture.id
++        away = game.awayID
++        home = game.homeID
++        awayPoints = game.awayPoints
++        homePoints = game.homePoints
++        let played = game.players.filter { $0.value.snaps > 0 }
++        awayPlayers = played.keys.filter { !homeRoster.contains($0) }.sorted()
++        homePlayers = played.keys.filter(homeRoster.contains).sorted()
++        var totals: [String: [Int: Int]] = [:]
++        for (id, line) in played {
++            for stat in LeaderStat.allCases {
++                let value = stat.count(line)
++                if value != 0 { totals[stat.rawValue, default: [:]][id] = value }
++            }
++            if let sets = line.film?.sackProtection?.sets, sets > 0 {
++                totals["chartedPassBlocks", default: [:]][id] = sets
++            }
++            for (key, value) in [("passAttempts", line.attempts), ("completions", line.completions),
++                                 ("carries", line.rushes), ("catches", line.catches), ("targets", line.targets),
++                                 ("fgAttempts", line.fieldGoalAttempts), ("punts", line.punting?.punts ?? 0)] where value > 0 {
++                totals[key, default: [:]][id] = value
++            }
++        }
++        let encoder = PropertyListEncoder()
++        encoder.outputFormat = .binary
++        guard let data = try? encoder.encode(totals) else { return nil }
++        counts = data
++    }
++
++    private func read() -> [String: [Int: Int]]? {
++        try? PropertyListDecoder().decode([String: [Int: Int]].self, from: counts)
++    }
++
++    static func == (lhs: Self, rhs: Self) -> Bool {
++        lhs.id == rhs.id && lhs.week == rhs.week && lhs.home == rhs.home && lhs.away == rhs.away
++            && lhs.homePoints == rhs.homePoints && lhs.awayPoints == rhs.awayPoints
++            && lhs.homePlayers == rhs.homePlayers && lhs.awayPlayers == rhs.awayPlayers
++            && (lhs.counts == rhs.counts || lhs.read() == rhs.read())
++    }
++
++    func contribution(for player: Int, stat: LeaderStat) -> LeaderGameLine? {
++        let club: Int
++        if homePlayers.contains(player) { club = home }
++        else if awayPlayers.contains(player) { club = away }
++        else { return nil }
++        guard let totals = read() else { return nil }
++        let sets = totals["chartedPassBlocks"]?[player]
++        guard stat != .sacksAllowed || sets != nil else { return nil }
++        var game = LeaderGameLine(year: year, week: week, fixture: fixture, home: home, away: away, homePoints: homePoints,
++                                  awayPoints: awayPoints, club: club, value: totals[stat.rawValue]?[player] ?? 0, passBlocks: sets)
++        func count(_ key: String) -> Int { totals[key]?[player] ?? 0 }
++        if count("passAttempts") > 0 { game.facts.append(("Passing", "\(count("completions"))/\(count("passAttempts")) for \(count("passing")) yd")) }
++        if count("carries") > 0 { game.facts.append(("Rushing", "\(count("carries")) \(count("carries") == 1 ? "carry" : "carries") for \(count("rushing")) yd")) }
++        if count("targets") > 0 { game.facts.append(("Receiving", "\(count("catches"))/\(count("targets")) for \(count("receiving")) yd")) }
++        if count("fgAttempts") > 0 { game.facts.append(("Field goals", "\(count("fieldGoals"))/\(count("fgAttempts")) FG")) }
++        if count("punts") > 0 { game.facts.append(("Punting", "\(count("punts")) \(count("punts") == 1 ? "punt" : "punts") · \(count("puntsInside20")) inside the 20")) }
++        for other in LeaderStat.allCases where other != stat && ![.passing, .rushing, .receiving, .fieldGoals, .puntsInside20].contains(other) {
++            if let recorded = totals[other.rawValue]?[player] { game.facts.append((other.label, recorded.formatted())) }
++        }
++        return game
++    }
++}
++
++/// A completed season opens only when a GM inspects individual game lines from that year.
++struct ArchivedLeagueGames: Codable, Equatable {
++    let count: Int
++    private let data: Data
++
++    init?(_ games: [LeagueGameStats]) {
++        let encoder = PropertyListEncoder()
++        encoder.outputFormat = .binary
++        guard let data = try? encoder.encode(games) else { return nil }
++        self.data = data
++        count = games.count
++    }
++
++    func read() -> [LeagueGameStats]? { try? PropertyListDecoder().decode([LeagueGameStats].self, from: data) }
++
++    static func == (lhs: Self, rhs: Self) -> Bool {
++        lhs.count == rhs.count && (lhs.data == rhs.data || lhs.read() == rhs.read())
++    }
++}
++
++public struct LeaderGameLine: Identifiable {
++    public var id: Int { year * 1000 + fixture }
++    public let year, week, fixture, home, away, homePoints, awayPoints, club, value: Int
++    public let passBlocks: Int?
++    fileprivate var facts: [(label: String, value: String)] = []
++
++    public func gameFacts(for stat: LeaderStat) -> [(label: String, value: String)] {
++        let included: [LeaderStat: String] = [.passing: "Passing", .rushing: "Rushing", .receiving: "Receiving",
++                                             .fieldGoals: "Field goals", .puntsInside20: "Punting"]
++        if let label = included[stat], facts.contains(where: { $0.label == label }) { return facts }
++        return [(stat.label, valueLabel(for: stat))] + facts
++    }
++
++    public func resultLabel(in game: Career) -> String {
++        game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
++    }
++
++    public func valueLabel(for stat: LeaderStat) -> String {
++        if stat == .sacksAllowed, let sets = passBlocks {
++            return "\(value) \(value == 1 ? "sack" : "sacks") allowed · \(sets) charted pass \(sets == 1 ? "block" : "blocks")"
++        }
++        return value.formatted()
++    }
++}
++
++public extension Career {
++    internal mutating func archiveLeagueGames() {
++        guard let records = leagueGameStats else { return }
++        var remaining: [LeagueGameStats] = []
++        for (year, games) in Dictionary(grouping: records, by: \.year) {
++            if let archive = ArchivedLeagueGames(games) {
++                if leagueGameSeasons == nil { leagueGameSeasons = [:] }
++                leagueGameSeasons?[year] = archive
++            } else { remaining += games }
++        }
++        leagueGameStats = remaining.isEmpty ? nil : remaining
++    }
++
++    func leaderGameCoverage(for player: LeagueLeader, season: Int?, games: [LeaderGameLine]) -> String? {
++        guard !games.isEmpty else { return "No individual games on file." }
++        let years = season.map { Set([$0]) } ?? Set(player.contributions.map(\.year) + games.map(\.year))
++        let counts = Dictionary((leagueGameStats ?? []).filter { years.contains($0.year) }.map { ($0.year, 1) },
++                                uniquingKeysWith: +)
++        let partial = years.contains { season in
++            let expected = season == year ? schedule.filter { (1...18).contains($0.week) && $0.played }.count : 272
++            return (counts[season] ?? 0) + (leagueGameSeasons?[season]?.count ?? 0) < expected
++        }
++        return partial ? "\(games.count) \(games.count == 1 ? "game" : "games") on file · Earlier weeks cover featured games only." : nil
++    }
++
++    func leaderGames(for player: Int, season: Int?, stat: LeaderStat) -> [LeaderGameLine] {
++        let years: Set<Int>?
++        if let season { years = [season] }
++        else if let played = playerHistory?[player] { years = Set(played.map(\.year) + [year]) }
++        else if statistics[player] != nil { years = [year] }
++        else { years = nil }
++        var records = (leagueGameStats ?? []).filter { years?.contains($0.year) != false }
++        for (year, archive) in leagueGameSeasons ?? [:] where years?.contains(year) != false {
++            if let games = archive.read() { records += games }
++        }
++        let recorded = Set(records.map(\.id))
++        var rows = records.compactMap { $0.contribution(for: player, stat: stat) }
++        // Older careers can still report real individual lines from featured games.
++        for entry in filmArchive ?? [] where years?.contains(entry.year) != false
++            && (1...18).contains(entry.week) && !recorded.contains(entry.id) {
++            guard let book = entry.gameBook?.read() else { continue }
++            let visitor = book.away.first { $0.id == player }
++            guard let saved = visitor ?? book.home.first(where: { $0.id == player }), saved.line.snaps > 0 else { continue }
++            let line = saved.line
++            let sets = line.film?.sackProtection?.sets
++            let value = stat.count(line)
++            if value == 0 {
++                switch stat {
++                case .sacksAllowed where (sets ?? 0) == 0,
++                     .passesDefended where line.passesDefended == nil,
++                     .defensiveInterceptions where line.coverageCharted != true && line.interceptionsMade == nil,
++                     .puntsInside20 where line.punting == nil,
++                     .kickReturnYards where line.returnBreakdown == nil && (line.returns ?? 0) > 0,
++                     .puntReturnYards where line.returnBreakdown == nil && (line.returns ?? 0) > 0: continue
++                default: break
++                }
++            }
++            rows.append(LeaderGameLine(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
++                                        away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
++                                        club: visitor == nil ? entry.home : entry.away, value: value, passBlocks: sets))
++        }
++        return rows.sorted { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
++    }
++}
+--- a/Tests/PersonnelCoreTests/LeagueLeaderTests.swift
++++ b/Tests/PersonnelCoreTests/LeagueLeaderTests.swift
+@@ -2,6 +2,74 @@
+ @testable import PersonnelCore
+ 
+ final class LeagueLeaderTests: XCTestCase {
++    func testLeagueGameLogReopensWithTrueZeroNegativeYardsAndClubAtTheTime() throws {
++        var league = Career(seed: 39457)
++        let player = league.clubs[1].players[0].id
++        var line = PlayerLine(), film = FilmCounts(), sample = SackProtection()
++        sample.record(sack: false)
++        film.sackProtection = sample
++        line.film = film
++        line.snaps = 1
++        line.rushYards = -2
++        var game = GameRecord(homeID: 1, awayID: 2)
++        game.players[player] = line
++        game.homePoints = 14
++        game.awayPoints = 10
++        let first = Fixture(id: 1, week: 1, home: 1, away: 2)
++        let second = Fixture(id: 32, week: 3, home: 1, away: 2)
++        let old = try XCTUnwrap(LeagueGameStats(game, year: league.year, fixture: first, homeRoster: [player]))
++        line.film = nil
++        line.rushYards = 9
++        game.players[player] = line
++        let next = try XCTUnwrap(LeagueGameStats(game, year: league.year, fixture: second, homeRoster: []))
++        league.leagueGameStats = [old, next]
++
++        let stored = try PropertyListEncoder().encode(league)
++        let reopened = try PropertyListDecoder().decode(Career.self, from: stored)
++        XCTAssertEqual(reopened.leagueGameStats, league.leagueGameStats)
++        let weeks = reopened.leaderGames(for: player, season: league.year, stat: .rushing)
++        XCTAssertEqual(weeks.map(\.week), [3, 1])
++        XCTAssertEqual(weeks.map(\.value), [9, -2])
++        XCTAssertEqual(weeks.map(\.club), [2, 1])
++        XCTAssertEqual(weeks[0].resultLabel(in: reopened), "L 10–14 at " + league.clubs[1].name)
++        let protection = reopened.leaderGames(for: player, season: nil, stat: .sacksAllowed)
++        XCTAssertEqual(protection.map(\.week), [1])
++        XCTAssertEqual(protection.first?.valueLabel(for: .sacksAllowed), "0 sacks allowed · 1 charted pass block")
++        XCTAssertTrue(reopened.leaderGames(for: -1, season: nil, stat: .passing).isEmpty)
++        XCTAssertTrue(reopened.leaderGames(for: player, season: 2025, stat: .rushing).isEmpty)
++        league.archiveLeagueGames()
++        XCTAssertNil(league.leagueGameStats)
++        XCTAssertEqual(league.leagueGameSeasons?[league.year]?.count, 2)
++        let historical = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(league))
++        XCTAssertEqual(historical.leaderGames(for: player, season: nil, stat: .rushing).map(\.value), [9, -2])
++    }
++
++    func testOldFeaturedGamesAndNewLeagueRecordsShareOneLog() throws {
++        var game = Career(seed: 21563)
++        let job = try XCTUnwrap(game.openings.first)
++        try game.acceptJob(job)
++        try game.advanceWeek()
++        let bookEntry = try XCTUnwrap(game.previousClubGame(job))
++        let book = try XCTUnwrap(bookEntry.gameBook?.read())
++        let lineman = try XCTUnwrap((book.home + book.away).first(where: { ($0.line.film?.sackProtection?.sets ?? 0) > 0 }))
++        let archived = game.leaderGames(for: lineman.id, season: game.year, stat: .sacksAllowed)
++        XCTAssertEqual(archived.count, 1)
++        let participants = Set((book.home + book.away).map(\.id))
++        let leader = try XCTUnwrap(game.leagueLeaders(in: game.year, for: .passing).first { participants.contains($0.id) })
++        let recorded = game.leaderGames(for: leader.id, season: game.year, stat: .passing)
++        XCTAssertNil(game.leaderGameCoverage(for: leader, season: game.year, games: recorded))
++        game.leagueGameStats = nil
++        let old = game.leaderGames(for: lineman.id, season: nil, stat: .sacksAllowed)
++        XCTAssertEqual(old.map(\.value), archived.map(\.value))
++        XCTAssertEqual(old.map(\.passBlocks), archived.map(\.passBlocks))
++        let saved = game.leaderGames(for: leader.id, season: game.year, stat: .passing)
++        XCTAssertEqual(game.leaderGameCoverage(for: leader, season: game.year, games: saved), "1 game on file · Earlier weeks cover featured games only.")
++        try game.advanceWeek()
++        XCTAssertEqual(game.leaderGames(for: lineman.id, season: nil, stat: .sacksAllowed).map(\.week), [2, 1])
++        game.year += 1
++        XCTAssertNil(game.previousClubGame(job))
++    }
++
+     func testTransferredPlayerAndTiedLeaderKeepTheirTotalsAfterRollover() {
+         var game = Career(seed: 31)
+         let first = game.clubs[0].depth(at: .qb)[0]
+--- a/Tests/PersonnelCoreTests/DynastyTests.swift
++++ b/Tests/PersonnelCoreTests/DynastyTests.swift
+@@ -111,6 +111,13 @@
+         let seconds = Date().timeIntervalSince(opened)
+         XCTAssertEqual(restored, career)
+         let games = try XCTUnwrap(restored.filmArchive)
++        XCTAssertNil(restored.leagueGameStats)
++        XCTAssertEqual(restored.leagueGameSeasons?.count, 30)
++        XCTAssertEqual(restored.leagueGameSeasons?.values.reduce(0) { $0 + $1.count }, 272 * 30)
++        let passer = try XCTUnwrap(restored.leagueLeaders(in: 2026, for: .passing).first)
++        let starts = restored.leaderGames(for: passer.id, season: 2026, stat: .passing)
++        XCTAssertEqual(starts.reduce(0) { $0 + $1.value }, passer.total)
++        XCTAssertNil(restored.leaderGameCoverage(for: passer, season: 2026, games: starts))
+         XCTAssertTrue(games.allSatisfy { $0.gameBook != nil })
+         for game in [try XCTUnwrap(games.first), try XCTUnwrap(games.last)] {
+             let book = try XCTUnwrap(game.gameBook?.read())

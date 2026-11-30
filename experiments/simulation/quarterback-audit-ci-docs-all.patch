@@ -1,0 +1,33 @@
+diff --git a/.github/workflows/check.yml b/.github/workflows/check.yml
+index 467f143..0b18f13 100644
+--- a/.github/workflows/check.yml
++++ b/.github/workflows/check.yml
+@@ -11,4 +11,6 @@ jobs:
+     steps:
+       - uses: actions/checkout@v4
++      - name: Test game and career statistics accounting
++        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
+       - name: Generate a career with the historical JSON-save game
+         shell: bash
+diff --git a/docs/development.md b/docs/development.md
+index 6dafdfb..6b9347b 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -3,4 +3,10 @@
+ ## Testing the football simulation
+ 
++The career audit follows each passer with at least 200 attempts through every qualifying season. Each row keeps the number of downfield and short first reads, how often each drew pressure, and the number of throws to downfield routes. A sack, scramble or outlet can follow a downfield first read. The play-by-play check rebuilds read counts and pressure counts from each quarterback's snaps, quarter by quarter. Older saves retain their recorded sample sizes. A partial route chart has no season-wide throw percentage.
++
++For a downfield passing reference, 11.6% of 85,884 identified NFL regulation targets in the 2021–25 regular seasons traveled at least 20 air yards. Mean target depth was 7.79 yards overall and 8.60 on 16,894 fourth-quarter targets by trailing teams. Use official pass attempts with a named receiver and recorded air yards, excluding spikes, sacks and two-point tries. On the Windows build at d97f895, two matched-definition samples from 51 featured games had 48 of 1,064 and 74 of 1,703 targets reach 20 air yards. Fourth-quarter target depth while trailing was 5.36 and 5.05 yards. Track where the route goes, when the quarterback releases, and how much field remains. [nflverse play-by-play data](https://nflreadr.nflverse.com/reference/load_pbp.html)
++
++In 1,024 exhibition games with all 32 clubs, 7.13% of 60,835 regulation targets reached 20 air yards. For trailing teams in the final two minutes starting at least 30 yards from the end zone, the simulation averaged 6.84 air yards on 2,636 targets, with 7.36% reaching 20. The same NFL situation averaged 10.57 air yards on 2,949 targets, with 18.51% reaching 20. This comparison uses pre-snap scores and counts targets by their intended depth, including incompletions. [nflverse play-by-play data](https://nflreadr.nflverse.com/reference/load_pbp.html)
++
+ For each completed season, the career audit lists every receiving yardage leader and every other 2,000-yard receiver. Each line includes targets, catch rate and yards per catch. Complete weekly records supply the best game, the number of 100-yard games and the player's share of pass attempts at each club. Where film exists, the report shows first- and second-read windows won and their opportunities, checkdowns, catchable balls and drops. Deep targets include only throws with recorded air yards. A separate distribution covers catch rates, first-read wins and deep target shares for receivers with at least 140 targets.
+ 
+@@ -21,4 +27,6 @@ For a fourth-quarter play-calling reference, the 2021–25 NFL regular seasons h
+ The first 30-season audit matched the weekly and annual player totals across 8,160 games for all 13 checked statistics. It also found a median individual season sack leader of 26 and a 313-sack career. Eight fresh leagues on build 8f08974 credited every sack to an edge rusher or defensive tackle. The 2025 NFL season record was 23 and Bruce Smith recorded 200 in a career. Trace each sack to the rush assignment, the protection and the time to throw. Test the player distribution again after changing those matchups. [NFL season record](https://www.nfl.com/news/browns-de-myles-garrett-reaches-23-sacks-sets-new-nfl-single-season-record) · [Bruce Smith’s career](https://www.profootballhof.com/players/bruce-smith) · [Vikings on pressure assignments](https://www.vikings.com/news/defense-performance-improvement-next-gen-stats-offseason-2025)
+ 
++A pressure-oriented coordinator can use repeated pressure on a quarterback's downfield first reads when preparing for an opponent. The coach needs at least 20 charted reads at each depth. In the eight-season test, Cole Briggs saw pressure on 97 of 159 downfield first reads and 25 of 216 short first reads. He threw to a downfield route on 72 of 315 attempts. The defense can send another rusher against that tendency at the cost of coverage outside. Pressure counts describe the outcome of the play. Assigning blame to a blocker requires the individual rush matchup. [Eagles film on rush timing and coverage](https://www.philadelphiaeagles.com/news/eagle-eye-jim-schwartz-s-attack-defense-16818150)
++
+ ## Design agreement and implementation
+ 

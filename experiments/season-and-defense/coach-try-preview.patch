@@ -1,0 +1,393 @@
+diff --git a/Sources/PersonnelCore/Football/Conversion.swift b/Sources/PersonnelCore/Football/Conversion.swift
+index 3b691da..c57c75b 100644
+--- a/Sources/PersonnelCore/Football/Conversion.swift
++++ b/Sources/PersonnelCore/Football/Conversion.swift
+@@ -30,7 +30,7 @@ enum Conversion {
+         let rush = defending.specialTeams(.kickRush)
+         event.extraPointKickerID = kicker.id
+         event.extraPointPersonnel = ExtraPointPersonnel(kicking: protection.map(\.id), rushing: rush.map(\.id))
+-        guard result >= chance(0.94 + (kicker.skills.technique - 65) * 0.002) else {
++        guard result >= kickChance(kicker) else {
+             event.points += 1
+             event.detail += " Touchdown and extra point."
+             return
+@@ -67,19 +67,44 @@ enum Conversion {
+         }
+     }
+ 
+-    static func twoPoints(_ event: inout PlayEvent, scoring: AvailableRoster, defending: AvailableRoster,
+-                          margin: Int, wear: [Int: Double], result: Double, draw: inout RandomSource) {
+-        let plan = scoring.club.plan
+-        let heavy = draw.unit() < (plan.offense == .protected ? 0.66 : 0.19)
+-        let offense = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
+-        let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: event.quarter,
+-            seconds: event.seconds, margin: margin, down: 1, distance: 2, spot: 98)
+-        let formation = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,
++    static func kickChance(_ kicker: Athlete) -> Double { chance(0.94 + (kicker.skills.technique - 65) * 0.002) }
++
++    struct GoalLineMatchup {
++        let formation: Formation
++        let passShare, passChance, rushChance: Double
++
++        var successChance: Double { passShare * passChance + (1 - passShare) * rushChance }
++
++        init(scoring: AvailableRoster, defending: AvailableRoster, quarter: Int, seconds: Int,
++             margin: Int, wear: [Int: Double], draw: inout RandomSource) {
++            let plan = scoring.club.plan
++            let heavy = draw.unit() < (plan.offense == .protected ? 0.66 : 0.19)
++            let offense = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
++            let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: quarter,
++                seconds: seconds, margin: margin, down: 1, distance: 2, spot: 98)
++            let group = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,
+                                   targetDraw: draw.unit(), leftEdge: draw.unit() < 0.5, offensiveWear: wear,
+                                   defensiveWear: wear, selectedOffense: offense)
+-        let isPass = draw.unit() < (plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74)
++            formation = group
++            passShare = plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74
++            let placement = 0.60 * group.passer.skills.technique + 0.40 * group.passer.skills.awareness
++            let catchWindow = 0.55 * group.target.skills.hands + 0.45 * group.target.skills.technique
++            let coverage = 0.50 * group.corner.skills.technique + 0.50 * group.corner.skills.awareness
++            passChance = min(0.69, max(0.25, 0.445 + 0.003 * (placement - 72)
++                + 0.0035 * (catchWindow - coverage) + 0.0025 * (group.protection - group.rush)))
++            let finish = 0.60 * group.back.skills.power + 0.40 * group.back.skills.technique
++            let tackler = 0.55 * group.defense[4].skills.power + 0.45 * group.defense[4].skills.awareness
++            rushChance = min(0.76, max(0.32, 0.555 + 0.005 * (group.runBlock - group.pursuit)
++                + 0.003 * (finish - tackler)))
++        }
++    }
++
++    static func twoPoints(_ event: inout PlayEvent, matchup: GoalLineMatchup, defending: AvailableRoster,
++                          result: Double, draw: inout RandomSource) {
++        let formation = matchup.formation
++        let isPass = draw.unit() < matchup.passShare
+         let finisher = isPass ? formation.target : formation.back
+-        let made = result < chance(0.46 + ((isPass ? formation.passer : finisher).skills.technique - 65) * 0.004)
++        let made = result < (isPass ? matchup.passChance : matchup.rushChance)
+         var interceptor: Athlete?
+         if isPass && !made {
+             let coverage = formation.coverageDuties(shell: defending.club.plan.defense, safetyDown: false, draw: &draw)
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index a46fdd9..89e6e49 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -16,7 +16,7 @@ public struct FootballGame {
+     private var overtimePossessions: Set<Int> = []
+     private var pendingKickoff = true
+     private var overtimeDefensiveScore = false
+-    private var pendingTry: (twoPoints: Bool, draw: Double)?
++    private var pendingTry: Double?
+     private var wear: [Int: Double] = [:]
+     private var workloadFloor: [Int: Double] = [:]
+     private var recentRushes: [[Int?]] = [[], []]
+@@ -218,7 +218,7 @@ public struct FootballGame {
+                 }
+             }
+         }
+-        finishTouchdown(&event, expires: elapsed >= seconds)
++        finishTouchdown(&event, at: max(0, seconds - elapsed))
+         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
+         record.append(event)
+         seconds = max(0, seconds - elapsed)
+@@ -652,10 +652,7 @@ public struct FootballGame {
+     }
+ 
+     private mutating func touchdown(for scoringSide: Int, event: inout PlayEvent) {
+-        let lead = scoringSide == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+-        let afterSix = lead + 6
+-        let goForTwo = quarter >= 4 && [-8,-5,-2,1,5].contains(afterSix)
+-        pendingTry = (goForTwo, random.unit())
++        pendingTry = random.unit()
+         score(6, for: scoringSide, event: &event)
+         if quarter >= 5 {
+             overtimePossessions.insert(side)
+@@ -666,12 +663,12 @@ public struct FootballGame {
+         resetSeries(at: 25)
+     }
+ 
+-    private mutating func finishTouchdown(_ event: inout PlayEvent, expires: Bool) {
++    private mutating func finishTouchdown(_ event: inout PlayEvent, at clock: Int) {
+         guard let attempt = pendingTry, let scorer = event.scoringTeam else { return }
+         pendingTry = nil
+         let margin = scorer == record.homeID ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+         let afterSix = margin + 6
+-        let lastPlay = expires && (quarter == 4 || (quarter >= 5 && !playoff))
++        let lastPlay = clock == 0 && (quarter == 4 || (quarter >= 5 && !playoff))
+         let overtimeDecision = quarter >= 5 && (overtimeDefensiveScore || overtimePossessions.count == 2)
+         if (lastPlay || overtimeDecision) && (afterSix > 0 || afterSix < -2) {
+             event.detail += " Touchdown. The game ended without a try."
+@@ -680,12 +677,19 @@ public struct FootballGame {
+             let roster = rosters[scoringSide]
+             let defense = rosters[1 - scoringSide]
+             // Chart the additional snap without shifting the regular play sequence when the try result is unchanged.
+-            var tryDraw = RandomSource(seed: attempt.draw.bitPattern ^ UInt64(event.id) ^ 0xe6c41d8ab275)
+-            if attempt.twoPoints {
+-                Conversion.twoPoints(&event, scoring: roster, defending: defense, margin: afterSix,
+-                                     wear: wear, result: attempt.draw, draw: &tryDraw)
++            var kickDraw = RandomSource(seed: attempt.bitPattern ^ UInt64(event.id) ^ 0xe6c41d8ab275)
++            var tryDraw = kickDraw
++            let matchup = Conversion.GoalLineMatchup(scoring: roster, defending: defense, quarter: quarter,
++                                                       seconds: clock, margin: afterSix, wear: wear, draw: &tryDraw)
++            let two = TryStrategy.goesForTwo(afterSix: afterSix, quarter: quarter, seconds: clock,
++                timeouts: timeouts[scoringSide], opponentTimeouts: timeouts[1 - scoringSide],
++                aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(roster.specialist(.k)),
++                twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision)
++            if two || quarter >= 4 { event.tryCall = TryCall(afterSix: afterSix, goForTwo: two) }
++            if two {
++                Conversion.twoPoints(&event, matchup: matchup, defending: defense, result: attempt, draw: &tryDraw)
+             } else {
+-                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt.draw, draw: &tryDraw)
++                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt, draw: &kickDraw)
+             }
+         }
+     }
+@@ -725,7 +729,7 @@ public struct FootballGame {
+             else { resetSeries(at: start + gain) }
+             seconds = max(0, seconds - random.integer(5...12))
+         }
+-        finishTouchdown(&event, expires: seconds == 0)
++        finishTouchdown(&event, at: seconds)
+         if event.points > 0 { event.scoringSeconds = seconds }
+         checkKickInjury(specialist: kicker, kickingSide: kickingSide, event: &event)
+         record.append(event)
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index e801e53..753a6bd 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -34,6 +34,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var extraPointKickerID: Int?
+     public var extraPointPersonnel: ExtraPointPersonnel?
+     public var scrimmageTry: ScrimmageTry?
++    public var tryCall: TryCall?
+     public var tryBlockerID: Int?
+     public var defensiveTryReturn: DefensiveTryReturn?
+     public var runRead: RunRead?
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 9809677..bab1739 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -211,6 +211,10 @@ public extension PlayEvent {
+         }
+         if points >= 6 {
+             film.result += " · touchdown"
++            if let call = tryCall, let purpose = call.purpose {
++                let choice = call.goForTwo ? "Go for two" : "Kick"
++                film.chart.append(FilmFact(label: "Coach’s try call", value: choice + " · " + purpose))
++            }
+             if let scored = defensiveTryReturn {
+                 film.result += " · defensive two-point return"
+                 film.credits.append(FilmFact(label: "Defensive two-point return", value: name(scored.returnerID)))
+diff --git a/Sources/PersonnelCore/Football/TryStrategy.swift b/Sources/PersonnelCore/Football/TryStrategy.swift
+new file mode 100644
+index 0000000..4f4920e
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/TryStrategy.swift
+@@ -0,0 +1,108 @@
++import Foundation
++
++/// The staff evaluates a kick and a try using the same remaining game and the current personnel.
++enum TryStrategy {
++    private static let maximumDrives = 24
++    private static let maximumMargin = 8 * maximumDrives + 1
++
++    /// The opponent receives next. After its drive, reverse the margin and value the other side's possession.
++    /// Starting from league drive outcomes also lets a future touchdown include the conversion that fits that score.
++    private static let winTable: [[Double]] = {
++        let high = maximumMargin
++        let terminal = (-high...high).map { $0 == 0 ? 0.5 : $0 > 0 ? 1.0 : 0.0 }
++        var table = [terminal]
++        for _ in 1...maximumDrives {
++            let prior = table[table.count - 1]
++            var row = terminal
++            for margin in -high...high {
++                func after(_ opponentPoints: Int) -> Double {
++                    let next = min(high, max(-high, opponentPoints - margin))
++                    return 1 - prior[next + high]
++                }
++                let six = after(6)
++                let kick = six + 0.95 * (after(7) - six)
++                let two = six + 0.48 * (after(8) - six)
++                row[margin + high] = 0.624 * after(0) + 0.155 * after(3) + 0.221 * min(kick, two)
++            }
++            table.append(row)
++        }
++        return table
++    }()
++
++    static func goesForTwo(afterSix margin: Int, quarter: Int, seconds: Int, timeouts: Int, opponentTimeouts: Int,
++                           aggression: Double, kickChance: Double, twoChance: Double, lastChance: Bool) -> Bool {
++        let disposition = 0.12 + 0.76 * min(1, max(0, aggression))
++        if lastChance {
++            if margin == -2 { return true }
++            if margin == -1 { return twoChance - 0.5 * kickChance > 0.16 * (1 - disposition) }
++            return false
++        }
++
++        let regulation = max(0, 4 - quarter) * 900 + seconds
++        let closeOut = quarter == 4 && seconds < 180
++        let savedClock = closeOut ? (margin < 0 ? timeouts - 1 : 1 - opponentTimeouts) * 12 : 0
++        let clock = Double(max(0, regulation + savedClock))
++        let mean = quarter > 4 ? 1 : min(Double(maximumDrives), clock / 166 + min(0.5, clock / 130))
++        let variance = max(0.10, mean * 0.30)
++        let spread = 3 * sqrt(variance)
++        let low = max(0, Int(floor(mean - spread)))
++        let high = min(maximumDrives, Int(ceil(mean + spread)))
++        let onside = margin < 0 && closeOut ? max(0, (135 - Double(seconds)) / 135) * 0.08 : 0
++        var mass = 0.0, before = 0.0, afterKick = 0.0, afterTwo = 0.0
++        for count in low...high {
++            let offset = Double(count) - mean
++            let weight = exp(-0.5 * offset * offset / variance)
++            let row = winTable[count]
++            func win(_ extra: Int) -> Double {
++                let lead = min(maximumMargin, max(-maximumMargin, margin + extra))
++                return (1 - onside) * row[lead + maximumMargin] + onside * (1 - row[-lead + maximumMargin])
++            }
++            before += weight * win(0)
++            afterKick += weight * win(1)
++            afterTwo += weight * win(2)
++            mass += weight
++        }
++        before /= mass
++        afterKick /= mass
++        afterTwo /= mass
++        let kickGain = afterKick - before, twoGain = afterTwo - before
++        let advantage = twoChance * twoGain - kickChance * kickGain
++        let stakes = max(0.008, min(1, 4 * min((before + afterTwo) / 2, 1 - (before + afterTwo) / 2)))
++        // Early in a game the score after many future possessions is uncertain even for an aggressive coach.
++        let uncertainty = 0.0036 * (1.80 - 1.60 * disposition) * stakes * (1 + 0.0015 * clock)
++        let varianceCost = sqrt(twoChance * (1 - twoChance)) * twoGain - sqrt(kickChance * (1 - kickChance)) * kickGain
++        var caution = uncertainty + 0.24 * pow(1 - disposition, 1.8) * varianceCost
++        // A traditional staff protects a dependable tie, or a path back on ordinary touchdowns and kicks.
++        if margin < 0 && (-margin - 1).isMultiple(of: 7) {
++            let touchdowns = (-margin - 1) / 7
++            let preference = touchdowns == 0 ? 0.10 : 0.36
++            caution += preference * (1 - disposition) * twoGain * (0.25 + 0.75 * min(1, clock / 600))
++                * (1 + 0.4 * Double(max(0, touchdowns - 1)))
++        }
++        return advantage > caution
++    }
++}
++
++/// Saved at the try decision so staff film describes what the coach was attempting, even when it failed.
++public struct TryCall: Codable, Equatable {
++    public let afterSix: Int
++    public let goForTwo: Bool
++
++    public var purpose: String? {
++        let margin = afterSix + (goForTwo ? 2 : 1)
++        if margin == 0 { return "Tie the game" }
++        if afterSix <= 0 && margin > 0 { return "Take the lead" }
++        if margin == 3 { return "A field goal would tie" }
++        if margin == 4 && afterSix <= 3 { return "Make them score a touchdown" }
++        if margin == 7 && afterSix < 7 { return "A touchdown and kick would tie" }
++        if margin == 8 && afterSix < 8 { return "Make them convert for two to tie" }
++        if margin == -3 { return "Get within a field goal" }
++        if margin == -6 && goForTwo { return "A touchdown would tie before the try" }
++        if margin == -7 && !goForTwo { return "Stay a touchdown and kick away" }
++        if margin < 0 && (-afterSix + 7) / 8 > (-margin + 7) / 8 {
++            let scores = (-margin + 7) / 8
++            return "Get within \(scores) \(scores == 1 ? "score" : "scores")"
++        }
++        return nil
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ConversionTests.swift b/Tests/PersonnelCoreTests/ConversionTests.swift
+index ebeb573..fa9f243 100644
+--- a/Tests/PersonnelCoreTests/ConversionTests.swift
++++ b/Tests/PersonnelCoreTests/ConversionTests.swift
+@@ -21,8 +21,9 @@ final class ConversionTests: XCTestCase {
+                 // The kick blocker and the player who scored can be different people.
+                 if let returned = event.defensiveTryReturn, returned.returnerID != event.tryBlockerID { return event }
+             } else {
+-                Conversion.twoPoints(&event, scoring: scoring, defending: defending, margin: 1,
+-                                     wear: [:], result: 0.99, draw: &draw)
++                let matchup = Conversion.GoalLineMatchup(scoring: scoring, defending: defending, quarter: 4,
++                                                          seconds: 17, margin: 1, wear: [:], draw: &draw)
++                Conversion.twoPoints(&event, matchup: matchup, defending: defending, result: 0.99, draw: &draw)
+                 if event.defensiveTryReturn != nil { return event }
+             }
+         }
+diff --git a/Tests/PersonnelCoreTests/TryStrategyTests.swift b/Tests/PersonnelCoreTests/TryStrategyTests.swift
+new file mode 100644
+index 0000000..3fbc468
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/TryStrategyTests.swift
+@@ -0,0 +1,64 @@
++import XCTest
++@testable import PersonnelCore
++
++final class TryStrategyTests: XCTestCase {
++    func testExpiredClockComparesWinningTryWithKickingToReachOvertime() {
++        func two(_ margin: Int, kicker: Double, offense: Double, aggression: Double = 0.90) -> Bool {
++            TryStrategy.goesForTwo(afterSix: margin, quarter: 4, seconds: 0, timeouts: 0,
++                                   opponentTimeouts: 0, aggression: aggression, kickChance: kicker,
++                                   twoChance: offense, lastChance: true)
++        }
++        XCTAssertTrue(two(-2, kicker: 0.98, offense: 0.35))
++        XCTAssertFalse(two(0, kicker: 0.90, offense: 0.65))
++        XCTAssertFalse(two(-1, kicker: 0.98, offense: 0.50))
++        XCTAssertTrue(two(-1, kicker: 0.87, offense: 0.50))
++        XCTAssertTrue(two(-1, kicker: 0.98, offense: 0.61))
++        XCTAssertFalse(two(-1, kicker: 0.98, offense: 0.52, aggression: 0.3))
++    }
++
++    func testReplyTouchdownWithMinutesLeftCanEndOvertimeOnTheTry() {
++        func two(_ margin: Int, offense: Double) -> Bool {
++            TryStrategy.goesForTwo(afterSix: margin, quarter: 5, seconds: 263, timeouts: 2,
++                opponentTimeouts: 2, aggression: 0.8, kickChance: 0.96, twoChance: offense, lastChance: true)
++        }
++        XCTAssertTrue(two(-2, offense: 0.30))
++        XCTAssertFalse(two(-1, offense: 0.43))
++        XCTAssertTrue(two(-1, offense: 0.61))
++        XCTAssertFalse(two(0, offense: 0.61))
++    }
++
++    func testLiveProtectionRunnerAndCoverageSupplyBothGoalLineChances() throws {
++        let world = Career(seed: 38991)
++        func strength(_ club: GameClub, _ rating: Double) throws -> AvailableRoster {
++            var edited = club
++            for i in edited.players.indices {
++                edited.players[i].skills = Skills(power: rating, speed: rating, technique: rating, awareness: rating,
++                                                  hands: rating, stamina: 80)
++            }
++            return try AvailableRoster(edited)
++        }
++        func matchup(offense: Double, defense: Double) throws -> Conversion.GoalLineMatchup {
++            var draw = RandomSource(seed: 663)
++            return try Conversion.GoalLineMatchup(scoring: strength(world.clubs[0], offense),
++                defending: strength(world.clubs[1], defense), quarter: 4, seconds: 100,
++                margin: -8, wear: [:], draw: &draw)
++        }
++        let strong = try matchup(offense: 88, defense: 55)
++        let neutral = try matchup(offense: 70, defense: 70)
++        let weak = try matchup(offense: 55, defense: 88)
++        XCTAssertGreaterThan(strong.passChance, neutral.passChance)
++        XCTAssertGreaterThan(neutral.passChance, weak.passChance)
++        XCTAssertGreaterThan(strong.rushChance, neutral.rushChance)
++        XCTAssertGreaterThan(neutral.rushChance, weak.rushChance)
++        XCTAssertGreaterThan(strong.successChance - weak.successChance, 0.25)
++        XCTAssertEqual(neutral.successChance, neutral.passShare * neutral.passChance + (1 - neutral.passShare) * neutral.rushChance, accuracy: 0.00001)
++    }
++
++    func testConvertedMarginExplainsTheCoachsAimEvenWhenTheTryFails() {
++        XCTAssertEqual(TryCall(afterSix: -8, goForTwo: true).purpose, "A touchdown would tie before the try")
++        XCTAssertEqual(TryCall(afterSix: -8, goForTwo: false).purpose, "Stay a touchdown and kick away")
++        XCTAssertEqual(TryCall(afterSix: -10, goForTwo: true).purpose, "Get within 1 score")
++        XCTAssertEqual(TryCall(afterSix: 1, goForTwo: true).purpose, "A field goal would tie")
++        XCTAssertNil(TryCall(afterSix: 18, goForTwo: false).purpose)
++    }
++}
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 4d0e934..f716880 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -192,6 +192,10 @@ Each week the staff reviews opponent film and chooses adjustments within what it
+ 
+ Players grow with instruction, meaningful reps, health and age. Coaching can improve Mercer's pressure recognition faster than it changes his instinct to hunt a big play. Skill growth and tendencies evolve separately. A confidence change in the scout's report is dated separately from a coaching observation about real improvement. Veterans can lose burst while improving anticipation. Injury management trades availability today against recovery and future role security.
+ 
++### After a touchdown
++
++The staff chooses between its available kicker and a two-point play. At the whistle it compares the score each result would leave, the timeouts and likely remaining possessions, and the players who can line up at the two. A reliable kicker can protect a tie. A favorable short-yardage matchup can justify going for the win. Down eight after a touchdown, some staffs kick to stay seven away. Others try for two so a later touchdown can tie the game before its try. The GM can change the personnel through the depth chart. Detailed film records the coach’s aim when the choice affects a recognizable scoring margin. [NFL Next Gen Stats Decision Guide](https://www.nfl.com/news/introducing-the-next-gen-stats-decision-guide-a-new-analytics-tool-for-fourth-do)
++
+ ### A last chance to get the ball back
+ 
+ In 2,048 simulated games, there were 139 kickoffs by clubs trailing by one score in the final two minutes. All kicked deep. On 84 occasions the opponent did nothing afterward except kneel. Fox River trailed 43–35 with 32 seconds and no timeouts, kicked a touchback and watched the winning quarterback kneel.

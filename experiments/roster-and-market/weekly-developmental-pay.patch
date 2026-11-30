@@ -1,0 +1,575 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index ca26bbb..03d76fa 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -117,6 +117,9 @@ struct PayrollRoom: View {
+                                        value: money(market.committed(career.clubs[club], year: offset)))
+                     }
+                     LabeledContent("Fixed annual cap", value: money(market.cap))
++                    if let earned = market.developmentalPayEarned?[club], earned > 0 {
++                        LabeledContent("Paid to practice players and call-ups", value: money(earned))
++                    }
+                 }
+                 Picker("Position", selection: $filter) {
+                     Text("All").tag(Optional<Position>.none)
+diff --git a/App/ReserveRoom.swift b/App/ReserveRoom.swift
+index 0d472eb..67d24c9 100644
+--- a/App/ReserveRoom.swift
++++ b/App/ReserveRoom.swift
+@@ -3,6 +3,7 @@ import SwiftUI
+ struct ReserveRoom: View {
+     @EnvironmentObject var store: FrontOffice
+     let club: Int
++    @State private var practiceRelease: Athlete?
+     var body: some View {
+         List {
+             if let career = store.career, let m = career.market {
+@@ -30,14 +31,30 @@ struct ReserveRoom: View {
+                         }
+                     }
+                 }
+-                Section("Practice squad") {
++                Section(career.openingPracticeRecruitment ? "Practice squad · Rival offers before kickoff" : "Practice squad") {
+                     ForEach(lists.practice[club] ?? []) { p in
+-                        NavigationLink("Player file · \(p.name)") { AthleteCard(athlete: p, line: career.statistics[p.id]) }
+-                        Button("Promote \(p.name) · \(p.position.rawValue)") { store.edit { try $0.activateReserve(p.id) } }
++                        let full = career.clubs[club].players.count >= (m.phase == .season ? 53 : 90)
++                        let status = p.weeksOut > 0 ? " · Out \(p.weeksOut) wk" : (full ? " · Active roster full" : "")
++                        HStack {
++                            NavigationLink {
++                                AthleteCard(athlete: p, line: career.statistics[p.id])
++                            } label: {
++                                VStack(alignment: .leading) {
++                                    Text(p.name)
++                                    Text("\(p.position.rawValue) · \(career.practicePromotionLabel(p.id))\(status)").font(.caption).foregroundStyle(.secondary)
++                                }
++                            }
++                            Menu {
++                                Button("Promote to active roster") { store.edit { try $0.activateReserve(p.id) } }
++                                    .disabled(full || p.weeksOut > 0)
++                                Button("Release from practice squad", role: .destructive) { practiceRelease = p }
++                            } label: { Image(systemName: "ellipsis.circle") }
++                            .buttonStyle(.borderless).accessibilityLabel("Practice squad moves for \(p.name)")
++                        }
+                     }
+                     if [.season,.camp].contains(m.phase) {
+-                        NavigationLink("Find developmental players") {
+-                            List(m.freeAgents.filter { $0.age <= 25 }.sorted { $0.name < $1.name }) { p in
++                        NavigationLink("Sign a practice player · $\(career.practiceSigningCharge)K") {
++                            List(m.freeAgents.filter { career.considersPracticeJob($0, club: club) }.sorted { $0.name < $1.name }) { p in
+                                 Button {
+                                     store.edit { try $0.signPracticePlayer(p.id) }
+                                 } label: {
+@@ -55,6 +72,10 @@ struct ReserveRoom: View {
+                 }
+             }
+         }.navigationTitle("Reserve lists")
++            .alert("Release from practice squad?", isPresented: Binding(get: { practiceRelease != nil }, set: { if !$0 { practiceRelease = nil } }), presenting: practiceRelease) { player in
++                Button("Release \(player.name)", role: .destructive) { store.edit { try $0.releasePracticePlayer(player.id) } }
++                Button("Cancel", role: .cancel) {}
++            }
+     }
+ }
+ 
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+index 9285d25..30dcae9 100644
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -7,13 +7,16 @@ struct CampDepth {
+     var slots: [Position: Int]
+     private let scores: [Int: Double]
+ 
++    static func score(_ p: Athlete, club: GameClub, film: PlayerLine?) -> Double {
++        let role = PlayerRole.preferred(at: p.position, in: club.plan)
++        let grade = role.estimate(p, baseline: Evaluation.grade(p, observer: club.id))
++        let youth = Double(max(0, 25 - p.age)) * 0.65
++        return Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + filmAdjustment(film)
++    }
++
+     init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>) throws {
+         let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
+-            let role = PlayerRole.preferred(at: p.position, in: club.plan)
+-            let grade = role.estimate(p, baseline: Evaluation.grade(p, observer: club.id))
+-            let youth = Double(max(0, 25 - p.age)) * 0.65
+-            let score = Double(grade) + youth - Double(min(6, p.weeksOut)) * 1.5 + Self.filmAdjustment(film[p.id])
+-            return (p.id, score)
++            (p.id, Self.score(p, club: club, film: film[p.id]))
+         })
+         self.scores = scores
+         order = Dictionary(grouping: club.players, by: \.position).mapValues { group in
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 4240670..7a61642 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -186,6 +186,7 @@ public struct Career: Codable, Equatable, Identifiable {
+         calendarNotice = nil
+         calendarEvents = nil
+         settleWaivers()
++        if openingPracticeRecruitment { try fillRivalPracticeSquads() }
+         let rivalVacancy = try prepareRivalRosters()
+         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
+         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
+@@ -226,6 +227,7 @@ public struct Career: Codable, Equatable, Identifiable {
+                 }
+             }
+         }
++        if week <= 18 { market?.payDevelopmentalWeek(week, clubs: clubs) }
+         updateAvailability(injuries)
+         draft?.remainingVisits = 3
+         if (18...21).contains(week) { try addNextRound() }
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index c9f0008..a1141f3 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -9,6 +9,7 @@ public struct Deal: Codable, Equatable {
+     public var salaries: [Int]
+     public var guaranteed: Int
+     public let originalAnnual: Int
++    var developmentalPay: DevelopmentalPay?
+     public var current: Int { salaries.first ?? 0 }
+     public var years: Int { salaries.count }
+     public var shape: SalaryShape {
+@@ -32,6 +33,13 @@ public struct Deal: Codable, Equatable {
+         originalAnnual = annual
+     }
+ 
++    init(developmental rate: DevelopmentalPay, week: Int) {
++        originalAnnual = rate.rawValue
++        salaries = [rate.remaining(from: week)]
++        guaranteed = min(salaries[0], rate.pay(in: week))
++        developmentalPay = rate
++    }
++
+     public var releaseCharges: [Int] {
+         var balance = guaranteed
+         return salaries.map { salary in
+diff --git a/Sources/PersonnelCore/League/DevelopmentalPayroll.swift b/Sources/PersonnelCore/League/DevelopmentalPayroll.swift
+new file mode 100644
+index 0000000..c0787ad
+--- /dev/null
++++ b/Sources/PersonnelCore/League/DevelopmentalPayroll.swift
+@@ -0,0 +1,54 @@
++import Foundation
++
++/// Rates and payments are in thousands. The 18-week season includes each club's bye.
++enum DevelopmentalPay: Int, Codable {
++    case practice = 225
++    case active = 750
++
++    func remaining(from week: Int) -> Int {
++        let completed = min(17, max(0, week - 1))
++        return rawValue - rawValue * completed / 18
++    }
++
++    func pay(in week: Int) -> Int {
++        let played = min(18, max(1, week))
++        return rawValue * played / 18 - rawValue * (played - 1) / 18
++    }
++}
++
++extension LeagueMarket {
++    mutating func payDevelopmentalWeek(_ week: Int, clubs: [GameClub]) {
++        for club in clubs {
++            let players = club.players + (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
++            var pay = 0
++            for p in players {
++                guard var deal = contracts[p.id], let rate = deal.developmentalPay, deal.current > 0 else { continue }
++                let earned = min(deal.current, rate.pay(in: week))
++                pay += earned
++                deal.salaries[0] -= earned
++                deal.guaranteed = max(0, deal.guaranteed - earned)
++                contracts[p.id] = deal
++            }
++            if pay > 0 {
++                if developmentalPayEarned == nil { developmentalPayEarned = [:] }
++                developmentalPayEarned?[club.id, default: 0] += pay
++            }
++        }
++    }
++}
++
++public extension Career {
++    internal var practicePayWeek: Int { market?.phase == .season ? week : 1 }
++
++    var practiceSigningCharge: Int { DevelopmentalPay.practice.remaining(from: practicePayWeek) }
++
++    func practicePromotionLabel(_ id: Int) -> String {
++        let charge = practicePromotionCharge(id)
++        return charge == 0 ? "No added cap to promote" : "+$\(charge)K cap to promote"
++    }
++
++    func practicePromotionCharge(_ id: Int) -> Int {
++        guard let contract = market?.contracts[id], contract.developmentalPay == .practice else { return 0 }
++        return max(0, DevelopmentalPay.active.remaining(from: practicePayWeek) - contract.current)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 40bafb7..086c921 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -57,6 +57,7 @@ public struct LeagueMarket: Codable, Equatable {
+     public var extensions: [Int: Deal] = [:]
+     public var renewedDuringRetention: Set<Int>?
+     public var dead: [Int: [Int]] = [:]
++    public internal(set) var developmentalPayEarned: [Int: Int]?
+     public var freeAgents: [Athlete] = []
+     public var rights: [Int: Int] = [:]
+     public var tagged: Set<Int> = []
+@@ -113,7 +114,8 @@ public struct LeagueMarket: Codable, Equatable {
+         let charges = dead[club.id] ?? []
+         let deadCap = charges.indices.contains(year) ? charges[year] : 0
+         let retained = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
+-        return deadCap + (club.players + retained).reduce(0) { sum, p in
++        let earned = year == 0 ? (developmentalPayEarned?[club.id] ?? 0) : 0
++        return deadCap + earned + (club.players + retained).reduce(0) { sum, p in
+             let term = contracts[p.id]?.salaries ?? []
+             if term.indices.contains(year) { return sum + term[year] }
+             let extensionYear = year - term.count
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 312d678..a936a08 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -36,6 +36,7 @@ public extension Career {
+         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
+         m.phase = .retention
+         m.newsYear = year + 1
++        m.developmentalPayEarned = nil
+         m.newsWeek = 0
+         campGamesPlayed = 0
+         preseasonStatistics = [:]
+@@ -293,7 +294,6 @@ public extension Career {
+         guard clubs[user].players.count == 53 else { throw CampError.roster }
+         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
+         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
+-        try fillRivalPracticeSquads()
+         if let board = draft {
+             var archive = draftArchive ?? [:]
+             for var file in board.selected + board.board.filter({ $0.teamID == nil }) {
+diff --git a/Sources/PersonnelCore/League/ReserveLists.swift b/Sources/PersonnelCore/League/ReserveLists.swift
+index 82993ec..9c47410 100644
+--- a/Sources/PersonnelCore/League/ReserveLists.swift
++++ b/Sources/PersonnelCore/League/ReserveLists.swift
+@@ -101,11 +101,11 @@ public extension Career {
+     }
+ 
+     func considersPracticeJob(_ player: Athlete, club: Int) -> Bool {
+-        guard player.age <= 25, market?.offers.contains(where: { $0.playerID == player.id }) != true else { return false }
++        guard player.age <= 25, player.grade < 77, market?.offers.contains(where: { $0.playerID == player.id }) != true else { return false }
+         if player.grade < 65 { return true }
+         let projection = evaluation(of: player, for: club)
+         let patience = PlayerPreferences(player).ambition
+-        return projection.estimate <= Int(2_000 + (1 - patience) * 1_000) && player.grade < 77
++        return projection.estimate <= Int(2_000 + (1 - patience) * 1_000)
+     }
+ 
+     mutating func placeOnIR(_ id: Int) throws {
+@@ -151,6 +151,12 @@ public extension Career {
+         if let index = lists.injured[club]?.firstIndex(where: { $0.id == id && $0.weeksOut == 0 }) {
+             player = lists.injured[club]!.remove(at: index)
+         } else if let index = lists.practice[club]?.firstIndex(where: { $0.id == id }) {
++            if m.contracts[id]?.developmentalPay == .practice {
++                let deal = Deal(developmental: .active, week: practicePayWeek)
++                let extra = deal.current - (m.contracts[id]?.current ?? 0)
++                guard extra <= m.cap - m.committed(clubs[club]) else { throw DealError.overCap }
++                m.contracts[id] = deal
++            }
+             player = lists.practice[club]!.remove(at: index)
+         } else { throw DealError.notEligible }
+         clubs[club].activate(player, restoring: lists.depthBeforeInjury?.removeValue(forKey: id))
+@@ -170,21 +176,42 @@ public extension Career {
+         guard considersPracticeJob(m.freeAgents[index], club: club) else { throw DealError.activeOffer }
+         var lists = m.reserves ?? ReserveLists()
+         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
+-        guard m.cap - m.committed(clubs[club]) >= 750 + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
++        let terms = Deal(developmental: .practice, week: practicePayWeek)
++        guard m.cap - m.committed(clubs[club]) >= terms.current + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
+         let player = m.freeAgents.remove(at: index)
+         lists.practice[club, default: []].append(player)
+-        m.contracts[id] = try Deal(annual: 750, years: 1, guaranteed: 250, shape: .even)
++        m.contracts[id] = terms
+         m.reserves = lists
+         m.appendNews("\(player.name) joined the \(clubs[club].name) practice squad.", clubs: [club], players: [id])
+         market = m
+     }
+ 
++    var openingPracticeRecruitment: Bool { market?.phase == .season && week == 1 && draftArchive != nil }
++
++    mutating func releasePracticePlayer(_ id: Int) throws {
++        guard let club = userClub, var ledger = market, [.camp,.season].contains(ledger.phase),
++              let index = ledger.reserves?.practice[club]?.firstIndex(where: { $0.id == id }),
++              let player = ledger.reserves?.practice[club]?.remove(at: index) else { throw DealError.notEligible }
++        let old = ledger.contracts.removeValue(forKey: id)
++        if let old { ledger.chargeRelease(old, club: club) }
++        if let extensionDeal = ledger.extensions.removeValue(forKey: id) {
++            ledger.chargeRelease(extensionDeal, club: club, offset: old?.years ?? 0)
++        }
++        ledger.rights[id] = nil
++        ledger.freeAgents.append(player)
++        ledger.appendNews("\(clubs[club].name) released \(player.name) from its practice squad.", clubs: [club], players: [id])
++        market = ledger
++    }
++
+     internal mutating func fillRivalPracticeSquads() throws {
+         for id in clubs.indices where id != userClub {
+             guard let ledger = market else { return }
+             let club = clubs[id]
+             let room = ledger.cap - ledger.committed(club)
+-            let count = min(3, max(0, (room - 1_500) / 750))
++            let remainingPlaces = max(0, 3 - (ledger.reserves?.practice[id]?.count ?? 0))
++            let openRosterCost = max(0, 53 - club.players.count) * 750
++            let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek) - practiceSigningCharge
++            let count = min(remainingPlaces, max(0, (room - openRosterCost - promotionBuffer) / practiceSigningCharge))
+             guard count > 0 else { continue }
+             let positions = Position.allCases.sorted { a,b in
+                 let qualityA = club.depth(at: a).last?.grade ?? 0
+@@ -193,8 +220,14 @@ public extension Career {
+             }
+             var signed = 0
+             for position in positions where signed < count {
+-                let candidates = market?.freeAgents.filter { $0.position == position && $0.age <= 25 && $0.grade <= 64 } ?? []
+-                guard let player = candidates.filter({ considersPracticeJob($0, club: id) }).max(by: { $0.grade < $1.grade }) else { continue }
++                let candidates = market?.freeAgents.filter { $0.position == position && considersPracticeJob($0, club: id) } ?? []
++                let ranked = candidates.map { player in
++                    let score = CampDepth.score(player, club: club, film: preseasonStatistics?[player.id])
++                    return (player: player, score: score)
++                }
++                guard let player = ranked.max(by: {
++                    $0.score == $1.score ? $0.player.id > $1.player.id : $0.score < $1.score
++                })?.player else { continue }
+                 try signPracticePlayer(player.id, for: id)
+                 signed += 1
+             }
+@@ -226,7 +259,10 @@ public extension Career {
+                     guard let injury = group.filter({ $0.weeksOut >= 2 }).max(by: { $0.weeksOut < $1.weeksOut }) else { continue }
+                     try placeOnIR(injury.id, for: id)
+                 }
+-                if let reserve = market?.reserves?.practice[id]?.filter({ $0.position == position && $0.weeksOut == 0 }).max(by: { $0.grade < $1.grade }) {
++                if let ledger = market, let reserve = ledger.reserves?.practice[id]?.filter({
++                    $0.position == position && $0.weeksOut == 0
++                        && practicePromotionCharge($0.id) <= ledger.cap - ledger.committed(clubs[id])
++                }).max(by: { $0.grade < $1.grade }) {
+                     try activateReserve(reserve.id, for: id)
+                 }
+                 if clubs[id].depth(at: position).filter({ $0.weeksOut == 0 }).count < jobs { needsMarket = true }
+diff --git a/Tests/PersonnelCoreTests/DevelopmentalPayrollTests.swift b/Tests/PersonnelCoreTests/DevelopmentalPayrollTests.swift
+new file mode 100644
+index 0000000..6078cb5
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/DevelopmentalPayrollTests.swift
+@@ -0,0 +1,133 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class DevelopmentalPayrollTests: XCTestCase {
++    private func opening() throws -> (Career, Athlete, Int) {
++        var game = Career(seed: 33801)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let player = try XCTUnwrap(game.market?.freeAgents.first { $0.age <= 25 && $0.grade < 65 })
++        let spare = try XCTUnwrap(game.clubs[club].players.last)
++        try game.release(spare.id)
++        for p in game.clubs[club].players { game.market?.contracts[p.id] = nil }
++        try game.signPracticePlayer(player.id)
++        return (game, player, club)
++    }
++
++    func testPracticeWagesStayWithPayingClubAcrossPromotionAndClaim() throws {
++        var (game, player, club) = try opening()
++        XCTAssertEqual(game.market?.contracts[player.id]?.current, 225)
++        let cap = game.market!.committed(game.clubs[club])
++        for week in 1...8 { game.market?.payDevelopmentalWeek(week, clubs: game.clubs) }
++        game.week = 9
++        XCTAssertEqual(game.market?.developmentalPayEarned?[club], 100)
++        XCTAssertEqual(game.market?.contracts[player.id]?.current, 125)
++        XCTAssertEqual(game.market!.committed(game.clubs[club]), cap)
++        XCTAssertEqual(game.practicePromotionCharge(player.id), 292)
++
++        var tight = game
++        let originalDebt = tight.market!.dead[club]?.first ?? 0
++        let cappedDebt = originalDebt + tight.market!.cap - cap - 291
++        tight.market?.dead[club] = [cappedDebt]
++        let unchanged = tight
++        XCTAssertThrowsError(try tight.activateReserve(player.id)) { XCTAssertEqual($0 as? DealError, .overCap) }
++        XCTAssertEqual(tight, unchanged)
++
++        try game.activateReserve(player.id)
++        XCTAssertEqual(game.market?.contracts[player.id]?.originalAnnual, 750)
++        XCTAssertEqual(game.market?.contracts[player.id]?.current, 417)
++        XCTAssertEqual(game.market!.committed(game.clubs[club]), cap + 292)
++        game.market?.payDevelopmentalWeek(9, clubs: game.clubs)
++        game.week = 10
++        game.market?.newsWeek = 10
++        XCTAssertThrowsError(try game.releasePracticePlayer(player.id))
++        try game.release(player.id)
++        let waiver = try XCTUnwrap(game.market?.reserves?.waivers.first { $0.id == player.id })
++        XCTAssertEqual(waiver.contract.current, 375)
++        XCTAssertEqual(waiver.contract.guaranteed, 0)
++        XCTAssertEqual(game.market?.developmentalPayEarned?[club], 142)
++        game = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
++
++        let buyer = (club + 1) % game.clubs.count
++        game.userClub = buyer
++        game.clubs[buyer].players.removeLast()
++        for id in game.clubs.indices where id != buyer {
++            game.market?.dead[id] = [LeagueMarket.standardCap]
++        }
++        for p in game.clubs[buyer].players { game.market?.contracts[p.id] = nil }
++        try game.claim(player.id)
++        game.settleWaivers()
++        XCTAssertTrue(game.clubs[buyer].players.contains { $0.id == player.id })
++        XCTAssertEqual(game.market?.developmentalPayEarned?[club], 142)
++        game.market?.payDevelopmentalWeek(10, clubs: game.clubs)
++        XCTAssertEqual(game.market?.developmentalPayEarned?[buyer], 41)
++        XCTAssertEqual(game.market?.contracts[player.id]?.current, 334)
++    }
++
++    func testReleaseAndReSigningCannotRefundEarnedPayOrTheFirstWeekGuarantee() throws {
++        var (game, player, club) = try opening()
++        game.market?.payDevelopmentalWeek(1, clubs: game.clubs)
++        game.week = 2
++        let original = game.market!.committed(game.clubs[club])
++        try game.releasePracticePlayer(player.id)
++        XCTAssertEqual(game.market?.developmentalPayEarned?[club], 12)
++        XCTAssertTrue(game.market!.freeAgents.contains { $0.id == player.id })
++        XCTAssertFalse(game.market!.reserves!.waivers.contains { $0.id == player.id })
++        try game.signPracticePlayer(player.id)
++        XCTAssertEqual(game.market?.contracts[player.id]?.current, 213)
++        XCTAssertEqual(game.market!.committed(game.clubs[club]), original)
++        let debt = game.market!.dead[club]?.first ?? 0
++        try game.releasePracticePlayer(player.id)
++        XCTAssertEqual(game.market!.dead[club]?.first, debt + 13)
++        try game.signPracticePlayer(player.id)
++        XCTAssertEqual(game.market!.committed(game.clubs[club]), original + 13)
++    }
++
++    func testActiveVeteranMustClearWaiversAndKeepsHisGuaranteesOnTheOldCap() throws {
++        var (game, _, club) = try opening()
++        let player = try XCTUnwrap(game.clubs[club].players.first { $0.age <= 25 && $0.grade < 65 })
++        let contract = try Deal(annual: 5_000, years: 2, guaranteed: 6_000, shape: .even)
++        game.market?.contracts[player.id] = contract
++        let debt = game.market!.dead[club] ?? []
++        XCTAssertThrowsError(try game.signPracticePlayer(player.id))
++        try game.release(player.id)
++        XCTAssertThrowsError(try game.signPracticePlayer(player.id))
++        for id in game.clubs.indices where id != club { game.market?.dead[id] = [LeagueMarket.standardCap] }
++        game.settleWaivers()
++        let retained = game.market!.dead[club]!
++        XCTAssertEqual(retained[0], (debt.first ?? 0) + 5_000)
++        XCTAssertEqual(retained[1], (debt.count > 1 ? debt[1] : 0) + 1_000)
++        try game.signPracticePlayer(player.id)
++        XCTAssertEqual(game.market?.contracts[player.id]?.current, 225)
++        XCTAssertEqual(game.market?.dead[club], retained)
++    }
++
++    func testGMCanSignAPlayerAfterClearingWaiversBeforeRivalsRecruitAtKickoff() throws {
++        var (game, _, club) = try opening()
++        let player = try XCTUnwrap(game.clubs[club].players.first { $0.age <= 25 && $0.grade < 65 })
++        game.market?.contracts[player.id] = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        game.draftArchive = [:]
++        for id in game.clubs.indices where id != club { game.market?.dead[id] = [LeagueMarket.standardCap] }
++        try game.release(player.id)
++        XCTAssertTrue(game.openingPracticeRecruitment)
++        try game.resolveMarketRound()
++        XCTAssertTrue(game.market!.freeAgents.contains { $0.id == player.id })
++        try game.signPracticePlayer(player.id)
++        try game.advanceWeek()
++        XCTAssertFalse(game.openingPracticeRecruitment)
++        XCTAssertTrue(game.market!.reserves!.practice[club]!.contains { $0.id == player.id })
++    }
++
++    func testExistingPracticeContractsKeepTheirNegotiatedSalaryAndGuarantees() throws {
++        var (game, player, club) = try opening()
++        let deal = try Deal(annual: 750, years: 1, guaranteed: 250, shape: .even)
++        game.market?.contracts[player.id] = deal
++        let baseline = game.market!.committed(game.clubs[club])
++        game.market?.payDevelopmentalWeek(1, clubs: game.clubs)
++        XCTAssertEqual(game.practicePromotionCharge(player.id), 0)
++        try game.activateReserve(player.id)
++        XCTAssertEqual(game.market?.contracts[player.id], deal)
++        XCTAssertEqual(game.market!.committed(game.clubs[club]), baseline)
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 81904c4..a360506 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -83,16 +83,24 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+     case let route where route.hasPrefix("IR return/"):
+         p = injuryReturnPage(g, club: t, route: route)
+     case "Reserves":
+-        p = Page(screen: room, title: "Reserve lists", subtitle: "Review practice squad players, medical availability and the waiver wire.", columns: ["Player", "List", "Position"])
++        p = Page(screen: room, title: "Reserve lists",
++                 subtitle: g.openingPracticeRecruitment ? "Rivals fill practice squads before the opener." : "Practice squad · Injured reserve · Waivers", columns: ["Player", "List", "Position"])
+         let injuries = (m.reserves?.injured[t.id] ?? []).sorted { $0.weeksOut < $1.weeksOut }
+         for (label, group) in [("Injured reserve", injuries), ("Practice squad", m.reserves?.practice[t.id] ?? [])] {
+             for a in group {
+                 let fullReturn = label == "Injured reserve" && a.weeksOut == 0 && t.players.count >= (m.phase == .season ? 53 : 90)
+                 let activate = fullReturn ? Choice("navigate", "Choose a roster spot", option: "IR return/\(a.id)")
+                                           : Choice("activate", "Activate player")
+-                p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue],
+-                                    detail: a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : (fullReturn ? "Medically cleared · Active roster full" : "Available for activation."),
+-                                    actions: a.weeksOut > 0 ? [] : [activate],
++                var detail = a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : (fullReturn ? "Medically cleared · Active roster full" : "Available for activation.")
++                var actions = a.weeksOut > 0 ? [] : [activate]
++                if label == "Practice squad" {
++                    let full = t.players.count >= (m.phase == .season ? 53 : 90)
++                    let status = a.weeksOut > 0 ? " · Out \(a.weeksOut) wk" : (full ? " · Active roster full" : "")
++                    detail = g.practicePromotionLabel(a.id) + status
++                    actions = a.weeksOut > 0 ? [] : (full ? [Choice("navigate", "Open roster", option: "Roster")] : [Choice("activate", "Promote to active roster")])
++                    actions.append(Choice("releasePractice", "Release from practice squad", confirm: "Release \(a.name) from the practice squad?"))
++                }
++                p.rows.append(Entry(key: String(a.id), cells: [a.name,label,a.position.rawValue], detail: detail, actions: actions,
+                                     card: PlayerCardFace(a, career: g.id, affiliation: t.name, edition: "\(g.personnelYear) reserve list",
+                                         grade: String(Evaluation.grade(a, observer: t.id)), gradeLabel: "Staff grade", context: label, contextLabel: "Status"),
+                                     careerNotes: g.medicalHistory(for: a.id), reports: PlayerReports(g, player: a, observer: t.id)))
+@@ -316,9 +324,11 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+     }
+     let office = g.offices[t.id]
+     let owner = g.ownershipReport(for: t.id)
++    let earned = (m.developmentalPayEarned?[t.id] ?? 0)
++    let paid = earned > 0 ? "\nPaid to practice players and call-ups  ·  \(money(earned))" : ""
+     var notes = [("Ownership", owner.target, owner.detail.joined(separator: "\n")),
+                  ("Coaching staff", t.plan.offense.rawValue + " / " + t.plan.defense.rawValue, "Head coach  ·  \(g.staffMember(.head, club: t.id)?.name ?? office.coach)"),
+-                 ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))")]
++                 ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))" + paid)]
+     if m.phase == .season, let game = g.matchup(for: t.id) {
+         let plan = g.weeklyPlan(for: t.id, against: game.home == t.id ? game.away : game.home)
+         notes.append(("Matchup", "Coach's game plan", plan.protectionNote + "\n\n" + plan.coverageNote))
+@@ -538,7 +548,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+                 if bid == nil { offer.releasing = g.agentCounter(for: a.id, extending: false)?.releasing }
+                 actions.append(offer)
+             }
+-            if [.season,.camp].contains(m.phase) && g.considersPracticeJob(a, club: t.id) { actions.append(Choice("practice", "Sign to practice squad")) }
++            if [.season,.camp].contains(m.phase) && g.considersPracticeJob(a, club: t.id) { actions.append(Choice("practice", "Practice squad · $\(g.practiceSigningCharge)K")) }
+             if bid != nil { actions.append(Choice("withdraw", "Withdraw offer")) }
+         } else {
+             if m.phase == .season && a.weeksOut >= 2 { actions.append(Choice("ir", "Place on injured reserve")) }
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 552ecf2..f944d60 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -354,6 +354,7 @@ func respond(_ r: Request) throws -> Page {
+     case "prioritize": game.prioritizeOffer(to: id)
+     case "withdraw": game.withdrawOffer(to: id)
+     case "practice": try game.signPracticePlayer(id)
++    case "releasePractice": try game.releasePracticePlayer(id)
+     case "ir": try game.placeOnIR(id)
+     case "activate":
+         try game.activateReserve(r.option.flatMap(Int.init) ?? id)
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 5b0ed37..5722b15 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -77,7 +77,10 @@ def test_injury_return(send, saves):
+     review = send("view", screen=route)
+     assert f"Previously {slot}" in review["subtitle"] and "53/53" in review["subtitle"]
+     temp = next(r for r in review["rows"] if r["key"] == fill["key"])
+-    assert temp["cells"][2] == "$250,000" and f"{starter['cells'][0]} returns at {slot}" in temp["detail"]
++    # The promoted practice player earned his first active week's guarantee before the starter returned.
++    ledger = plistlib.loads(before)["career"]["market"]
++    assert ledger["contracts"][fill["key"]]["guaranteed"] == 0
++    assert temp["cells"][2] == "$0" and f"{starter['cells'][0]} returns at {slot}" in temp["detail"]
+     send("view", screen="Reserves")
+     send("load", key=save)
+     assert save_path.read_bytes() == before

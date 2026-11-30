@@ -1,0 +1,45 @@
+diff --git a/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+index 871d82a..111ea4f 100644
+--- a/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
++++ b/Tests/PersonnelCoreTests/QuarterbackReadSampleTests.swift
+@@ -105,8 +105,7 @@ final class QuarterbackReadSampleTests: XCTestCase {
+         var career = PlayerLine()
+         var seen = Set<String>()
+         var chartedThrows = 0, officialAttempts = 0, observedSpikes = 0
+-        for seed in 1...240 {
+-            if seed > 24 && observedSpikes > 0 { break }
++        for seed in 1...24 {
+             var sim = try FootballGame(home: clubs[2], away: clubs[8], seed: UInt64(seed))
+             let result = sim.finish()
+             let qb = clubs[2].depth(at: .qb).first!.id
+@@ -139,6 +138,30 @@ final class QuarterbackReadSampleTests: XCTestCase {
+             }
+             career.add(line)
+         }
++        // Put the offense in field-goal range with 29 seconds and no timeouts.
++        // A clock-management sample should include these situations deliberately.
++        let qb = clubs[2].depth(at: .qb).first!.id
++        var lateDriveWithSpike = false
++        for trial in 0..<160 {
++            var game = try FootballGame(home: clubs[2], away: clubs[8], seed: UInt64(41600 + trial),
++                                        fourthQuarterSeconds: 29, homeDriveAt: 75, homeTimeouts: 0,
++                                        homeDeficit: trial % 3 + 1)
++            let result = game.finish()
++            guard let line = result.players[qb], (line.spikes ?? 0) > 0 else { continue }
++            let attempts = result.events.filter { $0.passerID == qb && [.completion, .incompletion, .interception].contains($0.kind) }
++            let charted = attempts.filter { $0.pass != nil }.count
++            let spikes = attempts.filter { $0.spike == true }.count
++            XCTAssertEqual(charted + spikes, attempts.count)
++            XCTAssertEqual(line.film?.quarterbackReads?.attempts ?? 0, charted)
++            XCTAssertEqual(line.spikes, spikes)
++            chartedThrows += charted
++            officialAttempts += attempts.count
++            observedSpikes += spikes
++            career.add(line)
++            lateDriveWithSpike = true
++            break
++        }
++        XCTAssertTrue(lateDriveWithSpike)
+         XCTAssertEqual(seen, ["sack", "outlet", "second read"])
+         let aggregated = try XCTUnwrap(career.film?.quarterbackReads)
+         XCTAssertGreaterThan(observedSpikes, 0)

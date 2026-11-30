@@ -1,0 +1,270 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index cc1bd0a..2a82f8d 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -146,7 +146,7 @@ public struct FootballGame {
+             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
+                                                                 margin: margin, down: down, distance: distance, spot: spot)
+-            let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
++            var group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
+                                   defensiveWear: wear, selectedOffense: offense)
+             event.personnel = group.personnel
+@@ -161,6 +161,8 @@ public struct FootballGame {
+             }
+             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
+             var lookDraw = RandomSource(seed: random.state ^ 0xa9c510d2ef13a647)
++            var runDraw = RandomSource(seed: random.state ^ 0x8376ae0c0c5189f3)
++            group.runConcept = HandoffConcept.call(for: strength, in: group, front: shortFront, draw: runDraw.unit())
+             let shortCall = shortFront.flatMap {
+                 let hurry = ShortYardageCall.hurry(quarter: quarter, seconds: seconds, margin: margin,
+                                                    timeouts: timeouts[side], withinKickRange: withinRange)
+@@ -196,7 +198,7 @@ public struct FootballGame {
+             } else {
+                 event.attack = strength.offense
+                 event.shortYardage = shortFront
+-                resolveRun(group, zone: strength.offense == .zone, safetyDown: safetyDown, event: &event)
++                resolveRun(group, safetyDown: safetyDown, event: &event)
+             }
+             if !enforceLiveFoul(group, event: &event) {
+                 if safetyDown {
+@@ -535,11 +537,13 @@ public struct FootballGame {
+         return false
+     }
+ 
+-    private mutating func resolveRun(_ group: Formation, zone: Bool, safetyDown: Bool, event: inout PlayEvent) {
++    private mutating func resolveRun(_ group: Formation, safetyDown: Bool, event: inout PlayEvent) {
++        let zone = group.runConcept == .wideZone
+         let back = group.back
+         var jointFinish: (spot: Double, credit: TackleCredit)?
+         let offense = rosters[side].club.plan
+         if chooseSneak(group, front: event.shortYardage, inPlaceOfPass: false, event: &event) { return }
++        event.handoffConcept = group.runConcept
+         let share = ReadOption.callShare(quarterback: group.passer, back: back, plan: offense, edge: group.edge)
+         var mesh = RandomSource(seed: random.state ^ 0xd38d8ad4bcf7ec11)
+         var track = RandomSource(seed: random.state ^ 0x452821e638d01377)
+@@ -755,6 +759,7 @@ public struct FootballGame {
+         event.pressureResponse = nil
+         event.extraBlocker = nil
+         event.runRead = nil
++        event.handoffConcept = nil
+         event.readOption = nil
+         event.shortYardage = nil
+         event.personnel?.underCenter = nil
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 167a764..b211035 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -42,6 +42,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var tryBlockerID: Int?
+     public var defensiveTryReturn: DefensiveTryReturn?
+     public var runRead: RunRead?
++    var handoffConcept: HandoffConcept?
+     public var readOption: ReadOption?
+     public var shortYardage: ShortYardageFront?
+     public var sneak: QuarterbackSneak?
+@@ -562,7 +563,9 @@ public struct GameRecord: Codable, Equatable {
+         }
+         if let attack = event.attack, event.kind == .run || event.kind == .fumble,
+            event.pass == nil, let runner = event.carrierID, event.offensiveUnit.count == 11 {
+-            let zone = attack == .zone && event.sneak == nil ? 1 : 0
++            let wideZone = event.handoffConcept.map { $0 == .wideZone && event.readOption?.kept != true }
++                ?? (attack == .zone && event.sneak == nil)
++            let zone = wideZone ? 1 : 0
+             chart(runner) { $0.carries += 1; $0.wideZone += zone }
+             // Both tackles, both guards and the center occupy slots 2...6 in Formation.
+             for id in event.offensiveUnit[2...6] { chart(id) { $0.blocks += 1; $0.wideZone += zone } }
+diff --git a/Sources/PersonnelCore/Football/HandoffConcept.swift b/Sources/PersonnelCore/Football/HandoffConcept.swift
+new file mode 100644
+index 0000000..a336daa
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/HandoffConcept.swift
+@@ -0,0 +1,34 @@
++import Foundation
++
++/// The two blocking families the scrimmage model can resolve. The runner may cut
++/// back on either call. His eventual track does not identify the blocking concept.
++enum HandoffConcept: String, Codable {
++    case wideZone = "Wide zone"
++    case downhill = "Downhill"
++
++    static func call(for coach: StaffPlan, in group: Formation, front: ShortYardageFront?, draw: Double) -> Self {
++        let base: Double
++        switch coach.offense {
++        case .zone: base = 0.45
++        case .quick: base = 0.31
++        case .spread: base = 0.33
++        case .protected: base = 0.16
++        }
++
++        let left = group.tackle.id == group.offense[2].id
++        let interior = group.defense[left ? 2 : 1].skills
++        let edge = group.edge
++        let insideAnchor = (interior.power + interior.technique) / 2
++        let edgeContain = (edge.skills.power + edge.skills.speed) / 2
++        let blocks = (group.wideZoneBlock - group.downhillBlock + insideAnchor - edgeContain) * 0.006
++        let back = group.back
++        let runner = (back.skills.speed - back.skills.power) * 0.002 + (back.style.patience - 0.5) * 0.12
++        // An edge that plays wide can stretch the track. A pinched short-yardage
++        // front closes the middle, which can make the perimeter worth the risk.
++        let width = (0.5 - edge.style.vertical) * 0.18
++        let short = front.map { ($0.pinched ? 0.10 : -0.12) * $0.alignmentWeight } ?? 0
++        let adjusts = 0.55 + 0.70 * (coach.adaptation ?? 0.5)
++        let share = min(0.82, max(0.06, base + (blocks + runner + width + short) * adjusts))
++        return draw < share ? .wideZone : .downhill
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index ed1c8e1..560d102 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -260,7 +260,10 @@ struct Formation {
+     let passer, back, edge, tackle: Athlete
+     private(set) var target, corner: Athlete
+     private(set) var backReadAlignment: BackReadAlignment?
+-    let protection, rush, runBlock, pursuit: Double
++    let protection, rush, pursuit: Double
++    let wideZoneBlock, downhillBlock: Double
++    var runConcept: HandoffConcept
++    var runBlock: Double { runConcept == .wideZone ? wideZoneBlock : downhillBlock }
+ 
+     static func passProtection(tackleTechnique: Double, tacklePower: Double, interior: Double) -> Double {
+         tackleTechnique * 0.47 + tacklePower * 0.25 + interior * 0.28
+@@ -368,9 +371,10 @@ struct Formation {
+         protection = Self.passProtection(tackleTechnique: tackle.technique, tacklePower: tackle.power, interior: interior)
+         let insideRush = (defense[1].skills.power + defense[2].skills.technique) / 2
+         rush = edge.skills.technique * 0.38 + edge.skills.speed * 0.34 + insideRush * 0.28
+-        let zone = attackers.club.plan.offense == .zone
+         let playsideGuard = offense[leftEdge ? 3 : 5]
+-        runBlock = zone ? (playsideGuard.skills.speed + tackle.technique + interior) / 3 : (tackle.power + interior * 2) / 3
++        wideZoneBlock = (playsideGuard.skills.speed + tackle.technique + interior) / 3
++        downhillBlock = (tackle.power + interior * 2) / 3
++        runConcept = attackers.club.plan.offense == .zone ? .wideZone : .downhill
+         pursuit = (insideRush + defense[4].skills.awareness + defense[5].skills.speed) / 3
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 97270f6..5f39f17 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -191,7 +191,8 @@ public extension PlayEvent {
+                     }
+                 }
+                 if let read = runRead {
+-                    film.chart.append(FilmFact(label: "Blocking", value: read.lane.label))
++                    let block = handoffConcept.map { $0.rawValue + " · " + read.lane.label } ?? read.lane.label
++                    film.chart.append(FilmFact(label: "Blocking", value: block))
+                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
+                 }
+                 if let contact = firstRunContact {
+diff --git a/Tests/PersonnelCoreTests/HandoffConceptTests.swift b/Tests/PersonnelCoreTests/HandoffConceptTests.swift
+new file mode 100644
+index 0000000..863f136
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/HandoffConceptTests.swift
+@@ -0,0 +1,91 @@
++import XCTest
++@testable import PersonnelCore
++
++final class HandoffConceptTests: XCTestCase {
++    func testTheCallerCanUseBothConceptsAndRespondToAvailableBlockersAndTheFront() throws {
++        let clubs = Career(seed: 80711).clubs
++        var team = clubs[3]
++        let defense = try AvailableRoster(clubs[5])
++        let movementGuard = try XCTUnwrap(team.depth(at: .og).first(where: { $0.weeksOut == 0 })?.id)
++        let back = try XCTUnwrap(team.depth(at: .rb).first(where: { $0.weeksOut == 0 })?.id)
++        func group() throws -> Formation {
++            Formation(attackers: try AvailableRoster(team), defenders: defense, nickel: true, heavy: false,
++                      targetDraw: 0.5, leftEdge: true, offensiveWear: [:], defensiveWear: [:])
++        }
++        func wides(_ g: Formation, _ plan: StaffPlan, _ front: ShortYardageFront? = nil) -> Int {
++            (0..<1000).filter { HandoffConcept.call(for: plan, in: g, front: front, draw: (Double($0) + 0.5) / 1000) == .wideZone }.count
++        }
++        let opening = try group()
++        var plan = team.plan
++        plan.offense = .zone
++        let zone = wides(opening, plan)
++        plan.offense = .protected
++        let downhill = wides(opening, plan)
++        XCTAssertGreaterThan(zone, downhill)
++        XCTAssertLessThan(zone, 1000)
++        XCTAssertGreaterThan(downhill, 0)
++        plan.offense = .zone
++        let pinched = ShortYardageFront(yardsToGoal: 1, shortDown: true, group: opening, plan: defense.club.plan,
++                                       recent: [], offenseID: team.id, draw: 0)
++        let open = ShortYardageFront(yardsToGoal: 1, shortDown: true, group: opening, plan: defense.club.plan,
++                                     recent: [], offenseID: team.id, draw: 0.99)
++        XCTAssertGreaterThan(wides(opening, plan, pinched), wides(opening, plan, open))
++
++        plan.offense = .quick
++        let i = try XCTUnwrap(team.players.firstIndex { $0.id == movementGuard })
++        team.players[i].skills.speed = 40
++        let slow = try group()
++        team.players[i].skills.speed = 90
++        let fast = try group()
++        XCTAssertEqual(fast.offense[3].id, movementGuard)
++        XCTAssertGreaterThan(wides(fast, plan), wides(slow, plan))
++        let r = try XCTUnwrap(team.players.firstIndex { $0.id == back })
++        team.players[r].style.patience = 0.05
++        let direct = try group()
++        team.players[r].style.patience = 0.95
++        let patient = try group()
++        XCTAssertEqual(patient.back.id, back)
++        XCTAssertGreaterThan(wides(patient, plan), wides(direct, plan))
++    }
++
++    func testAPlayedHandoffKeepsItsRealBlockingCallAcrossFilmAndOldSaveDecoding() throws {
++        var clubs = Career(seed: 95614).clubs
++        clubs[0].plan.offense = .protected
++        clubs[1].plan.offense = .zone
++        var witnessed = Set<String>()
++        for seed in 1...8 {
++            var game = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
++            let record = game.finish()
++            for dead in record.events where dead.kind == .offensivePenalty || dead.kind == .defensivePenalty || dead.sneak != nil {
++                XCTAssertNil(dead.handoffConcept)
++            }
++            let real = record.events.filter { $0.runRead != nil && ($0.kind == .run || $0.kind == .fumble) }
++            let runners = Set(real.compactMap(\.carrierID))
++            for event in real {
++                let concept = try XCTUnwrap(event.handoffConcept)
++                let blocking = try XCTUnwrap(event.film(name: String.init).chart.first { $0.label == "Blocking" })
++                XCTAssertTrue(blocking.value.hasPrefix(concept.rawValue))
++                XCTAssertTrue(event.offensiveUnit.contains(try XCTUnwrap(event.carrierID)))
++                witnessed.insert("\(event.offenseID) \(concept.rawValue)")
++            }
++            for id in runners {
++                let wides = real.filter { $0.carrierID == id && $0.handoffConcept == .wideZone }.count
++                XCTAssertEqual(record.players[id]?.film?.assignments?.wideZone ?? 0, wides)
++            }
++            let actual = try XCTUnwrap(real.first)
++            let saved = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(actual))
++            XCTAssertEqual(saved.handoffConcept, actual.handoffConcept)
++            var legacy = actual
++            legacy.handoffConcept = nil
++            let older = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(legacy))
++            XCTAssertNil(older.handoffConcept)
++            XCTAssertEqual(older.film(name: String.init).chart.first { $0.label == "Blocking" }?.value, actual.runRead?.lane.label)
++            XCTAssertEqual(older.firstRunContact, actual.firstRunContact)
++            var oldBook = GameRecord(homeID: record.homeID, awayID: record.awayID)
++            oldBook.append(older)
++            let runner = try XCTUnwrap(older.carrierID)
++            XCTAssertEqual(oldBook.players[runner]?.film?.assignments?.wideZone, older.attack == .zone ? 1 : 0)
++        }
++        XCTAssertEqual(witnessed.count, 4)
++    }
++}
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 63ede74..cd30f1e 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -368,6 +368,8 @@ Defensive coordinators now set their own weekly personnel and pressure adjustmen
+ 
+ In 1,024 matched games per setting, changing only the visiting coordinator's willingness to adjust reduced the home team's yards per designed rush from 5.92 to 5.42 between the lowest and highest settings. The home team attempted 6,649 deep passes against the first defense and 7,033 against the second, gaining 97.3 and 101.2 deep passing yards per game respectively. A fresh thirty-season run with these adjustments averaged 62.14 offensive plays per team per game. The median annual carries leader had 365.5 carries, the highest had 406, and six player-seasons exceeded 2,105 rushing yards.
+ 
++**Choosing the run.** The offensive play caller mixes wide zone and downhill runs. A mobile guard, a patient back or a pinched inside front can make wide zone attractive. A power back or a strong contain defender gives the caller a reason to attack inside. Each handoff uses the called blocking family for the playside block, the runner’s read and the defense’s fit. The existing Blocking line on film shows the call. The player file counts the back’s actual wide-zone carries and the line’s assignments. [Rams run design](https://www.therams.com/news/feature-how-the-rams-built-the-most-successful-designed-run-game-of-the-last-decade-in-2025)
++
+ **Scouting a running back’s timing.** A visit charts when a back waits for a block and when he gets downhill. Separate developing blocks, open creases and early penetration. Show the number of chances in each situation. Both Alonzo Porter and Malachi Brooks had 20 zone carries on tape. Porter hit the open crease on six of six chances and waited on three of eight developing blocks. Brooks hit three of six open creases and waited on five of six developing blocks. An uncharted back keeps an empty comparison cell labeled “Uncharted.” Drafting the player preserves what the scout saw. Philadelphia’s film study illustrates a back waiting for the crease and another cutting back when a linebacker overpursues. [Eagles film study](https://www.philadelphiaeagles.com/news/eagle-eye-how-mathews-murray-fit-in-philly-15086531)
+ 
+ Pro film shows the blocking and the runner’s decision on the same snap. In 6,144 matched games using the first-contact model below, behind the stronger line the patient and downhill backs averaged 4.33 and 4.32 yards per zone carry. On gap runs behind that line the downhill back averaged 4.98 and the patient back averaged 4.83. In a separate matched group, a powerful back averaged 5.89 yards on gap runs against physically weaker linebackers and 5.26 against stronger tacklers.

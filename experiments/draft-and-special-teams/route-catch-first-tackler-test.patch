@@ -1,0 +1,18 @@
+--- a/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
++++ b/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
+@@ -73,13 +73,13 @@
+                 targets.insert(try XCTUnwrap(pass.target).rawValue)
+                 let chart = event.film(name: { "Player \($0)" }).chart
+                 if let beaten = pursuit.beatenDefenderID {
+-                    XCTAssertEqual(beaten, event.targetDefender)
++                    XCTAssertEqual(beaten, pass.catchPointDefenderID ?? event.targetDefender)
+                     XCTAssertTrue(event.defensiveUnit.contains(beaten))
+                     XCTAssertTrue(chart.contains(FilmFact(label: "Missed tackle", value: "Player \(beaten)")))
+                     escaped += 1
+                 }
+                 if let stopped = pursuit.supportTacklerID {
+-                    XCTAssertNotEqual(stopped, event.targetDefender)
++                    XCTAssertNotEqual(stopped, pass.catchPointDefenderID ?? event.targetDefender)
+                     XCTAssertNotEqual(stopped, pass.blitz?.rusherID)
+                     XCTAssertTrue(event.defensiveUnit.contains(stopped))
+                     XCTAssertLessThan(event.yards, 100 - event.spot)

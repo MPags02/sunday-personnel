@@ -1,0 +1,249 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 14da0d6..4e638a5 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -178,7 +178,7 @@ struct PlayerContract: View {
+                 if let report = m.signings?[p.id] {
+                     Section("Last free agency") {
+                         Text(report.reason)
+-                        LabeledContent("Clubs with offers", value: String(report.bidders))
++                        Text(report.bidderSummary).foregroundStyle(.secondary)
+                     }
+                 }
+                 if career.tradeWindowOpen && deal.years > 0 {
+diff --git a/Sources/PersonnelCore/League/BiddingRound.swift b/Sources/PersonnelCore/League/BiddingRound.swift
+index 5e6790d..dcf6d9b 100644
+--- a/Sources/PersonnelCore/League/BiddingRound.swift
++++ b/Sources/PersonnelCore/League/BiddingRound.swift
+@@ -12,6 +12,7 @@ public struct SpringBid: Codable, Equatable {
+     public let outcome: BidOutcome
+     public let counter: Deal?
+     public let interestedClub: Int?
++    public var earlierResponse: BidOutcome?
+ }
+ 
+ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
+@@ -35,7 +36,10 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
+     public func report(clubs: [GameClub], showBid: Bool) -> [String] {
+         var lines: [String] = []
+         if showBid, let bid {
+-            if bid.outcome == .waiting, let club = bid.interestedClub, clubs.indices.contains(club) {
++            if let prior = bid.earlierResponse {
++                let response = prior == .waiting ? "He waited to hear other bids" : "Your earlier offer fell short"
++                lines.append("\(response) · \(bid.terms.marketSummary)")
++            } else if bid.outcome == .waiting, let club = bid.interestedClub, clubs.indices.contains(club) {
+                 lines.append("Starting-role inquiry · \(clubs[club].name)")
+                 lines.append("Your offer · \(bid.terms.marketSummary)")
+             } else {
+@@ -44,14 +48,26 @@ public struct SpringMarketEntry: Codable, Equatable, Identifiable {
+             if let counter = bid.counter { lines.append("Agent's counter · \(counter.marketSummary)") }
+         }
+         if let signing {
+-            let count = signing.bidders
+-            lines.append("\(clubs[signing.club].name) signed him for \(signing.terms.marketSummary).")
+-            lines.append("\(count) cap-backed \(count == 1 ? "bid" : "bids"). \(signing.reason)")
++            if !showBid || bid?.outcome != .signed || bid?.terms != signing.terms {
++                lines.append("\(clubs[signing.club].name) signed him for \(signing.terms.marketSummary).")
++            }
++            lines.append(signing.bidderSummary + ". " + signing.reason)
+         }
+         return lines
+     }
+ }
+ 
++public extension SigningReport {
++    var reportedBidderCount: Int { roundBidders ?? bidders }
++
++    var bidderSummary: String {
++        let clubs = reportedBidderCount == 1 ? "club" : "clubs"
++        guard let roundBidders else { return "\(bidders) \(clubs) at signing" }
++        if roundBidders != bidders { return "\(roundBidders) clubs bid this round · \(bidders) at signing" }
++        return "\(roundBidders) \(clubs) bid this round"
++    }
++}
++
+ public extension Deal {
+     var marketSummary: String {
+         let pay = String(format: "$%.2fM", Double(originalAnnual) / 1_000)
+@@ -65,26 +81,28 @@ public struct SpringBiddingRound: Codable, Equatable {
+     public let year, number, managedClub: Int
+     public let entries: [SpringMarketEntry]
+     public var signingCount: Int { entries.filter { $0.signing != nil }.count }
+-    public var contestedCount: Int { entries.filter { ($0.signing?.bidders ?? 0) > 1 }.count }
++    public var contestedCount: Int { entries.filter { ($0.signing?.reportedBidderCount ?? 0) > 1 }.count }
+     public var title: String { "\(year) free agency · Round \(number)" }
+-    public var summary: String { "\(signingCount) signed · \(contestedCount) had competing offers" }
++    public var summary: String { "\(signingCount) signed · \(contestedCount) drew multiple bids" }
+ 
+     static func capture(_ market: LeagueMarket, year: Int, user: Int, agents: [Int: Athlete],
+-                        signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:]) -> Self {
++                        signed: Set<Int>, outcomes: [Int: BidOutcome], interestedClubs: [Int: Int] = [:],
++                        earlierResponses: [Int: BidOutcome] = [:]) -> Self {
+         let own: [SpringMarketEntry] = market.offers.compactMap { offer in
+             let id = offer.playerID
+             guard offer.clubID == user, let player = agents[id], let outcome = outcomes[id] else { return nil }
+             let counter = outcome == .countered ? market.counters?[id]?.terms : nil
+             return SpringMarketEntry(player: player, signing: signed.contains(id) ? market.signings?[id] : nil,
+                 bid: SpringBid(terms: offer.deal, outcome: outcome, counter: counter,
+-                               interestedClub: outcome == .waiting ? interestedClubs[id] : nil))
++                               interestedClub: outcome == .waiting ? interestedClubs[id] : nil,
++                               earlierResponse: earlierResponses[id]))
+         }
+         let others = signed.subtracting(own.map(\.id)).compactMap { id -> SpringMarketEntry? in
+             guard let player = agents[id], let signing = market.signings?[id] else { return nil }
+             return SpringMarketEntry(player: player, signing: signing, bid: nil)
+         }.sorted {
+             let a = $0.signing!, b = $1.signing!
+-            if a.bidders != b.bidders { return a.bidders > b.bidders }
++            if a.reportedBidderCount != b.reportedBidderCount { return a.reportedBidderCount > b.reportedBidderCount }
+             if a.terms.originalAnnual != b.terms.originalAnnual { return a.terms.originalAnnual > b.terms.originalAnnual }
+             return $0.id < $1.id
+         }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index dd075d1..46950bb 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -21,6 +21,8 @@ public struct SigningReport: Equatable, Codable {
+     public let year, week, club, bidders: Int
+     public let terms: Deal
+     public let reason: String
++    /// Distinct clubs with a funded, roster-eligible bid during this round. Older reports record only the final bids.
++    public var roundBidders: Int?
+     public var previousTarget: Int?
+     public var releasedPlayerID: Int?
+ }
+@@ -452,6 +454,8 @@ public extension Career {
+         var userOffers = m.offers
+         var outcomes: [Int: BidOutcome] = [:]
+         var interestedClubs: [Int: Int] = [:]
++        var earlierResponses: [Int: BidOutcome] = [:]
++        var biddersByPlayer: [Int: Set<Int>] = [:]
+         var signed = Set<Int>(), userFilled = Set<Position>()
+         repeat {
+             var bids = Dictionary(grouping: userOffers, by: \.playerID)
+@@ -482,13 +486,18 @@ public extension Career {
+                     }
+                 }
+                 let choice = settleBids(offers, for: player, user: user, filled: userFilled,
+-                                        followups: followups, inquiries: plan.inquiries[pid] ?? [], ledger: &m)
++                                        followups: followups, inquiries: plan.inquiries[pid] ?? [],
++                                        earlierBidders: biddersByPlayer[pid] ?? [], ledger: &m)
++                biddersByPlayer[pid, default: []].formUnion(choice.contenders)
+                 if let outcome = choice.userOutcome { outcomes[pid] = outcome }
+                 if let club = choice.interestedClub { interestedClubs[pid] = club }
+                 if let buyer = choice.winner {
+                     signed.insert(pid)
+                     if buyer == user { userFilled.insert(player.position) }
+-                    else if [.countered, .declined, .waiting].contains(outcomes[pid]) { outcomes[pid] = .elsewhere }
++                    else if let prior = outcomes[pid], [.countered, .declined, .waiting].contains(prior) {
++                        earlierResponses[pid] = prior
++                        outcomes[pid] = .elsewhere
++                    }
+                 }
+                 for bid in interested {
+                     let i = bid.search
+@@ -502,7 +511,7 @@ public extension Career {
+         m.freeAgents.removeAll { signed.contains($0.id) }
+         if freeAgency {
+             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
+-                                                            agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs)
++                                                            agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs, earlierResponses: earlierResponses)
+             m.round += 1
+         }
+         m.offers = []
+@@ -532,7 +541,7 @@ public extension Career {
+ 
+     private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
+                                      followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
+-                                     ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
++                                     earlierBidders: Set<Int>, ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
+         let freeAgency = m.phase == .freeAgency
+         var acceptable: [(offer: MarketOffer, appeal: OfferAppeal)] = []
+         var viable: [MarketOffer] = []
+@@ -566,11 +575,14 @@ public extension Career {
+                 return (nil, [winner.clubID], winner.clubID == user ? .waiting : userOutcome, winner.clubID == user ? interested : nil)
+             }
+             if userOutcome == .declined { userOutcome = winner.clubID == user ? .signed : .elsewhere }
++            let finalBidders = Set(viable.map(\.clubID))
+             var reason: String
+             if let alternative = acceptable.dropFirst().first {
+                 reason = best.appeal.signingReason(over: alternative.appeal, deal: winner.deal, other: alternative.offer.deal)
+             } else if viable.count > 1 {
+                 reason = "This was the only offer that met his terms for the job."
++            } else if !earlierBidders.isEmpty {
++                reason = "He accepted the later offer."
+             } else {
+                 reason = "This was the only cap-backed offer that reached his agent."
+             }
+@@ -584,7 +596,8 @@ public extension Career {
+             }
+             if m.signings == nil { m.signings = [:] }
+             m.signings?[p.id] = SigningReport(year: year, week: week, club: winner.clubID,
+-                bidders: viable.count, terms: winner.deal, reason: reason, previousTarget: followups[winner.clubID]?.id,
++                bidders: finalBidders.count, terms: winner.deal, reason: reason,
++                roundBidders: freeAgency ? earlierBidders.union(finalBidders).count : nil, previousTarget: followups[winner.clubID]?.id,
+                 releasedPlayerID: winner.releasing)
+             clubs[winner.clubID].players.append(p)
+             m.contracts[p.id] = winner.deal
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index 75048bc..1796d0f 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -91,6 +91,35 @@ final class RivalMarketTests: XCTestCase {
+         XCTAssertEqual(round.entries.last?.signing?.previousTarget, pool[0].id)
+     }
+ 
++    func testEarlierFundedOfferCountsOnceWhenAClubReturnsForItsNextTarget() throws {
++        let (start, _, pool) = try market(for: .qb, buyers: 2)
++        var baseline = start
++        try baseline.resolveMarketRound()
++        let signing = try XCTUnwrap(baseline.market?.lastBiddingRound?.entries.first { $0.signing?.previousTarget == pool[0].id })
++        let user = try XCTUnwrap(start.userClub)
++        let low = try Deal(annual: 750, years: 3, guaranteed: 0, shape: .even)
++
++        for funded in [true, false] {
++            var game = start
++            game.market?.dead[user] = []
++            game.clubs[user].players.removeAll { $0.position == .qb }
++            try game.makeOffer(to: signing.id, deal: low)
++            if !funded { game.market?.dead[user] = Array(repeating: LeagueMarket.standardCap, count: 4) }
++            try game.resolveMarketRound()
++            let round = try XCTUnwrap(game.market?.lastBiddingRound)
++            let entry = try XCTUnwrap(round.entries.first { $0.id == signing.id })
++            let won = try XCTUnwrap(entry.signing)
++            XCTAssertEqual(won.club, signing.signing?.club)
++            XCTAssertEqual(won.bidders, 1)
++            XCTAssertEqual(won.roundBidders, funded ? 2 : 1)
++            XCTAssertEqual(entry.bid?.outcome, funded ? .elsewhere : .cap)
++            XCTAssertEqual(entry.report(clubs: game.clubs, showBid: true).first?.contains("Your earlier offer fell short"), funded)
++            XCTAssertEqual(won.bidderSummary, funded ? "2 clubs bid this round · 1 at signing" : "1 club bid this round")
++            XCTAssertFalse(funded && won.reason.contains("only cap-backed offer"))
++            XCTAssertEqual(round.contestedCount, funded ? 2 : 1)
++        }
++    }
++
+     func testBothTackleJobsCanBeFilledInTheSameRound() throws {
+         var (game, buyers, pool) = try market(for: .ot, buyers: 1)
+         try game.resolveMarketRound()
+diff --git a/Windows/Engine/BiddingResultsPage.swift b/Windows/Engine/BiddingResultsPage.swift
+index 4aabf64..34f1728 100644
+--- a/Windows/Engine/BiddingResultsPage.swift
++++ b/Windows/Engine/BiddingResultsPage.swift
+@@ -3,7 +3,7 @@ import Foundation
+ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddingRound) -> Page {
+     let ours = round.managedClub == club.id
+     var page = Page(screen: "Bidding results", title: round.title, subtitle: round.summary,
+-                    columns: ["Player", "Pos", "Result", "Bids", "Annual pay"])
++                    columns: ["Player", "Pos", "Result", "Bidders", "Annual pay"])
+     page.actions = [Choice("navigate", "Back to free agents", option: "Free agents")]
+     page.rows = round.entries.compactMap { entry in
+         guard entry.signing != nil || ours else { return nil }
+@@ -24,7 +24,7 @@ func biddingResultsPage(_ career: Career, _ club: GameClub, _ round: SpringBiddi
+             actions.append(Choice("focus", "Review free agent", option: "Free agents"))
+         }
+         return Entry(key: String(entry.id), cells: [entry.player.name, entry.player.position.rawValue, result,
+-            entry.signing.map { String($0.bidders) } ?? "—", salary],
++            entry.signing.map { String($0.reportedBidderCount) } ?? "—", salary],
+             detail: ([depth?.current].compactMap { $0 } + entry.report(clubs: career.clubs, showBid: ours)).joined(separator: "\n\n"), actions: actions,
+             card: entry.card(in: career, year: round.year, observer: club.id, showBid: ours))
+     }

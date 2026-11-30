@@ -1,0 +1,178 @@
+diff --git a/App/DraftComparisonRoom.swift b/App/DraftComparisonRoom.swift
+--- a/App/DraftComparisonRoom.swift
++++ b/App/DraftComparisonRoom.swift
+@@ -112,6 +112,8 @@
+                             PlayerHeadshot(athlete: p.athlete, career: career, affiliation: p.school)
+                             VStack(alignment: .leading) {
+                                 Text(p.athlete.name).font(.headline)
++                                Text(p.scoutingBrief(for: p.evaluationRole(in: career.clubs[club].plan), observer: club).takeaway)
++                                    .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                                 Text("\(p.school) · \(p.projectedRound)").font(.subheadline).foregroundStyle(.secondary)
+                                 if let role = p.boardRole { Text("Our board role · \(role)").font(.caption) }
+                             }
+diff --git a/Windows/Scouting.cs b/Windows/Scouting.cs
+--- a/Windows/Scouting.cs
++++ b/Windows/Scouting.cs
+@@ -249,16 +249,22 @@
+                 if (reference.key == row.key) {
+                     body.Children.Add(Copy("Choose another prospect on the board to compare with " + s.name + ".", 14, "Accent", true));
+                 } else {
+-                    ShowComparison(body, reference, row);
++                    Control<Border>("PlayerCard").Visibility = Visibility.Collapsed;
++                    ShowComparison(body, actions, reference, row);
+                     return;
+                 }
+             }
+             var assignments = new StackPanel();
+             Assignments(assignments,row);
+-            actions.Children.Add(MakeButton("Scout…","scout-player",false,() => assignments.BringIntoView()));
++            var scout = MakeButton("Scout…","scout-player",false,() => assignments.BringIntoView());
++            int draftActionCount = row.actions.Count(a => a.code == "pin" || a.code == "pick");
++            actions.Children.Insert(draftActionCount,scout);
+             if (s.brief != null) {
++                var quick = Copy(s.brief.takeaway,15,"Ink",true);
++                quick.Margin = new Thickness(0,0,0,4);
++                quick.SetBinding(TextBlock.WidthProperty,new Binding("ActualWidth") { Source = actions });
++                actions.Children.Insert(0,quick);
+                 Section(body, s.brief.role);
+-                body.Children.Add(Copy(s.brief.takeaway,15,"Ink",true));
+                 var evidence = new StackPanel();
+                 if (s.brief.strength != null) evidence.Children.Add(Copy("Strength · " + s.brief.strength,14,"Ink",false));
+                 if (s.brief.concern != null) evidence.Children.Add(Copy("Concern · " + s.brief.concern,14,"Ink",false));
+@@ -350,17 +356,31 @@
+             var credit = Copy((visit.roleName ?? visit.method) + "  ·  " + visit.source + "  ·  " + visit.filedOn,12,"Muted",false);
+             credit.Margin = new Thickness(0,2,0,4); body.Children.Add(credit);
+         }
+-        static void ShowComparison(StackPanel body, Entry first, Entry second) {
++        static void ShowComparison(StackPanel body, WrapPanel actions, Entry first, Entry second) {
+             var prior = first.scouting;
+             var current = second.scouting;
+-            Section(body,"Prospect comparison");
++            var overview = new StackPanel { Margin = new Thickness(0,0,0,5) };
++            overview.SetBinding(StackPanel.WidthProperty,new Binding("ActualWidth") { Source = actions });
++            overview.Children.Add(Copy("Prospect comparison",13,"Muted",true));
++            var overviewGrid = new Grid();
++            overviewGrid.ColumnDefinitions.Add(new ColumnDefinition());
++            overviewGrid.ColumnDefinitions.Add(new ColumnDefinition());
++            int column = 0;
++            foreach (var player in new[] { prior, current }) {
++                var profile = new StackPanel { Margin = new Thickness(column == 0 ? 0 : 5,3,column == 0 ? 5 : 0,0) };
++                profile.Children.Add(Copy(player.name,14,"Ink",true));
++                if (player.brief != null) profile.Children.Add(Copy(player.brief.takeaway,14,"Ink",false));
++                Grid.SetColumn(profile,column++);
++                overviewGrid.Children.Add(profile);
++            }
++            overview.Children.Add(overviewGrid);
++            actions.Children.Insert(0,overview);
+             var grid = new Grid();
+             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(.8, GridUnitType.Star) });
+             grid.ColumnDefinitions.Add(new ColumnDefinition());
+             grid.ColumnDefinitions.Add(new ColumnDefinition());
+             var rows = new List<string[]>();
+             Action<string,string,string> add = (label, a, b) => rows.Add(new[] {label, a, b});
+-            add("", prior.name, current.name);
+             add("School", prior.position + " · " + prior.school, current.position + " · " + current.school);
+             add("Staff grade", prior.low + "–" + prior.high, current.low + "–" + current.high);
+             add("Confidence", prior.confidence, current.confidence);
+diff --git a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+--- a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
++++ b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+@@ -2,6 +2,30 @@
+ @testable import PersonnelCore
+ 
+ final class ProspectScoutingBriefTests: XCTestCase {
++    func testInterviewTakeawaySurvivesRoleChangesUntilRoleFilmIsStudied() throws {
++        var game = Career(seed: 41936)
++        let club = try XCTUnwrap(game.openings.first)
++        try game.acceptJob(club)
++        var seen = Set<String>()
++        for prospect in try XCTUnwrap(game.draft).board {
++            guard [.ot, .wr, .lb].contains(prospect.athlete.position) else { continue }
++            var visitGame = game
++            try visitGame.scout(prospect.id, method: .interview)
++            let interviewed = try XCTUnwrap(visitGame.draft?.board.first { $0.id == prospect.id })
++            let meeting = try XCTUnwrap(interviewed.visits.first)
++            let finding = try XCTUnwrap(ScoutInterviewResponse(rawValue: meeting.finding))
++            for role in PlayerRole.options(at: prospect.athlete.position) {
++                let brief = interviewed.scoutingBrief(for: role, observer: club)
++                XCTAssertEqual(brief.takeaway, finding.takeaway)
++                XCTAssertTrue(brief.source.contains(meeting.source))
++                XCTAssertTrue(brief.source.contains(meeting.dateLabel))
++            }
++            seen.insert(finding.takeaway)
++            if seen.count == 2 { break }
++        }
++        XCTAssertEqual(seen.count, 2)
++    }
++
+     func testRoleBriefUsesOnlyFiledRoleEvidenceAcrossPositions() throws {
+         var career = Career(seed: 11)
+         let club = try XCTUnwrap(career.openings.first)
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -2,6 +2,18 @@
+ 
+ public enum ScoutMethod: String, Codable, CaseIterable {
+     case film = "Game film", workout = "Position workout", interview = "Interview"
++}
++
++enum ScoutInterviewResponse: String {
++    case recognized = "Explained the disguise and identified where his responsibility changed."
++    case prompted = "Recalled the assignment, then needed a prompt when the look changed."
++
++    var takeaway: String {
++        switch self {
++        case .recognized: return "Explained how his assignment changed."
++        case .prompted: return "Needed a hint to explain the new assignment."
++        }
++    }
+ }
+ 
+ public struct ScoutVisit: Identifiable, Codable, Equatable {
+@@ -129,8 +141,7 @@
+             }
+             return s.speed >= s.power ? "Change of direction stood out more than his strength work." : "Power held up across repeated drills."
+         case .interview:
+-            return s.awareness >= 71 ? "Explained the disguise and identified where his responsibility changed." :
+-                "Recalled the assignment, then needed a prompt when the look changed."
++            return (s.awareness >= 71 ? ScoutInterviewResponse.recognized : .prompted).rawValue
+         }
+     }
+ }
+diff --git a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+--- a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
++++ b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+@@ -119,6 +119,11 @@
+         let assignment = role.assignment.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+         let roleQuestion = "Can he " + assignment.prefix(1).lowercased() + String(assignment.dropFirst()) + "?"
+         var brief = ProspectScoutingBrief(role: role.name, takeaway: "No film study yet.", question: roleQuestion, source: "\(school) · \(inventory)")
++        let interview = visits.last { $0.method == .interview }
++        if studied == nil, let interview {
++            brief.takeaway = ScoutInterviewResponse(rawValue: interview.finding)?.takeaway ?? "Interview filed. Check his game film."
++            brief.source = "\(interview.method.rawValue) · \(interview.source) · \(interview.dateLabel)"
++        }
+         guard !relevant.isEmpty else { return brief }
+ 
+         let ratings = individualRatings(observer: observer, using: relevant)
+@@ -162,7 +167,7 @@
+                     brief.takeaway = primary.map { "Can he \(role.projectedJob(for: $0.0))?" } ?? "What will his next game show?"
+                 }
+             }
+-        } else {
++        } else if interview == nil {
+             brief.takeaway = "Check the fit on game film."
+         }
+         brief.strength = best?.text
+@@ -179,7 +184,10 @@
+             brief.question = unresolved
+         }
+         // Workout and interview may have contributed to the ranges even when film is available.
+-        brief.source = relevant.map { "\($0.method.rawValue) · \($0.source) · \($0.dateLabel)" }.joined(separator: "\n")
++        let sources = visits.filter { visit in
++            relevant.contains(visit) || (studied == nil && visit == interview)
++        }
++        brief.source = sources.map { "\($0.method.rawValue) · \($0.source) · \($0.dateLabel)" }.joined(separator: "\n")
+         return brief
+     }
+ }

@@ -1,0 +1,85 @@
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index 7af7928..be06ef7 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -4,6 +4,7 @@ struct TrainingAttendance: Equatable, Codable {
+     let year: Int
+     var observedWeeks = 0
+     var unsignedWeeks: [Int: Int] = [:]
++    var fullSeasonsBetweenClubs: [Int: Int]?
+ 
+     mutating func record(_ freeAgents: [Athlete], waivers: [WaiverPlayer]) {
+         observedWeeks += 1
+@@ -13,9 +14,26 @@ struct TrainingAttendance: Equatable, Codable {
+ 
+     func note(for player: Int) -> String? {
+         guard let away = unsignedWeeks[player] else { return nil }
++        if let seasons = fullSeasonsBetweenClubs?[player], seasons >= 2 {
++            return "Between teams at every weekly check for \(seasons) consecutive regular seasons through \(year)."
++        }
+         return "Spent \(away) of \(observedWeeks) recorded regular-season \(observedWeeks == 1 ? "week" : "weeks") between teams in \(year)."
+     }
+ 
++    /// A partial calendar or a year with game snaps breaks the run of confirmed absences.
++    func closed(after previous: Self?, season: [Int: PlayerLine]) -> Self {
++        var closed = self
++        var totals = [Int: Int]()
++        if observedWeeks == 18 {
++            for (id, weeks) in unsignedWeeks where weeks == 18 && (season[id]?.snaps ?? 0) == 0 {
++                let preceding = previous?.year == year - 1 ? previous?.fullSeasonsBetweenClubs?[id] : nil
++                totals[id] = 1 + (preceding ?? 0)
++            }
++        }
++        closed.fullSeasonsBetweenClubs = totals
++        return closed
++    }
++
+     /// A career resumed partway through its regular season has only a partial attendance record.
+     static func shareAway(_ attendance: Self?, player: Athlete, line: PlayerLine, signed: Bool) -> Double {
+         let observed = attendance?.observedWeeks ?? 0
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 0891097..bb68de2 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -52,7 +52,7 @@ public extension Career {
+         m.counters = nil
+         m.renewedDuringRetention = nil
+         m.lastSeason = statistics
+-        let attendance = m.trainingThisSeason
++        let attendance = m.trainingThisSeason?.closed(after: m.lastTrainingSeason, season: statistics)
+         m.lastTrainingSeason = attendance
+         m.trainingThisSeason = nil
+         m.news = []
+diff --git a/Tests/PersonnelCoreTests/DevelopmentTests.swift b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+index e1a8a89..59a54aa 100644
+--- a/Tests/PersonnelCoreTests/DevelopmentTests.swift
++++ b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+@@ -2,6 +2,28 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class DevelopmentTests: XCTestCase {
++    func testTimeBetweenClubsRequiresConsecutiveCompleteCalendarsAndNoGameSnaps() throws {
++        func calendar(_ year: Int, _ observed: Int, _ weeks: Int) -> TrainingAttendance {
++            TrainingAttendance(year: year, observedWeeks: observed, unsignedWeeks: [71: weeks])
++        }
++        let first = calendar(2027, 18, 18).closed(after: nil, season: [:])
++        let second = calendar(2028, 18, 18).closed(after: first, season: [:])
++        let restored = try JSONDecoder().decode(TrainingAttendance.self, from: JSONEncoder().encode(second))
++        XCTAssertEqual(restored.note(for: 71), "Between teams at every weekly check for 2 consecutive regular seasons through 2028.")
++        for gap in [calendar(2029, 9, 9), calendar(2029, 18, 17), calendar(2029, 18, 0)] {
++            let broken = gap.closed(after: restored, season: [:])
++            XCTAssertNil(broken.fullSeasonsBetweenClubs?[71])
++            let later = calendar(2030, 18, 18).closed(after: broken, season: [:])
++            XCTAssertEqual(later.fullSeasonsBetweenClubs?[71], 1)
++        }
++        var played = PlayerLine()
++        played.snaps = 1
++        XCTAssertNil(calendar(2029, 18, 18).closed(after: restored, season: [71: played]).fullSeasonsBetweenClubs?[71])
++        XCTAssertEqual(calendar(2031, 18, 18).closed(after: restored, season: [:]).fullSeasonsBetweenClubs?[71], 1)
++        let legacy = try JSONDecoder().decode(TrainingAttendance.self, from: Data(#"{"year":2028,"observedWeeks":18,"unsignedWeeks":{"71":18}}"#.utf8))
++        XCTAssertEqual(calendar(2029, 18, 18).closed(after: legacy, season: [:]).fullSeasonsBetweenClubs?[71], 1)
++    }
++
+     func testAVeteransRetirementDependsOnPositionAndTimeBetweenJobs() throws {
+         let game = Career(seed: 622)
+         var qb = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)

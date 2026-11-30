@@ -1,0 +1,212 @@
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -191,6 +191,7 @@
+         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
+         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
+         try finishPracticeInvitations(practice)
++        if week == 9 { reviewRivalQuarterbackRooms() }
+         if week <= 18 { market?.recordTrainingWeek(year: year) }
+         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
+         var injuries: [Int: Int] = [:]
+diff --git a/Sources/PersonnelCore/League/LeaderGameLog.swift b/Sources/PersonnelCore/League/LeaderGameLog.swift
+--- a/Sources/PersonnelCore/League/LeaderGameLog.swift
++++ b/Sources/PersonnelCore/League/LeaderGameLog.swift
+@@ -49,6 +49,28 @@
+ 
+     private func read() -> [String: [Int: Int]]? {
+         try? PropertyListDecoder().decode([String: [Int: Int]].self, from: counts)
++    }
++
++    func quarterbackWork() -> [QuarterbackOpponentWork] {
++        guard let counts = read() else { return [] }
++        func offense(_ players: [Int], defenders: [Int], club: Int, opponent: Int) -> QuarterbackOpponentWork? {
++            let passing = counts["passAttempts"] ?? [:]
++            let passers = players.filter { passing[$0, default: 0] > 0 }
++            let attempts = passers.reduce(0) { $0 + passing[$1, default: 0] }
++            guard attempts > 0 else { return nil }
++            func sum(_ stat: String) -> Int { passers.reduce(0) { $0 + (counts[stat]?[$1] ?? 0) } }
++            let sacks = defenders.reduce(0.0) { total, player in
++                if let halves = counts["halfSackUnits"]?[player] { return total + Double(halves) / 2 }
++                return total + Double(counts["sacks"]?[player] ?? 0)
++            }
++            // Use the club's existing film scale for sack losses and lost possessions.
++            let interceptions = defenders.reduce(0) { $0 + (counts["defensiveInterceptions"]?[$1] ?? 0) }
++            return QuarterbackOpponentWork(club: club, opponent: opponent,
++                plays: Double(attempts + sum("carries")) + sacks,
++                yards: Double(sum("passing") + sum("rushing") - 40 * interceptions) - 6 * sacks)
++        }
++        return [offense(homePlayers, defenders: awayPlayers, club: home, opponent: away),
++                offense(awayPlayers, defenders: homePlayers, club: away, opponent: home)].compactMap { $0 }
+     }
+ 
+     static func == (lhs: Self, rhs: Self) -> Bool {
+diff --git a/Sources/PersonnelCore/League/MidseasonQuarterbacks.swift b/Sources/PersonnelCore/League/MidseasonQuarterbacks.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/League/MidseasonQuarterbacks.swift
+@@ -0,0 +1,70 @@
++import Foundation
++
++struct QuarterbackOpponentWork {
++    let club, opponent: Int
++    let plays, yards: Double
++}
++
++extension PlayerLine {
++    /// Passing practice includes scrambles. Allow for a proven designed-running role if the
++    /// same staff would call fewer keeps with the challenger. A large passing edge can outweigh it.
++    func missingKeeperYards(currentShare: Double, challengerShare: Double) -> Double {
++        guard let keeps = rushUsage?.runs[.optionKeep], keeps.carries >= 12, keeps.firstDowns >= 3,
++              currentShare > 0 else { return 0 }
++        let lostShare = max(0, 1 - challengerShare / currentShare)
++        return Double(max(0, keeps.yards)) * lostShare / Double(max(1, attempts + sacksTaken + rushes))
++    }
++}
++
++extension Career {
++    /// One midseason review, after signings and before the next opponent. A new starter needs
++    /// enough local film of his own before the staff has grounds to reopen the competition.
++    mutating func reviewRivalQuarterbackRooms() {
++        guard week == 9, let local = teamStatistics, let recorded = leagueGameStats else { return }
++        let work = recorded.filter { $0.year == year && $0.week < week }.flatMap { $0.quarterbackWork() }
++        let byClub = Dictionary(grouping: work, by: \.club)
++        let byOpponent = Dictionary(grouping: work, by: \.opponent)
++        for club in clubs where club.id != userClub {
++            let room = club.depth(at: .qb)
++            guard let incumbent = room.first, incumbent.weeksOut == 0,
++                  let line = local[club.id]?[incumbent.id], line.attempts >= 140,
++                  Double(line.attempts) >= 0.8 * Double(local[club.id]?.values.reduce(0) { $0 + $1.attempts } ?? 0),
++                  let fixtures = byClub[club.id], fixtures.count >= 6 else { continue }
++            var plays = 0.0, gap = 0.0
++            for fixture in fixtures {
++                let others = (byOpponent[fixture.opponent] ?? []).filter { $0.club != club.id }
++                guard others.count >= 4 else { continue }
++                let reference = others.reduce(0) { $0 + $1.yards } / others.reduce(0) { $0 + $1.plays }
++                plays += fixture.plays
++                gap += fixture.yards - reference * fixture.plays
++            }
++            guard plays >= 140, gap / plays < -0.6 else { continue }
++            let practice = passingEnvironment(for: club.id)
++            guard let current = practice.rosterProjection(for: incumbent.id) else { continue }
++            let upcoming = schedule.first { $0.week >= week && $0.includes(club.id) && !$0.played }
++            let opponent = upcoming.map { $0.home == club.id ? $0.away : $0.home }
++            let edge = opponent.flatMap { clubs[$0].depth(at: .edge).first { $0.weeksOut == 0 } }
++            let back = club.depth(at: .rb).first { $0.weeksOut == 0 }
++            var winner: (Athlete, PassingProjection)?
++            var bestEdge = 1.0
++            for reserve in room.dropFirst() where reserve.weeksOut == 0 {
++                var missingRun = 0.0
++                if let back, let edge {
++                    let oldShare = ReadOption.callShare(quarterback: incumbent, back: back, plan: club.plan, edge: edge)
++                    let newShare = ReadOption.callShare(quarterback: reserve, back: back, plan: club.plan, edge: edge)
++                    missingRun = line.missingKeeperYards(currentShare: oldShare, challengerShare: newShare)
++                }
++                guard let read = practice.rosterProjection(for: reserve.id) else { continue }
++                let practiceEdge = read.turnoverAdjustedPracticeYards - current.turnoverAdjustedPracticeYards - missingRun
++                guard practiceEdge > bestEdge else { continue }
++                winner = (reserve, read)
++                bestEdge = practiceEdge
++            }
++            guard let (passer, read) = winner else { continue }
++            clubs[club.id].move(passer.id, to: 0)
++            let reason = String(format: "Staff film · %.1f adjusted yards per QB play behind other teams against the same defenses.", -gap / plays)
++            market?.appendNews("\(club.name) promoted \(passer.name) over \(incumbent.name) at QB. \(reason) Same practice calls · " +
++                read.campComparison(with: current), clubs: [club.id], players: [passer.id, incumbent.id])
++        }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/MidseasonQuarterbackTests.swift b/Tests/PersonnelCoreTests/MidseasonQuarterbackTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/MidseasonQuarterbackTests.swift
+@@ -0,0 +1,89 @@
++import XCTest
++@testable import PersonnelCore
++
++final class MidseasonQuarterbackTests: XCTestCase {
++    private func recordedCompetition(referenceYards: Int = 224) throws -> (Career, Int, Int, Int) {
++        var game = Career(seed: 81132)
++        try game.acceptJob(game.openings[0])
++        let club = (game.userClub! + 1) % game.clubs.count
++        let slots = game.clubs[club].players.indices.filter { game.clubs[club].players[$0].position == .qb }
++        let first = slots[0], second = slots[1]
++        for slot in slots {
++            let skill: Double = slot == second ? 95 : 45
++            game.clubs[club].players[slot].skills = Skills(power: skill, speed: slot == first ? 92 : 52,
++                technique: skill, awareness: skill, hands: 60, stamina: 80)
++        }
++        let starter = game.clubs[club].players[first].id, reserve = game.clubs[club].players[second].id
++        game.week = 9
++        game.leagueGameStats = []
++        game.teamStatistics = [:]
++        for fixture in game.schedule where fixture.week <= 8 {
++            var box = GameRecord(homeID: fixture.home, awayID: fixture.away)
++            for id in [fixture.home,fixture.away] {
++                let passer = game.clubs[id].depth(at: .qb)[0].id
++                var line = PlayerLine()
++                line.snaps = 50
++                line.attempts = 32
++                line.passYards = id == club ? 96 : referenceYards
++                box.players[passer] = line
++                game.teamStatistics?[id, default: [:]][passer, default: PlayerLine()].add(line)
++            }
++            let home = Set(game.clubs[fixture.home].players.map(\.id))
++            game.leagueGameStats?.append(try XCTUnwrap(LeagueGameStats(box, year: game.year, fixture: fixture, homeRoster: home)))
++        }
++        return (game,club,starter,reserve)
++    }
++
++    func testPoorLocalFilmAndMatchedPracticeCanPromoteAnIdleReserveOnlyForRivalClub() throws {
++        let (snapshot,club,starter,reserve) = try recordedCompetition()
++        let assignments = snapshot.clubs[club].players.filter { $0.position != .qb }.map(\.id)
++        var staff = snapshot
++        staff.reviewRivalQuarterbackRooms()
++        XCTAssertEqual(staff.clubs[club].depth(at: .qb)[0].id, reserve)
++        XCTAssertEqual(staff.clubs[club].players.filter { $0.position != .qb }.map(\.id), assignments)
++        var human = snapshot
++        human.userClub = club
++        human.reviewRivalQuarterbackRooms()
++        XCTAssertEqual(human.clubs[club].depth(at: .qb)[0].id, starter)
++        var newStarter = snapshot
++        newStarter.teamStatistics?[club]?[starter]?.attempts = 38
++        newStarter.reviewRivalQuarterbackRooms()
++        XCTAssertEqual(newStarter.clubs[club].depth(at: .qb)[0].id, starter)
++        var healthyAlternative = snapshot
++        let reserveSeat = try XCTUnwrap(healthyAlternative.clubs[club].players.firstIndex { $0.id == reserve })
++        healthyAlternative.clubs[club].players[reserveSeat].weeksOut = 2
++        healthyAlternative.reviewRivalQuarterbackRooms()
++        XCTAssertEqual(healthyAlternative.clubs[club].depth(at: .qb)[0].id, starter)
++    }
++
++    func testProductiveDesignedKeepsCountInAdditionToPassingPracticeAndOlderSavesWaitForEvidence() throws {
++        let (snapshot,club,starter,reserve) = try recordedCompetition()
++        var runningClub = snapshot
++        var usage = RushUsage()
++        var keeps = RushProduction()
++        keeps.carries = 22
++        keeps.yards = 140
++        keeps.firstDowns = 7
++        usage.runs[.optionKeep] = keeps
++        var line = try XCTUnwrap(runningClub.teamStatistics?[club]?[starter])
++        line.rushUsage = usage
++        line.rushes = 30
++        runningClub.teamStatistics?[club]?[starter] = line
++        XCTAssertEqual(line.missingKeeperYards(currentShare: 0.4, challengerShare: 0), 140.0 / Double(line.attempts + 30), accuracy: 0.001)
++        XCTAssertEqual(line.missingKeeperYards(currentShare: 0.4, challengerShare: 0.2), 70.0 / Double(line.attempts + 30), accuracy: 0.001)
++        XCTAssertEqual(line.missingKeeperYards(currentShare: 0.4, challengerShare: 0.6), 0)
++        runningClub.reviewRivalQuarterbackRooms()
++        XCTAssertEqual(runningClub.clubs[club].depth(at: .qb)[0].id, reserve)
++        var older = snapshot
++        older.leagueGameStats = nil
++        older.reviewRivalQuarterbackRooms()
++        XCTAssertEqual(older.clubs[club].depth(at: .qb)[0].id, starter)
++    }
++
++    func testEquallyDifficultOpponentsLeaveTheIncumbentInPlace() throws {
++        let (snapshot,club,starter,_) = try recordedCompetition(referenceYards: 96)
++        var league = snapshot
++        league.reviewRivalQuarterbackRooms()
++        XCTAssertEqual(league.clubs[club].depth(at: .qb)[0].id, starter)
++    }
++}

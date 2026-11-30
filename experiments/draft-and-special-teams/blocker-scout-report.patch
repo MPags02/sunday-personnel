@@ -1,0 +1,201 @@
+diff --git a/Sources/PersonnelCore/Football/PlayerRole.swift b/Sources/PersonnelCore/Football/PlayerRole.swift
+index a61835d..c4376ee 100644
+--- a/Sources/PersonnelCore/Football/PlayerRole.swift
++++ b/Sources/PersonnelCore/Football/PlayerRole.swift
+@@ -28,6 +28,17 @@ public struct PlayerRole {
+                                     "Reached the lane late and allowed yards after contact."))
+     var chartsRunFits: Bool { name == Self.runFit.name }
+ 
++    /// A workout can inform a solo set even though the college hand/recognition cues
++    /// did not measure an athletic trait. Use neutral opponent alignment for a draft grade.
++    func protectionWorkout(at position: Position) -> (skill: PersonnelSkill, offset: Double, share: Double)? {
++        guard name == "Pass protector" else { return nil }
++        switch position {
++        case .ot: return (.speed, Skills.lineMovementOffset, Skills.mirrorShare(width: 0.5, speedAdvantage: 0))
++        case .og, .c: return (.power, 0, Skills.interiorAnchorShare)
++        default: return nil
++        }
++    }
++
+     func execution(on player: Athlete) -> Double {
+         if chartsRunFits { return player.skills.awareness * 0.5 + (player.skills.power + player.skills.technique) * 0.25 }
+         return player.skills[keyPath: primary] * 0.60 + player.skills[keyPath: supporting] * 0.40
+@@ -114,7 +125,8 @@ public struct PlayerRole {
+                          film: ("Stayed square behind the puller and carried the first tackler forward.",
+                                 "Lost momentum at first contact in a narrow crease."))]
+         case .ot,.og,.c:
+-            return [Self("Pass protector", "Recognize pressure and keep the rusher outside the pocket.", \.technique, \.awareness,
++            let passSet = position == .ot ? "Protect the corner against the edge rush." : "Hold the inside of the pocket against pressure."
++            return [Self("Pass protector", passSet, \.technique, \.awareness,
+                          film: ("Passed off the twist and met the second rusher with a balanced base.",
+                                 "Followed the first rusher too far and left the twist free inside.")),
+                     Self("Movement blocker", "Reach the defender and seal a running lane before pursuit arrives.", \.speed, \.power,
+diff --git a/Sources/PersonnelCore/League/CollegeAssignment.swift b/Sources/PersonnelCore/League/CollegeAssignment.swift
+index 1fe7846..3dc3e80 100644
+--- a/Sources/PersonnelCore/League/CollegeAssignment.swift
++++ b/Sources/PersonnelCore/League/CollegeAssignment.swift
+@@ -94,6 +94,17 @@ public struct CollegeAssignment: Codable, Equatable {
+         }
+     }
+ 
++    private func samplingVariance(successes: Int, count: Int) -> Double {
++        let rate = (Double(successes) + 0.5) / Double(count + 1)
++        return 576 / (Double(max(1, count)) * rate * (1 - rate))
++    }
++
++    /// A balanced chart of this size would still be less precise than the broad prior.
++    /// A long stretch of losses or wins is evidence of a direction, even at the scale's limits.
++    var limitedSoloSets: Bool {
++        roleName == "Pass protector" && samplingVariance(successes: reps / 2, count: reps) > 7.5 * 7.5
++    }
++
+     func reading(role: PlayerRole, skill: PersonnelSkill? = nil, staff: Int, observer: Int, playerID: Int) -> Reading {
+         let interpretation = 550 / Double(max(75, staff))
+         var reader = RandomSource(seed: UInt64(playerID) &* 31_337 &+ UInt64(observer + 1) &* 7919
+@@ -115,7 +126,7 @@ public struct CollegeAssignment: Codable, Equatable {
+         } else { successes = wins; benchmark = role.collegeBenchmark }
+         // Half a rep on each side keeps a perfect or winless sample finite.
+         let rate = (Double(successes) + 0.5) / Double(count + 1)
+-        let sampling = 576 / (Double(max(1, count)) * rate * (1 - rate))
++        let sampling = samplingVariance(successes: successes, count: count)
+         let center = 66 + 24 * log(rate / (1 - rate) * (1 - benchmark) / benchmark) + impression
+         return Reading(center: center, variance: sampling + interpretation * interpretation)
+     }
+@@ -227,11 +238,19 @@ extension Prospect {
+         } else { fit = role.tendencyFit(athlete) }
+         var grade = base + fit
+         var measured = 0.0
++        let workout = role.protectionWorkout(at: athlete.position).flatMap { trait in
++            measurements.contains { $0.id == trait.skill.rawValue && $0.low != nil } ? trait : nil
++        }
+         for rating in measurements {
+             guard let low = rating.low, let high = rating.high, let skill = PersonnelSkill(rawValue: rating.id) else { continue }
+             let precision = 1 / (1 + pow(Double(high - low) / 34, 2))
+-            let share = role.contribution(of: skill) * precision
+-            grade += 0.70 * share * (Double(low + high) / 2 - base)
++            var weight = role.contribution(of: skill), offset = 0.0
++            if let workout {
++                if skill == workout.skill { weight = workout.share; offset = workout.offset }
++                else { weight *= 1 - workout.share }
++            }
++            let share = weight * precision
++            grade += 0.70 * share * (Double(low + high) / 2 + offset - base)
+             measured += share
+         }
+         let deviation = 7.5 - 2.8 * measured
+diff --git a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+index 1fc542c..a2068a7 100644
+--- a/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
++++ b/Sources/PersonnelCore/League/ProspectScoutingBrief.swift
+@@ -189,8 +189,42 @@ public extension Prospect {
+             brief.question = unresolved
+         }
+         // Workout and interview may have contributed to the ranges even when film is available.
++        var protectionWorkout: ScoutVisit?
++        if let trait = role.protectionWorkout(at: athlete.position), studied != nil,
++           let workout = visits.last(where: { $0.method == .workout }) {
++            let edge = trait.skill == .speed
++            let benchmark = 66 - Int(trait.offset)
++            let testing = individualRatings(observer: observer, using: [workout])
++            if let rating = testing.first(where: { $0.id == trait.skill.rawValue }), let low = rating.low, let high = rating.high,
++               low > benchmark || high < benchmark {
++                protectionWorkout = workout
++                let strong = low > benchmark
++                let phrase = edge ? (strong ? "Has the feet to mirror a wide rusher." : "Speed off the edge could give him trouble.")
++                                  : (strong ? "Can anchor against inside power." : "An inside power rush could move him.")
++                let detail = phrase + " Workout · \(rating.label.lowercased()) \(low)–\(high)"
++                if file?.limitedSoloSets == true {
++                    let drill = edge ? (strong ? "Quick feet in drills." : "Slow feet in drills.")
++                                     : (strong ? "Strong anchor in drills." : "His anchor tested poorly.")
++                    brief.takeaway = drill + " Few solo pass sets on film."
++                    brief.question = "How does he hold up on more solo sets?"
++                } else {
++                    // Prefer the contrasting cue when his film and workout point in different directions.
++                    let useStrength = best != nil && (!strong || risk == nil)
++                    let film = useStrength ? best : risk
++                    let cue = film.map { cue in
++                        cue.skill == .technique ? (useStrength ? "Uses his hands well." : "His hands need work.") :
++                            role.quickRead(for: cue.skill, strength: useStrength)
++                    }
++                    brief.takeaway = [cue, phrase].compactMap { $0 }.joined(separator: " ")
++                }
++                if strong { brief.strength = detail } else { brief.concern = detail }
++            }
++        }
++        if studied != nil, protectionWorkout == nil, file?.limitedSoloSets == true {
++            brief.takeaway = "Few solo pass sets on film."
++        }
+         let sources = visits.filter { visit in
+-            relevant.contains(visit) || (studied == nil && visit == generalVisit)
++            relevant.contains(visit) || visit == protectionWorkout || (studied == nil && visit == generalVisit)
+         }
+         brief.source = sources.map { "\($0.method.rawValue) · \($0.source) · \($0.dateLabel)" }.joined(separator: "\n")
+         return brief
+diff --git a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+index ae3bc8f..f5c39d0 100644
+--- a/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
++++ b/Tests/PersonnelCoreTests/ProspectScoutingBriefTests.swift
+@@ -2,6 +2,63 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ProspectScoutingBriefTests: XCTestCase {
++    func testSoloPassReportUsesOnlyAFiledWorkoutForWideSpeedOrAnInteriorAnchor() throws {
++        for wins in [0, 360] {
++            let full = CollegeAssignment(roleName: "Pass protector", unit: "unassisted pass sets", reps: 360,
++                                         wins: wins, primaryWins: wins, supportingWins: wins)
++            XCTAssertFalse(full.limitedSoloSets)
++        }
++        var base = Career(seed: 94827)
++        let club = try XCTUnwrap(base.openings.first)
++        try base.acceptJob(club)
++        var jobs = Set<String>()
++        for prospect in try XCTUnwrap(base.draft).board where [.ot, .og, .c].contains(prospect.athlete.position) {
++            let edge = prospect.athlete.position == .ot
++            let role = PlayerRole.options(at: prospect.athlete.position)[0]
++            let skill: PersonnelSkill = edge ? .speed : .power
++            let benchmark = edge ? 51 : 66
++            var game = base
++            try game.scout(prospect.id, method: .film, roleName: role.name)
++            let before = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
++            XCTAssertFalse(before.scoutingBrief(for: role, observer: club).source.contains("Position workout"))
++            if before.assignment(for: role)?.limitedSoloSets == true {
++                XCTAssertEqual(before.scoutingBrief(for: role, observer: club).takeaway, "Few solo pass sets on film.")
++            }
++            try game.scout(prospect.id, method: .workout)
++            let filed = try XCTUnwrap(game.draft?.board.first { $0.id == prospect.id })
++            let rating = try XCTUnwrap(filed.individualRatings(observer: club).first { $0.id == skill.rawValue })
++            let low = try XCTUnwrap(rating.low), high = try XCTUnwrap(rating.high)
++            let brief = filed.scoutingBrief(for: role, observer: club)
++            guard low > benchmark || high < benchmark else {
++                XCTAssertFalse(brief.source.contains("Position workout"))
++                continue
++            }
++            let strong = low > benchmark
++            let ratingLabel = rating.label
++            let weak = ScoutedRating(id: skill.rawValue, label: ratingLabel, low: 30, high: 50, evidence: "Position workout")
++            let good = ScoutedRating(id: skill.rawValue, label: ratingLabel, low: 70, high: 90, evidence: "Position workout")
++            let weakPrior = filed.initialRoleReading(role, observer: club, measurements: [weak])
++            let goodPrior = filed.initialRoleReading(role, observer: club, measurements: [good])
++            XCTAssertGreaterThan(goodPrior.center, weakPrior.center)
++            XCTAssertEqual(goodPrior.variance, weakPrior.variance)
++            let detail = try XCTUnwrap(strong ? brief.strength : brief.concern)
++            XCTAssertTrue(brief.source.contains("Position workout"))
++            XCTAssertTrue(detail.hasSuffix("\(rating.label.lowercased()) \(low)–\(high)"))
++            if filed.assignment(for: role)?.limitedSoloSets == true {
++                XCTAssertTrue(brief.takeaway.contains("Few solo pass sets on film."))
++                XCTAssertEqual(brief.question, "How does he hold up on more solo sets?")
++            } else {
++                XCTAssertTrue(edge ? brief.takeaway.contains(strong ? "mirror" : "Speed off the edge") :
++                                     brief.takeaway.contains("inside"))
++            }
++            XCTAssertLessThanOrEqual(brief.takeaway.count, 85)
++            jobs.insert("\(edge ? "edge" : "inside")-\(strong ? "strong" : "weak")")
++            let restored = try JSONDecoder().decode(Prospect.self, from: JSONEncoder().encode(filed))
++            XCTAssertEqual(restored.scoutingBrief(for: role, observer: club), brief)
++        }
++        XCTAssertEqual(jobs, ["edge-strong", "edge-weak", "inside-strong", "inside-weak"])
++    }
++
+     func testCatchingUsesDeliveredTargetsWhileOffBallSkillsUseTheRoutes() throws {
+         var game = Career(seed: 6026)
+         let club = try XCTUnwrap(game.openings.first)

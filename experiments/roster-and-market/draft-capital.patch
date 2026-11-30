@@ -1,0 +1,268 @@
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+index 243369d..3230f3a 100644
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -326,6 +326,7 @@ public struct CareerDisk {
+         career.prepareManagement()
+         career.restoreStaffRecords()
+         career.restoreActiveLinebackerTape()
++        career.restorePublicDraftBoard()
+         career.restoreLatestFixture()
+         return (career, history, envelope.savedAt)
+     }
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index 394dc13..90bd43c 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -185,6 +185,7 @@ public struct DraftOffice: Codable, Equatable {
+     public var boardNote: [Int: String] = [:]
+     // A draft already in progress in a historical save finishes on its original scale.
+     var usesSlotPricing: Bool? = true
++    var ranksByDraftCapital: Bool?
+ 
+     func quote(at index: Int) -> DraftPickQuote {
+         let round = order[index].round, slot = index + 1
+@@ -225,13 +226,22 @@ public struct DraftOffice: Codable, Equatable {
+     }
+ 
+     mutating func rankPublicBoard() {
+-        let scores = board.map { p in
+-            Double(Evaluation.grade(p.athlete, observer: 32)) + log(Double(p.athlete.position.starterSalary) / 5_000) * 3
++        let grades = board.map { Evaluation.grade($0.athlete, observer: 32) }
++        let positions = Dictionary(grouping: board.indices, by: { board[$0].athlete.position })
++        let alternatives = positions.mapValues { indices in
++            indices.sorted { grades[$0] == grades[$1] ? board[$0].id < board[$1].id : grades[$0] > grades[$1] }
++        }
++        let scores = board.indices.map { index in
++            let position = board[index].athlete.position
++            let later = alternatives[position]?.lazy.filter { $0 != index }.dropFirst(position.rosterSize - 1).first
++            return DraftCapital.talent(grades[index], at: position)
++                + DraftCapital.scarcity(grade: grades[index], alternative: later.map { grades[$0] })
+         }
+         let ranking = board.indices.sorted { a, b in
+             scores[a] == scores[b] ? board[a].id < board[b].id : scores[a] > scores[b]
+         }
+         for (rank, index) in ranking.enumerated() { board[index].publicRank = rank + 1 }
++        ranksByDraftCapital = true
+     }
+ 
+     public var remainingSupply: [Position: DraftSupply] {
+@@ -300,6 +310,12 @@ enum RookieScale {
+ }
+ 
+ public extension Career {
++    internal mutating func restorePublicDraftBoard() {
++        guard draft?.ranksByDraftCapital != true, draft?.cursor == 0, draft?.selected.isEmpty == true,
++              market?.phase != .draft, market?.phase != .camp else { return }
++        draft?.rankPublicBoard()
++    }
++
+     func collegeFile(for id: Int) -> Prospect? {
+         if let archived = draftArchive?[id] { return archived }
+         if market?.phase == .camp { return draft?.board.first { $0.id == id } }
+@@ -494,11 +510,25 @@ public extension Career {
+             if owner == userClub { return }
+             let club = clubs[owner]
+             let evaluator = staffMember(.scouting, club: owner)
+-            let depth = Dictionary(grouping: club.players, by: \.position)
++            let quality = evaluator?.evaluation ?? 65
++            let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves).players, by: \.position)
++            let veteran = affordableDraftAlternatives(for: club, quality: quality)
++            let nextSlot = board.order.indices.dropFirst(board.cursor + 1).first { board.order[$0].owner == owner }
++            let later = board.board.filter { $0.teamID == nil && ($0.publicRank ?? 0) >= (nextSlot.map { $0 + 1 } ?? 225) }
++            var laterGrades: [Position: [(id: Int, grade: Int)]] = [:]
++            for peer in later {
++                let grade = Evaluation.grade(peer.athlete, observer: owner, scoutQuality: quality)
++                laterGrades[peer.athlete.position, default: []].append((id: peer.id, grade: grade))
++            }
++            for position in Position.allCases {
++                laterGrades[position]?.sort { a, b in a.grade == b.grade ? a.id < b.id : a.grade > b.grade }
++            }
+             let floor = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
+                 let seats = position.startingJobs(in: club.plan)
+                 let grades = (depth[position] ?? []).map {
+-                    Evaluation.grade($0, observer: owner, scoutQuality: evaluator?.evaluation ?? 65)
++                    let control = (market?.contracts[$0.id]?.years ?? 0) + (market?.extensions[$0.id]?.years ?? 0)
++                    let grade = Evaluation.grade($0, observer: owner, scoutQuality: quality)
++                    return DraftCapital.incumbent(grade: grade, age: $0.age, control: control, at: position)
+                 }.sorted(by: >)
+                 return (position, grades.count < seats ? 43 : grades[seats - 1])
+             })
+@@ -518,9 +548,11 @@ public extension Career {
+                 } else {
+                     estimated = role.estimate(p.athlete, baseline: Evaluation.grade(p.athlete, observer: owner))
+                 }
+-                let need = max(-2, min(8, (72 - (floor[pos] ?? 60)) / 2))
+-                let positionalValue = log(Double(pos.starterSalary) / 5_000) * 3
+-                let score = Double(estimated + need) + positionalValue + random.unit() * 4
++                let later = laterGrades[pos]?.first { $0.id != p.id }?.grade
++                let roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
++                                                        incumbent: floor[pos] ?? 43, veteran: veteran[pos], later: later)
++                let score = DraftCapital.talent(estimated, at: pos) + roleValue
++                    + DraftCapital.scarcity(grade: estimated, alternative: later) + random.unit() * 4
+                 if score > (best?.score ?? -.infinity) { best = (p.id, score) }
+             }
+             guard let best else { throw DraftError.unavailable }
+diff --git a/Sources/PersonnelCore/League/DraftCapital.swift b/Sources/PersonnelCore/League/DraftCapital.swift
+new file mode 100644
+index 0000000..65bd9fb
+--- /dev/null
++++ b/Sources/PersonnelCore/League/DraftCapital.swift
+@@ -0,0 +1,58 @@
++import Foundation
++
++/// One grade describes execution at a position. Draft capital also buys the work available at that position.
++enum DraftCapital {
++    static func talent(_ grade: Int, at position: Position) -> Double {
++        let starterCost = Double(position.starterSalary)
++        let reserveShare = Double(position.rosterSize - position.startingJobs) / Double(position.rosterSize)
++        let starterWeight = min(1, sqrt(starterCost / 10_000))
++        let work = starterWeight + (1 - starterWeight) * reserveShare
++        return 48 + Double(grade - 48) * work + 3 * log(starterCost / 5_000)
++    }
++
++    static func scarcity(grade: Int, alternative: Int?) -> Double {
++        // A room without another scouted option still has the league's vacancy baseline.
++        let fallback = alternative ?? 43
++        return max(-4, min(4, Double(grade - fallback - 10) * 0.22))
++    }
++
++    static func incumbent(grade: Int, age: Int, control: Int, at position: Position) -> Int {
++        let laterPeak = [.qb, .k, .p].contains(position) ? 4 : 0
++        let succession = min(5, max(0, age - 30 - laterPeak)) + (control <= 1 ? 2 : 0)
++        return grade - succession
++    }
++
++    static func competition(grade: Int, at position: Position, seats: Int, incumbent: Int, veteran: Int?, later: Int? = nil) -> Double {
++        let floor = max(incumbent, veteran ?? 43)
++        let need = max(-4, min(6, Double(72 - floor) * 0.36))
++        // A reserve can rotate or cover an injury when the club carries multiple players at the position.
++        let concentration = Double(seats) / Double(position.rosterSize)
++        let alternative = max(floor, later ?? 43)
++        let sameJob = max(0, Double(alternative + 15 - grade)) * concentration * concentration
++        return need - min(18, sameJob)
++    }
++}
++
++extension Career {
++    func affordableDraftAlternatives(for club: GameClub, quality: Int) -> [Position: Int] {
++        guard let market else { return [:] }
++        let room = market.cap - market.committed(club)
++        guard room >= 750 else { return [:] }
++        let recovery = MedicalCalendar.beforeContract(phase: .draft, week: week, played: completedPreseasonGames, offset: 0)
++        let options = Dictionary(grouping: market.freeAgents.filter { $0.weeksOut <= recovery }, by: \.position)
++        var fallback: [Position: Int] = [:]
++        for (position, players) in options {
++            let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
++            let candidates = players.map { (player: $0, grade: Evaluation.grade($0, observer: club.id, scoutQuality: quality)) }
++                .sorted { $0.grade == $1.grade ? $0.player.id < $1.player.id : $0.grade > $1.grade }
++            let bridge = try! Deal(annual: budget, years: 1, guaranteed: budget, shape: .even)
++            let available = candidates.first { candidate in
++                let value = evaluation(of: candidate.player, for: club.id)
++                return value.estimate <= budget &&
++                    Evaluation.appeal(of: bridge, to: candidate.player, club: club, value: value) >= market.acceptanceTarget(for: value)
++            }
++            fallback[position] = available?.grade
++        }
++        return fallback
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/DraftCapitalTests.swift b/Tests/PersonnelCoreTests/DraftCapitalTests.swift
+new file mode 100644
+index 0000000..174d339
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/DraftCapitalTests.swift
+@@ -0,0 +1,93 @@
++import XCTest
++@testable import PersonnelCore
++
++final class DraftCapitalTests: XCTestCase {
++    func testAllPositionsRewardBetterPlayersAndDistinguishAlternatives() {
++        for pos in Position.allCases {
++            XCTAssertGreaterThan(DraftCapital.talent(90, at: pos), DraftCapital.talent(75, at: pos))
++            XCTAssertGreaterThan(DraftCapital.scarcity(grade: 82, alternative: 58),
++                                 DraftCapital.scarcity(grade: 82, alternative: 84))
++            let vacancy = DraftCapital.competition(grade: 75, at: pos, seats: pos.startingJobs, incumbent: 43, veteran: nil)
++            let ready = DraftCapital.competition(grade: 75, at: pos, seats: pos.startingJobs, incumbent: 88, veteran: nil)
++            let market = DraftCapital.competition(grade: 75, at: pos, seats: pos.startingJobs, incumbent: 43, veteran: 82)
++            XCTAssertGreaterThan(vacancy, market)
++            XCTAssertGreaterThan(market, ready)
++        }
++        let secure = DraftCapital.incumbent(grade: 78, age: 25, control: 4, at: .p)
++        let bridge = DraftCapital.incumbent(grade: 78, age: 38, control: 1, at: .p)
++        XCTAssertGreaterThan(secure, bridge)
++        XCTAssertGreaterThan(DraftCapital.incumbent(grade: 78, age: 34, control: 2, at: .p),
++                             DraftCapital.incumbent(grade: 78, age: 34, control: 2, at: .rb))
++        XCTAssertGreaterThan(DraftCapital.talent(85, at: .ot), DraftCapital.talent(95, at: .p))
++        XCTAssertGreaterThan(DraftCapital.talent(99, at: .p), DraftCapital.talent(60, at: .ot))
++    }
++
++    func testTwoElitePuntersDoNotDisplaceEightStrongEveryDownProspects() throws {
++        var game = Career(seed: 33_801)
++        let user = game.openings[0]
++        try game.acceptJob(user)
++        var board = try XCTUnwrap(game.draft)
++        let positions: [Position] = [.ot, .wr, .edge, .cb, .dt]
++        var room = Array(board.board.filter { positions.contains($0.athlete.position) }.prefix(16))
++        let punters = Array(board.board.filter { $0.athlete.position == .p }.prefix(2))
++        XCTAssertEqual(punters.count, 2)
++        room.append(contentsOf: punters)
++        for index in room.indices {
++            let grade = room[index].athlete.position == .p ? (room[index].id == punters[0].id ? 99.0 : 93.0) : 87.0
++            room[index].athlete.skills = Skills(power: grade, speed: grade, technique: grade, awareness: grade, hands: grade, stamina: grade)
++            room[index].collegeAssignments = nil
++        }
++        board.board = room
++        board.rankPublicBoard()
++        XCTAssertTrue(board.board.filter { $0.athlete.position == .p }.allSatisfy { ($0.publicRank ?? 0) > 8 })
++        let rivals = Array(game.clubs.indices.filter { $0 != user }.prefix(8))
++        board.order = (rivals + [user]).map { PickRight(year: board.year, round: 1, original: $0, owner: $0) }
++        game.draft = board
++        game.market?.phase = .draft
++        try game.advanceDraft()
++        let first = try XCTUnwrap(game.draft?.selected)
++        XCTAssertEqual(first.count, 8)
++        XCTAssertTrue(first.allSatisfy { $0.athlete.position != .p })
++    }
++
++    func testPublicBoardMigrationRetainsScoutingAndHistoricalRanks() throws {
++        var game = Career(seed: 33_801)
++        try game.acceptJob(game.openings[0])
++        let id = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .p }?.id)
++        try game.scout(id, method: .workout)
++        game.pinProspect(id)
++        let observed = try XCTUnwrap(game.draft?.board.first { $0.id == id })
++        let initial = try XCTUnwrap(observed.publicRank)
++        let index = try XCTUnwrap(game.draft?.board.firstIndex { $0.id == id })
++        var legacy = game
++        legacy.draft?.board[index].publicRank = 1
++        legacy.draft?.ranksByDraftCapital = nil
++        var active = legacy
++        active.draft?.cursor = 1
++        active.restorePublicDraftBoard()
++        XCTAssertEqual(active.draft?.board[index].publicRank, 1)
++        legacy.restorePublicDraftBoard()
++        XCTAssertEqual(legacy.draft?.board[index].publicRank, initial)
++        XCTAssertEqual(legacy.draft?.board[index].visits, observed.visits)
++        XCTAssertEqual(legacy.draft?.board[index].pinned, true)
++        XCTAssertEqual(legacy.draft?.ranksByDraftCapital, true)
++        XCTAssertEqual(legacy, game)
++    }
++
++    func testGeneralManagerCanTakeAPunterWithFirstOverallPick() throws {
++        var game = Career(seed: 33801)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        game.market?.phase = .draft
++        let candidate = try XCTUnwrap(game.draft?.board.filter { $0.athlete.position == .p }.last)
++        XCTAssertGreaterThan(candidate.publicRank ?? 0, 32)
++        game.draft?.order = [PickRight(year: 2027, round: 1, original: club, owner: club)]
++        try game.chooseProspect(candidate.id, rationale: "Field position")
++        let chosen = try XCTUnwrap(game.draft?.selected.first)
++        XCTAssertEqual(chosen.id, candidate.id)
++        XCTAssertEqual(chosen.draftSlot, 1)
++        XCTAssertEqual(chosen.teamID, club)
++        XCTAssertEqual(chosen.selectionRationale, "Field position")
++        XCTAssertEqual(game.market?.contracts[chosen.id]?.originalAnnual, RookieScale.annual(slot: 1))
++    }
++}

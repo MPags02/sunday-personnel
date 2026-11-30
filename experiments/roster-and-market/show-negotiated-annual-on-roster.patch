@@ -1,0 +1,12 @@
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -518,7 +518,7 @@
+         let canExtend = !market && m.canExtend(a.id)
+         let v = g.evaluation(of: a, for: t.id, extensionMarket: canExtend ? m : nil)
+         let line = g.statistics[a.id] ?? m.lastSeason[a.id] ?? PlayerLine()
+-        var contract = d.map { "\($0.years) yr · \(money($0.current))" } ?? "Unsigned"
++        var contract = d.map { "\($0.years) yr · \(money($0.originalAnnual))/yr" } ?? "Unsigned"
+         if m.rights[a.id] == t.id { contract = "Expiring" }
+         let role = PlayerRole.preferred(at: a.position, in: t.plan)
+         let estimateLabel = canExtend ? "Club extension estimate" : "Club estimate"

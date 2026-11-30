@@ -1,0 +1,116 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 4ca03a4..21057b2 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -206,6 +206,34 @@ def quarterback_pressure_by_experience(career, seasons, completed, identities):
+     return dict(groups)
+ 
+ 
++def record_lead_passer(volume, big_games, year, game, club, participants, box, identities):
++    attempts = box.get("passAttempts", {})
++    passers = [player for player in participants if attempts.get(player, 0) > 0]
++    if not passers:
++        return
++    yards = box.get("passing", {})
++    player = max(passers, key=lambda key: (attempts[key], yards.get(key, 0), int(key)))
++    throws, gain = attempts[player], yards.get(player, 0)
++    if throws < 30:
++        band = "under 30"
++    elif throws < 40:
++        band = "30–39"
++    elif throws < 50:
++        band = "40–49"
++    else:
++        band = "50+"
++    group = volume[year][band]
++    group["team_games"] += 1
++    group["attempts"] += throws
++    group["passing_yards"] += gain
++    group["300_yard_games"] += gain >= 300
++    group["400_yard_games"] += gain >= 400
++    if gain >= 400:
++        big_games.append({"year": year, "week": game["week"], "fixture": game["fixture"], "club": club,
++                          "player": player, "name": identities.get((year, player), (None, None))[0],
++                          "attempts": throws, "passing_yards": gain})
++
++
+ def defensive_sack_seasons(seasons, completed):
+     rows = {}
+     for year in sorted(completed):
+@@ -458,6 +486,8 @@ def audit(career):
+     sack_positions = Counter()
+     coverage = Counter()
+     team_sack_totals = {}
++    passer_volume = defaultdict(lambda: defaultdict(Counter))
++    big_passing_games = []
+     regular_fixtures = {row["id"]: row for row in career["schedule"] if 1 <= row["week"] <= 18}
+     for year, lines in sorted(seasons.items()):
+         for player, line in lines.items():
+@@ -522,6 +552,7 @@ def audit(career):
+                 attempts = total("passAttempts")
+                 team_games["pass_attempts"].append(attempts)
+                 club = game[side]
++                record_lead_passer(passer_volume, big_passing_games, year, game, club, players, box, identities)
+                 club_attempts[club] += attempts
+                 for player in leaders.keys() & players:
+                     weekly_yards[player].append(box.get("receiving", {}).get(player, 0))
+@@ -589,6 +620,8 @@ def audit(career):
+         "quarterback_read_history_200_attempts": quarterback_read_history(seasons, completed, identities),
+         "quarterback_pressure_by_experience_200_attempts": quarterback_pressure_by_experience(career, seasons, completed, identities),
+         "individual_sack_totals_by_year": defensive_sack_seasons(seasons, completed),
++        "lead_passer_games_by_official_attempts": dict(passer_volume),
++        "lead_passer_400_yard_games": big_passing_games,
+         "team_sack_history": team_sack_history(team_sack_totals),
+         "career_highs_in_observed_seasons": {stat: max((line[stat] for line in career_totals.values()), default=0) for stat in LEADERS},
+         "season_lines_of_career_leaders": career_leader_seasons(career, seasons, career_totals),
+diff --git a/Tools/test_audit_quarterback.py b/Tools/test_audit_quarterback.py
+index 28aac94..c3bb3f8 100644
+--- a/Tools/test_audit_quarterback.py
++++ b/Tools/test_audit_quarterback.py
+@@ -2,7 +2,7 @@ import unittest
+ from collections import Counter, defaultdict
+ 
+ from audit_simulation import (audit, audit_plays, defensive_sack_seasons, quarterback_pressure_by_experience,
+-                              quarterback_read_history, record_passing_depth)
++                              quarterback_read_history, record_lead_passer, record_passing_depth)
+ 
+ 
+ class QuarterbackFilmTests(unittest.TestCase):
+@@ -99,6 +99,24 @@ class QuarterbackFilmTests(unittest.TestCase):
+             self.assertNotIn("pressures_ending_in_sacks_pct", report[label])
+         self.assertEqual(report["entry year unknown"]["official_sacks_taken"], 6)
+ 
++    def test_weekly_volumes_keep_relief_lines_separate_and_preserve_signed_yards(self):
++        volume = defaultdict(lambda: defaultdict(Counter))
++        big = []
++        game = {"fixture": 12, "week": 4}
++        ids = {(2032, "4"): ("Devon Archer", "QB")}
++        box = {"passAttempts": {"4": 40, "5": 40, "6": 7, "8": 50}, "passing": {"4": 401, "5": 17, "6": 85}}
++        record_lead_passer(volume, big, 2032, game, 2, {"4", "5", "6"}, box, ids)
++        self.assertEqual(volume[2032]["40–49"], {"team_games": 1, "attempts": 40, "passing_yards": 401,
++                                                "300_yard_games": 1, "400_yard_games": 1})
++        self.assertEqual(big, [{"year": 2032, "week": 4, "fixture": 12, "club": 2, "player": "4",
++                                "name": "Devon Archer", "attempts": 40, "passing_yards": 401}])
++        record_lead_passer(volume, big, 2032, game, 3, {"8"}, box, ids)
++        self.assertEqual(volume[2032]["50+"]["passing_yards"], 0)
++        record_lead_passer(volume, big, 2033, game, 3, {"9"}, {"passAttempts": {"9": 20}, "passing": {"9": -2}}, {})
++        self.assertEqual(volume[2033]["under 30"]["passing_yards"], -2)
++        record_lead_passer(volume, big, 2026, game, 0, {"4"}, {"passing": {"4": 420}}, {})
++        self.assertNotIn(2026, volume)
++
+     def test_individual_sack_totals_follow_all_players_and_only_completed_seasons(self):
+         seasons = {2027: {str(i): {"defensiveSacks": n} for i, n in enumerate([1, 9, 10, 14, 15, 19, 20])},
+                    2028: {"1": {"defensiveSacks": 3}}}
+diff --git a/docs/development.md b/docs/development.md
+index 2b3dcab..0aec600 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -2,6 +2,8 @@
+ 
+ ## Testing the football simulation
+ 
++The saved-career audit groups each club's most-used passer by his official attempts in each regular-season game. A tie goes to passing yards, then player ID. It saves the name, week and club for each 400-yard performance. In three replays of the 2027 schedule on `e1b3108`, 13 of 1,632 team games had a 400-yard passer. The 2021–25 NFL had 44 in 2,718 team games. At 50 or more attempts, the counts were 2 in 25 for the sim and 16 in 79 for the NFL. Look at both how often the coach throws that much and how efficiently the passer plays in those games. [NFL play-by-play](https://nflreadr.nflverse.com/reference/load_pbp.html)
++
+ The Windows play-by-play audit reports each passer’s official line for every quarter of a featured game, including relief appearances and overtime. Add the quarter lines to reconstruct a halftime or final line. In the Week 1 test for seed 33781, Alonzo Porter threw for 89, 95, 42 and 114 yards. Jamal Miller threw for 40, 83, 79 and 80 in the same game.
+ 
+ Compare the passer who led each team in official attempts. On revision `cec0c3f`, three replays of the 272-game 2027 schedule produced 1,632 team games. Median attempts were 7 after one quarter, 16 at halftime and 32 at the final whistle. The 2021–25 NFL regular seasons had the same medians across 2,718 team games. Median passing yards at those checkpoints were 52, 119 and 241 in the simulation and 46, 112 and 226 in the NFL. The reference play totals reconcile to published player-season attempts, completions, yards, interceptions and sacks in all five years. [NFL play-by-play](https://nflreadr.nflverse.com/reference/load_pbp.html) · [NFL player statistics](https://nflreadr.nflverse.com/reference/load_player_stats.html)

@@ -1,0 +1,33 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index b1d0ef1..2e3e8dd 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -254,7 +254,12 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+         passing_film = play.get("pass", {})
+         if passing_splits is not None and passing:
+             state = "leading" if margin > 0 else "trailing" if margin < 0 else "tied"
+-            for group in ("all", f"Q{quarter}", f"Q{quarter} {state}"):
++            groups = ["all", f"Q{quarter}", f"Q{quarter} {state}"]
++            if quarter == 4 and play["seconds"] <= 120:
++                groups.append(f"Q4 final two minutes {state}")
++            if passing_film.get("screen") is not None:
++                groups.extend(("designed screen", passing_film["screen"]))
++            for group in groups:
+                 totals = passing_splits[group]
+                 totals["dropbacks"] += 1
+                 if kind == "scramble":
+@@ -268,6 +273,14 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+                         totals["yards"] += play["yards"]
+                     if kind == "interception":
+                         totals["interceptions"] += 1
++                    air = passing_film.get("targetAirYards")
++                    if play.get("targetID") is not None and air is not None:
++                        totals["charted_targets"] += 1
++                        totals["intended_air_yards"] += air
++                        totals["targets_behind_line"] += int(air < 0)
++                        totals["targets_20_plus_yards"] += int(air >= 20)
++                        if kind == "completion" and play["yards"] < 0:
++                            totals["completions_for_loss"] += 1
+         if throw_clock is not None and kind in ("completion", "incompletion", "interception") and "actionTime" in passing_film:
+             seconds = passing_film["actionTime"]
+             if not math.isfinite(seconds) or seconds < 0:

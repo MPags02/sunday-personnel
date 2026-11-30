@@ -1,0 +1,1008 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -29,7 +29,7 @@
+                         ForEach(Array(m.offers.enumerated()), id: \.element.id) { rank, offer in
+                             let name = m.freeAgents.first { $0.id == offer.playerID }?.name ?? "Free agent"
+                             VStack(alignment: .leading) {
+-                                LabeledContent("\(rank + 1). \(name)", value: "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
++                                LabeledContent("\(rank + 1). \(name)", value: offer.deal.partialSeasonPay ?? "\(offer.deal.years) yr · \(money(offer.deal.originalAnnual))")
+                                 if offer.fallbackAtPosition == true { Text("Fallback offer at this position").font(.caption) }
+                                 if let id = offer.releasing {
+                                     Text(career.clubs[club].players.first(where: { $0.id == id }).map { "Release \($0.name) if signed" } ?? "Agreed release unavailable").font(.caption)
+@@ -165,7 +165,7 @@
+                     }
+                     LabeledContent("Guarantee remaining", value: money(deal.guaranteed))
+                     if let first = deal.salaries.first {
+-                        LabeledContent("Year 1", value: money(first))
++                        LabeledContent(deal.activeSalary == nil ? "Year 1" : "Remaining this season", value: money(first))
+                     }
+                     if deal.years > 1 {
+                         DisclosureGroup("Later salaries") {
+@@ -200,6 +200,8 @@
+             .confirmationDialog("Release this player?", isPresented: $release) {
+                 Button("Release", role: .destructive) { store.edit { try $0.release(playerID) } }
+                 Button("Keep player", role: .cancel) {}
++            } message: {
++                if let impact = store.career?.market?.releaseImpact(playerID) { Text(impact) }
+             }
+     }
+ }
+@@ -263,6 +265,9 @@
+                 let value = career.evaluation(of: player, for: club, releasing: releasing, extensionMarket: extending ? market : nil)
+                 let deal = try? Deal(annual: Int(min(Double(market.cap) + 1, max(0, annual * 1_000)).rounded()), years: years,
+                                      guaranteed: Int(min(Double(market.cap) * 7 + 1, max(0, guarantee * 1_000)).rounded()), shape: shape)
++                let preview = deal.map { terms in
++                    Result { try career.contractOutlook(for: player, club: club, deal: terms, extending: extending, releasing: releasing) }
++                }
+                 let outcome = signingStatus(in: market)
+                 Form {
+                     Section {
+@@ -311,11 +316,12 @@
+                             Button("Use counteroffer terms") { setTerms(counter.terms) }
+                         }
+                     }
+-                    if let deal {
+-                        if let outlook = try? career.contractOutlook(for: player, club: club, deal: deal, extending: extending, releasing: releasing) {
++                    if let preview {
++                        switch preview {
++                        case .success(let outlook):
+                             Section {
+                                 if let first = outlook.seasons.first {
+-                                    capRow(first)
++                                    capRow(first, weeks: outlook.remainingSalaryWeeks)
+                                     let later = Array(outlook.seasons.dropFirst())
+                                     if !later.isEmpty {
+                                         if let short = later.first(where: { $0.room < 0 }) {
+@@ -327,6 +333,8 @@
+                                     }
+                                 }
+                             } header: { Text("Annual cap charges") } footer: { Text("Room includes reserves for unsigned picks and open roster spots.") }
++                        case .failure(let error):
++                            Text(error.localizedDescription)
+                         }
+                     } else { Text("Enter a valid salary and a guarantee within the total contract value.") }
+                     if let outcome { Text(outcome) }
+@@ -357,7 +365,16 @@
+                     }
+                 }
+                 .safeAreaInset(edge: .bottom, spacing: 0) {
+-                    if outcome == nil { offerActions(in: market, deal: deal) }
++                    if outcome == nil {
++                        let outlook = try? preview?.get()
++                        VStack(spacing: 0) {
++                            if let summary = outlook?.partialPaySummary {
++                                Text(summary).font(.footnote).foregroundStyle(.secondary)
++                                    .frame(maxWidth: .infinity).padding(.top, 4)
++                            }
++                            offerActions(in: market, deal: outlook?.fitsCap == true && outlook?.needsRosterSpot == false ? deal : nil)
++                        }.background(.regularMaterial)
++                    }
+                 }
+             }
+         }.navigationTitle(extending ? "Extension" : "Contract offer")
+@@ -421,9 +438,10 @@
+         .background(.regularMaterial)
+     }
+ 
+-    private func capRow(_ season: ContractSeason) -> some View {
++    private func capRow(_ season: ContractSeason, weeks: Int? = nil) -> some View {
+         VStack(alignment: .leading, spacing: 3) {
+-            LabeledContent(String(season.year), value: contractDollars(season.salary))
++            LabeledContent(weeks.map { $0 == 0 ? "Postseason signing pay" : "\(season.year) · \($0) salary \($0 == 1 ? "week" : "weeks")" } ?? String(season.year),
++                           value: contractDollars(season.salary))
+             LabeledContent("Room after deal", value: season.roomLabel)
+                 .font(.subheadline)
+                 .accessibilityIdentifier("contract-room-\(season.year)")
+diff --git a/Sources/PersonnelCore/League/ActiveSalary.swift b/Sources/PersonnelCore/League/ActiveSalary.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/League/ActiveSalary.swift
+@@ -0,0 +1,185 @@
++import Foundation
++
++/// All amounts are in thousands. A club retains the salary its players earned while on its payroll.
++struct ActivePayroll: Codable, Equatable {
++    var throughWeek = 0
++    var earnedByClub: [Int: [Int: Int]] = [:]
++    // An old save booked an entire contract against its current holder. Keep that balance
++    // without claiming to know which employer issued paychecks before the file was upgraded.
++    var legacyOpeningBalance: [Int: Int] = [:]
++
++    func total(for club: Int) -> Int {
++        (legacyOpeningBalance[club] ?? 0) + (earnedByClub[club]?.values.reduce(0, +) ?? 0)
++    }
++}
++
++struct ActiveSalarySchedule: Codable, Equatable {
++    let seasonRate, bookedSalary, bookedGuarantee, firstWeek: Int
++
++    func earned(through week: Int) -> Int {
++        let length = max(1, 19 - firstWeek)
++        let weeks = min(length, max(0, week - firstWeek + 1))
++        return bookedSalary * weeks / length
++    }
++}
++
++extension Deal {
++    var partialSeasonPay: String? {
++        guard let schedule = activeSalary, schedule.firstWeek > 1 else { return nil }
++        let cash = contractDollars(schedule.bookedSalary)
++        if schedule.firstWeek > 18 {
++            let later = salaries.dropFirst().reduce(0, +)
++            return later > 0 ? "\(cash) postseason signing pay · \(contractDollars(later)) in future salaries" : "\(cash) postseason signing pay"
++        }
++        let weeks = 19 - schedule.firstWeek
++        return "\(cash) for \(weeks) salary \(weeks == 1 ? "week" : "weeks") · \(contractDollars(originalAnnual))/yr"
++    }
++
++    /// Produce the payable schedule for a new contract. A GM specifies an actual guarantee.
++    /// CPU agents negotiate at annual rates and convert their first-year guarantee to cash.
++    func starting(in week: Int, guaranteeIsCash: Bool) throws -> Deal {
++        guard (2...22).contains(week), activeSalary == nil, developmentalPay == nil,
++              let rate = salaries.first else { return self }
++        if week > 18 {
++            // No regular-season base remains. A guarantee can cover future salaries;
++            // any promised amount beyond them is payable immediately by this club.
++            let cash = max(0, guaranteed - salaries.dropFirst().reduce(0, +))
++            var result = self
++            result.salaries[0] = cash
++            result.postseasonBaseAnnual = salaries.dropFirst().reduce(0, +) / max(1, years - 1)
++            result.activeSalary = ActiveSalarySchedule(seasonRate: rate, bookedSalary: cash,
++                                                       bookedGuarantee: guaranteed, firstWeek: week)
++            return result
++        }
++        let remaining = rate - rate * (week - 1) / 18
++        var result = self
++        result.salaries[0] = remaining
++        if guaranteeIsCash {
++            guard guaranteed <= result.salaries.reduce(0, +) else { throw DealError.remainingGuarantee }
++        } else {
++            let now = min(rate, guaranteed)
++            result.guaranteed = now - now * (week - 1) / 18 + max(0, guaranteed - now)
++        }
++        result.activeSalary = ActiveSalarySchedule(seasonRate: rate, bookedSalary: remaining,
++                                                  bookedGuarantee: result.guaranteed, firstWeek: week)
++        return result
++    }
++
++    /// Compare like annual rates when a six-week and a full-season opportunity are on the table.
++    var annualOffer: Deal {
++        guard let schedule = activeSalary, (2...18).contains(schedule.firstWeek), schedule.bookedSalary > 0 else { return self }
++        var proposal = self
++        let currentGuarantee = min(schedule.bookedGuarantee, schedule.bookedSalary)
++        proposal.salaries[0] = schedule.seasonRate
++        proposal.guaranteed = Int((Double(currentGuarantee) * Double(schedule.seasonRate) / Double(schedule.bookedSalary)).rounded())
++            + max(0, schedule.bookedGuarantee - currentGuarantee)
++        proposal.activeSalary = nil
++        return proposal
++    }
++
++    var atSigning: Deal {
++        guard let schedule = activeSalary else { return self }
++        var proposal = self
++        proposal.salaries[0] = schedule.bookedSalary
++        proposal.guaranteed = schedule.bookedGuarantee
++        return proposal
++    }
++
++    /// Move a past installment out of the remaining contract without changing next year's salary.
++    mutating func earnSalary(through week: Int, firstWeek: Int = 1) -> Int {
++        guard developmentalPay == nil, !salaries.isEmpty, current > 0 else { return 0 }
++        let schedule = activeSalary ?? ActiveSalarySchedule(seasonRate: current, bookedSalary: current,
++                                                            bookedGuarantee: guaranteed, firstWeek: firstWeek)
++        activeSalary = schedule
++        let earned = max(0, schedule.earned(through: week) - (schedule.bookedSalary - current))
++        salaries[0] -= earned
++        guaranteed = max(0, guaranteed - earned)
++        return earned
++    }
++
++    func matchesSigning(_ signed: Deal) -> Bool {
++        if self == signed { return true }
++        var restored = atSigning
++        if signed.activeSalary == nil { restored.activeSalary = nil }
++        return restored == signed
++    }
++}
++
++extension LeagueMarket {
++    func releaseImpact(_ player: Int) -> String? {
++        guard let terms = contracts[player] else { return nil }
++        let saved = terms.current - (terms.releaseCharges.first ?? 0)
++        let guaranteed = terms.guaranteed + (extensions[player]?.guaranteed ?? 0)
++        return "Cap room freed now · \(contractDollars(saved))\nRemaining guarantees · \(contractDollars(guaranteed))"
++    }
++
++    mutating func payPostseasonSigning(_ player: Int, club: Int, week: Int) {
++        guard (19...22).contains(week), contracts[player]?.activeSalary?.firstWeek == week,
++              let cash = contracts[player]?.earnSalary(through: week), cash > 0 else { return }
++        if activePayroll == nil { activePayroll = ActivePayroll(throughWeek: 18) }
++        activePayroll?.earnedByClub[club, default: [:]][player, default: 0] += cash
++    }
++
++    mutating func recordActiveWeek(_ week: Int, clubs: [GameClub]) {
++        guard (1...18).contains(week), (activePayroll?.throughWeek ?? 0) < week else { return }
++        var payroll = activePayroll ?? ActivePayroll()
++        for club in clubs {
++            let paid = club.players + (reserves?.injured[club.id] ?? []) + (reserves?.practice[club.id] ?? [])
++            for player in paid {
++                guard let earned = contracts[player.id]?.earnSalary(through: week), earned > 0 else { continue }
++                payroll.earnedByClub[club.id, default: [:]][player.id, default: 0] += earned
++            }
++        }
++        // A claim can settle after a salary week passes. The next employer assumes
++        // the weeks still left. The old club keeps any guaranteed week spent on waivers.
++        if var lists = reserves {
++            for index in lists.waivers.indices {
++                _ = lists.waivers[index].contract.earnSalary(through: week)
++            }
++            reserves = lists
++        }
++        payroll.throughWeek = week
++        activePayroll = payroll
++    }
++}
++
++extension Career {
++    var regularSigningWeek: Int { market?.phase == .season ? week : 1 }
++
++    func annualOfferRoom(_ cash: Int) -> Int {
++        let week = regularSigningWeek
++        guard (2...18).contains(week), cash > 0 else { return cash }
++        return cash * 18 / (19 - week)
++    }
++
++    func annualOfferRoom(_ cash: [Int]) -> [Int] {
++        guard let first = cash.first else { return [] }
++        return [annualOfferRoom(first)] + cash.dropFirst()
++    }
++
++    mutating func restoreActivePayroll() {
++        guard var ledger = market, ledger.activePayroll == nil, [.season, .review].contains(ledger.phase) else { return }
++        let completed = min(18, max(0, week - 1))
++        var payroll = ActivePayroll(throughWeek: completed)
++        if completed > 0 {
++            for club in clubs {
++                let held = club.players + (ledger.reserves?.injured[club.id] ?? []) + (ledger.reserves?.practice[club.id] ?? [])
++                for player in held {
++                    let first = (ledger.signings?[player.id]).flatMap { row in
++                        row.year == year && (1...18).contains(row.week) ? row.week : nil
++                    } ?? 1
++                    let booked = ledger.contracts[player.id]?.earnSalary(through: completed, firstWeek: first) ?? 0
++                    payroll.legacyOpeningBalance[club.id, default: 0] += booked
++                }
++            }
++            if var lists = ledger.reserves {
++                for index in lists.waivers.indices {
++                    _ = lists.waivers[index].contract.earnSalary(through: completed)
++                }
++                ledger.reserves = lists
++            }
++        }
++        ledger.activePayroll = payroll
++        market = ledger
++    }
++}
+diff --git a/Sources/PersonnelCore/League/BiddingRound.swift b/Sources/PersonnelCore/League/BiddingRound.swift
+--- a/Sources/PersonnelCore/League/BiddingRound.swift
++++ b/Sources/PersonnelCore/League/BiddingRound.swift
+@@ -73,6 +73,7 @@
+         let pay = String(format: "$%.2fM", Double(originalAnnual) / 1_000)
+         let security = String(format: "$%.2fM", Double(guaranteed) / 1_000)
+         let term = years == 1 ? "one year" : "\(years) years"
++        if let partialSeasonPay { return "\(partialSeasonPay) · \(security) guaranteed" }
+         return "\(term) at \(pay) per year, \(security) guaranteed"
+     }
+ }
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -228,7 +228,10 @@
+                 }
+             }
+         }
+-        if week <= 18 { market?.payDevelopmentalWeek(week, clubs: clubs) }
++        if week <= 18 {
++            market?.payDevelopmentalWeek(week, clubs: clubs)
++            market?.recordActiveWeek(week, clubs: clubs)
++        }
+         updateAvailability(injuries)
+         draft?.remainingVisits = 3
+         if (18...21).contains(week) { try addNextRound() }
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -328,6 +328,7 @@
+         career.restoreActiveLinebackerTape()
+         career.restorePublicDraftBoard()
+         career.restoreLatestFixture()
++        career.restoreActivePayroll()
+         return (career, history, envelope.savedAt)
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/ConditionalSigning.swift b/Sources/PersonnelCore/League/ConditionalSigning.swift
+--- a/Sources/PersonnelCore/League/ConditionalSigning.swift
++++ b/Sources/PersonnelCore/League/ConditionalSigning.swift
+@@ -20,12 +20,29 @@
+ struct ContractOutlook {
+     let seasons: [ContractSeason]
+     let needsRosterSpot: Bool
++    var remainingSalaryWeeks: Int?
+     var fitsCap: Bool { seasons.allSatisfy { $0.room >= 0 } }
++    var partialPaySummary: String? {
++        guard let weeks = remainingSalaryWeeks, let first = seasons.first else { return nil }
++        let cash = contractDollars(first.salary)
++        if weeks == 0 {
++            if seasons.count == 1, first.salary == 0 { return "Postseason · $0 payable to the player" }
++            let future = seasons.dropFirst().first.map { " · Next season \(contractDollars($0.salary))" } ?? ""
++            return "Postseason signing pay \(cash)" + future
++        }
++        return "\(cash) this season · \(weeks) salary \(weeks == 1 ? "week" : "weeks")"
++    }
+ }
+ 
+ struct ReleaseTerms: Codable, Equatable {
+     let current: Deal
+     let extensionDeal: Deal?
++
++    static func == (lhs: Self, rhs: Self) -> Bool {
++        // Weekly pay changes the balance of an agreed contract while a claim or offer is pending.
++        lhs.extensionDeal == rhs.extensionDeal && (lhs.current.matchesSigning(rhs.current)
++            || rhs.current.matchesSigning(lhs.current) || lhs.current.atSigning == rhs.current.atSigning)
++    }
+ 
+     init?(_ player: Int?, ledger: LeagueMarket) {
+         guard let player, let current = ledger.contracts[player] else { return nil }
+@@ -66,13 +83,15 @@
+             let opening = needsSpot ? SigningOpening(club: club) : try signingOpening(in: ledger, club: club, for: player, releasing: releasing)
+             room = offerRoom(in: ledger, opening: opening, position: player.position, years: deal.years)
+         }
+-        var guarantee = deal.guaranteed
++        let payable = extending ? deal : try deal.starting(in: regularSigningWeek, guaranteeIsCash: true)
++        var guarantee = payable.guaranteed
+         let start = personnelYear + offset
+-        let seasons = deal.salaries.enumerated().map { index, salary in
++        let seasons = payable.salaries.enumerated().map { index, salary in
+             guarantee = max(0, guarantee - salary)
+             return ContractSeason(year: start + index, salary: salary, room: room[index] - salary, guaranteeAfterSeason: guarantee)
+         }
+-        return ContractOutlook(seasons: seasons, needsRosterSpot: needsSpot)
++        return ContractOutlook(seasons: seasons, needsRosterSpot: needsSpot,
++                               remainingSalaryWeeks: payable.activeSalary.map { max(0, 19 - $0.firstWeek) })
+     }
+ 
+     func signingOpening(in ledger: LeagueMarket, club: GameClub, for incoming: Athlete, releasing id: Int?) throws -> SigningOpening {
+@@ -122,7 +141,7 @@
+             guard let contract = ledger.contracts[player.id], ledger.extensions[player.id] == nil else { return false }
+             if let pick = draftArchive?[player.id], pick.teamID == club.id, (pick.draftSlot ?? Int.max) <= 64,
+                let draftYear = pick.selectionProjection?.year, draftYear >= year - 1 { return false }
+-            if let signed = ledger.signings?[player.id], signed.club == club.id, signed.terms == contract,
++            if let signed = ledger.signings?[player.id], signed.club == club.id, contract.matchesSigning(signed.terms),
+                signed.year == year || (signed.year == year - 1 && signed.week > 22) { return false }
+             return contract.years > 0
+         }
+@@ -176,7 +195,7 @@
+                 guard let pool = available[pos], let first = pool.first, first.grade + 8 >= incumbent + 6 else { continue }
+                 let exit = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
+                 guard let exit, let opening = try? signingOpening(in: ledger, club: club, for: first, releasing: exit.id) else { continue }
+-                let funds = offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears)
++                let funds = annualOfferRoom(offerRoom(in: ledger, opening: opening, position: pos, years: RookieScale.undraftedYears))
+                 guard funds[0] >= 750 else { continue }
+                 for player in pool.prefix(while: { $0.grade + 8 >= incumbent + 6 }) {
+                     let value = evaluation(of: player, for: club.id, releasing: exit.id)
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -10,11 +10,19 @@
+     public var guaranteed: Int
+     public let originalAnnual: Int
+     var developmentalPay: DevelopmentalPay?
++    var activeSalary: ActiveSalarySchedule?
++    /// A deal signed after Week 18 can cover future regular seasons or only the playoffs.
++    var postseasonBaseAnnual: Int?
++    var regularMarketAnnual: Int? {
++        let rate = postseasonBaseAnnual ?? originalAnnual
++        return rate > 0 ? rate : nil
++    }
+     var firstActiveRookieTerm: Int?
+     public var current: Int { salaries.first ?? 0 }
+     public var years: Int { salaries.count }
+     public var shape: SalaryShape {
+-        guard developmentalPay == nil, let first = salaries.first, let last = salaries.last, first != last else { return .even }
++        guard developmentalPay == nil, years > 1, let first = activeSalary?.seasonRate ?? salaries.first,
++              let last = salaries.last, first != last else { return .even }
+         return first > last ? .front : .back
+     }
+ 
+@@ -53,11 +61,13 @@
+     mutating func payYear() {
+         guard !salaries.isEmpty else { return }
+         guaranteed = max(0, guaranteed - salaries.removeFirst())
++        activeSalary = nil
+     }
+ }
+ 
+ public enum DealError: String, Error, LocalizedError {
+     case invalidTerms = "Revise the salary, term or guarantee."
++    case remainingGuarantee = "The guarantee exceeds the salary payable over the remaining contract."
+     case overCap = "This offer exceeds the club's available cap."
+     case notEligible = "The player is unavailable for this move."
+     case tagUsed = "This club has already used its franchise tag."
+@@ -240,7 +250,7 @@
+     /// The agent prices the structure he wants using the same decision he will make
+     /// when presented with it. Other clubs can still outbid a free-agent counter.
+     static func counter(to offer: Deal, player: Athlete, club: GameClub, value: Valuation,
+-                        target: Double, cap: Int) -> (terms: Deal, reason: String)? {
++                        target: Double, cap: Int, signingWeek: Int = 1) -> (terms: Deal, reason: String)? {
+         let preferences = PlayerPreferences(player)
+         let years: Int
+         let fraction: Double
+@@ -268,7 +278,8 @@
+             reason = "He is open to the term if the pay reflects the role this club expects him to fill."
+         }
+         func terms(at annual: Int) -> Deal {
+-            return try! Deal(annual: annual, years: years, guaranteed: Int((Double(annual * years) * fraction).rounded()), shape: shape)
++            let quoted = try! Deal(annual: annual, years: years, guaranteed: Int((Double(annual * years) * fraction).rounded()), shape: shape)
++            return try! quoted.starting(in: signingWeek, guaranteeIsCash: false)
+         }
+         let counter = leastExpensiveTerms(upTo: cap / 50 * 50, terms: terms) {
+             appeal(of: $0, to: player, club: club, value: value) >= target
+@@ -529,6 +540,7 @@
+     }
+ 
+     static func assess(_ deal: Deal, for player: Athlete, club: GameClub, value: Valuation) -> OfferAppeal {
++        let deal = deal.annualOffer
+         let preferences = PlayerPreferences(player)
+         var protected = deal.guaranteed
+         var presentPay = 0.0
+@@ -540,11 +552,12 @@
+         }
+         // Compare annual utility over a common horizon. Guaranteed career earnings and
+         // an early return to market both carry value beyond the face-value annual salary.
+-        let annual = presentPay / Double(max(1, deal.years))
++        let paidYears = max(1, deal.years - ((deal.activeSalary?.firstWeek ?? 1) > 18 ? 1 : 0))
++        let annual = presentPay / Double(paidYears)
+         let stability = preferences.security * Double(deal.guaranteed) * 0.18
+         let receiving = value.receiving ?? ([.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club) : nil)
+         let situation = value.expectedRole * (receiving?.support ?? 1)
+-        let upside = player.age <= 29 ? OfferAppeal.earlyMarketWeight(years: deal.years) : 0
++        let upside = player.age <= 29 ? OfferAppeal.earlyMarketWeight(years: paidYears) : 0
+         let opportunity = Double(value.estimate) * situation
+         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
+                            futureOpportunity: opportunity * upside * preferences.ambition, receiving: receiving)
+diff --git a/Sources/PersonnelCore/League/LeagueHistory.swift b/Sources/PersonnelCore/League/LeagueHistory.swift
+--- a/Sources/PersonnelCore/League/LeagueHistory.swift
++++ b/Sources/PersonnelCore/League/LeagueHistory.swift
+@@ -173,9 +173,9 @@
+         var samples: [String: [Int]] = [:]
+         for club in clubs {
+             for player in club.players {
+-                guard let deal = ledger.contracts[player.id], deal.years > 0 else { continue }
++                guard let deal = ledger.contracts[player.id], deal.years > 0, let annual = deal.regularMarketAnnual else { continue }
+                 let band = "\(player.position.rawValue)-\(player.grade / 8)"
+-                samples[band, default: []].append(deal.originalAnnual)
++                samples[band, default: []].append(annual)
+             }
+         }
+         ledger.comparables = samples.mapValues { values in
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -58,6 +58,7 @@
+     public var renewedDuringRetention: Set<Int>?
+     public var dead: [Int: [Int]] = [:]
+     public internal(set) var developmentalPayEarned: [Int: Int]?
++    var activePayroll: ActivePayroll?
+     public var freeAgents: [Athlete] = []
+     public var rights: [Int: Int] = [:]
+     public var tagged: Set<Int> = []
+@@ -85,6 +86,7 @@
+ 
+     init(clubs: [GameClub], random: inout RandomSource) {
+         cap = Self.standardCap
++        activePayroll = ActivePayroll()
+         contracts = [:]
+         for club in clubs {
+             var prices: [Int] = []
+@@ -115,7 +117,8 @@
+         let deadCap = charges.indices.contains(year) ? charges[year] : 0
+         let retained = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
+         let earned = year == 0 ? (developmentalPayEarned?[club.id] ?? 0) : 0
+-        return deadCap + earned + (club.players + retained).reduce(0) { sum, p in
++        let activeEarned = year == 0 ? (activePayroll?.total(for: club.id) ?? 0) : 0
++        return deadCap + earned + activeEarned + (club.players + retained).reduce(0) { sum, p in
+             let term = contracts[p.id]?.salaries ?? []
+             if term.indices.contains(year) { return sum + term[year] }
+             let extensionYear = year - term.count
+@@ -156,14 +159,14 @@
+         }
+         let groups = Dictionary(grouping: signed, by: { $0.position.rawValue })
+         return groups.mapValues { players in
+-            let top = players.compactMap { contracts[$0.id]?.originalAnnual }.sorted(by: >).prefix(5)
++            let top = players.compactMap { contracts[$0.id]?.regularMarketAnnual }.sorted(by: >).prefix(5)
+             return top.reduce(0, +) / max(1, top.count)
+         }
+     }
+ 
+     public func tagPrice(_ p: Athlete, clubs: [GameClub]) -> Int {
+         let average = frozenTagPrices?[p.position.rawValue] ?? tagSalaryAverages(clubs: clubs)[p.position.rawValue] ?? 0
+-        return max(750, average, (contracts[p.id]?.originalAnnual ?? 750) * 120 / 100)
++        return max(750, average, (contracts[p.id]?.regularMarketAnnual ?? 750) * 120 / 100)
+     }
+ 
+     mutating func appendNews(_ text: String, clubs: [Int]? = nil, players: [Int]? = nil, waiver: WaiverNotice? = nil) {
+@@ -232,7 +235,8 @@
+             }
+         }
+         let openSeats = 53 - ranks.count - 1 - rookieCount
+-        let replacements = max(openSeats, positionVacancies) * 750
++        let minimum = ledger.phase == .season && offset == 0 && (2...18).contains(week) ? 750 - 750 * (week - 1) / 18 : 750
++        let replacements = max(openSeats, positionVacancies) * minimum
+         return ledger.cap - ledger.committed(club, year: offset) - replacements - pool
+     }
+ 
+@@ -426,6 +430,7 @@
+         guard [.season,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
+         if let term = initialRookieTerm(for: p, club: id), term != deal.years { throw DealError.rookieTerm }
+         let opening = try signingOpening(in: m, club: clubs[id], for: p, releasing: releasing)
++        let deal = try deal.starting(in: regularSigningWeek, guaranteeIsCash: true)
+         guard deal.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: deal.years)) else { throw DealError.overCap }
+         let offer = MarketOffer(playerID: playerID, clubID: id, deal: deal, fallbackAtPosition: fallback,
+                                 releasing: releasing, releaseTerms: ReleaseTerms(releasing, ledger: m))
+@@ -503,7 +508,7 @@
+                         continue
+                     }
+                     let room = offerRoom(in: m, opening: opening, position: pos, years: 4)
+-                    for bid in searches[i].nextOffers(signed: signed, room: room) {
++                    for bid in searches[i].nextOffers(signed: signed, room: room, signingWeek: regularSigningWeek) {
+                         bids[bid.offer.playerID, default: []].append(bid.offer)
+                         pursuers[bid.offer.playerID, default: []].append((i, bid.after))
+                     }
+@@ -587,7 +592,7 @@
+         var acceptable: [(offer: MarketOffer, appeal: OfferAppeal)] = []
+         var viable: [MarketOffer] = []
+         var userOutcome: BidOutcome?
+-        for offer in offers {
++        for var offer in offers {
+             let ours = offer.clubID == user
+             if ours && offer.fallbackAtPosition == true && filled.contains(p.position) {
+                 userOutcome = .fallback
+@@ -599,10 +604,12 @@
+                 if ours { userOutcome = offer.releasing == nil ? .full : .replacementUnavailable }
+                 continue
+             }
+-            guard offer.deal.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: offer.deal.years)) else {
++            guard let payable = try? offer.deal.starting(in: regularSigningWeek, guaranteeIsCash: ours),
++                  payable.fits(room: offerRoom(in: m, opening: opening, position: p.position, years: offer.deal.years)) else {
+                 if ours { userOutcome = .cap }
+                 continue
+             }
++            offer.deal = payable
+             viable.append(offer)
+             if ours { userOutcome = .declined }
+             let value = evaluation(of: p, for: club.id, releasing: offer.releasing)
+@@ -642,6 +649,7 @@
+                 releasedPlayerID: winner.releasing)
+             clubs[winner.clubID].players.append(p)
+             m.contracts[p.id] = winner.deal
++            if m.phase == .season { m.payPostseasonSigning(p.id, club: winner.clubID, week: week) }
+             m.counters?[p.id] = nil
+             if (freeAgency || winner.releasing != nil) && winner.clubID != user {
+                 let depth = clubs[winner.clubID].depth(at: p.position)
+@@ -651,13 +659,14 @@
+             }
+             let years = winner.deal.years == 1 ? "one year" : "\(winner.deal.years) years"
+             let pay = String(format: "$%.2fM", Double(winner.deal.originalAnnual) / 1_000)
+-            m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(years) at \(pay) per year. \(reason)", clubs: [winner.clubID], players: [p.id])
++            let terms = winner.deal.partialSeasonPay ?? "\(years) at \(pay) per year"
++            m.appendNews("\(p.name) chose \(clubs[winner.clubID].name) for \(terms). \(reason)", clubs: [winner.clubID], players: [p.id])
+         } else if filled.contains(p.position) && offers.contains(where: { $0.playerID == p.id && $0.fallbackAtPosition == true }) {
+             m.appendNews("\(clubs[user].name) withdrew its fallback bid for \(p.name) after signing a \(p.position.rawValue).")
+         } else if let declined = viable.first(where: { $0.clubID == user }) {
+             let value = evaluation(of: p, for: user, releasing: declined.releasing)
+-            if let counter = Evaluation.counter(to: declined.deal, player: p, club: clubs[user], value: value,
+-                                                target: m.acceptanceTarget(for: value), cap: m.cap) {
++            if let counter = Evaluation.counter(to: declined.deal.annualOffer, player: p, club: clubs[user], value: value,
++                                                target: m.acceptanceTarget(for: value), cap: m.cap, signingWeek: regularSigningWeek) {
+                 if m.counters == nil { m.counters = [:] }
+                 m.counters?[p.id] = AgentCounter(club: user, year: year, week: week, round: m.round + (freeAgency ? 1 : 0),
+                     phase: m.phase, extensionOffer: false, terms: counter.terms, reason: counter.reason, releasing: declined.releasing)
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -37,6 +37,7 @@
+         m.phase = .retention
+         m.newsYear = year + 1
+         m.developmentalPayEarned = nil
++        m.activePayroll = nil
+         m.newsWeek = 0
+         campGamesPlayed = 0
+         preseasonStatistics = [:]
+@@ -323,6 +324,7 @@
+             offices[row.id].nextTargetAdjustment = random.integer(-1...2)
+         }
+         market?.phase = .season
++        market?.activePayroll = ActivePayroll()
+         campProtected = nil
+         market?.newsYear = year
+         market?.newsWeek = 1
+diff --git a/Sources/PersonnelCore/League/ReserveLists.swift b/Sources/PersonnelCore/League/ReserveLists.swift
+--- a/Sources/PersonnelCore/League/ReserveLists.swift
++++ b/Sources/PersonnelCore/League/ReserveLists.swift
+@@ -4,7 +4,7 @@
+     public var id: Int { athlete.id }
+     public var athlete: Athlete
+     public let formerClub: Int
+-    public let contract: Deal
++    public internal(set) var contract: Deal
+     public var agreedExtension: Deal?
+     public var claims: [Int]
+     var exits: [Int: WaiverExit]?
+diff --git a/Sources/PersonnelCore/League/RivalBidding.swift b/Sources/PersonnelCore/League/RivalBidding.swift
+--- a/Sources/PersonnelCore/League/RivalBidding.swift
++++ b/Sources/PersonnelCore/League/RivalBidding.swift
+@@ -19,12 +19,14 @@
+ 
+     var active: Bool { openings > 0 && cursor < candidates.count }
+ 
+-    mutating func nextOffers(signed: Set<Int>, room: [Int]) -> [(offer: MarketOffer, after: LostMarketBid?)] {
++    mutating func nextOffers(signed: Set<Int>, room: [Int], signingWeek: Int = 1) -> [(offer: MarketOffer, after: LostMarketBid?)] {
+         var offers: [(offer: MarketOffer, after: LostMarketBid?)] = []
+         while active && offers.count < openings {
+-            let offer = candidates[cursor]
++            var offer = candidates[cursor]
+             cursor += 1
+-            if !signed.contains(offer.playerID) && offer.deal.fits(room: room) {
++            if !signed.contains(offer.playerID),
++               let payable = try? offer.deal.starting(in: signingWeek, guaranteeIsCash: false), payable.fits(room: room) {
++                offer.deal = payable
+                 offers.append((offer, lostBids.isEmpty ? nil : lostBids.removeFirst()))
+             }
+         }
+@@ -158,7 +160,7 @@
+             guard club.players.count + max(0, wanted.count - sent.count) < limit else { continue }
+             let incoming = wanted.reduce(0) { $0 + (m.contracts[$1.id]?.current ?? 0) }
+             let outgoing = sent.reduce(0) { $0 + (m.contracts[$1]?.current ?? 0) }
+-            let room = m.cap - m.committed(club) - max(0, incoming - outgoing)
++            let room = annualOfferRoom(m.cap - m.committed(club) - max(0, incoming - outgoing))
+             guard room >= 750 else { continue }
+             let budget = max(750, room / (spring ? 3 : 2))
+             let healthy = Dictionary(grouping: club.players.filter { $0.weeksOut == 0 }, by: \.position)
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -43,14 +43,15 @@
+ 
+     /// Value of the remaining cap schedule for a club that acquires the player this season.
+     /// At each later offseason it can keep him or release him and pay all outstanding guarantees.
+-    func tradeSurplus(annualValue: Int, extension agreed: Deal?) -> Double {
++    func tradeSurplus(annualValue: Int, extension agreed: Deal?, firstSeasonShare: Double = 1) -> Double {
+         let pay = salaries + (agreed?.salaries ?? [])
+         let guaranteedPay = releaseCharges + (agreed?.releaseCharges ?? [])
+         var remainingValue = 0.0, releaseCost = 0.0
+         for year in pay.indices.reversed() {
+             // The first four seasons use the established control premium. Distant seasons carry less weight.
+             let weight = pow(0.65, Double(max(0, year - 3)))
+-            let keep = Double(annualValue - pay[year]) * weight + remainingValue
++            let value = Double(annualValue) * (year == 0 ? firstSeasonShare : 1)
++            let keep = (value - Double(pay[year])) * weight + remainingValue
+             releaseCost += Double(guaranteedPay[year]) * weight
+             remainingValue = year == 0 ? keep : max(keep, -releaseCost)
+         }
+@@ -160,7 +161,8 @@
+         for id in assets.players {
+             guard let p = clubs[owner].players.first(where: { $0.id == id }), let deal = market?.contracts[id], deal.years > 0 else { throw TradeError.ownership }
+             let projection = evaluation(of: p, for: observer)
+-            let control = deal.tradeSurplus(annualValue: projection.estimate, extension: market?.extensions[id])
++            let share = market?.phase == .season ? Double(max(0, 19 - week)) / 18 : 1
++            let control = deal.tradeSurplus(annualValue: projection.estimate, extension: market?.extensions[id], firstSeasonShare: share)
+             let youth = max(0, 28 - p.age)
+             value += Double(projection.estimate) * 0.68 + control + Double(youth) * 450
+         }
+diff --git a/Tests/PersonnelCoreTests/ActiveSalaryTests.swift b/Tests/PersonnelCoreTests/ActiveSalaryTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ActiveSalaryTests.swift
+@@ -0,0 +1,217 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ActiveSalaryTests: XCTestCase {
++    func testPostseasonSigningCannotSetTheRegularSalaryMarketWithUnpayableMoney() throws {
++        var game = Career(seed: 731)
++        let player = try XCTUnwrap(game.clubs[0].depth(at: .s).first)
++        let band = "\(player.position.rawValue)-\(player.grade / 8)"
++        let headline = try Deal(annual: 100_000, years: 1, guaranteed: 15_000, shape: .even)
++        var rental = try headline.starting(in: 19, guaranteeIsCash: true)
++        game.market?.contracts = [player.id: rental]
++        game.updateComparables()
++        XCTAssertNil(game.market?.comparables?[band])
++        XCTAssertEqual(game.market?.tagSalaryAverages(clubs: game.clubs)[player.position.rawValue], 0)
++        rental.payYear()
++        game.market?.contracts[player.id] = rental
++        XCTAssertLessThan(game.market!.tagPrice(player, clubs: game.clubs), 1_000)
++
++        let twoYears = try Deal(annual: 18_000, years: 2, guaranteed: 9_000, shape: .back)
++        var future = try twoYears.starting(in: 19, guaranteeIsCash: true)
++        let regularSalary = try XCTUnwrap(twoYears.salaries.last)
++        for _ in 0..<2 {
++            game.market?.contracts[player.id] = future
++            game.updateComparables()
++            XCTAssertEqual(game.market?.comparables?[band]?.median, regularSalary)
++            XCTAssertEqual(game.market?.tagPrice(player, clubs: game.clubs), regularSalary * 120 / 100)
++            future.payYear()
++        }
++    }
++
++    func testOpeningDayUsesFullSalaryAndPostseasonOnlyUsesPayableCash() throws {
++        var game = Career(seed: 290)
++        let team = game.openings[0]
++        try game.acceptJob(team)
++        let p = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .lb })
++        let exit = try XCTUnwrap(game.clubs[team].depth(at: .lb).last)
++        let terms = try Deal(annual: 18_000, years: 1, guaranteed: 12_000, shape: .even)
++        XCTAssertEqual(try game.contractOutlook(for: p, club: team, deal: terms, extending: false, releasing: exit.id).seasons[0].salary, 18_000)
++        let cheap = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        for own in game.clubs[team].players { game.market?.contracts[own.id] = cheap }
++        for rival in game.clubs where rival.id != team { game.market?.dead[rival.id] = [255_000] }
++        game.market?.recordActiveWeek(18, clubs: game.clubs)
++        game.week = 19
++        let before = game.market!.committed(game.clubs[team])
++        let future = try Deal(annual: 18_000, years: 2, guaranteed: 9_000, shape: .even)
++        let projected = try game.contractOutlook(for: p, club: team, deal: future, extending: false, releasing: exit.id)
++        XCTAssertEqual(projected.remainingSalaryWeeks, 0)
++        XCTAssertEqual(projected.seasons.map(\.salary), [0, 18_000])
++        XCTAssertEqual(projected.seasons.map(\.guaranteeAfterSeason), [9_000, 0])
++        let futureTerms = try future.starting(in: game.week, guaranteeIsCash: true)
++        var higherHeadline = future
++        higherHeadline.salaries[0] *= 2
++        let v = game.evaluation(of: p, for: team)
++        let other = try higherHeadline.starting(in: game.week, guaranteeIsCash: true)
++        XCTAssertEqual(Evaluation.appeal(of: futureTerms, to: p, club: game.clubs[team], value: v),
++                       Evaluation.appeal(of: other, to: p, club: game.clubs[team], value: v))
++        let empty = try Deal(annual: 100_000, years: 1, guaranteed: 0, shape: .even)
++        try game.makeOffer(to: p.id, deal: empty, releasing: exit.id)
++        try game.resolveMarketRound()
++        XCTAssertTrue(game.market!.freeAgents.contains { $0.id == p.id })
++        XCTAssertTrue(game.clubs[team].players.contains { $0.id == exit.id })
++        let counter = try XCTUnwrap(game.agentCounter(for: p.id, extending: false))
++        let counterValue = game.evaluation(of: p, for: team, releasing: exit.id)
++        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: counter.terms, to: p, club: game.clubs[team], value: counterValue),
++                                    game.market!.acceptanceTarget(for: counterValue))
++        try game.makeOffer(to: p.id, deal: terms, releasing: exit.id)
++        try game.resolveMarketRound()
++        let signed = try XCTUnwrap(game.market?.signings?[p.id])
++        XCTAssertEqual(signed.terms.current, 12_000)
++        XCTAssertEqual(game.market?.contracts[p.id]?.current, 0)
++        XCTAssertEqual(game.market?.activePayroll?.earnedByClub[team]?[p.id], 12_000)
++        XCTAssertEqual(game.market?.activePayroll?.throughWeek, 18)
++        try game.release(p.id)
++        XCTAssertEqual(game.market!.committed(game.clubs[team]), before + 12_000)
++    }
++
++    func testClaimDoesNotTransferAWeekThatPassedOnWaivers() throws {
++        var game = Career(seed: 184)
++        let buyer = game.openings[0], seller = (buyer + 1) % game.clubs.count
++        try game.acceptJob(buyer)
++        let slot = try XCTUnwrap(game.clubs[seller].players.lastIndex { $0.position == .lb })
++        game.clubs[seller].players[slot].age = 24
++        let player = game.clubs[seller].players[slot]
++        let exit = try XCTUnwrap(game.clubs[buyer].depth(at: .lb).last)
++        game.market?.contracts[player.id] = try Deal(annual: 3_600, years: 1, guaranteed: 3_600, shape: .even)
++        for t in game.clubs where t.id != buyer && t.id != seller { game.market?.dead[t.id] = [255_000] }
++        for week in 1...5 { game.market?.recordActiveWeek(week, clubs: game.clubs) }
++        let oldDead = game.market?.dead[seller]?.first ?? 0
++        try game.release(player.id, from: seller)
++        game.market?.recordActiveWeek(6, clubs: game.clubs)
++        game.week = 7
++        try game.claim(player.id, releasing: exit.id)
++        game.settleWaivers()
++        XCTAssertTrue(game.clubs[buyer].players.contains { $0.id == player.id })
++        XCTAssertEqual(game.market?.contracts[player.id]?.current, 2_400)
++        XCTAssertEqual(game.market?.dead[seller]?.first, oldDead + 200)
++        XCTAssertEqual(game.market?.activePayroll?.earnedByClub[seller]?[player.id], 1_000)
++        XCTAssertNil(game.market?.activePayroll?.earnedByClub[buyer]?[player.id])
++        game.market?.recordActiveWeek(7, clubs: game.clubs)
++        XCTAssertEqual(game.market?.activePayroll?.earnedByClub[buyer]?[player.id], 200)
++    }
++
++    func testReleasedVeteranCanReSignWithoutRefundingHisCompletedWeeks() throws {
++        var game = Career(seed: 183)
++        let team = game.openings[0]
++        try game.acceptJob(team)
++        let index = try XCTUnwrap(game.clubs[team].players.lastIndex { $0.position == .s })
++        game.clubs[team].players[index].age = 30
++        let p = game.clubs[team].players[index]
++        game.market?.contracts[p.id] = try Deal(annual: 18_000, years: 1, guaranteed: 0, shape: .even)
++        for club in game.clubs where club.id != team { game.market?.dead[club.id] = [255_000] }
++        for week in 1...8 { game.market?.recordActiveWeek(week, clubs: game.clubs) }
++        game.week = 9
++        let original = game.market!.committed(game.clubs[team])
++        try game.release(p.id)
++        XCTAssertEqual(game.market!.committed(game.clubs[team]), original - 10_000)
++        let newTerms = try Deal(annual: 18_000, years: 1, guaranteed: 10_000, shape: .even)
++        try game.makeOffer(to: p.id, deal: newTerms)
++        try game.resolveMarketRound()
++        XCTAssertEqual(game.market?.signings?[p.id]?.club, team)
++        XCTAssertEqual(game.market!.committed(game.clubs[team]), original)
++        game.market?.recordActiveWeek(9, clubs: game.clubs)
++        XCTAssertEqual(game.market?.activePayroll?.earnedByClub[team]?[p.id], 9_000)
++        XCTAssertEqual(game.market?.contracts[p.id]?.current, 9_000)
++    }
++
++    func testTradeAndReleaseLeaveEarnedWeeksWithEachEmployer() throws {
++        var game = Career(seed: 4812)
++        let seller = game.openings[0], buyer = (seller + 1) % game.clubs.count
++        try game.acceptJob(seller)
++        let a = try XCTUnwrap(game.clubs[seller].depth(at: .lb).last)
++        let b = try XCTUnwrap(game.clubs[buyer].depth(at: .lb).last)
++        let terms = try Deal(annual: 18_000, years: 2, guaranteed: 24_000, shape: .even)
++        game.market?.contracts[a.id] = terms
++        game.market?.contracts[b.id] = try Deal(annual: 3_600, years: 1, guaranteed: 0, shape: .even)
++        func bill(_ g: Career, _ club: Int) -> Int { g.market!.committed(g.clubs[club]) }
++        let original = [bill(game, seller), bill(game, buyer)]
++        for week in 1...6 { game.market?.recordActiveWeek(week, clubs: game.clubs) }
++        XCTAssertEqual([bill(game, seller), bill(game, buyer)], original)
++        game.week = 7
++        let offer = TradeProposal(id: 414, buyer: buyer, seller: seller, offered: TradeAssets(players: [b.id]),
++                                  wanted: TradeAssets(players: [a.id]), year: game.year, week: game.week)
++        game.tradeInbox = [offer]
++        try game.submitTrade(offer)
++        XCTAssertEqual(bill(game, seller), original[0] - 9_600)
++        XCTAssertEqual(bill(game, buyer), original[1] + 9_600)
++        XCTAssertTrue(game.clubs[buyer].players.contains { $0.id == a.id })
++        XCTAssertEqual(game.market?.activePayroll?.earnedByClub[seller]?[a.id], 6_000)
++        XCTAssertEqual(game.market?.contracts[a.id]?.current, 12_000)
++        XCTAssertEqual(game.market?.contracts[a.id]?.guaranteed, 18_000)
++        game.market?.recordActiveWeek(7, clubs: game.clubs)
++        game.market?.recordActiveWeek(7, clubs: game.clubs)
++        XCTAssertEqual(game.market?.activePayroll?.earnedByClub[buyer]?[a.id], 1_000)
++        XCTAssertEqual(game.market?.contracts[a.id]?.releaseCharges, [11_000, 6_000])
++        XCTAssertTrue(game.market!.contracts[a.id]!.matchesSigning(terms))
++        let priorDead = game.market?.dead[buyer] ?? []
++        try game.release(a.id, from: buyer)
++        XCTAssertEqual(game.market!.dead[buyer]![0], (priorDead.first ?? 0) + 11_000)
++        XCTAssertEqual(bill(game, buyer), original[1] + 9_600)
++        XCTAssertEqual(game.market?.activePayroll?.earnedByClub[seller]?[a.id], 6_000)
++    }
++
++    func testLastWeekLegacyCutKeepsBookedRoomAndReopeningCannotRepeatIt() throws {
++        var game = Career(seed: 1731)
++        let team = game.openings[0]
++        try game.acceptJob(team)
++        let p = try XCTUnwrap(game.clubs[team].depth(at: .s).first)
++        game.market?.contracts[p.id] = try Deal(annual: 31_080, years: 1, guaranteed: 0, shape: .even)
++        game.week = 18
++        game.market?.activePayroll = nil
++        let oldBill = game.market!.committed(game.clubs[team])
++        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: folder) }
++        let disk = CareerDisk(directory: folder)
++        try disk.save(game)
++        var loaded = try disk.load(game.id)
++        XCTAssertEqual(loaded.market!.committed(loaded.clubs[team]), oldBill)
++        XCTAssertEqual(loaded.market?.contracts[p.id]?.current, 1_727)
++        try loaded.release(p.id)
++        XCTAssertEqual(loaded.market!.committed(loaded.clubs[team]), oldBill - 1_727)
++        try disk.save(loaded)
++        let again = try disk.load(game.id)
++        XCTAssertEqual(again.market?.activePayroll, loaded.market?.activePayroll)
++        XCTAssertEqual(again.market!.committed(again.clubs[team]), oldBill - 1_727)
++    }
++
++    func testLateSigningHonorsCashGuaranteeAndPaysOnlyTheRemainingWeeks() throws {
++        var game = Career(seed: 307)
++        let team = game.openings[0]
++        try game.acceptJob(team)
++        for week in 1...12 { game.market?.recordActiveWeek(week, clubs: game.clubs) }
++        game.week = 13
++        let incoming = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .lb })
++        let outgoing = try XCTUnwrap(game.clubs[team].depth(at: .lb).last)
++        let terms = try Deal(annual: 18_000, years: 1, guaranteed: 6_000, shape: .even)
++        let budget = try game.contractOutlook(for: incoming, club: team, deal: terms, extending: false, releasing: outgoing.id)
++        XCTAssertEqual(budget.seasons.first?.salary, 6_000)
++        XCTAssertEqual(budget.remainingSalaryWeeks, 6)
++        let excess = try Deal(annual: 18_000, years: 1, guaranteed: 6_001, shape: .even)
++        XCTAssertThrowsError(try game.makeOffer(to: incoming.id, deal: excess, releasing: outgoing.id))
++        try game.makeOffer(to: incoming.id, deal: terms, releasing: outgoing.id)
++        try game.resolveMarketRound()
++        let signed = try XCTUnwrap(game.market?.signings?[incoming.id])
++        XCTAssertEqual(signed.club, team)
++        XCTAssertEqual(signed.terms.current, 6_000)
++        XCTAssertEqual(signed.terms.guaranteed, 6_000)
++        XCTAssertEqual(signed.terms.originalAnnual, 18_000)
++        XCTAssertEqual(signed.terms.annualOffer.guaranteed, 18_000)
++        game.market?.recordActiveWeek(13, clubs: game.clubs)
++        XCTAssertEqual(game.market?.activePayroll?.earnedByClub[team]?[incoming.id], 1_000)
++        XCTAssertEqual(game.market?.contracts[incoming.id]?.guaranteed, 5_000)
++        XCTAssertTrue(game.market!.contracts[incoming.id]!.matchesSigning(signed.terms))
++        for week in 14...18 { game.market?.recordActiveWeek(week, clubs: game.clubs) }
++        XCTAssertEqual(game.market?.activePayroll?.earnedByClub[team]?[incoming.id], 6_000)
++        XCTAssertEqual(game.market?.contracts[incoming.id]?.current, 0)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ConditionalSigningTests.swift b/Tests/PersonnelCoreTests/ConditionalSigningTests.swift
+--- a/Tests/PersonnelCoreTests/ConditionalSigningTests.swift
++++ b/Tests/PersonnelCoreTests/ConditionalSigningTests.swift
+@@ -77,7 +77,7 @@
+         XCTAssertEqual(after.reserves?.waivers.map(\.id), [exit.id])
+         XCTAssertEqual(after.dead[club], option.charges)
+         XCTAssertEqual((0..<3).map { after.committed(game.clubs[club], year: $0) },
+-                       [before[0] + deal.salaries[0], before[1] - 6_000 + deal.salaries[1], before[2] - 1_000])
++                       [before[0] + 45_334, before[1] - 6_000 + deal.salaries[1], before[2] - 1_000])
+         XCTAssertTrue(after.news.contains { $0.contains(pool[0].name) && $0.contains("lapsed") })
+     }
+ 
+@@ -98,7 +98,7 @@
+ 
+     func testAnExtensionAgreedAfterTheBidRequiresANewReleaseDecision() throws {
+         var (game, club, pool, exit) = try setupMarket()
+-        let high = try Deal(annual: 55_000, years: 1, guaranteed: 55_000, shape: .even)
++        let high = try Deal(annual: 55_000, years: 1, guaranteed: 51_000, shape: .even)
+         try game.makeOffer(to: pool[0].id, deal: high, releasing: exit.id)
+         game.market?.extensions[exit.id] = try Deal(annual: 10_000, years: 2, guaranteed: 15_000, shape: .even)
+         try game.resolveMarketRound()
+diff --git a/Tests/PersonnelCoreTests/OpeningPracticeTests.swift b/Tests/PersonnelCoreTests/OpeningPracticeTests.swift
+--- a/Tests/PersonnelCoreTests/OpeningPracticeTests.swift
++++ b/Tests/PersonnelCoreTests/OpeningPracticeTests.swift
+@@ -72,7 +72,11 @@
+         try explicit.resolveMarketRound()
+         let terms = try XCTUnwrap(explicit.market?.contracts[target.id])
+         try explicit.advanceWeek()
+-        XCTAssertEqual(explicit.market?.contracts[target.id], terms)
++        let paid = try XCTUnwrap(explicit.market?.contracts[target.id])
++        let firstCheck = terms.current / 18
++        XCTAssertTrue(paid.matchesSigning(terms))
++        XCTAssertEqual(paid.current, terms.current - firstCheck)
++        XCTAssertEqual(explicit.market?.activePayroll?.earnedByClub[buyer]?[target.id], firstCheck)
+         XCTAssertEqual(explicit.clubs[buyer].players.filter { $0.id == target.id }.count, 1)
+         XCTAssertFalse(explicit.market!.reserves!.practice.values.joined().contains { $0.id == target.id })
+     }
+diff --git a/Windows/Engine/ContractPreview.swift b/Windows/Engine/ContractPreview.swift
+--- a/Windows/Engine/ContractPreview.swift
++++ b/Windows/Engine/ContractPreview.swift
+@@ -20,7 +20,8 @@
+         var lines: [String] = []
+         if let first = outlook.seasons.first {
+             let remaining = first.room >= 0 ? "\(contractDollars(first.room)) signing room left" : "\(contractDollars(-first.room)) short"
+-            lines.append("\(first.year) cap charge \(contractDollars(first.salary)) · \(remaining)")
++            let payable = outlook.partialPaySummary ?? "\(first.year) cap charge \(contractDollars(first.salary))"
++            lines.append("\(payable) · \(remaining)")
+             if first.room >= 0, let later = outlook.seasons.dropFirst().first(where: { $0.room < 0 }) {
+                 lines.append("\(later.year) signing budget · \(contractDollars(-later.room)) short")
+             }
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -5,7 +5,8 @@
+ }
+ 
+ func offerText(_ d: Deal) -> String {
+-    "\(d.years) yr · \(money(d.originalAnnual))/yr · \(money(d.guaranteed)) guaranteed · \(d.shape.rawValue)"
++    if d.partialSeasonPay != nil { return d.marketSummary }
++    return "\(d.years) yr · \(money(d.originalAnnual))/yr · \(money(d.guaranteed)) guaranteed · \(d.shape.rawValue)"
+ }
+ 
+ private let rooms = ["Office", "Roster", "Scouting", "Free agents", "Staff", "Trade calls", "Reserves", "Film", "Standings"]
+@@ -325,7 +326,8 @@
+     let office = g.offices[t.id]
+     let owner = g.ownershipReport(for: t.id)
+     let earned = (m.developmentalPayEarned?[t.id] ?? 0)
+-    let paid = earned > 0 ? "\nPaid to practice players and call-ups  ·  \(money(earned))" : ""
++    var paid = earned > 0 ? "\nPaid to practice players and call-ups  ·  \(money(earned))" : ""
++    if let regular = m.activePayroll?.total(for: t.id), regular > 0 { paid += "\nActive salary already charged  ·  \(money(regular))" }
+     var notes = [("Ownership", owner.target, owner.detail.joined(separator: "\n")),
+                  ("Coaching staff", t.plan.offense.rawValue + " / " + t.plan.defense.rawValue, "Head coach  ·  \(g.staffMember(.head, club: t.id)?.name ?? office.coach)"),
+                  ("Payroll", "\(money(m.committed(t))) committed", "Fixed league cap  ·  \(money(m.cap))\nActive players  ·  \(t.players.count)\nNext year's commitments  ·  \(money(m.committed(t, year: 1)))" + paid)]
+@@ -586,7 +588,9 @@
+                 actions.append(Choice("tag", "Tag for \(price)", confirm: "Use your franchise tag on \(a.name) for \(price) fully guaranteed?"))
+             }
+             if g.tradeWindowOpen && (m.contracts[a.id]?.years ?? 0) > 0 { actions.append(Choice("shopPlayer", "Shop player to the league")) }
+-            if [.season,.retention,.freeAgency,.camp].contains(m.phase) { actions.append(Choice("release", "Release player", confirm: "Release \(a.name)? Remaining guarantees count against the cap.")) }
++            if [.season,.retention,.freeAgency,.camp].contains(m.phase), let impact = m.releaseImpact(a.id) {
++                actions.append(Choice("release", "Release player", confirm: "Release \(a.name)?\n\(impact)"))
++            }
+         }
+         if let c = g.agentCounter(for: a.id, extending: !market) {
+             detail.append("Agent counter  ·  \(offerText(c.terms))\n\(c.reason)")

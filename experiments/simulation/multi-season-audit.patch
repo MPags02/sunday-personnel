@@ -1,0 +1,185 @@
+diff --git a/.github/workflows/windows.yml b/.github/workflows/windows.yml
+index 7259a9a..7bafd64 100644
+--- a/.github/workflows/windows.yml
++++ b/.github/workflows/windows.yml
+@@ -77,9 +77,9 @@ jobs:
+       - name: Play through the offseason and recover a save
+         shell: pwsh
+         run: python -X utf8 Windows/test-offseason.py "$env:RUNNER_TEMP/playtest/engine/PersonnelEngine.exe"
+-      - name: Reconcile a full league season and record simulation distributions
++      - name: Reconcile two league seasons across an offseason and save reload
+         shell: pwsh
+-        run: python -X utf8 Tools/audit_simulation.py --engine "$env:RUNNER_TEMP/playtest/engine/PersonnelEngine.exe" --seed 64511 --play-by-play
++        run: python -X utf8 Tools/audit_simulation.py --engine "$env:RUNNER_TEMP/playtest/engine/PersonnelEngine.exe" --seed 64511 --seasons 2 --play-by-play
+       - name: Play through year two using the desktop controls
+         shell: pwsh
+         run: ./Windows/test-desktop.ps1 -Executable "$env:RUNNER_TEMP/playtest/SundayPersonnel.exe"
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 1cc2831..a0ff484 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -5,6 +5,7 @@ import json
+ import math
+ import os
+ import plistlib
++import shutil
+ import subprocess
+ from collections import Counter, defaultdict
+ from pathlib import Path
+@@ -22,7 +23,7 @@ STATS = {
+ LEADERS = ("passing", "rushing", "receiving", "catches", "sacks")
+ 
+ 
+-def read_career(path):
++def read_career(path, *, include_history=True):
+     with path.open("rb") as file:
+         try:
+             envelope = plistlib.load(file)
+@@ -32,6 +33,8 @@ def read_career(path):
+     if "dynasty" in envelope:
+         dynasty = envelope["dynasty"]
+         career = plistlib.loads(dynasty["live"])
++        if not include_history:
++            return career
+         history = {}
+         for page in dynasty["pages"]:
+             history.update(plistlib.loads(page))
+@@ -572,7 +575,26 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+     return len(game["players"])
+ 
+ 
+-def audit_fresh_season(executable, seed, play_by_play=False):
++def advance_offseason(play, career_id, year):
++    office = play("retention")
++    if not office.get("phase"):
++        play("job", key=office["rows"][0]["key"])
++    play("freeAgency")
++    for _ in range(6):
++        play("resolve")
++    board = play("draft")
++    while board["phase"] == "Draft":
++        prospect = board["rows"][0]
++        board = play("pick", screen="Scouting", key=prospect["key"])
++    play("finishPreseason")
++    play("camp")
++    play("next")
++    restored = play("load", key=career_id)
++    if (restored.get("year"), restored.get("phase"), restored.get("title")) != (year + 1, "Season", "Week 1"):
++        raise ValueError(f"Failed to reopen the {year + 1} regular season after camp")
++
++
++def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_careers=None):
+     with TemporaryDirectory(prefix="sunday-personnel-audit-") as directory:
+         with subprocess.Popen([str(executable.resolve())], env={**os.environ, "SUNDAY_PERSONNEL_SAVES": directory},
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") as process:
+@@ -585,35 +607,52 @@ def audit_fresh_season(executable, seed, play_by_play=False):
+                 return response
+             try:
+                 jobs = play("new", seed=seed)
+-                play("job", key=jobs["rows"][0]["key"])
+-                save = Path(directory) / (jobs["careerID"] + ".career")
++                office = play("job", key=jobs["rows"][0]["key"])
++                career_id = jobs["careerID"]
++                start_year = office["year"]
++                save = Path(directory) / (career_id + ".career")
+                 if play_by_play:
+                     by_period, by_score = defaultdict(Counter), defaultdict(Counter)
+                     throw_clock = defaultdict(list)
+                     rush_clock = defaultdict(list)
+                     carries = defaultdict(list)
+                     passing_splits = defaultdict(Counter)
+-                    seen = set()
+                     player_lines = 0
+-                    for week in range(1, 19):
+-                        play("week")
+-                        game = read_career(save).get("latestGame") or {}
+-                        fixture = (game.get("playedFixture") or {}).get("scheduled", {})
+-                        if fixture.get("week") == week and fixture["fixture"] not in seen:
+-                            player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits, rush_clock, carries)
+-                            seen.add(fixture["fixture"])
+-                    if len(seen) != 17:
+-                        raise ValueError(f"Found {len(seen)} featured regular-season games in the fresh league")
+-                play("seasonEnd")
++                    featured_games = 0
++                for index in range(seasons):
++                    year = start_year + index
++                    if play_by_play:
++                        seen = set()
++                        for week in range(1, 19):
++                            play("week")
++                            game = read_career(save, include_history=False).get("latestGame") or {}
++                            fixture = (game.get("playedFixture") or {}).get("scheduled", {})
++                            if fixture.get("week") == week and fixture["fixture"] not in seen:
++                                player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits, rush_clock, carries)
++                                seen.add(fixture["fixture"])
++                        if len(seen) != 17:
++                            raise ValueError(f"Found {len(seen)} featured regular-season games in {year}")
++                        featured_games += len(seen)
++                    play("seasonEnd")
++                    if index + 1 < seasons:
++                        advance_offseason(play, career_id, year)
+             finally:
+                 process.stdin.close()
+         if process.returncode:
+             raise RuntimeError(f"Game engine exited with status {process.returncode}")
+         result = audit(read_career(save))
+-        if result["coverage"].get("league_games") != 272 or result["completed_seasons"] != 1:
+-            raise ValueError("The fresh league did not record one complete regular season.")
++        coverage = result["coverage"]
++        if (coverage.get("league_games") != 272 * seasons or coverage.get("seasons_with_all_weekly_records") != seasons
++                or result["completed_seasons"] != seasons):
++            raise ValueError(f"The fresh league did not record all weekly results for {seasons} completed seasons.")
++        if keep_careers is not None:
++            keep_careers.mkdir(parents=True, exist_ok=True)
++            output = keep_careers / f"seed-{seed}-{seasons}-seasons.career"
++            with save.open("rb") as source, output.open("xb") as destination:
++                shutil.copyfileobj(source, destination)
++            result["exported_career"] = str(output)
+         if play_by_play:
+-            result["featured_play_by_play"] = {"games": len(seen), "player_box_scores": player_lines,
++            result["featured_play_by_play"] = {"games": featured_games, "player_box_scores": player_lines,
+                                                "calls_by_quarter": by_period, "calls_by_score_and_time": by_score}
+             result["featured_play_by_play"]["snap_to_throw"] = {
+                 group: {"attempts": len(times), "mean_seconds": round(sum(times) / len(times), 3),
+@@ -637,10 +676,14 @@ def main():
+     parser.add_argument("saves", nargs="*", type=Path, help="Exported .career files to read")
+     parser.add_argument("--engine", type=Path, help="Play a fresh season with this Windows PersonnelEngine.exe")
+     parser.add_argument("--seed", type=int, action="append", help="Fresh career seed. Repeat for a paired cohort.")
+-    parser.add_argument("--play-by-play", action="store_true", help="Rebuild the 17 featured game boxes quarter by quarter")
++    parser.add_argument("--seasons", type=int, default=1, help="Consecutive regular seasons to play per fresh career")
++    parser.add_argument("--keep-careers", type=Path, help="Directory for a new, portable copy of each tested career")
++    parser.add_argument("--play-by-play", action="store_true", help="Rebuild each season’s 17 featured game boxes quarter by quarter")
+     args = parser.parse_args()
+-    if not (args.saves or args.engine) or ((args.seed or args.play_by_play) and not args.engine):
+-        parser.error("Supply career files, or use --engine with optional --seed values.")
++    if args.seasons < 1:
++        parser.error("--seasons must be positive.")
++    if not (args.saves or args.engine) or ((args.seed or args.play_by_play or args.seasons != 1 or args.keep_careers) and not args.engine):
++        parser.error("Supply career files, or use --engine for fresh career options.")
+     failed = False
+     for path in args.saves:
+         result = audit(read_career(path))
+@@ -648,7 +691,7 @@ def main():
+         failed |= bool(result["accounting_errors"])
+     if args.engine:
+         for seed in args.seed or [64511]:
+-            result = audit_fresh_season(args.engine, seed, args.play_by_play)
++            result = audit_fresh_season(args.engine, seed, args.play_by_play, args.seasons, args.keep_careers)
+             print(json.dumps({"seed": seed, **result}), flush=True)
+             failed |= bool(result["accounting_errors"])
+     raise SystemExit(int(failed))
+diff --git a/docs/development.md b/docs/development.md
+index 192594e..8dfef91 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -4,7 +4,9 @@
+ 
+ For each completed season, the career audit lists the receiving yardage leader, anyone tied for the lead, and every other 2,000-yard receiver. Each line includes targets, catch rate and yards per catch. Complete weekly records also supply the best game, the number of 100-yard games, and each club’s share of full-season pass attempts thrown to the player. Players who change clubs get one share for each club. Deep target and catch counts include only throws with recorded air yards.
+ 
+-The Windows build plays a seeded league season and reconciles its 272 regular-season games on every engine change. To repeat the check, run `python Tools/audit_simulation.py --engine path/to/PersonnelEngine.exe --seed 64511 --play-by-play`. Each of the GM's 17 regular-season games gets a second check that rebuilds nine individual box-score statistics from the recorded plays by quarter. The output counts passes and runs by score margin and game clock. Scrambles and sacks count as called passes, and kneels are excluded from play selection. Pass additional seeds to compare the same clubs across two engine builds. On either platform, `python Tools/audit_simulation.py exported.career` also examines an existing career, including paged dynasty files. Both commands print JSON. Contradictory records give a failing exit code.
++The Windows build plays two seeded league seasons and reconciles all 544 regular-season games across the offseason and a save reload. Run `python Tools/audit_simulation.py --engine path/to/PersonnelEngine.exe --seed 64511 --seasons 2 --play-by-play` to repeat it. For the GM’s 17 regular-season games each year, the audit rebuilds individual box scores by quarter, including sacks allowed, pressures and snaps. It also counts runs and passes by score margin and game clock. Scrambles and sacks count as called passes. Kneels are excluded from play selection.
++
++Add `--seasons 8` to follow the same players through eight consecutive seasons. Between seasons the test goes through free agency, picks the highest prospect on the public board at each owned draft pick, runs camp and reopens the saved career in Week 1. If the GM loses their job, the test accepts the first offer. Add `--keep-careers DIRECTORY` to keep a playable copy. Repeat `--seed` to test independent leagues. On either platform, `python Tools/audit_simulation.py exported.career` checks an existing save, including paged dynasty files. The audit prints JSON and exits with a failure on contradictory records.
+ 
+ Check football at three scales. Within games, compare scoring by quarter, volume per team and individual peaks. For each season, compare the median and upper tail of player production, role shares and the league leaders. Across a dynasty, inspect career totals and how often a league record changes hands. Use the counts of available fixtures and seasons alongside every distribution. Featured scoring sequences and league-wide regular-season records have different coverage.
+ 

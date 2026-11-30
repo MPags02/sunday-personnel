@@ -1,0 +1,271 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 7336ddd..b1d9b28 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -100,6 +100,7 @@ public struct FootballGame {
+             let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
+             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear, defensiveWear: wear)
++            event.personnel = group.personnel
+             event.offensiveUnit = group.offense.map(\.id)
+             event.defensiveUnit = group.defense.map(\.id)
+             let safetyDown = !kneel && bringSafetyForward(against: originalSide, plan: defensivePlan, distance: distance)
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 78ed113..bcf8262 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -26,6 +26,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var onside: OnsideKick?
+     public var attack: Attack?
+     public var coverage: Coverage?
++    var personnel: ScrimmagePersonnel?
+     public var extraBlocker: Bool?
+     public var offensiveUnit: [Int] = []
+     public var defensiveUnit: [Int] = []
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index bb5299b..b7ffdfe 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -163,7 +163,40 @@ public struct ProtectionDuel {
+     var advantage: Double { rush - protection }
+ }
+ 
++/// The two variable scrimmage slots are the second tight end/third receiver and the nickel corner/third linebacker.
++struct ScrimmagePersonnel: Codable, Equatable {
++    let twoTightEnds, nickel: Bool
++    var emergencyPlayers: [Int]?
++
++    private static let offenseBase: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te]
++    private static let twoEndOffense = offenseBase + [.te]
++    private static let threeWideOffense = offenseBase + [.wr]
++    private static let baseDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.lb,.cb,.cb,.s,.s]
++    private static let nickelDefense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.cb,.cb,.cb,.s,.s]
++
++    var offenseSlots: [Position] { twoTightEnds ? Self.twoEndOffense : Self.threeWideOffense }
++    var defenseSlots: [Position] { nickel ? Self.nickelDefense : Self.baseDefense }
++
++    mutating func recordEmergencyPlayers(offense: [Athlete], defense: [Athlete]) {
++        var ids: [Int] = []
++        for (slot, athlete) in zip(offenseSlots, offense) where athlete.position != slot { ids.append(athlete.id) }
++        for (slot, athlete) in zip(defenseSlots, defense) where athlete.position != slot { ids.append(athlete.id) }
++        if !ids.isEmpty { emergencyPlayers = ids }
++    }
++}
++
++extension PlayEvent {
++    func assignments(onOffense: Bool) -> Zip2Sequence<[Position], [Int]>? {
++        guard let personnel else { return nil }
++        let players = onOffense ? offensiveUnit : defensiveUnit
++        let slots = onOffense ? personnel.offenseSlots : personnel.defenseSlots
++        guard slots.count == players.count else { return nil }
++        return zip(slots, players)
++    }
++}
++
+ struct Formation {
++    let personnel: ScrimmagePersonnel
+     let offense, defense: [Athlete]
+     let passer, back, target, edge, corner, tackle: Athlete
+     let protection, rush, runBlock, pursuit: Double
+@@ -224,9 +257,11 @@ struct Formation {
+ 
+     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
+          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double]) {
+-        let extra: Position = heavy ? .te : .wr
+-        let offense = attackers.unit([.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te,extra], wear: offensiveWear)
+-        let defense = defenders.unit([.edge,.dt,.dt,.edge,.lb,.lb,nickel ? .cb : .lb,.cb,.cb,.s,.s], wear: defensiveWear)
++        var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
++        let offense = attackers.unit(personnel.offenseSlots, wear: offensiveWear)
++        let defense = defenders.unit(personnel.defenseSlots, wear: defensiveWear)
++        personnel.recordEmergencyPlayers(offense: offense, defense: defense)
++        self.personnel = personnel
+         self.offense = offense
+         self.defense = defense
+         passer = offense[0]
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index b1a5efe..4f95b73 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -184,6 +184,14 @@ public extension PlayEvent {
+         else if points == 2 && kind != .fieldGoal { film.result += " · safety" }
+         if let attack { film.chart.append(FilmFact(label: "Offense", value: attack.rawValue)) }
+         if let coverage { film.chart.append(FilmFact(label: "Coverage", value: coverage.rawValue)) }
++        if let emergency = personnel?.emergencyPlayers {
++            var changes: [String] = []
++            for onOffense in [true, false] {
++                guard let slots = assignments(onOffense: onOffense) else { continue }
++                for (position, id) in slots where emergency.contains(id) { changes.append("\(name(id)) at \(position.rawValue)") }
++            }
++            if !changes.isEmpty { film.chart.append(FilmFact(label: "Emergency cover", value: changes.joined(separator: ", "))) }
++        }
+         if let staffReview { film.chart.append(FilmFact(label: "Staff review", value: staffReview)) }
+         if let clock = timeoutClock, timeoutTeam == offenseID {
+             film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · Field goal setup", clock / 60, clock % 60)))
+diff --git a/Sources/PersonnelCore/League/MedicalHistory.swift b/Sources/PersonnelCore/League/MedicalHistory.swift
+index 01bb67c..12d6da6 100644
+--- a/Sources/PersonnelCore/League/MedicalHistory.swift
++++ b/Sources/PersonnelCore/League/MedicalHistory.swift
+@@ -19,7 +19,9 @@ struct MedicalFollowUp: Codable, Equatable {
+     var elapsed = 0
+     var clearance: String?
+     var games = 0
++    // Legacy follow-ups counted the listed position group's workload without recording its assignments.
+     var cover: [Int: Work] = [:]
++    var chartedCover: [Int: Work]?
+ }
+ 
+ extension InjuryRecord {
+@@ -48,6 +50,17 @@ extension InjuryRecord {
+     }
+ }
+ 
++private extension GameRecord {
++    func scrimmageWork(for club: Int) -> [Position: [Int: Int]]? {
++        var counts: [Position: [Int: Int]] = [:]
++        for play in events {
++            guard let slots = play.assignments(onOffense: play.offenseID == club) else { continue }
++            for (position, id) in slots { counts[position, default: [:]][id, default: 0] += 1 }
++        }
++        return counts.isEmpty ? nil : counts
++    }
++}
++
+ extension Career {
+     mutating func recordInjury(_ event: PlayEvent, home: Int, away: Int, preseason: Bool) {
+         guard let player = event.injuredID, let weeks = event.recoveryWeeks, weeks > 0 else { return }
+@@ -72,22 +85,32 @@ extension Career {
+         for id in [game.homeID, game.awayID] {
+             let team = clubs[id]
+             let unavailable = team.players.filter { $0.weeksOut > 0 } + (market?.reserves?.injured[id] ?? []).filter { $0.weeksOut > 0 }
++            lazy var assignments = game.scrimmageWork(for: id)
+             for athlete in unavailable {
+                 guard let index = injuriesByPlayer?[athlete.id]?.indices.last,
+                       let report = injuriesByPlayer?[athlete.id]?[index], report.club == id,
+                       var follow = report.followUp, follow.clearance == nil else { continue }
+                 follow.games += 1
+                 if let incumbents = follow.otherStarters {
+-                    for peer in team.depth(at: follow.position) where !incumbents.contains(peer.id) {
+-                        guard let line = game.players[peer.id] else { continue }
+-                        let snaps: Int
+-                        switch follow.position {
+-                        case .k: snaps = line.fieldGoalAttempts
+-                        case .p: snaps = line.punting?.punts ?? 0
+-                        default: snaps = line.snaps - (line.specialSnaps ?? 0)
++                    let kicking = follow.position == .k || follow.position == .p
++                    if kicking || assignments != nil {
++                        var work = follow.chartedCover ?? [:]
++                        let job = kicking ? [:] : assignments?[follow.position] ?? [:]
++                        for peer in team.players where !incumbents.contains(peer.id) {
++                            let snaps: Int
++                            switch follow.position {
++                            case .k: snaps = game.players[peer.id]?.fieldGoalAttempts ?? 0
++                            case .p: snaps = game.players[peer.id]?.punting?.punts ?? 0
++                            default: snaps = job[peer.id] ?? 0
++                            }
++                            if snaps > 0 { work[peer.id, default: .init(name: peer.name, snaps: 0)].snaps += snaps }
+                         }
+-                        if snaps > 0 {
+-                            follow.cover[peer.id, default: .init(name: peer.name, snaps: 0)].snaps += snaps
++                        follow.chartedCover = work
++                    } else {
++                        for peer in team.depth(at: follow.position) where !incumbents.contains(peer.id) {
++                            guard let line = game.players[peer.id] else { continue }
++                            let snaps = line.snaps - (line.specialSnaps ?? 0)
++                            if snaps > 0 { follow.cover[peer.id, default: .init(name: peer.name, snaps: 0)].snaps += snaps }
+                         }
+                     }
+                 }
+@@ -112,9 +135,16 @@ extension Career {
+             }
+             lines.append("\(follow.games) competitive \(follow.games == 1 ? "game" : "games") missed with \(club).")
+             let unit = follow.position == .k ? "field-goal attempts" : follow.position == .p ? "punts" : "scrimmage snaps"
+-            let peers = follow.cover.sorted { a, b in a.value.snaps == b.value.snaps ? a.key < b.key : a.value.snaps > b.value.snaps }
+-            if !peers.isEmpty {
+-                lines.append("\(follow.position.rawValue) cover during absence · " + peers.map { "\($0.value.name) \($0.value.snaps)" }.joined(separator: ", ") + " (\(unit))")
++            func credits(_ values: [Int: MedicalFollowUp.Work]) -> String {
++                values.sorted { a, b in a.value.snaps == b.value.snaps ? a.key < b.key : a.value.snaps > b.value.snaps }
++                    .map { "\($0.value.name) \($0.value.snaps)" }.joined(separator: ", ")
++            }
++            if let work = follow.chartedCover, !work.isEmpty {
++                lines.append("\(follow.position.rawValue) cover during absence · " + credits(work) + " (\(unit))")
++            }
++            if !follow.cover.isEmpty {
++                let priorUnit = follow.position == .k || follow.position == .p ? unit : "snaps"
++                lines.append("Earlier \(follow.position.rawValue) room workload · " + credits(follow.cover) + " (\(priorUnit))")
+             }
+             return lines.joined(separator: "\n")
+         }
+diff --git a/Tests/PersonnelCoreTests/MedicalHistoryTests.swift b/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
+index 9132c2c..c44143c 100644
+--- a/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
++++ b/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
+@@ -42,7 +42,7 @@ final class MedicalHistoryTests: XCTestCase {
+         let line = try XCTUnwrap(career.latestGame?.players[backup.id])
+         XCTAssertGreaterThan(line.attempts, 0)
+         XCTAssertEqual(file.games, 1)
+-        XCTAssertEqual(file.cover[backup.id]?.snaps, line.snaps - (line.specialSnaps ?? 0))
++        XCTAssertEqual(file.chartedCover?[backup.id]?.snaps, line.snaps - (line.specialSnaps ?? 0))
+         XCTAssertNil(file.clearance)
+         try career.advanceWeek()
+         let saved = try PropertyListEncoder().encode(career)
+@@ -83,6 +83,60 @@ final class MedicalHistoryTests: XCTestCase {
+         XCTAssertTrue(career.medicalHistory(for: id)[1].contains("Clearance date unrecorded"))
+     }
+ 
++    func testFilmAndMedicalCountTheJobOnEachPlayAlongsideAnOlderUnchartedReport() throws {
++        var career = Career(seed: 11)
++        let club = career.openings[2], opponent = (club + 1) % 32
++        try career.acceptJob(club)
++        let centers = career.clubs[club].depth(at: .c), guards = career.clubs[club].depth(at: .og)
++        let absent = centers[0], relief = centers[1], swingGuard = guards[2]
++        let index = try XCTUnwrap(career.clubs[club].players.firstIndex { $0.id == absent.id })
++        career.clubs[club].players[index].weeksOut = 4
++        var follow = MedicalFollowUp(position: .c, otherStarters: [], adjustment: 0)
++        follow.cover[relief.id] = .init(name: relief.name, snaps: 20)
++        career.injuriesByPlayer = [absent.id: [.init(year: career.year, week: 2, club: club, expectedWeeks: 4,
++                                                     preseason: false, followUp: follow)]]
++        var offense = try AvailableRoster(career.clubs[club])
++        let defense = try AvailableRoster(career.clubs[opponent])
++        func play(_ id: Int, nickel: Bool, heavy: Bool, wear: [Int: Double]) -> PlayEvent {
++            let group = Formation(attackers: offense, defenders: defense, nickel: nickel, heavy: heavy,
++                                  targetDraw: 0.2, leftEdge: true, offensiveWear: wear, defensiveWear: [:])
++            var event = PlayEvent(id: id, quarter: 1, seconds: 500, offenseID: club, down: 1, toGo: 10, spot: 25, kind: .run, yards: 1)
++            event.offensiveUnit = group.offense.map(\.id)
++            event.defensiveUnit = group.defense.map(\.id)
++            event.personnel = group.personnel
++            return event
++        }
++        let normal = play(1, nickel: true, heavy: false, wear: [guards[0].id: 1])
++        XCTAssertTrue([3, 5].contains { normal.offensiveUnit[$0] == swingGuard.id })
++        XCTAssertEqual(normal.offensiveUnit[4], relief.id)
++        XCTAssertEqual(normal.personnel?.offenseSlots[10], .wr)
++        XCTAssertEqual(normal.personnel?.defenseSlots[6], .cb)
++        XCTAssertTrue(offense.withdraw(relief))
++        let emergency = play(2, nickel: false, heavy: true, wear: [:])
++        XCTAssertEqual(emergency.offensiveUnit[4], swingGuard.id)
++        XCTAssertEqual(emergency.personnel?.offenseSlots[10], .te)
++        XCTAssertEqual(emergency.personnel?.defenseSlots[6], .lb)
++        let names = career.filmNameLookup()
++        XCTAssertFalse(normal.film(name: names).chart.contains { $0.label == "Emergency cover" })
++        XCTAssertEqual(emergency.film(name: names).chart.first { $0.label == "Emergency cover" }?.value, "\(swingGuard.name) at C")
++
++        var book = GameRecord(homeID: club, awayID: opponent)
++        book.append(normal)
++        book.append(emergency)
++        career.observeMedicalAbsences(in: book)
++        let reopened = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(career))
++        let work = try XCTUnwrap(reopened.injuriesByPlayer?[absent.id]?.last?.followUp)
++        XCTAssertEqual(work.chartedCover?.mapValues(\.snaps), [swingGuard.id: 1, relief.id: 1])
++        XCTAssertEqual(work.cover[relief.id]?.snaps, 20)
++        let report = reopened.medicalHistory(for: absent.id)[0]
++        XCTAssertTrue(report.contains("\(swingGuard.name) 1"))
++        XCTAssertTrue(report.contains("Earlier C room workload · \(relief.name) 20 (snaps)"))
++        var legacy = emergency
++        legacy.personnel = nil
++        XCTAssertNil(legacy.assignments(onOffense: true))
++        XCTAssertFalse(legacy.film(name: names).chart.contains { $0.label == "Emergency cover" })
++    }
++
+     func testCoverOmitsEstablishedStartersSpecialTeamsWorkAndWeeksWithoutAGame() throws {
+         var career = Career(seed: 101)
+         let club = career.openings[0], opponent = (club + 1) % 32

@@ -1,0 +1,17 @@
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 377ba18..e00de5d 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -197,7 +197,11 @@ final class FootballGameTests: XCTestCase {
+                     else if run.kind == .fumble { result = "contact before fumble" }
+                     else if run.points > 0 { result = "contact before score" }
+                     else if run.readOption?.slid == true { result = "contact before slide" }
+-                    else { result = "tackle made" }
++                    else if let helper = run.tackle?.assistID {
++                        XCTAssertNotEqual(helper, contact.defenderID)
++                        XCTAssertTrue(run.defensiveUnit.contains(helper))
++                        result = "assisted by \(helper)"
++                    } else { result = "tackle made" }
+                     let gain = contact.yardsFromLine.map { " · \(run.yards - $0) yd after" } ?? ""
+                     let block = contact.block.map { " vs \($0.blockerID)" } ?? ""
+                     if let id = contact.block?.blockerID { XCTAssertTrue(run.offensiveUnit.contains(id)) }

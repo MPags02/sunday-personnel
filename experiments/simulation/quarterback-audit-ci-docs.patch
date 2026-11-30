@@ -1,0 +1,26 @@
+diff --git a/.github/workflows/check.yml b/.github/workflows/check.yml
+index 467f143..0b18f13 100644
+--- a/.github/workflows/check.yml
++++ b/.github/workflows/check.yml
+@@ -11,4 +11,6 @@ jobs:
+     steps:
+       - uses: actions/checkout@v4
++      - name: Test game and career statistics accounting
++        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
+       - name: Generate a career with the historical JSON-save game
+         shell: bash
+diff --git a/docs/development.md b/docs/development.md
+index 6dafdfb..6b9347b 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -3,4 +3,10 @@
+ ## Testing the football simulation
+ 
++The career audit follows each passer with at least 200 attempts through every qualifying season. Each row keeps the number of downfield and short first reads, how often each drew pressure, and the number of throws to downfield routes. A sack, scramble or outlet can follow a downfield first read. The play-by-play check rebuilds read counts and pressure counts from each quarterback's snaps, quarter by quarter. Older saves retain their recorded sample sizes. A partial route chart has no season-wide throw percentage.
++
++For a downfield passing reference, 11.6% of 85,884 identified NFL regulation targets in the 2021–25 regular seasons traveled at least 20 air yards. Mean target depth was 7.79 yards overall and 8.60 on 16,894 fourth-quarter targets by trailing teams. Use official pass attempts with a named receiver and recorded air yards, excluding spikes, sacks and two-point tries. On the Windows build at d97f895, two matched-definition samples from 51 featured games had 48 of 1,064 and 74 of 1,703 targets reach 20 air yards. Fourth-quarter target depth while trailing was 5.36 and 5.05 yards. Track where the route goes, when the quarterback releases, and how much field remains. [nflverse play-by-play data](https://nflreadr.nflverse.com/reference/load_pbp.html)
++
++In 1,024 exhibition games with all 32 clubs, 7.13% of 60,835 regulation targets reached 20 air yards. For trailing teams in the final two minutes starting at least 30 yards from the end zone, the simulation averaged 6.84 air yards on 2,636 targets, with 7.36% reaching 20. The same NFL situation averaged 10.57 air yards on 2,949 targets, with 18.51% reaching 20. This comparison uses pre-snap scores and counts targets by their intended depth, including incompletions. [nflverse play-by-play data](https://nflreadr.nflverse.com/reference/load_pbp.html)
++
+ For each completed season, the career audit lists every receiving yardage leader and every other 2,000-yard receiver. Each line includes targets, catch rate and yards per catch. Complete weekly records supply the best game, the number of 100-yard games and the player's share of pass attempts at each club. Where film exists, the report shows first- and second-read windows won and their opportunities, checkdowns, catchable balls and drops. Deep targets include only throws with recorded air yards. A separate distribution covers catch rates, first-read wins and deep target shares for receivers with at least 140 targets.
+ 

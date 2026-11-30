@@ -1,0 +1,284 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index e59b10f..40be541 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -202,7 +202,8 @@ public struct FootballGame {
+         }
+ 
+         let change = originalSide != side
+-        var elapsed = random.integer(4...9)
++        let liveSeconds = random.integer(4...9)
++        var elapsed = liveSeconds
+         let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+         if !deadBall {
+             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
+@@ -228,6 +229,11 @@ public struct FootballGame {
+                 }
+             }
+         }
++        if let warning = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: seconds,
++                                              atWhistle: seconds - liveSeconds, nextSnap: seconds - elapsed) {
++            elapsed = seconds - warning
++            event.twoMinuteWarningClock = warning
++        }
+         finishTouchdown(&event, at: max(0, seconds - elapsed))
+         if event.points > 0 { event.scoringSeconds = max(0, seconds - elapsed) }
+         if event.pass != nil {
+@@ -255,6 +261,13 @@ public struct FootballGame {
+         return event
+     }
+ 
++    /// A live down finishes. Between plays the official stops the clock at exactly 2:00.
++    static func twoMinuteWarning(quarter: Int, playoff: Bool, before: Int, atWhistle: Int, nextSnap: Int) -> Int? {
++        guard before > 120, nextSnap <= 120 else { return nil }
++        let endOfHalf = quarter == 2 || quarter == 4 || (quarter > 4 && (!playoff || quarter.isMultiple(of: 2)))
++        return endOfHalf ? max(0, min(120, atWhistle)) : nil
++    }
++
+     // On a running clock the staff can use the final play clock to set up its winning kick.
+     static func finalKickTimeout(quarter: Int, playoff: Bool, margin: Int, timeouts: Int, atWhistle: Int, distance: Int, range: Int) -> Int? {
+         let savesKick = (quarter == 4 && margin == 0) || (quarter == 5 && !playoff && (-3...0).contains(margin))
+@@ -767,6 +780,8 @@ public struct FootballGame {
+             else { resetSeries(at: start + gain) }
+             seconds = max(0, seconds - random.integer(5...12))
+         }
++        event.twoMinuteWarningClock = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: event.seconds,
++                                                            atWhistle: seconds, nextSnap: seconds)
+         finishTouchdown(&event, at: seconds)
+         if event.points > 0 { event.scoringSeconds = seconds }
+         checkKickInjury(specialist: kicker, kickingSide: kickingSide, event: &event)
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 8ff4d62..8f10b36 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -49,6 +49,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var firstDown = false
+     public var timeoutTeam: Int?
+     public var timeoutClock: Int?
++    public var twoMinuteWarningClock: Int?
+     public var detail = ""
+ 
+     var puntFieldPosition: (receivingSpot: Int, netYards: Int)? {
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 43c146a..32035d8 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -255,6 +255,9 @@ public extension PlayEvent {
+             if !changes.isEmpty { film.chart.append(FilmFact(label: "Emergency cover", value: changes.joined(separator: ", "))) }
+         }
+         if let staffReview { film.chart.append(FilmFact(label: "Staff review", value: staffReview)) }
++        if let clock = twoMinuteWarningClock {
++            film.chart.append(FilmFact(label: "Two-minute warning", value: String(format: "%d:%02d", clock / 60, clock % 60)))
++        }
+         if let clock = timeoutClock, timeoutTeam == offenseID {
+             film.chart.append(FilmFact(label: "Offensive timeout", value: String(format: "%d:%02d · Field goal setup", clock / 60, clock % 60)))
+         }
+diff --git a/Tests/PersonnelCoreTests/TwoMinuteWarningTests.swift b/Tests/PersonnelCoreTests/TwoMinuteWarningTests.swift
+new file mode 100644
+index 0000000..fddfb6a
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/TwoMinuteWarningTests.swift
+@@ -0,0 +1,50 @@
++import XCTest
++@testable import PersonnelCore
++
++final class TwoMinuteWarningTests: XCTestCase {
++    func testClockStopsBetweenSnapsAndLetsAPlayAcrossTwoMinutesFinish() {
++        func warning(_ quarter: Int, _ playoff: Bool, _ before: Int, _ whistle: Int, _ next: Int) -> Int? {
++            FootballGame.twoMinuteWarning(quarter: quarter, playoff: playoff, before: before, atWhistle: whistle, nextSnap: next)
++        }
++        XCTAssertEqual(warning(2, false, 145, 138, 103), 120)
++        XCTAssertEqual(warning(4, false, 122, 115, 79), 115)
++        XCTAssertEqual(warning(4, false, 125, 120, 120), 120)
++        XCTAssertNil(warning(2, false, 120, 115, 78))
++        XCTAssertNil(warning(4, false, 145, 138, 128))
++        XCTAssertNil(warning(1, false, 122, 115, 79))
++        XCTAssertNil(warning(3, false, 122, 115, 79))
++        XCTAssertEqual(warning(5, false, 122, 115, 115), 115)
++        XCTAssertNil(warning(5, true, 122, 115, 115))
++        XCTAssertEqual(warning(6, true, 122, 115, 115), 115)
++        XCTAssertNil(warning(7, true, 122, 115, 115))
++        XCTAssertEqual(warning(8, true, 122, 115, 115), 115)
++    }
++
++    func testEachHalfRecordsOneOfficialStoppageWithoutChargingATeamOrAddingASnap() throws {
++        let clubs = Career(seed: 64511).clubs
++        var sawBetween = false, sawLive = false
++        for seed in 1...16 {
++            var sim = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
++            let game = sim.finish()
++            for quarter in [2, 4] {
++                let stops = game.events.filter { $0.quarter == quarter && $0.twoMinuteWarningClock != nil }
++                XCTAssertEqual(stops.count, 1)
++                let play = try XCTUnwrap(stops.first)
++                let next = game.events[play.id + 1]
++                let clock = try XCTUnwrap(play.twoMinuteWarningClock)
++                XCTAssertEqual(next.quarter, quarter)
++                XCTAssertEqual(next.seconds, clock)
++                XCTAssertGreaterThan(play.seconds, 120)
++                XCTAssertNil(play.timeoutTeam)
++                XCTAssertTrue(play.film(name: String.init).chart.contains { $0.label == "Two-minute warning" })
++                sawBetween = sawBetween || clock == 120
++                sawLive = sawLive || clock < 120
++                let stored = try PropertyListEncoder().encode(play)
++                XCTAssertEqual(try PropertyListDecoder().decode(PlayEvent.self, from: stored).twoMinuteWarningClock, clock)
++            }
++            XCTAssertFalse(game.events.contains { [1, 3].contains($0.quarter) && $0.twoMinuteWarningClock != nil })
++        }
++        XCTAssertTrue(sawBetween)
++        XCTAssertTrue(sawLive)
++    }
++}
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 74a24dd..0545f0f 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -521,6 +521,64 @@ def rushing_gain_report(carries):
+     return report
+ 
+ 
++def late_game_possessions(game):
++    """Follow one-score fourth-quarter possessions from the first snap at or below 2:00."""
++    scores = Counter()
++    results = []
++    possession = active = None
++    fixture = (game.get("playedFixture") or {}).get("scheduled") or {}
++
++    def finish(reason):
++        nonlocal active, possession
++        if active is not None:
++            club = active["club"]
++            other = game["awayID"] if club == game["homeID"] else game["homeID"]
++            active["end"] = reason
++            active["ending_margin"] = scores[club] - scores[other]
++            results.append(active)
++        active = possession = None
++
++    for play in game["events"]:
++        team, kind, period = play["offenseID"], play["kind"], play["quarter"]
++        other = game["awayID"] if team == game["homeID"] else game["homeID"]
++        deficit = scores[other] - scores[team]
++        if period != 4 or kind == "kickoff":
++            finish("Clock expired" if period != 4 else "Change of possession")
++        else:
++            if possession is not None and possession != team:
++                finish("Turnover on downs")
++            if active is None and play["seconds"] <= 120 and 1 <= deficit <= 8:
++                active = {"year": fixture.get("year"), "fixture": fixture.get("fixture"), "club": team,
++                          "start_clock": play["seconds"], "start_spot": play["spot"], "start_down": play["down"],
++                          "deficit": deficit, "already_in_possession": possession == team, "passers": {},
++                          "snaps": 0, "final_margin": (game["homePoints"] - game["awayPoints"]) *
++                          (1 if team == game["homeID"] else -1)}
++            possession = team
++            if active is not None and kind not in ("offensivePenalty", "defensivePenalty"):
++                active["snaps"] += 1
++                if (qb := play.get("passerID")) is not None and kind in ("completion", "incompletion", "interception", "sack", "scramble"):
++                    line = active["passers"].setdefault(str(qb), Counter())
++                    line["dropbacks"] += 1
++                    line["attempts"] += int(kind in ("completion", "incompletion", "interception"))
++                    line["completions"] += int(kind == "completion")
++                    line["yards"] += play["yards"] if kind == "completion" else 0
++                    line["sacks"] += int(kind == "sack")
++        for club, points in scoring_credits(play, "scoringTeam"):
++            scores[club] += points
++        if period == 4 and kind != "kickoff":
++            if play.get("scoringTeam") == team and play.get("points", 0) >= 6:
++                finish("Touchdown")
++            elif kind in ("fieldGoal", "missedKick", "punt", "interception", "fumble"):
++                finish({"fieldGoal": "Field goal", "missedKick": "Missed field goal", "punt": "Punt",
++                        "interception": "Interception", "fumble": "Fumble"}[kind])
++            elif play.get("scoringTeam") is not None:
++                finish("Defensive score")
++            elif play.get("down") == 4 and "Turnover on downs" in play.get("detail", ""):
++                finish("Turnover on downs")
++    finish("Clock expired")
++    return results
++
++
+ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
+                 *, require_read_charts=False):
+     """Rebuild player lines and the score from the plays in one complete game."""
+@@ -757,6 +815,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                     passing_splits = defaultdict(Counter)
+                     player_lines = 0
+                     featured_games = 0
++                    late_drives = []
+                 for index in range(seasons):
+                     year = start_year + index
+                     if play_by_play:
+@@ -768,6 +827,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                             if fixture.get("week") == week and fixture["fixture"] not in seen:
+                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
+                                                            rush_clock, carries, require_read_charts=True)
++                                late_drives.extend(late_game_possessions(game))
+                                 seen.add(fixture["fixture"])
+                         if len(seen) != 17:
+                             raise ValueError(f"Found {len(seen)} featured regular-season games in {year}")
+@@ -800,6 +860,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+             }
+             result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
+             result["featured_play_by_play"]["rushing_gains_by_call"] = rushing_gain_report(carries)
++            result["featured_play_by_play"]["one_score_possessions_in_final_two_minutes"] = late_drives
+             result["featured_play_by_play"]["pass_rush_timing"] = {
+                 group: {"plays": len(times), "mean_seconds": round(sum(times) / len(times), 3),
+                         "median_seconds": round(median(times), 3),
+diff --git a/Tools/test_audit_clock.py b/Tools/test_audit_clock.py
+new file mode 100644
+index 0000000..b0be626
+--- /dev/null
++++ b/Tools/test_audit_clock.py
+@@ -0,0 +1,39 @@
++import unittest
++
++from audit_simulation import late_game_possessions
++
++
++class LatePossessionTests(unittest.TestCase):
++    def test_final_drive_keeps_its_passer_field_position_and_overtime_result(self):
++        game = {"homeID": 1, "awayID": 2, "homePoints": 6, "awayPoints": 3,
++                "playedFixture": {"scheduled": {"year": 2032, "fixture": 41}}, "events": [
++                    {"quarter": 1, "offenseID": 2, "kind": "fieldGoal", "points": 3, "scoringTeam": 2},
++                    {"quarter": 4, "offenseID": 1, "kind": "run", "seconds": 136, "down": 1, "spot": 42},
++                    {"quarter": 4, "offenseID": 1, "kind": "completion", "seconds": 120, "down": 2, "spot": 45,
++                     "passerID": 91, "yards": 18},
++                    {"quarter": 4, "offenseID": 1, "kind": "sack", "seconds": 57, "down": 1, "spot": 63,
++                     "passerID": 91, "yards": -5},
++                    {"quarter": 4, "offenseID": 1, "kind": "fieldGoal", "seconds": 3, "down": 2, "spot": 58,
++                     "points": 3, "scoringTeam": 1},
++                    {"quarter": 5, "offenseID": 1, "kind": "fieldGoal", "points": 3, "scoringTeam": 1}]}
++        drive, = late_game_possessions(game)
++        self.assertTrue(drive["already_in_possession"])
++        self.assertEqual((drive["start_clock"], drive["start_spot"], drive["start_down"]), (120, 45, 2))
++        self.assertEqual((drive["deficit"], drive["end"], drive["ending_margin"], drive["final_margin"]),
++                         (3, "Field goal", 0, 3))
++        self.assertEqual(drive["passers"]["91"], {"dropbacks": 2, "attempts": 1, "completions": 1,
++                                                   "sacks": 1, "yards": 18})
++
++    def test_insufficient_field_goal_and_onside_recovery_start_separate_drives(self):
++        game = {"homeID": 1, "awayID": 2, "homePoints": 3, "awayPoints": 7, "events": [
++            {"quarter": 2, "offenseID": 2, "kind": "run", "points": 7, "scoringTeam": 2},
++            {"quarter": 4, "offenseID": 1, "kind": "fieldGoal", "seconds": 96, "down": 4, "spot": 72,
++             "points": 3, "scoringTeam": 1},
++            {"quarter": 4, "offenseID": 2, "kind": "kickoff", "seconds": 90},
++            {"quarter": 4, "offenseID": 1, "kind": "offensivePenalty", "seconds": 86, "down": 1, "spot": 47},
++            {"quarter": 4, "offenseID": 1, "kind": "incompletion", "seconds": 1, "down": 4, "spot": 60,
++             "passerID": 32, "detail": "Pass incomplete. Turnover on downs."}]}
++        first, second = late_game_possessions(game)
++        self.assertEqual((first["end"], first["ending_margin"]), ("Field goal", -4))
++        self.assertFalse(second["already_in_possession"])
++        self.assertEqual((second["end"], second["snaps"], second["deficit"]), ("Turnover on downs", 1, 4))
+diff --git a/docs/development.md b/docs/development.md
+index b20bf13..bde0bd3 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -2,6 +2,10 @@
+ 
+ ## Testing the football simulation
+ 
++The Windows play-by-play audit tracks one-score fourth-quarter possessions from their first snap at or below 2:00. It records the field position, down, time, each quarterback’s passing line, how the possession ended and the eventual game margin. A club can have two separate chances within the same final two minutes.
++
++A timing check across 1,024 games found 1,446 cases in which the live play had to be over before 2:00 and the next snap came below 2:00. The official clock now stops at 2:00 between plays or at the whistle if the play is still live. Replaying the same fixtures recorded 2,048 regulation warnings, including 385 after a play ran through 2:00. The warning leaves both clubs’ charged timeouts available. Regular-season overtime follows fourth-quarter timing. Playoff overtime uses the corresponding end-of-half periods. [NFL Rule 3, Section 41 and Rule 16](https://operations.nfl.com/rules-officiating/2026-nfl-rulebook)
++
+ The career audit follows each passer with at least 200 attempts through every qualifying season. Each row keeps the number of downfield and short first reads, how often each drew pressure, and the number of throws to downfield routes. A sack, scramble or outlet can follow a downfield first read. The play-by-play check rebuilds read counts and pressure counts from each quarterback's snaps, quarter by quarter. Older saves retain their recorded sample sizes. A partial route chart has no season-wide throw percentage.
+ 
+ For a downfield passing reference, 11.6% of 85,884 identified NFL regulation targets in the 2021–25 regular seasons traveled at least 20 air yards. Mean target depth was 7.79 yards overall and 8.60 on 16,894 fourth-quarter targets by trailing teams. Use official pass attempts with a named receiver and recorded air yards, excluding spikes, sacks and two-point tries. On the Windows build at d97f895, two matched-definition samples from 51 featured games had 48 of 1,064 and 74 of 1,703 targets reach 20 air yards. Fourth-quarter target depth while trailing was 5.36 and 5.05 yards. Track where the route goes, when the quarterback releases, and how much field remains. [nflverse play-by-play data](https://nflreadr.nflverse.com/reference/load_pbp.html)

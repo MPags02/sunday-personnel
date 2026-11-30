@@ -1,0 +1,391 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 4f33b46..5e930ce 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -16,7 +16,7 @@ public struct FootballGame {
+     private var overtimePossessions: Set<Int> = []
+     private var pendingKickoff = true
+     private var overtimeDefensiveScore = false
+-    private var pendingTry: (points: Int, description: String, kickerID: Int?)?
++    private var pendingTry: (twoPoints: Bool, draw: Double)?
+     private var wear: [Int: Double] = [:]
+     private var workloadFloor: [Int: Double] = [:]
+     private var recentRushes: [[Int?]] = [[], []]
+@@ -82,8 +82,8 @@ public struct FootballGame {
+         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
+             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
+         if !kneel && (endOfHalfKick || (down == 4 && withinRange && !chaseFourth)) {
+-            event.offensiveUnit = attackers.kickingUnit(with: kicker).map(\.id)
+-            event.defensiveUnit = defenders.kickingUnit(with: defenders.specialist(.dt)).map(\.id)
++            event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
++            event.defensiveUnit = defenders.specialTeams(.kickRush).map(\.id)
+             let accuracy = chance(1.04 - max(0, Double(kickDistance - 28)) * 0.013
+                 + (kicker.skills.technique - 65) * 0.006)
+             event.carrierID = kicker.id
+@@ -580,8 +580,8 @@ public struct FootballGame {
+     private mutating func resolvePunt(_ event: inout PlayEvent) {
+         let punter = rosters[side].specialist(.p), receiver = 1 - side
+         let runner = rosters[receiver].returner
+-        let coverage = rosters[side].kickingUnit(with: punter)
+-        let returning = rosters[receiver].kickingUnit(with: runner)
++        let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
++        let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
+         let directional = rosters[side].club.plan.directionalPunts == true
+         let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
+         let landing = min(100, spot + distance)
+@@ -599,7 +599,7 @@ public struct FootballGame {
+             return
+         }
+         func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
+-        let gunners = coverage.filter { $0.id != punter.id }.sorted { pursuit($0) > pursuit($1) }.prefix(2)
++        let gunners = coverage[SpecialTeamsUnit.puntGunnerSlots].sorted { pursuit($0) > pursuit($1) }
+         let gunner = Array(gunners)[random.integer(0...(gunners.count - 1))]
+         let blockers = returning.filter { $0.id != runner.id }
+         let blocking = blockers.reduce(0.0) { $0 + $1.skills.technique } / Double(blockers.count)
+@@ -649,17 +649,8 @@ public struct FootballGame {
+         let lead = scoringSide == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+         let afterSix = lead + 6
+         let goForTwo = quarter >= 4 && [-8,-5,-2,1,5].contains(afterSix)
+-        let success: Bool
+-        if goForTwo {
+-            let qb = rosters[scoringSide].specialist(.qb)
+-            success = random.unit() < chance(0.46 + (qb.skills.technique - 65) * 0.004)
+-        } else {
+-            success = random.unit() < chance(0.94 + (rosters[scoringSide].specialist(.k).skills.technique - 65) * 0.002)
+-        }
++        pendingTry = (goForTwo, random.unit())
+         score(6, for: scoringSide, event: &event)
+-        let description = goForTwo ? (success ? " Touchdown and two-point conversion." : " Touchdown. Two-point try failed.") :
+-            (success ? " Touchdown and extra point." : " Touchdown. The extra point missed.")
+-        pendingTry = (success ? (goForTwo ? 2 : 1) : 0, description, goForTwo ? nil : rosters[scoringSide].specialist(.k).id)
+         if quarter >= 5 {
+             overtimePossessions.insert(side)
+             overtimeDefensiveScore = scoringSide != side
+@@ -679,9 +670,23 @@ public struct FootballGame {
+         if (lastPlay || overtimeDecision) && (afterSix > 0 || afterSix < -2) {
+             event.detail += " Touchdown. The game ended without a try."
+         } else {
+-            event.extraPointKickerID = attempt.kickerID
+-            event.points += attempt.points
+-            event.detail += attempt.description
++            let scoringSide = scorer == record.homeID ? 0 : 1
++            let roster = rosters[scoringSide]
++            if attempt.twoPoints {
++                let quarterback = roster.specialist(.qb)
++                let made = attempt.draw < chance(0.46 + (quarterback.skills.technique - 65) * 0.004)
++                event.points += made ? 2 : 0
++                event.detail += made ? " Touchdown and two-point conversion." : " Touchdown. Two-point try failed."
++            } else {
++                let kicker = roster.specialist(.k)
++                let made = attempt.draw < chance(0.94 + (kicker.skills.technique - 65) * 0.002)
++                event.extraPointKickerID = kicker.id
++                event.extraPointPersonnel = ExtraPointPersonnel(
++                    kicking: roster.specialTeams(.kickProtection, specialist: kicker).map(\.id),
++                    rushing: rosters[1 - scoringSide].specialTeams(.kickRush).map(\.id))
++                event.points += made ? 1 : 0
++                event.detail += made ? " Touchdown and extra point." : " Touchdown. The extra point missed."
++            }
+         }
+     }
+ 
+@@ -694,8 +699,8 @@ public struct FootballGame {
+         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
+                               offenseID: rosters[side].club.id, down: 1, toGo: 10, spot: 25,
+                               kind: .kickoff, yards: 0)
+-        let returning = rosters[side].kickingUnit(with: specialist)
+-        let coverage = rosters[1 - side].kickingUnit(with: kicker)
++        let returning = rosters[side].specialTeams(.kickoffReturn, specialist: specialist)
++        let coverage = rosters[1 - side].specialTeams(.kickoffCoverage, specialist: kicker)
+         event.offensiveUnit = returning.map(\.id)
+         event.defensiveUnit = coverage.map(\.id)
+         if OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds, deficit: lead, timeouts: timeouts[1 - side],
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 446bfcb..7c17a51 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -32,6 +32,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var defensiveUnit: [Int] = []
+     public var pass: PassEvidence?
+     public var extraPointKickerID: Int?
++    public var extraPointPersonnel: ExtraPointPersonnel?
+     public var runRead: RunRead?
+     public var readOption: ReadOption?
+     public var shortYardage: ShortYardageFront?
+@@ -403,6 +404,13 @@ public struct GameRecord: Codable, Equatable {
+             players[contact.defenderID, default: PlayerLine()].runContacts = work
+         }
+         if let id = event.extraPointKickerID {
++            if let unit = event.extraPointPersonnel {
++                for participant in unit.kicking + unit.rushing {
++                    players[participant, default: PlayerLine()].snaps += 1
++                    let prior = players[participant]?.specialSnaps ?? 0
++                    players[participant, default: PlayerLine()].specialSnaps = prior + 1
++                }
++            }
+             var kicks = players[id]?.kickScoring ?? KickScoringLine()
+             kicks.extraPointAttempts += 1
+             if event.points == 7 { kicks.extraPoints += 1 }
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index 3c8122b..b87798d 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -51,13 +51,22 @@ struct AvailableRoster {
+         }!
+     }
+ 
+-    func unit(_ slots: [Position], wear: [Int: Double], wideouts: [Athlete]? = nil) -> [Athlete] {
+-        var used = Set<Int>(), result: [Athlete] = [], vacancies: [Int] = []
++    func unit(_ slots: [Position], wear: [Int: Double], wideouts: [Athlete]? = nil,
++              assigned: [Int: Athlete]? = nil, reservesFirst: Bool = false) -> [Athlete] {
++        var used = Set(assigned?.values.map(\.id) ?? []), result: [Athlete] = [], vacancies: [Int] = []
+         var receiverIndex = 0
+         // Preserve every natural-position assignment before borrowing cover for other jobs.
+-        for position in slots {
++        for (slot, position) in slots.enumerated() {
++            if let fixed = assigned?[slot] {
++                result.append(fixed)
++                continue
++            }
+             let player: Athlete?
+-            if position == .wr, let wideouts, receiverIndex < wideouts.count {
++            if reservesFirst {
++                let depth = byPosition[position] ?? []
++                player = depth.dropFirst(position.startingJobs(in: club.plan)).first { !used.contains($0.id) }
++                    ?? depth.first { !used.contains($0.id) }
++            } else if position == .wr, let wideouts, receiverIndex < wideouts.count {
+                 player = wideouts[receiverIndex]
+                 receiverIndex += 1
+             } else {
+@@ -106,28 +115,6 @@ struct AvailableRoster {
+         return eligible.max { fit($0) < fit($1) }!
+     }
+ 
+-    func kickingUnit(with specialist: Athlete) -> [Athlete] {
+-        // Reserve receivers and defensive backs earn game-day work as gunners and blockers.
+-        var unit = [specialist]
+-        let order: [Position] = [.c,.lb,.cb,.wr,.s,.te,.rb,.edge,.og,.dt,.ot]
+-        for position in order {
+-            let group = byPosition[position] ?? []
+-            let jobs = position.startingJobs(in: club.plan)
+-            let reserves = Array(group.dropFirst(jobs)) + Array(group.prefix(jobs))
+-            for player in reserves.prefix(position == .lb || position == .cb ? 2 : 1)
+-            where unit.count < 11 && !unit.contains(where: { $0.id == player.id }) {
+-                unit.append(player)
+-            }
+-        }
+-        if unit.count < 11 {
+-            let remaining = healthy.filter { player in !unit.contains { $0.id == player.id } }
+-            let fieldPlayers = remaining.filter { !$0.position.protectOnEmergencyDuty }
+-            let specialists = remaining.filter { $0.position.protectOnEmergencyDuty }
+-            unit.append(contentsOf: (fieldPlayers + specialists).prefix(11 - unit.count))
+-        }
+-        return unit
+-    }
+-
+     mutating func withdraw(_ player: Athlete) -> Bool {
+         guard healthy.count > 11 else { return false }
+         healthy.removeAll { $0.id == player.id }
+diff --git a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+index ceaaf16..a389046 100644
+--- a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
++++ b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+@@ -83,7 +83,7 @@ final class PersonnelGroupingTests: XCTestCase {
+             XCTAssertTrue(room.contains(heavy ? "\(starter.name), \(second.name)." : "Next up · \(second.name)"))
+             let available = try AvailableRoster(sample.clubs[club])
+             let kicker = available.specialist(.k)
+-            XCTAssertEqual(available.kickingUnit(with: kicker).first { $0.position == .te }?.id, heavy ? third.id : second.id)
++            XCTAssertEqual(available.specialTeams(.kickoffCoverage, specialist: kicker).first { $0.position == .te }?.id, heavy ? third.id : second.id)
+             sample.recordInjury(injury, home: club, away: buyer, preseason: false)
+             XCTAssertEqual(sample.injuriesByPlayer?[second.id]?.last?.followUp?.otherStarters, heavy ? [starter.id] : nil)
+             XCTAssertEqual(sample.clubs[club].players, career.clubs[club].players)
+@@ -153,7 +153,7 @@ final class PersonnelGroupingTests: XCTestCase {
+             XCTAssertTrue(roster.withdraw(missing))
+             let replacement = roster.specialist(missing.position)
+             XCTAssertEqual(replacement.id, missing.id == kicker.id ? punter.id : kicker.id)
+-            let kicking = roster.kickingUnit(with: replacement)
++            let kicking = roster.specialTeams(missing.position == .k ? .kickoffCoverage : .puntCoverage, specialist: replacement)
+             XCTAssertEqual(kicking.first?.id, replacement.id)
+             XCTAssertEqual(Set(kicking.map(\.id)).count, 11)
+             XCTAssertFalse(kicking.contains { $0.position == .qb || $0.id == missing.id })
+@@ -165,7 +165,7 @@ final class PersonnelGroupingTests: XCTestCase {
+         let short = try AvailableRoster(team)
+         XCTAssertNotEqual(short.returner.position, .qb)
+         XCTAssertNotEqual(short.specialist(.k).position, .qb)
+-        XCTAssertEqual(Set(short.kickingUnit(with: short.returner).map(\.id)).count, 11)
++        XCTAssertEqual(Set(short.specialTeams(.kickoffReturn, specialist: short.returner).map(\.id)).count, 11)
+         XCTAssertFalse(short.handsTeam.contains { $0.position == .qb })
+ 
+         // At the 11-player floor, an unrelated specialist may be the only player left.
+@@ -176,7 +176,7 @@ final class PersonnelGroupingTests: XCTestCase {
+         let available = Set(team.players.map(\.id))
+         let eleven = Array(repeating: Position.cb, count: 11)
+         XCTAssertEqual(Set(exhausted.unit(eleven, wear: [:]).map(\.id)), available)
+-        XCTAssertEqual(Set(exhausted.kickingUnit(with: punter).map(\.id)), available)
++        XCTAssertEqual(Set(exhausted.specialTeams(.puntCoverage, specialist: punter).map(\.id)), available)
+         XCTAssertEqual(Set(exhausted.handsTeam.map(\.id)), available)
+         XCTAssertEqual(team.players, exhausted.club.players)
+     }
+diff --git a/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift b/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift
+new file mode 100644
+index 0000000..a10b355
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/SpecialTeamsPersonnel.swift
+@@ -0,0 +1,56 @@
++import Foundation
++
++enum SpecialTeamsUnit {
++    case kickProtection, kickRush, puntCoverage, puntReturn, kickoffCoverage, kickoffReturn
++
++    var slots: [Position] {
++        switch self {
++        case .kickProtection: return [.k, .p, .c, .og, .og, .ot, .ot, .ot, .og, .te, .te]
++        case .kickRush: return [.dt, .dt, .edge, .edge, .lb, .lb, .lb, .s, .s, .cb, .cb]
++        case .puntCoverage: return [.p, .c, .cb, .wr, .lb, .lb, .te, .s, .rb, .edge, .te]
++        case .puntReturn: return [.wr, .cb, .cb, .s, .s, .lb, .lb, .edge, .edge, .dt, .te]
++        case .kickoffCoverage: return [.k, .cb, .cb, .s, .s, .lb, .lb, .lb, .wr, .te, .edge]
++        case .kickoffReturn: return [.wr, .rb, .te, .te, .lb, .lb, .lb, .s, .s, .cb, .rb]
++        }
++    }
++
++    static let puntGunnerSlots = 2...3
++}
++
++extension AvailableRoster {
++    func specialTeams(_ duty: SpecialTeamsUnit, specialist: Athlete? = nil) -> [Athlete] {
++        var assigned: [Int: Athlete] = [:]
++        if let specialist { assigned[0] = specialist }
++        if duty == .kickProtection {
++            let quarterbacks = byPosition[.qb] ?? []
++            // The punter holds unless he is kicking. A reserve quarterback can handle the exchange.
++            assigned[1] = byPosition[.p]?.first { $0.id != specialist?.id }
++                ?? quarterbacks.dropFirst().first { $0.id != specialist?.id }
++                ?? quarterbacks.first { $0.id != specialist?.id }
++                ?? byPosition[.wr]?.first { $0.id != specialist?.id }
++        }
++        if duty == .kickProtection || duty == .puntCoverage {
++            // Teams carry centers on the depth chart. The reserve center handles the long snaps.
++            let available = (byPosition[.c] ?? []).filter { center in !assigned.values.contains { $0.id == center.id } }
++            assigned[duty == .kickProtection ? 2 : 1] = available.dropFirst().first ?? available.first
++        }
++        if duty == .kickoffReturn {
++            // One setup blocker can cross-train when he can reach and block defenders in space.
++            let eligible: [Position] = [.rb, .wr, .te, .lb, .s, .cb, .edge, .og, .ot]
++            let reserves = eligible.flatMap { position in
++                (byPosition[position] ?? []).dropFirst(position.startingJobs(in: club.plan))
++            }.filter { $0.id != specialist?.id }
++            func openFieldBlocking(_ player: Athlete) -> Double {
++                0.65 * player.skills.speed + 0.25 * player.skills.technique + 0.10 * player.skills.power
++            }
++            assigned[10] = reserves.max { openFieldBlocking($0) < openFieldBlocking($1) }
++        }
++        return unit(duty.slots, wear: [:], assigned: assigned,
++                    reservesFirst: duty != .kickProtection && duty != .kickRush)
++    }
++}
++
++/// The try follows the touchdown as a second snap, including on a defensive score or a return.
++public struct ExtraPointPersonnel: Codable, Equatable {
++    public let kicking, rushing: [Int]
++}
+diff --git a/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift b/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift
+new file mode 100644
+index 0000000..908f7c3
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift
+@@ -0,0 +1,96 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class SpecialTeamsPersonnelTests: XCTestCase {
++    func testTheKickOperationAndTravelingUnitsAssignDifferentJobs() throws {
++        let team = Career(seed: 33_801).clubs[0]
++        var roster = try AvailableRoster(team)
++        let kicker = roster.specialist(.k), punter = roster.specialist(.p)
++        let reserveCenter = team.depth(at: .c)[1]
++        let protection = roster.specialTeams(.kickProtection, specialist: kicker)
++        XCTAssertEqual(protection.prefix(3).map(\.id), [kicker.id, punter.id, reserveCenter.id])
++        XCTAssertGreaterThanOrEqual(protection.filter { $0.position == .og }.count, 2)
++        XCTAssertGreaterThanOrEqual(protection.filter { $0.position == .ot }.count, 2)
++        XCTAssertFalse(roster.specialTeams(.kickRush).contains { [.c, .qb, .k, .p].contains($0.position) })
++        let punt = roster.specialTeams(.puntCoverage, specialist: punter)
++        XCTAssertEqual(punt[1].id, reserveCenter.id)
++        XCTAssertEqual(punt[SpecialTeamsUnit.puntGunnerSlots].map(\.position), [.cb, .wr])
++        let kickCoverage = roster.specialTeams(.kickoffCoverage, specialist: kicker)
++        let kickReturn = roster.specialTeams(.kickoffReturn, specialist: roster.returner)
++        let puntReturn = roster.specialTeams(.puntReturn, specialist: roster.returner)
++        for unit in [kickCoverage, kickReturn, puntReturn] {
++            XCTAssertFalse(unit.contains { $0.id == reserveCenter.id })
++            XCTAssertGreaterThanOrEqual(unit.filter { [.s, .cb, .lb].contains($0.position) }.count, 4)
++        }
++        XCTAssertLessThanOrEqual(kickReturn.filter { [.og, .ot].contains($0.position) }.count, 1)
++        var mobile = team
++        let guardID = team.depth(at: .og)[2].id
++        let index = try XCTUnwrap(mobile.players.firstIndex { $0.id == guardID })
++        mobile.players[index].skills = Skills(power: 99, speed: 99, technique: 99, awareness: 80, hands: 60, stamina: 80)
++        let mobileRoster = try AvailableRoster(mobile)
++        let trained = mobileRoster.specialTeams(.kickoffReturn, specialist: mobileRoster.returner)
++        XCTAssertEqual(trained.last?.id, guardID)
++        XCTAssertTrue(roster.withdraw(kicker))
++        let backup = roster.specialTeams(.kickProtection, specialist: roster.specialist(.k))
++        XCTAssertEqual(backup[0].id, punter.id)
++        XCTAssertEqual(backup[1].id, team.depth(at: .qb)[1].id)
++        XCTAssertEqual(Set(backup.map(\.id)).count, 11)
++        XCTAssertEqual(roster.club.players, team.players)
++    }
++
++    func testBoxSnapsReconcileWithTheScoringTeamAndALegacyUnchartedTry() throws {
++        let career = Career(seed: 338)
++        let home = career.clubs[0], away = career.clubs[1]
++        let teams = Dictionary(uniqueKeysWithValues: [home, away].flatMap { club in club.players.map { ($0.id, club.id) } })
++        var tries = 0, defensiveTries = 0, legacyChecked = false
++        for seed in 1...12 {
++            var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
++            let game = match.finish()
++            var snaps = [Int: Int](), kickingSnaps = [Int: Int](), points = [Int: Int]()
++            for event in game.events {
++                if let scorer = event.scoringTeam { points[scorer, default: 0] += event.points }
++                let special = [PlayKind.punt, .kickoff, .fieldGoal, .missedKick].contains(event.kind)
++                for id in event.offensiveUnit + event.defensiveUnit {
++                    snaps[id, default: 0] += 1
++                    if special { kickingSnaps[id, default: 0] += 1 }
++                }
++                guard let kicker = event.extraPointKickerID else {
++                    XCTAssertNil(event.extraPointPersonnel)
++                    continue
++                }
++                let unit = try XCTUnwrap(event.extraPointPersonnel), scorer = try XCTUnwrap(event.scoringTeam)
++                tries += 1
++                if scorer != event.offenseID { defensiveTries += 1 }
++                XCTAssertEqual(unit.kicking.first, kicker)
++                XCTAssertEqual(Set(unit.kicking).count, 11)
++                XCTAssertEqual(Set(unit.rushing).count, 11)
++                XCTAssertTrue(unit.kicking.allSatisfy { teams[$0] == scorer })
++                XCTAssertTrue(unit.rushing.allSatisfy { teams[$0] != nil && teams[$0] != scorer })
++                for id in unit.kicking + unit.rushing {
++                    snaps[id, default: 0] += 1
++                    kickingSnaps[id, default: 0] += 1
++                }
++                if !legacyChecked {
++                    var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(event)) as? [String: Any])
++                    fields.removeValue(forKey: "extraPointPersonnel")
++                    let legacy = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: fields))
++                    var archived = GameRecord(homeID: home.id, awayID: away.id)
++                    archived.append(legacy)
++                    XCTAssertEqual(archived.players[kicker]?.kickScoring?.extraPointAttempts, 1)
++                    XCTAssertEqual(archived.players.values.reduce(0) { $0 + $1.snaps },
++                                   event.offensiveUnit.count + event.defensiveUnit.count)
++                    legacyChecked = true
++                }
++            }
++            XCTAssertEqual(points[home.id, default: 0], game.homePoints)
++            XCTAssertEqual(points[away.id, default: 0], game.awayPoints)
++            for (id, line) in game.players {
++                XCTAssertEqual(line.snaps, snaps[id, default: 0])
++                XCTAssertEqual(line.specialSnaps ?? 0, kickingSnaps[id, default: 0])
++            }
++        }
++        XCTAssertGreaterThan(tries, 0)
++        XCTAssertGreaterThan(defensiveTries, 0)
++    }
++}

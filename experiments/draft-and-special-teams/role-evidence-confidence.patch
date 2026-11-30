@@ -1,0 +1,111 @@
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+index 8070763..fbde8b6 100644
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -816,7 +816,6 @@ struct ProspectCard: View {
+     private var report: some View {
+         List {
+             if let career = store.career, let board = career.draft, let p = board.board.first(where: { $0.id == prospectID }) {
+-                let grade = p.scoutingEstimate(observer: club)
+                 let openFile = p.teamID == nil && career.market?.phase != .camp
+                 let assignments = openFile ? p.scoutingAssignments : []
+                 let scheme = PlayerRole.preferred(at: p.athlete.position, in: career.clubs[club].plan)
+@@ -854,7 +853,7 @@ struct ProspectCard: View {
+                         if let concern = brief.concern { Text("Concern · " + concern) }
+                         if let question = brief.question { Text("Open question · " + question) }
+                         Text(brief.source).font(.caption).foregroundStyle(.secondary)
+-                        LabeledContent("Confidence", value: grade.confidence)
++                        LabeledContent("Role confidence", value: p.scoutingEstimate(observer: club, role: boardRole).confidence)
+                     }.font(.subheadline)
+                     if p.athlete.position == .qb && career.market?.phase != .camp {
+                         NavigationLink("Project in our offense") {
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 4fe5d1c..4b21a01 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -679,7 +679,7 @@ private func tradePage(_ g: Career, _ t: GameClub) -> Page {
+ }
+ 
+ struct RoleRead: Encodable {
+-    let name, assignment: String
++    let name, assignment, confidence: String
+     let inventory: String?
+     let reps: Int?
+     let low, high: Int
+@@ -812,7 +812,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+         let roles = PlayerRole.options(at: a.position).map { role in
+             let fit = prospect.scoutingEstimate(observer: t.id, role: role)
+             let tape = prospect.assignment(for: role)
+-            return RoleRead(name: role.name, assignment: role.assignment, inventory: tape?.inventory, reps: tape?.reps,
++            return RoleRead(name: role.name, assignment: role.assignment, confidence: fit.confidence, inventory: tape?.inventory, reps: tape?.reps,
+                             low: fit.low, high: fit.high, teamRole: role.name == preferred.name)
+         }
+         if board.remainingVisits > 0 {
+diff --git a/Windows/Scouting.cs b/Windows/Scouting.cs
+index fea470f..a2106e9 100644
+--- a/Windows/Scouting.cs
++++ b/Windows/Scouting.cs
+@@ -9,6 +9,7 @@ using System.Windows.Media;
+ 
+ namespace SundayPersonnel {
+     public class RoleRead {
++        public string confidence { get; set; }
+         public string name { get; set; }
+         public string assignment { get; set; }
+         public string inventory { get; set; }
+@@ -270,7 +271,7 @@ namespace SundayPersonnel {
+                 if (s.brief.concern != null) evidence.Children.Add(Copy("Concern · " + s.brief.concern,14,"Ink",false));
+                 if (s.brief.question != null) evidence.Children.Add(Copy("Open question · " + s.brief.question,14,"Ink",false));
+                 evidence.Children.Add(Copy(s.brief.source,12,"Muted",false));
+-                evidence.Children.Add(Copy("Staff confidence · " + s.confidence,13,"Muted",false));
++                evidence.Children.Add(Copy("Role confidence · " + s.BoardFit.confidence,13,"Muted",false));
+                 if (s.visits.Length > 0) {
+                     Section(evidence, "Filed visits");
+                     foreach (var visit in s.visits.Reverse()) Visit(evidence,visit);
+@@ -396,7 +397,7 @@ namespace SundayPersonnel {
+             Action<string,string,string> add = (label, a, b) => rows.Add(new[] {label, a, b});
+             add("School", prior.position + " · " + prior.school, current.position + " · " + current.school);
+             add("Overall estimate", prior.low + "–" + prior.high, current.low + "–" + current.high);
+-            add("Confidence", prior.confidence, current.confidence);
++            add("Overall confidence", prior.confidence, current.confidence);
+             add("Club scheme", prior.Scheme.name, current.Scheme.name);
+             add("Scheme grade", prior.Scheme.Range, current.Scheme.Range);
+             add("Scheme film", prior.Scheme.inventory ?? "Uncharted", current.Scheme.inventory ?? "Uncharted");
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 645f2fe..ab01403 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -8,6 +8,25 @@ import sys
+ import tempfile
+ 
+ 
++def test_role_confidence(send):
++    jobs = send("new", seed=85391)
++    send("job", key=jobs["rows"][0]["key"])
++    board = send("view", screen="Scouting")
++    prospect = next(r for r in board["rows"] if r["scouting"]["name"] == "Hassan Stokes")
++    key = prospect["key"]
++    send("film", screen="Scouting", key=key, option="Possession receiver")
++    send("workout", screen="Scouting", key=key)
++    send("interview", screen="Scouting", key=key)
++    for role, confidence in [("Possession receiver", "Well supported"), ("Field stretcher", "Limited evidence")]:
++        send("boardRole", screen="Scouting", key=key, option=role)
++        send("load", key=jobs["careerID"])
++        page = send("view", screen="Scouting")
++        report = next(r["scouting"] for r in page["rows"] if r["key"] == key)
++        assert report["brief"]["role"] == report["boardRole"] == role
++        assert next(r["confidence"] for r in report["roles"] if r["name"] == role) == confidence
++        assert report["confidence"] == "Developing"
++
++
+ def test_injury_return(send, saves):
+     page = send("new", seed=83801)
+     save = page["careerID"]
+@@ -802,6 +821,7 @@ def test(engine, saves):
+             proc.stdin.flush()
+             assert "read-only" in json.loads(proc.stdout.readline())["error"]
+         assert save_path.read_bytes() == saved
++        test_role_confidence(send)
+         test_injury_return(send, saves)
+         stop()
+         print("All owned picks, camp cutdown, year two, retirement and the read-only archive passed.", flush=True)

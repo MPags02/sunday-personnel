@@ -1,0 +1,256 @@
+diff --git a/Sources/PersonnelCore/League/ClubReport.swift b/Sources/PersonnelCore/League/ClubReport.swift
+index 5a0f37f..9d9ed16 100644
+--- a/Sources/PersonnelCore/League/ClubReport.swift
++++ b/Sources/PersonnelCore/League/ClubReport.swift
+@@ -79,7 +79,8 @@ public extension Career {
+             if let claim = lists.waivers.first(where: { $0.id == player }) { return (claim.formerClub, "On waivers", false) }
+         }
+         if let retired = retirees?.last(where: { $0.id == player }) {
+-            return (clubs.indices.contains(retired.clubID) ? retired.clubID : nil, "Retired \(retired.year)", true)
++            let status = ["Retired \(retired.year)", retired.timeBetweenClubs].compactMap { $0 }.joined(separator: " · ")
++            return (clubs.indices.contains(retired.clubID) ? retired.clubID : nil, status, true)
+         }
+         return (nil, nil, false)
+     }
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index 7af7928..be06ef7 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -4,6 +4,7 @@ struct TrainingAttendance: Equatable, Codable {
+     let year: Int
+     var observedWeeks = 0
+     var unsignedWeeks: [Int: Int] = [:]
++    var fullSeasonsBetweenClubs: [Int: Int]?
+ 
+     mutating func record(_ freeAgents: [Athlete], waivers: [WaiverPlayer]) {
+         observedWeeks += 1
+@@ -13,9 +14,26 @@ struct TrainingAttendance: Equatable, Codable {
+ 
+     func note(for player: Int) -> String? {
+         guard let away = unsignedWeeks[player] else { return nil }
++        if let seasons = fullSeasonsBetweenClubs?[player], seasons >= 2 {
++            return "Between teams at every weekly check for \(seasons) consecutive regular seasons through \(year)."
++        }
+         return "Spent \(away) of \(observedWeeks) recorded regular-season \(observedWeeks == 1 ? "week" : "weeks") between teams in \(year)."
+     }
+ 
++    /// A partial calendar or a year with game snaps breaks the run of confirmed absences.
++    func closed(after previous: Self?, season: [Int: PlayerLine]) -> Self {
++        var closed = self
++        var totals = [Int: Int]()
++        if observedWeeks == 18 {
++            for (id, weeks) in unsignedWeeks where weeks == 18 && (season[id]?.snaps ?? 0) == 0 {
++                let preceding = previous?.year == year - 1 ? previous?.fullSeasonsBetweenClubs?[id] : nil
++                totals[id] = 1 + (preceding ?? 0)
++            }
++        }
++        closed.fullSeasonsBetweenClubs = totals
++        return closed
++    }
++
+     /// A career resumed partway through its regular season has only a partial attendance record.
+     static func shareAway(_ attendance: Self?, player: Athlete, line: PlayerLine, signed: Bool) -> Double {
+         let observed = attendance?.observedWeeks ?? 0
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 0891097..6c67583 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -23,7 +23,13 @@ public enum CampError: String, LocalizedError {
+ public struct RetiredPlayer: Identifiable, Equatable, Codable {
+     public let athlete: Athlete
+     public let clubID, year: Int
++    public var seasonsBetweenClubs: Int?
+     public var id: Int { athlete.id }
++
++    public var timeBetweenClubs: String? {
++        guard let count = seasonsBetweenClubs, count >= 2 else { return nil }
++        return "\(count) seasons between teams"
++    }
+ }
+ 
+ public extension Career {
+@@ -52,7 +58,7 @@ public extension Career {
+         m.counters = nil
+         m.renewedDuringRetention = nil
+         m.lastSeason = statistics
+-        let attendance = m.trainingThisSeason
++        let attendance = m.trainingThisSeason?.closed(after: m.lastTrainingSeason, season: statistics)
+         m.lastTrainingSeason = attendance
+         m.trainingThisSeason = nil
+         m.news = []
+@@ -138,9 +144,11 @@ public extension Career {
+             // Unrelated free agents entering or leaving the pool cannot reroll a player's preparation.
+             var preparation = RandomSource(seed: trainingSeed ^ (UInt64(p.id) &* 9_775_873) ^ UInt64(year))
+             if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
+-                if let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) }) {
++                let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) })
++                if last != nil || draftArchive?[p.id]?.draftSlot != nil {
+                     if retirees == nil { retirees = [] }
+-                    retirees?.append(RetiredPlayer(athlete: p, clubID: last.club, year: year))
++                    retirees?.append(RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year,
++                                                   seasonsBetweenClubs: attendance?.fullSeasonsBetweenClubs?[p.id]))
+                 }
+                 return nil
+             }
+diff --git a/Tests/PersonnelCoreTests/DevelopmentTests.swift b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+index e1a8a89..87518de 100644
+--- a/Tests/PersonnelCoreTests/DevelopmentTests.swift
++++ b/Tests/PersonnelCoreTests/DevelopmentTests.swift
+@@ -2,6 +2,55 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class DevelopmentTests: XCTestCase {
++    func testDraftedFreeAgentWhoNeverPlayedKeepsAFileWhenHeRetires() throws {
++        var game = Career(seed: 471)
++        try game.acceptJob(game.openings[0])
++        var player = try XCTUnwrap(game.market?.freeAgents.first)
++        player.age = 45
++        game.market?.freeAgents[0] = player
++        var prospect = Prospect(athlete: player, school: "Franklin", collegeSnaps: 550, collegeNote: "")
++        prospect.teamID = 3
++        prospect.draftSlot = 218
++        prospect.collegeClassYear = game.year - 3
++        game.draftArchive = [player.id: prospect]
++        game.week = 23
++        game.market?.phase = .review
++        game.market?.lastTrainingSeason = TrainingAttendance(year: game.year - 1, observedWeeks: 18,
++            unsignedWeeks: [player.id: 18], fullSeasonsBetweenClubs: [player.id: 1])
++        game.market?.trainingThisSeason = TrainingAttendance(year: game.year, observedWeeks: 18, unsignedWeeks: [player.id: 18])
++        try game.openRetention()
++        let restored = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(game))
++        let record = try XCTUnwrap(restored.retirementDirectory.first { $0.id == player.id })
++        XCTAssertEqual(record.seasonsBetweenClubs, 2)
++        XCTAssertEqual(record.clubID, -1)
++        XCTAssertNil(restored.playerAffiliation(player.id).club)
++        XCTAssertEqual(restored.playerAffiliation(player.id).status, "Retired \(game.year) · 2 seasons between teams")
++        XCTAssertEqual(restored.draftArchive?[player.id]?.teamID, 3)
++        XCTAssertTrue(restored.priorSeasons(player.id).isEmpty)
++    }
++
++    func testTimeBetweenClubsRequiresConsecutiveCompleteCalendarsAndNoGameSnaps() throws {
++        func calendar(_ year: Int, _ observed: Int, _ weeks: Int) -> TrainingAttendance {
++            TrainingAttendance(year: year, observedWeeks: observed, unsignedWeeks: [71: weeks])
++        }
++        let first = calendar(2027, 18, 18).closed(after: nil, season: [:])
++        let second = calendar(2028, 18, 18).closed(after: first, season: [:])
++        let restored = try JSONDecoder().decode(TrainingAttendance.self, from: JSONEncoder().encode(second))
++        XCTAssertEqual(restored.note(for: 71), "Between teams at every weekly check for 2 consecutive regular seasons through 2028.")
++        for gap in [calendar(2029, 9, 9), calendar(2029, 18, 17), calendar(2029, 18, 0)] {
++            let broken = gap.closed(after: restored, season: [:])
++            XCTAssertNil(broken.fullSeasonsBetweenClubs?[71])
++            let later = calendar(2030, 18, 18).closed(after: broken, season: [:])
++            XCTAssertEqual(later.fullSeasonsBetweenClubs?[71], 1)
++        }
++        var played = PlayerLine()
++        played.snaps = 1
++        XCTAssertNil(calendar(2029, 18, 18).closed(after: restored, season: [71: played]).fullSeasonsBetweenClubs?[71])
++        XCTAssertEqual(calendar(2031, 18, 18).closed(after: restored, season: [:]).fullSeasonsBetweenClubs?[71], 1)
++        let legacy = try JSONDecoder().decode(TrainingAttendance.self, from: Data(#"{"year":2028,"observedWeeks":18,"unsignedWeeks":{"71":18}}"#.utf8))
++        XCTAssertEqual(calendar(2029, 18, 18).closed(after: legacy, season: [:]).fullSeasonsBetweenClubs?[71], 1)
++    }
++
+     func testAVeteransRetirementDependsOnPositionAndTimeBetweenJobs() throws {
+         let game = Career(seed: 622)
+         var qb = try XCTUnwrap(game.clubs[0].depth(at: .qb).first)
+@@ -122,7 +171,9 @@ final class DevelopmentTests: XCTestCase {
+         XCTAssertNotEqual(older.skills, skillBefore)
+         XCTAssertEqual(older.age, idle.age + 1)
+         XCTAssertEqual(older.style, idle.style)
+-        XCTAssertEqual(game.market?.lastTrainingSeason, attendance)
++        XCTAssertEqual(game.market?.lastTrainingSeason?.observedWeeks, attendance.observedWeeks)
++        XCTAssertEqual(game.market?.lastTrainingSeason?.unsignedWeeks, attendance.unsignedWeeks)
++        XCTAssertEqual(game.market?.lastTrainingSeason?.fullSeasonsBetweenClubs?[idle.id], 1)
+         XCTAssertNil(game.market?.trainingThisSeason)
+         XCTAssertNil(game.playerHistory?[idle.id]?.last)
+         let report = game.evaluation(of: older, for: club)
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index e0d01bb..1b0ba9e 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -361,9 +361,14 @@ def drafted_retirements(career):
+     return result
+ 
+ 
+-def completed_retired_careers(retirements, seasons, verified_years):
++def completed_retired_careers(retirements, seasons, verified_years, career=None):
+     """Follow identified draft picks through their filed retirement, including seasons spent out of football."""
+     players = {}
++    gaps = Counter()
++    idle_evidence = Counter()
++    career = career or {}
++    season_files = career.get("playerHistory") or {}
++    medical_files = career.get("injuriesByPlayer") or {}
+     for player, (athlete, first, last) in retirements.items():
+         years = range(first, last + 1)
+         if any(year not in verified_years or player in verified_years[year] for year in years):
+@@ -375,7 +380,24 @@ def completed_retired_careers(retirements, seasons, verified_years):
+                            "draft_year": first, "retirement_year": last, "last_recorded_snap_year": last_snap,
+                            "seasons_with_recorded_snaps": sum(line.get("snaps", 0) > 0 for line in history),
+                            "regular_season_totals": totals}
+-    return {"players": players, "verified_player_seasons": sum(p["retirement_year"] - p["draft_year"] + 1 for p in players.values())}
++        if last_snap is not None:
++            gaps[last - last_snap] += 1
++            files = {row["year"]: row for row in season_files.get(player, [])}
++            injuries = {record["year"] for record in medical_files.get(player, [])}
++            for year in range(last_snap + 1, last + 1):
++                row = files.get(year, {})
++                review = row.get("development") or {}
++                if year in injuries or review.get("recovering"):
++                    reason = "medical_record"
++                elif review.get("practiceSquad"):
++                    reason = "practice_squad"
++                elif review or row.get("club", -1) >= 0:
++                    reason = "club_record"
++                else:
++                    reason = "no_club_record"
++                idle_evidence[reason] += 1
++    return {"players": players, "verified_player_seasons": sum(p["retirement_year"] - p["draft_year"] + 1 for p in players.values()),
++            "years_from_last_snap_to_retirement": dict(sorted(gaps.items())), "evidence_in_seasons_after_last_snap": dict(idle_evidence)}
+ 
+ 
+ def drafted_workloads(career, weekly_years):
+@@ -1127,7 +1149,7 @@ def audit(career):
+         "running_backs_after_a_1000_yard_fourth_season": productive_backs_after_year_four(career, seasons, weekly_workloads),
+         "quarterbacks_after_a_4000_yard_fourth_season": productive_quarterbacks_after_year_four(career, seasons, weekly_workloads),
+         "first_six_seasons_of_drafted_receivers": drafted_receiver_careers(career, weekly_receiving),
+-        "drafted_players_through_filed_retirement": completed_retired_careers(retirements, seasons, retirement_checks),
++        "drafted_players_through_filed_retirement": completed_retired_careers(retirements, seasons, retirement_checks, career),
+         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
+         "passer_work_by_final_margin_200_attempts": passer_work_by_result,
+         "rushing_and_receiving_yardage_by_position": yardage_by_position(position_game_years),
+diff --git a/Tools/test_audit_retired_careers.py b/Tools/test_audit_retired_careers.py
+index bb3ad5d..3469a13 100644
+--- a/Tools/test_audit_retired_careers.py
++++ b/Tools/test_audit_retired_careers.py
+@@ -4,6 +4,17 @@ from audit_simulation import completed_retired_careers, drafted_retirements
+ 
+ 
+ class RetiredCareerTests(unittest.TestCase):
++    def test_club_and_medical_evidence_ends_at_retirement_and_excludes_midcareer_absences(self):
++        retirees = {"7": ({"position": "QB"}, 2026, 2032), "8": ({"position": "C"}, 2026, 2032)}
++        seasons = {2026: {"7": {"snaps": 211}}, 2028: {"7": {"snaps": 69}}}
++        years = {year: set() for year in range(2026, 2033)}
++        career = {"playerHistory": {"7": [{"year": 2029, "club": 4, "development": {"practiceSquad": True}},
++                                         {"year": 2030, "club": 4}]}, "injuriesByPlayer": {"7": [{"year": 2031}]}}
++        result = completed_retired_careers(retirees, seasons, years, career)
++        self.assertEqual(result["years_from_last_snap_to_retirement"], {4: 1})
++        self.assertEqual(result["evidence_in_seasons_after_last_snap"],
++                         {"practice_squad": 1, "club_record": 1, "medical_record": 1, "no_club_record": 1})
++
+     def test_requires_a_known_draft_and_an_actual_retirement(self):
+         career = {
+             "draftArchive": {"1": {"collegeClassYear": 2027, "draftSlot": 3},
+diff --git a/Windows/Engine/LeagueHistoryPage.swift b/Windows/Engine/LeagueHistoryPage.swift
+index 585ca2f..c62ce8c 100644
+--- a/Windows/Engine/LeagueHistoryPage.swift
++++ b/Windows/Engine/LeagueHistoryPage.swift
+@@ -92,7 +92,8 @@ private func retiredPlayersPage(_ career: Career, room: String, path: [Substring
+         var page = Page(screen: room, title: player.name, subtitle: "Retired after \(record.year) · \(team)",
+                         columns: ["Player", "Pos", "Last club", "Retired"])
+         page.actions = [Choice("navigate", "Back to retired players", option: base)]
+-        let face = PlayerCardFace(player, career: career.id, affiliation: team, edition: "Retired after \(record.year)",
++        let edition = ["Retired after \(record.year)", record.timeBetweenClubs].compactMap { $0 }.joined(separator: " · ")
++        let face = PlayerCardFace(player, career: career.id, affiliation: team, edition: edition,
+                                   grade: filed.map(String.init) ?? "—", gradeLabel: "Last filed grade",
+                                   context: String(seasons.count), contextLabel: "Recorded seasons")
+         page.rows = [Entry(key: String(id), cells: [player.name, player.position.rawValue, team, String(record.year)],

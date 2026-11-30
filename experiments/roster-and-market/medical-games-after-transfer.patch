@@ -1,0 +1,85 @@
+diff --git a/Sources/PersonnelCore/League/MedicalHistory.swift b/Sources/PersonnelCore/League/MedicalHistory.swift
+index 12d6da6..419fd3a 100644
+--- a/Sources/PersonnelCore/League/MedicalHistory.swift
++++ b/Sources/PersonnelCore/League/MedicalHistory.swift
+@@ -19,6 +19,7 @@ struct MedicalFollowUp: Codable, Equatable {
+     var elapsed = 0
+     var clearance: String?
+     var games = 0
++    var missedAfterMove: [Int: Int]?
+     // Legacy follow-ups counted the listed position group's workload without recording its assignments.
+     var cover: [Int: Work] = [:]
+     var chartedCover: [Int: Work]?
+@@ -88,9 +89,16 @@ extension Career {
+             lazy var assignments = game.scrimmageWork(for: id)
+             for athlete in unavailable {
+                 guard let index = injuriesByPlayer?[athlete.id]?.indices.last,
+-                      let report = injuriesByPlayer?[athlete.id]?[index], report.club == id,
++                      let report = injuriesByPlayer?[athlete.id]?[index],
+                       var follow = report.followUp, follow.clearance == nil else { continue }
+                 follow.games += 1
++                if report.club != id {
++                    var moved = follow.missedAfterMove ?? [:]
++                    moved[id, default: 0] += 1
++                    follow.missedAfterMove = moved
++                    injuriesByPlayer?[athlete.id]?[index].followUp = follow
++                    continue
++                }
+                 if let incumbents = follow.otherStarters {
+                     let kicking = follow.position == .k || follow.position == .p
+                     if kicking || assignments != nil {
+@@ -133,7 +141,16 @@ extension Career {
+             } else {
+                 lines.append("Awaiting medical clearance.")
+             }
+-            lines.append("\(follow.games) competitive \(follow.games == 1 ? "game" : "games") missed with \(club).")
++            if let away = follow.missedAfterMove, !away.isEmpty {
++                let home = follow.games - away.values.reduce(0, +)
++                let totals = ["\(club) \(home)"] + away.keys.sorted().map { id in
++                    let name = clubs.indices.contains(id) ? clubs[id].name : "Former club"
++                    return "\(name) \(away[id, default: 0])"
++                }
++                lines.append("Recorded games missed · \(follow.games) · " + totals.joined(separator: " · "))
++            } else {
++                lines.append("\(follow.games) competitive \(follow.games == 1 ? "game" : "games") missed with \(club).")
++            }
+             let unit = follow.position == .k ? "field-goal attempts" : follow.position == .p ? "punts" : "scrimmage snaps"
+             func credits(_ values: [Int: MedicalFollowUp.Work]) -> String {
+                 values.sorted { a, b in a.value.snaps == b.value.snaps ? a.key < b.key : a.value.snaps > b.value.snaps }
+diff --git a/Tests/PersonnelCoreTests/MedicalHistoryTests.swift b/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
+index 7164a95..f8eeb87 100644
+--- a/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
++++ b/Tests/PersonnelCoreTests/MedicalHistoryTests.swift
+@@ -97,6 +97,32 @@ final class MedicalHistoryTests: XCTestCase {
+         XCTAssertNil(career.injuriesByPlayer?[starter.id]?.last?.followUp?.otherStarters)
+     }
+ 
++    func testAMoveCountsTheNewClubsGamesAndKeepsTheOriginalCoverSeparate() throws {
++        var career = Career(seed: 208)
++        let former = 2, current = 6, opponent = 9
++        let index = try XCTUnwrap(career.clubs[former].players.firstIndex { $0.position == .c })
++        var player = career.clubs[former].players.remove(at: index)
++        player.weeksOut = 3
++        career.clubs[current].players.append(player)
++        var file = MedicalFollowUp(position: .c, otherStarters: [], adjustment: 0)
++        file.games = 18
++        file.chartedCover = [70: .init(name: "Prior cover", snaps: 414)]
++        career.injuriesByPlayer = [player.id: [.init(year: 2026, week: 1, club: former, expectedWeeks: 54,
++                                                   preseason: false, followUp: file)]]
++        let book = GameRecord(homeID: current, awayID: former)
++        career.observeMedicalAbsences(in: book)
++        career.observeMedicalAbsences(in: GameRecord(homeID: former, awayID: opponent))
++        let saved = try PropertyListEncoder().encode(career)
++        career = try PropertyListDecoder().decode(Career.self, from: saved)
++        career.observeMedicalAbsences(in: book)
++        let report = try XCTUnwrap(career.injuriesByPlayer?[player.id]?.first?.followUp)
++        XCTAssertEqual(report.games, 20)
++        XCTAssertEqual(report.missedAfterMove, [current: 2])
++        XCTAssertEqual(report.chartedCover, file.chartedCover)
++        let label = try XCTUnwrap(career.medicalHistory(for: player.id).first)
++        XCTAssertTrue(label.contains("Recorded games missed · 20 · \(career.clubs[former].name) 18 · \(career.clubs[current].name) 2"))
++    }
++
+     func testSpringClearanceAndUnobservedOlderRecords() throws {
+         var career = Career(seed: 90)
+         let club = career.openings[0]

@@ -1,0 +1,254 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 627f90f..fa8ba51 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -4,6 +4,8 @@ struct ClubTabs: View {
+     @EnvironmentObject var store: FrontOffice
+     let career: Career
+     let club: Int
++    @State private var openCutdownAfterSim = false
++    @State private var showCutdown = false
+     @State private var watchWeek: Int?
+     @State private var showBroadcast = false
+     @State private var confirmRetirement = false
+@@ -158,11 +160,18 @@ struct ClubTabs: View {
+                             if !market.offers.isEmpty {
+                                 Button("Resolve camp offers") { store.edit { try $0.resolveMarketRound() } }
+                             }
+-                            if (career.campGamesPlayed ?? 0) < 3 {
++                            if career.remainingPreseasonGames > 0 {
+                                 Button("Play a preseason game") { store.edit { try $0.playPreseason() } }
+                             }
+                             NavigationLink("Review proposed 53") { CutdownRoom(club: club) }
+-                            Button("Start next season") { store.edit { try $0.startNextSeason() } }
++                            if let advance = career.campFastForward {
++                                Button(advance.title) {
++                                    if advance.reviewRoster {
++                                        openCutdownAfterSim = true
++                                        store.edit { try $0.finishPreseason() }
++                                    } else { store.edit { try $0.startNextSeason() } }
++                                }
++                            }
+                         case .season: EmptyView()
+                         }
+                         if [.freeAgency, .draft, .camp].contains(market.phase), let round = market.lastBiddingRound, round.year == career.year + 1 {
+@@ -197,6 +206,12 @@ struct ClubTabs: View {
+             }
+         }
+         .navigationTitle("Front office")
++        .navigationDestination(isPresented: $showCutdown) { CutdownRoom(club: club) }
++        .onChange(of: store.busy) { _, busy in
++            guard openCutdownAfterSim, !busy else { return }
++            openCutdownAfterSim = false
++            showCutdown = store.error == nil && store.career?.market?.phase == .camp && store.career?.remainingPreseasonGames == 0
++        }
+         .navigationBarTitleDisplayMode(.inline)
+         .confirmationDialog("Retire from this career?", isPresented: $confirmRetirement) {
+             Button("Retire and archive career", role: .destructive) { store.edit { $0.retireGM() } }
+diff --git a/Sources/PersonnelCore/League/CareerDecisions.swift b/Sources/PersonnelCore/League/CareerDecisions.swift
+index 62ecf92..cd15cf8 100644
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -71,15 +71,46 @@ public extension Career {
+         }
+     }
+ 
++    var completedPreseasonGames: Int {
++        if let count = campGamesPlayed { return min(MedicalCalendar.exhibitions, max(0, count)) }
++        if case let .preseason(season, number)? = latestGame?.playedFixture,
++           season == year + 1, (1...MedicalCalendar.exhibitions).contains(number) { return number }
++        return 0
++    }
++
++    var remainingPreseasonGames: Int {
++        guard market?.phase == .camp else { return 0 }
++        return MedicalCalendar.exhibitions - completedPreseasonGames
++    }
++
++    var campFastForward: (title: String, reviewRoster: Bool)? {
++        guard let user = userClub, market?.phase == .camp else { return nil }
++        let active = clubs[user].players.count
++        guard remainingPreseasonGames > 0 else { return active == 53 ? ("Start next season", false) : nil }
++        if active == 53 { return ("Sim to opening day", false) }
++        return (active > 53 ? "Sim to cutdown" : "Sim to roster review", true)
++    }
++
+     mutating func playPreseason() throws {
+-        guard let user = userClub, market?.phase == .camp, (campGamesPlayed ?? 0) < 3 else { throw DealError.wrongPhase }
++        guard let user = userClub, remainingPreseasonGames > 0 else { throw DealError.wrongPhase }
+         var next = self
+         try next.playCampWeek(user)
+         self = next
+     }
+ 
++    mutating func finishPreseason() throws {
++        guard let user = userClub, market?.phase == .camp else { throw DealError.wrongPhase }
++        var next = self
++        try next.playRemainingExhibitions(for: user)
++        self = next
++    }
++
++    internal mutating func playRemainingExhibitions(for user: Int) throws {
++        while remainingPreseasonGames > 0 { try playCampWeek(user) }
++    }
++
+     private mutating func playCampWeek(_ user: Int) throws {
+-        let gameNumber = (campGamesPlayed ?? 0) + 1
++        let gameNumber = completedPreseasonGames + 1
+         func campTeam(_ id: Int) -> GameClub {
+             var team = clubs[id]
+             for position in Position.allCases {
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 98d2e06..c5e6ae6 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -277,7 +277,7 @@ public extension Career {
+             if offset > 0 { weeks = 18 }
+         }
+         let recovery = MedicalCalendar.beforeContract(phase: market?.phase ?? .season, week: week,
+-                                                     played: campGamesPlayed, offset: contractOffset)
++                                                     played: completedPreseasonGames, offset: contractOffset)
+         var atStart = p
+         if recovery > 0 {
+             for i in team.players.indices where team.players[i].weeksOut > 0 {
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 308ec3f..9034fea 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -280,13 +280,12 @@ public extension Career {
+ 
+     private mutating func rollCalendar() throws {
+         guard let user = userClub, market?.phase == .camp, let finish = history.last else { throw DealError.wrongPhase }
++        // Pending camp offers settle after the fixtures, just as they do when the GM plays them individually.
++        if market?.offers.isEmpty != false && clubs[user].players.count != 53 { throw CampError.roster }
++        try playRemainingExhibitions(for: user)
+         if market?.offers.isEmpty == false { try resolveMarketRound() }
+         guard clubs[user].players.count == 53 else { throw CampError.roster }
+         guard let m = market, m.committed(clubs[user]) <= m.cap else { throw CampError.cap }
+-        // The medical calendar reaches opening day even when the GM skips exhibitions.
+-        for week in min(MedicalCalendar.exhibitions, max(0, campGamesPlayed ?? 0))..<MedicalCalendar.exhibitions {
+-            recoverMedicalTime(ending: "After \(year + 1) Preseason \(week + 1)")
+-        }
+         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
+         try fillRivalPracticeSquads()
+         if let board = draft {
+diff --git a/Tests/PersonnelCoreTests/PreseasonCalendarTests.swift b/Tests/PersonnelCoreTests/PreseasonCalendarTests.swift
+new file mode 100644
+index 0000000..5cd6545
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PreseasonCalendarTests.swift
+@@ -0,0 +1,77 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PreseasonCalendarTests: XCTestCase {
++    private func camp() throws -> Career {
++        var game = Career(seed: 387)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        game.market?.phase = .camp
++        game.week = 23
++        game.history = [SeasonFinish(year: game.year, champion: 1, runnerUp: 2, standings: Standings.table(game.schedule))]
++        try game.completeCampRoster(for: club)
++        return game
++    }
++
++    func testFastAndIndividualExhibitionsReachTheSameOpeningDayFromEveryCheckpoint() throws {
++        var base = try camp()
++        for played in 0...3 {
++            var manual = base
++            let data = try PropertyListEncoder().encode(base)
++            var fast = try PropertyListDecoder().decode(Career.self, from: data)
++            if played == 2 { fast.campGamesPlayed = nil } // The latest recorded fixture identifies the older checkpoint.
++            XCTAssertEqual(fast.remainingPreseasonGames, 3 - played)
++            XCTAssertEqual(fast.campFastForward?.title, played < 3 ? "Sim to opening day" : "Start next season")
++            while manual.remainingPreseasonGames > 0 { try manual.playPreseason() }
++            try manual.startNextSeason()
++            try fast.startNextSeason()
++            XCTAssertTrue(fast == manual, "Diverged after \(played) completed exhibitions")
++            XCTAssertEqual(fast.campGamesPlayed, 3)
++            XCTAssertGreaterThan(fast.preseasonStatistics?.values.reduce(0) { $0 + $1.snaps } ?? 0, 100_000)
++            XCTAssertTrue(fast.statistics.isEmpty)
++            XCTAssertThrowsError(try fast.startNextSeason())
++            XCTAssertTrue(fast == manual)
++            if played < 3 { try base.playPreseason() }
++        }
++    }
++
++    func testExpandedRosterCanFinishCampBeforeTheGMChoosesCuts() throws {
++        var fast = try camp()
++        let user = try XCTUnwrap(fast.userClub)
++        let trial = try XCTUnwrap(fast.market?.freeAgents.removeFirst())
++        fast.clubs[user].players.append(trial)
++        fast.market?.contracts[trial.id] = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        let order = fast.clubs[user].players.map(\.id)
++        var manual = fast
++        XCTAssertThrowsError(try fast.startNextSeason())
++        XCTAssertTrue(fast == manual)
++        XCTAssertEqual(fast.campFastForward?.title, "Sim to cutdown")
++        try fast.finishPreseason()
++        XCTAssertNil(fast.campFastForward)
++        XCTAssertEqual(fast.clubs[user].players.map(\.id), order)
++        while manual.remainingPreseasonGames > 0 { try manual.playPreseason() }
++        XCTAssertTrue(fast == manual)
++        try fast.finishPreseason()
++        XCTAssertTrue(fast == manual)
++        try fast.completeCampRoster(for: user)
++        XCTAssertEqual(fast.campFastForward?.title, "Start next season")
++        try fast.startNextSeason()
++        XCTAssertEqual(fast.week, 1)
++        XCTAssertEqual(fast.clubs[user].players.count, 53)
++    }
++
++    func testPendingOfferSettlesAfterTheSameRemainingGames() throws {
++        var fast = try camp()
++        let user = try XCTUnwrap(fast.userClub)
++        let target = try XCTUnwrap(fast.market?.freeAgents.first { $0.position == .wr })
++        let reserve = try XCTUnwrap(fast.clubs[user].depth(at: .wr).last)
++        let offer = try Deal(annual: 1_000, years: 1, guaranteed: 750, shape: .even)
++        try fast.makeOffer(to: target.id, deal: offer, releasing: reserve.id)
++        var manual = fast
++        while manual.remainingPreseasonGames > 0 { try manual.playPreseason() }
++        try manual.startNextSeason()
++        try fast.startNextSeason()
++        XCTAssertTrue(fast == manual)
++        XCTAssertTrue(fast.market?.offers.isEmpty == true)
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 3a9b9d3..dc25d0a 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -293,12 +293,15 @@ private func officePage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+         p.subtitle = "Your club is on the clock. Open Scouting to select a player."
+         p.actions = [Choice("navigate", "Open draft board", option: "Scouting")]
+     case .camp:
+-        p.subtitle = "\(t.players.count) active players · \(g.campGamesPlayed ?? 0) of 3 preseason games played."
++        p.subtitle = "\(t.players.count) active players · \(g.completedPreseasonGames) of 3 preseason games played."
+         p.actions.append(Choice("navigate", "Undrafted rookies", option: "Undrafted rookies"))
+         if let notice = g.draft?.tradedPinNotice(for: t.id) { p.actions.append(Choice("navigate", notice, option: "Trade-back selections")) }
+-        if (g.campGamesPlayed ?? 0) < 3 { p.actions.append(Choice("preseason", "Play preseason game")) }
++        if g.remainingPreseasonGames > 0 { p.actions.append(Choice("preseason", "Play preseason game")) }
+         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
+-        p.actions += [Choice("navigate", "Review proposed 53", option: "Cutdown"), Choice("next", "Start next season")]
++        p.actions.append(Choice("navigate", "Review proposed 53", option: "Cutdown"))
++        if let advance = g.campFastForward {
++            p.actions.append(Choice(advance.reviewRoster ? "finishPreseason" : "next", advance.title))
++        }
+     }
+     if [.freeAgency, .draft, .camp].contains(m.phase), m.lastBiddingRound?.year == g.year + 1 {
+         p.actions.append(Choice("navigate", "Last bidding round", option: "Bidding results"))
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 9431426..41c134d 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -322,6 +322,9 @@ func respond(_ r: Request) throws -> Page {
+     case "workout": try game.scout(id, method: .workout)
+     case "interview": try game.scout(id, method: .interview)
+     case "preseason": try game.playPreseason()
++    case "finishPreseason":
++        try game.finishPreseason()
++        destination = "Cutdown"
+     case "protect", "unprotect": try game.setCampProtection(id, keep: r.action == "protect")
+     case "camp":
+         guard let club = game.userClub else { throw CareerError.chooseJob }

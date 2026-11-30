@@ -1,0 +1,265 @@
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -329,6 +329,7 @@
+         career.restorePublicDraftBoard()
+         career.restoreLatestFixture()
+         career.restoreActivePayroll()
++        career.restoreUnsignedSpringMarket()
+         return (career, history, envelope.savedAt)
+     }
+ 
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -141,6 +141,10 @@
+     var earlierFilmYear: Int?
+     public internal(set) var receiving: ReceivingOutlook?
+     public internal(set) var undraftedOffer: Deal?
++    var unsignedSpringRound: Int?
++    public var unsignedMarketNote: String? {
++        unsignedSpringRound == nil ? nil : "Unsigned since spring · still considering late-market terms"
++    }
+ 
+     public var job: String {
+         expectedRole >= 0.80 ? "Starter workload" : expectedRole >= 0.60 ? "Competing to start" : "Reserve workload"
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -466,6 +466,10 @@
+                 ?? PickRight(year: office.year, round: round, original: original, owner: original)
+         } }
+         draft = office
++        if let ledger = market {
++            market?.unsignedSpringMarket = UnsignedSpringMarket(year: year + 1, round: ledger.round,
++                                                                players: Set(ledger.freeAgents.map(\.id)))
++        }
+         market?.phase = .draft
+         recoverMedicalTime(weeks: MedicalCalendar.toDraft, ending: "Spring \(year + 1) · before the draft")
+         try advanceDraft()
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -45,11 +45,17 @@
+     var waiver: WaiverNotice?
+ }
+ 
++struct UnsignedSpringMarket: Codable, Equatable {
++    let year, round: Int
++    var players: Set<Int>
++}
++
+ public struct LeagueMarket: Codable, Equatable {
+     /// Thousands of dollars per club. Existing careers retain the ceiling recorded in their save.
+     public static let standardCap = 255_000
+     func acceptanceTarget(for value: Valuation) -> Double {
+-        Double(value.estimate) * max(0.58, 0.91 - Double(round) * 0.07)
++        let negotiatingRound = phase == .season ? max(round, value.unsignedSpringRound ?? 0) : round
++        return Double(value.estimate) * max(0.58, 0.91 - Double(negotiatingRound) * 0.07)
+     }
+     public var phase: LeaguePhase = .season
+     public let cap: Int
+@@ -63,6 +69,7 @@
+     public var rights: [Int: Int] = [:]
+     public var tagged: Set<Int> = []
+     public var round = 0
++    var unsignedSpringMarket: UnsignedSpringMarket?
+     public var offers: [MarketOffer] = []
+     public var news: [String] = []
+     public var transactionSeasons: [Int: [LeagueTransaction]]?
+@@ -190,6 +197,7 @@
+     }
+ 
+     mutating func recordRelease(_ player: Athlete, from club: GameClub) {
++        unsignedSpringMarket?.players.remove(player.id)
+         let contract = contracts.removeValue(forKey: player.id)
+         let agreed = extensions.removeValue(forKey: player.id)
+         rights[player.id] = nil
+@@ -204,6 +212,23 @@
+ }
+ 
+ public extension Career {
++    /// Older files saved only the final bidding report. Carry terms forward for an
++    /// unsigned player named in that report if subsequent transaction records are quiet.
++    internal mutating func restoreUnsignedSpringMarket() {
++        guard var ledger = market, ledger.unsignedSpringMarket == nil,
++              [.camp, .season, .draft].contains(ledger.phase), let report = ledger.lastBiddingRound,
++              report.year == (ledger.phase == .season ? year : year + 1) else { return }
++        let available = Set(ledger.freeAgents.map(\.id))
++        let later = (ledger.transactionSeasons?[report.year] ?? []).filter {
++            [.draft, .camp, .season].contains($0.phase)
++        }
++        let changed = Set(later.flatMap { $0.playerIDs ?? [] })
++        let observed = report.entries.filter { $0.signing == nil && $0.bid != nil }.map(\.id)
++        ledger.unsignedSpringMarket = UnsignedSpringMarket(year: report.year, round: report.number + 1,
++            players: available.intersection(observed).subtracting(changed))
++        market = ledger
++    }
++
+     /// Reserve a legal opening roster and rookie pool before committing guaranteed money.
+     /// A club cannot finance its draft by assuming it can release fully guaranteed veterans.
+     func signingRoom(_ ledger: LeagueMarket, club: GameClub, signing position: Position, offset: Int = 0) -> Int {
+@@ -327,16 +352,21 @@
+                 }
+             }
+         }
++        let carried = market?.unsignedSpringMarket
++        let springRound = market?.phase == .season && extensionMarket == nil && carried?.year == year
++            && carried?.players.contains(p.id) == true && market?.contracts[p.id] == nil ? carried?.round : nil
+         let band = "\(p.position.rawValue)-\(Int(value.projectedGrade) / 8)"
+         guard let m = market, let reference = m.comparables?[band], reference.count >= 3 else {
+             return Valuation(estimate: asking, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+-                             fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving)
++                             fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
++                             unsignedSpringRound: springRound)
+         }
+         let comparable = Double(reference.median) * Double(m.cap) / Double(reference.cap)
+         let neighborhood = min(Double(value.estimate) * 1.5, max(Double(value.estimate) * 0.62, comparable))
+         let estimate = Int((Double(asking) * 0.79 + neighborhood * 0.21) / 50) * 50
+         return Valuation(estimate: max(750, estimate), projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+-                         fit: value.fit, evidence: notes + " Based on \(reference.count) comparable deals.", earlierFilmYear: value.earlierFilmYear, receiving: value.receiving)
++                         fit: value.fit, evidence: notes + " Based on \(reference.count) comparable deals.", earlierFilmYear: value.earlierFilmYear,
++                         receiving: value.receiving, unsignedSpringRound: springRound)
+     }
+ 
+     mutating func release(_ playerID: Int) throws {
+@@ -554,6 +584,7 @@
+             }
+         } while (freeAgency || recruiting) && searches.contains(where: \.active)
+         m.freeAgents.removeAll { signed.contains($0.id) }
++        m.unsignedSpringMarket?.players.subtract(signed)
+         if freeAgency {
+             m.lastBiddingRound = SpringBiddingRound.capture(m, year: m.newsYear ?? year + 1, user: user,
+                                                             agents: agents, signed: signed, outcomes: outcomes, interestedClubs: interestedClubs, earlierResponses: earlierResponses)
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -35,6 +35,7 @@
+         if market?.phase == .review { updateComparables() }
+         guard var m = market, m.phase == .review, seasonEnded else { throw DealError.wrongPhase }
+         m.phase = .retention
++        m.unsignedSpringMarket = nil
+         m.newsYear = year + 1
+         m.developmentalPayEarned = nil
+         m.activePayroll = nil
+@@ -265,6 +266,7 @@
+                     terms = try Deal(annual: 750, years: 1, guaranteed: 187, shape: .even)
+                 }
+                 m.contracts[player.id] = terms
++                m.unsignedSpringMarket?.players.remove(player.id)
+                 club.players.append(player)
+                 m.appendNews("\(club.name) signed \(player.name) to the opening roster.", clubs: [club.id], players: [player.id])
+             }
+diff --git a/Sources/PersonnelCore/League/ReserveLists.swift b/Sources/PersonnelCore/League/ReserveLists.swift
+--- a/Sources/PersonnelCore/League/ReserveLists.swift
++++ b/Sources/PersonnelCore/League/ReserveLists.swift
+@@ -200,6 +200,7 @@
+         let player = m.freeAgents.remove(at: index)
+         lists.practice[club, default: []].append(player)
+         m.contracts[id] = terms
++        m.unsignedSpringMarket?.players.remove(id)
+         m.reserves = lists
+         m.appendNews("\(player.name) joined the \(clubs[club].name) practice squad.", clubs: [club], players: [id])
+         market = m
+diff --git a/Tests/PersonnelCoreTests/UnsignedSpringMarketTests.swift b/Tests/PersonnelCoreTests/UnsignedSpringMarketTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/UnsignedSpringMarketTests.swift
+@@ -0,0 +1,75 @@
++import XCTest
++@testable import PersonnelCore
++
++final class UnsignedSpringMarketTests: XCTestCase {
++    func testUninterruptedVeteranKeepsHisTermsButNewEntrantsSetTheirOwnPrice() throws {
++        var game = Career(seed: 6184)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let veteran = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .qb })
++        let other = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .lb })
++        game.market?.phase = .freeAgency
++        game.market?.round = 7
++        game.market?.freeAgents = [veteran]
++        try game.beginDraft()
++        XCTAssertEqual(game.market?.unsignedSpringMarket?.players, [veteran.id])
++        let upcoming = game.year + 1
++        game.market?.phase = .camp
++        let late = game.evaluation(of: veteran, for: club)
++        let campTarget = game.market!.acceptanceTarget(for: late)
++        game.year = upcoming
++        game.week = 1
++        game.market?.phase = .season
++        game.market?.round = 0
++        game.market?.freeAgents.append(other)
++        let opening = game.evaluation(of: veteran, for: club)
++        XCTAssertNotNil(opening.unsignedMarketNote)
++        XCTAssertEqual(game.market!.acceptanceTarget(for: opening) / Double(opening.estimate),
++                       campTarget / Double(late.estimate), accuracy: 0.0001)
++        let fresh = game.evaluation(of: other, for: club)
++        XCTAssertNil(fresh.unsignedMarketNote)
++        XCTAssertEqual(game.market!.acceptanceTarget(for: fresh), 0.91 * Double(fresh.estimate), accuracy: 0.001)
++        let exit = try XCTUnwrap(game.releaseOptions(for: veteran, club: club).first)
++        let high = try Deal(annual: 12_000, years: 1, guaranteed: 12_000, shape: .even)
++        try game.makeOffer(to: veteran.id, deal: high, releasing: exit.id)
++        try game.resolveMarketRound()
++        XCTAssertEqual(game.market?.signings?[veteran.id]?.club, club)
++        XCTAssertFalse(game.market!.unsignedSpringMarket!.players.contains(veteran.id))
++        try game.release(veteran.id)
++        XCTAssertNil(game.evaluation(of: veteran, for: club).unsignedMarketNote)
++        game.market?.unsignedSpringMarket?.players.insert(other.id)
++        var young = other
++        young.age = 24
++        young.skills = Skills(power: 40, speed: 40, technique: 40, awareness: 40, hands: 40, stamina: 40)
++        game.market?.freeAgents = [young]
++        try game.signPracticePlayer(young.id, for: club, waiting: [])
++        try game.releasePracticePlayer(young.id)
++        XCTAssertNil(game.evaluation(of: young, for: club).unsignedMarketNote)
++    }
++
++    func testOlderSaveCarriesOnlyAnObservedUninterruptedBidFromTheCorrectSpring() throws {
++        var game = Career(seed: 5531)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let agents = Array(game.market!.freeAgents.prefix(3))
++        let low = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        let declined = SpringBid(terms: low, outcome: .declined, counter: nil, interestedClub: nil)
++        let entries = agents.prefix(2).map { SpringMarketEntry(player: $0, signing: nil, bid: declined) }
++        game.market?.lastBiddingRound = SpringBiddingRound(year: game.year, number: 5, managedClub: club, entries: entries)
++        game.market?.transactionSeasons = [game.year: [LeagueTransaction(phase: .camp, week: 0, summary: "Released",
++                                                      clubIDs: [club], playerIDs: [agents[1].id])]]
++        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: folder) }
++        let disk = CareerDisk(directory: folder)
++        try disk.save(game)
++        var restored = try disk.load(game.id)
++        XCTAssertEqual(restored.market?.unsignedSpringMarket?.players, [agents[0].id])
++        XCTAssertEqual(restored.evaluation(of: agents[0], for: club).unsignedSpringRound, 6)
++        XCTAssertNil(restored.evaluation(of: agents[1], for: club).unsignedSpringRound)
++        XCTAssertNil(restored.evaluation(of: agents[2], for: club).unsignedSpringRound)
++        restored.year += 1
++        XCTAssertNil(restored.evaluation(of: agents[0], for: club).unsignedSpringRound)
++        try disk.save(restored)
++        XCTAssertEqual(try disk.load(restored.id), restored)
++    }
++}
+diff --git a/Windows/Engine/ContractPreview.swift b/Windows/Engine/ContractPreview.swift
+--- a/Windows/Engine/ContractPreview.swift
++++ b/Windows/Engine/ContractPreview.swift
+@@ -2,6 +2,7 @@
+ 
+ func agentView(_ player: Athlete, value: Valuation, includePractice: Bool = false) -> String {
+     var lines = ["Agent priority · " + value.agentFocus(for: player), "Projected job · " + value.job]
++    if let note = value.unsignedMarketNote { lines.append(note) }
+     if let room = value.receiving {
+         lines.append("Projected QB · " + room.quarterbacks)
+         if includePractice {
+diff --git a/App/PersonnelRoom.swift b/App/PersonnelRoom.swift
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -283,6 +283,7 @@
+                         }
+                         LabeledContent("Current cap room", value: money(market.cap - market.committed(career.clubs[club])))
+                         LabeledContent("Agent priority", value: value.agentFocus(for: player))
++                        if let note = value.unsignedMarketNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
+                         if let read = career.receiverValuationRead(for: player, club: club, value: value) {
+                             DisclosureGroup("Receiver valuation") {
+                                 ForEach(read.lines, id: \.self) { Text($0) }

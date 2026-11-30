@@ -1,0 +1,79 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 95614ab..a86493c 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -119,6 +119,14 @@ def season_profiles(career, seasons, completed):
+                 group = cohorts["RB, 100+ carries"]
+                 for field in ("rushes", "rushYards", "rushTD"):
+                     group[field].append(line.get(field, 0))
++            protection = (line.get("film") or {}).get("sackProtection") or {}
++            sets = protection.get("sets", 0)
++            if pos in ("OT", "OG", "C") and sets >= 100:
++                group = cohorts[pos + ", 100+ charted pass blocks"]
++                sacks = protection["sacksAllowed"]
++                group["charted_pass_blocks"].append(sets)
++                group["sacks_allowed"].append(sacks)
++                group["sacks_per_100_charted_blocks"].append(round(100 * sacks / sets, 2))
+         attempts = totals["attempts"]
+         if attempts:
+             rates[year] = {
+@@ -188,6 +196,14 @@ def audit(career):
+             seen.add(key)
+             where = list(key)
+             box = plistlib.loads(game["counts"])
++            sets = box.get("chartedPassBlocks", {})
++            sacks = box.get("sacksAllowed", {})
++            for player in sets.keys() | sacks.keys():
++                count = sets.get(player, 0)
++                allowed = sacks.get(player, 0)
++                check("game sacks allowed within charted blocks", 0 <= allowed <= count, True, where + [player])
++                by_player[str(player)]["chartedPassBlocks"] += count
++                by_player[str(player)]["sacksAllowed"] += allowed
+             for stat in STATS:
+                 counts = box.get(stat, {})
+                 for player, value in counts.items():
+@@ -218,6 +234,9 @@ def audit(career):
+             line = lines.get(player, {})
+             for stat, field in STATS.items():
+                 check("weekly / season " + stat, by_player[player][stat], line.get(field, 0), [year, player])
++            sample = (line.get("film") or {}).get("sackProtection") or {}
++            for weekly, seasonal in (("chartedPassBlocks", "sets"), ("sacksAllowed", "sacksAllowed")):
++                check("weekly / season " + weekly, by_player[player][weekly], sample.get(seasonal, 0), [year, player])
+ 
+     for history in career.get("playerHistory", {}).values():
+         for row in history:
+diff --git a/Tools/test_audit_protection.py b/Tools/test_audit_protection.py
+new file mode 100644
+index 0000000..79dd260
+--- /dev/null
++++ b/Tools/test_audit_protection.py
+@@ -0,0 +1,29 @@
++import plistlib
++import unittest
++
++from audit_simulation import audit
++
++
++class ProtectionAccountingTests(unittest.TestCase):
++    def partial_season(self, weekly, season):
++        game = {"year": 2026, "week": 1, "fixture": 3, "homePlayers": [9], "awayPlayers": [],
++                "homePoints": 0, "awayPoints": 0, "counts": plistlib.dumps(weekly)}
++        return {"year": 2026, "history": [], "schedule": [{"id": 3, "week": 1, "homeScore": 0, "awayScore": 0}],
++                "leagueGameStats": [game], "statistics": {"9": {"film": season}}}
++
++    def test_weekly_protection_matches_charted_season_totals_including_zero(self):
++        weekly = {"chartedPassBlocks": {"9": 18}}
++        season = {"sackProtection": {"sets": 18, "sacksAllowed": 0}}
++        self.assertFalse(audit(self.partial_season(weekly, season))["accounting_errors"])
++        season["sackProtection"]["sacksAllowed"] = 1
++        errors = audit(self.partial_season(weekly, season))["accounting_errors"]
++        self.assertEqual(errors, {"weekly / season sacksAllowed": 1})
++
++    def test_older_uncharted_blocks_and_a_sack_without_a_matching_assignment(self):
++        self.assertFalse(audit(self.partial_season({}, {"passBlocks": 18}))["accounting_errors"])
++        errors = audit(self.partial_season({"sacksAllowed": {"9": 1}}, {}))["accounting_errors"]
++        self.assertIn("game sacks allowed within charted blocks", errors)
++
++
++if __name__ == "__main__":
++    unittest.main()

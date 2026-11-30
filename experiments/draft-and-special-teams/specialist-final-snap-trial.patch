@@ -1,0 +1,81 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 85f46f8..7410980 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -75,7 +75,7 @@ public struct FootballGame {
+         let kicker = attackers.placekicker
+         let placekicking = Placekicking(kicker)
+         let kickDistance = 117 - spot
+-        let kickRange = placekicking.range
++        let kickRange = placekicking.attemptRange(quarter: quarter, seconds: seconds, margin: margin, playoff: playoff)
+         let withinRange = kickDistance <= kickRange
+         let last = record.events.last
+         let closingKick = quarter == 4 && (-3 ... -1).contains(margin) && withinRange && timeouts[side] == 0
+@@ -254,9 +254,11 @@ public struct FootballGame {
+             let sidelineStopsClock = (quarter == 2 && seconds <= 120) || (quarter >= 4 && seconds <= 300)
+             if !outOfBounds || !sidelineStopsClock {
+                 let clockManager = trailing || quarter == 2 ? side : 1 - side
++                let whistle = seconds - elapsed
++                let nextKicker = event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker) : placekicking
+                 if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
+-                                                      atWhistle: seconds - elapsed, distance: 117 - spot,
+-                                                      range: event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker).range : kickRange) {
++                                                      atWhistle: whistle, distance: 117 - spot,
++                                                      range: nextKicker.attemptRange(quarter: quarter, seconds: whistle, margin: margin, playoff: playoff)) {
+                     elapsed = seconds - stopAt
+                     timeouts[side] -= 1
+                     event.timeoutTeam = rosters[side].club.id
+diff --git a/Sources/PersonnelCore/Football/Placekicking.swift b/Sources/PersonnelCore/Football/Placekicking.swift
+index ff68f72..19c4335 100644
+--- a/Sources/PersonnelCore/Football/Placekicking.swift
++++ b/Sources/PersonnelCore/Football/Placekicking.swift
+@@ -77,6 +77,14 @@ struct Placekicking {
+         experience == .specialist ? (technique - 65) * 0.003 : (extraPoint - 0.94) * 1.5
+     }
+ 
++    /// With only one snap left, a specialist can sacrifice carry margin for a longer attempt.
++    func attemptRange(quarter: Int, seconds: Int, margin: Int, playoff: Bool) -> Int {
++        guard experience == .specialist, (1...4).contains(seconds) else { return range }
++        let canTieOrWin = (-3...0).contains(margin) && (quarter == 4 || (quarter == 5 && !playoff))
++        guard quarter == 2 || canTieOrWin else { return range }
++        return range + Int(max(0, power - 60) / 5)
++    }
++
+     enum FourthDownUnit { case kick, offense, punt }
+ 
+     /// A missed long kick hands over possession at the hold. A punt or a reachable first down can be more attractive.
+diff --git a/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift b/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
+index ad49a43..a2a06e4 100644
+--- a/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
++++ b/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
+@@ -29,6 +29,30 @@ final class EmergencyPlacekickTests: XCTestCase {
+         XCTAssertLessThan(Placekicking(player).accuracy(from: 45), longerLeg.accuracy(from: 45))
+     }
+ 
++    func testStrongLegCanAttemptADecidingKickBeyondItsOrdinaryRangeOnlyOnTheLastSnap() throws {
++        var home = league.clubs[0]
++        let away = league.clubs[1], index = try XCTUnwrap(home.players.firstIndex { $0.position == .k })
++        home.players[index].weeksOut = 0
++        home.players[index].skills.power = 97
++        let kicker = home.players[index], ability = Placekicking(kicker), distance = 67
++        XCTAssertLessThan(ability.range, distance)
++        XCTAssertGreaterThanOrEqual(ability.attemptRange(quarter: 2, seconds: 2, margin: 13, playoff: false), distance)
++        XCTAssertEqual(ability.attemptRange(quarter: 2, seconds: 17, margin: 0, playoff: false), ability.range)
++        XCTAssertEqual(ability.attemptRange(quarter: 4, seconds: 2, margin: -6, playoff: false), ability.range)
++        XCTAssertEqual(ability.attemptRange(quarter: 5, seconds: 2, margin: 0, playoff: true), ability.range)
++        var game = try FootballGame(home: home, away: away, seed: 17, fourthQuarterSeconds: 3,
++                                    homeDriveAt: 117 - distance, homeTimeouts: 0, homeDeficit: 2)
++        let play = try XCTUnwrap(game.advance())
++        XCTAssertTrue([PlayKind.fieldGoal, .missedKick].contains(play.kind))
++        XCTAssertEqual(play.carrierID, kicker.id)
++        XCTAssertEqual(117 - play.spot, distance)
++        home.players[index].skills.power = 45
++        var shortLeg = try FootballGame(home: home, away: away, seed: 17, fourthQuarterSeconds: 3,
++                                        homeDriveAt: 117 - distance, homeTimeouts: 0, homeDeficit: 2)
++        let response = try XCTUnwrap(shortLeg.advance())
++        XCTAssertFalse([PlayKind.fieldGoal, .missedKick].contains(response.kind))
++    }
++
+     func testLongFourthDownBalancesAReachableKickAFirstDownAndAFieldPositionPunt() throws {
+         let team = league.clubs[0], attackers = try AvailableRoster(team), defenders = try AvailableRoster(league.clubs[1])
+         var kicker = try XCTUnwrap(team.depth(at: .k).first)

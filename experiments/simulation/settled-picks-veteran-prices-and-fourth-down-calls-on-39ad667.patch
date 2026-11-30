@@ -1,0 +1,387 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index d8e2d2c..21bd197 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -98,13 +98,17 @@ public struct FootballGame {
+         let shortFourth = down == 4 && strength.keepShortDrive(spot: spot, distance: distance, margin: margin,
+             quarter: quarter, seconds: seconds, timeouts: timeouts[side], opponentTimeouts: timeouts[1 - side], kicker: placekicking,
+             offense: attackers, defense: defenders, draw: draw)
+-        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth
++        let compareFieldPosition = down == 4 && (quarter == 1 || quarter == 3 || (quarter <= 4 && seconds > 120))
++        let longFourth = compareFieldPosition ? placekicking.longFourthDown(spot: spot, toGo: distance,
++            quarter: quarter, seconds: seconds, scoreMargin: margin, offense: attackers, defense: defenders,
++            staff: strength, draw: draw) : nil
++        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth || longFourth == .offense
+             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
+         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
+             && (quarter == 2 || (margin <= 0 && margin >= -3))
+         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
+             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
+-        let kick = firstOfTwo ?? (down == 4 && withinRange && !chaseFourth)
++        let kick = firstOfTwo ?? (down == 4 && withinRange && longFourth != .punt && !chaseFourth)
+         if spike, let last, let quarterbackID = last.offensiveUnit.first,
+            let qb = attackers.healthy.first(where: { $0.id == quarterbackID }) {
+             event.kind = .incompletion
+diff --git a/Sources/PersonnelCore/Football/Placekicking.swift b/Sources/PersonnelCore/Football/Placekicking.swift
+index 89edd99..ff68f72 100644
+--- a/Sources/PersonnelCore/Football/Placekicking.swift
++++ b/Sources/PersonnelCore/Football/Placekicking.swift
+@@ -7,9 +7,11 @@ struct Placekicking {
+     let range: Int
+     let extraPoint: Double
+     private let technique: Double
++    private let power: Double
+ 
+     init(_ player: Athlete) {
+         technique = player.skills.technique
++        power = player.skills.power
+         if player.position == .k {
+             experience = .specialist
+             range = 49 + Int(player.skills.power / 6.5)
+@@ -42,7 +44,12 @@ struct Placekicking {
+ 
+     func accuracy(from distance: Int) -> Double {
+         if experience == .specialist {
+-            return chance(1.04 - max(0, Double(distance - 28)) * 0.013 + (technique - 65) * 0.006)
++            // Aim and carry are separate. Near this kicker's practiced range, a straight ball can still fall short.
++            let yards = Double(distance)
++            let aim = 2.76 - 0.125 * (yards - 35) + 0.059 * max(0, yards - 46)
++                + 0.055 * max(0, 32 - yards) + (technique - 76) * 0.034
++            let carry = (55 + power / 6.5 - yards) / 4.2
++            return 1 / (1 + exp(-aim)) / (1 + exp(-carry))
+         }
+         return chance(extraPoint - Double(distance - 33) * 0.021 - Double(max(0, distance - 40)) * 0.012)
+     }
+@@ -70,6 +77,45 @@ struct Placekicking {
+         experience == .specialist ? (technique - 65) * 0.003 : (extraPoint - 0.94) * 1.5
+     }
+ 
++    enum FourthDownUnit { case kick, offense, punt }
++
++    /// A missed long kick hands over possession at the hold. A punt or a reachable first down can be more attractive.
++    func longFourthDown(spot: Int, toGo: Int, quarter: Int, seconds: Int, scoreMargin: Int,
++                        offense: AvailableRoster, defense: AvailableRoster, staff: StaffPlan, draw: Double) -> FourthDownUnit? {
++        let distance = 117 - spot
++        guard experience == .specialist, (48...69).contains(distance), toGo >= 3 else { return nil }
++        let toGoal = 100 - spot
++        let flights = staff.puntFlight(for: offense.specialist(.p))
++        let puntStart = flights.reduce(0.0) { total, flight in
++            total + Double(flight >= toGoal ? 20 : max(1, toGoal - flight + 3))
++        } / Double(flights.count)
++        let missedKickStart = Double(distance - 10)
++        let fieldAtRisk = missedKickStart - puntStart
++        // Staff can trust a kick well inside the player's normal line while being more selective at its edge.
++        let rangeInHand = min(0.11, max(0, Double(range - distance - 2)) * 0.014)
++        let minimumMake = 0.549 + 0.0037 * fieldAtRisk - rangeInHand
++        var kick = distance <= range ? (accuracy(from: distance) - minimumMake) * 6 : -.infinity
++
++        let qb = offense.byPosition[.qb]?.first
++        let passing = qb.map { ($0.skills.technique + $0.skills.awareness) / 2 } ?? 30
++        let cover = defense.byPosition[.cb]?.first?.skills.technique ?? 48
++        let matchup = (passing - cover) * 0.012
++        let convert = 1 / (1 + exp((Double(toGo) - 4.3) * 0.22 - matchup))
++        let opportunity = convert * (3.4 + 0.05 * Double(min(toGo, 25)))
++        let fieldCost = 0.057 * (Double(toGoal) - puntStart)
++        let willingness = (staff.fourthDownWillingness ?? staff.aggression) - 0.6
++        var firstDown = opportunity - fieldCost - 0.38 + willingness * 0.72
++        if quarter == 4 && scoreMargin < 0 && seconds < 360 {
++            let remaining = min(1, Double(360 - seconds) / 240)
++            firstDown += remaining * 0.55
++            if scoreMargin >= -3 { kick += remaining * 1.1 }
++        }
++        // A coach with a marginal call can accept the field-position risk of either attacking option.
++        let margin = (draw - 0.5) * 0.75
++        if kick > max(firstDown, margin) { return .kick }
++        return firstDown > margin ? .offense : .punt
++    }
++
+     var report: String {
+         switch experience {
+         case .specialist: return "Field-goal range · \(range) yd"
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 18dd7a2..8c932f7 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -244,6 +244,7 @@ public struct Career: Codable, Equatable, Identifiable {
+                                         runnerUp: title.home == winner ? title.away : title.home,
+                                         standings: Standings.table(schedule)))
+             market?.phase = .review
++            recordFinalDraftSlots()
+             archiveStatistics()
+             archiveLeagueGames()
+         }
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 26da2fe..2811224 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -390,8 +390,9 @@ public enum Evaluation {
+         }
+         let projected = observed + fit + performance
+         let starterValue = pow(max(0.12, (projected - 45) / 33), 2.35)
+-        // Premium tackles earn a smaller additional share of the fixed team budget at each grade.
+-        let talent = player.position == .ot && starterValue > 1 ? 1 + log(starterValue) : starterValue
++        // Above starter pay, each additional grade commands a smaller premium at these positions.
++        let gradualPremium = player.position == .ot || player.position == .cb || player.position == .wr
++        let talent = gradualPremium && starterValue > 1 ? 1 + log(starterValue) : starterValue
+         let availability = 1 - Double(min(8, player.weeksOut)) * 0.045
+         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
+         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
+diff --git a/Sources/PersonnelCore/League/Draft.swift b/Sources/PersonnelCore/League/Draft.swift
+index 327cb58..7c116aa 100644
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -194,6 +194,7 @@ public struct DraftOffice: Codable, Equatable {
+     public var boardNote: [Int: String] = [:]
+     // A draft already in progress in a historical save finishes on its original scale.
+     var usesSlotPricing: Bool? = true
++    var finalFirstRoundSlots: [Int]?
+     var ranksByDraftCapital: Bool?
+     var recruitedForExhibition: Int?
+ 
+@@ -455,6 +456,18 @@ public extension Career {
+         }
+     }
+ 
++    // Once the championship is complete every original pick has a fixed place.
++    // Keep the draft clock closed until the GM chooses to begin the draft.
++    internal mutating func recordFinalDraftSlots() {
++        guard history.last?.year == year, let office = draft, office.year == year + 1,
++              office.finalFirstRoundSlots == nil, office.order.isEmpty else { return }
++        var slots = Array(repeating: 0, count: clubs.count)
++        for (index, club) in upcomingDraftPriority.enumerated() {
++            slots[club] = index + 1
++        }
++        draft?.finalFirstRoundSlots = slots
++    }
++
+     mutating func beginDraft() throws {
+         guard let ledger = market, ledger.phase == .freeAgency, var office = draft else { throw DealError.wrongPhase }
+         if ledger.round <= 1 || !ledger.offers.isEmpty { try resolveMarketRound() }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 5d81c28..2af5b7c 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -256,7 +256,9 @@ public extension Career {
+             }
+             for pick in pickRights ?? [] where pick.owner == club.id && classes.contains(pick.year) && pick.year != pricedClass {
+                 rookieCount += 1
+-                pool += RookieScale.annual(slot: (pick.round - 1) * 32 + 1)
++                let slots = draft?.year == pick.year ? draft?.finalFirstRoundSlots : nil
++                let firstRoundSlot = slots.flatMap { $0.indices.contains(pick.original) ? $0[pick.original] : nil } ?? 1
++                pool += RookieScale.annual(slot: (pick.round - 1) * 32 + firstRoundSlot)
+             }
+         }
+         let openSeats = 53 - ranks.count - 1 - rookieCount
+@@ -277,6 +279,7 @@ public extension Career {
+             market?.newsWeek = week
+         }
+         if draft == nil { draft = DraftOffice(year: year + 1, random: &random) }
++        if seasonEnded { recordFinalDraftSlots() }
+         if draft?.board.first?.publicRank == nil { draft?.rankPublicBoard() }
+         if staffOffice == nil {
+             staffOffice = StaffOffice(clubs: clubs, offices: offices, random: &random)
+diff --git a/Tests/PersonnelCoreTests/ContractTests.swift b/Tests/PersonnelCoreTests/ContractTests.swift
+index a35abb7..46917a1 100644
+--- a/Tests/PersonnelCoreTests/ContractTests.swift
++++ b/Tests/PersonnelCoreTests/ContractTests.swift
+@@ -2,6 +2,45 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ContractTests: XCTestCase {
++    func testReceiverAndCornerPayPreservesOrdinaryJobsAndRewardsPremiumFilm() {
++        let game = Career(seed: 103)
++        for position in [Position.wr, .cb] {
++            var club = game.clubs[0]
++            club.players.removeAll { $0.position == position }
++            var player = game.clubs[1].depth(at: position)[0]
++            player.age = 25
++            var ordinaryFilm = PlayerLine()
++            ordinaryFilm.snaps = 600
++            var coverage = FilmCounts()
++            coverage.coverageReads = 110
++            coverage.openWindowsAllowed = 48
++            ordinaryFilm.film = coverage
++            ordinaryFilm.targets = 100
++            ordinaryFilm.catches = 62
++            ordinaryFilm.receivingYards = 700
++            var strongFilm = ordinaryFilm
++            strongFilm.catches = 81
++            strongFilm.receivingYards = 1_350
++            strongFilm.film?.openWindowsAllowed = 24
++
++            func price(_ skill: Double, film: PlayerLine) -> Valuation {
++                player.skills = Skills(power: skill, speed: skill, technique: skill, awareness: skill, hands: skill, stamina: skill)
++                return Evaluation.value(player, to: club, line: film, cap: LeagueMarket.standardCap)
++            }
++            let ordinary = price(66, film: ordinaryFilm)
++            let original = Double(position.starterSalary) * pow((ordinary.projectedGrade - 45) / 33, 2.35)
++            XCTAssertEqual(ordinary.expectedRole, 1)
++            XCTAssertEqual(ordinary.estimate, Int(original / 50) * 50)
++            let starter = price(85, film: ordinaryFilm)
++            let elite = price(98, film: ordinaryFilm)
++            let productive = price(98, film: strongFilm)
++            XCTAssertGreaterThan(elite.estimate, starter.estimate)
++            XCTAssertGreaterThan(productive.estimate, elite.estimate)
++            let oldPremium = Double(position.starterSalary) * pow((productive.projectedGrade - 45) / 33, 2.35)
++            XCTAssertLessThan(Double(productive.estimate), oldPremium * 0.86)
++        }
++    }
++
+     func testPremiumTacklePayKeepsTheStarterScaleAndPricesProtectionFilm() throws {
+         let game = Career(seed: 103)
+         var team = game.clubs[0], tackle = game.clubs[1].depth(at: .ot)[0]
+diff --git a/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift b/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
+index 227391f..ad49a43 100644
+--- a/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
++++ b/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
+@@ -4,19 +4,52 @@ import XCTest
+ final class EmergencyPlacekickTests: XCTestCase {
+     private let league = Career(seed: 84011)
+ 
+-    func testListedKickerKeepsHisRangeAndProbabilities() throws {
++    func testListedKickerKeepsHisPracticedRangeAndExtraPointStrike() throws {
+         for team in league.clubs {
+             let player = try XCTUnwrap(team.depth(at: .k).first)
+             let ability = Placekicking(player)
+             XCTAssertEqual(ability.range, 49 + Int(player.skills.power / 6.5))
+             XCTAssertEqual(ability.extraPoint, chance(0.94 + (player.skills.technique - 65) * 0.002))
+-            for distance in [19, 33, 44, 58, 64] {
+-                let expected = chance(1.04 - max(0, Double(distance - 28)) * 0.013 + (player.skills.technique - 65) * 0.006)
+-                XCTAssertEqual(ability.accuracy(from: distance), expected)
+-            }
++            let attempts = [19, 33, 44, 58, 64].map(ability.accuracy(from:))
++            XCTAssertTrue(zip(attempts, attempts.dropFirst()).allSatisfy(>))
+         }
+     }
+ 
++    func testKickCarryDependsOnTheLegNearItsLimitAndAimStillMatters() throws {
++        var player = try XCTUnwrap(league.clubs[0].depth(at: .k).first)
++        player.skills.technique = 80
++        player.skills.power = 46
++        let shorterLeg = Placekicking(player)
++        player.skills.power = 96
++        let longerLeg = Placekicking(player)
++        XCTAssertEqual(shorterLeg.extraPoint, longerLeg.extraPoint)
++        XCTAssertLessThan(abs(longerLeg.accuracy(from: 25) - shorterLeg.accuracy(from: 25)), 0.001)
++        XCTAssertGreaterThan(longerLeg.accuracy(from: 56) - shorterLeg.accuracy(from: 56), 0.07)
++        player.skills.technique = 40
++        XCTAssertLessThan(Placekicking(player).accuracy(from: 45), longerLeg.accuracy(from: 45))
++    }
++
++    func testLongFourthDownBalancesAReachableKickAFirstDownAndAFieldPositionPunt() throws {
++        let team = league.clubs[0], attackers = try AvailableRoster(team), defenders = try AvailableRoster(league.clubs[1])
++        var kicker = try XCTUnwrap(team.depth(at: .k).first)
++        kicker.skills.technique = 92
++        kicker.skills.power = 96
++        let strong = Placekicking(kicker)
++        kicker.skills.power = 45
++        let weak = Placekicking(kicker)
++        var staff = team.plan
++        staff.fourthDownWillingness = 0.6
++        func call(_ leg: Placekicking, _ spot: Int, _ toGo: Int, _ draw: Double) -> Placekicking.FourthDownUnit? {
++            leg.longFourthDown(spot: spot, toGo: toGo, quarter: 2, seconds: 450, scoreMargin: 0,
++                               offense: attackers, defense: defenders, staff: staff, draw: draw)
++        }
++        XCTAssertEqual(call(strong, 61, 12, 0.5), .kick)
++        XCTAssertEqual(call(weak, 58, 12, 0.5), .punt)
++        XCTAssertEqual(call(weak, 58, 3, 0), .offense)
++        XCTAssertNil(call(strong, 61, 1, 0.5))
++        XCTAssertNil(call(strong, 81, 10, 0.5))
++    }
++
+     func testHealthyTrainedFieldPlayerCanKickWhilePunterHoldsAndStarterReturns() throws {
+         let pool = league.clubs.flatMap(\.players)
+         let backup = try XCTUnwrap(pool.first { $0.position != .p && $0.position != .k && $0.position != .qb && Placekicking($0).experience == .practiced })
+diff --git a/Tests/PersonnelCoreTests/PostseasonDraftPoolTests.swift b/Tests/PersonnelCoreTests/PostseasonDraftPoolTests.swift
+new file mode 100644
+index 0000000..d0da86b
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PostseasonDraftPoolTests.swift
+@@ -0,0 +1,64 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class PostseasonDraftPoolTests: XCTestCase {
++    func testSettledSlotsFundTheUpcomingClassBeforeTheDraftOpens() throws {
++        var game = Career(seed: 36_532)
++        try game.acceptJob(game.openings[0])
++        XCTAssertNil(game.draft?.finalFirstRoundSlots)
++        while !game.seasonEnded { try game.advanceWeek() }
++        let ranks = game.upcomingDraftPriority
++        let late = try XCTUnwrap(ranks.last)
++        let early = try XCTUnwrap(ranks.first)
++        let slots = try XCTUnwrap(game.draft?.finalFirstRoundSlots)
++        XCTAssertEqual(slots[late], 32)
++        XCTAssertEqual(slots[early], 1)
++        XCTAssertNil(game.draft?.onClock)
++        try game.openRetention()
++        let classYear = game.year + 1
++        let traded = try XCTUnwrap(game.pickRights?.firstIndex { $0.year == classYear && $0.original == early && $0.round == 1 })
++        game.pickRights?[traded].owner = late
++        let ledger = try XCTUnwrap(game.market)
++        var withoutPositions = game
++        withoutPositions.draft?.finalFirstRoundSlots = nil
++        let owned = try XCTUnwrap(game.pickRights).filter { $0.owner == late && $0.year == classYear }
++        let expected = owned.reduce(0) { amount, pick in
++            let start = (pick.round - 1) * 32
++            return amount + RookieScale.annual(slot: start + 1) - RookieScale.annual(slot: start + slots[pick.original])
++        }
++        XCTAssertGreaterThan(expected, 0)
++        for offset in [0, 1, 3] {
++            let corrected = game.signingRoom(ledger, club: game.clubs[late], signing: .rb, offset: offset)
++            let original = withoutPositions.signingRoom(ledger, club: game.clubs[late], signing: .rb, offset: offset)
++            XCTAssertEqual(corrected - original, expected)
++        }
++        let future = game.signingRoom(ledger, club: game.clubs[late], signing: .rb, offset: 4)
++        XCTAssertEqual(future, withoutPositions.signingRoom(ledger, club: game.clubs[late], signing: .rb, offset: 4))
++
++        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: folder) }
++        let saves = CareerDisk(directory: folder)
++        try saves.save(withoutPositions)
++        let reopened = try saves.load(game.id)
++        XCTAssertEqual(reopened.draft?.finalFirstRoundSlots, slots)
++        XCTAssertNil(reopened.draft?.onClock)
++        XCTAssertEqual(reopened.signingRoom(ledger, club: reopened.clubs[late], signing: .rb),
++                       game.signingRoom(ledger, club: game.clubs[late], signing: .rb))
++
++        try game.openFreeAgency()
++        game.market?.round = 2
++        let preDraft = try XCTUnwrap(game.market)
++        let before = game.clubs[late]
++        let room = game.signingRoom(preDraft, club: before, signing: .rb)
++        try game.beginDraft()
++        let opened = try XCTUnwrap(game.draft)
++        for (index, right) in opened.order.enumerated() {
++            XCTAssertEqual(index + 1, (right.round - 1) * 32 + slots[right.original])
++        }
++        // The draft may automatically take opposing picks before the GM is on the clock.
++        var notYetPicked = game
++        notYetPicked.draft?.cursor = 0
++        XCTAssertEqual(notYetPicked.signingRoom(preDraft, club: before, signing: .rb), room)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index bbaa37b..9a82065 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -379,7 +379,7 @@ final class RivalMarketTests: XCTestCase {
+             var player = try XCTUnwrap(market.freeAgents.first { free in
+                 free.position == position && !pool.contains { $0.id == free.id }
+             })
+-            player.skills = skills(position == .qb ? 83 : 96)
++            player.skills = skills(position == .qb ? 74 : 96)
+             player.age = 28
+             pool.append(player)
+         }
+@@ -400,6 +400,9 @@ final class RivalMarketTests: XCTestCase {
+         var forecast = spring
+         let priority = pool.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+         let plan = try forecast.rivalMarketPlan(in: market, priority: priority, user: user, limit: 90)
++        let searches = plan.searches.filter { $0.club == buyer }
++        XCTAssertEqual(searches.reduce(0) { $0 + $1.openings }, 5)
++        XCTAssertFalse(searches.contains { $0.position == .qb })
+         let rival = try XCTUnwrap(plan.inquiries[qb.id]?.first { $0.clubID == buyer })
+         XCTAssertGreaterThan(rival.deal.originalAnnual, low.originalAnnual)
+         var live = spring

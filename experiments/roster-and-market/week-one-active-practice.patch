@@ -1,0 +1,317 @@
+diff --git a/App/ReserveRoom.swift b/App/ReserveRoom.swift
+index 85aa43b..faee2e9 100644
+--- a/App/ReserveRoom.swift
++++ b/App/ReserveRoom.swift
+@@ -56,11 +56,21 @@ struct ReserveRoom: View {
+                     }
+                     if [.season,.camp].contains(m.phase) {
+                         NavigationLink("Sign a practice player · $\(career.practiceSigningCharge)K") {
+-                            List(career.practiceRecruitment(for: club).available.sorted { $0.name < $1.name }) { p in
+-                                Button {
+-                                    store.edit { try $0.signPracticePlayer(p.id) }
+-                                } label: {
+-                                    LabeledContent(p.name, value: "\(p.position.rawValue) · Age \(p.age)")
++                            let recruitment = career.practiceRecruitment(for: club)
++                            List {
++                                if !recruitment.waiting.isEmpty {
++                                    DisclosureGroup("Waiting for active offers · \(recruitment.waiting.count)") {
++                                        ForEach(m.freeAgents.filter { recruitment.waiting.contains($0.id) }.sorted { $0.name < $1.name }) { p in
++                                            LabeledContent(p.name, value: p.position.rawValue)
++                                        }
++                                    }
++                                }
++                                ForEach(recruitment.available.sorted { $0.name < $1.name }) { p in
++                                    Button {
++                                        store.edit { try $0.signPracticePlayer(p.id) }
++                                    } label: {
++                                        LabeledContent(p.name, value: "\(p.position.rawValue) · Age \(p.age)")
++                                    }
+                                 }
+                             }.navigationTitle("Practice signings")
+                         }
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index b672bbc..b01de07 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -186,10 +186,11 @@ public struct Career: Codable, Equatable, Identifiable {
+         calendarNotice = nil
+         calendarEvents = nil
+         settleWaivers()
+-        if openingPracticeRecruitment { try fillRivalPracticeSquads() }
++        let practice = openingPracticeRecruitment ? try fillRivalPracticeSquads() : []
+         let rivalVacancy = try prepareRivalRosters()
+         if week.isMultiple(of: 2) && week <= 9 { runTradeDesk() }
+         if rivalVacancy || dueForUpgradeReview || market?.offers.isEmpty == false { try resolveMarketRound(settlingWaivers: false) }
++        try finishPracticeInvitations(practice)
+         if week <= 18 { market?.recordTrainingWeek(year: year) }
+         let indices = schedule.indices.filter { schedule[$0].week == week && !schedule[$0].played }
+         var injuries: [Int: Int] = [:]
+diff --git a/Sources/PersonnelCore/League/ReserveLists.swift b/Sources/PersonnelCore/League/ReserveLists.swift
+index 9c9edf7..4a683fc 100644
+--- a/Sources/PersonnelCore/League/ReserveLists.swift
++++ b/Sources/PersonnelCore/League/ReserveLists.swift
+@@ -101,12 +101,12 @@ public extension Career {
+     }
+ 
+     func considersPracticeJob(_ player: Athlete, club: Int) -> Bool {
+-        acceptsPracticePay(player, club: club) && !fundedCampInterest().contains(player.id)
++        acceptsPracticePay(player, club: club) && !practiceActiveInterest().contains(player.id)
+     }
+ 
+     func practiceRecruitment(for club: Int) -> (available: [Athlete], waiting: Set<Int>) {
+         guard let ledger = market, [.season, .camp].contains(ledger.phase) else { return ([], []) }
+-        let interest = fundedCampInterest()
++        let interest = practiceActiveInterest()
+         var available: [Athlete] = [], waiting: Set<Int> = []
+         for player in ledger.freeAgents where acceptsPracticePay(player, club: club) {
+             if interest.contains(player.id) { waiting.insert(player.id) }
+@@ -116,7 +116,7 @@ public extension Career {
+     }
+ 
+     private func acceptsPracticePay(_ player: Athlete, club: Int) -> Bool {
+-        guard player.age <= 25, player.grade < 77, market?.offers.contains(where: { $0.playerID == player.id }) != true else { return false }
++        guard player.age <= 25, player.grade < 77 else { return false }
+         if player.grade < 65 { return true }
+         let projection = evaluation(of: player, for: club)
+         let patience = PlayerPreferences(player).ambition
+@@ -188,10 +188,10 @@ public extension Career {
+         try signPracticePlayer(id, for: club)
+     }
+ 
+-    internal mutating func signPracticePlayer(_ id: Int, for club: Int) throws {
++    internal mutating func signPracticePlayer(_ id: Int, for club: Int, waiting: Set<Int>? = nil) throws {
+         guard var m = market, [.camp,.season].contains(m.phase),
+               let index = m.freeAgents.firstIndex(where: { $0.id == id && $0.age <= 25 }) else { throw DealError.notEligible }
+-        guard considersPracticeJob(m.freeAgents[index], club: club) else { throw DealError.activeOffer }
++        guard acceptsPracticePay(m.freeAgents[index], club: club), !(waiting ?? practiceActiveInterest()).contains(id) else { throw DealError.activeOffer }
+         var lists = m.reserves ?? ReserveLists()
+         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
+         var terms = Deal(developmental: .practice, week: practicePayWeek)
+@@ -222,34 +222,98 @@ public extension Career {
+         market = ledger
+     }
+ 
+-    internal mutating func fillRivalPracticeSquads() throws {
+-        for id in clubs.indices where id != userClub {
+-            guard let ledger = market else { return }
+-            let club = clubs[id]
+-            let room = ledger.cap - ledger.committed(club)
+-            let remainingPlaces = max(0, 3 - (ledger.reserves?.practice[id]?.count ?? 0))
+-            let openRosterCost = max(0, 53 - club.players.count) * 750
+-            let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek) - practiceSigningCharge
+-            let count = min(remainingPlaces, max(0, (room - openRosterCost - promotionBuffer) / practiceSigningCharge))
+-            guard count > 0 else { continue }
+-            let positions = Position.allCases.sorted { a,b in
++    private func openingActiveOffers() throws -> [MarketOffer] {
++        guard openingPracticeRecruitment, let userClub else { return [] }
++        var buyer = self
++        buyer.settleWaivers()
++        let vacancy = try buyer.prepareRivalRosters()
++        guard let ledger = buyer.market, vacancy || buyer.dueForUpgradeReview || !ledger.offers.isEmpty else { return [] }
++        let priority = ledger.freeAgents.sorted { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
++        var searches = try buyer.rivalMarketPlan(in: ledger, priority: priority, user: userClub, limit: 53).searches
++        if buyer.dueForUpgradeReview {
++            searches += try buyer.rivalReplacementSearches(in: ledger, priority: priority, user: userClub)
++        }
++        let available = Dictionary(uniqueKeysWithValues: priority.map { ($0.id, $0) })
++        return searches.compactMap { search in
++            guard let offer = search.candidates.first, let player = available[offer.playerID],
++                  let opening = try? buyer.signingOpening(in: ledger, club: buyer.clubs[offer.clubID], for: player, releasing: offer.releasing),
++                  offer.deal.fits(room: buyer.offerRoom(in: ledger, opening: opening, position: player.position, years: offer.deal.years)) else { return nil }
++            return offer
++        }
++    }
++
++    private func practiceActiveInterest() -> Set<Int> {
++        let rivalOffers = (try? openingActiveOffers()) ?? []
++        return fundedCampInterest().union(rivalOffers.map(\.playerID)).union(market?.offers.map(\.playerID) ?? [])
++    }
++
++    struct PracticeInvitation {
++        let club: Int
++        let player: Athlete
++    }
++
++    private func practicePlaces(for club: GameClub, ledger: LeagueMarket) -> Int {
++        let room = ledger.cap - ledger.committed(club)
++        let openRosterCost = max(0, 53 - club.players.count) * 750
++        let promotionBuffer = DevelopmentalPay.active.remaining(from: practicePayWeek) - practiceSigningCharge
++        let available = max(0, 3 - (ledger.reserves?.practice[club.id]?.count ?? 0))
++        return min(available, max(0, (room - openRosterCost - promotionBuffer) / practiceSigningCharge))
++    }
++
++    private func practiceCandidate(at position: Position, for club: GameClub, excluding: Set<Int>) -> Athlete? {
++        let current = market?.freeAgents.filter {
++            $0.position == position && !excluding.contains($0.id) && acceptsPracticePay($0, club: club.id)
++        } ?? []
++        return current.map { player in
++            (player, CampDepth.score(player, club: club, film: preseasonStatistics?[player.id]))
++        }.max { $0.1 == $1.1 ? $0.0.id > $1.0.id : $0.1 < $1.1 }?.0
++    }
++
++    /// Hold the practice invitation and the bidding club's payroll only where an active offer and a practice job compete.
++    @discardableResult
++    internal mutating func fillRivalPracticeSquads() throws -> [PracticeInvitation] {
++        guard let ledger = market else { return [] }
++        var invitations: [PracticeInvitation] = [], invited: Set<Int> = []
++        for club in clubs where club.id != userClub {
++            var places = practicePlaces(for: club, ledger: ledger)
++            guard places > 0 else { continue }
++            let positions = Position.allCases.sorted { a, b in
+                 let qualityA = club.depth(at: a).last?.grade ?? 0
+                 let qualityB = club.depth(at: b).last?.grade ?? 0
+                 return qualityA == qualityB ? a.rawValue < b.rawValue : qualityA < qualityB
+             }
+-            var signed = 0
+-            for position in positions where signed < count {
+-                let candidates = market?.freeAgents.filter { $0.position == position && considersPracticeJob($0, club: id) } ?? []
+-                let ranked = candidates.map { player in
+-                    let score = CampDepth.score(player, club: club, film: preseasonStatistics?[player.id])
+-                    return (player: player, score: score)
+-                }
+-                guard let player = ranked.max(by: {
+-                    $0.score == $1.score ? $0.player.id > $1.player.id : $0.score < $1.score
+-                })?.player else { continue }
+-                try signPracticePlayer(player.id, for: id)
+-                signed += 1
++            for position in positions where places > 0 {
++                guard let player = practiceCandidate(at: position, for: club, excluding: invited) else { continue }
++                invited.insert(player.id)
++                invitations.append(PracticeInvitation(club: club.id, player: player))
++                places -= 1
++            }
++        }
++        guard !invitations.isEmpty else { return [] }
++        let offers = try openingActiveOffers() + ledger.offers
++        let pending = Set(offers.map(\.playerID))
++        let buyers = Set(offers.filter { invited.contains($0.playerID) }.map(\.clubID))
++        var deferred: [PracticeInvitation] = []
++        for invitation in invitations {
++            if pending.contains(invitation.player.id) || buyers.contains(invitation.club) {
++                deferred.append(invitation)
++            } else {
++                try signPracticePlayer(invitation.player.id, for: invitation.club, waiting: pending)
++            }
++        }
++        return deferred
++    }
++
++    mutating func finishPracticeInvitations(_ invitations: [PracticeInvitation]) throws {
++        for invitation in invitations {
++            let club = clubs[invitation.club]
++            guard let ledger = market, practicePlaces(for: club, ledger: ledger) > 0 else { continue }
++            let waiting = Set(ledger.offers.map(\.playerID))
++            let intended = ledger.freeAgents.first {
++                $0.id == invitation.player.id && !waiting.contains($0.id) && acceptsPracticePay($0, club: club.id)
+             }
++            let player = intended ?? practiceCandidate(at: invitation.player.position, for: club, excluding: waiting)
++            if let player { try signPracticePlayer(player.id, for: club.id, waiting: waiting) }
+         }
+     }
+ 
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index ca38268..bd332e7 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -554,7 +554,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         }
+         var actions: [Choice] = []
+         if market {
+-            if practice.waiting.contains(a.id) { detail.insert("Practice squad · Waiting for camp bids", at: 1) }
++            if practice.waiting.contains(a.id) { detail.insert("Practice squad · Waiting for active offers", at: 1) }
+             if [.season,.freeAgency,.camp].contains(m.phase) {
+                 var offer = bid.map(Choice.editOffer) ?? Choice.newOffer(v)
+                 if bid != nil { offer.fixedYears = g.initialRookieTerm(for: a, club: t.id) }
+diff --git a/Tests/PersonnelCoreTests/OpeningPracticeTests.swift b/Tests/PersonnelCoreTests/OpeningPracticeTests.swift
+new file mode 100644
+index 0000000..e0ad3c5
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/OpeningPracticeTests.swift
+@@ -0,0 +1,87 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class OpeningPracticeTests: XCTestCase {
++    private func skills(_ grade: Double) -> Skills {
++        Skills(power: grade, speed: grade, technique: grade, awareness: grade, hands: grade, stamina: grade)
++    }
++
++    private func opening(at position: Position) throws -> (Career, Athlete, Int, Int) {
++        var game = Career(seed: 6_026)
++        let user = game.openings[0]
++        try game.acceptJob(user)
++        let practice = try XCTUnwrap(game.clubs.first { $0.id != user }?.id)
++        let buyer = try XCTUnwrap(game.clubs.first { $0.id != user && $0.id != practice }?.id)
++        var player = try XCTUnwrap(game.market?.freeAgents.first { $0.position == position })
++        player.age = 23
++        player.weeksOut = 0
++        player.skills = skills(63)
++        game.draftArchive = [:]
++        game.market?.freeAgents = [player]
++        for team in game.clubs {
++            for index in team.players.indices where team.players[index].position == position {
++                game.clubs[team.id].players[index].skills = skills(85)
++            }
++            for p in team.players {
++                game.market?.contracts[p.id] = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++            }
++            game.market?.dead[team.id] = team.id == user || team.id == practice || team.id == buyer ? [] : [215_250]
++        }
++        return (game, player, practice, buyer)
++    }
++
++    func testOpeningStarterBidsComeBeforePracticeAndTheNextInviteStillGetsHisSpot() throws {
++        var (game, target, practice, buyer) = try opening(at: .dt)
++        for index in game.clubs[buyer].players.indices where game.clubs[buyer].players[index].position == .dt {
++            game.clubs[buyer].players[index].skills = skills(43)
++        }
++        var other = target
++        other.id += 1_000_000
++        other.skills = skills(41)
++        game.market?.freeAgents.append(other)
++        let user = try XCTUnwrap(game.userClub), order = game.clubs[user].players.map(\.id)
++        let before = game
++        XCTAssertTrue(game.practiceRecruitment(for: user).waiting.contains(target.id))
++        XCTAssertThrowsError(try game.signPracticePlayer(target.id)) { XCTAssertEqual($0 as? DealError, .activeOffer) }
++        XCTAssertEqual(game, before)
++        try game.advanceWeek()
++        XCTAssertEqual(game.market?.signings?[target.id]?.club, buyer)
++        let squads = game.market?.reserves?.practice ?? [:]
++        XCTAssertFalse(squads.values.joined().contains { $0.id == target.id })
++        XCTAssertTrue(squads.values.joined().contains { $0.id == other.id })
++        XCTAssertEqual(game.market?.contracts[other.id]?.developmentalPay, .practice)
++        XCTAssertEqual(game.clubs[user].players.map(\.id), order)
++        XCTAssertTrue(game.clubs.allSatisfy { game.market!.committed($0) <= game.market!.cap })
++        XCTAssertEqual(squads[practice]?.filter { $0.id == other.id }.count ?? 0, 1)
++        let reopened = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
++        XCTAssertEqual(reopened, game)
++
++        var explicit = before
++        try explicit.resolveMarketRound()
++        let terms = try XCTUnwrap(explicit.market?.contracts[target.id])
++        try explicit.advanceWeek()
++        XCTAssertEqual(explicit.market?.contracts[target.id], terms)
++        XCTAssertEqual(explicit.clubs[buyer].players.filter { $0.id == target.id }.count, 1)
++        XCTAssertFalse(explicit.market!.reserves!.practice.values.joined().contains { $0.id == target.id })
++    }
++
++    func testPracticeInvitationSurvivesADeclinedActiveOffer() throws {
++        var (game, target, practice, _) = try opening(at: .qb)
++        let user = try XCTUnwrap(game.userClub)
++        for index in game.clubs[user].players.indices where game.clubs[user].players[index].position == .qb {
++            game.clubs[user].players[index].skills = skills(44)
++        }
++        let outgoing = try XCTUnwrap(game.clubs[user].depth(at: .qb).last)
++        let offer = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even)
++        let value = game.evaluation(of: target, for: user, releasing: outgoing.id)
++        XCTAssertLessThan(Evaluation.appeal(of: offer, to: target, club: game.clubs[user], value: value), game.market!.acceptanceTarget(for: value))
++        try game.makeOffer(to: target.id, deal: offer, releasing: outgoing.id)
++        XCTAssertTrue(game.practiceRecruitment(for: user).waiting.contains(target.id))
++        try game.advanceWeek()
++        XCTAssertNil(game.market?.signings?[target.id])
++        XCTAssertTrue(game.market?.reserves?.practice[practice]?.contains { $0.id == target.id } == true)
++        XCTAssertEqual(game.market?.contracts[target.id]?.developmentalPay, .practice)
++        XCTAssertTrue(game.clubs[user].players.contains { $0.id == outgoing.id })
++    }
++}

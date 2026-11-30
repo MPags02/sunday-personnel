@@ -1,0 +1,308 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 9241fa0..2b1ec04 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -291,6 +291,16 @@ public struct FootballGame {
+         let safeties = leftRush ? [group.defense[9], group.defense[10]] : [group.defense[10], group.defense[9]]
+         matchup.highSafeties = safetyDown ? [group.defense[10]] : safeties
+         matchup.blitz = blitzer
++        let insideShade = front.unit() < (inside.blocker.position == .c ? 0.49 : 0.34)
++        matchup.interiorShade = insideShade
++        if help && outlet.position == .rb && blitzer?.helperPicksUp != true {
++            // The back scans the front before either rush gets home. An attached end chips outside.
++            let recognition = (front.unit() - 0.5) * max(4, (100 - outlet.skills.awareness) * 0.40)
++            let frontThreat = insideShade ? 18.0 : -27.0
++            if inside.advantage - outside.advantage + frontThreat + recognition > 3 {
++                matchup.frontHelpLane = .interior
++            }
++        }
+         if !help {
+             var screenCall = RandomSource(seed: random.state ^ 0xbad8cf6d12a1f390)
+             matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside,
+@@ -326,8 +336,9 @@ public struct FootballGame {
+             firstRusher = firstDuel.rusher
+             event.blockerID = firstDuel.blocker.id
+         }
+-        let helpOpponent = blitzer.flatMap { $0.helperPicksUp ? $0.rusher : nil } ?? outside.rusher
+-        if blitzer != nil { pass.pickup?.opponentID = helpOpponent.id }
++        let frontOpponent = matchup.frontHelpLane == .interior ? inside.rusher : outside.rusher
++        let helpOpponent = blitzer.flatMap { $0.helperPicksUp ? $0.rusher : nil } ?? frontOpponent
++        pass.pickup?.opponentID = helpOpponent.id
+         event.pass = pass
+         event.yards = pass.yards
+         event.passerID = group.passer.id
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 753a6bd..b2bae36 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -116,9 +116,17 @@ public struct PressureReference: Codable, Equatable {
+     private static let interiorRates = [6, 8, 6, 10, 16, 19, 19, 23]
+     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
+ 
+-    init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil) {
++    // When the back helps inside, the edge gets a solo rush on the same dropback.
++    private static let edgeWithInsideHelp = [7, 7, 22, 17]
++    private static let interiorWithInsideHelp = [5, 5, 20, 18]
++
++    init(deep: Bool, helped: Bool, manPressure: Bool, pressured: Bool, lane: RushLane? = nil, helpLane: RushLane = .edge) {
+         let index = (deep ? 4 : 0) + (helped ? 2 : 0) + (manPressure ? 1 : 0)
+         switch lane {
++        case .edge where helped && helpLane == .interior:
++            expectedHundredths = Self.edgeWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
++        case .interior where helped && helpLane == .interior:
++            expectedHundredths = Self.interiorWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
+         case .edge: expectedHundredths = Self.edgeRates[index]
+         case .interior: expectedHundredths = Self.interiorRates[index]
+         case nil: expectedHundredths = Self.historicalRates[index]
+@@ -357,14 +365,15 @@ public struct GameRecord: Codable, Equatable {
+     }
+ 
+     private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
+-                                     edgeHelp: Bool?, coverage: Coverage?, pressured: Bool, sackAllowed: Bool?) {
++                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, sackAllowed: Bool?) {
+         let reference: PressureReference?
+-        if let edgeHelp, let coverage {
+-            reference = PressureReference(deep: deep, helped: edgeHelp, manPressure: coverage == .press, pressured: pressured, lane: lane)
++        if let helped, let coverage {
++            reference = PressureReference(deep: deep, helped: helped, manPressure: coverage == .press,
++                                          pressured: pressured, lane: lane, helpLane: helpLane)
+         } else { reference = nil }
+         if let blocker {
+-            if let edgeHelp {
+-                chart(blocker) { if edgeHelp && lane != .interior { $0.aidedSets += 1 } else { $0.soloSets += 1 } }
++            if let helped {
++                chart(blocker) { if helped && (lane ?? .edge) == helpLane { $0.aidedSets += 1 } else { $0.soloSets += 1 } }
+             }
+             var counts = players[blocker]?.film ?? FilmCounts()
+             counts.passBlocks += 1
+@@ -517,23 +526,24 @@ public struct GameRecord: Codable, Equatable {
+             let responsibility = event.sackResponsibility
+             let freeRush = pass.blitz?.arrivedFirst == true && pass.blitz?.blockerID == nil
+             let charted = chartsSackProtection == true && responsibility != .uncharted && (responsibility != .unassigned || freeRush)
+-            // A back picking up the fifth man cannot also chip the tackle's opponent.
+-            let edgeHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
++            let frontHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
++            let helpLane = pass.pickup?.lane ?? .edge
+             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
+-                       deep: pass.lookedDeep, edgeHelp: pass.blitz?.arrivedFirst == true ? false : edgeHelp, coverage: event.coverage, pressured: pass.pressured,
++                       deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
++                       helpLane: helpLane, coverage: event.coverage, pressured: pass.pressured,
+                        sackAllowed: charted ? event.sackAllowedBy != nil : nil)
+             if let other = pass.otherRush, let first = pass.rushLane {
+                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
+-                           deep: pass.lookedDeep, edgeHelp: edgeHelp, coverage: event.coverage, pressured: false,
++                           deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
+                            sackAllowed: charted ? false : nil)
+             }
+             if let blitz = pass.blitz {
+                 if let placed = blitz.displaced {
+                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+-                               edgeHelp: edgeHelp, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
++                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
+                 } else {
+                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
+-                               edgeHelp: false, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
++                               helped: false, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
+                 }
+             }
+             if let id = event.firstReadID {
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index f2a7890..ba5a6c7 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -42,6 +42,7 @@ public struct ProtectionPickup: Codable, Equatable {
+     // Expected contact from an average helper facing this rush, measured in hundredths.
+     let expectedContact: Int
+     var opponentID: Int?
++    var lane: RushLane?
+ }
+ 
+ public struct OutletCoverage: Codable, Equatable {
+@@ -169,6 +170,8 @@ public struct PassMatchup {
+     var secondRoute: SecondRoute?
+     var screen: ScreenPass?
+     var interiorRush: (protection: Double, rush: Double)?
++    var frontHelpLane: RushLane = .edge
++    var interiorShade: Bool?
+     var rushPersonnel: (edge: Athlete, inside: Athlete)?
+     var scrambleSupport: (edge: Athlete, middle: Athlete)?
+     var highSafeties: [Athlete] = []
+@@ -298,7 +301,9 @@ public enum Passing {
+         let blitz = matchup.shell == .press
+         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
+         let picksUpBlitz = matchup.blitz?.helperPicksUp == true
+-        let opponentRush = matchup.blitz.flatMap { $0.helperPicksUp ? $0.rush : nil } ?? matchup.rush
++        let helpsInside = !picksUpBlitz && matchup.frontHelpLane == .interior && matchup.interiorRush != nil
++        let frontOpponent = helpsInside ? (matchup.interiorRush?.rush ?? matchup.rush) : matchup.rush
++        let opponentRush = matchup.blitz.flatMap { $0.helperPicksUp ? $0.rush : nil } ?? frontOpponent
+         let matchupEdge = matchup.outlet.passProtectionHelp - opponentRush - (blitz ? 4 : 0)
+         let contacted = maxProtect && pickup.unit() < chance(0.76 + matchupEdge * 0.009)
+         let helpTime = contacted ? min(0.95, max(0.12, 0.56 + matchupEdge * 0.013)) : 0
+@@ -310,17 +315,23 @@ public enum Passing {
+         if let lane = matchup.interiorRush {
+             var leverage = RandomSource(seed: seed ^ 0x812405a45b17892b)
+             let insideTime = rushArrival(protection: lane.protection, rush: lane.rush, draw: protectionDraw) - overload
+-            let clocks = RushClocks(edge: edgeTime, inside: insideTime, leverage: leverage.unit())
++            var path = leverage.unit()
++            if let insideShade = matchup.interiorShade, leverage.unit() < 0.58 {
++                // A defender lined up in a gap has a shorter path if he attacks it after the snap.
++                path = insideShade ? 0.62 + path * 0.38 : path * 0.62
++            }
++            let clocks = RushClocks(edge: edgeTime, inside: insideTime, leverage: path)
+             edge = clocks.edge
+             inside = clocks.inside
+         }
+         var rushDraw = RandomSource(seed: seed ^ 0x59ba041f7623c8d1)
+         let third = matchup.blitz?.arrival(draw: rushDraw.unit()) ?? .infinity
+-        let protectedEdge = edge + (picksUpBlitz ? 0 : helpTime)
++        let protectedInside = inside + (helpsInside ? helpTime : 0)
++        let protectedEdge = edge + (picksUpBlitz || helpsInside ? 0 : helpTime)
+         let extra = third + (picksUpBlitz ? helpTime : 0)
+-        let extraFirst = extra < min(inside, protectedEdge)
+-        let interiorFirst = extraFirst ? matchup.blitz?.lane == .interior : inside < protectedEdge
+-        let pressure = max(0.65, min(inside, protectedEdge, extra))
++        let extraFirst = extra < min(protectedInside, protectedEdge)
++        let interiorFirst = extraFirst ? matchup.blitz?.lane == .interior : protectedInside < protectedEdge
++        let pressure = max(0.65, min(protectedInside, protectedEdge, extra))
+         let neutralSeparation = 0.65 + (receiver.skills.technique - 70) * 0.009
+             + (receiver.skills.speed - 65) * (deep ? 0.009 : 0.003)
+             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
+@@ -366,7 +377,8 @@ public enum Passing {
+                 let neutral = chance(0.76 + (70 - opponentRush - (blitz ? 4 : 0)) * 0.009)
+                 play.pickup = ProtectionPickup(playerID: matchup.outlet.id, madeContact: contacted,
+                                                boughtRelease: contacted && !pressured && max(0.65, min(inside, edge, third)) <= plannedRelease,
+-                                               expectedContact: Int((neutral * 100).rounded()))
++                                               expectedContact: Int((neutral * 100).rounded()),
++                                               lane: picksUpBlitz ? matchup.blitz?.lane : matchup.frontHelpLane)
+             }
+             let defender: String
+             switch assigned?.position {
+@@ -398,7 +410,7 @@ public enum Passing {
+             let sawPressure = pressureRead < recognition
+             let firstRusher = extraFirst ? matchup.blitz?.rusher :
+                 (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
+-            let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: inside,
++            let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: protectedInside,
+                 extra: extra, pressure: pressure, matchup: matchup, firstRusher: firstRusher)
+             var movement = RandomSource(seed: seed ^ 0x88a3e615f9d04b27)
+             let tuck = chance(0.14 + (qb.skills.speed - 65) * 0.006 + (maxProtect ? 0.14 : 0)
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 709fc86..6eb546f 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -14,7 +14,8 @@ final class FootballGameTests: XCTestCase {
+         home.plan.extraProtection = 0.90
+         let inactive = try XCTUnwrap(away.players.firstIndex { $0.position == .dt })
+         away.players[inactive].weeksOut = 3
+-        var insideWins = 0, splitPickups = 0, savedInsideFirst = 0
++        let players = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++        var insideWins = 0, splitPickups = 0, savedInsideFirst = 0, interiorPickups = 0
+         for seed in 1...12 {
+             var match = try FootballGame(home: home, away: away, seed: UInt64(seed))
+             let game = match.finish()
+@@ -40,13 +41,18 @@ final class FootballGameTests: XCTestCase {
+                 if pass.pressured { pressures[rusher, default: 0] += 1 }
+                 if insideFirst && pass.pressured { insideWins += 1 }
+                 if let chip = pass.pickup, pass.blitz?.helperPicksUp != true {
+-                    helped[edge.blockerID, default: 0] += 1
+-                    XCTAssertEqual(play.pickupOpponentID, edge.rusherID)
+-                    if insideFirst && pass.pressured && chip.madeContact && pass.blitz?.arrivedFirst != true {
++                    let assigned = chip.lane == .interior ? inside : edge
++                    if chip.lane == .interior {
++                        XCTAssertEqual(players[chip.playerID]?.position, .rb)
++                        interiorPickups += 1
++                    }
++                    helped[assigned.blockerID, default: 0] += 1
++                    XCTAssertEqual(play.pickupOpponentID, assigned.rusherID)
++                    if assigned.rusherID != rusher && pass.pressured && chip.madeContact && pass.blitz?.arrivedFirst != true {
+                         splitPickups += 1
+                         let film = play.film(name: String.init, focus: .pickups)
+-                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: String(inside.rusherID))))
+-                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pickup", value: "\(chip.playerID) vs. \(edge.rusherID) · contact")))
++                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pressure", value: String(rusher))))
++                        XCTAssertTrue(film.credits.contains(FilmFact(label: "Pickup", value: "\(chip.playerID) vs. \(assigned.rusherID) · contact")))
+                     }
+                     if chip.boughtRelease && insideFirst { savedInsideFirst += 1 }
+                 }
+@@ -59,17 +65,22 @@ final class FootballGameTests: XCTestCase {
+         }
+         XCTAssertGreaterThan(insideWins, 0)
+         XCTAssertGreaterThan(splitPickups, 0)
++        XCTAssertGreaterThan(interiorPickups, 0)
+         XCTAssertGreaterThan(savedInsideFirst, 0)
+     }
+ 
+     func testArchivedEdgePickupRetainsItsOriginalCreditWithoutInteriorAssignments() throws {
+         let (home, away) = clubs()
+         var game = try FootballGame(home: home, away: away, seed: 504)
+-        let play = try XCTUnwrap(game.finish().events.first { $0.pass?.pickup != nil && $0.pass?.rushLane == .edge && $0.pass?.blitz == nil })
++        let play = try XCTUnwrap(game.finish().events.first { $0.pass?.pickup?.lane == .edge && $0.pass?.rushLane == .edge && $0.pass?.blitz == nil })
+         var archive = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(play)) as? [String: Any])
+         var evidence = try XCTUnwrap(archive["pass"] as? [String: Any])
+         evidence.removeValue(forKey: "rushLane")
+         evidence.removeValue(forKey: "otherRush")
++        var pickup = try XCTUnwrap(evidence["pickup"] as? [String: Any])
++        pickup.removeValue(forKey: "lane")
++        pickup.removeValue(forKey: "opponentID")
++        evidence["pickup"] = pickup
+         archive["pass"] = evidence
+         let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: archive))
+         XCTAssertNil(restored.pass?.rushLane)
+diff --git a/Tests/PersonnelCoreTests/PassingTests.swift b/Tests/PersonnelCoreTests/PassingTests.swift
+index 5f82de1..bd0d5c7 100644
+--- a/Tests/PersonnelCoreTests/PassingTests.swift
++++ b/Tests/PersonnelCoreTests/PassingTests.swift
+@@ -116,6 +116,40 @@ final class PassingTests: XCTestCase {
+         XCTAssertGreaterThan(protectedVertical.explosives, protectedQuick.explosives)
+     }
+ 
++    func testAThreatShowingInsideCanStillLoseTheRaceToTheQuarterback() {
++        var call = matchup()
++        call.interiorRush = (70, 70)
++        call.holdsOutlet = false
++        call.interiorShade = true
++        let showingInside = series(call).filter { $0.rushLane == .interior }.count
++        call.interiorShade = false
++        let showingEdge = series(call).filter { $0.rushLane == .interior }.count
++        XCTAssertGreaterThan(showingInside, showingEdge)
++        XCTAssertLessThan(showingInside, 8_192)
++        XCTAssertGreaterThan(showingEdge, 0)
++    }
++
++    func testHelpingOnePassRushLaneLeavesTheOtherExposed() {
++        for weakLane in [RushLane.interior, .edge] {
++            var call = matchup()
++            call.holdsOutlet = true
++            call.protection = weakLane == .edge ? 52 : 85
++            call.interiorRush = (weakLane == .interior ? 52 : 85, 78)
++            call.rush = 78
++            call.frontHelpLane = weakLane
++            let matched = series(call)
++            call.frontHelpLane = weakLane == .edge ? .interior : .edge
++            let opposite = series(call)
++            XCTAssertLessThan(matched.filter(\.pressured).count, opposite.filter(\.pressured).count)
++            XCTAssertLessThan(matched.filter { $0.result == .sacked }.count, opposite.filter { $0.result == .sacked }.count)
++            XCTAssertTrue(matched.contains { $0.pickup?.boughtRelease == true })
++            call.holdsOutlet = false
++            let withoutHelp = series(call)
++            call.frontHelpLane = weakLane
++            XCTAssertEqual(series(call), withoutHelp)
++        }
++    }
++
+     func testAThreatCanArriveWhileTheQuarterbackIsFinishingHisThrow() {
+         var pass = matchup()
+         pass.interiorRush = (52, 91)
+diff --git a/docs/player-market.md b/docs/player-market.md
+index 69eefe7..17924be 100644
+--- a/docs/player-market.md
++++ b/docs/player-market.md
+@@ -171,6 +171,8 @@ The reference with second reads in the passing game comes from 75,564 dropbacks
+ 
+ A second set of 1,024 games supplied 74,415 dropbacks. All 16 rates fell within 3.2 percentage points of their benchmarks. These rates describe this simulation’s first pressures.
+ 
++A back who stays in can also step inside to help a guard or center. His assignment depends on the front he sees and the two blocking matchups. A tight end chips outside. A helper responsible for a fifth rusher takes that man first. Film names the helper’s actual opponent, and only the lineman receiving the help gets an assisted set. In 3,584 calibration games, backs drew an inside assignment on 10,189 snaps. The inside and edge rushers respectively produced first pressure on 5% and 7% of short zone reads and 20% and 22% of deep zone reads.
++
+ The QB scouting room scripts home and away games against each division opponent with staff estimates of the line. Both passers replay the same calls. Two cohorts covered 687 prospects and 24,732 independently seeded games. On the 255 pairs where two independent halves agreed about the better producer, the yardage projection picked that quarterback 207 times. The role grade picked him 188 times. In each cohort, the average predicted first-pressure rate was within 0.4 per 100 dropbacks in both lanes. The second-read throw rate was within 0.33 throws per 100 and pressure after progressing was within 0.01. Individual forecasts can miss by more.
+ 
+ A receiver can win a second route even when the quarterback checks down. Clubs count those openings when grading separation. An untargeted receiver gets a smaller adjustment from separation alone. The defender earns credit for closing the window against the expected opening rate for that route and receiver. If the rush arrives before the quarterback can turn to the route, only the quarterback and protection record that outcome.

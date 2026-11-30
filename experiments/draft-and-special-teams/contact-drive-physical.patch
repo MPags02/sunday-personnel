@@ -1,0 +1,261 @@
+diff --git a/Sources/PersonnelCore/Football/RunRead.swift b/Sources/PersonnelCore/Football/RunRead.swift
+--- a/Sources/PersonnelCore/Football/RunRead.swift
++++ b/Sources/PersonnelCore/Football/RunRead.swift
+@@ -12,8 +12,16 @@
+         powerAdvantage = runnerPower - (defender.power + defender.technique) / 2
+     }
+ 
+-    func contactDepth(space: Double, stride: Double, timingGain: Double) -> Double {
+-        0.80 + space * 2.25 + stride * Self.strideYards + readAdvantage * Self.depthPerRead + timingGain
++    func contactDepth(space: Double, stride: Double, timingGain: Double, neutralCarry: Double = 1.8) -> Double {
++        0.80 + space * 2.25 + stride * Self.strideYards + readAdvantage * Self.depthPerRead + timingGain - neutralCarry
++    }
++
++    /// A glancing wrap can start before a square tackle and take several more
++    /// strides to finish. Both distances refer to the same block and approach.
++    func carryThroughContact(space: Double, stride: Double, angle: Double, tired: Double) -> (neutral: Double, gained: Double) {
++        let momentum = (stride - 0.5) * 0.65 + (space - 0.5) * 0.55
++        let travel = 1.8 + (angle - 0.5) * 4.6 + momentum
++        return (max(0, travel), max(0, travel + powerAdvantage * 0.024 - tired))
+     }
+ 
+     func escapeChance(space: Double, zone: Bool, tired: Double) -> Double {
+@@ -57,6 +65,8 @@
+     public struct Contact: Codable, Equatable {
+         public let defenderID: Int
+         public let escaped: Bool
++        /// Official yards from the line at first contact, when the spot was charted.
++        public internal(set) var yardsFromLine: Int?
+     }
+     public internal(set) var firstContact: Contact?
+     var fitTrack: RunFitArrival.Track?
+@@ -74,3 +84,10 @@
+ 
+     func timingYards(zone: Bool) -> Double { lane.timingYards(pressed: pressed, zone: zone) }
+ }
++
++extension PlayEvent {
++    var carriedTackleAcrossGoal: Bool {
++        runRead?.firstContact?.yardsFromLine != nil && runRead?.firstContact?.escaped == false
++            && kind == .run && scoringTeam == offenseID && points >= 6
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -569,11 +569,13 @@
+             let stride = random.unit()
+             let breakChance = fit.escapeChance(space: space, zone: zone, tired: tired)
+             let escaped = timing.unit() < breakChance
+-            let contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain)
++            let wrap = fit.carryThroughContact(space: space, stride: stride, angle: timing.unit(), tired: tired)
++            let contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
+                 - (event.shortYardage?.contactDepthCost ?? 0)
+-            yards = contactDepth + (escaped ? 4 + 7 * stride * stride : 0)
++            yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
+             if Int(contactDepth.rounded()) < 100 - spot {
+-                read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped)
++                let mark = Int(contactDepth.rounded())
++                read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
+                 read.fitTrack = track
+             }
+             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -179,8 +179,9 @@
+                     film.chart.append(FilmFact(label: "Runner's read", value: read.decision))
+                 }
+                 if let contact = firstRunContact {
+-                    let result = contact.escaped ? "tackle broken" : "tackle made"
+-                    let value = "\(name(contact.defenderID)) · \(result)"
++                    let result = carriedTackleAcrossGoal ? "through contact for TD" : (contact.escaped ? "tackle broken" : "tackle made")
++                    let gain = contact.yardsFromLine.map { " · \(yards - $0) yd after" } ?? ""
++                    let value = "\(name(contact.defenderID)) · \(result)\(gain)"
+                     if focus == .runSupport && runSupportID == contact.defenderID {
+                         film.credits.append(FilmFact(label: "Run support", value: value))
+                     } else {
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -440,7 +440,7 @@
+         if let contact = event.firstRunContact, event.kind == .run || event.kind == .fumble {
+             var work = players[contact.defenderID]?.runContacts ?? RunContactLine()
+             work.contacts += 1
+-            if !contact.escaped { work.stops += 1 }
++            if !contact.escaped && !event.carriedTackleAcrossGoal { work.stops += 1 }
+             players[contact.defenderID, default: PlayerLine()].runContacts = work
+         }
+         if let unit = event.scrimmageTry {
+diff --git a/Sources/PersonnelCore/Football/RushUsage.swift b/Sources/PersonnelCore/Football/RushUsage.swift
+--- a/Sources/PersonnelCore/Football/RushUsage.swift
++++ b/Sources/PersonnelCore/Football/RushUsage.swift
+@@ -17,15 +17,27 @@
+ }
+ 
+ public struct RushUsage: Codable, Equatable {
++    public struct ContactYards: Codable, Equatable {
++        public var carries = 0, before = 0, after = 0
++
++        mutating func add(_ other: Self) {
++            carries += other.carries
++            before += other.before
++            after += other.after
++        }
++    }
++
++    public private(set) var contactYards: ContactYards?
+     public var runs: [RushingType: RushProduction] = [:]
+     public var reads = 0, gives = 0, right = 0, late = 0
+-    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late }
++    private enum CodingKeys: String, CodingKey { case runs, sneaks, reads, gives, right, late, contactYards }
+     public init() {}
+ 
+     // Older clients can still open a career that contains sneaks. Keep the new
+     // production out of their dictionary of known rushing types on disk.
+     public init(from decoder: Decoder) throws {
+         let box = try decoder.container(keyedBy: CodingKeys.self)
++        contactYards = try box.decodeIfPresent(ContactYards.self, forKey: .contactYards)
+         runs = try box.decode([RushingType: RushProduction].self, forKey: .runs)
+         if let sneaks = try box.decodeIfPresent(RushProduction.self, forKey: .sneaks) { runs[.sneak] = sneaks }
+         reads = try box.decode(Int.self, forKey: .reads)
+@@ -36,6 +48,7 @@
+ 
+     public func encode(to encoder: Encoder) throws {
+         var box = encoder.container(keyedBy: CodingKeys.self)
++        try box.encodeIfPresent(contactYards, forKey: .contactYards)
+         var earlierTypes = runs
+         try box.encodeIfPresent(earlierTypes.removeValue(forKey: .sneak), forKey: .sneaks)
+         try box.encode(earlierTypes, forKey: .runs)
+@@ -52,12 +65,22 @@
+         if option.late { late += 1 }
+     }
+     mutating func recordCarry(_ type: RushingType, play: PlayEvent) {
++        if let before = play.runRead?.firstContact?.yardsFromLine {
++            var split = contactYards ?? ContactYards()
++            split.add(ContactYards(carries: 1, before: before, after: play.yards - before))
++            contactYards = split
++        }
+         let score = play.points >= 6 && play.scoringTeam == play.offenseID
+         let result = RushProduction(carries: 1, yards: play.yards, firstDowns: play.firstDown || score ? 1 : 0,
+                                     touchdowns: score ? 1 : 0, contacts: play.firstRunContact == nil ? 0 : 1)
+         runs[type, default: RushProduction()].add(result)
+     }
+     mutating func add(_ other: Self) {
++        if let incoming = other.contactYards {
++            var split = contactYards ?? ContactYards()
++            split.add(incoming)
++            contactYards = split
++        }
+         reads += other.reads
+         gives += other.gives
+         right += other.right
+@@ -100,6 +123,12 @@
+     var rushUsageFacts: [String] {
+         guard let usage = rushUsage else { return [] }
+         var facts: [String] = []
++        if let split = usage.contactYards, split.carries > 0 {
++            let count = Double(split.carries)
++            let before = String(format: "%.1f", Double(split.before) / count)
++            let after = String(format: "%.1f", Double(split.after) / count)
++            facts.append("Contact · \(before) yd before / \(after) after per carry (\(split.carries) charted)")
++        }
+         if usage.reads > 0 {
+             facts.append("Read option · \(usage.reads - usage.gives) keeps / \(usage.gives) gives · \(usage.right)/\(usage.reads) correct · \(usage.late) late")
+         }
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -190,8 +190,9 @@
+                 XCTAssertTrue(facts.contains(FilmFact(label: "Runner's read", value: read.decision)))
+                 if let contact = read.firstContact {
+                     XCTAssertTrue(run.defensiveUnit.contains(contact.defenderID))
+-                    let result = contact.escaped ? "tackle broken" : "tackle made"
+-                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID) · \(result)")))
++                    let result = run.carriedTackleAcrossGoal ? "through contact for TD" : (contact.escaped ? "tackle broken" : "tackle made")
++                    let gain = contact.yardsFromLine.map { " · \(run.yards - $0) yd after" } ?? ""
++                    XCTAssertTrue(facts.contains(FilmFact(label: "First contact", value: "\(contact.defenderID) · \(result)\(gain)")))
+                     tackleOutcomes.insert(contact.escaped)
+                 } else {
+                     XCTAssertFalse(facts.contains { $0.label == "First contact" })
+diff --git a/Tests/PersonnelCoreTests/CarryThroughContactTests.swift b/Tests/PersonnelCoreTests/CarryThroughContactTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/CarryThroughContactTests.swift
+@@ -0,0 +1,76 @@
++import XCTest
++@testable import PersonnelCore
++
++final class CarryThroughContactTests: XCTestCase {
++    func testSameLineAndContactSeparatePowerFromBlockingAndPreserveSquareFits() throws {
++        let defense = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 60, stamina: 75)
++        let strong = LinebackerRunFit(runnerAwareness: 75, runnerPower: 95, defender: defense)
++        let light = LinebackerRunFit(runnerAwareness: 75, runnerPower: 45, defender: defense)
++        XCTAssertEqual(strong.contactDepth(space: 0.4, stride: 0.6, timingGain: 0), light.contactDepth(space: 0.4, stride: 0.6, timingGain: 0))
++        XCTAssertLessThan(strong.contactDepth(space: 0.2, stride: 0.6, timingGain: 0), strong.contactDepth(space: 0.8, stride: 0.6, timingGain: 0))
++        let square = light.carryThroughContact(space: 0.2, stride: 0.2, angle: 0, tired: 0).gained
++        let glancing = light.carryThroughContact(space: 0.5, stride: 0.7, angle: 0.8, tired: 0).gained
++        XCTAssertEqual(square, 0)
++        XCTAssertGreaterThan(glancing, 1)
++        XCTAssertGreaterThan(strong.carryThroughContact(space: 0.5, stride: 0.7, angle: 0.8, tired: 0).gained, glancing)
++    }
++
++    func testChartedCarriesReconcileAndUnknownEarlierCarriesStayAbsent() throws {
++        let clubs = Career(seed: 96709).clubs
++        var simulation = try FootballGame(home: clubs[2], away: clubs[5], seed: 78005)
++        let game = simulation.finish()
++        let carries = game.events.filter { $0.runRead?.firstContact?.yardsFromLine != nil }
++        XCTAssertGreaterThan(carries.count, 5)
++        XCTAssertTrue(carries.contains { play in
++            guard let contact = play.runRead?.firstContact, let before = contact.yardsFromLine else { return false }
++            return !contact.escaped && (1...3).contains(play.yards - before)
++        })
++        for (id, plays) in Dictionary(grouping: carries, by: { $0.carrierID! }) {
++            let line = try XCTUnwrap(game.players[id])
++            let split = try XCTUnwrap(line.rushUsage?.contactYards)
++            XCTAssertEqual(split.carries, plays.count)
++            XCTAssertEqual(split.before, plays.reduce(0) { $0 + $1.runRead!.firstContact!.yardsFromLine! })
++            XCTAssertEqual(split.before + split.after, plays.reduce(0) { $0 + $1.yards })
++            let before = String(format: "%.1f", Double(split.before) / Double(plays.count))
++            let after = String(format: "%.1f", Double(split.after) / Double(plays.count))
++            XCTAssertTrue(line.rushUsageFacts.contains("Contact · \(before) yd before / \(after) after per carry (\(plays.count) charted)"))
++        }
++        let witnessed = try XCTUnwrap(carries.first)
++        let contact = try XCTUnwrap(witnessed.runRead?.firstContact)
++        XCTAssertTrue(witnessed.defensiveUnit.contains(contact.defenderID))
++        let gain = witnessed.yards - (try XCTUnwrap(contact.yardsFromLine))
++        XCTAssertTrue(witnessed.film(name: String.init).chart.contains { $0.label == "First contact" && $0.value.contains("\(gain) yd after") })
++
++        var old = witnessed
++        old.runRead?.firstContact?.yardsFromLine = nil
++        let roundtrip = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(old))
++        XCTAssertEqual(roundtrip.firstRunContact?.defenderID, contact.defenderID)
++        XCTAssertFalse(roundtrip.film(name: String.init).chart.contains { $0.value.contains("yd after") })
++        var olderGame = RushUsage()
++        olderGame.recordCarry(.handoff, play: roundtrip)
++        XCTAssertNil(try JSONDecoder().decode(RushUsage.self, from: JSONEncoder().encode(olderGame)).contactYards)
++        let player = try XCTUnwrap(game.players[witnessed.carrierID!])
++        let observed = try XCTUnwrap(player.rushUsage)
++        olderGame.add(observed)
++        XCTAssertEqual(olderGame.contactYards, observed.contactYards)
++        XCTAssertGreaterThan(olderGame.runs[.handoff]?.carries ?? 0, observed.runs[.handoff]?.carries ?? 0)
++    }
++
++    func testContactShortOfGoalThatDoesNotStopTheTouchdownIsNoStop() throws {
++        let clubs = Career(seed: 96709).clubs
++        var simulation = try FootballGame(home: clubs[2], away: clubs[5], seed: 78005)
++        let plays = simulation.finish().events
++        var finish = try XCTUnwrap(plays.first { $0.kind == .run && $0.runRead?.firstContact?.yardsFromLine != nil })
++        let defender = try XCTUnwrap(finish.firstRunContact?.defenderID)
++        finish.runRead?.firstContact = RunRead.Contact(defenderID: defender, escaped: false, yardsFromLine: 0)
++        finish.spot = 99
++        finish.yards = 1
++        finish.points = 6
++        finish.scoringTeam = finish.offenseID
++        var game = GameRecord(homeID: clubs[2].id, awayID: clubs[5].id)
++        game.append(finish)
++        XCTAssertEqual(game.players[defender]?.runContacts?.contacts, 1)
++        XCTAssertEqual(game.players[defender]?.runContacts?.stops, 0)
++        XCTAssertTrue(finish.film(name: String.init).chart.contains { $0.label == "First contact" && $0.value.contains("through contact for TD") })
++    }
++}

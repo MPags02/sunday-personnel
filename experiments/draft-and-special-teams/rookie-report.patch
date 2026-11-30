@@ -1,0 +1,364 @@
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -389,6 +389,7 @@
+                                 if let call = prospect?.selectionProjection {
+                                     Section("Draft night · \(String(call.year))") {
+                                         LabeledContent(call.role, value: "\(call.low)–\(call.high)")
++                                        if let takeaway = call.takeaway { Text(takeaway) }
+                                     }
+                                 } else if let filed = prospect?.filedBoardRole {
+                                     Section("College scouting") { Text(filed) }
+@@ -497,9 +498,12 @@
+     let career: Career
+     var body: some View {
+         List {
+-            Text(career.collegeEntry(for: prospect))
++            let headline = career.draftReportHeadline(for: prospect)
++            ForEach(Array(headline.enumerated()), id: \.offset) { index, line in
++                Text(line).font(index == 1 ? .headline : .subheadline)
++                    .accessibilityIdentifier("draft-overview-\(index)")
++            }
+             if let observer = career.userClub {
+-                if let role = prospect.filedRoleRange(observer: observer) { LabeledContent("Our board role", value: role) }
+                 let observed = prospect.individualRatings(observer: observer).filter { $0.low != nil && $0.high != nil }
+                 if !observed.isEmpty {
+                     DisclosureGroup("Individual ratings") {
+@@ -512,23 +516,10 @@
+                     }
+                 }
+             }
+-            if let call = prospect.selectionProjection {
+-                Text(call.summary).font(.headline)
+-                if let outlook = call.passingOutlook { Text(outlook) }
+-            }
+-            if let usage = career.rookieWorkload(for: prospect) { Text(usage).font(.subheadline) }
+-            Text(prospect.collegeNote)
+-            ForEach(prospect.collegeAssignments ?? [], id: \.roleName) { tape in
+-                Text("\(tape.roleName) · \(tape.inventory)").font(.caption)
+-            }
+-            if let rationale = prospect.selectionRationale { Text("Draft-day note · " + rationale) }
+-            if let question = prospect.openQuestion { Text("Question from draft night · " + question) }
+-            ForEach(prospect.visits) { visit in
+-                VStack(alignment: .leading) {
+-                    Text(visit.roleName ?? visit.method.rawValue).font(.headline)
+-                    Text(visit.report)
+-                    Text("\(visit.source) · \(visit.dateLabel)").font(.caption).foregroundStyle(.secondary)
+-                }
++            DisclosureGroup("Scouting evidence") {
++                let notes = [career.collegeEntry(for: prospect)] + prospect.originalScoutingNotes
++                ForEach(Array(notes.filter { !headline.contains($0) }.enumerated()), id: \.offset) { _, note in Text(note) }
++                if let workload = career.rookieWorkload(for: prospect) { Text(workload) }
+             }
+         }.navigationTitle("Original scouting file")
+     }
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -841,7 +841,7 @@
+                         ProspectRatings(prospect: p, observer: club)
+                     }.accessibilityIdentifier("individual-ratings")
+                     let brief = p.scoutingBrief(for: boardRole, observer: club)
+-                    Text(brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
++                    Text(p.selectionProjection?.takeaway ?? brief.takeaway).font(.subheadline.weight(.semibold)).accessibilityIdentifier("scout-role-brief")
+                     DisclosureGroup("Scout’s evidence") {
+                         if let strength = brief.strength { Text("Strength · " + strength) }
+                         if let concern = brief.concern { Text("Concern · " + concern) }
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -55,6 +55,7 @@
+     public var blockingReference, rushingReference: PressureReference?
+     public var assignments: ProAssignments?
+     public var receivingDepth: ReceivingDepth?
++    public var outletTargets: ReceiverOutletSample?
+     public var sackProtection: SackProtection?
+     public var quarterbackReads: QuarterbackReadSample?
+     func expectedOpenWindows(legacyRate: Double) -> Double {
+@@ -71,6 +72,9 @@
+         }
+         if let sample = other.receivingDepth {
+             if receivingDepth == nil { receivingDepth = sample } else { receivingDepth?.add(sample) }
++        }
++        if let sample = other.outletTargets {
++            if outletTargets == nil { outletTargets = sample } else { outletTargets?.add(sample) }
+         }
+         firstReads += other.firstReads; wonWindow += other.wonWindow
+         catchableTargets += other.catchableTargets; drops += other.drops
+@@ -510,6 +514,15 @@
+             }
+             if let id = event.targetID {
+                 var counts = players[id]?.film ?? FilmCounts()
++                if let target = pass.target, [.completion, .incompletion, .interception].contains(event.kind) {
++                    var sample = counts.outletTargets ?? ReceiverOutletSample()
++                    sample.chartedTargets += 1
++                    if target == .outlet {
++                        sample.outlets += 1
++                        if event.kind == .completion { sample.catches += 1 }
++                    }
++                    counts.outletTargets = sample
++                }
+                 if let air = pass.targetAirYards, [.completion, .incompletion, .interception].contains(event.kind) {
+                     var sample = counts.receivingDepth ?? ReceivingDepth()
+                     sample.record(airYards: air, caught: event.kind == .completion)
+--- a/Sources/PersonnelCore/Football/ReceiverUsage.swift
++++ b/Sources/PersonnelCore/Football/ReceiverUsage.swift
+@@ -41,3 +41,13 @@
+         return "\(underneath) · \(deep)" + (uncharted > 0 ? " · \(uncharted) uncharted" : "")
+     }
+ }
++
++public struct ReceiverOutletSample: Codable, Equatable {
++    public internal(set) var chartedTargets = 0, outlets = 0, catches = 0
++
++    mutating func add(_ other: Self) {
++        chartedTargets += other.chartedTargets
++        outlets += other.outlets
++        catches += other.catches
++    }
++}
+--- a/Sources/PersonnelCore/League/CareerPlayerFile.swift
++++ b/Sources/PersonnelCore/League/CareerPlayerFile.swift
+@@ -20,6 +20,16 @@
+         let duties = line.film?.assignments
+         let sample: String
+         switch (athlete.position, role) {
++        case (.te, "Receiving tight end"):
++            guard let work = line.film?.outletTargets else {
++                return line.targets > 0 ? "Outlet targets uncharted · \(line.catches)/\(line.targets) caught on all routes" : "No receiving targets"
++            }
++            let uncharted = max(0, line.targets - work.chartedTargets)
++            let outlet = work.outlets > 0 ? "\(work.catches)/\(work.outlets) outlet passes caught" : "No outlet targets"
++            return outlet + (uncharted > 0 ? " in \(work.chartedTargets) charted targets · \(uncharted) other targets uncharted" : "")
++        case (.te, "In-line blocker"):
++            guard let work = duties?.pickups else { return nil }
++            return "\(work.contacts)/\(work.sets) pass-protection pickups made"
+         case (.rb, "Zone runner"), (.rb, "Power runner"):
+             guard let duties, duties.blocks == 0, duties.runsFaced == 0, duties.wideZone <= duties.carries else { return nil }
+             let zone = role == "Zone runner"
+@@ -47,3 +57,31 @@
+         return "\(role) · \(sample)"
+     }
+ }
++
++public extension Career {
++    func rookieRoleCheck(for prospect: Prospect) -> String? {
++        guard let rookieYear = prospect.collegeClassYear ?? prospect.selectionProjection?.year else { return nil }
++        let completed = playerHistory?[prospect.id]?.first { $0.year == rookieYear }
++        guard completed != nil || (year == rookieYear && week > 1) else { return nil }
++        let line = completed?.line ?? statistics[prospect.id] ?? PlayerLine()
++        let date = completed != nil || week > 18 ? "\(rookieYear) regular season" : "Rookie season through Week \(week - 1)"
++        var fact = line.snaps == 0 ? "No regular-season snaps" : prospect.professionalRoleSample(in: line) ?? line.headline(at: prospect.athlete.position)
++        if let role = prospect.selectionProjection?.role ?? prospect.boardRole, fact.hasPrefix(role + " · ") {
++            fact = String(fact.dropFirst(role.count + 3))
++        }
++        return date + " · " + fact
++    }
++
++    func draftReportHeadline(for prospect: Prospect) -> [String] {
++        var lines: [String] = []
++        if let call = prospect.selectionProjection {
++            if let takeaway = call.takeaway {
++                lines = ["\(call.year) draft · \(call.role)", takeaway]
++            } else { lines = [call.summary] }
++        } else if let filed = prospect.filedBoardRole { lines.append(filed) }
++        else { lines.append(collegeEntry(for: prospect)) }
++        if let film = rookieRoleCheck(for: prospect) { lines.append(film) }
++        if let question = prospect.openQuestion { lines.append("Question from draft night · " + question) }
++        return lines
++    }
++}
+--- a/Sources/PersonnelCore/League/CollegeAssignment.swift
++++ b/Sources/PersonnelCore/League/CollegeAssignment.swift
+@@ -135,6 +135,8 @@
+ public struct DraftRoleProjection: Codable, Equatable {
+     public let year, low, high: Int
+     public let role: String
++    public var takeaway: String?
++    public var takeawaySource: String?
+     public var passingOutlook: String?
+     public var summary: String { "\(year) draft-night projection · \(role) \(low)–\(high)" }
+ }
+@@ -162,6 +164,7 @@
+         var notes: [String] = []
+         if let call = selectionProjection {
+             notes.append(call.summary)
++            if let source = call.takeawaySource { notes.append("Draft-night source · " + source) }
+             if let outlook = call.passingOutlook { notes.append(outlook) }
+         } else if let filedBoardRole {
+             notes.append(filedBoardRole)
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -449,6 +449,9 @@
+             let role = prospect.evaluationRole(in: clubs[club].plan)
+             let grade = prospect.scoutingEstimate(observer: club, role: role)
+             draft?.board[i].selectionProjection = DraftRoleProjection(year: office.year, low: grade.low, high: grade.high, role: role.name)
++            let read = prospect.scoutingBrief(for: role, observer: club)
++            draft?.board[i].selectionProjection?.takeaway = read.takeaway
++            draft?.board[i].selectionProjection?.takeawaySource = read.source
+             if prospect.athlete.position == .qb {
+                 let room = passingEnvironment(for: club)
+                 if let read = room.projection(for: prospect) {
+--- a/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
++++ b/Tests/PersonnelCoreTests/CareerPlayerFileTests.swift
+@@ -2,6 +2,38 @@
+ @testable import PersonnelCore
+ 
+ final class CareerPlayerFileTests: XCTestCase {
++    func testReceivingTightEndComparisonUsesOnlyFiledOutletEvidence() throws {
++        var game = Career(seed: 69218)
++        try game.acceptJob(game.openings[1])
++        var end = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .te })
++        let role = "Receiving tight end"
++        end.collegeClassYear = 2027
++        end.selectionProjection = DraftRoleProjection(year: 2027, low: 68, high: 84, role: role, takeaway: "Can he finish outlet catches?")
++        let stored = try PropertyListEncoder().encode(end)
++        end = try PropertyListDecoder().decode(Prospect.self, from: stored)
++        XCTAssertEqual(game.draftReportHeadline(for: end), ["2027 draft · Receiving tight end", "Can he finish outlet catches?"])
++        game.year = 2027
++        game.week = 4
++        XCTAssertEqual(game.rookieRoleCheck(for: end), "Rookie season through Week 3 · No regular-season snaps")
++        var line = PlayerLine()
++        line.snaps = 70
++        line.targets = 18
++        line.catches = 11
++        game.statistics[end.id] = line
++        XCTAssertEqual(game.rookieRoleCheck(for: end), "Rookie season through Week 3 · Outlet targets uncharted · 11/18 caught on all routes")
++        var second = PlayerLine()
++        second.snaps = 12
++        second.targets = 4
++        second.catches = 3
++        second.film = FilmCounts()
++        second.film?.outletTargets = ReceiverOutletSample(chartedTargets: 4, outlets: 2, catches: 1)
++        line.add(second)
++        game.statistics[end.id] = line
++        XCTAssertEqual(game.rookieRoleCheck(for: end), "Rookie season through Week 3 · 1/2 outlet passes caught in 4 charted targets · 18 other targets uncharted")
++        end.selectionProjection?.takeaway = nil
++        XCTAssertEqual(game.draftReportHeadline(for: end).first, end.selectionProjection?.summary)
++    }
++
+     func testFiledRoleComparedWithChartedWorkForDraftedAndUndraftedPlayers() throws {
+         var game = Career(seed: 523965)
+         try game.acceptJob(22)
+--- a/Tests/PersonnelCoreTests/ReceiverUsageTests.swift
++++ b/Tests/PersonnelCoreTests/ReceiverUsageTests.swift
+@@ -31,6 +31,11 @@
+                 targets[id, default: []].append((air, caught))
+             }
+             for (id, passes) in targets {
++                let outlet = try XCTUnwrap(game.players[id]?.film?.outletTargets)
++                let actual = game.events.filter { $0.targetID == id && $0.pass?.target == .outlet }
++                XCTAssertEqual(outlet.chartedTargets, passes.count)
++                XCTAssertEqual(outlet.outlets, actual.count)
++                XCTAssertEqual(outlet.catches, actual.filter { $0.kind == .completion }.count)
+                 let line = try XCTUnwrap(game.players[id])
+                 let depth = try XCTUnwrap(line.film?.receivingDepth)
+                 XCTAssertEqual(depth.targets, line.targets)
+--- a/Tests/PersonnelCoreTests/OffseasonTests.swift
++++ b/Tests/PersonnelCoreTests/OffseasonTests.swift
+@@ -115,6 +115,7 @@
+         var picked: [Int] = []
+         var calls: [Int: ScoutingEstimate] = [:]
+         var roles: [Int: String] = [:]
++        var takeaways: [Int: String] = [:]
+         var undraftedTarget: Prospect?
+         while game.market?.phase == .draft {
+             let office = try XCTUnwrap(game.draft)
+@@ -140,6 +141,7 @@
+                 undraftedTarget = game.draft?.board.first { $0.id == target.id }
+             }
+             roles[candidate.id] = role.name
++            takeaways[candidate.id] = candidate.scoutingBrief(for: role, observer: club).takeaway
+             calls[candidate.id] = candidate.scoutingEstimate(observer: club, role: role)
+             try game.chooseProspect(candidate.id, rationale: "Fits a role we expect to use.", openQuestion: "Can he handle a faster opponent?")
+             XCTAssertThrowsError(try game.setBoardRole(nil, for: candidate.id))
+@@ -178,6 +180,7 @@
+             XCTAssertEqual(file.selectionProjection?.high, calls[id]?.high)
+             XCTAssertEqual(file.selectionProjection?.year, game.year)
+             XCTAssertEqual(file.selectionProjection?.role, roles[id])
++            XCTAssertEqual(file.selectionProjection?.takeaway, takeaways[id])
+             XCTAssertNil(game.rookieWorkload(for: file))
+         }
+         for team in game.clubs {
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -404,7 +404,7 @@
+ }
+ 
+ struct PlayerReports: Encodable {
+-    var development, draft, valuation, seasonStats: [String]?
++    var development, draft, draftOverview, valuation, seasonStats: [String]?
+ 
+     init(_ g: Career, player: Athlete, observer: Int?) {
+         if let season = g.latestStatSeason(for: player.id) {
+@@ -415,6 +415,7 @@
+         }
+         let pick = g.collegeFile(for: player.id)
+         if let pick {
++            draftOverview = g.draftReportHeadline(for: pick)
+             var notes = [g.collegeEntry(for: pick)]
+             notes += pick.originalScoutingNotes
+             if let observer {
+@@ -430,6 +431,7 @@
+             var notes = ["\(season.year) season review"]
+             notes += review.findings(for: season, at: player.position, observer: observer)
+             if let filed = pick?.selectionProjection?.summary ?? pick?.filedBoardRole { notes.append(filed) }
++            if let takeaway = pick?.selectionProjection?.takeaway { notes.append(takeaway) }
+             if let sample = pick?.professionalRoleSample(in: season.line) { notes.append(sample) }
+             notes += review.evidence(for: season, at: player.position, observer: observer)
+             development = notes
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -48,6 +48,7 @@
+     public class PlayerReports {
+         public string[] development { get; set; }
+         public string[] draft { get; set; }
++        public string[] draftOverview { get; set; }
+         public string[] valuation { get; set; }
+         public string[] seasonStats { get; set; }
+     }
+@@ -419,6 +420,18 @@
+                 Control<TextBlock>("Detail").Visibility = notes == null ? Visibility.Visible : Visibility.Collapsed;
+                 report.Children.Clear();
+                 if (notes == null) return;
++                if (selectedFile == "Original scouting file" && row.reports.draftOverview != null) {
++                    var overview = row.reports.draftOverview;
++                    for (int i = 0; i < overview.Length; i++) {
++                        var line = Copy(overview[i], 14, "Ink", i == 1);
++                        AutomationProperties.SetAutomationId(line, "draft-overview-" + i);
++                        report.Children.Add(line);
++                    }
++                    var more = new StackPanel();
++                    foreach (var note in notes.Except(overview)) more.Children.Add(Copy(note, 14, "Ink", false));
++                    if (more.Children.Count > 0) report.Children.Add(new Expander { Header = "Scouting evidence", Content = more });
++                    return;
++                }
+                 if (notes.Length == 0) report.Children.Add(Copy("Season records appear after the first completed season.", 14, "Muted", false));
+                 for (int i = 0; i < notes.Length; i++) {
+                     var block = Copy(notes[i], 14, "Ink", i == 0 && selectedFile == "Development");
+--- a/UITests/CareerFlowTests.swift
++++ b/UITests/CareerFlowTests.swift
+@@ -294,6 +294,7 @@
+         let camp = app.buttons["Review proposed 53"]
+         var selections = 0
+         var filedRole = ""
++        var filedTakeaway = ""
+         while selections < 24 {
+             if camp.exists { break }
+             if app.staticTexts["draft-complete"].exists {
+@@ -355,6 +356,10 @@
+             let film = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'study-film-'")).firstMatch
+             if film.exists && film.isEnabled { tap(film, app: app); awaitIdle(app) }
+             XCTAssertTrue(pick.isHittable, "The pick stays available while reading the report.")
++            if selections == 0 {
++                filedTakeaway = app.staticTexts["scout-role-brief"].label
++                XCTAssertFalse(filedTakeaway.isEmpty)
++            }
+             pick.tap()
+             awaitIdle(app)
+             let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: report)
+@@ -367,6 +372,7 @@
+                 XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
+                 XCTAssertFalse(app.buttons["draft-player"].exists)
+                 XCTAssertTrue(app.staticTexts["draft-role-projection"].label.contains(filedRole))
++                XCTAssertEqual(app.staticTexts["scout-role-brief"].label, filedTakeaway)
+                 app.navigationBars.buttons.element(boundBy: 0).tap()
+                 tap(app.buttons["All selections"], app: app)
+                 XCTAssertTrue(app.navigationBars["Draft tracker"].exists)

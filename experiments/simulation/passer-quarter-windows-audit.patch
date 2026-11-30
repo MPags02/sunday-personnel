@@ -1,0 +1,117 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index b9c1a0d..21c6177 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -660,10 +660,11 @@ def record_passing_depth(ledger, year, game):
+ 
+ 
+ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
+-                *, require_read_charts=False):
++                *, require_read_charts=False, passer_periods=None):
+     """Rebuild player lines and the score from the plays in one complete game."""
+     scores = Counter()
+     players = defaultdict(lambda: defaultdict(Counter))
++    passer_clubs = {}
+     for play in game["events"]:
+         quarter, team, kind = play["quarter"], play["offenseID"], play["kind"]
+         opponent = game["awayID"] if team == game["homeID"] else game["homeID"]
+@@ -713,6 +714,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+                 raise ValueError(f"Two-point target or runner missing at play {play['id']}")
+             count_units(two_point["offense"], two_point["defense"], False)
+ 
++        if passer_periods is not None and play.get("passerID") is not None and kind in ("completion", "incompletion", "interception", "sack"):
++            passer_clubs[str(play["passerID"])] = team
+         if kind in ("completion", "incompletion", "interception"):
+             credit("passerID", "attempts")
+             if play.get("spike"):
+@@ -850,6 +853,15 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+                 expected = official.get("film", {}).get("sackProtection", {}).get(stat, 0)
+             if actual != expected:
+                 raise ValueError(f"{fixture}, player {player}, {stat}: plays add to {actual}, game box shows {expected}")
++    if passer_periods is not None:
++        last_period = max(4, max((play["quarter"] for play in game["events"]), default=4))
++        fields = ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken")
++        for player, club in passer_clubs.items():
++            passer_periods[player] = {
++                "club": club,
++                "quarters": [{stat: players[player][quarter][stat] for stat in fields}
++                             for quarter in range(1, last_period + 1)],
++            }
+     return len(game["players"])
+ 
+ 
+@@ -896,6 +908,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                     carries = defaultdict(list)
+                     passing_splits = defaultdict(Counter)
+                     passer_depths = {}
++                    passer_games = []
+                     player_lines = 0
+                     featured_games = 0
+                     late_drives = []
+@@ -908,8 +921,10 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                             game = read_career(save, include_history=False).get("latestGame") or {}
+                             fixture = (game.get("playedFixture") or {}).get("scheduled", {})
+                             if fixture.get("week") == week and fixture["fixture"] not in seen:
++                                passers = {}
+                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
+-                                                           rush_clock, carries, require_read_charts=True)
++                                                           rush_clock, carries, require_read_charts=True, passer_periods=passers)
++                                passer_games.append({"year": year, "week": week, "fixture": fixture["fixture"], "passers": passers})
+                                 late_drives.extend(late_game_possessions(game))
+                                 record_passing_depth(passer_depths, year, game)
+                                 seen.add(fixture["fixture"])
+@@ -949,6 +964,10 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                 for player, row in quarterbacks.items():
+                     row["name"] = next((s.get("name") for s in history.get(player, []) if s["year"] == year), None)
+             result["featured_play_by_play"]["passer_target_depth_by_year"] = passer_depths
++            for game in passer_games:
++                for player, passer in game["passers"].items():
++                    passer["name"] = next((s.get("name") for s in history.get(player, []) if s["year"] == game["year"]), None)
++            result["featured_play_by_play"]["individual_passing_by_game_and_quarter"] = passer_games
+             result["featured_play_by_play"]["rushing_gains_by_call"] = rushing_gain_report(carries)
+             result["featured_play_by_play"]["one_score_possessions_in_final_two_minutes"] = late_drives
+             result["featured_play_by_play"]["pass_rush_timing"] = {
+diff --git a/Tools/test_audit_quarterback.py b/Tools/test_audit_quarterback.py
+index 76fa3de..78b9273 100644
+--- a/Tools/test_audit_quarterback.py
++++ b/Tools/test_audit_quarterback.py
+@@ -22,6 +22,24 @@ class QuarterbackFilmTests(unittest.TestCase):
+         self.assertNotIn("targets_with_pressure_chart", ledger[2030]["3"]["depths"]["Uncharted"])
+         self.assertEqual(ledger[2031]["1"]["depths"]["0–4"]["targets"], 1)
+ 
++    def test_individual_quarters_include_relief_passer_spikes_loss_and_overtime(self):
++        def play(index, qb, period, kind, **fields):
++            return {"id": index, "offenseID": 1, "passerID": qb, "kind": kind, "quarter": period,
++                    "seconds": 60, "points": 0, **fields}
++        game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 1},
++                "events": [play(1, 5, 1, "completion", yards=-3), play(2, 5, 3, "sack"),
++                           play(3, 8, 4, "incompletion", spike=True), play(4, 8, 5, "interception")],
++                "players": {"5": {"attempts": 1, "completions": 1, "passYards": -3, "sacksTaken": 1},
++                            "8": {"attempts": 2, "spikes": 1, "interceptions": 1}}}
++        passers = {}
++        audit_plays(game, defaultdict(Counter), defaultdict(Counter), passer_periods=passers)
++        starting, relief = passers["5"]["quarters"], passers["8"]["quarters"]
++        self.assertEqual(passers["8"]["club"], 1)
++        self.assertEqual([row["passYards"] for row in starting], [-3, 0, 0, 0, 0])
++        self.assertEqual([row["sacksTaken"] for row in starting], [0, 0, 1, 0, 0])
++        self.assertEqual([row["attempts"] for row in relief], [0, 0, 0, 1, 1])
++        self.assertEqual(relief[4]["interceptions"], 1)
++
+     def test_clock_spike_is_an_attempt_without_a_receiver_or_a_coverage_read(self):
+         game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
+                 "events": [{"id": 1, "kind": "incompletion", "spike": True, "quarter": 4, "seconds": 9,
+diff --git a/docs/development.md b/docs/development.md
+index 1c2cd77..6bdd6b1 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -2,6 +2,10 @@
+ 
+ ## Testing the football simulation
+ 
++The Windows play-by-play audit reports each passer’s official line for every quarter of a featured game, including relief appearances and overtime. Add the quarter lines to reconstruct a halftime or final line. In the Week 1 test for seed 33781, Alonzo Porter threw for 89, 95, 42 and 114 yards. Jamal Miller threw for 40, 83, 79 and 80 in the same game.
++
++Compare the passer who led each team in official attempts. On revision `cec0c3f`, three replays of the 272-game 2027 schedule produced 1,632 team games. Median attempts were 7 after one quarter, 16 at halftime and 32 at the final whistle. The 2021–25 NFL regular seasons had the same medians across 2,718 team games. Median passing yards at those checkpoints were 52, 119 and 241 in the simulation and 46, 112 and 226 in the NFL. The reference play totals reconcile to published player-season attempts, completions, yards, interceptions and sacks in all five years. [NFL play-by-play](https://nflreadr.nflverse.com/reference/load_pbp.html) · [NFL player statistics](https://nflreadr.nflverse.com/reference/load_player_stats.html)
++
+ The Windows play-by-play audit tracks one-score fourth-quarter possessions from their first snap at or below 2:00. It records the field position, down, time, each quarterback’s passing line, how the possession ended and the eventual game margin. A club can have two separate chances within the same final two minutes.
+ 
+ A timing check across 1,024 games found 1,446 cases in which the live play had to be over before 2:00 and the next snap came below 2:00. The official clock now stops at 2:00 between plays or at the whistle if the play is still live. Replaying the same fixtures recorded 2,048 regulation warnings, including 385 after a play ran through 2:00. The warning leaves both clubs’ charged timeouts available. Regular-season overtime follows fourth-quarter timing. Playoff overtime uses the corresponding end-of-half periods. [NFL Rule 3, Section 41 and Rule 16](https://operations.nfl.com/rules-officiating/2026-nfl-rulebook)

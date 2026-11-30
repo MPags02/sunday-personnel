@@ -1,0 +1,47 @@
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 3ce749c..df9d529 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -467,8 +467,10 @@ public enum Evaluation {
+         let situation = value.expectedRole * (receiving?.support ?? 1)
+         let upside = deal.years <= 2 && player.age <= 29 ? (3 - Double(deal.years)) * 0.17 : 0
+         let opportunity = Double(value.estimate) * situation
++        // A chance at a future deal can earn a discount up to the salary offered today.
++        let nextContract = min(annual, opportunity * upside * preferences.ambition)
+         return OfferAppeal(pay: annual, security: stability, role: opportunity * 0.12 * preferences.opportunity,
+-                           nextContract: opportunity * upside * preferences.ambition, receiving: receiving)
++                           nextContract: nextContract, receiving: receiving)
+     }
+ }
+ 
+diff --git a/Tests/PersonnelCoreTests/ContractTests.swift b/Tests/PersonnelCoreTests/ContractTests.swift
+index 7f0dbbb..06a9f0d 100644
+--- a/Tests/PersonnelCoreTests/ContractTests.swift
++++ b/Tests/PersonnelCoreTests/ContractTests.swift
+@@ -266,6 +266,26 @@ final class ContractTests: XCTestCase {
+         XCTAssertGreaterThan(securityPreferences, 100)
+     }
+ 
++    func testYoungReceiverDeclinesMinimumButAcceptsDiscountedOneYearOffer() throws {
++        var random = RandomSource(seed: 812)
++        var club = RosterFactory.club(id: 0, name: "Flint Hills", firstPlayerID: 1, random: &random)
++        club.plan.offense = .spread
++        for i in club.players.indices where [.qb, .ot, .og, .c].contains(club.players[i].position) {
++            club.players[i].skills = Skills(power: 95, speed: 85, technique: 95, awareness: 95, hands: 80, stamina: 90)
++        }
++        for i in club.players.indices where club.players[i].position == .qb { club.players[i].style.vertical = 1 }
++        var player = RosterFactory.athlete(id: 3_027_097, position: .wr, age: 26, level: 84, random: &random)
++        player.style.vertical = 1
++        let value = Valuation(estimate: 20_300, projectedGrade: 84, expectedRole: 1, fit: "", evidence: "")
++        var market = LeagueMarket(clubs: [club], random: &random)
++        market.round = 4
++        let ask = market.acceptanceTarget(for: value)
++        let minimum = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
++        let bridge = try Deal(annual: 10_000, years: 1, guaranteed: 10_000, shape: .even)
++        XCTAssertLessThan(Evaluation.appeal(of: minimum, to: player, club: club, value: value), ask)
++        XCTAssertGreaterThan(Evaluation.appeal(of: bridge, to: player, club: club, value: value), ask)
++    }
++
+     func testReceivingOfferFollowsActualPassersIncludingTheBackupAndAnIRReturn() throws {
+         var game = Career(seed: 918)
+         let club = game.openings[0]

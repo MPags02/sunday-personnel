@@ -1,0 +1,123 @@
+diff --git a/Sources/PersonnelCore/Football/ComplementaryRoute.swift b/Sources/PersonnelCore/Football/ComplementaryRoute.swift
+index de97fea..5ed1d70 100644
+--- a/Sources/PersonnelCore/Football/ComplementaryRoute.swift
++++ b/Sources/PersonnelCore/Football/ComplementaryRoute.swift
+@@ -1,8 +1,7 @@
+ import Foundation
+ 
+ extension Formation {
+-    func progressionRoute(for attack: Attack, outlet: Athlete, duties: CoverageDuties,
+-                          safetyDown: Bool, draw: inout RandomSource, rushing blitzer: Int? = nil) -> SecondRoute {
++    func complementaryPattern(for attack: Attack, excluding reserved: Int?, draw: inout RandomSource) -> (slot: Int, deep: Bool) {
+         let call: (vertical: Double, slot: Double, tightEnd: Double)
+         switch attack {
+         case .quick: call = (0.24, 0.90, 0.66)
+@@ -11,8 +10,7 @@ extension Formation {
+         case .zone: call = (0.38, 0.65, 0.80)
+         }
+         let deep = draw.unit() < call.vertical
+-        // The safety valve has its own assignment, whether he releases or stays to protect.
+-        let slots = (7...10).filter { offense[$0].id != target.id && offense[$0].id != outlet.id }
++        let slots = (7...10).filter { offense[$0].id != target.id && offense[$0].id != reserved }
+         let weights = slots.map { slot -> Double in
+             let player = offense[slot]
+             let positionWeight = slot <= 8 ? 1 : (player.position == .te ? call.tightEnd : call.slot)
+@@ -30,6 +28,13 @@ extension Formation {
+             remaining -= weight
+             if remaining <= 0 { break }
+         }
++        return (selected, deep)
++    }
++
++    func progressionRoute(for attack: Attack, outlet: Athlete, duties: CoverageDuties,
++                          safetyDown: Bool, draw: inout RandomSource, rushing blitzer: Int? = nil,
++                          planned: (slot: Int, deep: Bool)? = nil) -> SecondRoute {
++        let (selected, deep) = planned ?? complementaryPattern(for: attack, excluding: outlet.id, draw: &draw)
+         let matches: [Int]
+         if selected <= 8 { matches = [selected, 6, 4, 5, 9, 10] }
+         else if deep { matches = [10, 9, 6, 5, 4] }
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index ee37d64..3f3891d 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -335,7 +335,11 @@ public struct FootballGame {
+         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
+         group.callBackfieldRoute(for: attack, draw: &concept)
+         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
+-        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
++        // With everyone released, the coordinator installs both reads before choosing the safety valve.
++        // In protection calls the back or end who stays in has to be reserved first.
++        let pattern = help ? nil : group.complementaryPattern(for: attack, excluding: nil, draw: &concept)
++        let reserved = pattern.map { group.offense[$0.slot].id }
++        let usualOutlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit(), reserved: reserved)
+         let backCanStay = group.back.position == .rb && group.back.id != group.target.id
+         let outlet = event.pressureResponse == .protectInside && backCanStay ? group.back : usualOutlet
+         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
+@@ -376,7 +380,7 @@ public struct FootballGame {
+         matchup.backReadAlignment = group.backReadAlignment
+         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
+         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
+-                                            draw: &assignment, rushing: blitzer?.rusher.id)
++                                            draw: &assignment, rushing: blitzer?.rusher.id, planned: pattern)
+         if event.down >= 3 && event.toGo >= 5 && group.target.position != .rb
+             && matchup.screen == nil && event.pressureResponse != .quickRelease {
+             matchup.conversionDistance = event.toGo
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index 176065b..c69962a 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -291,14 +291,14 @@ struct Formation {
+         return CoverageDuties(short: short, deep: deep, outlet: outlet)
+     }
+ 
+-    func secondaryReceiver(keptIn: Bool, draw: Double) -> Athlete {
+-        let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id }
++    func secondaryReceiver(keptIn: Bool, draw: Double, reserved: Int? = nil) -> Athlete {
++        let eligible = offense.suffix(2).filter { $0.position == .te && $0.id != target.id && $0.id != reserved }
+         func fit(_ p: Athlete) -> Double {
+             if keptIn { return p.passProtectionHelp }
+             return p.skills.hands * 0.5 + p.skills.awareness * 0.3 + p.skills.speed * 0.2
+         }
+         let end = eligible.max(by: { fit($0) < fit($1) })
+-        if back.id == target.id { return end ?? offense[9] }
++        if back.id == target.id { return end ?? (offense[9].id == reserved ? offense[10] : offense[9]) }
+         guard let end else { return back }
+         let heavy = offense[10].position == .te
+         let share = (keptIn ? 0.46 : 0.29) + (heavy ? 0.20 : 0) + (fit(end) - fit(back)) * 0.012
+diff --git a/Tests/PersonnelCoreTests/ComplementaryRouteTests.swift b/Tests/PersonnelCoreTests/ComplementaryRouteTests.swift
+index efd4591..0b698c1 100644
+--- a/Tests/PersonnelCoreTests/ComplementaryRouteTests.swift
++++ b/Tests/PersonnelCoreTests/ComplementaryRouteTests.swift
+@@ -2,6 +2,32 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ComplementaryRouteTests: XCTestCase {
++    func testTightEndRunningCalledRouteRemainsAReadWhenTheBackIsAvailable() throws {
++        let clubs = Career(seed: 6412).clubs
++        let offense = try AvailableRoster(clubs[4]), defense = try AvailableRoster(clubs[8])
++        var ordinaryEnd = 0, twoEnds = 0, firstReadBack = 0
++        for heavy in [false, true] {
++            for seed in UInt64(1)...384 {
++                var draw = RandomSource(seed: seed)
++                var formation = Formation(attackers: offense, defenders: defense, nickel: !heavy, heavy: heavy,
++                    targetDraw: draw.unit(), leftEdge: false, offensiveWear: [:], defensiveWear: [:])
++                formation.callBackfieldRoute(for: .quick, draw: &draw)
++                let pattern = formation.complementaryPattern(for: .quick, excluding: nil, draw: &draw)
++                let receiver = formation.offense[pattern.slot]
++                let outlet = formation.secondaryReceiver(keptIn: false, draw: 0, reserved: receiver.id)
++                XCTAssertNotEqual(outlet.id, receiver.id)
++                XCTAssertNotEqual(outlet.id, formation.target.id)
++                if receiver.position == .te {
++                    if heavy { twoEnds += 1 } else { ordinaryEnd += 1 }
++                }
++                if formation.target.id == formation.back.id { firstReadBack += 1 }
++            }
++        }
++        XCTAssertGreaterThan(ordinaryEnd, 0)
++        XCTAssertGreaterThan(twoEnds, 0)
++        XCTAssertGreaterThan(firstReadBack, 0)
++    }
++
+     func testDownfieldConceptDoesNotImplyTwentyMeasuredAirYards() throws {
+         var pass = PassEvidence(lookedDeep: true, target: .downfield, routeTime: 2.7, pressureTime: 3.2,
+                                 actionTime: 2.8, separated: true, pressured: false, result: .caught, yards: 27)

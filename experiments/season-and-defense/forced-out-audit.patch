@@ -1,0 +1,48 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -1424,11 +1424,21 @@
+ 
+ def recorded_tackle_credits(play):
+     chart = play.get("tackle")
++    kind = play["kind"]
++    stop = (play.get("runRead") or {}).get("openStop")
++    if stop is not None:
++        unit = play.get("defensiveUnit", [])
++        defender, steering = stop.get("defenderID"), stop.get("redirectedBy")
++        if (kind != "run" or play.get("points") or play.get("carrierID") is None
++                or any(play.get(key) is not None for key in ("sneak", "shortYardage", "readOption"))
++                or chart is None or chart.get("playerID") != defender or chart.get("assistID") is not None
++                or defender not in unit or (steering is not None and (steering not in unit or steering == defender))
++                or stop["forcedOut"] != bool(play.get("ranOutOfBounds"))):
++            raise ValueError(f"Open-field finish disagrees with the recorded run at play {play['id']}")
+     if chart is None:
+         return ()
+-    kind = play["kind"]
+     if (kind not in {"run", "scramble", "completion", "sack", "punt"} or play.get("points")
+-            or play.get("ranOutOfBounds") or (play.get("readOption") or {}).get("slid")):
++            or (play.get("ranOutOfBounds") and stop is None) or (play.get("readOption") or {}).get("slid")):
+         raise ValueError(f"Tackle on a play that ended without a stop at play {play['id']}")
+     first, helper = chart["playerID"], chart.get("assistID")
+     unit = play.get("offensiveUnit" if kind == "punt" else "defensiveUnit", [])
+diff --git a/Tools/test_audit_tackles.py b/Tools/test_audit_tackles.py
+--- a/Tools/test_audit_tackles.py
++++ b/Tools/test_audit_tackles.py
+@@ -27,6 +27,17 @@
+             recorded_tackle_credits({**punt, "puntFairCatch": {"receiverID": 12}})
+         self.assertEqual(recorded_tackle_credits({"id": 4, "kind": "run", "defenderID": 47}), ())
+ 
++    def test_forced_exit_belongs_to_the_defender_who_removed_the_runner_from_the_field(self):
++        play = {"id": 12, "kind": "run", "defensiveUnit": [7, 9], "carrierID": 14,
++                "ranOutOfBounds": True, "tackle": {"playerID": 9},
++                "runRead": {"openStop": {"defenderID": 9, "forcedOut": True, "redirectedBy": 7}}}
++        self.assertEqual(recorded_tackle_credits(play), ((9, "solo"),))
++        for change in ({"kind": "fumble"}, {"kind": "completion"}, {"points": 6}, {"readOption": {}},
++                       {"tackle": {"playerID": 7}}, {"tackle": None}, {"ranOutOfBounds": False},
++                       {"defensiveUnit": [9]}, {"tackle": {"playerID": 9, "assistID": 7}}):
++            with self.subTest(change=change), self.assertRaises(ValueError):
++                recorded_tackle_credits({**play, **change})
++
+     def test_box_cannot_credit_a_tackle_missing_from_the_final_plays(self):
+         game = {"playedFixture": {"scheduled": {"year": 2026, "fixture": 1}},
+                 "homeID": 1, "awayID": 2, "homePoints": 0, "awayPoints": 0, "events": [],

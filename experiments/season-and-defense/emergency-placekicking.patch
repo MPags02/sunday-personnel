@@ -1,0 +1,457 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 9403c6d..276dcc7 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -297,6 +297,16 @@ struct DepthChart: View {
+                 Picker("Position", selection: $position) {
+                     ForEach(Position.allCases) { Text($0.rawValue).tag($0) }
+                 }.accessibilityIdentifier("depth-position")
++                if position == .k, let duty = team.emergencyPlacekickDuty {
++                    NavigationLink {
++                        AthleteCard(athlete: duty.player, line: career.statistics[duty.player.id], depthClub: editable ? club : nil)
++                    } label: {
++                        VStack(alignment: .leading) {
++                            Text("Emergency kicker · \(duty.player.name)")
++                            Text(duty.report).font(.subheadline).foregroundStyle(.secondary)
++                        }
++                    }
++                }
+                 if players.count > 1 {
+                     NavigationLink("Compare players") { DepthComparison(career: career, club: club, position: position) }
+                 }
+@@ -373,6 +383,11 @@ struct AthleteCard: View {
+                             .accessibilityIdentifier("player-playoff-record")
+                     }
+                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
++                    if !file.retired, let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
++                        LabeledContent("Emergency kicker", value: cover.report)
++                    } else if !file.retired, let kicking = athlete.placekickReport {
++                        LabeledContent("Placekicking", value: kicking)
++                    }
+                     if receivesRoutes {
+                         LabeledContent("Route preference", value: athlete.style.routePreference)
+                             .accessibilityIdentifier("receiver-preference")
+diff --git a/Sources/PersonnelCore/Football/ClockPlayCalling.swift b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+index b11c27a..8f48460 100644
+--- a/Sources/PersonnelCore/Football/ClockPlayCalling.swift
++++ b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+@@ -6,12 +6,13 @@ extension StaffPlan {
+                                   timeouts: Int, kicker: Athlete, draw: Double) -> Bool? {
+         guard quarter == 4, (-11 ... -9).contains(margin), (9...180).contains(seconds) else { return nil }
+         let distance = 117 - spot
+-        let reserve = 49 + Int(kicker.skills.power / 6.5) - distance
++        let ability = Placekicking(kicker)
++        let reserve = ability.range - distance
+         guard reserve >= 0 else { return down == 4 && spot >= 50 ? false : nil }
+ 
+         let toGoal = 100 - spot
+         let fringe = Double(max(0, 6 - reserve))
+-        let confidence = (kicker.skills.technique - 65) * 0.003 - fringe * 0.055
++        let confidence = ability.confidence - fringe * 0.055
+         // Allow time for the kick, a recovery and another scoring drive. Timeouts let
+         // the coach spend more of the remaining clock trying for this touchdown.
+         let timeBudget = 16 + Double(toGoal) * 0.68 + Double(min(18, toGo)) * 0.7
+diff --git a/Sources/PersonnelCore/Football/Conversion.swift b/Sources/PersonnelCore/Football/Conversion.swift
+index 6675b52..ea224dc 100644
+--- a/Sources/PersonnelCore/Football/Conversion.swift
++++ b/Sources/PersonnelCore/Football/Conversion.swift
+@@ -28,7 +28,7 @@ extension PlayEvent {
+ enum Conversion {
+     static func kick(_ event: inout PlayEvent, scoring: AvailableRoster, defending: AvailableRoster,
+                      result: Double, draw: inout RandomSource) {
+-        let kicker = scoring.specialist(.k)
++        let kicker = scoring.placekicker
+         let protection = scoring.specialTeams(.kickProtection, specialist: kicker)
+         let rush = defending.specialTeams(.kickRush)
+         event.extraPointKickerID = kicker.id
+@@ -53,7 +53,9 @@ enum Conversion {
+         let protector = protection[outside ? draw.integer(9...10) : draw.integer(3...4)]
+         let rushSkill = outside ? attacker.skills.speed : attacker.skills.power
+         let leverage = 0.55 * rushSkill + 0.45 * attacker.skills.technique - protector.skills.technique
+-        guard draw.unit() < min(0.24, max(0.07, 0.15 + leverage / 400)) else {
++        // An unfamiliar swing creates extra misses wide or short. It offers no extra rusher a free block.
++        let lostAccuracy = kicker.position == .k ? 1 : min(1, 0.07 / (1 - kickChance(kicker)))
++        guard draw.unit() < min(0.24, max(0.07, 0.15 + leverage / 400)) * lostAccuracy else {
+             event.detail += " Touchdown. The extra point missed."
+             return
+         }
+@@ -70,7 +72,7 @@ enum Conversion {
+         }
+     }
+ 
+-    static func kickChance(_ kicker: Athlete) -> Double { chance(0.94 + (kicker.skills.technique - 65) * 0.002) }
++    static func kickChance(_ kicker: Athlete) -> Double { Placekicking(kicker).extraPoint }
+ 
+     struct GoalLineMatchup {
+         let formation: Formation
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 2fd17c6..b8741b1 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -68,16 +68,19 @@ public struct FootballGame {
+                               offenseID: attackers.club.id, down: down, toGo: distance, spot: spot,
+                               kind: .run, yards: 0)
+         let draw = random.unit()
+-        let kicker = attackers.specialist(.k)
++        let kicker = attackers.placekicker
++        let placekicking = Placekicking(kicker)
+         let kickDistance = 117 - spot
+-        let kickRange = 49 + Int(kicker.skills.power / 6.5)
++        let kickRange = placekicking.range
+         let withinRange = kickDistance <= kickRange
+         let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
+             down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
+         let mustScoreTD = late && margin < -3 && margin >= -8 && seconds <= 70
+         // A punt or an insufficient field goal on the overtime reply ends the game.
+         let replyNeedsOffense = quarter >= 5 && trailing && (!withinRange || margin < -3)
+-        let chaseFourth = firstOfTwo == false || replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
++        let emergencyFourth = down == 4 && !withinRange && kicker.position != .k
++            && placekicking.keepOffense(spot: spot, toGo: distance, punter: attackers.specialist(.p), staff: strength, draw: draw)
++        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
+             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
+         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
+             && (quarter == 2 || (margin <= 0 && margin >= -3))
+@@ -87,8 +90,7 @@ public struct FootballGame {
+         if !kneel && (endOfHalfKick || kick) {
+             event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
+             event.defensiveUnit = defenders.specialTeams(.kickRush).map(\.id)
+-            let accuracy = chance(1.04 - max(0, Double(kickDistance - 28)) * 0.013
+-                + (kicker.skills.technique - 65) * 0.006)
++            let accuracy = placekicking.accuracy(from: kickDistance)
+             event.carrierID = kicker.id
+             if random.unit() < accuracy {
+                 event.kind = .fieldGoal
+@@ -205,7 +207,8 @@ public struct FootballGame {
+             if !outOfBounds || !sidelineStopsClock {
+                 let clockManager = trailing || quarter == 2 ? side : 1 - side
+                 if let stopAt = Self.finalKickTimeout(quarter: quarter, playoff: playoff, margin: margin, timeouts: timeouts[side],
+-                                                      atWhistle: seconds - elapsed, distance: 117 - spot, range: kickRange) {
++                                                      atWhistle: seconds - elapsed, distance: 117 - spot,
++                                                      range: event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker).range : kickRange) {
+                     elapsed = seconds - stopAt
+                     timeouts[side] -= 1
+                     event.timeoutTeam = rosters[side].club.id
+@@ -592,7 +595,7 @@ public struct FootballGame {
+         let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
+         let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
+         let directional = rosters[side].club.plan.directionalPunts == true
+-        let distance = Int(32 + punter.skills.power * 0.17) + random.integer(-7...12) - (directional ? 4 : 0)
++        let distance = random.integer(rosters[side].club.plan.puntFlight(for: punter))
+         let landing = min(100, spot + distance)
+         event.kind = .punt
+         event.puntChart = PuntChart(receivingClub: rosters[receiver].club.id,
+@@ -684,11 +687,14 @@ public struct FootballGame {
+             var tryDraw = kickDraw
+             let matchup = Conversion.GoalLineMatchup(scoring: roster, defending: defense, quarter: quarter,
+                                                        seconds: clock, margin: afterSix, wear: wear, draw: &tryDraw)
++            let kicker = roster.placekicker
+             let two = TryStrategy.goesForTwo(afterSix: afterSix, quarter: quarter, seconds: clock,
+                 timeouts: timeouts[scoringSide], opponentTimeouts: timeouts[1 - scoringSide],
+-                aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(roster.specialist(.k)),
++                aggression: roster.club.plan.aggression, kickChance: Conversion.kickChance(kicker),
+                 twoChance: matchup.successChance, lastChance: lastPlay || overtimeDecision)
+-            if two || quarter >= 4 { event.tryCall = TryCall(afterSix: afterSix, goForTwo: two) }
++            if two || quarter >= 4 || kicker.position != .k {
++                event.tryCall = TryCall(afterSix: afterSix, goForTwo: two, emergencyKickerID: kicker.position == .k ? nil : kicker.id)
++            }
+             if two {
+                 Conversion.twoPoints(&event, matchup: matchup, defending: defense, result: attempt, draw: &tryDraw)
+             } else {
+diff --git a/Sources/PersonnelCore/Football/Placekicking.swift b/Sources/PersonnelCore/Football/Placekicking.swift
+new file mode 100644
+index 0000000..89edd99
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/Placekicking.swift
+@@ -0,0 +1,116 @@
++import Foundation
++
++/// The staff's practiced field-goal range and accuracy from a hold. Kickoffs and punts are different duties.
++struct Placekicking {
++    enum Experience { case specialist, dualSpecialist, practiced, emergency }
++    let experience: Experience
++    let range: Int
++    let extraPoint: Double
++    private let technique: Double
++
++    init(_ player: Athlete) {
++        technique = player.skills.technique
++        if player.position == .k {
++            experience = .specialist
++            range = 49 + Int(player.skills.power / 6.5)
++            extraPoint = chance(0.94 + (technique - 65) * 0.002)
++            return
++        }
++
++        // A separate, repeatable player trait keeps a punter's placement work distinct from punt technique.
++        // Existing players get the same profile across reloads, trades and age-related changes.
++        let identity = player.name.utf8.reduce(UInt64(bitPattern: Int64(player.id)) ^ 0xee5b711e) {
++            ($0 ^ UInt64($1)) &* 1_099_511_628_211
++        }
++        var profile = RandomSource(seed: identity)
++        let background = profile.unit(), touch = profile.unit(), leg = (player.skills.power - 65) / 10
++        if player.position == .p && background < 0.10 {
++            experience = .dualSpecialist
++            extraPoint = 0.82 + 0.08 * touch
++            range = Int(48 + touch * 5 + leg)
++        } else if background < (player.position == .p ? 0.60 : 0.008) {
++            experience = .practiced
++            extraPoint = 0.56 + 0.18 * touch
++            range = Int(35 + touch * 8 + leg)
++        } else {
++            experience = .emergency
++            let punter = player.position == .p
++            extraPoint = (punter ? 0.32 : 0.13) + 0.19 * touch
++            range = Int((punter ? 29 : 21) + touch * 7 + leg)
++        }
++    }
++
++    func accuracy(from distance: Int) -> Double {
++        if experience == .specialist {
++            return chance(1.04 - max(0, Double(distance - 28)) * 0.013 + (technique - 65) * 0.006)
++        }
++        return chance(extraPoint - Double(distance - 33) * 0.021 - Double(max(0, distance - 40)) * 0.012)
++    }
++
++    /// With no workable kick, compare an offensive first down against the field position a punt would buy.
++    func keepOffense(spot: Int, toGo: Int, punter: Athlete, staff: StaffPlan, draw: Double) -> Bool {
++        guard experience != .specialist, spot >= 50, 117 - spot > range else { return false }
++        let toGoal = 100 - spot
++        let flight = staff.puntFlight(for: punter)
++        let expectedStart = flight.reduce(0.0) { total, yards in
++            total + Double(yards >= toGoal ? 20 : toGoal - yards + 3)
++        } / Double(flight.count)
++        let yardsBought = Double(toGoal) - expectedStart
++        if yardsBought <= 0 { return true }
++
++        // First-down field position was worth roughly 0.05 points per yard, and flipping possession
++        // about 4.2 points, in the 2021-25 NFL sample. Longer conversions are progressively less likely.
++        let convert = max(0.065, 0.68 * exp(-0.11 * Double(max(0, toGo - 1))))
++        let valueOfFirst = convert * (4.2 + 0.05 * Double(toGo))
++        let staffMargin = (staff.aggression - 0.5) * 0.4 + (draw - 0.5) * 0.2
++        return valueOfFirst + staffMargin > 0.052 * yardsBought
++    }
++
++    var confidence: Double {
++        experience == .specialist ? (technique - 65) * 0.003 : (extraPoint - 0.94) * 1.5
++    }
++
++    var report: String {
++        switch experience {
++        case .specialist: return "Field-goal range · \(range) yd"
++        case .dualSpecialist: return "Dual specialist · \(range) yd range"
++        case .practiced: return "Practiced backup · \(range) yd range"
++        case .emergency: return "Emergency only · \(range) yd range"
++        }
++    }
++}
++
++extension Athlete {
++    /// Only a listed specialist or a field player with actual placekick preparation needs a card entry.
++    public var placekickReport: String? {
++        let ability = Placekicking(self)
++        return position == .k || position == .p || ability.experience == .practiced ? ability.report : nil
++    }
++}
++
++extension GameClub {
++    /// Shown on the depth chart only when the team has to borrow its placekicker.
++    public var emergencyPlacekickDuty: (player: Athlete, report: String)? {
++        guard !players.contains(where: { $0.position == .k && $0.weeksOut == 0 }),
++              let roster = try? AvailableRoster(self) else { return nil }
++        let cover = roster.placekicker
++        return (cover, Placekicking(cover).report)
++    }
++}
++
++extension AvailableRoster {
++    var placekicker: Athlete {
++        if let kicker = byPosition[.k]?.first { return kicker }
++        // A rehearsed field player can kick while the punter holds. Leave healthy quarterbacks in their own role.
++        let field = healthy.filter { $0.position != .qb && $0.position != .k }
++        return (field.isEmpty ? healthy : field).max { Placekicking($0).extraPoint < Placekicking($1).extraPoint }!
++    }
++}
++
++
++extension StaffPlan {
++    func puntFlight(for punter: Athlete) -> ClosedRange<Int> {
++        let base = Int(32 + punter.skills.power * 0.17) - (directionalPunts == true ? 4 : 0)
++        return (base - 7)...(base + 12)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 31dde91..6097295 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -217,6 +217,9 @@ public extension PlayEvent {
+                 let choice = call.goForTwo ? "Go for two" : "Kick"
+                 film.chart.append(FilmFact(label: "Coach’s try call", value: choice + " · " + purpose))
+             }
++            if let emergency = tryCall?.emergencyKickerID {
++                film.chart.append(FilmFact(label: "Emergency kicker", value: name(emergency)))
++            }
+             if let scored = defensiveTryReturn {
+                 film.result += " · defensive two-point return"
+                 film.credits.append(FilmFact(label: "Defensive two-point return", value: name(scored.returnerID)))
+diff --git a/Sources/PersonnelCore/Football/TryStrategy.swift b/Sources/PersonnelCore/Football/TryStrategy.swift
+index 56b16e3..f65b05c 100644
+--- a/Sources/PersonnelCore/Football/TryStrategy.swift
++++ b/Sources/PersonnelCore/Football/TryStrategy.swift
+@@ -95,6 +95,7 @@ enum TryStrategy {
+ public struct TryCall: Codable, Equatable {
+     public let afterSix: Int
+     public let goForTwo: Bool
++    public var emergencyKickerID: Int?
+ 
+     public var purpose: String? {
+         let margin = afterSix + (goForTwo ? 2 : 1)
+diff --git a/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift b/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
+new file mode 100644
+index 0000000..227391f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
+@@ -0,0 +1,103 @@
++import XCTest
++@testable import PersonnelCore
++
++final class EmergencyPlacekickTests: XCTestCase {
++    private let league = Career(seed: 84011)
++
++    func testListedKickerKeepsHisRangeAndProbabilities() throws {
++        for team in league.clubs {
++            let player = try XCTUnwrap(team.depth(at: .k).first)
++            let ability = Placekicking(player)
++            XCTAssertEqual(ability.range, 49 + Int(player.skills.power / 6.5))
++            XCTAssertEqual(ability.extraPoint, chance(0.94 + (player.skills.technique - 65) * 0.002))
++            for distance in [19, 33, 44, 58, 64] {
++                let expected = chance(1.04 - max(0, Double(distance - 28)) * 0.013 + (player.skills.technique - 65) * 0.006)
++                XCTAssertEqual(ability.accuracy(from: distance), expected)
++            }
++        }
++    }
++
++    func testHealthyTrainedFieldPlayerCanKickWhilePunterHoldsAndStarterReturns() throws {
++        let pool = league.clubs.flatMap(\.players)
++        let backup = try XCTUnwrap(pool.first { $0.position != .p && $0.position != .k && $0.position != .qb && Placekicking($0).experience == .practiced })
++        let punter = try XCTUnwrap(pool.first { $0.position == .p && Placekicking($0).experience == .emergency })
++        var team = league.clubs[0]
++        let starter = try XCTUnwrap(team.depth(at: .k).first)
++        team.players.removeAll { $0.position == .p || ($0.position == .k && $0.id != starter.id)
++            || ($0.position != .k && Placekicking($0).experience == .practiced) }
++        team.players.append(contentsOf: [punter, backup])
++        var roster = try AvailableRoster(team)
++        XCTAssertEqual(roster.placekicker.id, starter.id)
++        XCTAssertTrue(roster.withdraw(starter))
++        XCTAssertEqual(roster.placekicker.id, backup.id)
++        XCTAssertLessThan(Placekicking(backup).range, Placekicking(starter).range)
++        XCTAssertLessThan(Placekicking(backup).extraPoint, Placekicking(starter).extraPoint)
++        var attempt = PlayEvent(id: 0, quarter: 2, seconds: 329, offenseID: team.id, down: 1, toGo: 1, spot: 99, kind: .run, yards: 1)
++        attempt.points = 6
++        attempt.scoringTeam = team.id
++        var draw = RandomSource(seed: 38)
++        Conversion.kick(&attempt, scoring: roster, defending: try AvailableRoster(league.clubs[1]), result: 0.2, draw: &draw)
++        XCTAssertEqual(attempt.extraPointKickerID, backup.id)
++        let unit = try XCTUnwrap(attempt.extraPointPersonnel?.kicking)
++        XCTAssertEqual(Array(unit.prefix(2)), [backup.id, punter.id])
++        XCTAssertEqual(Set(unit).count, 11)
++        XCTAssertEqual(attempt.points, 7)
++        let loaded = try JSONDecoder().decode(GameClub.self, from: JSONEncoder().encode(team))
++        XCTAssertEqual(try AvailableRoster(loaded).placekicker.id, starter.id)
++        XCTAssertEqual(backup.placekickReport, loaded.players.first { $0.id == backup.id }?.placekickReport)
++        XCTAssertTrue(roster.withdraw(backup))
++        XCTAssertNotEqual(roster.placekicker.id, backup.id)
++    }
++
++    func testEmergencyFourthDownWeighsLikelyTouchbackAndYardsToGo() throws {
++        let players = league.clubs.flatMap(\.players)
++        let punter = try XCTUnwrap(players.first { $0.position == .p && Placekicking($0).experience == .emergency })
++        let fallback = Placekicking(punter), plan = league.clubs[0].plan
++        XCTAssertTrue(fallback.keepOffense(spot: 81, toGo: 11, punter: punter, staff: plan, draw: 0))
++        XCTAssertTrue(fallback.keepOffense(spot: 78, toGo: 4, punter: punter, staff: plan, draw: 0))
++        XCTAssertFalse(fallback.keepOffense(spot: 51, toGo: 15, punter: punter, staff: plan, draw: 1))
++        let specialist = try XCTUnwrap(league.clubs[0].depth(at: .k).first)
++        XCTAssertFalse(Placekicking(specialist).keepOffense(spot: 81, toGo: 11, punter: punter, staff: plan, draw: 0))
++    }
++
++    func testOlderTryDoesNotAcquireAnEmergencyKicker() throws {
++        let old = Data(#"{"afterSix":-5,"goForTwo":true}"#.utf8)
++        XCTAssertNil(try JSONDecoder().decode(TryCall.self, from: old).emergencyKickerID)
++        var play = PlayEvent(id: 1, quarter: 3, seconds: 89, offenseID: 0, down: 2, toGo: 1, spot: 99, kind: .run, yards: 1)
++        play.points = 6
++        play.scoringTeam = 0
++        play.tryCall = TryCall(afterSix: -5, goForTwo: true, emergencyKickerID: 701)
++        let film = play.film(name: { "Player \($0)" })
++        XCTAssertEqual(film.chart.first { $0.label == "Emergency kicker" }?.value, "Player 701")
++        XCTAssertNil(play.extraPointKickerID)
++    }
++
++    func testStaffUsesActualReplacementRangeOnFinalKickAndEarlierFourthDown() throws {
++        var team = league.clubs[4]
++        let opposition = league.clubs[6]
++        let specialist = try AvailableRoster(team).placekicker
++        for i in team.players.indices where team.players[i].position == .k || team.players[i].position == .p { team.players[i].weeksOut = 1 }
++        let emergency = try AvailableRoster(team).placekicker
++        let fallback = Placekicking(emergency)
++        let beyond = fallback.range + 5
++        XCTAssertLessThan(beyond, Placekicking(specialist).range)
++        let spot = 117 - beyond
++        let plan = team.plan
++        func fourth(_ player: Athlete) -> Bool? {
++            plan.kickBeforeLastPossession(quarter: 4, seconds: 16, margin: -10, down: 4, toGo: 8, spot: spot,
++                                          timeouts: 0, kicker: player, draw: 0.8)
++        }
++        XCTAssertEqual(fourth(specialist), true)
++        XCTAssertEqual(fourth(emergency), false)
++        var outOfRange = try FootballGame(home: team, away: opposition, seed: 1, fourthQuarterSeconds: 4,
++                                          homeDriveAt: spot, homeTimeouts: 0)
++        let continued = try XCTUnwrap(outOfRange.advance())
++        XCTAssertFalse([PlayKind.fieldGoal, .missedKick].contains(continued.kind))
++        var inRange = try FootballGame(home: team, away: opposition, seed: 1, fourthQuarterSeconds: 4,
++                                       homeDriveAt: 117 - fallback.range, homeTimeouts: 0)
++        let tried = try XCTUnwrap(inRange.advance())
++        XCTAssertTrue([PlayKind.fieldGoal, .missedKick].contains(tried.kind))
++        XCTAssertEqual(tried.carrierID, emergency.id)
++        XCTAssertEqual(tried.offensiveUnit.first, emergency.id)
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 81904c4..34f9c8c 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -478,6 +478,13 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+     if market && [.season,.camp,.freeAgency].contains(m.phase) { p.actions = [Choice("resolve", "Resolve bidding round")] }
+     if !market && m.phase == .retention { p.actions.append(Choice("navigate", "Review expiring contracts", option: "Expiring contracts")) }
+     let supply = market && m.phase == .freeAgency ? g.draft?.remainingSupply ?? [:] : [:]
++    let cover = market ? nil : t.emergencyPlacekickDuty
++    if let cover {
++        p.subtitle = "Emergency kicker · \(cover.player.name) (\(cover.player.position.rawValue)) · \(cover.report)"
++        var card = Choice("focus", "View emergency kicker", option: "Roster")
++        card.focusKey = String(cover.player.id)
++        p.actions.append(card)
++    }
+     let moves = g.rosterMoves(for: Set(players.map(\.id)))
+     for a in players {
+         let pos = a.position.rawValue, depth = t.depth(at: a.position)
+@@ -496,6 +503,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+             detail[0] = "Route preference · \(a.style.routePreference)\n\(assignment) · \(role.name)"
+             if let depth = line.receivingDepthSummary { detail.insert("Catches/targets · \(depth)", at: 1) }
+         }
++        if let cover, cover.player.id == a.id {
++            detail.insert("Emergency kicker · \(cover.report)", at: 0)
++        } else if let kicking = a.placekickReport { detail.append("Placekicking · \(kicking)") }
+         if market { detail.insert(agentView(a, value: v), at: 1) }
+         if !market { detail += g.openingDepthFile(for: a, club: t.id) }
+         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 293357f..3928463 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -198,6 +198,8 @@ The staff chooses between its available kicker and a two-point play. At the whis
+ 
+ On a pass from the two, the first receiver can cross the goal line or work toward the back of the end zone. A released back can be the first read or give the quarterback an outlet in the flat. A catch in front of the plane still has to beat the defender. If the rush arrives first, the quarterback can be sacked or throw the ball away. The scoring play keeps its original clock. The try’s separate snap chart identifies the target, coverage and rusher when the play establishes them. [Eagles film on two-point routes and coverage assignments](https://www.philadelphiaeagles.com/news/eagle-eye-carson-wentz-s-best-play-of-the-season-19810334)
+ 
++If the last healthy placekicker leaves, the staff estimates which punter or field player can kick from a hold. A trained backup can take a short field goal while a coach goes for two after a touchdown. On fourth down outside that player's range, the staff weighs the first down against the field position a punt would buy. The K depth chart names the emergency kicker and shows his range. [Houston’s emergency field goal](https://www.houstontexans.com/news/running-back-dare-ogunbowale-handles-second-half-kicker-texans) · [The Giants’ fourth-and-four at the 22](https://www.giants.com/news/instant-analysis-giants-fall-to-commanders-21-18) · [The Chargers’ dual specialist](https://www.chargers.com/news/2020-positional-overview-specialists)
++
+ ### A last chance to get the ball back
+ 
+ In 2,048 simulated games, there were 139 kickoffs by clubs trailing by one score in the final two minutes. All kicked deep. On 84 occasions the opponent did nothing afterward except kneel. Fox River trailed 43–35 with 32 seconds and no timeouts, kicked a touchback and watched the winning quarterback kneel.

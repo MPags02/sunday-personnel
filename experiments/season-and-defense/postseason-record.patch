@@ -1,0 +1,573 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index fa8ba51..66fb09f 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -368,6 +368,10 @@ struct AthleteCard: View {
+                             }
+                         }.accessibilityIdentifier("player-season-headline")
+                     }
++                    if career.hasPlayedPlayoffs {
++                        NavigationLink("Playoff statistics") { PlayerPlayoffsRoom(game: career, athlete: athlete) }
++                            .accessibilityIdentifier("player-playoff-record")
++                    }
+                     if !file.retired { LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available") }
+                     if receivesRoutes {
+                         LabeledContent("Route preference", value: athlete.style.routePreference)
+diff --git a/App/PlayerPlayoffsRoom.swift b/App/PlayerPlayoffsRoom.swift
+new file mode 100644
+index 0000000..160e308
+--- /dev/null
++++ b/App/PlayerPlayoffsRoom.swift
+@@ -0,0 +1,56 @@
++import SwiftUI
++
++struct PlayerPlayoffsRoom: View {
++    let game: Career
++    let athlete: Athlete
++    @State private var season: Int?
++
++    var body: some View {
++        let record = game.playoffRecord(for: athlete.id, season: season)
++        List {
++            Picker("Period", selection: $season) {
++                Text("Career playoffs").tag(Optional<Int>.none)
++                ForEach(game.playedPlayoffYears, id: \.self) { year in
++                    Text(String(year)).tag(Optional(year))
++                }
++            }
++            Section {
++                Text(record.appearanceCount)
++                if !record.games.isEmpty {
++                    let position = record.games.first?.player.position ?? athlete.position
++                    Text(record.total.headline(at: position)).bold()
++                    let facts = record.total.supportingFacts(at: position)
++                    if !facts.isEmpty {
++                        DisclosureGroup("Playoff totals") {
++                            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
++                        }
++                    }
++                }
++            } footer: {
++                if let coverage = record.coverage { Text(coverage) }
++            }
++            if !record.games.isEmpty {
++                Section("Games") {
++                    ForEach(record.games) { row in
++                        NavigationLink {
++                            List {
++                                Text("\(String(row.year)) · \(Career.weekName(row.week))")
++                                Text(game.clubs[row.club].name)
++                                Text(row.result(in: game))
++                                let position = row.player.position ?? athlete.position
++                                Text(row.player.line.headline(at: position)).bold()
++                                ForEach(Array(row.player.line.supportingFacts(at: position).enumerated()), id: \.offset) { _, fact in Text(fact) }
++                            }.navigationTitle(athlete.name)
++                        } label: {
++                            VStack(alignment: .leading, spacing: 3) {
++                                Text("\(String(row.year)) · \(Career.weekName(row.week))").font(.caption).foregroundStyle(.secondary)
++                                Text(row.result(in: game))
++                                Text(row.player.line.headline(at: row.player.position ?? athlete.position)).font(.subheadline).bold()
++                            }
++                        }
++                    }
++                }
++            }
++        }.navigationTitle("Playoff statistics").navigationBarTitleDisplayMode(.inline)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/RushUsage.swift b/Sources/PersonnelCore/Football/RushUsage.swift
+index 460a0ed..6dc732b 100644
+--- a/Sources/PersonnelCore/Football/RushUsage.swift
++++ b/Sources/PersonnelCore/Football/RushUsage.swift
+@@ -108,6 +108,7 @@ extension PlayerLine {
+             // An ordinary back's headline already shows his lone type of carry.
+             if type == .handoff && usage.runs.count == 1 && result.carries == rushes { continue }
+             var fact = "\(type.rawValue) · \(result.carries) for \(result.yards) yd"
++            if result.touchdowns > 0 { fact += " · \(result.touchdowns) TD" }
+             if type == .sneak || type == .optionKeep || type == .optionGive {
+                 let conversion = result.firstDowns == 1 ? "first down" : "first downs"
+                 let contact = result.contacts == 1 ? "charted contact" : "charted contacts"
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index b76fe19..4240670 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -77,6 +77,7 @@ public struct Career: Codable, Equatable, Identifiable {
+     public var openingDepthReports: [Int: [OpeningDepthDecision]]?
+     public var teamStatistics: [Int: [Int: PlayerLine]]?
+     public var filmArchive: [FilmEntry]?
++    var otherPlayoffBooks: [PlayoffGameBook]?
+     var leagueGameStats: [LeagueGameStats]?
+     var leagueGameSeasons: [Int: ArchivedLeagueGames]?
+     public var injuriesByPlayer: [Int: [InjuryRecord]]?
+diff --git a/Sources/PersonnelCore/League/FilmArchive.swift b/Sources/PersonnelCore/League/FilmArchive.swift
+index 7a7cf9a..bf1363b 100644
+--- a/Sources/PersonnelCore/League/FilmArchive.swift
++++ b/Sources/PersonnelCore/League/FilmArchive.swift
+@@ -9,6 +9,7 @@ public struct FilmEntry: Codable, Equatable, Identifiable {
+     public var reviewNote: String?
+     public var scoringSummary: GameScoringSummary?
+     public var gameBook: ArchivedGameBook?
++    var playoffParticipants: Set<Int>?
+ 
+     public func result(for club: Int, in game: Career) -> String {
+         game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
+@@ -67,7 +68,18 @@ public extension Career {
+ 
+     mutating func fileGame(_ game: GameRecord, fixture: Fixture) {
+         let featured = fixture.includes(userClub ?? -1) || fixture.week == 22
+-        guard featured else { return }
++        guard featured || fixture.week > 18 else { return }
++        let book = GameBook(game: game, clubs: clubs)
++        let archive = ArchivedGameBook(book)
++        let participants = fixture.week > 18 ? Set((book.home + book.away).map(\.id)) : nil
++        guard featured else {
++            if let archive, let participants {
++                if otherPlayoffBooks == nil { otherPlayoffBooks = [] }
++                otherPlayoffBooks?.append(PlayoffGameBook(year: year, fixture: fixture, game: game,
++                                                         participants: participants, book: archive))
++            }
++            return
++        }
+         var homeScore = 0, awayScore = 0
+         var moments: [(play: PlayEvent, importance: Int)] = []
+         var matchups: [Matchup: [PlayEvent]] = [:]
+@@ -110,7 +122,7 @@ public extension Career {
+                                homePoints: game.homePoints, awayPoints: game.awayPoints, plays: selected.sorted { $0.id < $1.id },
+                                reviewPlayID: study?.play.id, reviewNote: note,
+                                scoringSummary: game.scoringSummary,
+-                               gameBook: ArchivedGameBook(GameBook(game: game, clubs: clubs)))
++                               gameBook: archive, playoffParticipants: participants)
+         if filmArchive == nil { filmArchive = [] }
+         filmArchive?.append(moment)
+     }
+diff --git a/Sources/PersonnelCore/League/PlayerPlayoffRecord.swift b/Sources/PersonnelCore/League/PlayerPlayoffRecord.swift
+new file mode 100644
+index 0000000..7abf986
+--- /dev/null
++++ b/Sources/PersonnelCore/League/PlayerPlayoffRecord.swift
+@@ -0,0 +1,91 @@
++import Foundation
++
++/// Featured playoff games already have a book in the film archive.
++struct PlayoffGameBook: Codable, Equatable {
++    let year, week, fixture, home, away, homePoints, awayPoints: Int
++    let participants: Set<Int>
++    let book: ArchivedGameBook
++
++    init(year: Int, fixture: Fixture, game: GameRecord, participants: Set<Int>, book: ArchivedGameBook) {
++        self.year = year
++        self.week = fixture.week
++        self.fixture = fixture.id
++        home = fixture.home
++        away = fixture.away
++        homePoints = game.homePoints
++        awayPoints = game.awayPoints
++        self.participants = participants
++        self.book = book
++    }
++}
++
++public struct PlayoffAppearance: Identifiable {
++    public let year, week, fixture, club, home, away, homePoints, awayPoints: Int
++    public let player: GameBook.Player
++    public var id: Int { year * 1_000 + fixture }
++    public func result(in game: Career) -> String {
++        game.gameResult(for: club, home: home, away: away, homePoints: homePoints, awayPoints: awayPoints)
++    }
++}
++
++public struct PlayerPlayoffRecord {
++    public let games: [PlayoffAppearance]
++    public let total: PlayerLine
++    public let booksOnFile, leagueGamesPlayed: Int
++    public var coverage: String? {
++        guard booksOnFile < leagueGamesPlayed else { return nil }
++        return "Partial league records · \(booksOnFile) of \(leagueGamesPlayed) playoff games on file"
++    }
++    public var appearanceCount: String {
++        let count = games.count
++        return "\(count) \(count == 1 ? "appearance" : "appearances")" + (coverage == nil ? "" : " on file")
++    }
++}
++
++public extension Career {
++    var hasPlayedPlayoffs: Bool { !history.isEmpty || schedule.contains { $0.week > 18 && $0.played } }
++
++    var playedPlayoffYears: [Int] {
++        var years = Set(history.map(\.year))
++        if schedule.contains(where: { $0.week > 18 && $0.played }) { years.insert(year) }
++        return years.sorted(by: >)
++    }
++
++    /// Player lines come from the participating club at kickoff, including archived or retired athletes.
++    func playoffRecord(for player: Int, season: Int? = nil) -> PlayerPlayoffRecord {
++        var games: [PlayoffAppearance] = []
++        var recorded: Set<Int> = []
++        func read(year: Int, week: Int, fixture: Int, home: Int, away: Int, homePoints: Int,
++                  awayPoints: Int, participants: Set<Int>?, book: ArchivedGameBook?) {
++            guard let book, recorded.insert(year * 1_000 + fixture).inserted else { return }
++            guard participants?.contains(player) != false else { return }
++            guard let decoded = book.read() else {
++                recorded.remove(year * 1_000 + fixture)
++                return
++            }
++            let visitor = decoded.away.first { $0.id == player }
++            guard let individual = visitor ?? decoded.home.first(where: { $0.id == player }) else { return }
++            games.append(PlayoffAppearance(year: year, week: week, fixture: fixture,
++                club: visitor == nil ? home : away, home: home, away: away, homePoints: homePoints,
++                awayPoints: awayPoints, player: individual))
++        }
++        for entry in filmArchive ?? [] where entry.week > 18 && (season == nil || season == entry.year) {
++            read(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
++                 away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
++                 participants: entry.playoffParticipants, book: entry.gameBook)
++        }
++        for entry in otherPlayoffBooks ?? [] where season == nil || season == entry.year {
++            read(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
++                 away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
++                 participants: entry.participants, book: entry.book)
++        }
++        games.sort { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
++        var total = PlayerLine()
++        for game in games.reversed() { total.add(game.player.line) }
++        // Fourteen entrants play thirteen elimination games in a completed postseason.
++        let previous = Set(history.map(\.year)).filter { $0 != year && (season == nil || $0 == season) }
++        let current = season == nil || season == year ? schedule.filter { $0.week > 18 && $0.played }.count : 0
++        return PlayerPlayoffRecord(games: games, total: total, booksOnFile: recorded.count,
++                                   leagueGamesPlayed: previous.count * 13 + current)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/PlayerPlayoffRecordTests.swift b/Tests/PersonnelCoreTests/PlayerPlayoffRecordTests.swift
+new file mode 100644
+index 0000000..361e8d0
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PlayerPlayoffRecordTests.swift
+@@ -0,0 +1,102 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PlayerPlayoffRecordTests: XCTestCase {
++    private func file(_ career: inout Career, home: Int, away: Int, week: Int, fixture: Int, seed: UInt64) throws -> GameRecord {
++        career.week = week
++        var match = try FootballGame(home: career.clubs[home], away: career.clubs[away], seed: seed, playoff: true)
++        let game = match.finish()
++        let final = Fixture(id: fixture, week: week, home: home, away: away,
++                            homeScore: game.homePoints, awayScore: game.awayPoints)
++        career.schedule.append(final)
++        career.fileGame(game, fixture: final)
++        return game
++    }
++
++    func testClubAndRivalAppearancesComeFromTheActualBooksAndSurviveReopening() throws {
++        var career = Career(seed: 64512)
++        career.userClub = 0
++        let first = try file(&career, home: 0, away: 1, week: 19, fixture: 272, seed: 901)
++        let second = try file(&career, home: 2, away: 1, week: 20, fixture: 278, seed: 902)
++        let last = try file(&career, home: 1, away: 3, week: 22, fixture: 284, seed: 903)
++        let runner = try XCTUnwrap(career.clubs[1].depth(at: .rb).first)
++        let rival = try XCTUnwrap(career.clubs[2].depth(at: .qb).first)
++        var expected = PlayerLine()
++        for game in [first, second, last] { expected.add(try XCTUnwrap(game.players[runner.id])) }
++        XCTAssertGreaterThan(expected.rushes, 0)
++        XCTAssertEqual(career.otherPlayoffBooks?.count, 1)
++        XCTAssertEqual(career.filmArchive?.count, 2)
++        XCTAssertTrue(career.leaderGames(for: runner.id, season: career.year, stat: .rushing).isEmpty)
++        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: folder) }
++        let disk = CareerDisk(directory: folder)
++        try disk.save(career)
++        let reopened = try disk.load(career.id)
++        let record = reopened.playoffRecord(for: runner.id, season: career.year)
++        XCTAssertEqual(record.total, expected)
++        XCTAssertEqual(record.games.map(\.week), [22, 20, 19])
++        XCTAssertEqual(record.games.map(\.club), [1, 1, 1])
++        XCTAssertEqual(record.games.map(\.player.name), Array(repeating: runner.name, count: 3))
++        XCTAssertEqual(record.booksOnFile, 3)
++        XCTAssertEqual(record.leagueGamesPlayed, 3)
++        XCTAssertNil(record.coverage)
++        XCTAssertEqual(reopened.playoffRecord(for: rival.id).games.first?.player.line, second.players[rival.id])
++        XCTAssertTrue(reopened.playoffRecord(for: -1).games.isEmpty)
++        XCTAssertEqual(reopened.playoffRecord(for: -1).appearanceCount, "0 appearances")
++        XCTAssertTrue(reopened.statistics.isEmpty)
++        XCTAssertTrue(reopened.priorSeasons(runner.id).isEmpty)
++    }
++
++    func testRushBreakdownIdentifiesWhichTypeScored() {
++        var usage = RushUsage(), keep = RushProduction(), scramble = RushProduction()
++        keep.carries = 1
++        keep.yards = 1
++        keep.firstDowns = 1
++        keep.touchdowns = 1
++        scramble.carries = 1
++        scramble.yards = 7
++        usage.runs = [.sneak: keep, .scramble: scramble]
++        var line = PlayerLine()
++        line.rushes = 2
++        line.rushYards = 8
++        line.rushTD = 1
++        line.rushUsage = usage
++        let facts = line.supportingFacts(at: .qb)
++        XCTAssertTrue(facts.contains { $0.hasPrefix("QB sneaks · 1 for 1 yd · 1 TD") })
++        XCTAssertTrue(facts.contains("Scrambles · 1 for 7 yd"))
++    }
++
++    func testLegacyFeaturedBooksRemainPartialAlongsideLaterSeasonsAndClubChanges() throws {
++        var career = Career(seed: 8888)
++        career.userClub = 0
++        let oldYear = career.year
++        let first = try file(&career, home: 0, away: 1, week: 19, fixture: 272, seed: 801)
++        _ = try file(&career, home: 2, away: 3, week: 19, fixture: 273, seed: 802)
++        let qb = try XCTUnwrap(career.clubs[1].depth(at: .qb).first)
++        let rival = try XCTUnwrap(career.clubs[2].depth(at: .qb).first)
++        career.filmArchive?[0].playoffParticipants = nil
++        career.otherPlayoffBooks = nil
++        let legacy = career.playoffRecord(for: qb.id)
++        XCTAssertEqual(legacy.appearanceCount, "1 appearance on file")
++        XCTAssertEqual(legacy.coverage, "Partial league records · 1 of 2 playoff games on file")
++        XCTAssertEqual(legacy.total.attempts, first.players[qb.id]?.attempts)
++        XCTAssertTrue(career.playoffRecord(for: rival.id).games.isEmpty)
++        XCTAssertNotNil(career.playoffRecord(for: rival.id).coverage)
++        career.history = [SeasonFinish(year: oldYear, champion: 0, runnerUp: 1, standings: [])]
++        career.year += 1
++        career.schedule = []
++        career.clubs[1].players.removeAll { $0.id == qb.id }
++        career.clubs[4].players.insert(qb, at: 0)
++        career.clubs[4].move(qb.id, to: 0)
++        let later = try file(&career, home: 4, away: 5, week: 19, fixture: 272, seed: 803)
++        career.clubs[4].players.removeAll { $0.id == qb.id }
++        career.retirees = [RetiredPlayer(athlete: qb, clubID: 4, year: career.year)]
++        let careerLine = career.playoffRecord(for: qb.id)
++        XCTAssertEqual(careerLine.booksOnFile, 2)
++        XCTAssertEqual(careerLine.leagueGamesPlayed, 14)
++        XCTAssertEqual(careerLine.games.map(\.club), [4, 1])
++        XCTAssertEqual(careerLine.total.attempts, (first.players[qb.id]?.attempts ?? 0) + (later.players[qb.id]?.attempts ?? 0))
++        XCTAssertNil(career.playoffRecord(for: qb.id, season: career.year).coverage)
++        XCTAssertEqual(career.playoffRecord(for: qb.id, season: oldYear).booksOnFile, 1)
++    }
++}
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index d121a20..c08fc05 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -47,6 +47,7 @@ namespace SundayPersonnel {
+     }
+     public class PlayerReports {
+         public string gameLog { get; set; }
++        public string playoffLog { get; set; }
+         public string[] development { get; set; }
+         public string[] draft { get; set; }
+         public string[] draftOverview { get; set; }
+@@ -409,6 +410,7 @@ namespace SundayPersonnel {
+                 sections.Add("Season statistics", row.reports.seasonStats);
+                 Control<TextBlock>("Detail").Text = row.reports.seasonStats[0] + "\n\n" + row.detail;
+             }
++            if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);
+             if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
+             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
+             if (row.reports != null && row.reports.draft != null) sections.Add("Original scouting file", row.reports.draft);
+@@ -457,6 +459,11 @@ namespace SundayPersonnel {
+             };
+             picker.SelectionChanged += delegate {
+                 if (picker.SelectedItem == null) return;
++                if ((string)picker.SelectedItem == "Playoff statistics") {
++                    selectedFile = "Player profile";
++                    Execute("view", row.reports.playoffLog + "/from/" + page.screen, null, null);
++                    return;
++                }
+                 selectedFile = (string)picker.SelectedItem;
+                 show();
+                 Control<ScrollViewer>("ReportScroll").ScrollToTop();
+@@ -483,7 +490,7 @@ namespace SundayPersonnel {
+                     if (busy || choosingAction || source != page || (key != null && key != SelectedKey())) return;
+                     choosingAction = true;
+                     try {
+-                        if (selected.code == "navigate") { Execute("view", selected.option, null, null); return; }
++                        if (selected.code == "navigate") { Execute("view", selected.option, selected.focusKey, null); return; }
+                         if (selected.code == "focus") { Execute("view", selected.option, selected.focusKey ?? key, null); return; }
+                         var fields = new Dictionary<string, object>();
+                         if (selected.code == "import" || selected.code == "export") {
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index dc25d0a..8437a2a 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -124,6 +124,7 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+             p.rows = f.events.map { gameFilmRow($0, in: g, name: name) }
+         } else { p.subtitle = "Game film appears after your club plays its first game." }
+     case let route where route == "Leaders" || route.hasPrefix("Leaders/"): p = leagueLeaderPage(g, room: route)
++    case let route where route.hasPrefix("Player playoffs/"): p = playerPlayoffsPage(g, room: route)
+     case let route where route.hasPrefix("Player games/"): p = playerGamesPage(g, room: route)
+     case let route where route == "Playoff picture" || route.hasPrefix("Playoff picture/"):
+         p = playoffPicturePage(g, room: route, user: id)
+@@ -177,9 +178,11 @@ private func gmCareerPage(_ career: Career) -> Page {
+ }
+ 
+ private func archivedCareerPage(_ career: Career, room: String, team: GameClub, market: LeagueMarket) -> Page {
+-    let permitted = ["GM career", "History", "Archive", "Club", "Leaders"]
++    let permitted = ["GM career", "History", "Archive", "Club", "Leaders", "Player games", "Player playoffs"]
+     var page: Page
+     switch room.split(separator: "/").first {
++    case "Player playoffs": page = playerPlayoffsPage(career, room: room)
++    case "Player games": page = playerGamesPage(career, room: room)
+     case "Leaders": page = leagueLeaderPage(career, room: room)
+     case "History": page = leagueHistoryPage(career, room: room)
+     case "Archive": page = filmArchivePage(career, room: room)
+@@ -189,12 +192,17 @@ private func archivedCareerPage(_ career: Career, room: String, team: GameClub,
+         } else { page = gmCareerPage(career) }
+     default: page = gmCareerPage(career)
+     }
+-    func historical(_ action: Choice) -> Bool {
+-        guard action.code == "navigate", let destination = action.option?.split(separator: "/").first else { return false }
+-        return permitted.contains(String(destination))
+-    }
+-    page.actions = page.actions.filter(historical)
+-    for i in page.rows.indices { page.rows[i].actions = page.rows[i].actions.filter(historical) }
++    func historical(_ action: Choice) -> Choice? {
++        guard let destination = action.option?.split(separator: "/").first,
++              permitted.contains(String(destination)) else { return nil }
++        if action.code == "navigate" { return action }
++        guard action.code == "focus", let key = action.focusKey else { return nil }
++        var link = Choice("navigate", action.title, option: action.option)
++        link.focusKey = key
++        return link
++    }
++    page.actions = page.actions.compactMap(historical)
++    for i in page.rows.indices { page.rows[i].actions = page.rows[i].actions.compactMap(historical) }
+     page.navigation = ["GM career", "History", "Archive", "Leaders"]
+     page.context = "\(team.name)   /   \(career.personnelYear)   /   Retired"
+     page.careerID = career.id.uuidString
+@@ -409,9 +417,10 @@ private func retentionPage(_ career: Career, _ team: GameClub, _ market: LeagueM
+ 
+ struct PlayerReports: Encodable {
+     var development, draft, draftOverview, valuation, seasonStats: [String]?
+-    var gameLog: String?
++    var gameLog, playoffLog: String?
+ 
+     init(_ g: Career, player: Athlete, observer: Int?) {
++        if g.hasPlayedPlayoffs { playoffLog = "Player playoffs/\(player.id)/career" }
+         if let season = g.latestStatSeason(for: player.id) {
+             gameLog = "Player games/\(player.id)/\(season.year)"
+             let headline = season.line.headline(at: player.position)
+diff --git a/Windows/Engine/PlayerPlayoffsPage.swift b/Windows/Engine/PlayerPlayoffsPage.swift
+new file mode 100644
+index 0000000..8e94a5f
+--- /dev/null
++++ b/Windows/Engine/PlayerPlayoffsPage.swift
+@@ -0,0 +1,56 @@
++import Foundation
++
++func playerPlayoffsPage(_ game: Career, room: String) -> Page {
++    let parts = room.components(separatedBy: "/from/")
++    let path = parts[0].components(separatedBy: "/")
++    let origin = parts.count == 2 ? parts[1] : "Roster"
++    guard path.count >= 3, let id = Int(path[1]),
++          let athlete = game.currentPersonnel()[id]?.player ?? game.retirees?.last(where: { $0.id == id })?.athlete else {
++        return Page(screen: room, title: "Playoff statistics", subtitle: "Player file unavailable.")
++    }
++    let season = Int(path[2]), suffix = "/from/" + origin
++    let base = "Player playoffs/\(id)/\(path[2])"
++    let heading = season.map { "\($0) playoffs" } ?? "Career playoffs"
++    let back = Choice("navigate", "Back to playoff record", option: base + suffix)
++    if path.last == "seasons" {
++        var page = Page(screen: room, title: "Choose period", subtitle: athlete.name, columns: ["Playoffs"])
++        page.actions = [back]
++        page.rows = ([("career", "Career playoffs")] + game.playedPlayoffYears.map { (String($0), "\($0) playoffs") }).map { key, label in
++            Entry(key: key, cells: [label], detail: label,
++                  actions: [Choice("navigate", "Open record", option: "Player playoffs/\(id)/\(key)" + suffix)])
++        }
++        return page
++    }
++    let record = game.playoffRecord(for: id, season: season)
++    let position = record.games.first?.player.position ?? athlete.position
++    if path.count == 4 {
++        let row = Int(path[3]).flatMap { key in record.games.first { $0.id == key } }
++        let line = row?.player.line ?? record.total
++        let role = row?.player.position ?? position
++        var page = Page(screen: room, title: athlete.name, subtitle: row.map {
++            "\($0.year) · \(Career.weekName($0.week)) · \(game.clubs[$0.club].name) · \($0.result(in: game))"
++        } ?? "\(heading) · \(record.appearanceCount)", columns: ["Statistic"])
++        page.actions = [back]
++        let facts = [line.headline(at: role)] + line.supportingFacts(at: role)
++        page.rows = facts.enumerated().map { index, fact in Entry(key: String(index), cells: [fact], detail: fact) }
++        return page
++    }
++    var page = Page(screen: room, title: athlete.name,
++        subtitle: [heading, record.appearanceCount, record.coverage].compactMap { $0 }.joined(separator: " · "),
++        columns: ["Round", "Result", "Player line"])
++    var playerFile = Choice("focus", "Back to player file", option: origin)
++    playerFile.focusKey = String(id)
++    page.actions = [playerFile, Choice("navigate", "Period", option: base + "/seasons" + suffix)]
++    if !record.games.isEmpty {
++        let total = record.total.headline(at: position)
++        page.rows.append(Entry(key: "totals", cells: [heading, record.appearanceCount, total], detail: total,
++            actions: [Choice("navigate", "Playoff totals", option: base + "/totals" + suffix)]))
++    }
++    for row in record.games {
++        let headline = row.player.line.headline(at: row.player.position ?? position)
++        page.rows.append(Entry(key: String(row.id), cells: ["\(row.year) · \(Career.weekName(row.week))", row.result(in: game), headline],
++            detail: game.clubs[row.club].name + "\n" + headline,
++            actions: [Choice("navigate", "Open game line", option: base + "/\(row.id)" + suffix)]))
++    }
++    return page
++}
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 5a5d68c..5950212 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -477,7 +477,25 @@ def test(engine, saves):
+         playoffs = send("advanceCalendar", screen="Calendar", option="23")
+         assert playoffs["title"] == "Wild card" and send("view", screen="Schedule/19")["rows"]
+         assert send("seasonEnd")["phase"] == "Season review"
+-        archive = plistlib.loads(save_path.read_bytes())["career"]["playerHistory"]
++        completed = plistlib.loads(save_path.read_bytes())["career"]
++        featured = [game for game in completed["filmArchive"] if game["week"] > 18]
++        rival_games = completed["otherPlayoffBooks"]
++        assert len(featured) + len(rival_games) == 13
++        game = rival_games[0]
++        book = plistlib.loads(game["book"]["data"])
++        passer = max(book["home"], key=lambda player: player["line"]["attempts"])
++        club_file = "Club/" + str(game["home"])
++        player_file = next(row for row in send("view", screen=club_file)["rows"] if row["key"] == str(passer["id"]))
++        playoff_route = player_file["reports"]["playoffLog"] + "/from/" + club_file
++        record = send("view", screen=playoff_route)
++        assert record["rows"][0]["cells"][0] == "Career playoffs" and "Partial" not in record["subtitle"]
++        game_key = str(completed["year"] * 1000 + game["fixture"])
++        appearance = next(row for row in record["rows"] if row["key"] == game_key)
++        passer_line = send("view", screen=appearance["actions"][0]["option"])
++        assert passer_line["rows"][0]["cells"][0] == appearance["cells"][2]
++        assert str(passer["line"]["passYards"]) in appearance["cells"][2]
++        assert record["actions"][0]["option"] == club_file and record["actions"][0]["focusKey"] == str(passer["id"])
++        archive = completed["playerHistory"]
+         for role, count_key in [("progressions", "decisions"), ("secondRoutes", "reads"), ("secondCoverage", "reads")]:
+             observed = {pid: line["film"]["assignments"][role] for pid, line in played["players"].items()
+                         if role in line.get("film", {}).get("assignments", {})}
+@@ -688,6 +706,7 @@ def test(engine, saves):
+         page = send("load", key=career)
+         assert page["year"] == year and page["title"] == "Week 1" and page["careerID"] == career
+         assert page.get("notice") is None
++        assert send("view", screen=playoff_route)["rows"] == record["rows"]
+         assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]
+         duplicate = subprocess.run([engine], input='{"action":"shelf"}\n', capture_output=True,
+                                    encoding="utf-8", env=env, check=True, timeout=30)
+@@ -719,6 +738,9 @@ def test(engine, saves):
+         assert send("load", key=career)["rows"] == retired["rows"]
+         assert send("view", screen="Roster")["screen"] == "GM career"
+         assert send("view", screen=player_route)["rows"][0] == player_file
++        post_archive = send("view", screen=playoff_route)
++        assert post_archive["rows"] == record["rows"] and post_archive["phase"] == "Retired"
++        assert post_archive["actions"][0]["code"] == "navigate" and post_archive["actions"][0]["focusKey"] == str(passer["id"])
+         for route in ["History", directory_route, player_route, "History/2026", "Leaders/career/pressures", film_route, away_book_route, f"Club/{user}"]:
+             archive_page = send("view", screen=route)
+             assert archive_page["rows"] and archive_page["phase"] == "Retired"
+diff --git a/docs/game-design.md b/docs/game-design.md
+index fa44aae..5648e4b 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -102,6 +102,8 @@ On passing downs, the defensive coordinator can send a linebacker through a gap
+ 
+ The season statistics on every player’s card open his regular-season appearances. Each row shows the opponent, result and individual game line. A tackle who kept a clean pocket can open his charted pass blocks. A reserve who played only on the kicking team sees that workload. Featured games open the player’s box score and available film. Older careers show the games they recorded. [Eagles player game log](https://www.philadelphiaeagles.com/team/players-roster/lane-johnson/logs/)
+ 
++The player file keeps a separate playoff record for each season and the full career. Each appearance shows the round, opponent, score and individual line for the club he played for that day. In older careers, show how many league playoff games have a saved box score. [NFL season and playoff game logs](https://www.nfl.com/players/patrick-mahomes/stats/logs/2024/)
++
+ For a running back, study zone carries and gap carries separately. Chart three first reads. When a block was developing, how often did he press it? With an open crease or early penetration, how often did he get downhill immediately? Show the count and opportunities for each look. A school that sustained its blocks can leave a scout with very few examples of early penetration. Filed timing contributes to the grade for the studied role and stays in the rookie's original report. The same reads appear on professional game film. Waiting can let a block develop or cost the back ground against penetration. The coach supplies the run concept and the GM chooses the personnel. [Eagles scouting film on zone and gap runners](https://www.philadelphiaeagles.com/news/eagle-eye-analyzing-the-draft-s-rb-talent-15117641) · [Giants coaches on the timing of a back and his line](https://www.giants.com/news/quotes-10-21-giants-offensive-coaches-14049728)
+ 
+ Ordinary rushing production already includes a back reading his blocks. Measure the gain or loss from his decision against what a typical back would do on that concept with that opening. Check league-wide yards per carry and the frequency of exceptional individual seasons across several careers. In 2024, Saquon Barkley became the ninth NFL player to exceed 2,000 regular-season rushing yards. [NFL season milestone](https://www.nfl.com/news/saquon-barkley-becomes-ninth-player-to-rush-for-2000-yards-in-a-season)

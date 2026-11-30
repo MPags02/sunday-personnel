@@ -1,0 +1,891 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 064d418..f589499 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -826,28 +826,50 @@ public struct FootballGame {
+         let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
+         let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
+         let directional = rosters[side].club.plan.directionalPunts == true
+-        let distance = random.integer(rosters[side].club.plan.puntFlight(for: punter))
++        let flight = rosters[side].club.plan.puntFlight(for: punter, toGoal: 100 - spot)
++        let aimsToPin = random.unit() < flight.placementChance
++        let distance = random.integer(aimsToPin ? flight.placement : flight.drive)
+         let landing = min(100, spot + distance)
+         event.kind = .punt
+         event.puntChart = PuntChart(receivingClub: rosters[receiver].club.id,
+                                     kickingScore: side == 0 ? record.homePoints : record.awayPoints,
+                                     receivingScore: receiver == 0 ? record.homePoints : record.awayPoints)
++        if aimsToPin { event.puntChart?.targetFromGoal = flight.targetFromGoal }
+         event.carrierID = punter.id
+         event.yards = landing - spot
+         event.offensiveUnit = coverage.map(\.id)
+         event.defensiveUnit = returning.map(\.id)
++        let gunnerSpeed = coverage[SpecialTeamsUnit.puntGunnerSlots].reduce(0.0) { $0 + $1.skills.speed } / 2
++        let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
++        let placed = PuntPlacement.flight(punter: punter, returner: runner, gunnerSpeed: gunnerSpeed,
++                                          recentReturns: rosters[side].club.plan.opponentPuntReturns?[runner.id] ?? 0,
++                                          distance: distance, spot: spot, directional: directional,
++                                          protectingLead: quarter == 4 && seconds <= 180 && (1...8).contains(lead), seed: random.state)
++        event.puntChart?.placement = placed.chart
++        if let exit = placed.exit {
++            event.yards = exit
++            event.detail = "\(punter.name)’s \(exit)-yard punt went out of bounds."
++            changePossession(at: 100 - spot - exit)
++            return
++        }
+         if landing == 100 {
+             event.detail = "\(punter.name) punted for a touchback."
+             changePossession(at: 20)
+             return
+         }
+         func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
+-        let gunners = coverage[SpecialTeamsUnit.puntGunnerSlots].sorted { pursuit($0) > pursuit($1) }
+-        let gunner = Array(gunners)[random.integer(0...(gunners.count - 1))]
+-        let blockers = returning.filter { $0.id != runner.id }
+-        let blocking = blockers.reduce(0.0) { $0 + $1.skills.technique } / Double(blockers.count)
+-        let placement = directional ? (punter.skills.technique - 35) * 0.13 : 0
+-        let space = Double(random.integer(-12...15)) + (blocking - pursuit(gunner)) * 0.24 - placement
++        let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: spot,
++                                           aggression: rosters[receiver].club.plan.aggression, seed: random.state)
++        let kickSide = random.integer(0...1) == 0 ? -1.0 : 1.0
++        let hang = PuntRelease.hangTime(distance: distance, punter: punter, aim: placed.chart.aim, seed: random.next())
++        let release = PuntRelease.resolve(coverage: coverage, returning: returning, help: help, distance: distance,
++                                         landingX: kickSide * (80.0 / 3.0 - placed.room), hang: hang, seed: random.state)
++        event.puntChart?.release = release
++        let leftArrived = release.first.gunnerID == release.left.gunnerID
++        let gunner = coverage[leftArrived ? 2 : 3]
++        let teammate = returning[leftArrived ? 1 : 2]
++        let blocking = teammate.skills.technique
++        let space = release.first.margin - 5.0
+         let start = 100 - landing
+         if let loose = PuntChart.unfielded(at: start, space: space, pursuit: pursuit(gunner), blocking: blocking,
+                                            risk: runner.style.risk, directional: directional, seed: random.state) {
+@@ -864,8 +886,7 @@ public struct FootballGame {
+             changePossession(at: loose.spot == 0 ? 20 : loose.spot)
+             return
+         }
+-        let callsFair = space + (runner.style.risk - 0.5) * 12 < -4
+-        let teammate = returning[gunner.id == coverage[SpecialTeamsUnit.puntGunnerSlots.lowerBound].id ? 1 : 2]
++        let callsFair = release.shouldSignal(at: start, risk: runner.style.risk)
+         if let muff = PuntMuff.field(at: start, receiver: runner, teammate: teammate, gunner: gunner,
+                                      space: space, fairSignal: callsFair, seed: random.state) {
+             event.puntChart?.muff = muff
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 4dfa49f..2834325 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -363,12 +363,18 @@ public struct ProAssignments: Codable, Equatable {
+ 
+ public struct PuntingLine: Codable, Equatable {
+     public var punts = 0, yards = 0, net = 0, insideTwenty = 0, expectedNet = 0
++    public var placement: PuntPlacementLine?
+     mutating func add(_ other: Self) {
+         punts += other.punts
+         yards += other.yards
+         net += other.net
+         insideTwenty += other.insideTwenty
+         expectedNet += other.expectedNet
++        if let incoming = other.placement {
++            var counts = placement ?? PuntPlacementLine()
++            counts.add(incoming)
++            placement = counts
++        }
+     }
+     public var summary: String {
+         let average = Double(net) / Double(max(1, punts))
+@@ -794,6 +800,12 @@ public struct GameRecord: Codable, Equatable {
+                 punts.net += position.netYards
+                 punts.expectedNet += min(38, max(0, 100 - event.spot - 10))
+                 if position.receivingSpot < 20 { punts.insideTwenty += 1 }
++                if let placement = event.puntChart?.placement {
++                    var counts = punts.placement ?? PuntPlacementLine()
++                    counts.charted += 1
++                    if placement.outOfBounds { counts.outOfBounds += 1 }
++                    punts.placement = counts
++                }
+                 players[carrier, default: PlayerLine()].punting = punts
+             default: break
+             }
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index 8680add..ed1ba2e 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -113,6 +113,7 @@ public struct StaffPlan: Equatable, Codable {
+     public var defensiveAdaptation: Double?
+     // Set on the weekly roster from completed scrimmage assignments.
+     var scrimmageLoad: [Int: Double]?
++    var opponentPuntReturns: [Int: Double]?
+     public var directionalPunts: Bool?
+     public var recovery: Double?
+     public var extraProtection: Double?
+diff --git a/Sources/PersonnelCore/Football/Placekicking.swift b/Sources/PersonnelCore/Football/Placekicking.swift
+index ff68f72..255cb39 100644
+--- a/Sources/PersonnelCore/Football/Placekicking.swift
++++ b/Sources/PersonnelCore/Football/Placekicking.swift
+@@ -58,10 +58,7 @@ struct Placekicking {
+     func keepOffense(spot: Int, toGo: Int, punter: Athlete, staff: StaffPlan, draw: Double) -> Bool {
+         guard experience != .specialist, spot >= 50, 117 - spot > range else { return false }
+         let toGoal = 100 - spot
+-        let flight = staff.puntFlight(for: punter)
+-        let expectedStart = flight.reduce(0.0) { total, yards in
+-            total + Double(yards >= toGoal ? 20 : toGoal - yards + 3)
+-        } / Double(flight.count)
++        let expectedStart = staff.puntFlight(for: punter, toGoal: toGoal).expectedReceivingStart
+         let yardsBought = Double(toGoal) - expectedStart
+         if yardsBought <= 0 { return true }
+ 
+@@ -85,10 +82,7 @@ struct Placekicking {
+         let distance = 117 - spot
+         guard experience == .specialist, (48...69).contains(distance), toGo >= 3 else { return nil }
+         let toGoal = 100 - spot
+-        let flights = staff.puntFlight(for: offense.specialist(.p))
+-        let puntStart = flights.reduce(0.0) { total, flight in
+-            total + Double(flight >= toGoal ? 20 : max(1, toGoal - flight + 3))
+-        } / Double(flights.count)
++        let puntStart = staff.puntFlight(for: offense.specialist(.p), toGoal: toGoal).expectedReceivingStart
+         let missedKickStart = Double(distance - 10)
+         let fieldAtRisk = missedKickStart - puntStart
+         // Staff can trust a kick well inside the player's normal line while being more selective at its edge.
+@@ -155,8 +149,7 @@ extension AvailableRoster {
+ 
+ 
+ extension StaffPlan {
+-    func puntFlight(for punter: Athlete) -> ClosedRange<Int> {
+-        let base = Int(32 + punter.skills.power * 0.17) - (directionalPunts == true ? 4 : 0)
+-        return (base - 7)...(base + 12)
++    func puntFlight(for punter: Athlete, toGoal: Int) -> PuntFlight {
++        PuntFlight(punter: punter, toGoal: toGoal, directional: directionalPunts == true)
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 1ac4cb2..20c5000 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -232,7 +232,14 @@ public extension PlayEvent {
+                 }
+             case .punt, .kickoff:
+                 let kick = kind == .punt ? "Punt" : "Kickoff"
++                if kind == .punt {
++                    if let target = puntChart?.targetFromGoal {
++                        film.chart.append(FilmFact(label: "Punt target", value: "Receiving team’s \(target)-yard line"))
++                    }
++                    if let fact = player("Punter", carrierID) { film.chart.append(fact) }
++                }
+                 if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
++                else if puntChart?.placement?.outOfBounds == true { film.result = "Punt · out of bounds" }
+                 else if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
+                 else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
+                 else if let bounce = puntChart?.bounce { film.result = bounce.downedBy == nil ? "Punt · rolled dead" : "Punt · downed" }
+@@ -246,6 +253,13 @@ public extension PlayEvent {
+                     if muff.finish == .sideline { film.chart.append(FilmFact(label: "Loose ball", value: "Out of bounds")) }
+                     if muff.advance > 0 { film.chart.append(FilmFact(label: "After recovery", value: "\(muff.advance) return yards")) }
+                 }
++                if let release = puntChart?.release {
++                    for (side, matchup) in [("Left gunner", release.left), ("Right gunner", release.right)] {
++                        let blockers = [matchup.blockerID, matchup.helperID].compactMap { $0 }.map(name)
++                        let outcome = matchup.beatJam ? "clean release" : "held up"
++                        film.chart.append(FilmFact(label: side, value: "\(name(matchup.gunnerID)) vs \(blockers.joined(separator: " + ")) · \(outcome)"))
++                    }
++                }
+                 if let position = puntFieldPosition {
+                     let chart = puntChart
+                     let receiver = chart.flatMap { clubName?($0.receivingClub) }
+@@ -263,6 +277,10 @@ public extension PlayEvent {
+                         let receiving = receiver ?? "Receiving team"
+                         film.chart.append(FilmFact(label: "Score at kick", value: "\(kicking) \(chart.kickingScore) · \(receiving) \(chart.receivingScore)"))
+                     }
++                    if let placement = chart?.placement, placement.outOfBounds {
++                        film.chart.append(FilmFact(label: "Punt plan", value: placement.aim.rawValue))
++                        if let fact = player("Returner avoided", placement.avoidedReturnerID) { film.chart.append(fact) }
++                    }
+                     if let bounce = chart?.bounce {
+                         film.chart.append(FilmFact(label: "First bounce", value: yardLine(bounce.landingSpot)))
+                         if let fact = player("Downed by", bounce.downedBy) { film.credits.append(fact) }
+@@ -273,7 +291,6 @@ public extension PlayEvent {
+                     } else if detail.localizedCaseInsensitiveContains("fair catch") {
+                         film.chart.append(FilmFact(label: "Original call", value: detail.components(separatedBy: ". ").first ?? detail))
+                     }
+-                    if let fact = player("Punter", carrierID) { film.chart.append(fact) }
+                 }
+             case .fieldGoal, .missedKick:
+                 film.result = "\(kind == .fieldGoal ? "Field goal" : "Missed field goal") · \(117 - spot) yards"
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+index 7de4e43..b119b2e 100644
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -63,6 +63,11 @@ extension PlayerLine {
+             facts.append("\(punt.yards) gross punt yd · \(punt.net) net yd")
+         }
+         if !hideReturns, let returns = specialTeamsReturnSummary { facts.append(returns) }
++        if let line = punting, let placement = line.placement, placement.charted > 0 {
++            let coverage = placement.charted < line.punts ? " charted" : ""
++            let unit = placement.charted == 1 ? "punt" : "punts"
++            facts.append("\(placement.outOfBounds) out of bounds on \(placement.charted)\(coverage) \(unit)")
++        }
+         if let handling = puntMuffs {
+             if handling.fumbles > 0 { facts.append("Muffed punts · \(handling.fumbles) · \(handling.lost) lost") }
+             if handling.ownRecoveries > 0 { facts.append("Loose punts recovered for the receiving team · \(handling.ownRecoveries)") }
+diff --git a/Sources/PersonnelCore/Football/PuntChart.swift b/Sources/PersonnelCore/Football/PuntChart.swift
+index 217d130..a76cac9 100644
+--- a/Sources/PersonnelCore/Football/PuntChart.swift
++++ b/Sources/PersonnelCore/Football/PuntChart.swift
+@@ -12,6 +12,9 @@ public struct PuntChart: Codable, Equatable {
+ 
+     public let receivingClub, kickingScore, receivingScore: Int
+     public var bounce: Bounce?
++    public var targetFromGoal: Int?
++    public var placement: PuntPlacement?
++    public var release: PuntRelease?
+     public var muff: PuntMuff?
+     public var ending: Ending?
+ 
+diff --git a/Sources/PersonnelCore/Football/PuntFlight.swift b/Sources/PersonnelCore/Football/PuntFlight.swift
+new file mode 100644
+index 0000000..201478d
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PuntFlight.swift
+@@ -0,0 +1,41 @@
++import Foundation
++
++/// The staff can drive the ball in open space or aim a shorter punt ahead of its coverage.
++struct PuntFlight {
++    let drive: ClosedRange<Int>
++    let placement: ClosedRange<Int>
++    let placementChance: Double
++    let targetFromGoal: Int
++    private let toGoal: Int
++
++    init(punter: Athlete, toGoal: Int, directional: Bool) {
++        self.toGoal = toGoal
++        let fullFlight = 38.5 + punter.skills.power * 0.17 - (directional ? 4 : 0)
++        let placementFlight = max(1, min(fullFlight - 4.5, Double(toGoal) - 9.5))
++        targetFromGoal = max(1, toGoal - Int(placementFlight.rounded()))
++        let touch = punter.skills.technique - 70
++        func spread(_ center: Double, by radius: Double) -> ClosedRange<Int> {
++            max(1, Int((center - radius).rounded()))...max(1, Int((center + radius).rounded()))
++        }
++        drive = spread(fullFlight, by: 13 - touch * 0.07)
++        placement = spread(placementFlight, by: 10.5 - touch * 0.065)
++        let room = Double(toGoal) - fullFlight - 7.5 - (directional ? 4 : -1)
++        placementChance = 1 / (1 + exp(room / 4.6))
++    }
++
++    var expectedFlight: Double {
++        let full = Double(drive.lowerBound + drive.upperBound) / 2
++        let placed = Double(placement.lowerBound + placement.upperBound) / 2
++        return full + placementChance * (placed - full)
++    }
++
++    var expectedReceivingStart: Double {
++        func start(_ flights: ClosedRange<Int>) -> Double {
++            flights.reduce(0.0) { total, yards in
++                total + Double(yards >= toGoal ? 20 : max(1, toGoal - yards + 3))
++            } / Double(flights.count)
++        }
++        let full = start(drive)
++        return full + placementChance * (start(placement) - full)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/PuntPlacement.swift b/Sources/PersonnelCore/Football/PuntPlacement.swift
+new file mode 100644
+index 0000000..79c1c29
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PuntPlacement.swift
+@@ -0,0 +1,50 @@
++import Foundation
++
++public struct PuntPlacement: Codable, Equatable {
++    public enum Aim: String, Codable {
++        case distance = "Distance", sideline = "Sideline", avoidReturn = "Away from the returner", protectLead = "Protect the lead"
++    }
++    public let aim: Aim
++    public let outOfBounds: Bool
++    public let avoidedReturnerID: Int?
++
++    static func flight(punter: Athlete, returner: Athlete, gunnerSpeed: Double, recentReturns: Double,
++                       distance: Int, spot: Int, directional: Bool, protectingLead: Bool, seed: UInt64) -> (chart: Self, exit: Int?, room: Double) {
++        var draw = RandomSource(seed: seed ^ 0xb068a48d370156e1)
++        let danger = (returner.skills.speed - gunnerSpeed - 12) * 0.010 + max(0, recentReturns) * 0.025
++        let aim: Aim
++        if protectingLead && draw.unit() < 0.52 { aim = .protectLead }
++        else if draw.unit() < min(0.48, max(0, danger)) { aim = .avoidReturn }
++        else if draw.unit() < (directional ? 0.74 : 0.20) + (spot >= 40 ? 0.03 : 0) { aim = .sideline }
++        else { aim = .distance }
++
++        // A directional kick can land inbounds. A miss wide crosses short of its intended depth.
++        let confidence = min(1, max(0, (punter.skills.technique - 60) / 30))
++        let target: Double
++        switch aim {
++        case .protectLead, .avoidReturn: target = -1.4
++        case .sideline: target = 6.9 - 2.4 * confidence
++        case .distance: target = 12 + 8 * draw.unit()
++        }
++        let spread = max(7, 13.3 - (punter.skills.technique - 65) * 0.10)
++        let room = target + (draw.unit() + draw.unit() - 1) * spread
++        let hashToBoundary = 23.6 + draw.unit() * 3.1
++        var exit: Int?
++        if room < 0 {
++            // Gross punting yards begin at the line of scrimmage. The kick leaves the foot behind it.
++            let portion = hashToBoundary / (hashToBoundary - room)
++            let gross = max(1, Int(((Double(distance) + 13) * portion - 13).rounded()))
++            if spot + gross < 100 { exit = gross }
++        }
++        return (Self(aim: aim, outOfBounds: exit != nil, avoidedReturnerID: aim == .avoidReturn ? returner.id : nil), exit, room)
++    }
++}
++
++public struct PuntPlacementLine: Codable, Equatable {
++    public var charted = 0, outOfBounds = 0
++
++    mutating func add(_ other: Self) {
++        charted += other.charted
++        outOfBounds += other.outOfBounds
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/PuntRelease.swift b/Sources/PersonnelCore/Football/PuntRelease.swift
+new file mode 100644
+index 0000000..7b5428d
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PuntRelease.swift
+@@ -0,0 +1,85 @@
++import Foundation
++
++/// The two players who can release at the snap and the return-unit players assigned to them.
++public struct PuntRelease: Codable, Equatable {
++    public struct Matchup: Codable, Equatable {
++        public let gunnerID, blockerID: Int
++        public let helperID: Int?
++        public let beatJam: Bool
++        /// Space left to close when the kick arrives. A negative margin means the gunner arrived early.
++        public let margin: Double
++    }
++
++    public let left, right: Matchup
++    public var first: Matchup { left.margin <= right.margin ? left : right }
++
++    private static func threat(_ gunner: Athlete, against blocker: Athlete) -> Double {
++        (gunner.skills.speed - blocker.skills.speed) * 0.40
++            + (gunner.skills.technique - blocker.skills.technique) * 0.40
++            + (gunner.skills.power - blocker.skills.power) * 0.20
++    }
++
++    /// The receiving staff commits the wings before it sees the kick. From the opponent's
++    /// half, a return is less likely and keeping more players inside is often preferable.
++    static func assignments(coverage: [Athlete], returning: [Athlete], spot: Int,
++                            aggression: Double, seed: UInt64) -> (left: Bool, right: Bool) {
++        var draw = RandomSource(seed: seed ^ 0xb1dc09b524d660ef)
++        let left = threat(coverage[2], against: returning[1])
++        let right = threat(coverage[3], against: returning[2])
++        let preference = (aggression - 0.5) * 0.15 + (returning[0].style.risk - 0.5) * 0.12
++        let field = min(1, max(0, (Double(spot) - 18) / 36))
++        let one = 0.70 - 0.66 * field + preference + max(left, right) * 0.003
++        guard draw.unit() < min(0.90, max(0.02, one)) else { return (false, false) }
++        let both = 0.34 - 0.29 * field + preference + min(left, right) * 0.002
++        if draw.unit() < min(0.64, max(0.02, both)) { return (true, true) }
++        let leftGetsHelp = draw.unit() < min(0.88, max(0.12, 0.5 + (left - right) * 0.014))
++        return (leftGetsHelp, !leftGetsHelp)
++    }
++
++    static func resolve(coverage: [Athlete], returning: [Athlete], help: (left: Bool, right: Bool),
++                        distance: Int, landingX: Double, hang: Double, seed: UInt64) -> Self {
++        func contest(_ gunner: Athlete, _ blocker: Athlete, _ helper: Athlete?, at x: Double) -> Matchup {
++            var draw = RandomSource(seed: seed ^ (x < 0 ? 0xd85a6f39cb1340ef : 0x8c52d14139fb9078))
++            let balance = (blocker.skills.technique - gunner.skills.technique) * 0.012
++                + (blocker.skills.power - gunner.skills.power) * 0.005
++            let cleanRelease = draw.unit() < min(0.82, max(0.06, 0.35 - balance * 0.77))
++            let handFight = cleanRelease ? 0.10 : max(0.21, 0.78 + balance + (draw.unit() - 0.5) * 0.72)
++            var extra = 0.0
++            if let helper {
++                let leverage = (helper.skills.technique - gunner.skills.technique) * 0.009
++                    + (helper.skills.awareness - gunner.skills.awareness) * 0.005
++                let held = draw.unit() < min(0.93, max(0.25, 0.76 + leverage * 0.7))
++                if held { extra = max(0.21, 0.85 + leverage + (draw.unit() - 0.5) * 0.65) }
++            }
++            // An NFL punt operation is about two seconds. Both ends may leave at the snap.
++            let time = 2.0 + hang - 0.82 - handFight - extra
++            let speed = max(5, 8.40 + (gunner.skills.speed - 65) * 0.048)
++            let path = hypot(Double(distance), x - landingX)
++            let margin = path - max(0, time) * speed
++            return Matchup(gunnerID: gunner.id, blockerID: blocker.id, helperID: helper?.id, beatJam: cleanRelease && extra == 0, margin: margin)
++        }
++        return Self(left: contest(coverage[2], returning[1], help.left ? returning[3] : nil, at: -20),
++                    right: contest(coverage[3], returning[2], help.right ? returning[4] : nil, at: 20))
++    }
++
++    /// The 2018 to 2020 tracked kicks show a moderate increase in hang time with distance,
++    /// alongside considerable variation at the same distance.
++    static func hangTime(distance: Int, punter: Athlete, aim: PuntPlacement.Aim, seed: UInt64) -> Double {
++        var draw = RandomSource(seed: seed ^ 0xc190ad3cb2e73f45)
++        let variation = (draw.unit() + draw.unit() + draw.unit() - 1.5) * 0.79
++        return max(2.6, min(5.8, 4.28 + (Double(distance) - 44) * 0.013
++            + (punter.skills.technique - 65) * 0.004 + (aim == .distance ? -0.05 : 0.08) + variation))
++    }
++
++    func shouldSignal(at receivingYard: Int, risk: Double) -> Bool {
++        // A marginal opening at the 10 is worth less than securing a clean possession.
++        // Inside the 5 the returner has already passed up the option of letting it bounce.
++        let yard = Double(receivingYard)
++        let deep = min(1, max(0, (24 - yard) / 12)) * min(1, max(0, yard / 6))
++        let upfield = min(1, max(0, (yard - 24) / 14))
++        let needed = 1 + 5.8 * deep - 2.0 * upfield
++        return first.margin + (risk - 0.5) * 12 < needed
++    }
++
++    func usedOutside(_ id: Int) -> Bool { left.helperID == id || right.helperID == id }
++}
+diff --git a/Sources/PersonnelCore/Football/ShortFourthDown.swift b/Sources/PersonnelCore/Football/ShortFourthDown.swift
+index abfc4ce..71234eb 100644
+--- a/Sources/PersonnelCore/Football/ShortFourthDown.swift
++++ b/Sources/PersonnelCore/Football/ShortFourthDown.swift
+@@ -8,8 +8,7 @@ extension StaffPlan {
+                         offense: AvailableRoster, defense: AvailableRoster, draw: Double) -> Bool {
+         guard (1...2).contains(distance) else { return false }
+         let oneYard = distance == 1
+-        let flight = puntFlight(for: offense.specialist(.p))
+-        let expectedFlight = Double(flight.lowerBound + flight.upperBound) / 2
++        let expectedFlight = puntFlight(for: offense.specialist(.p), toGoal: 100 - spot).expectedFlight
+         let landingFromGoal = Double(100 - spot) - expectedFlight
+         let limitedPunt = min(1, max(0, (16 - landingFromGoal) / 21))
+         let territory = (Double(spot) - (oneYard ? 36.5 : 54)) / (oneYard ? 7.5 : 6.8)
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 2af5b7c..289c380 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -17,6 +17,35 @@ public struct MarketOffer: Identifiable, Codable, Equatable {
+     var negotiationNote: String?
+ }
+ 
++/// A club's offer after the roster, salary cap and the player's own priorities have been checked.
++struct AssessedMarketBid {
++    let offer: MarketOffer
++    let appeal: OfferAppeal
++    let expectedRole: Double
++    let meetsAsk: Bool
++
++    private func dominates(_ rival: AssessedMarketBid) -> Bool {
++        let terms = offer.deal, other = rival.offer.deal
++        guard offer.clubID != rival.offer.clubID, offer.playerID == rival.offer.playerID,
++              terms.years == other.years, terms.guaranteed >= other.guaranteed,
++              zip(terms.salaries, other.salaries).allSatisfy({ $0 >= $1 }) else { return false }
++        return expectedRole >= rival.expectedRole &&
++            (appeal.receiving?.support ?? 1) >= (rival.appeal.receiving?.support ?? 1) &&
++            appeal.pay >= rival.appeal.pay && appeal.security >= rival.appeal.security &&
++            appeal.role >= rival.appeal.role && appeal.nextContract >= rival.appeal.nextContract &&
++            appeal.total > rival.appeal.total
++    }
++
++    static func acceptable(from funded: [AssessedMarketBid]) -> [AssessedMarketBid] {
++        let alternatives = funded.filter(\.meetsAsk)
++        guard !alternatives.isEmpty else { return [] }
++        // A real offer he would take establishes what he can obtain in this decision.
++        return funded.filter { bid in
++            bid.meetsAsk || alternatives.contains { bid.dominates($0) }
++        }
++    }
++}
++
+ public struct SigningReport: Equatable, Codable {
+     public let year, week, club, bidders: Int
+     public let terms: Deal
+@@ -628,8 +657,7 @@ public extension Career {
+                                      followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
+                                      earlierBidders: Set<Int>, ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
+         let freeAgency = m.phase == .freeAgency
+-        var acceptable: [(offer: MarketOffer, appeal: OfferAppeal)] = []
+-        var viable: [MarketOffer] = []
++        var assessed: [AssessedMarketBid] = []
+         var userOutcome: BidOutcome?
+         for var offer in offers {
+             let ours = offer.clubID == user
+@@ -649,13 +677,14 @@ public extension Career {
+                 continue
+             }
+             offer.deal = payable
+-            viable.append(offer)
+             if ours { userOutcome = .declined }
+             let value = evaluation(of: p, for: club.id, releasing: offer.releasing)
+             let appeal = Evaluation.assess(offer.deal, for: p, club: opening.club, value: value)
+-            if appeal.total >= m.acceptanceTarget(for: value) { acceptable.append((offer, appeal)) }
++            assessed.append(AssessedMarketBid(offer: offer, appeal: appeal, expectedRole: value.expectedRole,
++                                              meetsAsk: appeal.total >= m.acceptanceTarget(for: value)))
+         }
+-        acceptable.sort { $0.appeal.total > $1.appeal.total }
++        let viable = assessed.map(\.offer)
++        let acceptable = AssessedMarketBid.acceptable(from: assessed).sorted { $0.appeal.total > $1.appeal.total }
+         if let best = acceptable.first {
+             let winner = best.offer
+             if viable.count == 1, let interested = betterStartingInquiry(for: p, than: winner, appeal: best.appeal, inquiries: inquiries, ledger: m) {
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index 5b2f473..feabdaf 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -8,9 +8,25 @@ public struct WeeklyGamePlan {
+ }
+ 
+ public extension Career {
++    private func puntReturnFilm(for rival: Int) -> [Int: Double]? {
++        let current = teamStatistics?[rival] ?? [:]
++        var returns = [Int: Double]()
++        for player in clubs[rival].players {
++            let recent = current[player.id]?.returnBreakdown?.punts
++            let prior = market?.lastSeason[player.id]?.returnBreakdown?.punts
++            let attempts = Double(recent?.attempts ?? 0) + 0.4 * Double(prior?.attempts ?? 0)
++            guard attempts > 0 else { continue }
++            let yards = Double(recent?.yards ?? 0) + 0.4 * Double(prior?.yards ?? 0)
++            // Shrink a small sample toward an ordinary ten-yard return.
++            returns[player.id] = (yards - 10 * attempts) / (attempts + 12)
++        }
++        return returns.isEmpty ? nil : returns
++    }
++
+     func weeklyPlan(for id: Int, against rival: Int) -> WeeklyGamePlan {
+         var team = clubs[id]
+         team.plan.scrimmageLoad = returnWorkload(for: id)
++        team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
+         let opponent = clubs[rival]
+         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
+         if team.plan.fourthDownWillingness == nil { team.plan.fourthDownWillingness = staffMember(.head, club: id)?.fourthDownWillingness }
+diff --git a/Tests/PersonnelCoreTests/PuntChartTests.swift b/Tests/PersonnelCoreTests/PuntChartTests.swift
+index 2b49a43..a0233d9 100644
+--- a/Tests/PersonnelCoreTests/PuntChartTests.swift
++++ b/Tests/PersonnelCoreTests/PuntChartTests.swift
+@@ -2,6 +2,42 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class PuntChartTests: XCTestCase {
++    func testPuntCallsChangeWithRoomTouchAndTheOnFieldLeg() throws {
++        var punter = try XCTUnwrap(Career(seed: 61552).clubs[0].depth(at: .p).first)
++        punter.skills.power = 82
++        punter.skills.technique = 90
++        let short = PuntFlight(punter: punter, toGoal: 44, directional: true)
++        let deep = PuntFlight(punter: punter, toGoal: 79, directional: true)
++        XCTAssertGreaterThan(short.placementChance, 0.85)
++        XCTAssertLessThan(deep.placementChance, 0.04)
++        XCTAssertLessThan(short.expectedFlight, deep.expectedFlight)
++        XCTAssertLessThan(short.expectedReceivingStart, 20)
++        XCTAssertTrue((6...12).contains(short.targetFromGoal))
++        XCTAssertGreaterThanOrEqual(short.placement.upperBound, 44, "Even a practiced punt can reach the end zone")
++        punter.skills.technique = 42
++        let inaccurate = PuntFlight(punter: punter, toGoal: 44, directional: true)
++        XCTAssertGreaterThan(inaccurate.placement.count, short.placement.count)
++        punter.skills.power = 47
++        let shortLeg = PuntFlight(punter: punter, toGoal: 79, directional: true)
++        XCTAssertLessThan(shortLeg.expectedFlight, deep.expectedFlight)
++    }
++
++    func testOptionalPuntLandmarkDoesNotChangeRecordedResultOrInventAnOlderCall() throws {
++        var punt = PlayEvent(id: 0, quarter: 2, seconds: 340, offenseID: 1, down: 4, toGo: 8, spot: 55, kind: .punt, yards: 40)
++        punt.carrierID = 77
++        let old = try JSONDecoder().decode(PuntChart.self, from: Data(#"{"receivingClub":2,"kickingScore":3,"receivingScore":7}"#.utf8))
++        punt.puntChart = old
++        let before = punt.film(name: String.init)
++        XCTAssertFalse(before.chart.contains { $0.label == "Punt target" })
++        punt.puntChart?.targetFromGoal = 9
++        let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(punt))
++        let after = restored.film(name: String.init)
++        XCTAssertEqual(Array(after.chart.prefix(2).map(\.label)), ["Punt target", "Punter"])
++        XCTAssertEqual(after.credits, before.credits)
++        XCTAssertEqual(after.result, before.result)
++        XCTAssertTrue(after.chart.contains { $0.line == "Punt target: Receiving team’s 9-yard line" })
++    }
++
+     func testNoReturnIsDistinctFromFairCatchTackleTouchbackAndUnnamedDeadBall() throws {
+         var punt = PlayEvent(id: 0, quarter: 2, seconds: 3, offenseID: 8, down: 4, toGo: 9, spot: 50, kind: .punt, yards: 48)
+         punt.carrierID = 851
+diff --git a/Tests/PersonnelCoreTests/PuntPlacementTests.swift b/Tests/PersonnelCoreTests/PuntPlacementTests.swift
+new file mode 100644
+index 0000000..c69e916
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PuntPlacementTests.swift
+@@ -0,0 +1,104 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class PuntPlacementTests: XCTestCase {
++    func testTheCoachCanProtectFieldPositionOrKeepTheBallFromAnObservedReturner() {
++        let club = Career(seed: 1904).clubs[0]
++        let punter = club.depth(at: .p)[0], runner = club.depth(at: .wr)[0]
++        func attempts(directional: Bool, returns: Double, lead: Bool = false) -> (out: Int, avoid: Int, protected: Int) {
++            var out = 0, avoided = 0, protected = 0
++            for seed in UInt64(0)..<2048 {
++                let play = PuntPlacement.flight(punter: punter, returner: runner, gunnerSpeed: runner.skills.speed - 12,
++                                                recentReturns: returns, distance: 47, spot: 30, directional: directional,
++                                                protectingLead: lead, seed: seed)
++                if play.chart.aim == .avoidReturn {
++                    avoided += 1
++                    XCTAssertEqual(play.chart.avoidedReturnerID, runner.id)
++                } else { XCTAssertNil(play.chart.avoidedReturnerID) }
++                if play.chart.aim == .protectLead { protected += 1 }
++                if let yards = play.exit {
++                    out += 1
++                    XCTAssertTrue(play.chart.outOfBounds)
++                    XCTAssertLessThanOrEqual(yards, 47)
++                    XCTAssertLessThan(30 + yards, 100)
++                } else { XCTAssertFalse(play.chart.outOfBounds) }
++            }
++            return (out, avoided, protected)
++        }
++        let middle = attempts(directional: false, returns: 0), directional = attempts(directional: true, returns: 0)
++        let proven = attempts(directional: false, returns: 8), late = attempts(directional: false, returns: 0, lead: true)
++        XCTAssertGreaterThan(directional.out, middle.out)
++        XCTAssertGreaterThan(proven.avoid, middle.avoid)
++        XCTAssertGreaterThan(proven.out, middle.out)
++        XCTAssertEqual(middle.protected, 0)
++        XCTAssertGreaterThan(late.protected, 0)
++        XCTAssertGreaterThan(late.out, middle.out)
++    }
++
++    func testOnlyRecordedPuntReturnsInformTheOpponentsWeeklyReport() {
++        var career = Career(seed: 4709)
++        let rival = career.clubs[1], runner = rival.depth(at: .wr)[0].id
++        var line = PlayerLine()
++        line.returnYards = 500
++        career.teamStatistics = [1: [runner: line]]
++        XCTAssertNil(career.weeklyPlan(for: 0, against: 1).team.plan.opponentPuntReturns?[runner])
++        line.returnBreakdown = ReturnBreakdown()
++        line.returnBreakdown?.punts = ReturnLine(attempts: 20, yards: 340, touchdowns: 2)
++        career.teamStatistics = [1: [runner: line]]
++        XCTAssertEqual(career.weeklyPlan(for: 0, against: 1).team.plan.opponentPuntReturns?[runner], 140.0 / 32)
++    }
++
++    func testUntouchedBoundaryKicksReconcileAfterReopeningWithNoReturnOrDowningCredit() throws {
++        var single = PlayerLine()
++        single.punting = PuntingLine()
++        single.punting?.punts = 1
++        single.punting?.placement = PuntPlacementLine(charted: 1, outOfBounds: 1)
++        XCTAssertTrue(single.supportingFacts(at: .p).contains("1 out of bounds on 1 punt"))
++        let clubs = Career(seed: 9200).clubs
++        for seed in UInt64(1)...128 {
++            var sim = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
++            let book = sim.finish()
++            let reopened = try PropertyListDecoder().decode(GameRecord.self, from: PropertyListEncoder().encode(book))
++            var totals = [Int: (all: Int, out: Int)](), observedExit = false
++            for (index, play) in reopened.events.enumerated() where play.kind == .punt {
++                let punter = try XCTUnwrap(play.carrierID), chart = try XCTUnwrap(play.puntChart)
++                let placement = try XCTUnwrap(chart.placement)
++                totals[punter, default: (0,0)].all += 1
++                guard placement.outOfBounds else {continue}
++                totals[punter, default: (0,0)].out += 1
++                observedExit = true
++                XCTAssertNil(play.returnerID); XCTAssertNil(play.returnYards); XCTAssertNil(play.puntFairCatch)
++                XCTAssertNil(chart.muff)
++                XCTAssertNil(chart.bounce)
++                XCTAssertNil(chart.release)
++                XCTAssertNil(play.puntStopID)
++                XCTAssertNil(play.tackle)
++                let receivingStart = 100 - play.spot - play.yards
++                XCTAssertEqual(play.puntFieldPosition?.receivingSpot, receivingStart)
++                XCTAssertEqual(play.puntFieldPosition?.netYards, play.yards)
++                let film = play.film(name: String.init)
++                XCTAssertTrue(film.result.hasPrefix("Punt · out of bounds"))
++                XCTAssertTrue(film.chart.contains { $0.line == "Punt plan: " + placement.aim.rawValue })
++                if let avoided = placement.avoidedReturnerID { XCTAssertEqual(avoided, play.defensiveUnit.first) }
++                if index + 1 < reopened.events.count, reopened.events[index + 1].quarter == play.quarter {
++                    let next = reopened.events[index + 1]
++                    XCTAssertEqual(next.offenseID, chart.receivingClub)
++                    XCTAssertEqual(next.down, 1)
++                    XCTAssertEqual(next.spot, receivingStart)
++                }
++            }
++            for (id, total) in totals {
++                let line = try XCTUnwrap(reopened.players[id]?.punting)
++                XCTAssertEqual(line.placement?.charted, total.all); XCTAssertEqual(line.placement?.outOfBounds, total.out)
++                var older = PuntingLine()
++                older.punts = 5; older.add(line)
++                var combined = PlayerLine(); combined.punting = older
++                let unit = total.all == 1 ? "punt" : "punts"
++                XCTAssertTrue(combined.supportingFacts(at: .p).contains("\(total.out) out of bounds on \(total.all) charted \(unit)"))
++            }
++            if observedExit {return}
++        }
++        XCTFail("Expected a filed boundary punt")
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/PuntReleaseTests.swift b/Tests/PersonnelCoreTests/PuntReleaseTests.swift
+new file mode 100644
+index 0000000..9613373
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PuntReleaseTests.swift
+@@ -0,0 +1,121 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class PuntReleaseTests: XCTestCase {
++    func testOutsideBlockAndInsideHelpAffectOnlyTheirOwnAssignments() throws {
++        let clubs = Career(seed: 9_191).clubs
++        let kick = try AvailableRoster(clubs[0]), receive = try AvailableRoster(clubs[1])
++        let coverage = kick.specialTeams(.puntCoverage, specialist: kick.specialist(.p))
++        var returning = receive.specialTeams(.puntReturn, specialist: receive.returner(for: .punt))
++        let original = returning
++        func result(leftHelp: Bool = false, x: Double = -16, seed: UInt64 = 9_191) -> PuntRelease {
++            PuntRelease.resolve(coverage: coverage, returning: returning, help: (leftHelp, false),
++                                distance: 48, landingX: x, hang: 4.3, seed: seed)
++        }
++        var singleMargin = 0.0, doubleMargin = 0.0, weakerMargin = 0.0
++        var beatDouble = false, delayed = false
++        for seed in UInt64(1)...512 {
++            returning[1].skills.technique = 90
++            returning[9].skills.technique = 40
++            let single = result(seed: seed), help = result(leftHelp: true, seed: seed)
++            XCTAssertEqual(help.left.helperID, returning[3].id)
++            XCTAssertEqual(help.right, single.right)
++            singleMargin += single.left.margin
++            doubleMargin += help.left.margin
++            beatDouble = beatDouble || help.left.beatJam
++            delayed = delayed || !help.left.beatJam
++            returning[1].skills.technique = 40
++            returning[9].skills.technique = 90
++            let weaker = result(seed: seed)
++            XCTAssertEqual(single.right, weaker.right)
++            weakerMargin += weaker.left.margin
++        }
++        XCTAssertTrue(beatDouble && delayed)
++        XCTAssertGreaterThan(doubleMargin, singleMargin)
++        XCTAssertGreaterThan(singleMargin, weakerMargin)
++        returning = original
++        XCTAssertLessThan(result(x: -22).left.margin, result(x: 22).left.margin)
++        XCTAssertLessThan(result(x: 22).right.margin, result(x: -22).right.margin)
++
++        let doubled = result(leftHelp: true)
++        XCTAssertEqual(doubled.left.helperID, returning[3].id)
++        XCTAssertNil(doubled.right.helperID)
++        XCTAssertTrue(doubled.usedOutside(returning[3].id))
++        XCTAssertFalse(doubled.usedOutside(returning[4].id))
++    }
++
++    func testTheSameGunnersCloseMoreSpaceOnAShorterOrHigherPunt() throws {
++        let clubs = Career(seed: 67531).clubs
++        let kick = try AvailableRoster(clubs[0]), receive = try AvailableRoster(clubs[1])
++        let coverage = kick.specialTeams(.puntCoverage, specialist: kick.specialist(.p))
++        let returning = receive.specialTeams(.puntReturn, specialist: receive.returner(for: .punt))
++        func arrival(_ distance: Int, hang: Double) -> PuntRelease {
++            PuntRelease.resolve(coverage: coverage, returning: returning, help: (true, false),
++                                distance: distance, landingX: -12, hang: hang, seed: 101)
++        }
++        let short = arrival(35, hang: 4.3), long = arrival(52, hang: 4.3)
++        let high = arrival(52, hang: 4.9)
++        for (placed, driven, heldUp) in [(short.left, long.left, high.left), (short.right, long.right, high.right)] {
++            XCTAssertEqual(placed.gunnerID, driven.gunnerID)
++            XCTAssertEqual(placed.blockerID, driven.blockerID)
++            XCTAssertEqual(placed.helperID, driven.helperID)
++            XCTAssertLessThan(placed.margin, driven.margin)
++            XCTAssertLessThan(heldUp.margin, driven.margin)
++        }
++    }
++
++    func testReturnerWeighsTheSameOpeningAgainstFieldPositionAndHisOwnRisk() {
++        let left = PuntRelease.Matchup(gunnerID: 4, blockerID: 33, helperID: nil, beatJam: true, margin: 4)
++        let right = PuntRelease.Matchup(gunnerID: 19, blockerID: 37, helperID: nil, beatJam: false, margin: 11)
++        let release = PuntRelease(left: left, right: right)
++        XCTAssertTrue(release.shouldSignal(at: 12, risk: 0.5))
++        XCTAssertFalse(release.shouldSignal(at: 34, risk: 0.5))
++        XCTAssertFalse(release.shouldSignal(at: 12, risk: 0.9))
++        XCTAssertTrue(release.shouldSignal(at: 34, risk: 0.05))
++    }
++
++    func testFiledPuntsUseBothActualGunnersAndOnlyCommittedBlockers() throws {
++        let clubs = Career(seed: 9_191).clubs
++        var fair = false, doubled = false, solo = false, dead = false, ownReturn = false
++        for seed in UInt64(1)...32 {
++            var sim = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
++            let saved = try JSONEncoder().encode(sim.finish())
++            let book = try JSONDecoder().decode(GameRecord.self, from: saved)
++            for p in book.events where p.kind == .punt {
++                let chart = try XCTUnwrap(p.puntChart)
++                if chart.placement?.outOfBounds == true {
++                    dead = true
++                    XCTAssertNil(chart.release)
++                    continue
++                }
++                guard let release = chart.release else {
++                    XCTAssertGreaterThanOrEqual(p.spot + p.yards, 100)
++                    continue
++                }
++                XCTAssertEqual([release.left.gunnerID, release.right.gunnerID], Array(p.offensiveUnit[2...3]))
++                let assigned = [release.left.blockerID, release.right.blockerID, release.left.helperID, release.right.helperID].compactMap { $0 }
++                XCTAssertEqual(Set(assigned).count, assigned.count)
++                XCTAssertTrue(assigned.allSatisfy(p.defensiveUnit.dropFirst().contains))
++                let shown = p.film(name: { "#\($0)" }).chart
++                XCTAssertTrue(shown.contains { $0.label == "Left gunner" && $0.value.contains("#\(release.left.blockerID)") })
++                if let helper = release.left.helperID ?? release.right.helperID {
++                    doubled = true
++                    XCTAssertTrue(shown.contains { $0.value.contains("+ #\(helper)") })
++                } else { solo = true }
++                if let signal = p.puntFairCatch {
++                    XCTAssertEqual(signal.gunnerID, release.first.gunnerID)
++                    fair = true
++                }
++                if let runner = p.returnerID {
++                    XCTAssertEqual(runner, p.defensiveUnit[0])
++                    ownReturn = true
++                }
++            }
++            if fair && doubled && solo && dead && ownReturn { break }
++        }
++        XCTAssertTrue(fair && doubled && solo && dead && ownReturn)
++        let old = try JSONDecoder().decode(PuntChart.self, from: Data(#"{"receivingClub":2,"kickingScore":7,"receivingScore":3}"#.utf8))
++        XCTAssertNil(old.release)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index 9a82065..705ca9f 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -3,6 +3,55 @@ import XCTest
+ 
+ final class RivalMarketTests: XCTestCase {
+ 
++    func testAnAgentCanChooseBetterTermsThanAnOfferHeWouldAlreadySign() throws {
++        let cash = try Deal(annual: 8_500, years: 1, guaranteed: 8_500, shape: .even)
++        let higher = try Deal(annual: 10_000, years: 1, guaranteed: 10_000, shape: .even)
++        let outside = AssessedMarketBid(offer: MarketOffer(playerID: 42, clubID: 1, deal: cash),
++            appeal: OfferAppeal(pay: 8_500, security: 702, role: 65, futureOpportunity: 484),
++            expectedRole: 0.21, meetsAsk: true)
++        func bid(_ terms: Deal, club: Int = 2, pay: Double = 10_000, security: Double = 826,
++                 role: Double = 833, later: Double = 6_212, work: Double = 1) -> AssessedMarketBid {
++            AssessedMarketBid(offer: MarketOffer(playerID: 42, clubID: club, deal: terms),
++                appeal: OfferAppeal(pay: pay, security: security, role: role, futureOpportunity: later),
++                expectedRole: work, meetsAsk: false)
++        }
++        let better = bid(higher)
++        XCTAssertTrue(AssessedMarketBid.acceptable(from: [better]).isEmpty)
++        XCTAssertEqual(AssessedMarketBid.acceptable(from: [outside, better]).map(\.offer.clubID), [1, 2])
++        XCTAssertEqual(AssessedMarketBid.acceptable(from: [better, outside]).count, 2)
++        let smallerGuarantee = try Deal(annual: 12_000, years: 1, guaranteed: 8_499, shape: .even)
++        let longer = try Deal(annual: 10_000, years: 2, guaranteed: 20_000, shape: .even)
++        let tradeoffs = [bid(smallerGuarantee), bid(longer), bid(higher, club: 1),
++                         bid(cash, pay: 8_500, security: 702, role: 65, later: 484, work: 0.21),
++                         bid(higher, pay: 8_499), bid(higher, security: 701),
++                         bid(higher, role: 64), bid(higher, later: 483), bid(higher, work: 0.20)]
++        for proposal in tradeoffs {
++            XCTAssertEqual(AssessedMarketBid.acceptable(from: [outside, proposal]).count, 1)
++        }
++    }
++
++    func testTheOutsideOfferPreservesPayTimingAndTheReceiversPassingSituation() throws {
++        let game = Career(seed: 77)
++        let receiver = game.clubs[0].depth(at: .wr)[0]
++        let rooms = game.clubs.map { ReceivingOutlook(receiver, club: $0) }.sorted { $0.support < $1.support }
++        let strong = try XCTUnwrap(rooms.last), weak = try XCTUnwrap(rooms.first)
++        XCTAssertGreaterThan(strong.support, weak.support)
++        let cash = try Deal(annual: 8_000, years: 3, guaranteed: 10_000, shape: .even)
++        func bid(_ room: ReceivingOutlook, deal: Deal, accepted: Bool) -> AssessedMarketBid {
++            AssessedMarketBid(offer: MarketOffer(playerID: receiver.id, clubID: accepted ? 1 : 2, deal: deal),
++                appeal: OfferAppeal(pay: accepted ? 8_000 : 10_000, security: 2_000, role: 300,
++                                    futureOpportunity: 0, receiving: room),
++                expectedRole: 0.9, meetsAsk: accepted)
++        }
++        let accepted = bid(strong, deal: cash, accepted: true)
++        let later = try Deal(annual: 9_000, years: 3, guaranteed: 11_000, shape: .back)
++        XCTAssertLessThan(later.current, cash.current)
++        XCTAssertEqual(AssessedMarketBid.acceptable(from: [accepted, bid(strong, deal: later, accepted: false)]).count, 1)
++        XCTAssertEqual(AssessedMarketBid.acceptable(from: [accepted, bid(weak, deal: cash, accepted: false)]).count, 1)
++    }
++
++
++
+     func testReserveShortlistKeepsStartingSearchesAndReplacesAnUnfundedCall() throws {
+         var game = Career(seed: 339)
+         let id = game.openings[0]

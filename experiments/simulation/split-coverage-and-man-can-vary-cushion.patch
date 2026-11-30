@@ -1,0 +1,74 @@
+diff --git a/Sources/PersonnelCore/Football/FieldCatchPoint.swift b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+index 99bfa7e..12c5d39 100644
+--- a/Sources/PersonnelCore/Football/FieldCatchPoint.swift
++++ b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+@@ -56,6 +56,26 @@ enum FieldCatchPoint {
+         let distance: Double
+     }
+ 
++    static func quickRouteCushion(defender: Athlete, receiver: Athlete, alignment: ReceiverAlignment?,
++                                  shell: Coverage, seed: UInt64) -> Double {
++        var stance = RandomSource(seed: seed ^ 0x395ce28d12fc8431)
++        // A coverage call sets the preference. Corners can press in split coverage or
++        // give a fast receiver room in man. A linebacker starts from his inside fit.
++        let nearLine: Double
++        switch shell {
++        case .press: nearLine = 0.55
++        case .disguise: nearLine = 0.43
++        case .quarters: nearLine = 0.33
++        }
++        let matchup = (defender.skills.technique - receiver.skills.speed) * 0.003
++        let split = alignment == .outside ? 0.04 : 0
++        let underneath = defender.position == .lb ? -0.13 : 0
++        if stance.unit() < chance(nearLine + matchup + split + underneath) {
++            return 0.7 + stance.unit() * 2.6
++        }
++        return 3.2 + stance.unit() * (alignment == .outside ? 6.0 : 4.8)
++    }
++
+     static func arrival(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
+                                 alignment: ReceiverAlignment?, air: Int, goal: Int, vertical: Bool,
+                                 lead: Double, releaseTime: Double, travel: Double, seed: UInt64,
+@@ -68,12 +88,11 @@ enum FieldCatchPoint {
+         let initialScale = air < 20 ? 1.80 : max(1.20, 1.55 - (depth - 20) * 0.020)
+         var initial = min(12, max(0.45, initialScale * exp(1.95 * lead)))
+         let quickRoute = (1..<10).contains(air)
+-        if quickRoute && !bracketed {
++        if quickRoute {
+             // A receiver can sit down underneath an off defender. A corner pressing him
+             // at the line can stay in phase through the same short break.
+-            var alignmentDraw = RandomSource(seed: seed ^ 0x395ce28d12fc8431)
+-            let press = shell == .press && defender.position == .cb
+-            let cushion = press ? 0.5 + 2.0 * alignmentDraw.unit() : 4.0 + 5.0 * alignmentDraw.unit()
++            let cushion = quickRouteCushion(defender: defender, receiver: receiver, alignment: alignment,
++                                           shell: shell, seed: seed)
+             initial = hypot(initial, max(0, cushion - depth))
+         }
+         let flight = quickRoute ? travel : min(2.6, 0.30 + depth / 26)
+diff --git a/Tests/PersonnelCoreTests/QuickCatchPointTests.swift b/Tests/PersonnelCoreTests/QuickCatchPointTests.swift
+index 6b77f0b..aef48a6 100644
+--- a/Tests/PersonnelCoreTests/QuickCatchPointTests.swift
++++ b/Tests/PersonnelCoreTests/QuickCatchPointTests.swift
+@@ -6,7 +6,14 @@ final class QuickCatchPointTests: XCTestCase {
+         let clubs = Career(seed: 17073).clubs
+         let receiver = clubs[0].depth(at: .wr)[0], corner = clubs[1].depth(at: .cb)[0]
+         var underneath = 0, press = 0, atCushion = 0
++        var backedOffInMan = false, tightInQuarters = false
+         for seed in 1...256 {
++            let man = FieldCatchPoint.quickRouteCushion(defender: corner, receiver: receiver, alignment: .outside,
++                                                        shell: .press, seed: UInt64(seed))
++            let quarters = FieldCatchPoint.quickRouteCushion(defender: corner, receiver: receiver, alignment: .outside,
++                                                             shell: .quarters, seed: UInt64(seed))
++            backedOffInMan = backedOffInMan || man > 5
++            tightInQuarters = tightInQuarters || quarters < 2
+             func arrives(_ depth: Int, _ shell: Coverage, _ lead: Double = -0.34) -> Bool {
+                 FieldCatchPoint.arrival(receiver: receiver, defender: corner, support: nil, shell: shell,
+                                         alignment: .outside, air: depth, goal: 50, vertical: false, lead: lead,
+@@ -19,6 +26,7 @@ final class QuickCatchPointTests: XCTestCase {
+         }
+         XCTAssertGreaterThan(press, underneath)
+         XCTAssertGreaterThan(atCushion, underneath)
++        XCTAssertTrue(backedOffInMan && tightInQuarters)
+     }
+ 
+     func testShortCatchesCarryTheActualMarkersLeverageThroughTheGameBook() throws {

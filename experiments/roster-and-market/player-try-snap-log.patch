@@ -1,0 +1,172 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index fa8ba51..f446d35 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -597,15 +597,27 @@ struct GameRoom: View {
+                         Text(sacksAllowed ? "Sacks allowed" : "Sacks taken").tag(true)
+                     }.pickerStyle(.segmented)
+                 }
+-                ForEach(game.events.filter { play in
+-                    if let playerID {
+-                        if sacksOnly && hasSacks { return sacksAllowed ? play.sackAllowedBy == playerID : play.isSackTaken(by: playerID) }
+-                        return play.includes(player: playerID)
++                if let playerID, !(sacksOnly && hasSacks) {
++                    ForEach(game.snaps(for: playerID)) { snap in
++                        if let kick = snap.extraPoint {
++                            VStack(alignment: .leading, spacing: 3) {
++                                Text("\(kick.result) · \(kick.role)").font(.subheadline.weight(.semibold))
++                                Text("\(snap.play.filmClock) · \(career.clubs[kick.kickingClub].name)")
++                                    .font(.caption).foregroundStyle(.secondary)
++                            }
++                        } else {
++                            FilmRow(play: snap.play, club: career.clubs[snap.play.filmClubID].name,
++                                    film: snap.play.film(name: name, clubName: { career.clubs[$0].name }))
++                        }
++                    }
++                } else {
++                    ForEach(game.events.filter { play in
++                        if let playerID { return sacksAllowed ? play.sackAllowedBy == playerID : play.isSackTaken(by: playerID) }
++                        return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20
++                    }) { play in
++                        FilmRow(play: play, club: career.clubs[play.filmClubID].name,
++                                film: play.film(name: name, focus: playerID == nil ? nil : .sacks, clubName: { career.clubs[$0].name }))
+                     }
+-                    return !highlights || play.points > 0 || play.onside != nil || [.interception, .fumble].contains(play.kind) || play.yards >= 20
+-                }) { play in
+-                    FilmRow(play: play, club: career.clubs[play.filmClubID].name,
+-                            film: play.film(name: name, focus: sacksOnly && hasSacks ? .sacks : nil, clubName: { career.clubs[$0].name }))
+                 }
+             }
+         }.navigationTitle(playerID.map(name) ?? "Game film")
+diff --git a/Sources/PersonnelCore/Football/PlayerGameSnap.swift b/Sources/PersonnelCore/Football/PlayerGameSnap.swift
+new file mode 100644
+index 0000000..d60426e
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PlayerGameSnap.swift
+@@ -0,0 +1,41 @@
++/// A touchdown and the ensuing try can each credit the same player with a snap.
++public struct PlayerGameSnap: Identifiable {
++    public let play: PlayEvent
++    public let extraPoint: ExtraPoint?
++    public var id: String { extraPoint == nil ? String(play.id) : "\(play.id)-pat" }
++
++    public struct ExtraPoint {
++        public let kickingClub: Int
++        public let result, role: String
++    }
++}
++
++public extension GameRecord {
++    func snaps(for player: Int) -> [PlayerGameSnap] {
++        var snaps: [PlayerGameSnap] = []
++        for play in events {
++            if play.offensiveUnit.contains(player) || play.defensiveUnit.contains(player) {
++                snaps.append(PlayerGameSnap(play: play, extraPoint: nil))
++            }
++            guard play.extraPointKickerID != nil, let kickingClub = play.scoringTeam,
++                  let unit = play.extraPointPersonnel else { continue }
++            let role: String
++            if let slot = unit.kicking.firstIndex(of: player) {
++                switch slot {
++                case 0: role = "Kicker"
++                case 1: role = "Holder"
++                case 2: role = "Long snapper"
++                default: role = "Kick protection"
++                }
++            } else if unit.rushing.contains(player) {
++                role = "Kick rush"
++            } else {
++                continue
++            }
++            let extraPoint = PlayerGameSnap.ExtraPoint(kickingClub: kickingClub,
++                result: play.points == 7 ? "Extra point good" : "Extra point missed", role: role)
++            snaps.append(PlayerGameSnap(play: play, extraPoint: extraPoint))
++        }
++        return snaps
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/PlayerGameSnapTests.swift b/Tests/PersonnelCoreTests/PlayerGameSnapTests.swift
+new file mode 100644
+index 0000000..5fc552f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PlayerGameSnapTests.swift
+@@ -0,0 +1,42 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class PlayerGameSnapTests: XCTestCase {
++    func testEachCreditedSnapGetsItsOwnFilmAfterDefensiveTouchdown() throws {
++        var play = PlayEvent(id: 10, quarter: 2, seconds: 300, offenseID: 3, down: 3, toGo: 9,
++                             spot: 41, kind: .interception, yards: 0)
++        play.offensiveUnit = [20, 21]
++        play.defensiveUnit = [10, 13]
++        play.scoringTeam = 4
++        play.points = 7
++        play.extraPointKickerID = 14
++        play.extraPointPersonnel = ExtraPointPersonnel(kicking: [14, 15, 16, 13], rushing: [21, 22])
++        var game = GameRecord(homeID: 3, awayID: 4)
++        game.append(play)
++        let reopened = try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(game))
++        XCTAssertEqual(reopened.snaps(for: 13).map(\.id), ["10", "10-pat"])
++        let protected = try XCTUnwrap(reopened.snaps(for: 13).last?.extraPoint)
++        XCTAssertEqual(protected.role, "Kick protection")
++        XCTAssertEqual(protected.kickingClub, 4)
++        XCTAssertEqual(protected.result, "Extra point good")
++        for (id, role) in [(14, "Kicker"), (15, "Holder"), (16, "Long snapper"), (22, "Kick rush")] {
++            let kicks = reopened.snaps(for: id)
++            XCTAssertEqual(kicks.count, 1)
++            XCTAssertEqual(kicks.first?.extraPoint?.role, role)
++        }
++        for (id, line) in reopened.players { XCTAssertEqual(reopened.snaps(for: id).count, line.snaps) }
++        XCTAssertTrue(reopened.snaps(for: 92).isEmpty)
++
++        play.points = 6
++        var miss = GameRecord(homeID: 3, awayID: 4)
++        miss.append(play)
++        XCTAssertEqual(miss.snaps(for: 15).first?.extraPoint?.result, "Extra point missed")
++        play.extraPointPersonnel = nil
++        var legacy = GameRecord(homeID: 3, awayID: 4)
++        legacy.append(play)
++        XCTAssertTrue(legacy.snaps(for: 14).isEmpty)
++        XCTAssertEqual(legacy.snaps(for: 13).map(\.id), ["10"])
++        XCTAssertEqual(legacy.players[14]?.kickScoring?.extraPointAttempts, 1)
++    }
++}
+diff --git a/Windows/Engine/BoxScorePage.swift b/Windows/Engine/BoxScorePage.swift
+index 6f9e7af..f1a4944 100644
+--- a/Windows/Engine/BoxScorePage.swift
++++ b/Windows/Engine/BoxScorePage.swift
+@@ -58,7 +58,8 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
+     page.identity = ClubIdentity.all[game.homeID]
+     page.visiting = ClubIdentity.all[game.awayID]
+     if path.count == 4 {
+-        let plays: [PlayEvent]
++        var plays: [PlayEvent] = []
++        var playerSnaps: [PlayerGameSnap]?
+         var focus: BoxStat?
+         if path[2] == "stat", let stat = BoxStat(rawValue: String(path[3])) {
+             focus = stat
+@@ -74,12 +75,19 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
+                 page.title += " · Sacks allowed"
+                 focus = .sacks
+                 plays = game.events.filter { $0.sackAllowedBy == player }
+-            } else { plays = game.events.filter { $0.includes(player: player) } }
+-        } else { plays = [] }
++            } else { playerSnaps = game.snaps(for: player) }
++        }
+         page.columns = ["Quarter", "Club", "Result", "Yards"]
+         if let columns = MatchupColumns(focus) { page.columns = ["Time", columns.first, "Result", columns.second] }
+         let name = career.filmNameLookup()
+-        page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) }
++        if let playerSnaps {
++            page.rows = playerSnaps.map { snap in
++                guard let kick = snap.extraPoint else { return gameFilmRow(snap.play, in: career, name: name) }
++                let club = career.clubs[kick.kickingClub].name
++                return Entry(key: snap.id, cells: [snap.play.filmClock, club, "\(kick.result) · \(kick.role)", ""],
++                             detail: "\(snap.play.filmClock) · \(club)\n\(kick.result) · \(kick.role)")
++            }
++        } else { page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) } }
+         page.actions = [Choice("navigate", "Back to box score", option: base)]
+         return page
+     }

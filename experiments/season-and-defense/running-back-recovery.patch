@@ -1,0 +1,255 @@
+diff --git a/Sources/PersonnelCore/Football/BackfieldWorkload.swift b/Sources/PersonnelCore/Football/BackfieldWorkload.swift
+new file mode 100644
+index 0000000..352e3c9
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/BackfieldWorkload.swift
+@@ -0,0 +1,14 @@
++/// Resting between snaps clears acute fatigue. Repeated touches make that recovery
++/// slower for a runner whose present conditioning cannot sustain the full workload.
++struct BackfieldWorkload {
++    let floor: Double
++    let recovery: Double
++
++    init(touches: Int, stamina: Double) {
++        let freshTouches = 7 + (stamina - 65) / 6
++        let repeatedWork = max(0, Double(touches) - freshTouches)
++        floor = min(0.76, repeatedWork * 0.068)
++        let conditioning = min(1, max(0, (68 - stamina) / 24))
++        recovery = 0.13 * (1 - 0.48 * conditioning * min(1, repeatedWork / 7))
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 9241fa0..effced7 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -18,7 +18,7 @@ public struct FootballGame {
+     private var overtimeDefensiveScore = false
+     private var pendingTry: Double?
+     private var wear: [Int: Double] = [:]
+-    private var workloadFloor: [Int: Double] = [:]
++    private var backfieldWork: [Int: BackfieldWorkload] = [:]
+     private var recentRushes: [[Int?]] = [[], []]
+     public private(set) var record: GameRecord
+     /// Capture the staff's calls for a scouting exercise without consuming another random draw.
+@@ -834,7 +834,8 @@ public struct FootballGame {
+ 
+     private mutating func updateWear(_ group: Formation, play: PlayEvent) {
+         for key in Array(wear.keys) {
+-            wear[key] = max(workloadFloor[key, default: 0], wear[key, default: 0] - 0.13)
++            let work = backfieldWork[key]
++            wear[key] = max(work?.floor ?? 0, wear[key, default: 0] - (work?.recovery ?? 0.13))
+         }
+         let back = group.back
+         let carried = [.run, .fumble].contains(play.kind) && play.carrierID == back.id
+@@ -842,8 +843,7 @@ public struct FootballGame {
+         if back.position == .rb && (carried || caught) {
+             let line = record.players[back.id]
+             let touches = (line?.rushes ?? 0) + (line?.catches ?? 0) + 1
+-            let freshTouches = 7 + (back.skills.stamina - 65) / 6
+-            workloadFloor[back.id] = min(0.76, max(0, (Double(touches) - freshTouches) * 0.068))
++            backfieldWork[back.id] = BackfieldWorkload(touches: touches, stamina: back.skills.stamina)
+         }
+         for player in group.offense + group.defense {
+             let exertion: Double
+diff --git a/Sources/PersonnelCore/League/BackfieldDevelopment.swift b/Sources/PersonnelCore/League/BackfieldDevelopment.swift
+new file mode 100644
+index 0000000..9d3ed02
+--- /dev/null
++++ b/Sources/PersonnelCore/League/BackfieldDevelopment.swift
+@@ -0,0 +1,29 @@
++import Foundation
++
++/// A runner's physical peak varies by athlete. His vision, ball skills and learned reads
++/// still develop through his own practice and assignments.
++struct BackfieldDevelopment {
++    let physicalLoss: Double
++
++    /// A real role can extend the career of a runner who can still handle the work.
++    /// Receiving and charted protection count for a passing-down back.
++    static func continuingRole(_ player: Athlete, season: PlayerLine) -> Double {
++        let pickups = season.film?.assignments?.pickups?.sets ?? 0
++        let assignments = Double(season.rushes + season.catches) + 0.65 * Double(pickups)
++        let work = min(1, max(0, (assignments - 70) / 145))
++        let capacity = 0.55 * max(player.skills.speed, player.skills.power) + 0.45 * player.skills.stamina
++        let physical = min(1, max(0, (capacity - 55) / 25))
++        return work * physical
++    }
++
++    init(_ player: Athlete) {
++        let identity = player.name.utf8.reduce(UInt64(bitPattern: Int64(player.id)) ^ 0x620cc87f) {
++            ($0 ^ UInt64($1)) &* 1_099_511_628_211
++        }
++        var traits = RandomSource(seed: identity)
++        let peak = 25.0 + 5 * pow(traits.unit(), 1.8)
++        let pace = 0.45 + 0.65 * traits.unit()
++        let years = max(0, Double(player.age) - peak)
++        physicalLoss = min(7.5, years * pace) * (player.weeksOut > 0 ? 1.12 : 1)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Development.swift b/Sources/PersonnelCore/League/Development.swift
+index bd2ae50..67987c9 100644
+--- a/Sources/PersonnelCore/League/Development.swift
++++ b/Sources/PersonnelCore/League/Development.swift
+@@ -90,10 +90,13 @@ public extension PlayerSeason {
+ }
+ 
+ enum DevelopmentWork {
+-    static func retirementChance(_ player: Athlete, shareAway: Double) -> Double {
++    static func retirementChance(_ player: Athlete, shareAway: Double, season: PlayerLine? = nil) -> Double {
+         let laterPeak = [.qb, .k, .p].contains(player.position) ? 4 : 0
+         if player.age > 40 + laterPeak { return 1 }
+-        let ageChance = Double(max(0, player.age - 31 - laterPeak)) * 0.06
++        var ageChance = Double(max(0, player.age - 31 - laterPeak)) * 0.06
++        if player.position == .rb, let season {
++            ageChance *= 1 - 0.65 * BackfieldDevelopment.continuingRole(player, season: season)
++        }
+         let longWait = Double(max(0, player.age - 29 - laterPeak)) * 0.045
+         let fringe = player.age > 27 ? min(0.6, Double(max(0, 55 - player.grade)) * 0.04) : 0
+         return 1 - (1 - ageChance) * (1 - min(1, shareAway * (longWait + fringe)))
+@@ -145,11 +148,13 @@ enum DevelopmentWork {
+         let catchWork = min(1, Double(season.targets + (pos == .rb ? season.rushes : 0)) / 60)
+         let conditioning = min(1, Double(fieldReps + teams) / 500)
+         let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
++        let physicalLoss = pos == .rb ? BackfieldDevelopment(player).physicalLoss : 0
+         let changes: [(PersonnelSkill, Double)] = [
+             (.technique, practice - decline), (.awareness, reads),
+-            (.power, practice * 0.4 - decline), (.speed, practice * 0.3 - decline * 1.4),
++            (.power, practice * 0.4 - decline - 0.30 * physicalLoss),
++            (.speed, practice * 0.3 - decline * 1.4 - 0.45 * physicalLoss),
+             (.hands, practice * 0.25 + catchWork * teaching * practiceAccess - decline * 0.24),
+-            (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85)
++            (.stamina, practice * 0.25 + conditioning * 0.7 + individualConditioning - decline * 0.85 - physicalLoss)
+         ]
+         for (skill, change) in changes {
+             let roleDrills = (role?.filmWeight(for: skill.key) ?? 0) * roleWork * teaching * practiceAccess
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index a936a08..f74422e 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -88,7 +88,7 @@ public extension Career {
+                 InjuryRecord.recover(&p, weeks: MedicalCalendar.toRetention, date: checkup, reports: &medical)
+                 let line = statistics[p.id] ?? PlayerLine()
+                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
+-                if random.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
++                if random.unit() < DevelopmentWork.retirementChance(p, shareAway: away, season: line) {
+                     var deal = m.contracts[p.id]
+                     deal?.payYear()
+                     if let deal {
+@@ -135,7 +135,7 @@ public extension Career {
+             let local = formerClub.flatMap { season?.splits?[$0] } ?? line
+             // Unrelated free agents entering or leaving the pool cannot reroll a player's preparation.
+             var preparation = RandomSource(seed: trainingSeed ^ (UInt64(p.id) &* 9_775_873) ^ UInt64(year))
+-            if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away) {
++            if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, season: line) {
+                 if let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) }) {
+                     if retirees == nil { retirees = [] }
+                     retirees?.append(RetiredPlayer(athlete: p, clubID: last.club, year: year))
+diff --git a/Tests/PersonnelCoreTests/BackfieldDevelopmentTests.swift b/Tests/PersonnelCoreTests/BackfieldDevelopmentTests.swift
+new file mode 100644
+index 0000000..2a575f5
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/BackfieldDevelopmentTests.swift
+@@ -0,0 +1,88 @@
++import XCTest
++@testable import PersonnelCore
++
++final class BackfieldDevelopmentTests: XCTestCase {
++    private func runner(_ id: Int, age: Int = 25) -> Athlete {
++        var random = RandomSource(seed: UInt64(id))
++        var player = RosterFactory.athlete(id: id, position: .rb, age: age, level: 80, random: &random)
++        player.skills = Skills(power: 80, speed: 80, technique: 80, awareness: 80, hands: 80, stamina: 80)
++        return player
++    }
++
++    private func trained(_ original: Athlete, rushes: Int = 200, limitedPractice: Bool = false) -> Athlete {
++        var player = original, draw = RandomSource(seed: 7_011)
++        var reps = PlayerLine()
++        reps.snaps = 690
++        reps.rushes = rushes
++        reps.targets = 54
++        DevelopmentWork.train(&player, season: reps, local: reps, plan: nil, coach: nil,
++                              shareAway: 0, recovering: limitedPractice, random: &draw)
++        return player
++    }
++
++    func testIndividualPeaksAndLearnedSkillsSurviveReload() throws {
++        var speed: [Double] = []
++        for id in 1...64 {
++            var player = runner(id)
++            for age in 26...34 {
++                player.age = age
++                player = trained(player)
++            }
++            speed.append(player.skills.speed)
++            XCTAssertGreaterThan(player.skills.awareness, 80)
++            XCTAssertGreaterThan(player.skills.hands, 80)
++            XCTAssertGreaterThan(player.skills.power, player.skills.speed)
++            let restored = try JSONDecoder().decode(Athlete.self, from: JSONEncoder().encode(player))
++            XCTAssertEqual(trained(restored), trained(player))
++        }
++        XCTAssertGreaterThan(try XCTUnwrap(speed.max()) - XCTUnwrap(speed.min()), 15)
++    }
++
++    func testLimitedRehabAndHealthyWorkDoNotApplyAUniversalCarryCutoff() {
++        var player = runner(38, age: 34)
++        XCTAssertEqual(trained(player, rushes: 200), trained(player, rushes: 320))
++        let recovering = trained(player, limitedPractice: true)
++        player.weeksOut = 7
++        let stillInRehab = trained(player, limitedPractice: true)
++        XCTAssertLessThan(stillInRehab.skills.stamina, recovering.skills.stamina)
++        XCTAssertEqual(stillInRehab.skills.awareness, recovering.skills.awareness)
++        XCTAssertEqual(stillInRehab.skills.hands, recovering.skills.hands)
++    }
++
++    func testRetirementUsesProvenReceivingOrProtectionWorkAndRemainingCapacity() {
++        var back = runner(41, age: 35), work = PlayerLine()
++        let baseline = DevelopmentWork.retirementChance(back, shareAway: 0)
++        work.snaps = 720
++        XCTAssertEqual(DevelopmentWork.retirementChance(back, shareAway: 0, season: work), baseline)
++        work.rushes = 80
++        work.catches = 65
++        let receiving = DevelopmentWork.retirementChance(back, shareAway: 0, season: work)
++        XCTAssertLessThan(receiving, baseline)
++        var film = FilmCounts(), assignments = ProAssignments(), protection = PickupWork()
++        protection.sets = 120
++        assignments.pickups = protection
++        film.assignments = assignments
++        work.film = film
++        let twoWay = DevelopmentWork.retirementChance(back, shareAway: 0, season: work)
++        XCTAssertGreaterThan(twoWay, 0)
++        XCTAssertLessThan(twoWay, receiving)
++        back.skills.power = 45
++        back.skills.speed = 45
++        back.skills.stamina = 42
++        XCTAssertEqual(DevelopmentWork.retirementChance(back, shareAway: 0, season: work), baseline)
++        back.position = .wr
++        XCTAssertEqual(DevelopmentWork.retirementChance(back, shareAway: 0, season: work),
++                       DevelopmentWork.retirementChance(back, shareAway: 0))
++    }
++
++    func testADepletedBackNeedsMoreSnapsToRecoverAfterRepeatedWork() {
++        let fresh = BackfieldWorkload(touches: 2, stamina: 48)
++        let worked = BackfieldWorkload(touches: 17, stamina: 48)
++        let conditioned = BackfieldWorkload(touches: 17, stamina: 85)
++        XCTAssertEqual(fresh.recovery, 0.13)
++        XCTAssertEqual(conditioned.recovery, fresh.recovery)
++        XCTAssertLessThan(worked.recovery, fresh.recovery)
++        XCTAssertGreaterThan(worked.recovery, 0)
++        XCTAssertGreaterThan(worked.floor, conditioned.floor)
++    }
++}
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 293357f..ea45b1e 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -192,6 +192,10 @@ Each week the staff reviews opponent film and chooses adjustments within what it
+ 
+ Players grow with instruction, meaningful reps, health and age. Coaching can improve Mercer's pressure recognition faster than it changes his instinct to hunt a big play. Skill growth and tendencies evolve separately. A confidence change in the scout's report is dated separately from a coaching observation about real improvement. Veterans can lose burst while improving anticipation. Injury management trades availability today against recovery and future role security.
+ 
++Running backs reach their physical peaks at different ages. Spring training can preserve a veteran’s hands and reads as his burst, contact strength and stamina decline. A low-stamina back needs longer between snaps after repeated touches, giving the next rested back on the depth chart more work. A veteran with a proven rushing, receiving or protection role and the physical capacity to keep playing can stay longer.
++
++Across the 2000–25 NFL regular seasons, backs aged 33 or older on September 1 took about 1.6% of carries by running backs. Frank Gore and Adrian Peterson each topped 1,000 yards at 33. A study of 275 qualifying player-seasons found that reaching 300 carries alone did not predict more games lost to injury or lower yards per carry the next season. [Season statistics](https://nflreadr.nflverse.com/reference/load_player_stats.html) · [Frank Gore](https://www.nfl.com/players/frank-gore/stats/career) · [Adrian Peterson](https://www.nfl.com/players/adrian-peterson/stats/career) · [Running-back workload study](https://pmc.ncbi.nlm.nih.gov/articles/PMC5347429/)
++
+ ### After a touchdown
+ 
+ The staff chooses between its available kicker and a two-point play. At the whistle it compares the score each result would leave, the timeouts and likely remaining possessions, and the players who can line up at the two. A reliable kicker can protect a tie. A favorable short-yardage matchup can justify going for the win. Down eight after a touchdown, some staffs kick to stay seven away. Others try for two so a later touchdown can tie the game before its try. The GM can change the personnel through the depth chart. Detailed film records the coach’s aim when the choice affects a recognizable scoring margin. [NFL Next Gen Stats Decision Guide](https://www.nfl.com/news/introducing-the-next-gen-stats-decision-guide-a-new-analytics-tool-for-fourth-do)

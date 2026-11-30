@@ -1,0 +1,59 @@
+--- a/Sources/PersonnelCore/Football/ReadOption.swift
++++ b/Sources/PersonnelCore/Football/ReadOption.swift
+@@ -66,7 +66,9 @@
+             let avoidHit = 0.32 + (qb.skills.awareness - 65) * 0.005 + (safeGain >= toGo ? 0.20 : 0)
+             if draw.unit() < avoidHit { slid = true; return safeGain }
+         }
+-        let escaped = draw.unit() < min(0.45, max(0.045, 0.18 + speed * 0.005 + (qb.skills.power - defender.skills.power) * 0.003 - (late ? 0.065 : 0)))
++        let tackleStrength = (defender.skills.power - 65) * 0.003
++        let escapeChance = 0.20 + speed * 0.005 - tackleStrength - (late ? 0.065 : 0)
++        let escaped = draw.unit() < min(0.45, max(0.045, escapeChance))
+         if beforeContact < yardsToGoal { firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped) }
+         let extra = escaped ? 2 + Int(pow(draw.unit(), 2) * (edge == .crash && scrapeID == nil ? 30 : 11)) : 0
+         return max(-7, beforeContact + extra)
+--- a/Tests/PersonnelCoreTests/ReadOptionTests.swift
++++ b/Tests/PersonnelCoreTests/ReadOptionTests.swift
+@@ -2,6 +2,43 @@
+ @testable import PersonnelCore
+ 
+ final class ReadOptionTests: XCTestCase {
++    func testChangingOnlyArmStrengthLeavesTheSameKeeperAndContact() throws {
++        let league = Career(seed: 78340)
++        let defense = league.clubs[19]
++        let defenders = try AvailableRoster(defense)
++        var team = league.clubs[7]
++        let starter = team.depth(at: .qb)[0].id
++        let index = try XCTUnwrap(team.players.firstIndex { $0.id == starter })
++        team.players[index].skills.speed = 84
++        func lineup(arm: Double) throws -> Formation {
++            var club = team
++            club.players[index].skills.power = arm
++            return Formation(attackers: try AvailableRoster(club), defenders: defenders, nickel: false, heavy: false,
++                             targetDraw: 0.3, leftEdge: false, offensiveWear: [:], defensiveWear: [:])
++        }
++        let weakerArm = try lineup(arm: 48), strongerArm = try lineup(arm: 94)
++        var contacts = 0, escapes = 0
++        for seed in 79001...79512 {
++            func keeper(_ unit: Formation) -> (read: ReadOption, yards: Int?) {
++                var draw = RandomSource(seed: UInt64(seed))
++                var read = ReadOption(group: unit, offense: team.plan, defense: defense.plan,
++                                      safetyDown: false, priorKeeps: 1, draw: &draw)
++                guard read.kept else { return (read, nil) }
++                let yards = read.keeperYards(group: unit, safetyDown: false, yardsToGoal: 70, toGo: 8, down: 3, draw: &draw)
++                return (read, yards)
++            }
++            let weak = keeper(weakerArm), strong = keeper(strongerArm)
++            XCTAssertEqual(weak.read, strong.read)
++            XCTAssertEqual(weak.yards, strong.yards)
++            if let contact = weak.read.firstContact {
++                contacts += 1
++                if contact.escaped { escapes += 1 }
++            }
++        }
++        XCTAssertGreaterThan(escapes, 0)
++        XCTAssertGreaterThan(contacts, escapes)
++    }
++
+     func testActualCarrierMeshDecisionContactAndFilmReconcile() throws {
+         let league = Career(seed: 78340)
+         var offense = league.clubs[7], defense = league.clubs[19]

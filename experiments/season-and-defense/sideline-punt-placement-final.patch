@@ -1,0 +1,328 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 99b7ffd..784d7fc 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -675,6 +675,19 @@ public struct FootballGame {
+         event.yards = landing - spot
+         event.offensiveUnit = coverage.map(\.id)
+         event.defensiveUnit = returning.map(\.id)
++        let gunnerSpeed = coverage[SpecialTeamsUnit.puntGunnerSlots].reduce(0.0) { $0 + $1.skills.speed } / 2
++        let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
++        let placed = PuntPlacement.flight(punter: punter, returner: runner, gunnerSpeed: gunnerSpeed,
++                                          recentReturns: rosters[side].club.plan.opponentPuntReturns?[runner.id] ?? 0,
++                                          distance: distance, spot: spot, directional: directional,
++                                          protectingLead: quarter == 4 && seconds <= 180 && (1...8).contains(lead), seed: random.state)
++        event.puntChart?.placement = placed.chart
++        if let exit = placed.exit {
++            event.yards = exit
++            event.detail = "\(punter.name)’s \(exit)-yard punt went out of bounds."
++            changePossession(at: 100 - spot - exit)
++            return
++        }
+         if landing == 100 {
+             event.detail = "\(punter.name) punted for a touchback."
+             changePossession(at: 20)
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 02ce873..071d280 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -310,12 +310,18 @@ public struct ProAssignments: Codable, Equatable {
+ 
+ public struct PuntingLine: Codable, Equatable {
+     public var punts = 0, yards = 0, net = 0, insideTwenty = 0, expectedNet = 0
++    public var placement: PuntPlacementLine?
+     mutating func add(_ other: Self) {
+         punts += other.punts
+         yards += other.yards
+         net += other.net
+         insideTwenty += other.insideTwenty
+         expectedNet += other.expectedNet
++        if let incoming = other.placement {
++            var counts = placement ?? PuntPlacementLine()
++            counts.add(incoming)
++            placement = counts
++        }
+     }
+     public var summary: String {
+         let average = Double(net) / Double(max(1, punts))
+@@ -686,6 +692,12 @@ public struct GameRecord: Codable, Equatable {
+                 punts.net += position.netYards
+                 punts.expectedNet += min(38, max(0, 100 - event.spot - 10))
+                 if position.receivingSpot < 20 { punts.insideTwenty += 1 }
++                if let placement = event.puntChart?.placement {
++                    var counts = punts.placement ?? PuntPlacementLine()
++                    counts.charted += 1
++                    if placement.outOfBounds { counts.outOfBounds += 1 }
++                    punts.placement = counts
++                }
+                 players[carrier, default: PlayerLine()].punting = punts
+             default: break
+             }
+diff --git a/Sources/PersonnelCore/Football/Personnel.swift b/Sources/PersonnelCore/Football/Personnel.swift
+index b18b7f0..a862c79 100644
+--- a/Sources/PersonnelCore/Football/Personnel.swift
++++ b/Sources/PersonnelCore/Football/Personnel.swift
+@@ -113,6 +113,7 @@ public struct StaffPlan: Equatable, Codable {
+     public var defensiveAdaptation: Double?
+     // Set on the weekly roster from completed scrimmage assignments.
+     var scrimmageLoad: [Int: Double]?
++    var opponentPuntReturns: [Int: Double]?
+     public var directionalPunts: Bool?
+     public var recovery: Double?
+     public var extraProtection: Double?
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 8b46c4f..69175dd 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -181,6 +181,7 @@ public extension PlayEvent {
+             case .punt, .kickoff:
+                 let kick = kind == .punt ? "Punt" : "Kickoff"
+                 if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
++                else if puntChart?.placement?.outOfBounds == true { film.result = "Punt · out of bounds" }
+                 else if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
+                 else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
+                 else if let bounce = puntChart?.bounce { film.result = bounce.downedBy == nil ? "Punt · rolled dead" : "Punt · downed" }
+@@ -216,6 +217,10 @@ public extension PlayEvent {
+                         let receiving = receiver ?? "Receiving team"
+                         film.chart.append(FilmFact(label: "Score at kick", value: "\(kicking) \(chart.kickingScore) · \(receiving) \(chart.receivingScore)"))
+                     }
++                    if let placement = chart?.placement, placement.outOfBounds {
++                        film.chart.append(FilmFact(label: "Punt plan", value: placement.aim.rawValue))
++                        if let fact = player("Returner avoided", placement.avoidedReturnerID) { film.chart.append(fact) }
++                    }
+                     if let bounce = chart?.bounce {
+                         film.chart.append(FilmFact(label: "First bounce", value: yardLine(bounce.landingSpot)))
+                         if let fact = player("Downed by", bounce.downedBy) { film.credits.append(fact) }
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+index cc4c0dd..cea7abe 100644
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -62,6 +62,11 @@ extension PlayerLine {
+             facts.append("\(punt.yards) gross punt yd · \(punt.net) net yd")
+         }
+         if !hideReturns, let returns = specialTeamsReturnSummary { facts.append(returns) }
++        if let line = punting, let placement = line.placement, placement.charted > 0 {
++            let coverage = placement.charted < line.punts ? " charted" : ""
++            let unit = placement.charted == 1 ? "punt" : "punts"
++            facts.append("\(placement.outOfBounds) out of bounds on \(placement.charted)\(coverage) \(unit)")
++        }
+         if let handling = puntMuffs {
+             if handling.fumbles > 0 { facts.append("Muffed punts · \(handling.fumbles) · \(handling.lost) lost") }
+             if handling.ownRecoveries > 0 { facts.append("Loose punts recovered for the receiving team · \(handling.ownRecoveries)") }
+diff --git a/Sources/PersonnelCore/Football/PuntChart.swift b/Sources/PersonnelCore/Football/PuntChart.swift
+index 18e72a7..2481443 100644
+--- a/Sources/PersonnelCore/Football/PuntChart.swift
++++ b/Sources/PersonnelCore/Football/PuntChart.swift
+@@ -14,6 +14,7 @@ public struct PuntChart: Codable, Equatable {
+     public var bounce: Bounce?
+     public var muff: PuntMuff?
+     public var ending: Ending?
++    public var placement: PuntPlacement?
+     public var pursuit: PuntPursuit?
+ 
+     /// A returner may leave a difficult kick alone, especially near his goal line.
+diff --git a/Sources/PersonnelCore/Football/PuntPlacement.swift b/Sources/PersonnelCore/Football/PuntPlacement.swift
+new file mode 100644
+index 0000000..acb6076
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PuntPlacement.swift
+@@ -0,0 +1,50 @@
++import Foundation
++
++public struct PuntPlacement: Codable, Equatable {
++    public enum Aim: String, Codable {
++        case distance = "Distance", sideline = "Sideline", avoidReturn = "Away from the returner", protectLead = "Protect the lead"
++    }
++    public let aim: Aim
++    public let outOfBounds: Bool
++    public let avoidedReturnerID: Int?
++
++    static func flight(punter: Athlete, returner: Athlete, gunnerSpeed: Double, recentReturns: Double,
++                       distance: Int, spot: Int, directional: Bool, protectingLead: Bool, seed: UInt64) -> (chart: Self, exit: Int?) {
++        var draw = RandomSource(seed: seed ^ 0xb068a48d370156e1)
++        let danger = (returner.skills.speed - gunnerSpeed - 12) * 0.010 + max(0, recentReturns) * 0.025
++        let aim: Aim
++        if protectingLead && draw.unit() < 0.52 { aim = .protectLead }
++        else if draw.unit() < min(0.48, max(0, danger)) { aim = .avoidReturn }
++        else if draw.unit() < (directional ? 0.74 : 0.20) + (spot >= 40 ? 0.03 : 0) { aim = .sideline }
++        else { aim = .distance }
++
++        // A directional kick can land inbounds. A miss wide crosses short of its intended depth.
++        let confidence = min(1, max(0, (punter.skills.technique - 60) / 30))
++        let target: Double
++        switch aim {
++        case .protectLead, .avoidReturn: target = -1.4
++        case .sideline: target = 6.9 - 2.4 * confidence
++        case .distance: target = 12 + 8 * draw.unit()
++        }
++        let spread = max(7, 13.3 - (punter.skills.technique - 65) * 0.10)
++        let room = target + (draw.unit() + draw.unit() - 1) * spread
++        let hashToBoundary = 23.6 + draw.unit() * 3.1
++        var exit: Int?
++        if room < 0 {
++            // Gross punting yards begin at the line of scrimmage. The kick leaves the foot behind it.
++            let portion = hashToBoundary / (hashToBoundary - room)
++            let gross = max(1, Int(((Double(distance) + 13) * portion - 13).rounded()))
++            if spot + gross < 100 { exit = gross }
++        }
++        return (Self(aim: aim, outOfBounds: exit != nil, avoidedReturnerID: aim == .avoidReturn ? returner.id : nil), exit)
++    }
++}
++
++public struct PuntPlacementLine: Codable, Equatable {
++    public var charted = 0, outOfBounds = 0
++
++    mutating func add(_ other: Self) {
++        charted += other.charted
++        outOfBounds += other.outOfBounds
++    }
++}
+diff --git a/Sources/PersonnelCore/League/WeeklyGamePlan.swift b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+index df9a65f..aa1ca19 100644
+--- a/Sources/PersonnelCore/League/WeeklyGamePlan.swift
++++ b/Sources/PersonnelCore/League/WeeklyGamePlan.swift
+@@ -8,9 +8,25 @@ public struct WeeklyGamePlan {
+ }
+ 
+ public extension Career {
++    private func puntReturnFilm(for rival: Int) -> [Int: Double]? {
++        let current = teamStatistics?[rival] ?? [:]
++        var returns = [Int: Double]()
++        for player in clubs[rival].players {
++            let recent = current[player.id]?.returnBreakdown?.punts
++            let prior = market?.lastSeason[player.id]?.returnBreakdown?.punts
++            let attempts = Double(recent?.attempts ?? 0) + 0.4 * Double(prior?.attempts ?? 0)
++            guard attempts > 0 else { continue }
++            let yards = Double(recent?.yards ?? 0) + 0.4 * Double(prior?.yards ?? 0)
++            // Shrink a small sample toward an ordinary ten-yard return.
++            returns[player.id] = (yards - 10 * attempts) / (attempts + 12)
++        }
++        return returns.isEmpty ? nil : returns
++    }
++
+     func weeklyPlan(for id: Int, against rival: Int) -> WeeklyGamePlan {
+         var team = clubs[id]
+         team.plan.scrimmageLoad = returnWorkload(for: id)
++        team.plan.opponentPuntReturns = puntReturnFilm(for: rival)
+         let opponent = clubs[rival]
+         if team.plan.sneakPreference == nil { team.plan.sneakPreference = staffOffice?.offensiveCaller(at: id)?.sneakPreference }
+         let adjustment = team.plan.adaptation ?? 0.5
+diff --git a/Tests/PersonnelCoreTests/PuntPlacementTests.swift b/Tests/PersonnelCoreTests/PuntPlacementTests.swift
+new file mode 100644
+index 0000000..7c94908
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PuntPlacementTests.swift
+@@ -0,0 +1,100 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class PuntPlacementTests: XCTestCase {
++    func testTheCoachCanProtectFieldPositionOrKeepTheBallFromAnObservedReturner() {
++        let club = Career(seed: 1904).clubs[0]
++        let punter = club.depth(at: .p)[0], runner = club.depth(at: .wr)[0]
++        func attempts(directional: Bool, returns: Double, lead: Bool = false) -> (out: Int, avoid: Int, protected: Int) {
++            var out = 0, avoided = 0, protected = 0
++            for seed in UInt64(0)..<2048 {
++                let play = PuntPlacement.flight(punter: punter, returner: runner, gunnerSpeed: runner.skills.speed - 12,
++                                                recentReturns: returns, distance: 47, spot: 30, directional: directional,
++                                                protectingLead: lead, seed: seed)
++                if play.chart.aim == .avoidReturn {
++                    avoided += 1
++                    XCTAssertEqual(play.chart.avoidedReturnerID, runner.id)
++                } else { XCTAssertNil(play.chart.avoidedReturnerID) }
++                if play.chart.aim == .protectLead { protected += 1 }
++                if let yards = play.exit {
++                    out += 1
++                    XCTAssertTrue(play.chart.outOfBounds)
++                    XCTAssertLessThanOrEqual(yards, 47)
++                    XCTAssertLessThan(30 + yards, 100)
++                } else { XCTAssertFalse(play.chart.outOfBounds) }
++            }
++            return (out, avoided, protected)
++        }
++        let middle = attempts(directional: false, returns: 0), directional = attempts(directional: true, returns: 0)
++        let proven = attempts(directional: false, returns: 8), late = attempts(directional: false, returns: 0, lead: true)
++        XCTAssertGreaterThan(directional.out, middle.out)
++        XCTAssertGreaterThan(proven.avoid, middle.avoid)
++        XCTAssertGreaterThan(proven.out, middle.out)
++        XCTAssertEqual(middle.protected, 0)
++        XCTAssertGreaterThan(late.protected, 0)
++        XCTAssertGreaterThan(late.out, middle.out)
++    }
++
++    func testOnlyRecordedPuntReturnsInformTheOpponentsWeeklyReport() {
++        var career = Career(seed: 4709)
++        let rival = career.clubs[1], runner = rival.depth(at: .wr)[0].id
++        var line = PlayerLine()
++        line.returnYards = 500
++        career.teamStatistics = [1: [runner: line]]
++        XCTAssertNil(career.weeklyPlan(for: 0, against: 1).team.plan.opponentPuntReturns?[runner])
++        line.returnBreakdown = ReturnBreakdown()
++        line.returnBreakdown?.punts = ReturnLine(attempts: 20, yards: 340, touchdowns: 2)
++        career.teamStatistics = [1: [runner: line]]
++        XCTAssertEqual(career.weeklyPlan(for: 0, against: 1).team.plan.opponentPuntReturns?[runner], 140.0 / 32)
++    }
++
++    func testUntouchedBoundaryKicksReconcileAfterReopeningWithNoReturnOrDowningCredit() throws {
++        var single = PlayerLine()
++        single.punting = PuntingLine()
++        single.punting?.punts = 1
++        single.punting?.placement = PuntPlacementLine(charted: 1, outOfBounds: 1)
++        XCTAssertTrue(single.supportingFacts(at: .p).contains("1 out of bounds on 1 punt"))
++        let clubs = Career(seed: 9200).clubs
++        for seed in UInt64(1)...128 {
++            var sim = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
++            let book = sim.finish()
++            let reopened = try PropertyListDecoder().decode(GameRecord.self, from: PropertyListEncoder().encode(book))
++            var totals = [Int: (all: Int, out: Int)](), observedExit = false
++            for (index, play) in reopened.events.enumerated() where play.kind == .punt {
++                let punter = try XCTUnwrap(play.carrierID), chart = try XCTUnwrap(play.puntChart)
++                let placement = try XCTUnwrap(chart.placement)
++                totals[punter, default: (0,0)].all += 1
++                guard placement.outOfBounds else {continue}
++                totals[punter, default: (0,0)].out += 1
++                observedExit = true
++                XCTAssertNil(play.returnerID); XCTAssertNil(play.returnYards); XCTAssertNil(play.puntFairCatch)
++                XCTAssertNil(chart.muff); XCTAssertNil(chart.bounce); XCTAssertNil(chart.pursuit); XCTAssertNil(play.puntStopID)
++                let receivingStart = 100 - play.spot - play.yards
++                XCTAssertEqual(play.puntFieldPosition?.receivingSpot, receivingStart)
++                XCTAssertEqual(play.puntFieldPosition?.netYards, play.yards)
++                let film = play.film(name: String.init)
++                XCTAssertTrue(film.result.hasPrefix("Punt · out of bounds"))
++                XCTAssertTrue(film.chart.contains { $0.line == "Punt plan: " + placement.aim.rawValue })
++                if let avoided = placement.avoidedReturnerID { XCTAssertEqual(avoided, play.defensiveUnit.first) }
++                if index + 1 < reopened.events.count, reopened.events[index + 1].quarter == play.quarter {
++                    let next = reopened.events[index + 1]
++                    XCTAssertEqual(next.offenseID, chart.receivingClub)
++                    XCTAssertEqual(next.down, 1)
++                    XCTAssertEqual(next.spot, receivingStart)
++                }
++            }
++            for (id, total) in totals {
++                let line = try XCTUnwrap(reopened.players[id]?.punting)
++                XCTAssertEqual(line.placement?.charted, total.all); XCTAssertEqual(line.placement?.outOfBounds, total.out)
++                var older = PuntingLine()
++                older.punts = 5; older.add(line)
++                var combined = PlayerLine(); combined.punting = older
++                let unit = total.all == 1 ? "punt" : "punts"
++                XCTAssertTrue(combined.supportingFacts(at: .p).contains("\(total.out) out of bounds on \(total.all) charted \(unit)"))
++            }
++            if observedExit {return}
++        }
++        XCTFail("Expected a filed boundary punt")
++    }
++}
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 4acbca2..2f61be2 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -326,6 +326,8 @@ After the first gunner misses, a return can go up the boundary or cut across the
+ 
+ The special teams coach chooses the kickoff and punt returners. Kickoffs reward finding a lane at speed. On punts near the goal line, tracking the ball and judging coverage carry more weight. The staff considers the next healthy returner, the scrimmage depth chart, work on recent film and fatigue. Two credible kickoff returners can cover different sides of the field. The player who fields the kick gets the return and yards. A starter can still earn a return job when the alternatives cost the team too much field position. [Rams on Kyren Williams and the depth behind him](https://www.therams.com/news/top-takeaways-sean-mcvay-press-conference-initial-53-man-roster-2024-season-ernest-jones-trade-kyren-williams-punt-returner) [Packers on Keisean Nixon's defensive and return work](https://www.packers.com/news/keisean-nixon-has-been-everything-the-packers-needed-2024-season)
+ 
++The special-teams coach can aim toward the sideline, kick away from a dangerous returner, or protect a late lead. Punter technique affects how closely the kick follows the target. A ball that crosses the sideline early costs field position. The receiving team starts at the crossing and the returner gets no attempt. [John Harbaugh on directional punts](https://www.baltimoreravens.com/news/head-coach-john-harbaugh-monday-press-conference-11883617)
++
+ A muffed punt stays live after it hits the ground, including after a fair-catch signal. The gamebook names the player who mishandled it and credits the actual recovery. Beyond the line of scrimmage, the kicking team takes possession at its recovery spot. A loose ball recovered in the end zone can score for the kicking team. The punter's distance follows the loose ball to the recovery. [NFL Guide for Statisticians](https://www.nflgsis.com/gsis/documentation/stadiumguides/guide_for_statisticians.pdf)
+ 
+ Both clubs can score on the same touchdown entry. A defender who returns a blocked extra point or an intercepted two-point pass scores two. The kick rush can bring an interior lineman, edge, linebacker or defensive back. The gamebook credits the actual returner on the try, keeps those points out of ordinary touchdown and interception totals, and records both units at the untimed snap. [NFL Guide for Statisticians](https://www.nflgsis.com/gsis/documentation/stadiumguides/guide_for_statisticians.pdf) [NFL Rule 11, Section 3](https://media.nfl.com/content/dam/communications/Official%20Playing%20Rules/2026%20Official%20Playing%20Rules.pdf) [Philadelphia at Tampa Bay official gamebook](https://static.www.nfl.com/gamecenter/7d40a736-1312-11ef-afd1-646009f18b2e.pdf)

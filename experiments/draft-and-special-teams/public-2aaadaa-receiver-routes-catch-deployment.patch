@@ -1,0 +1,1610 @@
+diff --git a/Sources/PersonnelCore/Football/Conversion.swift b/Sources/PersonnelCore/Football/Conversion.swift
+--- a/Sources/PersonnelCore/Football/Conversion.swift
++++ b/Sources/PersonnelCore/Football/Conversion.swift
+@@ -85,8 +85,9 @@
+         init(scoring: AvailableRoster, defending: AvailableRoster, quarter: Int, seconds: Int,
+              margin: Int, wear: [Int: Double], draw: inout RandomSource) {
+             let plan = scoring.club.plan
+-            let heavy = draw.unit() < (plan.offense == .protected ? 0.66 : 0.19)
+-            let offense = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
++            let heavy = draw.unit() < plan.twoTightEndRate
++            let personnel = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
++            let offense = heavy ? personnel : scoring.alignReceivers(personnel, against: defending, seed: draw.state)
+             let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: quarter,
+                 seconds: seconds, margin: margin, down: 1, distance: 2, spot: 98)
+             let group = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,
+diff --git a/Sources/PersonnelCore/Football/EndZoneTarget.swift b/Sources/PersonnelCore/Football/EndZoneTarget.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/EndZoneTarget.swift
+@@ -0,0 +1,88 @@
++enum EndZoneTarget {
++    static func verticalRoom(yardsToGoal: Int) -> Double {
++        // A receiver still has ten yards of end zone to work in, but fewer of the
++        // vertical route family's breaks fit as the back boundary approaches.
++        return min(1, max(0, Double(yardsToGoal + 10 - 12) / 10))
++    }
++
++    static func depth(route: Int, yardsToGoal: Int, seed: UInt64) -> Int {
++        guard route > yardsToGoal + 10 else { return route }
++        var reach = RandomSource(seed: seed ^ 0x6ca32ae16fe4fd72)
++        // A vertical route running out of field settles or breaks near the back of the end zone.
++        return yardsToGoal + reach.integer(5...10)
++    }
++
++    static func closesWindow(air: Int, yardsToGoal: Int, receiver: Athlete, defender: Athlete?,
++                             vertical: Bool = false, shell: Coverage = .quarters, releaseLead: Double = 0,
++                             shortenedRoute: Bool = false, seed: UInt64) -> Bool {
++        guard air >= yardsToGoal, let defender else { return false }
++        let flight = min(22, Double(air))
++        let depth = Double(air - yardsToGoal)
++        // A defense aligned out in the field has already played the full vertical route.
++        // It gains end-line leverage only as the receiver reaches the back boundary.
++        let squeeze: Double
++        if yardsToGoal > 20 {
++            squeeze = min(0.55, max(0, (depth - 6) * 0.14))
++        } else {
++            let roomBehind = max(0, 10 - depth)
++            let roomToLead = (vertical ? 2.5 : 1.0) + min(6, Double(air) * 0.30)
++            let atBoundary = min(1, max(0, (roomToLead + 4 - roomBehind) / 5))
++            let laneLost = shortenedRoute ? 1 : atBoundary
++            let shortField = min(1, max(0, Double(21 - yardsToGoal) / 10))
++            let canDrive = vertical ? (shell == .quarters || defender.position == .s ? 0.44 : 0.20) : 0.66
++            let flightTime = min(1, Double(air) / 9)
++            squeeze = min(1, laneLost + (1 - laneLost) * shortField * flightTime * canDrive)
++        }
++        guard squeeze > 0 else { return false }
++        let tracking = defender.skills.awareness * 0.44 + defender.skills.speed * 0.32 + defender.skills.technique * 0.24
++        let separation = receiver.skills.technique * 0.64 + receiver.skills.speed * 0.36
++        var closing = RandomSource(seed: seed ^ 0x9b6628fdd1619035)
++        // A trailing defender who lost a vertical route must turn to play this ball.
++        // A safety over the top or a zone defender facing the QB can drive on it sooner.
++        let trail = vertical ? (defender.position == .s || shell == .quarters ? 0.12 : 0.29) : 0
++        let headStart = max(0, releaseLead - 0.15) * max(0.15, 1 - flight / 18)
++        let recovery = chance(0.24 + flight * 0.032 + depth * 0.019 + (tracking - separation) * 0.012
++                              - trail - headStart * 0.78)
++        return closing.unit() < recovery * squeeze
++    }
++
++    static func placementCost(air: Int, yardsToGoal: Int, quarterback: Athlete, receiver: Athlete,
++                              vertical: Bool = false, open: Bool = false) -> Double {
++        guard air >= yardsToGoal else { return 0 }
++        let depth = Double(air - yardsToGoal)
++        let precision = quarterback.skills.technique * 0.65 + receiver.skills.technique * 0.35
++        if yardsToGoal > 20 {
++            guard depth > 6 else { return 0 }
++            return max(0, (depth - 6) * 0.012 - (precision - 70) * 0.0008)
++        }
++        // The arm and placement demands of the vertical throw were already resolved.
++        // On either route the back of the end zone narrows the landing area.
++        let tight = vertical ? 0.010 * depth : 0.046 + 0.012 * depth + min(20, Double(air)) * 0.0025
++        let nearEndLine = max(0, depth - 6) * 0.014
++        // On a short throw to a free receiver the QB can lead him away from trouble.
++        // Longer flight gives the defender time to limit that placement.
++        let roomToLead = open ? max(0, 1 - Double(air) / 16) : 0
++        let depthFactor = min(1, max(0, (depth - 2) / 8))
++        let shortField = min(1, max(0, Double(18 - yardsToGoal) / 9))
++        let boundary = (tight - max(0, tight - nearEndLine) * roomToLead)
++            * max(depthFactor, shortField * min(1, Double(air) / 10) * 0.5)
++        return max(0, boundary - (precision - 70) * 0.002)
++    }
++
++    static func missedBeyondBoundary(air: Int, yardsToGoal: Int, quarterback: Athlete, pressured: Bool, seed: UInt64) -> Int? {
++        guard air >= yardsToGoal + 8 else { return nil }
++        var placement = RandomSource(seed: seed ^ 0x92fa4de0f3421b83)
++        let depth = Double(air - yardsToGoal)
++        let sail = 0.045 + (depth - 8) * 0.025 - (quarterback.skills.technique - 70) * 0.001 + (pressured ? 0.04 : 0)
++        guard placement.unit() < max(0, sail) else { return nil }
++        return yardsToGoal + placement.integer(11...13)
++    }
++
++    static func defenderCanReach(air: Int, yardsToGoal: Int, ball: Double, openWindow: Double, quarterback: Athlete,
++                                 defender: Athlete?, pressured: Bool) -> Bool {
++        guard air >= yardsToGoal, yardsToGoal <= 20 || air > yardsToGoal + 6 else { return true }
++        let reach = defender.map { ($0.skills.awareness - 65) * 0.002 + ($0.skills.hands - 65) * 0.001 } ?? 0
++        let exposed = 0.038 + (quarterback.style.risk - 0.5) * 0.12 + (pressured ? 0.06 : 0)
++        return ball <= min(0.95, openWindow + max(0, reach + exposed))
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/FieldCatchPoint.swift b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/FieldCatchPoint.swift
+@@ -0,0 +1,50 @@
++import Foundation
++
++enum FieldCatchPoint {
++    struct Reading {
++        let placementEffect, dropContest: Double
++        let nearest: Athlete
++        let inReach: Bool
++    }
++
++    static func read(receiver: Athlete, defender: Athlete, support: RouteSupport?, shell: Coverage,
++                     alignment: ReceiverAlignment?, air: Int, goal: Int, vertical: Bool, open: Bool, lead: Double, seed: UInt64) -> Reading? {
++        guard air >= 10, air < goal, receiver.position == .wr || receiver.position == .te else { return nil }
++        let depth = Double(air)
++        // Start from the first defender’s leverage at release. The relative speed and the
++        // defender’s view of the ball determine whether that window widens during the throw.
++        let initialScale = air < 20 ? 1.80 : max(1.20, 1.55 - (depth - 20) * 0.020)
++        let initial = min(12, max(0.45, initialScale * exp(1.95 * lead)))
++        let flight = min(2.6, 0.30 + depth / 26)
++        var phase = RandomSource(seed: seed ^ 0x7c5bc33da152e117)
++        var facing = defender.position == .s ? 0.65 : (shell == .press ? 0.30 : 0.52)
++        facing += min(0.15, max(-0.15, (defender.skills.awareness - receiver.skills.technique) * 0.006))
++            - min(0.16, max(-0.08, lead * 0.18))
++        var change = 0.55 + (receiver.skills.speed - defender.skills.speed) * 0.034 + (lead > 0.40 ? 0.20 : 0)
++        if !vertical {
++            // On a stop, in or out, the defender must read the receiver's plant and mirror the cut.
++            facing = 0.48 + (defender.skills.awareness - receiver.skills.technique) * 0.006
++            change = 0.72 + (receiver.skills.technique - defender.skills.technique) * 0.031
++                + (receiver.skills.speed - defender.skills.speed) * 0.012
++        }
++        if phase.unit() < facing { change -= 1.45 + (defender.skills.awareness - 68) * 0.017 }
++        var room = min(15, max(0.15, initial + flight * change))
++        var nearest = defender
++        if let support, vertical || air >= 20 {
++            var path = RandomSource(seed: seed ^ 0x63e5616b9ef67abb)
++            let inside = alignment == .slot || alignment == .attached
++            // A same-side safety can stay over the seam; a far safety must cross the formation.
++            let angle = (support.acrossField ? 4.6 : inside ? 2.3 : 3.0) + 5.2 * path.unit()
++            let drive = 1.15 + (support.defender.skills.awareness - 70) * 0.015 + (support.defender.skills.speed - 70) * 0.018
++            let helpRoom = max(0.4, angle - flight * drive)
++            if helpRoom < room { room = helpRoom; nearest = support.defender }
++        }
++        let available = min(1, max(0, (room - 0.55) / 5.2))
++        let incoming = -0.21 + 0.35 * available
++        let weight = min(1, max(0, vertical ? (depth - 8) / 14 : (depth - 9) / 9))
++        let effect = weight * incoming + (1 - weight) * (open ? 0.14 : -0.21)
++        let contest = (1 - available) * weight + (open ? 0 : 1) * (1 - weight)
++        return Reading(placementEffect: effect, dropContest: contest, nearest: nearest,
++                       inReach: room < 2)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -116,8 +116,9 @@
+         } else {
+             let defensivePlan = defenders.club.plan
+             let nickelDraw = random.unit()
+-            let heavy = random.unit() < (strength.offense == .protected ? 0.66 : 0.19)
+-            let offense = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
++            let heavy = random.unit() < strength.twoTightEndRate
++            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear)
++            let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+             let nickel = nickelDraw < defensivePlan.nickelRate(against: offense, quarter: quarter, seconds: seconds,
+                                                                 margin: margin, down: down, distance: distance, spot: spot)
+             let group = Formation(attackers: attackers, defenders: defenders, nickel: nickel, heavy: heavy,
+@@ -325,8 +326,11 @@
+         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
+         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
+                                             draw: &assignment, rushing: blitzer?.rusher.id)
++        matchup.primaryAlignment = group.routeAlignment(for: group.target)
++        matchup.secondAlignment = group.routeAlignment(for: second.receiver)
+         matchup.secondRoute = second
+         matchup.duties = duties
++        matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id)
+         matchup.coverageLearning = defensiveLearning * 9
+         if safetyDown {
+             matchup.safetyInRunSupport = true
+@@ -377,8 +381,9 @@
+             else { description = "The pass to \(receiver.name) fell incomplete" }
+         case .intercepted:
+             event.kind = .interception
+-            event.defenderID = coveringTarget.id
+-            description = "\(coveringTarget.name) intercepted \(group.passer.name)"
++            let interceptor = pass.catchPointDefenderID.flatMap { id in group.defense.first { $0.id == id } } ?? coveringTarget
++            event.defenderID = interceptor.id
++            description = "\(interceptor.name) intercepted \(group.passer.name)"
+         case .sacked:
+             event.kind = .sack
+             description = "\(firstRusher.name) sacked \(group.passer.name)"
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -115,6 +115,8 @@
+     public let yards: Int
+     /// Distance from scrimmage to the intended target, before any run after the catch.
+     public var targetAirYards: Int?
++    /// Older film ends at the goal line even for a throw into the end zone.
++    public var measuredEndZoneDepth: Bool?
+     /// A designed first read for the back. Older tape does not record his alignment.
+     public var backReadAlignment: BackReadAlignment?
+     public var screen: ScreenKind?
+@@ -135,9 +137,16 @@
+     public var secondRead: SecondRead?
+     public var deepSafetyID: Int?
+     public var outletCoverage: OutletCoverage?
++    public var endZoneCloserID: Int?
++    public var catchPointDefenderID: Int?
+     public var breakupByID: Int?
+     public var breakupContact: BreakupContact?
+     var expectedFirstReadHundredths: Int?
++
++    var endZoneContactOnReceiver: Bool {
++        guard let endZoneCloserID else { return false }
++        return breakupByID == endZoneCloserID && breakupContact == .receiver
++    }
+ 
+     var targetOpen: Bool? {
+         guard let target else { return nil }
+@@ -178,13 +187,13 @@
+         return defender.skills.technique * 0.42 + defender.skills.speed * feet + defender.skills.awareness * (0.58 - feet) - travel
+     }
+ 
+-    func outletRead(receiver: Athlete, shell: Coverage, learning: Double, seed: UInt64) -> OutletCoverage {
++    func outletRead(receiver: Athlete, shell: Coverage, learning: Double, seed: UInt64) -> (chart: OutletCoverage, lead: Double) {
+         let route = receiver.skills.speed * 0.30 + receiver.skills.technique * 0.45 + receiver.skills.awareness * 0.25
+         let neutral = chance(0.72 + (route - 70) * 0.013)
+         let separation = chance(0.72 + (route - grade(outlet, in: shell) + learning) * 0.013)
+         var draw = RandomSource(seed: seed ^ 0xa7ad07e180548b9f)
+-        return OutletCoverage(defenderID: outlet.id, open: draw.unit() < separation,
+-                              expectedOpenHundredths: Int((neutral * 100).rounded()))
++        let lead = separation - draw.unit()
++        return (OutletCoverage(defenderID: outlet.id, open: lead > 0, expectedOpenHundredths: Int((neutral * 100).rounded())), lead)
+     }
+ }
+ 
+@@ -210,6 +219,9 @@
+     var highSafeties: [Athlete] = []
+     var blitz: Blitz?
+     var duties: CoverageDuties?
++    var routeSupport: RouteSupportAssignments?
++    var primaryAlignment, secondAlignment: ReceiverAlignment?
++    var calledFirstRoute, calledSecondRoute: CalledRoute?
+     var coverageLearning = 0.0
+ 
+     public init(quarterback: Athlete, receiver: Athlete, outlet: Athlete, protection: Double,
+@@ -249,9 +261,18 @@
+         return chance(0.04 + qb.style.vertical * 0.40 + bias + adjustment)
+     }
+ 
+-    static func routeWindow(_ receiver: Athlete, deep: Bool, timing: Double) -> Double {
+-        (deep ? 2.52 : 1.37) + timing * 0.72 + (deep ? -0.14 : 0.12) * (receiver.style.vertical - 0.5)
+-            - (receiver.skills.technique - 65) * 0.006
++    static func routeWindow(_ receiver: Athlete, airYards: Int, backfield: Bool = false, timing: Double) -> Double {
++        let depth = Double(max(0, airYards + (backfield ? 5 : 0)))
++        // Interpolate the established quick and downfield breaks at their typical depths.
++        // On longer patterns a ball thrown with more loft can meet the receiver in stride.
++        let throughBreak = min(22.5, depth)
++        let fraction = (throughBreak - 6.5) / 16
++        let stride = 8.4 + (receiver.skills.speed - 65) * 0.031
++        let flight = 12.5 + timing * 3
++        let extensionTime = max(0, depth - 22.5) * (1 / stride - 1 / flight)
++        let course = 1.37 + fraction * 1.15 + extensionTime
++        let style = 0.12 - min(1, max(0, fraction)) * 0.26
++        return course + timing * 0.72 + style * (receiver.style.vertical - 0.5) - (receiver.skills.technique - 65) * 0.006
+     }
+ 
+     static func releaseTime(_ qb: Athlete, window: Double) -> Double {
+@@ -274,10 +295,10 @@
+     }
+ 
+     private static func progression(_ matchup: PassMatchup, firstDeep: Bool, firstRelease: Double,
+-                                    pressure: Double, seed: UInt64) -> (read: SecondRead, release: Double)? {
+-        guard let route = matchup.secondRoute, pressure > firstRelease else { return nil }
++                                    pressure: Double, planned: ReceiverRoute?, seed: UInt64) -> (read: SecondRead, release: Double, lead: Double)? {
++        guard let route = matchup.secondRoute, let planned, pressure > firstRelease else { return nil }
+         let qb = matchup.quarterback
+-        let deep = route.deep && matchup.yardsToGoal >= 12
++        let deep = planned.deep
+         var draw = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
+         // He knows the called route and the time it usually takes, before learning whether it wins.
+         let longWait = deep && !firstDeep ? 0.55 : 0
+@@ -285,7 +306,7 @@
+                               - longWait * 0.26 - (qb.style.risk - 0.5) * 0.24)
+         guard draw.unit() < patience else { return nil }
+         let reset = firstRelease + max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
+-        let window = routeWindow(route.receiver, deep: deep, timing: draw.unit()) + 0.14
++        let window = routeWindow(route.receiver, airYards: planned.air, timing: draw.unit()) + 0.14
+         let ready = max(reset, window)
+         let release = max(reset, releaseTime(qb, window: window))
+         let routeSkills = route.receiver.skills, cover = route.defender.skills
+@@ -294,9 +315,10 @@
+             - (deep && matchup.shell == .quarters ? 0.12 : 0) - max(0, Double(20 - matchup.yardsToGoal) / 20) * 0.21
+         let separation = chance(neutral + (70 - cover.technique) * 0.013 + (70 - cover.speed) * speedWeight
+                                 + matchup.coverageLearning * 0.009)
+-        let open = pressure >= ready ? draw.unit() < separation : nil
++        let lead = pressure >= ready ? separation - draw.unit() : 0
++        let open = pressure >= ready ? lead > 0 : nil
+         return (SecondRead(receiverID: route.receiver.id, defenderID: route.defender.id, deep: deep,
+-                           readyTime: ready, open: open, expectedOpenHundredths: Int((chance(neutral) * 100).rounded())), release)
++                           readyTime: ready, open: open, expectedOpenHundredths: Int((chance(neutral) * 100).rounded())), release, lead)
+     }
+ 
+     /// Each opportunity reserves its draws up front so paired matchups face the same luck.
+@@ -316,8 +338,12 @@
+         let qb = matchup.quarterback
+         let receiver = matchup.receiver
+         let maxProtect = matchup.holdsOutlet ?? (matchup.attack == .protected)
+-        let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
+-        let deep = matchup.screen == nil && matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
++        let receiverAdjustment = ReceiverRoute.firstReadAdjustment(receiver, alignment: matchup.primaryAlignment, attack: matchup.attack)
++        let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment + receiverAdjustment)
++        let ordinaryVertical = preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
++            * EndZoneTarget.verticalRoom(yardsToGoal: matchup.yardsToGoal)
++        let firstCall = matchup.screen == nil ? matchup.calledFirstRoute : nil
++        let deep = matchup.screen == nil && (firstCall?.vertical ?? ordinaryVertical)
+         let congestion = max(0, Double(20 - matchup.yardsToGoal) / 20)
+         let receiverVertical = receiver.style.vertical - 0.5
+         let assigned = deep ? matchup.duties?.deep : matchup.duties?.short
+@@ -326,10 +352,26 @@
+         if deep, let duties = matchup.duties { cover = duties.grade(duties.deep, in: matchup.shell) - matchup.coverageLearning }
+         else { cover = matchup.coverage }
+         let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
++        let backfield = !deep && matchup.backReadAlignment == .backfield
++        let firstRoute = ReceiverRoute.plan(qb: qb, receiver: receiver, alignment: matchup.primaryAlignment, attack: matchup.attack,
++                                            deep: deep, backfield: backfield, draw: gain, goal: matchup.yardsToGoal, seed: seed,
++                                            call: firstCall)
++        let secondRoute = matchup.secondRoute.map { route in
++            var landmarks = RandomSource(seed: seed ^ 0x269ab1649013c51d)
++            let deep = route.deep && landmarks.unit() < EndZoneTarget.verticalRoom(yardsToGoal: matchup.yardsToGoal)
++            let routeSeed = seed ^ 0x6f80b4e53ac99127
++            var spot = RandomSource(seed: routeSeed)
++            return ReceiverRoute.plan(qb: qb, receiver: route.receiver, alignment: matchup.secondAlignment, attack: matchup.attack,
++                                      deep: deep, backfield: false, draw: spot.unit(),
++                                      goal: matchup.yardsToGoal, seed: routeSeed, call: matchup.calledSecondRoute)
++        }
+         let window: Double
+         if let screen = matchup.screen, let screenDepth {
+             window = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
+-        } else { window = routeWindow(receiver, deep: deep, timing: timingDraw) }
++        } else {
++            window = routeWindow(receiver, airYards: firstRoute.air,
++                                 backfield: backfield, timing: timingDraw)
++        }
+         let firstRelease = releaseTime(qb, window: window)
+         let blitz = matchup.shell == .press
+         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
+@@ -374,7 +416,8 @@
+         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
+         let separation = chance(baseSeparation + safetyStep)
+         let open = separationDraw < separation
+-        let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease, pressure: pressure, seed: seed)
++        let next = open || matchup.screen != nil ? nil : progression(matchup, firstDeep: deep, firstRelease: firstRelease,
++                                                                     pressure: pressure, planned: secondRoute, seed: seed)
+         let plannedRelease = next?.release ?? firstRelease
+         var secondTarget: SecondRoute?
+         let pressured = pressure <= plannedRelease
+@@ -384,11 +427,16 @@
+         var targetAirYards: Int?
+         var scrambleLane: RushLane?
+         var scrambleTackler: Int?
++        var endZoneCloserID: Int?
++        var catchPointDefenderID: Int?
+         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
+             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
+                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+             play.screen = matchup.screen?.kind
+             play.targetAirYards = targetAirYards
++            if let targetAirYards, targetAirYards >= matchup.yardsToGoal { play.measuredEndZoneDepth = true }
++            play.endZoneCloserID = endZoneCloserID
++            play.catchPointDefenderID = catchPointDefenderID
+             play.scrambleLane = scrambleLane
+             play.scrambleTacklerID = scrambleTackler
+             play.backReadAlignment = matchup.backReadAlignment
+@@ -494,35 +542,79 @@
+         let outlet = target == .outlet
+         let longThrow = target == .downfield
+         let backRelease = matchup.backReadAlignment == .backfield && !outlet && !longThrow && secondTarget == nil
++        let selected = secondTarget == nil ? firstRoute : (secondRoute ?? firstRoute)
+         let routeYards: Int
+-        if let screenDepth { routeYards = screenDepth }
+-        else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
+-        else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
+-        let air = min(routeYards, matchup.yardsToGoal)
++        let air: Int
++        if let screenDepth {
++            routeYards = screenDepth
++            air = EndZoneTarget.depth(route: routeYards, yardsToGoal: matchup.yardsToGoal, seed: seed)
++        } else if outlet {
++            routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain)
++            air = EndZoneTarget.depth(route: routeYards, yardsToGoal: matchup.yardsToGoal, seed: seed)
++        } else {
++            routeYards = selected.called
++            air = selected.air
++        }
+         targetAirYards = air
+         let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
++        var releaseLead = secondTarget == nil ? separation - separationDraw : (next?.lead ?? 0)
+         var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
+         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
+         if outlet, let duties = matchup.duties {
+-            let chart = duties.outletRead(receiver: catcher, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed)
+-            outletChart = chart
+-            catchWindow = chart.open
++            let read = duties.outletRead(receiver: catcher, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed)
++            outletChart = read.chart
++            catchWindow = read.chart.open
++            releaseLead = read.lead
+             windowEffect = catchWindow ? 0.035 : -0.14
+         }
++        let pursuit = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
++        if catchWindow, EndZoneTarget.closesWindow(air: air, yardsToGoal: matchup.yardsToGoal, receiver: catcher,
++                                                 defender: pursuit, vertical: longThrow, shell: matchup.shell, releaseLead: releaseLead,
++                                                 shortenedRoute: routeYards > matchup.yardsToGoal + 10, seed: seed) {
++            endZoneCloserID = pursuit?.id
++            catchWindow = false
++            windowEffect = outlet ? -0.14 : -0.21
++        }
++        let roles = matchup.routeSupport
++        let support = secondTarget != nil ? roles?.second : (longThrow ? roles?.deep : roles?.short)
++        let alignment = secondTarget != nil ? matchup.secondAlignment : matchup.primaryAlignment
++        let routeDefender = outlet || matchup.screen != nil ? nil : pursuit
++        let arriving = routeDefender.flatMap { defender in
++            FieldCatchPoint.read(receiver: catcher, defender: defender, support: support, shell: matchup.shell,
++                                 alignment: alignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
++                                 open: catchWindow, lead: releaseLead, seed: seed)
++        }
++        if let arriving {
++            windowEffect = arriving.placementEffect
++            if arriving.inReach { catchPointDefenderID = arriving.nearest.id }
++        }
++        let coverAtBall = arriving.flatMap { $0.inReach ? $0.nearest : nil } ?? pursuit
+         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air)
+         let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
++            + EndZoneTarget.placementCost(air: air, yardsToGoal: matchup.yardsToGoal, quarterback: qb, receiver: catcher,
++                                         vertical: longThrow, open: catchWindow)
+         let completion = chance(base + windowEffect - penalty)
+         if ball >= completion {
++            if let beyond = EndZoneTarget.missedBeyondBoundary(air: air, yardsToGoal: matchup.yardsToGoal,
++                                                               quarterback: qb, pressured: pressured, seed: seed) {
++                targetAirYards = beyond
++                endZoneCloserID = nil
++                var miss = outcome(.incomplete, 0)
++                miss.catchable = false
++                return miss
++            }
+             let interception = chance(0.04 + (catchWindow || (outlet && matchup.duties == nil) ? 0 : 0.065) + (pressured ? 0.04 : 0)
+                 + (longThrow ? 0.025 : 0) + (qb.style.risk - 0.5) * 0.05)
+-            var miss = outcome(turnover < interception ? .intercepted : .incomplete, 0)
++            let openWindow = chance(base + (outlet ? 0.035 : 0.14) - penalty)
++            let inReach = EndZoneTarget.defenderCanReach(air: air, yardsToGoal: matchup.yardsToGoal, ball: ball,
++                                                         openWindow: openWindow, quarterback: qb, defender: pursuit, pressured: pressured)
++            var miss = outcome(inReach && turnover < interception ? .intercepted : .incomplete, 0)
+             miss.catchable = false
+             // Only a reachable, otherwise catchable throw can become a breakup. A tight
+             // window can also force a miss without the defender contacting ball or receiver.
+-            let openWindow = chance(base + (outlet ? 0.035 : 0.14) - penalty)
+             let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
+-            if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
+-               let defender = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned) {
++            if miss.result == .incomplete && (!catchWindow || arriving?.inReach == true) && ball < openWindow && catchDraw >= openDropRate,
++               let defender = coverAtBall {
+                 var contest = RandomSource(seed: seed ^ 0x991c4d158fba20e7)
+                 let reach = chance(0.62 + (defender.skills.technique - catcher.skills.technique) * 0.008
+                                    + (defender.skills.awareness - 65) * 0.003)
+@@ -533,18 +625,20 @@
+             }
+             return miss
+         }
+-        let dropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022 + (!catchWindow && !outlet ? 0.025 : 0))
++        let contest = arriving?.dropContest ?? (!catchWindow && !outlet ? 1 : 0)
++        let dropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022 + contest * 0.025)
+         if catchDraw < dropRate {
+             var dropped = outcome(.incomplete, 0)
+             dropped.catchable = true
+             dropped.drop = true
+             return dropped
+         }
+-        let pursuit = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
+         let block = matchup.screen?.block(receiver: catcher, seed: seed)
+         let afterCatch: Int
+         var catchPursuit: CatchPursuit?
+-        if let screen = matchup.screen, let block {
++        if air >= matchup.yardsToGoal {
++            afterCatch = 0
++        } else if let screen = matchup.screen, let block {
+             afterCatch = screen.yardsAfterCatch(receiver: catcher, air: air, sealed: block.sealed, seed: seed)
+         } else if (backRelease || outlet), let defender = pursuit, let duties = matchup.duties {
+             // The nearest other underneath assignment has the first pursuit angle to the flat.
+@@ -553,11 +647,20 @@
+                 open: catchWindow, shell: matchup.shell, rotating: duties.rotatingID == defender.id, seed: seed)
+             afterCatch = gain.yards
+             catchPursuit = gain.pursuit
++        } else if !outlet, !backRelease, air > 0, let pursuit {
++            let firstTackler = coverAtBall ?? pursuit
++            let highSupport = support?.defender.id == firstTackler.id ? nil : support
++            let run = RouteCatchRun.resolve(receiver: catcher, defender: firstTackler, support: highSupport, air: air,
++                                            vertical: longThrow, open: catchWindow && arriving?.inReach != true,
++                                            releaseLead: releaseLead,
++                                            yardsToGoal: matchup.yardsToGoal, shell: matchup.shell, seed: seed)
++            afterCatch = run.yards
++            catchPursuit = run.pursuit
+         } else {
+             afterCatch = ReceivingPlay.afterCatch(speed: catcher.skills.speed, pursuit: pursuit?.skills.speed ?? cover,
+                                                  open: catchWindow, nearLine: backRelease || outlet, seed: seed)
+         }
+-        var reception = outcome(.caught, min(routeYards + afterCatch, matchup.yardsToGoal))
++        var reception = outcome(.caught, min(air + afterCatch, matchup.yardsToGoal))
+         reception.screenBlock = block
+         reception.catchPursuit = catchPursuit
+         reception.catchable = true
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -47,7 +47,9 @@
+         if let pass {
+             switch pass.result {
+             case .caught: film.result = yards < 0 ? "Complete · loss of \(distance)" : "Complete · \(distance)"
+-            case .incomplete: film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up")
++            case .incomplete:
++                if let air = pass.targetAirYards, air > 110 - spot { film.result = "Overthrown out of the end zone" }
++                else { film.result = pass.drop == true ? "Dropped pass" : (pass.breakupByID == nil ? "Incomplete" : "Pass broken up") }
+             case .sacked: film.result = "Sack · loss of \(distance)"
+             case .scrambled: film.result = "QB scramble · \(distance)"
+             case .intercepted: film.result = "Interception"
+@@ -94,8 +96,13 @@
+                 if intervention == targetDefender { film.chart.append(fact) } else { film.credits.append(fact) }
+             }
+             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
++            if let closing = player("Closed at catch point", pass.endZoneCloserID) { film.chart.append(closing) }
++            if let contest = pass.catchPointDefenderID, contest != intervention, let fact = player("At catch point", contest) {
++                film.chart.append(fact)
++            }
+             if let air = pass.targetAirYards, targetID != nil {
+-                film.chart.append(FilmFact(label: "Target depth", value: "\(air) air yd"))
++                let depth = air == 100 - spot && pass.measuredEndZoneDepth != true ? "At least \(air) air yd" : "\(air) air yd"
++                film.chart.append(FilmFact(label: "Target depth", value: depth))
+                 if kind == .completion, yards > air { film.chart.append(FilmFact(label: "After catch", value: "\(yards - air) yd")) }
+             }
+             if pass.secondRead?.targeted == true || pass.target == .outlet {
+diff --git a/Sources/PersonnelCore/Football/ReceiverRotation.swift b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+--- a/Sources/PersonnelCore/Football/ReceiverRotation.swift
++++ b/Sources/PersonnelCore/Football/ReceiverRotation.swift
+@@ -28,6 +28,74 @@
+     }
+ }
+ 
++struct ReceiverDeployment {
++    let first, second, third: Double
++    private var total: Double { first + second + third }
++
++    init(first outsideFirst: Athlete, second outsideSecond: Athlete, third inside: Athlete,
++         plan: StaffPlan, expectedCorners: [Athlete] = []) {
++        let insideUse: Double
++        switch plan.offense {
++        case .quick: insideUse = 0.40
++        case .spread: insideUse = 0.38
++        case .zone: insideUse = 0.33
++        case .protected: insideUse = 0.24
++        }
++        func insideFit(_ player: Athlete) -> Double {
++            let skills = player.skills
++            let speedCost = plan.offense == .spread ? 0.24 : 0.35
++            let skill = (skills.technique - skills.speed) * speedCost + (skills.awareness - skills.technique) * 0.19
++            return skill + (0.5 - player.style.vertical) * (plan.offense == .spread ? 3 : 7)
++        }
++        let insideScore = insideFit(inside)
++        let adapt = plan.adaptation ?? 0.5
++        func weight(_ wideout: Athlete, boundary: Int, base: Double) -> Double {
++            var matchup = 0.0
++            if expectedCorners.count >= 3 {
++                // The opposing depth chart is known before the snap. The defense can
++                // still exchange assignments or disguise its coverage afterwards.
++                let wide = expectedCorners[boundary].skills, nickel = expectedCorners[2].skills
++                let cover = (wide.speed + wide.technique - nickel.awareness - nickel.technique) / 2
++                let value = cover * Double(wideout.grade - inside.grade) / 55
++                matchup = min(4, max(-4, value)) * adapt
++            }
++            let fit = min(2.4, max(-2.4, (insideFit(wideout) - insideScore + matchup) / 8))
++            return insideUse * base * (0.85 + 0.30 * adapt) * exp(fit)
++        }
++        first = weight(outsideFirst, boundary: 0, base: 0.55)
++        second = weight(outsideSecond, boundary: 1, base: 0.45)
++        third = 1 - insideUse
++    }
++
++    func slotShare(at rank: Int) -> Double {
++        (rank == 0 ? first : rank == 1 ? second : third) / total
++    }
++
++    func slotRank(draw: Double) -> Int {
++        let point = draw * (third + first + second)
++        if point < third { return 2 }
++        return point < third + first ? 0 : 1
++    }
++}
++
++extension StaffPlan {
++    var twoTightEndRate: Double { offense == .protected ? 0.66 : 0.19 }
++}
++
++extension AvailableRoster {
++    func alignReceivers(_ unit: [Athlete], against opponent: AvailableRoster, seed: UInt64) -> [Athlete] {
++        guard unit[7].position == .wr, unit[8].position == .wr, unit[10].position == .wr else { return unit }
++        let deployment = ReceiverDeployment(first: unit[7], second: unit[8], third: unit[10],
++                                            plan: club.plan, expectedCorners: opponent.byPosition[.cb] ?? [])
++        var call = RandomSource(seed: seed ^ 0xdc07e95a5f63298b)
++        let slot = deployment.slotRank(draw: call.unit())
++        guard slot != 2 else { return unit }
++        var formation = unit
++        formation.swapAt(7 + slot, 10)
++        return formation
++    }
++}
++
+ extension PlayEvent {
+     func receiverExertion(_ id: Int) -> Double {
+         guard let pass else { return 0.21 }
+diff --git a/Sources/PersonnelCore/Football/ReceiverRoute.swift b/Sources/PersonnelCore/Football/ReceiverRoute.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/ReceiverRoute.swift
+@@ -0,0 +1,86 @@
++enum ReceiverAlignment {
++    case outside, slot, attached
++
++    init?(slot: Int, assignment: Position) {
++        guard [.wr, .te].contains(assignment), (7...10).contains(slot) else { return nil }
++        self = assignment == .te ? .attached : (slot < 9 ? .outside : .slot)
++    }
++}
++
++extension Formation {
++    func routeAlignment(for receiver: Athlete) -> ReceiverAlignment? {
++        guard [.wr, .te].contains(receiver.position),
++              let slot = offense.firstIndex(where: { $0.id == receiver.id }) else { return nil }
++        return ReceiverAlignment(slot: slot, assignment: personnel.offenseSlots[slot])
++    }
++}
++
++struct CalledRoute {
++    let airYards: Int
++    let vertical: Bool
++}
++
++struct ReceiverRoute {
++    let called, air: Int
++    let deep: Bool
++
++    static func firstReadAdjustment(_ receiver: Athlete, alignment: ReceiverAlignment?, attack: Attack) -> Double {
++        guard let alignment, alignment != .attached else { return 0 }
++        let frequency = alignment == .outside ? 0.12 : 0.065
++        let tendency = (receiver.style.vertical - 0.5) * 0.30
++        let scheme: Double
++        switch attack {
++        case .protected, .spread: scheme = 0.025
++        case .zone: scheme = 0.005
++        case .quick: scheme = -0.025
++        }
++        return frequency + tendency + scheme
++    }
++
++    static func plan(qb: Athlete, receiver: Athlete, alignment: ReceiverAlignment?, attack: Attack,
++                     deep: Bool, backfield: Bool, draw: Double, goal: Int, seed: UInt64,
++                     call: CalledRoute? = nil) -> ReceiverRoute {
++        let called: Int
++        if let call {
++            called = call.airYards
++        } else if let alignment, !backfield {
++            called = landmark(qb: qb, receiver: receiver, alignment: alignment, attack: attack, deep: deep, draw: draw)
++        } else {
++            called = ReceivingPlay.targetDepth(qb: qb, deep: deep, backRelease: backfield, draw: draw)
++        }
++        return ReceiverRoute(called: called, air: EndZoneTarget.depth(route: called, yardsToGoal: goal, seed: seed),
++                             deep: call?.vertical ?? deep)
++    }
++
++    private static func landmark(qb: Athlete, receiver: Athlete, alignment: ReceiverAlignment, attack: Attack,
++                                 deep: Bool, draw: Double) -> Int {
++        let tendency = receiver.style.vertical - 0.5
++        let scheme: Double
++        switch attack {
++        case .quick: scheme = -0.10
++        case .zone: scheme = -0.025
++        case .spread: scheme = 0.065
++        case .protected: scheme = 0.10
++        }
++        if !deep {
++            if alignment == .attached { return ReceivingPlay.targetDepth(qb: qb, deep: false, backRelease: false, draw: draw) }
++            // The underneath family includes short stops and deeper breaks back toward the QB.
++            let breaking = min(0.82, max(0.15, (alignment == .outside ? 0.53 : 0.37) + scheme + tendency * 0.22))
++            if draw < 1 - breaking { return 1 + Int(draw / (1 - breaking) * 8) }
++            return 6 + Int((draw - (1 - breaking)) / breaking * 13)
++        }
++        // Outside releases can push further up the boundary. Inside routes can still carry
++        // a safety up the seam or cross his face on a post.
++        let split: Double
++        switch alignment {
++        case .outside: split = 0.52
++        case .slot: split = 0.36
++        case .attached: split = 0.20
++        }
++        let long = min(0.86, max(0.08, split + scheme + tendency * 0.35))
++        if draw < 1 - long { return 13 + Int(draw / (1 - long) * 14) }
++        let stride = (draw - (1 - long)) / long
++        let reach = max(37, 42 + (qb.skills.power - 50) * 0.48 + (receiver.skills.speed - 55) * 0.17)
++        return 26 + Int(stride * (0.18 + 0.82 * stride) * (reach - 26))
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/RouteCatchRun.swift b/Sources/PersonnelCore/Football/RouteCatchRun.swift
+new file mode 100644
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/RouteCatchRun.swift
+@@ -0,0 +1,98 @@
++struct RouteSupport {
++    let defender: Athlete
++    let acrossField: Bool
++}
++
++struct RouteSupportAssignments {
++    let short, deep, second: RouteSupport?
++}
++
++extension Formation {
++    func supportBehindRoutes(duties: CoverageDuties, second: SecondRoute, boxSafety: Bool, rushing: Int?) -> RouteSupportAssignments {
++        func safety(for receiver: Athlete, coveredBy defender: Athlete) -> RouteSupport? {
++            let left = offense[7].id == receiver.id || offense[9].id == receiver.id
++            let near = left ? 9 : 10
++            for index in [near, left ? 10 : 9] {
++                let player = defense[index]
++                if boxSafety && index == 9 { continue }
++                if player.id == defender.id || player.id == rushing || player.id == duties.rotatingID { continue }
++                if player.id == duties.short.id || player.id == duties.outlet.id || player.id == second.defender.id { continue }
++                return RouteSupport(defender: player, acrossField: index != near)
++            }
++            return nil
++        }
++        return RouteSupportAssignments(short: safety(for: target, coveredBy: duties.short), deep: safety(for: target, coveredBy: duties.deep),
++                                       second: safety(for: second.receiver, coveredBy: second.defender))
++    }
++}
++
++enum RouteCatchRun {
++    struct Result {
++        let yards: Int
++        let pursuit: CatchPursuit?
++    }
++
++    static func resolve(receiver: Athlete, defender: Athlete, support: RouteSupport?, air: Int, vertical: Bool,
++                        open: Bool, releaseLead: Double, yardsToGoal: Int, shell: Coverage, seed: UInt64) -> Result {
++        let remaining = yardsToGoal - air
++        var run = RandomSource(seed: seed ^ 0xaf29cac698d810c1)
++        var angle = RandomSource(seed: seed ^ 0x7d30f5a10ede151f)
++        let lead = open ? min(1, max(0, releaseLead)) : 0
++        let runningPast = vertical && air >= 20
++        let cushion = open ? (runningPast ? 5.0 : 6.3) + 2.3 * lead : 2.0
++        let closingSpeed = receiver.skills.speed - defender.skills.speed
++        var firstContact = max(0, Int(run.unit() * max(1, cushion + closingSpeed * 0.05)))
++        let runner = receiver.skills.speed * 0.35 + receiver.skills.power * 0.35 + receiver.skills.technique * 0.30
++        let tackler = defender.skills.technique * 0.50 + defender.skills.awareness * 0.25 + defender.skills.power * 0.25
++
++        // A defender in phase can meet the receiver as he secures an intermediate pass.
++        let inPhase = open ? max(0, 1 - lead * 1.55) : 1
++        let readsBall = (defender.skills.awareness + defender.skills.technique - 136) * 0.002
++        if (9..<20).contains(air) && angle.unit() < max(0, (0.40 + readsBall) * inPhase) { firstContact = 0 }
++        let safety = support?.defender
++        let across = support?.acrossField == true
++        var goalLineStop: Int?
++        if let safety, yardsToGoal <= 16, remaining <= 7 {
++            // The high safety can set his feet in front of the scoring line. Someone
++            // crossing from the far side has less time to square up.
++            let reads = (shell == .quarters ? 0.86 : 0.64) + (safety.skills.awareness - 69) * 0.008 - (across ? 0.30 : 0)
++            if angle.unit() < reads {
++                let meetingPoint = max(0, remaining - 1 - Int(angle.unit() * 2))
++                let finish = safety.skills.awareness * 0.40 + safety.skills.technique * 0.40 + safety.skills.power * 0.20
++                if angle.unit() > chance(0.20 + (runner - finish) * 0.006 + lead * 0.09) { goalLineStop = meetingPoint }
++            }
++        }
++        func finish(at distance: Int, beatFirst: Bool, stoppedBySupport: Bool = false) -> Result {
++            let stop = min(distance, goalLineStop ?? Int.max)
++            let beaten = beatFirst && firstContact < min(stop, remaining) ? defender.id : nil
++            let helpStopped = stop < remaining && (stop < distance || stoppedBySupport)
++            let helper = helpStopped ? safety?.id : nil
++            let evidence = beaten == nil && helper == nil ? nil : CatchPursuit(beatenDefenderID: beaten, supportTacklerID: helper)
++            return Result(yards: min(stop, remaining), pursuit: evidence)
++        }
++        let miss = (open ? 0.115 : 0.058) + (runningPast ? 0.091 : 0) + lead * 0.092 + (runner - tackler) * 0.0035
++        guard run.unit() < max(0.015, min(0.55, miss)) else { return finish(at: firstContact, beatFirst: false) }
++
++        let readsAngle = safety.map { ($0.skills.awareness + $0.skills.speed - 140) * 0.055 } ?? 0
++        let stride = (runningPast ? 4.0 : 0) + lead * 3
++        let trailing = across || (vertical && open && (air >= 25 || shell != .quarters && air >= 18))
++        var nextAngle = (safety == nil ? 5.0 : trailing ? 6.0 : 2.0) + run.unit() * (9 + stride) - readsAngle
++        var headStart = 0.0
++        if !runningPast, open, safety != nil {
++            let safetyDepth = min(Double(yardsToGoal), shell == .quarters ? 14 : 12)
++            let space = max(0, safetyDepth - Double(air + firstContact))
++            let clearStep = min(1, max(0, (lead - 0.12) * 2.2))
++            nextAngle += clearStep * (space * 0.50 + (across ? 3.0 : 0.7))
++            headStart = clearStep * (across ? 0.22 : shell == .quarters ? 0.12 : 0.16)
++        }
++        let recovered = firstContact + max(1, Int(nextAngle))
++        let pursuitSpeed = safety?.skills.speed ?? defender.skills.speed
++        let escape = (safety == nil ? 0.21 : trailing ? 0.22 : 0.12) + (runningPast ? 0.11 : 0)
++            + (receiver.skills.speed - pursuitSpeed) * 0.004 + headStart
++        guard run.unit() < max(0.02, min(0.60, escape)) else {
++            return finish(at: recovered, beatFirst: true, stoppedBySupport: safety != nil)
++        }
++        let distance = run.unit()
++        return finish(at: recovered + 5 + Int(distance * distance * (26 + receiver.skills.speed * 0.39)), beatFirst: true)
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -336,7 +336,7 @@
+         let horizon = 1 - Double(max(0, player.age - 30)) * 0.035
+         let estimate = Double(player.position.starterSalary) * talent * (0.35 + 0.65 * opportunity)
+             * availability * horizon * Double(cap) / Double(LeagueMarket.standardCap)
+-        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining) : nil
++        let receiving = [.wr, .te].contains(player.position) ? ReceivingOutlook(player, club: club, weeks: weeksRemaining, projectedDepth: depth) : nil
+         return Valuation(estimate: max(750, Int(estimate / 50) * 50), projectedGrade: projected,
+                          expectedRole: opportunity, fit: description + roleNote, evidence: notes,
+                          earlierFilmYear: earlierFilmYear, receiving: receiving)
+diff --git a/Sources/PersonnelCore/League/ReceivingOutlook.swift b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+--- a/Sources/PersonnelCore/League/ReceivingOutlook.swift
++++ b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+@@ -28,18 +28,39 @@
+     let support: Double
+ 
+     public var practice: String {
+-        if unsettled { return "Open quarterback weeks · receiving projection incomplete" }
+-        return String(format: "%.1f early · %.1f downfield", early * 100, deep * 100)
++        if unsettled { return "Open quarterback weeks Â· receiving projection incomplete" }
++        return String(format: "%.1f early Â· %.1f downfield", early * 100, deep * 100)
+     }
+     public static let method = "Reachable first reads per 100 base calls. Open receiver, unassisted protection, four-man rush."
+ 
+-    init(_ receiver: Athlete, club: GameClub, weeks: Int = 18) {
++    init(_ receiver: Athlete, club: GameClub, weeks: Int = 18, projectedDepth: [Athlete]? = nil) {
+         let qbs = club.depth(at: .qb)
+         let tackles = club.depth(at: .ot)
+         let guards = club.depth(at: .og)
+         let centers = club.depth(at: .c)
++        let depth = projectedDepth ?? club.depth(at: receiver.position)
++        // Incumbents keep their listed depth; a new signing competes for the same place as on signing day.
++        let projectedRank = depth.firstIndex { $0.id == receiver.id }
++            ?? club.preferredSigningRank(for: receiver, aheadOf: depth[...]) ?? depth.count
++        var projectedReceivers: [Athlete] = []
++        if receiver.position == .wr {
++            projectedReceivers = depth.filter { $0.id != receiver.id }
++            projectedReceivers.insert(receiver, at: min(projectedRank, projectedReceivers.count))
++        }
++        func roles(at week: Int) -> [(ReceiverAlignment, Double)] {
++            guard receiver.position == .wr else { return [(.attached, 1)] }
++            let available = projectedReceivers.filter { $0.id == receiver.id || $0.weeksOut <= week }
++            let rank = available.firstIndex { $0.id == receiver.id } ?? 2
++            guard available.count >= 3, rank < 3 else { return [(rank < 2 ? .outside : .slot, 1)] }
++            let deployment = ReceiverDeployment(first: available[0], second: available[1], third: available[2], plan: club.plan)
++            // The third wideout's opening job is in three-wide personnel. The first two
++            // can also play outside with two tight ends. No future opponent is assumed.
++            let threeWide = rank < 2 ? 1 - club.plan.twoTightEndRate : 1
++            let inSlot = deployment.slotShare(at: rank) * threeWide
++            return [(.outside, 1 - inSlot), (.slot, inSlot)]
++        }
+         let horizon = max(1, weeks)
+-        let recoveries = (qbs + tackles + guards + centers).map(\.weeksOut).filter { 0 < $0 && $0 < horizon }
++        let recoveries = (qbs + tackles + guards + centers + projectedReceivers).map(\.weeksOut).filter { 0 < $0 && $0 < horizon }
+         let boundaries = Set(recoveries).sorted() + [horizon]
+         var start = 0, early = 0.0, deep = 0.0, open = 0.0
+         var passers: [(name: String, weeks: Int)] = []
+@@ -56,7 +77,12 @@
+                 let inside = guards.filter { $0.weeksOut <= start }.prefix(2)
+                 let replacement = Skills(power: 50, speed: 50, technique: 50, awareness: 50, hands: 50, stamina: 50)
+                 let center = centers.first { $0.weeksOut <= start }?.skills ?? replacement
+-                let vertical = Passing.downfieldShare(qb, attack: club.plan.offense, adjustment: club.plan.verticalReadAdjustment ?? 0)
++                let routeRoles = roles(at: start).map { alignment, fraction in
++                    let fit = ReceiverRoute.firstReadAdjustment(receiver, alignment: alignment, attack: club.plan.offense)
++                    let deepShare = Passing.downfieldShare(qb, attack: club.plan.offense,
++                                                         adjustment: (club.plan.verticalReadAdjustment ?? 0) + fit)
++                    return (alignment, fraction, deepShare)
++                }
+                 let passes = share * club.plan.offense.passRate
+                 let learning = 9 * (1 - (club.plan.offensiveFamiliarity ?? 1))
+                 func clock(for protection: Double) -> (start: Double, span: Double) {
+@@ -69,8 +95,10 @@
+                     let edge = clock(for: tackle.edgeProtection)
+                     let guardTime = clock(for: guardSkills.interiorProtection(alongside: center))
+                     let centerTime = clock(for: center.interiorProtection(alongside: guardSkills))
+-                    func reachable(deep: Bool) -> Double {
+-                        let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, deep: deep, timing: 0.5))
++                    func reachable(deep: Bool, distanceDraw: Double, alignment: ReceiverAlignment) -> Double {
++                        let depth = ReceiverRoute.plan(qb: qb, receiver: receiver, alignment: alignment, attack: club.plan.offense,
++                                                       deep: deep, backfield: false, draw: distanceDraw, goal: 99, seed: 0).air
++                        let release = Passing.releaseTime(qb, window: Passing.routeWindow(receiver, airYards: depth, timing: 0.5))
+                         var onTime = 0.0
+                         // Average four equally likely fronts and integrate over the continuous shared pocket clock.
+                         for leverage in [0.125, 0.375, 0.625, 0.875] {
+@@ -82,15 +110,20 @@
+                             }
+                             onTime += (0.75 * survives(guardTime) + 0.25 * survives(centerTime)) / 4
+                         }
+-                        return onTime * chance(Passing.placement(qb, deep: deep, outlet: false) + 0.14)
++                        return onTime * chance(Passing.placement(qb, deep: deep, outlet: false, airYards: depth) + 0.14)
+                     }
+-                    early += passes * (1 - vertical) * reachable(deep: false) / 2
+-                    deep += passes * vertical * reachable(deep: true) / 2
++                    for distance in [0.25, 0.75] {
++                        for (alignment, fraction, vertical) in routeRoles {
++                            let routeShare = passes * fraction / 4
++                            early += routeShare * (1 - vertical) * reachable(deep: false, distanceDraw: distance, alignment: alignment)
++                            deep += routeShare * vertical * reachable(deep: true, distanceDraw: distance, alignment: alignment)
++                        }
++                    }
+                 }
+             } else { open += share }
+             start = end
+         }
+-        quarterbacks = passers.map { passers.count == 1 ? $0.name : "\($0.name) (\($0.weeks) wk)" }.joined(separator: " → ")
++        quarterbacks = passers.map { passers.count == 1 ? $0.name : "\($0.name) (\($0.weeks) wk)" }.joined(separator: " â†’ ")
+         self.early = early
+         self.deep = deep
+         unsettled = open > 0
+@@ -100,7 +133,14 @@
+         // Reference yardage weights for each route family, before runs after the catch.
+         let shortValue = 7.5 * (1 - verticalWeight), longValue = 22.5 * verticalWeight
+         let reference = 0.30 * shortValue + 0.05 * longValue
+-        let receiving = min(1.65, max(0.45, (early * shortValue + deep * longValue) / reference + 0.55 * open))
++        let projected = (early * shortValue + deep * longValue) / reference + 0.55 * open
++        // Extra clean throws still distinguish two excellent jobs. The upper half of
++        // the receiving premium tapers as target competition limits the extra workload.
++        let upperPremium = 0.65
++        let remaining = upperPremium / 2
++        let ordinary = 1 + remaining
++        let receiving = projected <= ordinary ? max(0.45, projected)
++            : ordinary + remaining * (1 - exp(-(projected - ordinary) / remaining))
+         let helps = club.plan.baseProtectionShare
+         let blockingShare = receiver.position == .te ? helps * 0.60 : 0
+         let blocking = max(0.65, min(1.45, 1 + (receiver.passProtectionHelp - 70) / 65))
+diff --git a/Tests/PersonnelCoreTests/EndZoneTargetTests.swift b/Tests/PersonnelCoreTests/EndZoneTargetTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/EndZoneTargetTests.swift
+@@ -0,0 +1,149 @@
++import XCTest
++@testable import PersonnelCore
++
++final class EndZoneTargetTests: XCTestCase {
++    func testRoutesKeepTheirIntendedDepthUntilTheyRunOutOfField() {
++        XCTAssertEqual(EndZoneTarget.verticalRoom(yardsToGoal: 2), 0)
++        XCTAssertGreaterThan(EndZoneTarget.verticalRoom(yardsToGoal: 3), 0)
++        XCTAssertLessThan(EndZoneTarget.verticalRoom(yardsToGoal: 5), EndZoneTarget.verticalRoom(yardsToGoal: 10))
++        XCTAssertEqual(EndZoneTarget.verticalRoom(yardsToGoal: 12), 1)
++        for distance in [-3, 2, 5, 8, 15] {
++            XCTAssertEqual(EndZoneTarget.depth(route: distance, yardsToGoal: 5, seed: 121), distance)
++        }
++        let converted = Set((UInt64(1)...64).map { EndZoneTarget.depth(route: 27, yardsToGoal: 5, seed: $0) })
++        XCTAssertTrue(converted.isSubset(of: Set(10...15)))
++        XCTAssertGreaterThan(converted.count, 3)
++    }
++
++    func testTheAssignedDefenderCanCloseInFlightAndBetterRouteRunningHoldsHimOff() {
++        let career = Career(seed: 64511)
++        var receiver = career.clubs[0].depth(at: .wr)[0], defender = career.clubs[1].depth(at: .cb)[0]
++        func closures() -> Int {
++            (UInt64(1)...2048).filter {
++                EndZoneTarget.closesWindow(air: 12, yardsToGoal: 6, receiver: receiver, defender: defender, seed: $0)
++            }.count
++        }
++        XCTAssertFalse(EndZoneTarget.closesWindow(air: 5, yardsToGoal: 6, receiver: receiver, defender: defender, seed: 1))
++        XCTAssertFalse(EndZoneTarget.closesWindow(air: 12, yardsToGoal: 6, receiver: receiver, defender: nil, seed: 1))
++        for seed in UInt64(1)...128 {
++            XCTAssertFalse(EndZoneTarget.closesWindow(air: 36, yardsToGoal: 33, receiver: receiver, defender: defender, seed: seed))
++        }
++        defender.skills.awareness = 55
++        defender.skills.speed = 55
++        let slow = closures()
++        defender.skills.awareness = 85
++        defender.skills.speed = 85
++        let quick = closures()
++        XCTAssertGreaterThan(quick, slow)
++        let decisiveWin = (UInt64(1)...2048).filter {
++            EndZoneTarget.closesWindow(air: 12, yardsToGoal: 6, receiver: receiver, defender: defender, releaseLead: 0.60, seed: $0)
++        }.count
++        XCTAssertLessThan(decisiveWin, quick)
++        receiver.skills.technique = 95
++        receiver.skills.speed = 95
++        XCTAssertLessThan(closures(), quick)
++        let quarterback = career.clubs[0].depth(at: .qb)[0]
++        XCTAssertEqual(EndZoneTarget.placementCost(air: 5, yardsToGoal: 6, quarterback: quarterback, receiver: receiver), 0)
++        XCTAssertEqual(EndZoneTarget.placementCost(air: 36, yardsToGoal: 33, quarterback: quarterback, receiver: receiver), 0)
++        XCTAssertGreaterThan(EndZoneTarget.placementCost(air: 15, yardsToGoal: 6, quarterback: quarterback, receiver: receiver),
++                             EndZoneTarget.placementCost(air: 7, yardsToGoal: 6, quarterback: quarterback, receiver: receiver))
++        XCTAssertLessThan(EndZoneTarget.placementCost(air: 12, yardsToGoal: 6, quarterback: quarterback, receiver: receiver, open: true),
++                          EndZoneTarget.placementCost(air: 12, yardsToGoal: 6, quarterback: quarterback, receiver: receiver))
++    }
++
++    func testEarlierFilmCanOnlyLocateAGoalLineTargetToTheScoringLine() throws {
++        var play = PlayEvent(id: 7, quarter: 1, seconds: 250, offenseID: 0, down: 1, toGo: 5, spot: 95, kind: .completion, yards: 5)
++        play.firstReadID = 12
++        play.targetID = 12
++        play.pass = PassEvidence(lookedDeep: false, target: .underneath, routeTime: 1.8, pressureTime: 2.4,
++                                 actionTime: 1.9, separated: true, pressured: false, result: .caught, yards: 5)
++        play.pass?.targetAirYards = 5
++        let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(play))
++        XCTAssertTrue(saved.film(name: { String($0) }).chart.contains(FilmFact(label: "Target depth", value: "At least 5 air yd")))
++        play.pass?.measuredEndZoneDepth = true
++        XCTAssertTrue(play.film(name: { String($0) }).chart.contains(FilmFact(label: "Target depth", value: "5 air yd")))
++        play.pass?.endZoneCloserID = 89
++        XCTAssertEqual(play.pass?.endZoneContactOnReceiver, false)
++        play.pass?.breakupByID = 89
++        play.pass?.breakupContact = .ball
++        XCTAssertEqual(play.pass?.endZoneContactOnReceiver, false)
++        play.pass?.breakupContact = .receiver
++        XCTAssertEqual(play.pass?.endZoneContactOnReceiver, true)
++    }
++
++    func testEndZoneTargetsKeepPhysicalDistanceScoringAndCoverageAssignmentsOnFilm() throws {
++        let career = Career(seed: 64511)
++        var touchdowns = 0, closures = 0
++        var closedRoutes = Set<String>()
++        for seed in 1...96 {
++            var match = try FootballGame(home: career.clubs[seed % 32], away: career.clubs[(seed + 1) % 32], seed: UInt64(seed))
++            for event in match.finish().events {
++                guard let pass = event.pass, let air = pass.targetAirYards else { continue }
++                let remaining = 100 - event.spot
++                if let defender = pass.endZoneCloserID {
++                    XCTAssertGreaterThanOrEqual(air, remaining)
++                    XCTAssertEqual(defender, event.targetDefender)
++                    XCTAssertEqual(pass.targetOpen, true)
++                    XCTAssertTrue(event.defensiveUnit.contains(defender))
++                    let changed = event.film(name: { "Player \($0)" }).chart
++                    XCTAssertTrue(changed.contains(FilmFact(label: "Closed at catch point", value: "Player \(defender)")))
++                    if let breakup = pass.breakupByID { XCTAssertEqual(breakup, defender) }
++                    if closures == 0 {
++                        let saved = try PropertyListEncoder().encode(event)
++                        XCTAssertEqual(try PropertyListDecoder().decode(PlayEvent.self, from: saved), event)
++                        var earlier = event
++                        earlier.pass?.endZoneCloserID = nil
++                        let legacy = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(earlier))
++                        XCTAssertNil(legacy.pass?.endZoneCloserID)
++                        XCTAssertFalse(legacy.film(name: { String($0) }).chart.contains { $0.label == "Closed at catch point" })
++                    }
++                    closedRoutes.insert(pass.target == .outlet ? "outlet" : pass.secondRead?.targeted == true ? "second" : "first")
++                    closures += 1
++                }
++                if event.kind == .completion && air > remaining {
++                    XCTAssertEqual(event.yards, remaining)
++                    XCTAssertEqual(event.scoringTeam, event.offenseID)
++                    XCTAssertEqual(pass.measuredEndZoneDepth, true)
++                    XCTAssertGreaterThanOrEqual(event.points, 6)
++                    XCTAssertLessThanOrEqual(air, remaining + 10)
++                    XCTAssertFalse(event.film(name: { String($0) }).chart.contains { $0.label == "After catch" })
++                    touchdowns += 1
++                }
++                if air > remaining + 10 {
++                    XCTAssertEqual(event.kind, .incompletion)
++                    XCTAssertTrue(event.film(name: { String($0) }).result.hasPrefix("Overthrown out of the end zone"))
++                    XCTAssertEqual(pass.catchable, false)
++                    XCTAssertNil(pass.breakupByID)
++                    XCTAssertNil(pass.endZoneCloserID)
++                }
++            }
++        }
++        XCTAssertGreaterThan(closures, 0)
++        XCTAssertGreaterThan(touchdowns, 0)
++        XCTAssertTrue(closedRoutes.isSuperset(of: ["second", "first"]))
++    }
++
++    func testAQuarterbackUnderPressureCanFindTheOutletBeforeItsOwnDefenderCloses() throws {
++        let clubs = Career(seed: 64511).clubs
++        var quarterback = clubs[0].depth(at: .qb)[0]
++        quarterback.skills.awareness = 92
++        var first = clubs[0].depth(at: .wr)[0]
++        first.skills.technique = 45
++        let corner = clubs[1].depth(at: .cb)[0], safety = clubs[1].depth(at: .s)[0], linebacker = clubs[1].depth(at: .lb)[0]
++        let yardsToGoal = 2
++        for position in [Position.rb, .te] {
++            let outlet = clubs[0].depth(at: position)[0]
++            var pocket = PassMatchup(quarterback: quarterback, receiver: first, outlet: outlet, protection: 60, rush: 85,
++                                     coverage: 90, attack: .quick, shell: .press, yardsToGoal: yardsToGoal, holdsOutlet: false)
++            pocket.duties = CoverageDuties(short: corner, deep: safety, outlet: linebacker)
++            pocket.secondRoute = SecondRoute(receiver: clubs[0].depth(at: .wr)[1], defender: clubs[1].depth(at: .cb)[1], deep: false)
++            let witness = try XCTUnwrap((UInt64(1)...32768).lazy.map { Passing.resolve(pocket, seed: $0) }.first {
++                $0.pressured && $0.target == .outlet && $0.endZoneCloserID != nil
++            })
++            XCTAssertTrue(witness.outletCoverage?.open == true)
++            XCTAssertEqual(witness.endZoneCloserID, linebacker.id)
++            XCTAssertNotEqual(witness.endZoneCloserID, corner.id)
++            XCTAssertGreaterThanOrEqual(try XCTUnwrap(witness.targetAirYards), yardsToGoal)
++        }
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/FieldCatchPointTests.swift b/Tests/PersonnelCoreTests/FieldCatchPointTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/FieldCatchPointTests.swift
+@@ -0,0 +1,83 @@
++import XCTest
++@testable import PersonnelCore
++
++final class FieldCatchPointTests: XCTestCase {
++    func testAReceiverCanPullAwayOrLoseHisWindowDuringTheThrow() throws {
++        let clubs = Career(seed: 64512).clubs
++        let receiver = clubs[0].depth(at: .wr)[0]
++        var quick = clubs[1].depth(at: .cb)[0]
++        var slow = quick
++        quick.skills.speed = 92
++        quick.skills.technique = 92
++        quick.skills.awareness = 92
++        slow.skills.speed = 54
++        slow.skills.technique = 54
++        slow.skills.awareness = 54
++        for (vertical, depth) in [(true, 32), (false, 16)] {
++            func placement(_ defender: Athlete, seed: UInt64) throws -> Double {
++                try XCTUnwrap(FieldCatchPoint.read(receiver: receiver, defender: defender, support: nil, shell: .press,
++                                                   alignment: .outside, air: depth, goal: 60, vertical: vertical, open: true,
++                                                   lead: 0.28, seed: seed)).placementEffect
++            }
++            let quickTotal = try (1...256).reduce(0.0) { try $0 + placement(quick, seed: UInt64($1)) }
++            let slowTotal = try (1...256).reduce(0.0) { try $0 + placement(slow, seed: UInt64($1)) }
++            XCTAssertGreaterThan(slowTotal, quickTotal)
++        }
++        XCTAssertNil(FieldCatchPoint.read(receiver: receiver, defender: quick, support: nil, shell: .quarters,
++                                         alignment: .slot, air: 25, goal: 22, vertical: true, open: true, lead: 0.28, seed: 7))
++        XCTAssertNil(FieldCatchPoint.read(receiver: receiver, defender: quick, support: nil, shell: .press,
++                                         alignment: .outside, air: 4, goal: 22, vertical: false, open: true, lead: 0.28, seed: 7))
++    }
++
++    func testTheNearSafetyCanContestTheSeamWithoutBecomingTwoTacklers() throws {
++        let clubs = Career(seed: 64513).clubs
++        var receiver = clubs[0].depth(at: .te)[0]
++        receiver.skills.speed = 94
++        var trail = clubs[1].depth(at: .cb)[0]
++        trail.skills.speed = 54
++        var safety = clubs[1].depth(at: .s)[0]
++        safety.skills.awareness = 95
++        safety.skills.speed = 93
++        let pass = { (across: Bool, seed: UInt64) in
++            FieldCatchPoint.read(receiver: receiver, defender: trail, support: RouteSupport(defender: safety, acrossField: across),
++                                 shell: .quarters, alignment: .attached, air: 36, goal: 76, vertical: true,
++                                 open: true, lead: 0.72, seed: seed)
++        }
++        var far = 0, near = 0
++        for seed in UInt64(1)...512 {
++            let sameSide = try XCTUnwrap(pass(false, seed)), farSide = try XCTUnwrap(pass(true, seed))
++            if sameSide.inReach && sameSide.nearest.id == safety.id { near += 1 }
++            if farSide.inReach && farSide.nearest.id == safety.id { far += 1 }
++        }
++        XCTAssertGreaterThan(near, far)
++        XCTAssertGreaterThan(far, 0)
++    }
++
++    func testRealTargetsPreserveTheAssignedDefenderAndCreditThePlayerAtTheBall() throws {
++        let clubs = Career(seed: 64511).clubs
++        var helpers = 0, credited = 0, caught = 0
++        for week in 1...48 {
++            var match = try FootballGame(home: clubs[week % 32], away: clubs[(week + 1) % 32], seed: UInt64(64511_000 + week))
++            for event in match.finish().events {
++                guard let pass = event.pass, let defender = pass.catchPointDefenderID else { continue }
++                XCTAssertTrue(event.defensiveUnit.contains(defender))
++                XCTAssertNotEqual(defender, pass.blitz?.rusherID)
++                XCTAssertNil(pass.endZoneCloserID)
++                XCTAssertNotNil(event.targetDefender)
++                if defender != event.targetDefender { helpers += 1 }
++                if event.kind == .interception { XCTAssertEqual(event.defenderID, defender); credited += 1 }
++                if let breakup = pass.breakupByID { XCTAssertEqual(breakup, defender); credited += 1 }
++                if event.kind == .completion {
++                    caught += 1
++                    if let beaten = pass.catchPursuit?.beatenDefenderID { XCTAssertEqual(beaten, defender) }
++                    XCTAssertNotEqual(pass.catchPursuit?.supportTacklerID, defender)
++                }
++                let legacy = try PropertyListEncoder().encode(pass)
++                XCTAssertEqual(try PropertyListDecoder().decode(PassEvidence.self, from: legacy), pass)
++            }
++        }
++        XCTAssertGreaterThan(helpers, 0)
++        XCTAssertGreaterThan(credited, 0)
++        XCTAssertGreaterThan(caught, 0)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/PlayFilmTests.swift b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+--- a/Tests/PersonnelCoreTests/PlayFilmTests.swift
++++ b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+@@ -76,21 +76,34 @@
+                 XCTAssertEqual(rows["Pressure"], pass.pressured ? play.rusherID.map(name) : nil)
+                 let defender = pass.target == .outlet ? pass.outletCoverage?.defenderID : (pass.target == nil ? nil : (pass.secondRead?.targeted == true ? pass.secondRead?.defenderID : play.coverID))
+                 XCTAssertEqual(rows["In coverage"] ?? chart["In coverage"], defender.map(name))
++                let ballDefender = pass.catchPointDefenderID ?? defender
+                 if play.kind == .interception {
+-                    XCTAssertEqual(defender, play.defenderID)
+-                    XCTAssertEqual(rows["Interception"], defender.map(name))
++                    XCTAssertEqual(ballDefender, play.defenderID)
++                    XCTAssertEqual(rows["Interception"], ballDefender.map(name))
+                     XCTAssertEqual(BoxStat.passesDefended.contribution(play, for: defense), 1)
+                     if pass.pressured { seen.insert("pressured interception") }
+                 }
+                 if pass.target == .outlet && defender != play.coverID { seen.insert("switch to outlet defender") }
+                 if pass.breakupByID != nil {
+-                    XCTAssertEqual(pass.breakupByID, defender)
+-                    XCTAssertEqual(rows["Breakup"], defender.map(name))
+-                    XCTAssertNil(rows["In coverage"])
++                    XCTAssertEqual(pass.breakupByID, ballDefender)
++                    XCTAssertEqual(rows["Breakup"], ballDefender.map(name))
++                    if ballDefender == defender {
++                        XCTAssertNil(rows["In coverage"])
++                    } else {
++                        XCTAssertEqual(rows["In coverage"], defender.map(name))
++                        seen.insert("help broke up pass")
++                    }
+                     XCTAssertNotNil(pass.breakupContact)
+                     XCTAssertEqual(pass.result, .incomplete)
+                     XCTAssertNotEqual(pass.drop, true)
+-                    XCTAssertEqual(pass.targetOpen, false)
++                    if let closing = pass.endZoneCloserID {
++                        XCTAssertEqual(closing, defender)
++                        XCTAssertEqual(pass.targetOpen, true)
++                    } else if pass.catchPointDefenderID == nil {
++                        XCTAssertEqual(pass.targetOpen, false)
++                    } else if pass.targetOpen == true {
++                        seen.insert("defender recovered after release")
++                    }
+                     XCTAssertEqual(BoxStat.passesDefended.contribution(play, for: defense), 1)
+                     XCTAssertNil(BoxStat.passesDefended.contribution(play, for: play.offenseID))
+                     seen.insert(pass.target == .outlet ? "outlet breakup" : "primary breakup")
+@@ -100,7 +113,8 @@
+                 XCTAssertFalse(film.result.contains(pass.observation))
+             }
+         }
+-        XCTAssertEqual(seen, ["pressured interception", "switch to outlet defender", "primary breakup", "outlet breakup", "drop", "sack"])
++        XCTAssertEqual(seen, ["pressured interception", "switch to outlet defender", "primary breakup", "outlet breakup",
++                              "drop", "sack", "help broke up pass", "defender recovered after release"])
+     }
+ 
+     func testProgressionsRecordOnlyReachedWindowsAndSurviveSaving() throws {
+@@ -120,7 +134,8 @@
+                 XCTAssertNotEqual(read.receiverID, pass.pickup?.playerID)
+                 XCTAssertTrue(play.offensiveUnit.contains(read.receiverID))
+                 XCTAssertTrue(play.defensiveUnit.contains(read.defenderID))
+-                XCTAssertFalse(read.deep && 100 - play.spot < 12)
++                let yardsToBackLine = 110 - play.spot
++                XCTAssertFalse(read.deep && yardsToBackLine <= 12)
+                 XCTAssertEqual(BoxStat.progressions.contribution(play, for: play.offenseID), 1)
+                 var qbWork = passers[qb, default: ProgressionWork()]
+                 qbWork.decisions += 1
+diff --git a/Tests/PersonnelCoreTests/ReceiverRouteTests.swift b/Tests/PersonnelCoreTests/ReceiverRouteTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceiverRouteTests.swift
+@@ -0,0 +1,139 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceiverRouteTests: XCTestCase {
++    func testFormationAssignmentsDistinguishTheBoundarySlotAndAttachedEnd() {
++        let twoEnds = ScrimmagePersonnel(twoTightEnds: true, nickel: true).offenseSlots
++        let threeWide = ScrimmagePersonnel(twoTightEnds: false, nickel: true).offenseSlots
++        XCTAssertEqual(ReceiverAlignment(slot: 7, assignment: threeWide[7]), .outside)
++        XCTAssertEqual(ReceiverAlignment(slot: 10, assignment: threeWide[10]), .slot)
++        XCTAssertEqual(ReceiverAlignment(slot: 10, assignment: twoEnds[10]), .attached)
++        XCTAssertNil(ReceiverAlignment(slot: 1, assignment: threeWide[1]))
++    }
++
++    func testCoachsCalledRoutesSetBothLandmarksAndLeaveTheQuarterbackHisRead() throws {
++        let clubs = Career(seed: 64511).clubs
++        var qb = clubs[0].depth(at: .qb)[0]
++        qb.style.patience = 0.95
++        qb.style.vertical = 0.10
++        let receivers = clubs[0].depth(at: .wr), corners = clubs[1].depth(at: .cb)
++        let safety = clubs[1].depth(at: .s)[0], linebacker = clubs[1].depth(at: .lb)[0]
++        var m = PassMatchup(quarterback: qb, receiver: receivers[0], outlet: clubs[0].depth(at: .rb)[0],
++                            protection: 90, rush: 65, coverage: 91, attack: .quick, shell: .quarters, yardsToGoal: 48)
++        m.primaryAlignment = .outside
++        m.secondAlignment = .slot
++        m.calledFirstRoute = CalledRoute(airYards: 45, vertical: true)
++        m.calledSecondRoute = CalledRoute(airYards: 13, vertical: false)
++        m.secondRoute = SecondRoute(receiver: receivers[1], defender: corners[1], deep: true)
++        m.duties = CoverageDuties(short: corners[0], deep: safety, outlet: linebacker)
++        var primary = 0, second = 0, exits = 0
++        for seed in UInt64(1)...1024 {
++            let p = Passing.resolve(m, seed: seed)
++            var draw = RandomSource(seed: seed)
++            let values = (0..<10).map { _ in draw.unit() }
++            XCTAssertTrue(p.lookedDeep)
++            XCTAssertEqual(p.routeTime, Passing.routeWindow(receivers[0], airYards: 45, timing: values[2]), accuracy: 0.000001)
++            if let read = p.secondRead, read.targeted {
++                XCTAssertFalse(read.deep)
++                XCTAssertEqual(p.targetAirYards, 13)
++                second += 1
++            } else if p.target == .downfield {
++                XCTAssertEqual(p.targetAirYards, 45)
++                primary += 1
++            } else {
++                exits += 1
++            }
++        }
++        XCTAssertGreaterThan(primary, 0)
++        XCTAssertGreaterThan(second, 0)
++        XCTAssertGreaterThan(exits, 0)
++        m.screen = ScreenPass(blocker: receivers[1], force: corners[0], pursuit: safety, kind: .perimeter)
++        var screenThrows = 0
++        for seed in UInt64(1)...96 {
++            var draw = RandomSource(seed: seed)
++            let values = (0..<10).map { _ in draw.unit() }
++            let depth = ScreenKind.perimeter.targetDepth(draw: values[9])
++            let p = Passing.resolve(m, seed: seed)
++            XCTAssertFalse(p.lookedDeep)
++            XCTAssertNil(p.secondRead)
++            XCTAssertEqual(p.routeTime, ScreenKind.perimeter.window(receiver: receivers[0], depth: depth, timing: values[2]), accuracy: 0.000001)
++            if let air = p.targetAirYards {
++                XCTAssertEqual(air, depth)
++                screenThrows += 1
++            }
++        }
++        XCTAssertGreaterThan(screenThrows, 0)
++    }
++
++    func testOutsideAndSlotTargetsReflectHowTheStaffUsesThisReceiver() {
++        let clubs = Career(seed: 64511).clubs
++        let qb = clubs[0].depth(at: .qb)[0]
++        var receiver = clubs[0].depth(at: .wr)[0]
++        func distances(_ alignment: ReceiverAlignment, _ tendency: Double, _ system: Attack) -> [Int] {
++            receiver.style.vertical = tendency
++            return (0..<128).map { i in
++                ReceiverRoute.plan(qb: qb, receiver: receiver, alignment: alignment, attack: system,
++                                   deep: true, backfield: false, draw: (Double(i) + 0.5) / 128,
++                                   goal: 92, seed: UInt64(i)).air
++            }
++        }
++        let outside = distances(.outside, 0.85, .spread)
++        let seam = distances(.slot, 0.85, .spread)
++        let underneath = distances(.outside, 0.15, .quick)
++        XCTAssertGreaterThan(outside.filter { $0 >= 30 }.count, seam.filter { $0 >= 30 }.count)
++        XCTAssertGreaterThan(seam.filter { $0 >= 30 }.count, underneath.filter { $0 >= 30 }.count)
++        for placements in [outside, seam, underneath] {
++            XCTAssertTrue(placements.contains { $0 >= 35 })
++            XCTAssertTrue(placements.contains { $0 < 20 })
++        }
++    }
++
++    func testClockAndBallUseTheSameLandmarkForEachReceiver() throws {
++        let clubs = Career(seed: 64511).clubs
++        var qb = clubs[0].depth(at: .qb)[0]
++        qb.style.patience = 0.95
++        qb.style.risk = 0.68
++        let first = clubs[0].depth(at: .wr)[0], second = clubs[0].depth(at: .wr)[1]
++        let back = clubs[0].depth(at: .rb)[0], corners = clubs[1].depth(at: .cb)
++        var m = PassMatchup(quarterback: qb, receiver: first, outlet: back,
++                            protection: 91, rush: 62, coverage: 88, attack: .spread, shell: .quarters, yardsToGoal: 16)
++        m.primaryAlignment = .outside
++        m.secondAlignment = .slot
++        m.secondRoute = SecondRoute(receiver: second, defender: corners[1], deep: true)
++        m.duties = CoverageDuties(short: corners[0], deep: clubs[1].depth(at: .s)[0], outlet: clubs[1].depth(at: .lb)[0])
++        var firstThrows = 0, secondThrows = 0, different = 0, beyondPlane = 0
++        for seed in UInt64(1)...2048 {
++            let p = Passing.resolve(m, seed: seed)
++            var draw = RandomSource(seed: seed)
++            let values = (0..<10).map { _ in draw.unit() }
++            let primary = ReceiverRoute.plan(qb: qb, receiver: first, alignment: .outside, attack: .spread,
++                                             deep: p.lookedDeep, backfield: false, draw: values[9], goal: 16, seed: seed)
++            XCTAssertEqual(p.routeTime, Passing.routeWindow(first, airYards: primary.air, timing: values[2]), accuracy: 0.000001)
++            guard let target = p.target, target != .outlet, let air = p.targetAirYards else { continue }
++            if air > 26 { XCTAssertEqual(p.result, .incomplete); continue }
++            if let read = p.secondRead, read.targeted {
++                let routeSeed = seed ^ 0x6f80b4e53ac99127
++                var spot = RandomSource(seed: routeSeed)
++                let secondary = ReceiverRoute.plan(qb: qb, receiver: second, alignment: .slot, attack: .spread,
++                                                   deep: read.deep, backfield: false, draw: spot.unit(), goal: 16, seed: routeSeed)
++                var timing = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
++                _ = timing.unit()
++                let reset = Passing.releaseTime(qb, window: p.routeTime) + max(0.15, 0.42 - (qb.skills.awareness - 65) * 0.006)
++                let routeWindow = Passing.routeWindow(second, airYards: secondary.air, timing: timing.unit()) + 0.14
++                XCTAssertEqual(read.readyTime, max(reset, routeWindow), accuracy: 0.000001)
++                XCTAssertEqual(air, secondary.air)
++                secondThrows += 1
++                if secondary.air != primary.air { different += 1 }
++                if secondary.air > 16 { beyondPlane += 1 }
++            } else {
++                XCTAssertEqual(air, primary.air)
++                firstThrows += 1
++                if primary.air > 16 { beyondPlane += 1 }
++            }
++        }
++        XCTAssertGreaterThan(firstThrows, 0)
++        XCTAssertGreaterThan(secondThrows, 0)
++        XCTAssertGreaterThan(different, 0)
++        XCTAssertGreaterThan(beyondPlane, 0)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift b/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ReceivingRouteOutlookTests.swift
+@@ -0,0 +1,37 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ReceivingRouteOutlookTests: XCTestCase {
++    func testReturningOutsideStarterChangesTheProjectedRouteAssignmentForTheWeeksHePlays() {
++        var club = Career(seed: 6026).clubs[0]
++        club.plan.offense = .spread
++        let depth = club.depth(at: .wr)
++        var receiver = depth[0]
++        receiver.style.vertical = 0.95
++        // Only two receivers are available before the veteran returns. Both play outside.
++        let outside = ReceivingOutlook(receiver, club: club, projectedDepth: [depth[2], receiver])
++        var slotDepth = [depth[1], depth[2], receiver]
++        let slot = ReceivingOutlook(receiver, club: club, projectedDepth: slotDepth)
++        XCTAssertNotEqual(outside.deep, slot.deep)
++        XCTAssertNotEqual(outside.early, slot.early)
++        slotDepth[0].weeksOut = 8
++        let mixed = ReceivingOutlook(receiver, club: club, projectedDepth: slotDepth)
++        XCTAssertEqual(mixed.deep, (8 * outside.deep + 10 * slot.deep) / 18, accuracy: 0.000001)
++        XCTAssertEqual(mixed.early, (8 * outside.early + 10 * slot.early) / 18, accuracy: 0.000001)
++    }
++
++    func testAnIncomingReceiverGetsTheSameRoleForecastAsHisProjectedSigningDepth() throws {
++        let clubs = Career(seed: 64514).clubs
++        var club = clubs[0], receiver = clubs[1].depth(at: .wr)[0]
++        receiver.skills.technique = 95
++        receiver.skills.awareness = 90
++        club.plan.offense = .quick
++        let depth = club.depth(at: .wr)
++        let rank = try XCTUnwrap(club.preferredSigningRank(for: receiver, aheadOf: depth[...]))
++        var signed = depth
++        signed.insert(receiver, at: rank)
++        let incoming = ReceivingOutlook(receiver, club: club)
++        let rostered = ReceivingOutlook(receiver, club: club, projectedDepth: signed)
++        XCTAssertEqual(incoming, rostered)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/RouteCatchRunTests.swift b/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/RouteCatchRunTests.swift
+@@ -0,0 +1,107 @@
++import XCTest
++@testable import PersonnelCore
++
++final class RouteCatchRunTests: XCTestCase {
++    func testCoverageDefenderAndPursuitAngleAffectTheSameCatches() {
++        let clubs = Career(seed: 64511).clubs
++        let receiver = clubs[0].depth(at: .wr)[0], safety = clubs[1].depth(at: .s)[0]
++        var defender = clubs[1].depth(at: .cb)[0]
++        func runs(open: Bool, across: Bool) -> (yards: Int, beaten: Int) {
++            var yards = 0, beaten = 0
++            for seed in UInt64(1)...1024 {
++                let result = RouteCatchRun.resolve(receiver: receiver, defender: defender, support: RouteSupport(defender: safety, acrossField: across),
++                                                   air: 11, vertical: false, open: open, releaseLead: open ? 0.52 : 0,
++                                                   yardsToGoal: 66, shell: .quarters, seed: seed)
++                yards += result.yards
++                beaten += result.pursuit?.beatenDefenderID == defender.id ? 1 : 0
++            }
++            return (yards, beaten)
++        }
++        defender.skills.technique = 45
++        defender.skills.awareness = 50
++        let weak = runs(open: true, across: false)
++        let closed = runs(open: false, across: false)
++        let farHelp = runs(open: true, across: true)
++        XCTAssertGreaterThan(weak.yards, closed.yards)
++        XCTAssertGreaterThan(farHelp.yards, weak.yards)
++        defender.skills.technique = 90
++        defender.skills.awareness = 85
++        let strong = runs(open: true, across: false)
++        XCTAssertLessThan(strong.yards, weak.yards)
++        XCTAssertLessThan(strong.beaten, weak.beaten)
++    }
++
++    func testGoalLineSafetyCanStopTheRunnerOrLoseTheAngle() throws {
++        let clubs = Career(seed: 64511).clubs
++        let receiver = clubs[0].depth(at: .wr)[0], defender = clubs[1].depth(at: .cb)[0], safety = clubs[1].depth(at: .s)[0]
++        var stops = 0, scores = 0
++        for seed in UInt64(1)...1024 {
++            let result = RouteCatchRun.resolve(receiver: receiver, defender: defender,
++                                               support: RouteSupport(defender: safety, acrossField: false), air: 5, vertical: false,
++                                               open: true, releaseLead: 0.45, yardsToGoal: 8, shell: .quarters, seed: seed)
++            XCTAssertTrue((0...3).contains(result.yards))
++            if let stopped = result.pursuit?.supportTacklerID {
++                XCTAssertEqual(stopped, safety.id)
++                XCTAssertLessThan(result.yards, 3)
++                stops += 1
++            }
++            if result.yards == 3 { scores += 1 }
++        }
++        XCTAssertGreaterThan(stops, 0)
++        XCTAssertGreaterThan(scores, 0)
++    }
++
++    private func checkGainBeforeTheGoal(_ pass: PassEvidence, spot: Int) throws {
++        let air = try XCTUnwrap(pass.targetAirYards)
++        XCTAssertLessThan(air, 100 - spot)
++        if pass.target == .outlet { return }
++        if pass.backReadAlignment == .backfield && !pass.lookedDeep && pass.secondRead?.targeted != true { return }
++        XCTAssertGreaterThan(air, 0)
++    }
++
++    func testOnlyAnOnFieldDefenderCanEarnCatchAndRunEvidence() throws {
++        let career = Career(seed: 64511)
++        var escaped = 0, pursuitStops = 0, restoredOne = false
++        var targets = Set<String>()
++        for seed in 1...32 {
++            var game = try FootballGame(home: career.clubs[seed % 32], away: career.clubs[(seed + 1) % 32], seed: UInt64(seed))
++            for event in game.finish().events {
++                guard let pass = event.pass, let pursuit = pass.catchPursuit else { continue }
++                XCTAssertEqual(event.kind, .completion)
++                XCTAssertNil(pass.screen)
++                try checkGainBeforeTheGoal(pass, spot: event.spot)
++                targets.insert(try XCTUnwrap(pass.target).rawValue)
++                let chart = event.film(name: { "Player \($0)" }).chart
++                if let beaten = pursuit.beatenDefenderID {
++                    XCTAssertEqual(beaten, pass.catchPointDefenderID ?? event.targetDefender)
++                    XCTAssertTrue(event.defensiveUnit.contains(beaten))
++                    XCTAssertTrue(chart.contains(FilmFact(label: "Missed tackle", value: "Player \(beaten)")))
++                    escaped += 1
++                }
++                if let stopped = pursuit.supportTacklerID {
++                    XCTAssertNotEqual(stopped, pass.catchPointDefenderID ?? event.targetDefender)
++                    XCTAssertNotEqual(stopped, pass.blitz?.rusherID)
++                    XCTAssertTrue(event.defensiveUnit.contains(stopped))
++                    XCTAssertLessThan(event.yards, 100 - event.spot)
++                    XCTAssertTrue(chart.contains(FilmFact(label: "Pursuit tackle", value: "Player \(stopped)")))
++                    pursuitStops += 1
++                }
++                if !restoredOne {
++                    let saved = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(event))
++                    XCTAssertEqual(saved, event)
++                    var legacy = event
++                    legacy.pass?.catchPursuit = nil
++                    let older = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(legacy))
++                    XCTAssertNil(older.pass?.catchPursuit)
++                    XCTAssertFalse(older.film(name: String.init).chart.contains { ["Missed tackle", "Pursuit tackle"].contains($0.label) })
++                    restoredOne = true
++                }
++            }
++        }
++        XCTAssertGreaterThan(escaped, 0)
++        XCTAssertGreaterThan(pursuitStops, 0)
++        XCTAssertTrue(targets.contains(PassTarget.outlet.rawValue))
++        XCTAssertTrue(targets.contains(PassTarget.downfield.rawValue))
++        XCTAssertTrue(restoredOne)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/WideoutDeploymentTests.swift b/Tests/PersonnelCoreTests/WideoutDeploymentTests.swift
+new file mode 100644
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/WideoutDeploymentTests.swift
+@@ -0,0 +1,50 @@
++import XCTest
++@testable import PersonnelCore
++
++final class WideoutDeploymentTests: XCTestCase {
++    func testMovingAReceiverReusesTheElevenSelectedFromTheDepthChart() throws {
++        let teams = Career(seed: 64513).clubs
++        var club = teams[0]
++        let wideouts = club.depth(at: .wr)
++        club.move(wideouts[2].id, to: 0)
++        let offense = try AvailableRoster(club), defense = try AvailableRoster(teams[1])
++        let selected = offense.offensiveUnit(twoEnds: false, wear: [:])
++        var inside = Set<Int>()
++        for n in UInt64(1)...256 {
++            let aligned = offense.alignReceivers(selected, against: defense, seed: n)
++            XCTAssertEqual(Set(aligned.map(\.id)), Set(selected.map(\.id)))
++            XCTAssertEqual(aligned[9].id, selected[9].id)
++            XCTAssertEqual(aligned[0...6].map(\.id), selected[0...6].map(\.id))
++            XCTAssertEqual(aligned, offense.alignReceivers(selected, against: defense, seed: n))
++            inside.insert(aligned[10].id)
++        }
++        XCTAssertEqual(inside, Set([selected[7].id, selected[8].id, selected[10].id]))
++        XCTAssertEqual(selected[7].id, wideouts[2].id)
++        let two = offense.offensiveUnit(twoEnds: true, wear: [:])
++        XCTAssertEqual(two, offense.alignReceivers(two, against: defense, seed: 12))
++    }
++
++    func testTheInsideJobRespondsToReceiverFitAndCostsAnotherReceiverThatAlignment() throws {
++        let team = Career(seed: 64514).clubs[0]
++        let players = team.depth(at: .wr)
++        var specialist = players[0], outside = players[0]
++        specialist.skills.technique = 95
++        specialist.skills.awareness = 94
++        specialist.skills.speed = 67
++        specialist.style.vertical = 0.18
++        outside.skills.technique = 65
++        outside.skills.awareness = 67
++        outside.skills.speed = 97
++        outside.style.vertical = 0.92
++        let insideGroup = ReceiverDeployment(first: specialist, second: players[1], third: players[2], plan: team.plan)
++        let speedGroup = ReceiverDeployment(first: outside, second: players[1], third: players[2], plan: team.plan)
++        XCTAssertGreaterThan(insideGroup.slotShare(at: 0), speedGroup.slotShare(at: 0))
++        XCTAssertLessThan(insideGroup.slotShare(at: 2), speedGroup.slotShare(at: 2))
++        for group in [insideGroup, speedGroup] {
++            XCTAssertEqual((0...2).map { group.slotShare(at: $0) }.reduce(0, +), 1, accuracy: 0.000001)
++            var counts = [0, 0, 0]
++            for i in 0..<1000 { counts[group.slotRank(draw: (Double(i) + 0.5) / 1000)] += 1 }
++            for i in counts.indices { XCTAssertEqual(Double(counts[i]) / 1000, group.slotShare(at: i), accuracy: 0.002) }
++        }
++    }
++}

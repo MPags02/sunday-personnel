@@ -1,0 +1,463 @@
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -96,8 +96,14 @@
+                     if let fixture {
+                         let other = fixture.home == club ? fixture.away : fixture.home
+                         LabeledContent(fixture.home == club ? "Hosting" : "Visiting", value: career.clubs[other].name)
+-                    } else {
+-                        Text(career.week <= 18 ? "Your club has a bye this week." : "Follow the remaining playoff clubs.")
++                    } else if career.week <= 18 {
++                        Text("Your club has a bye this week.")
++                    }
++                    if career.week >= 15 {
++                        let field = PlayoffPicture(schedule: career.schedule, conference: club / 16)
++                        NavigationLink { PlayoffPictureRoom(career: career, conference: club / 16) } label: {
++                            Text(field.status(for: club, entering: career.week, name: { career.clubs[$0].name }))
++                        }
+                     }
+                     Button {
+                         store.edit { try $0.advanceWeek() }
+@@ -594,6 +600,7 @@
+             NavigationLink("League history") { LeagueHistoryRoom() }
+             NavigationLink("League leaders") { LeagueLeaders(game: career) }
+             NavigationLink("Season schedule") { SeasonScheduleRoom(career: career) }
++            NavigationLink("Playoff picture") { PlayoffPictureRoom(career: career, conference: conference) }
+             ForEach(0..<4) { division in
+                 let teams = table.filter { $0.id / 4 == conference * 4 + division }
+                 Section(["North", "East", "South", "West"][division]) {
+@@ -628,17 +635,20 @@
+     @State private var myClub = false
+ 
+     var body: some View {
++        let fields = selected >= 19 ? (0..<2).map { PlayoffPicture(schedule: career.schedule, conference: $0) } : []
+         List {
+             Picker("Week", selection: $selected) {
+-                ForEach(Set(career.schedule.map(\.week)).sorted(), id: \.self) { w in Text("Week \(w)").tag(w) }
++                ForEach(Set(career.schedule.map(\.week)).sorted(), id: \.self) { w in Text(Career.weekName(w)).tag(w) }
+             }
+             Toggle("My club only", isOn: $myClub)
+             let fixtures = career.schedule.filter { $0.week == selected && (!myClub || $0.includes(career.userClub ?? -1)) }
+-            if fixtures.isEmpty { Text(selected <= 18 ? "Bye week" : "No fixture for your club this round.") }
++            if fixtures.isEmpty, let id = career.userClub {
++                Text(selected <= 18 ? "Bye week" : fields[id / 16].status(for: id, entering: selected, name: { career.clubs[$0].name }))
++            }
+             ForEach(fixtures) { fixture in
+                 VStack(alignment: .leading) {
+-                    LabeledContent(career.clubs[fixture.away].name, value: fixture.awayScore.map(String.init) ?? "Away")
+-                    LabeledContent(career.clubs[fixture.home].name, value: fixture.homeScore.map(String.init) ?? "Home")
++                    LabeledContent(scheduleName(fixture.away, fields), value: fixture.awayScore.map(String.init) ?? "Away")
++                    LabeledContent(scheduleName(fixture.home, fields), value: fixture.homeScore.map(String.init) ?? "Home")
+                     if let film = career.archivedGame(for: fixture) {
+                         NavigationLink("Open game film") { ArchivedGameRoom(game: career, entry: film) }
+                     }
+@@ -648,4 +658,8 @@
+         .navigationTitle("Season schedule")
+         .onAppear { selected = min(22, career.week) }
+     }
+-}
++
++    private func scheduleName(_ club: Int, _ fields: [PlayoffPicture]) -> String {
++        fields.isEmpty ? career.clubs[club].name : fields[club / 16].seededName(club) { career.clubs[$0].name }
++    }
++}
+--- /dev/null
++++ b/App/PlayoffPictureRoom.swift
+@@ -0,0 +1,42 @@
++import SwiftUI
++
++struct PlayoffPictureRoom: View {
++    let career: Career
++    @State private var conference: Int
++
++    init(career: Career, conference: Int) {
++        self.career = career
++        _conference = State(initialValue: conference)
++    }
++
++    var body: some View {
++        let field = PlayoffPicture(schedule: career.schedule, conference: conference)
++        List {
++            Picker("Conference", selection: $conference) {
++                Text("Continental").tag(0)
++                Text("Federation").tag(1)
++            }.pickerStyle(.segmented)
++            if let cut = field.cutLine(name: { career.clubs[$0].name }) { Text(cut).font(.subheadline) }
++            if !field.hasResults { Text("The race opens after the first regular-season results.") }
++            ForEach(field.hasResults ? [0, 1, 2] : [], id: \.self) { group in
++                let range = [0..<4, 4..<7, 7..<16][group]
++                Section(["Division leaders", "Wild cards", "Outside the field"][group]) {
++                    ForEach(Array(field.order[range]), id: \.self) { club in
++                        DisclosureGroup {
++                            if let tie = field.tieNote(for: club, name: { career.clubs[$0].name }) {
++                                Text(tie).font(.caption)
++                            }
++                            NavigationLink("Club report") { ClubReportRoom(career: career, club: club) }
++                        } label: {
++                            VStack(alignment: .leading) {
++                                LabeledContent(career.clubs[club].name, value: field.record(for: club))
++                                Text(field.status(for: club, entering: career.week, name: { career.clubs[$0].name }))
++                                    .font(.caption).foregroundStyle(.secondary)
++                            }
++                        }
++                    }
++                }
++            }
++        }.navigationTitle(field.title)
++    }
++}
+--- a/Sources/PersonnelCore/League/CareerDecisions.swift
++++ b/Sources/PersonnelCore/League/CareerDecisions.swift
+@@ -34,7 +34,11 @@
+             try advanceWeek()
+             var events: [CalendarEvent] = []
+             if week == 9 { events.append(CalendarEvent(.deadline, "The trade deadline falls at the end of this week.")) }
+-            if week == 19 { events.append(CalendarEvent(.playoffs, "The playoff field is set.")) }
++            if week == 19 {
++                let field = PlayoffPicture(schedule: schedule, conference: club / 16)
++                let status = field.status(for: club, entering: week) { clubs[$0].name }
++                events.append(CalendarEvent(.playoffs, "Playoff field set · \(status)"))
++            }
+             if prefs.starterInjury {
+                 for p in clubs[club].players where available.contains(p.id) && p.weeksOut > 0 {
+                     events.append(CalendarEvent(.injury, "\(p.position.rawValue) \(p.name) is out for \(p.weeksOut) \(p.weeksOut == 1 ? "week" : "weeks").", player: p.id))
+--- /dev/null
++++ b/Sources/PersonnelCore/League/PlayoffPicture.swift
+@@ -0,0 +1,136 @@
++import Foundation
++
++/// The field and the race use the same division-winner and wild-card ordering as the schedule.
++public struct PlayoffPicture {
++    public let seeds: [Int]
++    public let order: [Int]
++    public let conference: Int
++    private let table: [TeamStanding]
++    private let regularFinished: Bool
++    private let postseason: [Fixture]
++    private let remaining: [Int: Int]
++
++    public init(schedule: [Fixture], conference: Int) {
++        self.conference = conference
++        let table = Standings.table(schedule)
++        self.table = table
++        let seeds = Standings.seeds(table, conference: conference)
++        self.seeds = seeds
++        let divisionWinners = Set(seeds.prefix(4))
++        let rest = table.filter { $0.id / 16 == conference && !divisionWinners.contains($0.id) }
++        order = Array(seeds.prefix(4)) + Standings.ranked(rest).map(\.id)
++        let regular = schedule.filter { $0.week <= 18 }
++        regularFinished = !regular.isEmpty && regular.allSatisfy(\.played)
++        var remaining: [Int: Int] = [:]
++        for game in regular where !game.played {
++            remaining[game.home, default: 0] += 1
++            remaining[game.away, default: 0] += 1
++        }
++        self.remaining = remaining
++        postseason = schedule.filter { $0.week > 18 }
++    }
++
++    public var conferenceName: String { conference == 0 ? "Continental" : "Federation" }
++    public var title: String { regularFinished ? "Playoff field" : "Playoff race" }
++    public var hasResults: Bool {
++        table.contains { $0.id / 16 == conference && $0.wins + $0.losses + $0.ties > 0 }
++    }
++    public func record(for club: Int) -> String { table[club].label }
++    public func seed(for club: Int) -> Int? { seeds.firstIndex(of: club).map { $0 + 1 } }
++
++    public func cutLine(name: (Int) -> String) -> String? {
++        guard hasResults, !regularFinished else { return nil }
++        let inside = order[6], outside = order[7]
++        return "#7 \(name(inside)) \(record(for: inside)) · First outside: \(name(outside)) \(record(for: outside))"
++    }
++
++    public func seededName(_ club: Int, name: (Int) -> String) -> String {
++        guard regularFinished, let seed = seed(for: club) else { return name(club) }
++        return "#\(seed) \(name(club))"
++    }
++
++    /// Bounds deliberately treat a tied rival as able to finish ahead. Games between rivals
++    /// can only narrow these bounds. Do not announce a berth or elimination on a projection.
++    enum Guarantee: String {
++        case bye = "Clinched #1 seed and bye"
++        case division = "Clinched division"
++        case berth = "Clinched playoff berth"
++        case out = "Eliminated from playoff race"
++    }
++
++    func guaranteed(_ club: Int) -> Guarantee? {
++        let points = table[club].recordPoints
++        let ceiling = points + 2 * remaining[club, default: 0]
++        let rivals = table.filter { $0.id / 16 == conference && $0.id != club }
++        let couldCatch = rivals.filter { $0.recordPoints + 2 * remaining[$0.id, default: 0] >= points }
++        let cannotCatch = rivals.filter { $0.recordPoints > ceiling }
++        if couldCatch.isEmpty { return .bye }
++        if !couldCatch.contains(where: { $0.id / 4 == club / 4 }) { return .division }
++        // Each division removes one champion before awarding the three wild cards. If the
++        // user's club does not win its division, that division also removes a rival champion.
++        func wildCards(_ group: [TeamStanding]) -> Int {
++            Dictionary(grouping: group, by: { $0.id / 4 }).values.reduce(0) { $0 + max(0, $1.count - 1) }
++        }
++        if wildCards(couldCatch) < 3 { return .berth }
++        if cannotCatch.contains(where: { $0.id / 4 == club / 4 }) && wildCards(cannotCatch) >= 3 {
++            return .out
++        }
++        return nil
++    }
++
++    public func status(for club: Int, entering week: Int, name: (Int) -> String) -> String {
++        let seed = seed(for: club)
++        if !regularFinished {
++            guard table[club].wins + table[club].losses + table[club].ties > 0 else { return "Season opener upcoming" }
++            let projected = seed.map { "Projected #\($0) \($0 <= 4 ? "division leader" : "wild card")" }
++            if let guarantee = guaranteed(club) {
++                if let seed, guarantee == .division || guarantee == .berth {
++                    return "\(guarantee.rawValue) · projected #\(seed)"
++                }
++                return guarantee.rawValue
++            }
++            return projected ?? "Outside projected field"
++        }
++        guard let seed else { return "Missed playoffs · \(record(for: club))" }
++        let clubGames = postseason.filter { $0.includes(club) && $0.week < week && $0.played }
++        if let last = clubGames.max(by: { $0.week < $1.week }), let winner = last.winner,
++           let homeScore = last.homeScore, let awayScore = last.awayScore {
++            if winner != club {
++                let own = club == last.home ? homeScore : awayScore
++                let other = club == last.home ? awayScore : homeScore
++                return "#\(seed) · Lost \(Career.weekName(last.week).lowercased()) \(own)–\(other) to \(name(winner))"
++            }
++            if last.week == 22 { return "#\(seed) · League champion" }
++        }
++        if week == 19 && seed == 1 { return "#1 seed · Wild-card bye · Hosts next round" }
++        return "#\(seed) \(seed <= 4 ? "division champion" : "wild card")"
++    }
++
++    /// Describe ties within their actual seeding pool. An unrelated club tied elsewhere
++    /// in the standings can change whether the league considers head-to-head comparable.
++    public func tieNote(for club: Int, name: (Int) -> String) -> String? {
++        guard table[club].wins + table[club].losses + table[club].ties > 0 else { return nil }
++        let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 })
++        let winners = Set(seeds.prefix(4))
++        let conferencePool = Standings.ranked(table.filter { $0.id / 16 == conference && winners.contains($0.id) == winners.contains(club) })
++        var pools: [([TeamStanding], String)] = []
++        if division.first?.percentage == table[club].percentage { pools.append((division, "Division")) }
++        pools.append((conferencePool, winners.contains(club) ? "Division champions" : "Wild cards"))
++        for (pool, label) in pools {
++            let tied = pool.filter { $0.percentage == table[club].percentage }
++            guard tied.count > 1, let index = tied.firstIndex(where: { $0.id == club }) else { continue }
++            let other = tied[index == 0 ? 1 : index - 1]
++            let subject = index == 0 ? name(club) : name(other.id)
++            let trailing = index == 0 ? name(other.id) : name(club)
++            let row = table[club]
++            let reason: String
++            if let head = Standings.comparableHeadToHead(tied), head[club] != head[other.id] {
++                reason = tied.count == 2 ? "head-to-head" : "head-to-head among tied clubs"
++            } else if row.differential != other.differential { reason = "point differential" }
++            else if row.pointsFor != other.pointsFor { reason = "points scored" }
++            else { reason = "league club order" }
++            return "\(label) · \(subject) ahead of \(trailing) on \(reason)."
++        }
++        return nil
++    }
++}
+--- a/Sources/PersonnelCore/League/Schedule.swift
++++ b/Sources/PersonnelCore/League/Schedule.swift
+@@ -118,19 +118,23 @@
+         return table
+     }
+ 
++    static func comparableHeadToHead(_ tied: [TeamStanding]) -> [Int: Int]? {
++        let members = Set(tied.map(\.id))
++        let headToHead = tied.map { row -> (id: Int, games: Int, points: Int) in
++            let matches = (row.against ?? [:]).filter { members.contains($0.key) }
++            return (row.id, matches.values.reduce(0) { $0 + $1.games }, matches.values.reduce(0) { $0 + $1.points })
++        }
++        guard let games = headToHead.first?.games, games > 0, headToHead.allSatisfy({ $0.games == games }) else { return nil }
++        return Dictionary(uniqueKeysWithValues: headToHead.map { ($0.id, $0.points) })
++    }
++
+     public static func ranked(_ group: [TeamStanding]) -> [TeamStanding] {
+         let groups = Dictionary(grouping: group, by: \.percentage)
+         return groups.keys.sorted(by: >).flatMap { percentage -> [TeamStanding] in
+             let tied = groups[percentage]!
+-            let members = Set(tied.map(\.id))
+-            let headToHead = tied.map { row -> (id: Int, games: Int, points: Int) in
+-                let matches = (row.against ?? [:]).filter { members.contains($0.key) }
+-                return (row.id, matches.values.reduce(0) { $0 + $1.games }, matches.values.reduce(0) { $0 + $1.points })
+-            }
+-            let comparable = Set(headToHead.map(\.games)).count == 1 && (headToHead.first?.games ?? 0) > 0
+-            let tiePoints = Dictionary(uniqueKeysWithValues: headToHead.map { ($0.id,$0.points) })
++            let tiePoints = comparableHeadToHead(tied)
+             return tied.sorted {
+-                if comparable, tiePoints[$0.id] != tiePoints[$1.id] { return tiePoints[$0.id]! > tiePoints[$1.id]! }
++                if let tiePoints, tiePoints[$0.id] != tiePoints[$1.id] { return tiePoints[$0.id]! > tiePoints[$1.id]! }
+                 if $0.differential != $1.differential { return $0.differential > $1.differential }
+                 if $0.pointsFor != $1.pointsFor { return $0.pointsFor > $1.pointsFor }
+                 return $0.id < $1.id
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PlayoffPictureTests.swift
+@@ -0,0 +1,77 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PlayoffPictureTests: XCTestCase {
++    private func completedSchedule() -> [Fixture] {
++        var games = CalendarMaker.regularSeason(year: 2026, finish: Array(0..<32))
++        var rng = RandomSource(seed: 415)
++        for i in games.indices {
++            games[i].homeScore = rng.integer(3...41) + (games[i].home % 4) * 4
++            games[i].awayScore = rng.integer(3...41) + (games[i].away % 4) * 4
++        }
++        return games
++    }
++
++    func testClinchBoundsSurviveEveryCombinationOfWinsLossesAndTiesInFourRemainingGames() {
++        var games = completedSchedule()
++        let remaining = Array(games.indices.filter { games[$0].week == 18 }.prefix(4))
++        for index in remaining { games[index].homeScore = nil; games[index].awayScore = nil }
++        let guarantees = (0..<2).map { PlayoffPicture(schedule: games, conference: $0) }
++        let actualGuarantees = (0..<32).compactMap { guarantees[$0 / 16].guaranteed($0) }
++        XCTAssertTrue(actualGuarantees.contains(.out))
++        XCTAssertTrue(actualGuarantees.contains(.division))
++        XCTAssertTrue(actualGuarantees.contains(.berth))
++        for scenario in 0..<81 {
++            var outcomes = scenario
++            for index in remaining {
++                games[index].awayScore = 24
++                games[index].homeScore = [12, 24, 37][outcomes % 3]
++                outcomes /= 3
++            }
++            let table = Standings.table(games)
++            for conf in 0..<2 {
++                let seeds = Standings.seeds(table, conference: conf)
++                for id in guarantees[conf].order {
++                    switch guarantees[conf].guaranteed(id) {
++                    case .bye: XCTAssertEqual(id, seeds.first)
++                    case .division: XCTAssertTrue(seeds.prefix(4).contains(id))
++                    case .berth: XCTAssertTrue(seeds.contains(id))
++                    case .out: XCTAssertFalse(seeds.contains(id))
++                    case nil: break
++                    }
++                }
++            }
++        }
++    }
++
++    func testByeMissedFieldAndLaterLossAreDifferentAndHistoricallyDated() throws {
++        var schedule = completedSchedule()
++        let original = PlayoffPicture(schedule: schedule, conference: 0)
++        let top = original.seeds[0], seventh = original.seeds[6], outside = original.order[7]
++        let name: (Int) -> String = { "Club \($0)" }
++        XCTAssertTrue(original.status(for: outside, entering: 19, name: name).contains("Missed playoffs"))
++        XCTAssertEqual(original.status(for: top, entering: 19, name: name), "#1 seed · Wild-card bye · Hosts next round")
++        XCTAssertEqual(original.status(for: seventh, entering: 19, name: name), "#7 wild card")
++        schedule.append(Fixture(id: 275, week: 20, home: top, away: seventh, homeScore: 10, awayScore: 13))
++        let later = PlayoffPicture(schedule: schedule, conference: 0)
++        XCTAssertTrue(later.status(for: top, entering: 19, name: name).contains("bye"))
++        XCTAssertEqual(later.status(for: top, entering: 21, name: name), "#1 · Lost division playoffs 10–13 to Club \(seventh)")
++        XCTAssertEqual(later.seededName(seventh, name: name), "#7 Club \(seventh)")
++        XCTAssertEqual(later.seeds, original.seeds)
++    }
++
++    func testTieExplanationUsesTheActualComparablePool() {
++        func game(_ id: Int, _ home: Int, _ away: Int, _ h: Int, _ a: Int) -> Fixture {
++            Fixture(id: id, week: 1, home: home, away: away, homeScore: h, awayScore: a)
++        }
++        let name: (Int) -> String = { "Club \($0)" }
++        // Clubs 0 and 1 finish 1–1. Club 0 won their meeting despite a worse differential.
++        var games = [game(0, 0, 1, 20, 17), game(1, 0, 4, 7, 35), game(2, 1, 5, 35, 7)]
++        var field = PlayoffPicture(schedule: games, conference: 0)
++        XCTAssertEqual(field.tieNote(for: 1, name: name), "Division · Club 0 ahead of Club 1 on head-to-head.")
++        // Club 2 also finishes 1–1 but never played either. The three-way group goes to differential.
++        games += [game(3, 2, 6, 28, 7), game(4, 2, 7, 7, 14)]
++        field = PlayoffPicture(schedule: games, conference: 0)
++        XCTAssertEqual(field.tieNote(for: 2, name: name), "Division · Club 1 ahead of Club 2 on point differential.")
++    }
++}
+--- a/Windows/Engine/Calendar.swift
++++ b/Windows/Engine/Calendar.swift
+@@ -24,6 +24,10 @@
+     if week < 22 { page.actions.append(Choice("navigate", "Next week", option: "Schedule/\(week + 1)")) }
+     if week != current { page.actions.append(Choice("navigate", "Current week", option: "Schedule")) }
+     let fixtures = game.schedule.filter { $0.week == week }.sorted { $0.includes(user) && !$1.includes(user) }
++    let fields = week >= 19 ? (0..<2).map { PlayoffPicture(schedule: game.schedule, conference: $0) } : []
++    func teamName(_ id: Int) -> String {
++        fields.isEmpty ? game.clubs[id].name : fields[id / 16].seededName(id) { game.clubs[$0].name }
++    }
+     for fixture in fixtures {
+         let away = game.clubs[fixture.away], home = game.clubs[fixture.home]
+         let score: String
+@@ -31,9 +35,11 @@
+         else { score = "Upcoming" }
+         var actions = [Choice("navigate", away.name, option: "Club/\(away.id)"), Choice("navigate", home.name, option: "Club/\(home.id)")]
+         if let film = game.archivedGame(for: fixture) { actions.insert(Choice("navigate", "Open game film", option: "Archive/\(film.id)"), at: 0) }
+-        page.rows.append(Entry(key: String(fixture.id), cells: [away.name, home.name, score], detail: "\(away.name) at \(home.name)\n\n\(score)", actions: actions))
++        page.rows.append(Entry(key: String(fixture.id), cells: [teamName(away.id), teamName(home.id), score], detail: "\(teamName(away.id)) at \(teamName(home.id))\n\n\(score)", actions: actions))
+     }
+     if fixtures.isEmpty { page.subtitle += " · Matchups will be set after the previous round." }
+-    else if !fixtures.contains(where: { $0.includes(user) }) { page.subtitle += week < 19 ? " · Your club has a bye." : " · Your club has no game this round." }
++    else if !fixtures.contains(where: { $0.includes(user) }) {
++        page.subtitle += week < 19 ? " · Your club has a bye." : " · " + fields[user / 16].status(for: user, entering: week) { game.clubs[$0].name }
++    }
+     return page
+ }
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -124,9 +124,11 @@
+             p.rows = f.events.map { gameFilmRow($0, in: g, name: name) }
+         } else { p.subtitle = "Game film appears after your club plays its first game." }
+     case let route where route == "Leaders" || route.hasPrefix("Leaders/"): p = leagueLeaderPage(g, room: route)
++    case let route where route == "Playoff picture" || route.hasPrefix("Playoff picture/"):
++        p = playoffPicturePage(g, room: route, user: id)
+     case "Standings":
+         p = Page(screen: room, title: "League standings", subtitle: "Regular-season record across the league.", columns: ["Club", "Record", "Points for", "Points against"])
+-        p.actions = [Choice("navigate", "Season schedule", option: "Schedule"), Choice("navigate", "League leaders", option: "Leaders"), Choice("navigate", "League history", option: "History")]
++        p.actions = [Choice("navigate", "Playoff picture", option: "Playoff picture"), Choice("navigate", "Season schedule", option: "Schedule"), Choice("navigate", "League leaders", option: "Leaders"), Choice("navigate", "League history", option: "History")]
+         p.rows = Standings.ranked(Standings.table(g.schedule)).map { s in
+             Entry(key: String(s.id), cells: [g.clubs[s.id].name, s.label, String(s.pointsFor), String(s.pointsAgainst)],
+                   detail: "\(g.offices[s.id].mandate) · Head coach \(g.offices[s.id].coach)\n\n\(g.clubs[s.id].plan.offense.rawValue) / \(g.clubs[s.id].plan.defense.rawValue)",
+@@ -260,6 +262,15 @@
+         p.subtitle = g.matchup(for: t.id).map { "This week  ·  \(g.clubs[$0.away].name) at \(g.clubs[$0.home].name)" } ?? "Your club has no game this week."
+         p.actions = [Choice("week", "Advance one week"), Choice("navigate", "Advance several weeks", option: "Calendar"),
+                      Choice("seasonEnd", "Sim to offseason", confirm: "Simulate the remaining season and playoffs with the current depth chart? Each week saves as it finishes.")]
++        if g.week >= 15 {
++            let field = PlayoffPicture(schedule: g.schedule, conference: t.id / 16)
++            let status = field.status(for: t.id, entering: g.week) { g.clubs[$0].name }
++            if let game = g.matchup(for: t.id) {
++                let home = game.home == t.id
++                p.subtitle = "\(status) · \(home ? "Hosting" : "At") \(g.clubs[home ? game.away : game.home].name)"
++            } else { p.subtitle = status }
++            p.actions.append(Choice("navigate", "Playoff picture", option: "Playoff picture"))
++        }
+         let returns = g.clearedFromIR(for: t.id)
+         if let first = returns.first {
+             let title = returns.count == 1 ? "\(first.name) cleared · Review return" : "\(returns.count) cleared from IR"
+--- /dev/null
++++ b/Windows/Engine/PlayoffPicturePage.swift
+@@ -0,0 +1,27 @@
++import Foundation
++
++func playoffPicturePage(_ career: Career, room: String, user: Int) -> Page {
++    let selected = Int(room.split(separator: "/").dropFirst().first ?? "")
++    let conference = selected.flatMap { (0..<2).contains($0) ? $0 : nil } ?? user / 16
++    let field = PlayoffPicture(schedule: career.schedule, conference: conference)
++    let other = conference == 0 ? "Federation" : "Continental"
++    let name = { career.clubs[$0].name }
++    var page = Page(screen: "Playoff picture/\(conference)", title: field.title,
++                    subtitle: "\(field.conferenceName) · Four division winners and three wild cards",
++                    columns: ["Club", "Record", "Playoff position"])
++    page.actions = [Choice("navigate", other, option: "Playoff picture/\(1 - conference)"),
++                    Choice("navigate", "Season schedule", option: "Schedule"), Choice("navigate", "Standings", option: "Standings")]
++    guard field.hasResults else {
++        page.subtitle = "\(field.conferenceName) · The race opens after the first regular-season results."
++        return page
++    }
++    if let cut = field.cutLine(name: name) { page.subtitle = "\(field.conferenceName) · \(cut)" }
++    page.rows = field.order.map { id in
++        let status = field.status(for: id, entering: career.week, name: name)
++        var detail = [status]
++        if let tie = field.tieNote(for: id, name: name) { detail.append(tie) }
++        return Entry(key: String(id), cells: [name(id), field.record(for: id), status],
++                     detail: detail.joined(separator: "\n"), actions: [Choice("navigate", "Open club report", option: "Club/\(id)")], clubID: id)
++    }
++    return page
++}

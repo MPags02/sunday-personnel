@@ -1,0 +1,54 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index fb140fd..133a0ee 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -239,14 +239,29 @@ def audit_plays(game, by_period, by_score):
+ 
+         if kind in ("completion", "incompletion", "interception"):
+             credit("passerID", "attempts")
++            credit("targetID", "targets")
++        if kind == "interception":
++            credit("passerID", "interceptions")
+         if kind == "completion":
+             credit("passerID", "completions")
+             credit("passerID", "passYards", play["yards"])
+             credit("targetID", "catches")
+             credit("targetID", "receivingYards", play["yards"])
++            if play.get("scoringTeam") == team and play["points"] >= 6:
++                credit("passerID", "passTD")
++                credit("targetID", "receivingTD")
++        passing_film = play.get("pass", {})
++        if passing and passing_film.get("pressured"):
++            credit("rusherID", "pressures")
+         if kind == "sack":
+             credit("passerID", "sacksTaken")
+             credit("defenderID", "defensiveSacks")
++            if game.get("chartsSackProtection") and passing_film.get("sackTiming") == "beforeFirstRelease":
++                # Only charge the recorded blocker if this defender beat his assignment on the field.
++                blocker, rusher = play.get("blockerID"), play.get("rusherID")
++                if (passing_film.get("rushLane") and blocker in play.get("offensiveUnit", [])
++                        and rusher in play.get("defensiveUnit", []) and rusher == play.get("defenderID")):
++                    credit("blockerID", "sacksAllowed")
+         if kind in ("run", "fumble", "scramble", "kneel"):
+             credit("carrierID", "rushes")
+             credit("carrierID", "rushYards", play["yards"])
+@@ -257,14 +272,17 @@ def audit_plays(game, by_period, by_score):
+     for side in ("home", "away"):
+         if scores[game[side + "ID"]] != game[side + "Points"]:
+             raise ValueError(f"Scoring plays disagree with the final score for {side} in {fixture}")
+-    stats = ("attempts", "completions", "passYards", "sacksTaken", "rushes",
+-             "rushYards", "catches", "receivingYards", "defensiveSacks")
++    stats = ("attempts", "completions", "passYards", "passTD", "interceptions", "sacksTaken",
++             "rushes", "rushYards", "targets", "catches", "receivingYards", "receivingTD",
++             "defensiveSacks", "pressures", "sacksAllowed")
+     for player in players.keys() | game["players"].keys():
+         quarters = players[player]
+         official = game["players"].get(player, {})
+         for stat in stats:
+             actual = sum(row[stat] for row in quarters.values())
+             expected = official.get(stat, 0)
++            if stat == "sacksAllowed":
++                expected = official.get("film", {}).get("sackProtection", {}).get(stat, 0)
+             if actual != expected:
+                 raise ValueError(f"{fixture}, player {player}, {stat}: plays add to {actual}, game box shows {expected}")
+     return len(game["players"])

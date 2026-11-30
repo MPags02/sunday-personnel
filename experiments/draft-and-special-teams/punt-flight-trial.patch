@@ -1,0 +1,192 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 85f46f8..84eaf83 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -798,12 +798,15 @@ public struct FootballGame {
+         let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter)
+         let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner)
+         let directional = rosters[side].club.plan.directionalPunts == true
+-        let distance = random.integer(rosters[side].club.plan.puntFlight(for: punter))
++        let flight = rosters[side].club.plan.puntFlight(for: punter, toGoal: 100 - spot)
++        let placed = random.unit() < flight.placementChance
++        let distance = random.integer(placed ? flight.placement : flight.drive)
+         let landing = min(100, spot + distance)
+         event.kind = .punt
+         event.puntChart = PuntChart(receivingClub: rosters[receiver].club.id,
+                                     kickingScore: side == 0 ? record.homePoints : record.awayPoints,
+                                     receivingScore: receiver == 0 ? record.homePoints : record.awayPoints)
++        if placed { event.puntChart?.targetFromGoal = flight.targetFromGoal }
+         event.carrierID = punter.id
+         event.yards = landing - spot
+         event.offensiveUnit = coverage.map(\.id)
+diff --git a/Sources/PersonnelCore/Football/Placekicking.swift b/Sources/PersonnelCore/Football/Placekicking.swift
+index ff68f72..255cb39 100644
+--- a/Sources/PersonnelCore/Football/Placekicking.swift
++++ b/Sources/PersonnelCore/Football/Placekicking.swift
+@@ -58,10 +58,7 @@ struct Placekicking {
+     func keepOffense(spot: Int, toGo: Int, punter: Athlete, staff: StaffPlan, draw: Double) -> Bool {
+         guard experience != .specialist, spot >= 50, 117 - spot > range else { return false }
+         let toGoal = 100 - spot
+-        let flight = staff.puntFlight(for: punter)
+-        let expectedStart = flight.reduce(0.0) { total, yards in
+-            total + Double(yards >= toGoal ? 20 : toGoal - yards + 3)
+-        } / Double(flight.count)
++        let expectedStart = staff.puntFlight(for: punter, toGoal: toGoal).expectedReceivingStart
+         let yardsBought = Double(toGoal) - expectedStart
+         if yardsBought <= 0 { return true }
+ 
+@@ -85,10 +82,7 @@ struct Placekicking {
+         let distance = 117 - spot
+         guard experience == .specialist, (48...69).contains(distance), toGo >= 3 else { return nil }
+         let toGoal = 100 - spot
+-        let flights = staff.puntFlight(for: offense.specialist(.p))
+-        let puntStart = flights.reduce(0.0) { total, flight in
+-            total + Double(flight >= toGoal ? 20 : max(1, toGoal - flight + 3))
+-        } / Double(flights.count)
++        let puntStart = staff.puntFlight(for: offense.specialist(.p), toGoal: toGoal).expectedReceivingStart
+         let missedKickStart = Double(distance - 10)
+         let fieldAtRisk = missedKickStart - puntStart
+         // Staff can trust a kick well inside the player's normal line while being more selective at its edge.
+@@ -155,8 +149,7 @@ extension AvailableRoster {
+ 
+ 
+ extension StaffPlan {
+-    func puntFlight(for punter: Athlete) -> ClosedRange<Int> {
+-        let base = Int(32 + punter.skills.power * 0.17) - (directionalPunts == true ? 4 : 0)
+-        return (base - 7)...(base + 12)
++    func puntFlight(for punter: Athlete, toGoal: Int) -> PuntFlight {
++        PuntFlight(punter: punter, toGoal: toGoal, directional: directionalPunts == true)
+     }
+ }
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 8ebb07d..2fbbb6a 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -246,6 +246,9 @@ public extension PlayEvent {
+                     if points >= 6 { film.chart.append(field) } else { film.credits.insert(field, at: 0) }
+                     if let ending = chart?.ending { film.result += " · " + ending.rawValue }
+                     if let chart {
++                        if let target = chart.targetFromGoal {
++                            film.chart.append(FilmFact(label: "Punt target", value: "Receiving team’s \(target)-yard line"))
++                        }
+                         let kicking = clubName?(offenseID) ?? "Kicking team"
+                         let receiving = receiver ?? "Receiving team"
+                         film.chart.append(FilmFact(label: "Score at kick", value: "\(kicking) \(chart.kickingScore) · \(receiving) \(chart.receivingScore)"))
+diff --git a/Sources/PersonnelCore/Football/PuntChart.swift b/Sources/PersonnelCore/Football/PuntChart.swift
+index 217d130..144b279 100644
+--- a/Sources/PersonnelCore/Football/PuntChart.swift
++++ b/Sources/PersonnelCore/Football/PuntChart.swift
+@@ -12,6 +12,7 @@ public struct PuntChart: Codable, Equatable {
+ 
+     public let receivingClub, kickingScore, receivingScore: Int
+     public var bounce: Bounce?
++    public var targetFromGoal: Int?
+     public var muff: PuntMuff?
+     public var ending: Ending?
+ 
+diff --git a/Sources/PersonnelCore/Football/PuntFlight.swift b/Sources/PersonnelCore/Football/PuntFlight.swift
+new file mode 100644
+index 0000000..201478d
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PuntFlight.swift
+@@ -0,0 +1,41 @@
++import Foundation
++
++/// The staff can drive the ball in open space or aim a shorter punt ahead of its coverage.
++struct PuntFlight {
++    let drive: ClosedRange<Int>
++    let placement: ClosedRange<Int>
++    let placementChance: Double
++    let targetFromGoal: Int
++    private let toGoal: Int
++
++    init(punter: Athlete, toGoal: Int, directional: Bool) {
++        self.toGoal = toGoal
++        let fullFlight = 38.5 + punter.skills.power * 0.17 - (directional ? 4 : 0)
++        let placementFlight = max(1, min(fullFlight - 4.5, Double(toGoal) - 9.5))
++        targetFromGoal = max(1, toGoal - Int(placementFlight.rounded()))
++        let touch = punter.skills.technique - 70
++        func spread(_ center: Double, by radius: Double) -> ClosedRange<Int> {
++            max(1, Int((center - radius).rounded()))...max(1, Int((center + radius).rounded()))
++        }
++        drive = spread(fullFlight, by: 13 - touch * 0.07)
++        placement = spread(placementFlight, by: 10.5 - touch * 0.065)
++        let room = Double(toGoal) - fullFlight - 7.5 - (directional ? 4 : -1)
++        placementChance = 1 / (1 + exp(room / 4.6))
++    }
++
++    var expectedFlight: Double {
++        let full = Double(drive.lowerBound + drive.upperBound) / 2
++        let placed = Double(placement.lowerBound + placement.upperBound) / 2
++        return full + placementChance * (placed - full)
++    }
++
++    var expectedReceivingStart: Double {
++        func start(_ flights: ClosedRange<Int>) -> Double {
++            flights.reduce(0.0) { total, yards in
++                total + Double(yards >= toGoal ? 20 : max(1, toGoal - yards + 3))
++            } / Double(flights.count)
++        }
++        let full = start(drive)
++        return full + placementChance * (start(placement) - full)
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/ShortFourthDown.swift b/Sources/PersonnelCore/Football/ShortFourthDown.swift
+index abfc4ce..71234eb 100644
+--- a/Sources/PersonnelCore/Football/ShortFourthDown.swift
++++ b/Sources/PersonnelCore/Football/ShortFourthDown.swift
+@@ -8,8 +8,7 @@ extension StaffPlan {
+                         offense: AvailableRoster, defense: AvailableRoster, draw: Double) -> Bool {
+         guard (1...2).contains(distance) else { return false }
+         let oneYard = distance == 1
+-        let flight = puntFlight(for: offense.specialist(.p))
+-        let expectedFlight = Double(flight.lowerBound + flight.upperBound) / 2
++        let expectedFlight = puntFlight(for: offense.specialist(.p), toGoal: 100 - spot).expectedFlight
+         let landingFromGoal = Double(100 - spot) - expectedFlight
+         let limitedPunt = min(1, max(0, (16 - landingFromGoal) / 21))
+         let territory = (Double(spot) - (oneYard ? 36.5 : 54)) / (oneYard ? 7.5 : 6.8)
+diff --git a/Tests/PersonnelCoreTests/PuntChartTests.swift b/Tests/PersonnelCoreTests/PuntChartTests.swift
+index 2b49a43..2672eca 100644
+--- a/Tests/PersonnelCoreTests/PuntChartTests.swift
++++ b/Tests/PersonnelCoreTests/PuntChartTests.swift
+@@ -2,6 +2,40 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class PuntChartTests: XCTestCase {
++    func testPuntCallsChangeWithRoomTouchAndTheOnFieldLeg() throws {
++        var punter = try XCTUnwrap(Career(seed: 61552).clubs[0].depth(at: .p).first)
++        punter.skills.power = 82
++        punter.skills.technique = 90
++        let short = PuntFlight(punter: punter, toGoal: 44, directional: true)
++        let deep = PuntFlight(punter: punter, toGoal: 79, directional: true)
++        XCTAssertGreaterThan(short.placementChance, 0.85)
++        XCTAssertLessThan(deep.placementChance, 0.04)
++        XCTAssertLessThan(short.expectedFlight, deep.expectedFlight)
++        XCTAssertLessThan(short.expectedReceivingStart, 20)
++        XCTAssertTrue((6...12).contains(short.targetFromGoal))
++        XCTAssertGreaterThanOrEqual(short.placement.upperBound, 44, "Even a practiced punt can reach the end zone")
++        punter.skills.technique = 42
++        let inaccurate = PuntFlight(punter: punter, toGoal: 44, directional: true)
++        XCTAssertGreaterThan(inaccurate.placement.count, short.placement.count)
++        punter.skills.power = 47
++        let shortLeg = PuntFlight(punter: punter, toGoal: 79, directional: true)
++        XCTAssertLessThan(shortLeg.expectedFlight, deep.expectedFlight)
++    }
++
++    func testOptionalPuntLandmarkDoesNotChangeRecordedResultOrInventAnOlderCall() throws {
++        var punt = PlayEvent(id: 0, quarter: 2, seconds: 340, offenseID: 1, down: 4, toGo: 8, spot: 55, kind: .punt, yards: 40)
++        let old = try JSONDecoder().decode(PuntChart.self, from: Data(#"{"receivingClub":2,"kickingScore":3,"receivingScore":7}"#.utf8))
++        punt.puntChart = old
++        let before = punt.film(name: String.init)
++        XCTAssertFalse(before.chart.contains { $0.label == "Punt target" })
++        punt.puntChart?.targetFromGoal = 9
++        let restored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(punt))
++        let after = restored.film(name: String.init)
++        XCTAssertEqual(after.credits, before.credits)
++        XCTAssertEqual(after.result, before.result)
++        XCTAssertTrue(after.chart.contains { $0.line == "Punt target: Receiving team’s 9-yard line" })
++    }
++
+     func testNoReturnIsDistinctFromFairCatchTackleTouchbackAndUnnamedDeadBall() throws {
+         var punt = PlayEvent(id: 0, quarter: 2, seconds: 3, offenseID: 8, down: 4, toGo: 9, spot: 50, kind: .punt, yards: 48)
+         punt.carrierID = 851

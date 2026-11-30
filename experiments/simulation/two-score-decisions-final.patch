@@ -1,0 +1,115 @@
+diff --git a/Sources/PersonnelCore/Football/ClockPlayCalling.swift b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+index 51b2018..b11c27a 100644
+--- a/Sources/PersonnelCore/Football/ClockPlayCalling.swift
++++ b/Sources/PersonnelCore/Football/ClockPlayCalling.swift
+@@ -1,6 +1,45 @@
+ import Foundation
+ 
+ extension StaffPlan {
++    /// Down nine through eleven, either scoring order can still tie or win the game.
++    func kickBeforeLastPossession(quarter: Int, seconds: Int, margin: Int, down: Int, toGo: Int, spot: Int,
++                                  timeouts: Int, kicker: Athlete, draw: Double) -> Bool? {
++        guard quarter == 4, (-11 ... -9).contains(margin), (9...180).contains(seconds) else { return nil }
++        let distance = 117 - spot
++        let reserve = 49 + Int(kicker.skills.power / 6.5) - distance
++        guard reserve >= 0 else { return down == 4 && spot >= 50 ? false : nil }
++
++        let toGoal = 100 - spot
++        let fringe = Double(max(0, 6 - reserve))
++        let confidence = (kicker.skills.technique - 65) * 0.003 - fringe * 0.055
++        // Allow time for the kick, a recovery and another scoring drive. Timeouts let
++        // the coach spend more of the remaining clock trying for this touchdown.
++        let timeBudget = 16 + Double(toGoal) * 0.68 + Double(min(18, toGo)) * 0.7
++            + 12 * (1 - aggression) - 4 * Double(timeouts) + 12 * confidence
++        if down < 4 {
++            guard toGoal > 3 || seconds < 16 else { return false }
++            if Double(seconds) < timeBudget {
++                // One quick end-zone throw is attractive when the next kick still leaves time.
++                let useAnotherSnap = toGoal <= 16 || toGo <= 4 ? 0.35 : 0.14
++                return seconds <= 18 || draw >= useAnotherSnap + (aggression - 0.5) * 0.16
++            }
++            let postKickMargin = -margin - 3
++            let canKickDeep = !OnsideKick.shouldDeclare(quarter: quarter, seconds: seconds - 5,
++                deficit: postKickMargin, timeouts: timeouts, aggression: aggression)
++            let nextKickNeedsRecovery = OnsideKick.shouldDeclare(quarter: quarter, seconds: max(1, seconds - 28),
++                deficit: postKickMargin, timeouts: timeouts, aggression: aggression)
++            let longSeries = toGo >= 8 && toGoal >= 16
++            guard canKickDeep && longSeries else { return false }
++            let stall = 0.025 + Double(down - 1) * 0.035 + confidence * 0.10
++            return draw < stall * (nextKickNeedsRecovery ? 2.0 : 0.30)
++        }
++        // With time and a short conversion, a staff may keep a promising drive alive.
++        let shortYardage = max(0, 4 - toGo)
++        let keepDrive = Double(shortYardage) * 0.18 + max(0, Double(14 - toGoal)) * 0.032
++            + (aggression - 0.5) * 0.34 - confidence
++        return Double(seconds) < timeBudget || draw >= max(0, min(0.94, keepDrive))
++    }
++
+     func passCallRate(quarter: Int, seconds: Int, margin: Int, down: Int, distance: Int,
+                       trailingTimeouts: Int) -> Double {
+         let base = offense.passRate + (down >= 3 && distance >= 4 ? 0.24 : 0) - (distance <= 2 ? 0.18 : 0)
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index a46fdd9..934b358 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -72,16 +72,19 @@ public struct FootballGame {
+         let kickDistance = 117 - spot
+         let kickRange = 49 + Int(kicker.skills.power / 6.5)
+         let withinRange = kickDistance <= kickRange
++        let firstOfTwo = strength.kickBeforeLastPossession(quarter: quarter, seconds: seconds, margin: margin,
++            down: down, toGo: distance, spot: spot, timeouts: timeouts[side], kicker: kicker, draw: draw)
+         let mustScoreTD = late && margin < -3 && margin >= -8 && seconds <= 70
+         // A punt or an insufficient field goal on the overtime reply ends the game.
+         let replyNeedsOffense = quarter >= 5 && trailing && (!withinRange || margin < -3)
+-        let chaseFourth = replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
++        let chaseFourth = firstOfTwo == false || replyNeedsOffense || (distance <= 2 && spot >= 40 && strength.aggression > draw)
+             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
+         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
+             && (quarter == 2 || (margin <= 0 && margin >= -3))
+         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
+             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
+-        if !kneel && (endOfHalfKick || (down == 4 && withinRange && !chaseFourth)) {
++        let kick = firstOfTwo ?? (down == 4 && withinRange && !chaseFourth)
++        if !kneel && (endOfHalfKick || kick) {
+             event.offensiveUnit = attackers.specialTeams(.kickProtection, specialist: kicker).map(\.id)
+             event.defensiveUnit = defenders.specialTeams(.kickRush).map(\.id)
+             let accuracy = chance(1.04 - max(0, Double(kickDistance - 28)) * 0.013
+diff --git a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+index ffa248d..0263571 100644
+--- a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
++++ b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+@@ -3,6 +3,34 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class FieldGoalClockTests: XCTestCase {
++    func testStaffCanTakeThreeFirstAndStillLeaveTimeForAnotherPossession() throws {
++        let club = Career(seed: 8701).clubs[0]
++        var coach = club.plan, kicker = try XCTUnwrap(club.depth(at: .k).first)
++        coach.aggression = 0.5
++        kicker.skills.technique = 65
++        kicker.skills.power = 85
++        func call(_ time: Int, _ margin: Int, _ down: Int, _ toGo: Int, _ spot: Int,
++                  timeouts: Int = 0, quarter: Int = 4, draw: Double = 0.5) -> Bool? {
++            coach.kickBeforeLastPossession(quarter: quarter, seconds: time, margin: margin, down: down,
++                toGo: toGo, spot: spot, timeouts: timeouts, kicker: kicker, draw: draw)
++        }
++        XCTAssertEqual(call(40, -10, 2, 10, 75), true)
++        XCTAssertEqual(call(40, -10, 2, 10, 75, timeouts: 3), false)
++        XCTAssertEqual(call(95, -11, 4, 8, 75), true)
++        XCTAssertEqual(call(95, -9, 4, 1, 98, draw: 0.1), false)
++        XCTAssertEqual(call(98, -10, 3, 13, 73, timeouts: 2, draw: 0.05), true)
++        XCTAssertEqual(call(98, -10, 3, 13, 73, timeouts: 2, draw: 0.95), false)
++        XCTAssertNil(call(2, -10, 3, 7, 67))
++        XCTAssertNil(call(30, -14, 4, 6, 80))
++        XCTAssertNil(call(30, -7, 4, 6, 80))
++        XCTAssertNil(call(45, -10, 4, 6, 80, quarter: 5))
++        XCTAssertEqual(call(18, -9, 2, 6, 61), true)
++        kicker.skills.power = 38
++        XCTAssertNil(call(18, -9, 2, 6, 61))
++        XCTAssertEqual(call(145, -10, 4, 7, 51), false)
++        XCTAssertNil(call(145, -10, 4, 7, 18))
++    }
++
+     func testOffenseCanUseOnlyTimeLeftAtTheWhistleInItsKickersRange() {
+         func stop(clock: Int = 35, distance: Int = 57, range: Int = 57, timeouts: Int = 1,
+                   quarter: Int = 4, margin: Int = 0, playoff: Bool = false) -> Int? {

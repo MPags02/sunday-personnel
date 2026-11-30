@@ -1,0 +1,36 @@
+diff --git a/Tests/PersonnelCoreTests/PassingTests.swift b/Tests/PersonnelCoreTests/PassingTests.swift
+index f5543cb..32e238b 100644
+--- a/Tests/PersonnelCoreTests/PassingTests.swift
++++ b/Tests/PersonnelCoreTests/PassingTests.swift
+@@ -16,6 +16,31 @@ final class PassingTests: XCTestCase {
+         (0..<8_192).map { Passing.resolve(matchup, seed: UInt64($0)) }
+     }
+ 
++    func testVerticalQuarterbackTradesSacksForBigPlaysAndBenefitsFromPassProtection() {
++        func outcomes(vertical: Double, protection: Double) -> (sacks: Int, explosives: Int) {
++            var play = matchup()
++            play.quarterback.style.vertical = vertical
++            play.protection = protection
++            play.rush = 78
++            play.interiorRush = (protection, 78)
++            play.holdsOutlet = false
++            let dropbacks = series(play)
++            return (dropbacks.filter { $0.result == .sacked }.count,
++                    dropbacks.filter { $0.result == .caught && $0.yards >= 20 }.count)
++        }
++
++        let quick = outcomes(vertical: 0.18, protection: 58)
++        let vertical = outcomes(vertical: 0.86, protection: 58)
++        let protectedQuick = outcomes(vertical: 0.18, protection: 83)
++        let protectedVertical = outcomes(vertical: 0.86, protection: 83)
++        XCTAssertGreaterThan(vertical.sacks, quick.sacks)
++        XCTAssertGreaterThan(vertical.explosives, quick.explosives)
++        XCTAssertLessThan(protectedVertical.sacks, vertical.sacks)
++        XCTAssertGreaterThan(protectedVertical.explosives, vertical.explosives)
++        XCTAssertLessThan(protectedQuick.sacks, quick.sacks)
++        XCTAssertGreaterThan(protectedVertical.explosives, protectedQuick.explosives)
++    }
++
+     func testAThreatCanArriveWhileTheQuarterbackIsFinishingHisThrow() {
+         var pass = matchup()
+         pass.interiorRush = (52, 91)

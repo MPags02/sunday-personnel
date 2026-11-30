@@ -1,0 +1,111 @@
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index 176065b..bc1e052 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -179,10 +179,25 @@ extension Position {
+ }
+ 
+ extension Skills {
+-    var edgeProtection: Double { technique * 0.65 + power * 0.35 }
++    // OL movement is on the common skill scale; their typical movement is below their anchor.
++    static let lineMovementOffset = 15.0
++
++    static func mirrorShare(width: Double, speedAdvantage: Double) -> Double {
++        let speedThreat = min(1, max(0, 0.5 + speedAdvantage / 40))
++        return 0.35 * min(1, max(0, width)) * speedThreat
++    }
++
++    func edgeProtection(width: Double = 0.5, speedAdvantage: Double = 0) -> Double {
++        // A wide speed rush tests the kick slide and ability to keep the outside shoulder.
++        // The closer the defender plays to the blocker's chest, the more a firm anchor matters.
++        let mirror = Self.mirrorShare(width: width, speedAdvantage: speedAdvantage)
++        return 0.65 * technique + (0.35 - mirror) * power + mirror * (speed + Self.lineMovementOffset)
++    }
++
++    static let interiorAnchorShare = 0.38
+ 
+     func interiorProtection(alongside partner: Skills) -> Double {
+-        power * 0.38 + technique * 0.36 + awareness * 0.16 + partner.awareness * 0.10
++        power * Self.interiorAnchorShare + technique * 0.36 + awareness * 0.16 + partner.awareness * 0.10
+     }
+ }
+ 
+@@ -253,7 +268,8 @@ struct Formation {
+ 
+     var edgeMatchup: ProtectionDuel {
+         ProtectionDuel(lane: .edge, blocker: tackle, rusher: edge,
+-                       protection: tackle.skills.edgeProtection,
++                       protection: tackle.skills.edgeProtection(width: edge.style.vertical,
++                                                                 speedAdvantage: edge.skills.speed - edge.skills.power),
+                        rush: edge.skills.technique * 0.53 + edge.skills.speed * 0.47)
+     }
+ 
+diff --git a/Sources/PersonnelCore/Football/RosterFactory.swift b/Sources/PersonnelCore/Football/RosterFactory.swift
+index 4ad455d..6d97a48 100644
+--- a/Sources/PersonnelCore/Football/RosterFactory.swift
++++ b/Sources/PersonnelCore/Football/RosterFactory.swift
+@@ -66,7 +66,7 @@ public enum RosterFactory {
+         func rating(_ draw: Double, offset: Double = 0) -> Double {
+             min(99, max(30, (level + (draw - 0.5) * 32 + offset).rounded()))
+         }
+-        let speedOffset: Double = [.ot, .og, .c, .dt].contains(position) ? -15 : 0
++        let speedOffset: Double = [.ot, .og, .c, .dt].contains(position) ? -Skills.lineMovementOffset : 0
+         let skills = Skills(power: rating(random.unit()), speed: rating(random.unit(), offset: speedOffset),
+                             technique: rating(random.unit()), awareness: rating(random.unit()),
+                             hands: rating(random.unit()), stamina: rating(random.unit()))
+diff --git a/Sources/PersonnelCore/League/ReceivingOutlook.swift b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+index b670fd9..389d9e9 100644
+--- a/Sources/PersonnelCore/League/ReceivingOutlook.swift
++++ b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+@@ -66,7 +66,7 @@ public struct ReceivingOutlook: Equatable {
+                 for index in 0..<2 {
+                     let tackle = index < edges.count ? edges[index].skills : replacement
+                     let guardSkills = index < inside.count ? inside[index].skills : replacement
+-                    let edge = clock(for: tackle.edgeProtection)
++                    let edge = clock(for: tackle.edgeProtection())
+                     let guardTime = clock(for: guardSkills.interiorProtection(alongside: center))
+                     let centerTime = clock(for: center.interiorProtection(alongside: guardSkills))
+                     func reachable(deep: Bool) -> Double {
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 377ba18..7781a58 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -9,6 +9,38 @@ final class FootballGameTests: XCTestCase {
+         return (home, away)
+     }
+ 
++    func testTacklesMirrorWideSpeedWhileTightPowerAndInsideSetsStillNeedAnAnchor() throws {
++        let (home, away) = clubs()
++        let offensive = try AvailableRoster(home)
++        for left in [true, false] {
++            func formation(speed: Double, power: Double, width: Double, rushSpeed: Double) throws -> Formation {
++                var rival = away
++                for index in rival.players.indices where rival.players[index].position == .edge {
++                    rival.players[index].style.vertical = width
++                    rival.players[index].skills.speed = rushSpeed
++                    rival.players[index].skills.power = 75
++                }
++                var unit = offensive.offensiveUnit(twoEnds: false, wear: [:])
++                let side = left ? 2 : 6
++                unit[side].skills.speed = speed
++                unit[side].skills.power = power
++                return try Formation(attackers: offensive, defenders: AvailableRoster(rival), nickel: true, heavy: false,
++                                     targetDraw: 0.2, leftEdge: left, offensiveWear: [:], defensiveWear: [:], selectedOffense: unit)
++            }
++            let slow = try formation(speed: 40, power: 75, width: 0.9, rushSpeed: 91)
++            let quick = try formation(speed: 75, power: 75, width: 0.9, rushSpeed: 91)
++            let tight = try formation(speed: 40, power: 75, width: 0.1, rushSpeed: 60)
++            let tightQuick = try formation(speed: 75, power: 75, width: 0.1, rushSpeed: 60)
++            let tightWeak = try formation(speed: 75, power: 45, width: 0.1, rushSpeed: 60)
++            XCTAssertEqual(slow.edgeMatchup.blocker.id, slow.offense[left ? 2 : 6].id)
++            XCTAssertEqual(slow.edgeMatchup.rusher.id, slow.defense[left ? 3 : 0].id)
++            XCTAssertGreaterThan(quick.edgeMatchup.protection - slow.edgeMatchup.protection, 7)
++            XCTAssertLessThan(tightQuick.edgeMatchup.protection - tight.edgeMatchup.protection, 1)
++            XCTAssertGreaterThan(tightQuick.edgeMatchup.protection - tightWeak.edgeMatchup.protection, 9)
++            XCTAssertEqual(slow.interiorMatchup(overCenter: false).protection, quick.interiorMatchup(overCenter: false).protection)
++        }
++    }
++
+     func testCoachRespondsToTheOffensesOwnDropbacksAcrossPossessions() throws {
+         var (home, away) = clubs()
+         home.plan.offense = .spread

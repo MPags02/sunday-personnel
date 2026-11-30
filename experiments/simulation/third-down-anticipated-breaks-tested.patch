@@ -1,0 +1,202 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 1f969e7..864f813 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -361,6 +361,10 @@ public struct FootballGame {
+         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
+         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
+                                             draw: &assignment, rushing: blitzer?.rusher.id)
++        if event.down >= 3 && event.toGo >= 5 && group.target.position != .rb
++            && matchup.screen == nil && event.pressureResponse != .quickRelease {
++            matchup.conversionDistance = event.toGo
++        }
+         let firstSplit = group.routeAlignment(for: group.target)
+         let secondSplit = group.routeAlignment(for: second.receiver)
+         matchup.verticalCall = VerticalPlayCall(down: event.down, distance: event.toGo, goal: matchup.yardsToGoal,
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index d0e8cc7..3d148dd 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -119,6 +119,7 @@ public struct PassEvidence: Codable, Equatable {
+     /// A designed first read for the back. Older tape does not record his alignment.
+     public var backReadAlignment: BackReadAlignment?
+     public var firstVerticalPattern: VerticalPattern?
++    public var firstBreakAtMarker: Int?
+     public var screen: ScreenKind?
+     public var screenBlock: ScreenBlock?
+     public var catchPursuit: CatchPursuit?
+@@ -216,6 +217,7 @@ public struct PassMatchup {
+     var duties: CoverageDuties?
+     var routeSupport: RouteSupportAssignments?
+     var verticalCall: VerticalPlayCall?
++    var conversionDistance: Int?
+     var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
+     var coverageLearning = 0.0
+ 
+@@ -341,11 +343,24 @@ public enum Passing {
+         let cover: Double
+         if deep, let duties = matchup.duties { cover = duties.grade(duties.deep, in: matchup.shell) - matchup.coverageLearning }
+         else { cover = matchup.coverage }
++        let marker = !deep ? matchup.conversionDistance.flatMap { distance in
++            ReceivingPlay.breakAtMarker(receiver: receiver, distance: distance, goal: matchup.yardsToGoal,
++                                        attack: matchup.attack, seed: seed)
++        } : nil
+         let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
+         let window: Double
+         if let screen = matchup.screen, let screenDepth {
+             window = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
+-        } else { window = primary?.window ?? routeWindow(receiver, deep: deep, timing: timingDraw) }
++        } else {
++            let ordinary = routeWindow(receiver, deep: deep, timing: timingDraw)
++            if let marker {
++                // A timing throw can leave while the receiver is still heading into his break.
++                let flight = 0.36 + Double(marker.depth) * 0.036
++                let anticipation = min(0.88, max(0.08, 0.50 + (qb.skills.awareness - 70) * 0.009
++                    + (receiver.skills.technique - 70) * 0.005))
++                window = max(ordinary, marker.ready - flight * anticipation)
++            } else { window = primary?.window ?? ordinary }
++        }
+         let firstRelease = releaseTime(qb, window: window)
+         let blitz = matchup.shell == .press
+         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
+@@ -406,6 +421,7 @@ public enum Passing {
+                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+             play.screen = matchup.screen?.kind
+             play.firstVerticalPattern = primary?.pattern
++            play.firstBreakAtMarker = marker?.depth
+             play.targetAirYards = targetAirYards
+             play.catchPointDefenderID = catchDefender?.id
+             play.scrambleLane = scrambleLane
+@@ -518,6 +534,7 @@ public enum Passing {
+         if let screenDepth { routeYards = screenDepth }
+         else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
+         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
++        else if secondTarget == nil, let marker { routeYards = marker.depth }
+         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
+         let air = min(routeYards, matchup.yardsToGoal)
+         targetAirYards = air
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index fb9ebcc..40e16c4 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -117,7 +117,8 @@ public extension PlayEvent {
+                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
+             }
+             let firstRead = firstReadID.map { id in
+-                let assignment = pass.backReadAlignment?.rawValue ?? pass.firstVerticalPattern?.rawValue
++                let breakPoint = pass.firstBreakAtMarker.map { "Break at " + String($0) + " yd" }
++                let assignment = pass.backReadAlignment?.rawValue ?? pass.firstVerticalPattern?.rawValue ?? breakPoint
+                 return FilmFact(label: "First read", value: name(id) + (assignment.map { " · " + $0 } ?? ""))
+             }
+             film.chart += [player("Quarterback", targetID == nil || receivingTD ? nil : passerID), firstRead,
+diff --git a/Sources/PersonnelCore/Football/ReceivingPlay.swift b/Sources/PersonnelCore/Football/ReceivingPlay.swift
+index e39527a..7f3fcb1 100644
+--- a/Sources/PersonnelCore/Football/ReceivingPlay.swift
++++ b/Sources/PersonnelCore/Football/ReceivingPlay.swift
+@@ -6,6 +6,30 @@ public struct CatchPursuit: Codable, Equatable {
+ }
+ 
+ enum ReceivingPlay {
++    /// A breaking route at the line to gain has to develop before the quarterback can throw it.
++    static func breakAtMarker(receiver: Athlete, distance: Int, goal: Int, attack: Attack,
++                              seed: UInt64) -> (depth: Int, ready: Double)? {
++        var call = RandomSource(seed: seed ^ 0x8aa879734d53b518)
++        let routeShare: Double
++        switch attack {
++        case .quick: routeShare = 0.53
++        case .zone: routeShare = 0.44
++        case .spread: routeShare = 0.64
++        case .protected: routeShare = 0.60
++        }
++        let stretch = Double(max(0, distance - 10)) * 0.048
++        let split = receiver.position == .wr ? 1.22 : 0.83
++        guard call.unit() < max(0, routeShare * split - stretch) else { return nil }
++        let push = receiver.position == .wr && call.unit() < 0.24 + receiver.style.vertical * 0.34
++        let cushion = push ? 2.5 + call.unit() * 7.5 : call.unit() * 3 + 0.5
++        let stem = min(Double(goal), Double(distance) + cushion)
++        let turn = (call.unit() - 0.30) * 2.8 - (receiver.skills.technique - 70) * 0.020
++        let depth = min(goal, max(1, Int((stem - turn).rounded())))
++        let stride = 5.8 + (receiver.skills.speed - 65) * 0.027
++        let breakTime = 0.61 + call.unit() * 0.38 - (receiver.skills.technique - 65) * 0.004
++        return (depth, breakTime + stem / max(4, stride))
++    }
++
+     static func outletDepth(receiver: Athlete, release: Double, draw: Double) -> Int {
+         // A back starts behind the QB. An attached end can turn upfield sooner.
+         let start = receiver.position == .rb ? -5.0 : -2.0
+diff --git a/Tests/PersonnelCoreTests/ConversionRouteTests.swift b/Tests/PersonnelCoreTests/ConversionRouteTests.swift
+new file mode 100644
+index 0000000..807cb58
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ConversionRouteTests.swift
+@@ -0,0 +1,70 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ConversionRouteTests: XCTestCase {
++    func testBreakingForADeeperMarkerTakesTimeAndDoesNotGuaranteeTheSticks() {
++        let receiver = Career(seed: 9191).clubs[0].depth(at: .wr)[0]
++        var shortOfMarker = 0, beyondMarker = 0, paired = 0
++        for seed in UInt64(0)..<200 {
++            guard let short = ReceivingPlay.breakAtMarker(receiver: receiver, distance: 7, goal: 45, attack: .spread, seed: seed),
++                  let long = ReceivingPlay.breakAtMarker(receiver: receiver, distance: 12, goal: 45, attack: .spread, seed: seed) else { continue }
++            paired += 1
++            XCTAssertGreaterThan(long.ready, short.ready)
++            shortOfMarker += short.depth < 7 ? 1 : 0
++            beyondMarker += short.depth >= 7 ? 1 : 0
++        }
++        XCTAssertGreaterThan(paired, 70)
++        XCTAssertGreaterThan(shortOfMarker, 0)
++        XCTAssertGreaterThan(beyondMarker, shortOfMarker)
++    }
++
++    func testQuarterbackAnticipatesTheActualReceiverBreakAndCanMoveOffIt() throws {
++        let clubs = Career(seed: 9191).clubs
++        var targeted = false, movedOff = false, anticipated = false, restored = false
++        for seed in 1...16 {
++            var game = try FootballGame(home: clubs[seed], away: clubs[seed + 1], seed: UInt64(seed))
++            var draws = [Int: (PassMatchup, UInt64)]()
++            game.observePass = { _, snap, matchup, draw in draws[snap] = (matchup, draw) }
++            for play in game.finish().events {
++                guard let pass = play.pass, let depth = pass.firstBreakAtMarker else { continue }
++                let (matchup, draw) = try XCTUnwrap(draws[play.id])
++                XCTAssertEqual(play.firstReadID, matchup.receiver.id)
++                XCTAssertTrue(play.offensiveUnit.contains(matchup.receiver.id))
++                XCTAssertTrue([.wr, .te].contains(matchup.receiver.position))
++                XCTAssertGreaterThanOrEqual(play.down, 3)
++                XCTAssertGreaterThanOrEqual(play.toGo, 5)
++                XCTAssertNil(pass.screen)
++                if play.targetID == matchup.receiver.id, pass.target == .underneath, pass.secondRead?.targeted != true {
++                    XCTAssertEqual(pass.targetAirYards, depth)
++                    targeted = true
++                }
++                if pass.target == .outlet || pass.secondRead?.targeted == true || pass.result == .sacked { movedOff = true }
++
++                var veteran = matchup, novice = matchup
++                veteran.quarterback.skills.awareness = 92
++                novice.quarterback.skills.awareness = 52
++                let early = Passing.resolve(veteran, seed: draw), late = Passing.resolve(novice, seed: draw)
++                XCTAssertEqual(early.firstBreakAtMarker, depth)
++                XCTAssertEqual(late.firstBreakAtMarker, depth)
++                XCTAssertLessThanOrEqual(early.routeTime, late.routeTime)
++                anticipated = anticipated || late.routeTime - early.routeTime > 0.05
++                if !restored {
++                    let decoded = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play))
++                    let first = try XCTUnwrap(decoded.film(name: String.init).chart.first { $0.label == "First read" })
++                    XCTAssertEqual(first.value, "\(matchup.receiver.id) · Break at \(depth) yd")
++                    var old = play
++                    old.pass?.firstBreakAtMarker = nil
++                    let prior = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(old))
++                    XCTAssertNil(prior.pass?.firstBreakAtMarker)
++                    XCTAssertTrue(prior.film(name: String.init).chart.contains { $0.label == "First read" && $0.value == String(matchup.receiver.id) })
++                    restored = true
++                }
++            }
++            if targeted && movedOff && anticipated && restored { break }
++        }
++        XCTAssertTrue(targeted)
++        XCTAssertTrue(movedOff)
++        XCTAssertTrue(anticipated)
++        XCTAssertTrue(restored)
++    }
++}

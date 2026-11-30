@@ -1,0 +1,127 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index e211091..4cee1b4 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -222,6 +222,64 @@ def scramble_profiles(lines):
+     return report
+ 
+ 
++def running_back_age_report(career, seasons, completed):
++    # The engine advances ages at retention. A retiree's stored age is the age reached that offseason.
++    market = career.get("market") or {}
++    offseason = market.get("phase") in ("Retention", "Free agency", "Draft", "Training camp")
++    personnel_year = career["year"] + int(offseason)
++    reserves = market.get("reserves") or {}
++    active = [p for club in career.get("clubs", []) for p in club["players"]]
++    active.extend(market.get("freeAgents", []))
++    for list_name in ("injured", "practice"):
++        for players in (reserves.get(list_name) or {}).values():
++            active.extend(players)
++    active.extend(w["athlete"] for w in reserves.get("waivers", []))
++    birth_year = {str(p["id"]): personnel_year - p["age"] for p in active if "age" in p}
++    for retired in career.get("retirees") or []:
++        player = retired["athlete"]
++        birth_year[str(player["id"])] = retired["year"] + 1 - player["age"]
++
++    identities = {(row["year"], str(player)): row for player, history in career.get("playerHistory", {}).items()
++                  for row in history if row.get("position") == "RB"}
++    result = {}
++    veteran_seasons = []
++    for year in sorted(completed):
++        groups = defaultdict(Counter)
++        for player, line in seasons.get(year, {}).items():
++            row = identities.get((year, player))
++            carries = line.get("rushes", 0)
++            if row is None or not carries:
++                continue
++            age = year - birth_year[player] if player in birth_year else None
++            if age is None:
++                band = "Age unavailable"
++            elif age <= 25:
++                band = "25 and younger"
++            elif age <= 29:
++                band = "26–29"
++            elif age <= 32:
++                band = "30–32"
++            else:
++                band = "33 and older"
++            stats = groups[band]
++            yards = line.get("rushYards", 0)
++            stats["backs_with_carries"] += 1
++            stats["carries"] += carries
++            stats["rushing_yards"] += yards
++            stats["1000_yard_seasons"] += int(yards >= 1000)
++            if age is not None and age >= 33 and yards >= 1000:
++                veteran_seasons.append({"year": year, "player_id": player, "name": row.get("name"),
++                                        "age": age, "carries": carries, "rushing_yards": yards})
++        total = sum(group["carries"] for group in groups.values())
++        for group in groups.values():
++            group["share_of_rb_carries_pct"] = round(100 * group["carries"] / total, 2)
++            group["yards_per_carry"] = round(group["rushing_yards"] / group["carries"], 2)
++        if groups:
++            result[year] = {"rb_carries": total, "age_bands": dict(groups)}
++    veteran_seasons.sort(key=lambda row: (row["year"], -row["rushing_yards"], row["player_id"]))
++    return {"seasons": result, "1000_yard_seasons_at_33_or_older": veteran_seasons}
++
++
+ def team_sack_history(seasons):
+     """A club's opponents supply its sack total, including sacks without a blocker charge."""
+     changes = []
+@@ -383,6 +441,7 @@ def audit(career):
+     return {
+         "completed_seasons": len(completed), "coverage": dict(coverage),
+         "team_game": {k: distribution(v) for k, v in team_games.items()},
++        "running_back_usage_by_age": running_back_age_report(career, seasons, completed),
+         "points_per_team_by_quarter_featured_games": {k: distribution(v) for k, v in quarters.items()},
+         "single_game_individual_leader": {k: distribution(v) for k, v in single_game_highs.items()},
+         "regular_season_leader": {k: distribution(v) for k, v in season_highs.items()},
+diff --git a/Tools/test_audit_rushing_age.py b/Tools/test_audit_rushing_age.py
+new file mode 100644
+index 0000000..5ba2dc3
+--- /dev/null
++++ b/Tools/test_audit_rushing_age.py
+@@ -0,0 +1,31 @@
++import unittest
++
++from audit_simulation import running_back_age_report
++
++
++class RunningBackAgeTests(unittest.TestCase):
++    def test_spring_aging_retirement_and_missing_identity_preserve_season_workloads(self):
++        age_at_end = {"id": 5, "age": 32}
++        young_back = {"id": 8, "age": 22}
++        retired = {"athlete": {"id": 9, "age": 34}, "year": 2030}
++        history = {str(i): [{"year": 2030, "position": "RB", "name": f"Back {i}"}] for i in (5, 8, 9, 10)}
++        career = {"year": 2030, "clubs": [{"players": [age_at_end]}], "retirees": [retired],
++                  "market": {"phase": "Season review", "reserves": {"practice": {"4": [young_back]}}},
++                  "playerHistory": history}
++        season = {"5": {"rushes": 100, "rushYards": 480}, "8": {"rushes": 1, "rushYards": 4},
++                  "9": {"rushes": 240, "rushYards": 1080}, "10": {"rushes": 9, "rushYards": 30}}
++        def report():
++            return running_back_age_report(career, {2030: season}, {2030})
++        before = report()
++        chart = before["seasons"][2030]
++        self.assertEqual(chart["rb_carries"], 350)
++        self.assertEqual(chart["age_bands"]["Age unavailable"]["carries"], 9)
++        self.assertEqual(chart["age_bands"]["30–32"]["yards_per_carry"], 4.8)
++        self.assertEqual(chart["age_bands"]["33 and older"]["share_of_rb_carries_pct"], 68.57)
++        self.assertEqual(chart["age_bands"]["25 and younger"]["carries"], 1)
++        self.assertEqual(before["1000_yard_seasons_at_33_or_older"], [
++            {"year": 2030, "player_id": "9", "name": "Back 9", "age": 33, "carries": 240, "rushing_yards": 1080}])
++        career["market"]["phase"] = "Retention"
++        age_at_end["age"] += 1
++        young_back["age"] += 1
++        self.assertEqual(report(), before)
+diff --git a/docs/development.md b/docs/development.md
+index b226271..33961a6 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -10,6 +10,8 @@ Add `--seasons 8` to follow the same players through eight consecutive seasons.
+ 
+ Check football at three scales. Within games, compare scoring by quarter, volume per team and individual peaks. For each season, compare the median and upper tail of player production, role shares and the league leaders. Across a dynasty, inspect career totals and how often a league record changes hands. Use the counts of available fixtures and seasons alongside every distribution. Featured scoring sequences and league-wide regular-season records have different coverage.
+ 
++The running back age report tracks carries, share of carries, yards per carry and 1,000-yard seasons in each age group. Each qualifying veteran season also names the back. The game ages players when retention begins. The report uses that calendar for current and retired players. Carries from historical backs whose age is unavailable still count toward the league total.
++
+ The audit reports league passing efficiency for every completed season and counts carries and targets by position. Individual distributions include QBs with 200 combined pass attempts and sacks, backs with 100 carries, and backs, receivers or tight ends with 60 targets. These groups let a change in pass protection show up in the typical QB's sacks taken as well as the highest single-season total. Historical player seasons without a saved position contribute to league totals and appear under `Unknown` for position counts.
+ 
+ For a fourth-quarter play-calling reference, the 2021–25 NFL regular seasons had 16,731 eligible scrimmage plays by teams with the lead and 25,901 by teams trailing. The respective dropback shares were 40.0% and 76.6%. Count a sack or scramble as a dropback and exclude penalties that nullified the play, kneels, spikes and two-point attempts. Compare by score, clock and down as well as the overall rate. [nflverse play-by-play data](https://nflreadr.nflverse.com/reference/load_pbp.html)

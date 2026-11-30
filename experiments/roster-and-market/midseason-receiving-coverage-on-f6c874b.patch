@@ -1,0 +1,284 @@
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 6257d42..c5175dd 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -340,6 +340,7 @@ public struct PlayerLine: Codable, Equatable {
+     public var rushes = 0, rushYards = 0, rushTD = 0
+     public var rushUsage: RushUsage?
+     public var targets = 0, catches = 0, receivingYards = 0, receivingTD = 0
++    var partialCatchability: CatchabilitySample?
+     /// Older game books store this count as a whole number. Both normalized save formats decode it as Double.
+     public var defensiveSacks: Double = 0
+     public var takeaways = 0, pressures = 0
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 6e371ac..e4b0851 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -312,6 +312,7 @@ extension PlayerLine {
+         if let sample = game.rushUsage {
+             if rushUsage == nil { rushUsage = sample } else { rushUsage?.add(sample) }
+         }
++        preserveReceivingCoverage(adding: game)
+         targets += game.targets
+         catches += game.catches
+         receivingYards += game.receivingYards
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 28d3a95..83bd339 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -273,7 +273,7 @@ public enum Evaluation {
+ 
+     public static func value(_ player: Athlete, to club: GameClub, line: PlayerLine?, cap: Int, scoutQuality: Int = 65,
+                              projectedDepth: [Athlete]? = nil, priorSeasons: [PlayerSeason] = [],
+-                             lastFullSeason: Int? = nil, weeksRemaining: Int = 18, chartedReceivingTargets: Int? = nil) -> Valuation {
++                             lastFullSeason: Int? = nil, weeksRemaining: Int = 18) -> Valuation {
+         let film = line ?? PlayerLine()
+         let observed = Double(grade(player, observer: club.id, evidence: film.positionSnaps(at: player.position), scoutQuality: scoutQuality))
+         let seats = player.position.startingJobs(in: club.plan)
+@@ -337,7 +337,7 @@ public enum Evaluation {
+             fit = (player.skills.technique - 70) * 0.07
+             description = "Individual execution matters in this role."
+         }
+-        let recent = production(player, film: film, protectionShare: protectionShare, chartedTargets: chartedReceivingTargets)
++        let recent = production(player, film: film, protectionShare: protectionShare)
+         var performance = recent.change * recent.share
+         var notes = recent.evidence
+         var earlierFilmYear: Int?
+@@ -373,7 +373,7 @@ public enum Evaluation {
+                          earlierFilmYear: earlierFilmYear, receiving: receiving)
+     }
+ 
+-    private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double, chartedTargets: Int? = nil) -> (change: Double, share: Double, evidence: String) {
++    private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double) -> (change: Double, share: Double, evidence: String) {
+         let performance, sample: Double
+         let evidence: String
+         if [.wr,.te].contains(player.position) && film.targets > 0 {
+@@ -383,7 +383,8 @@ public enum Evaluation {
+             var adjustment = 0.0
+             var note = "\(film.catches) catches on \(film.targets) targets for \(film.receivingYards) yards."
+             if let tape = film.film, tape.firstReads + (tape.assignments?.secondRoutes?.reads ?? 0) > 0 {
+-                let tracked = min(film.targets, max(0, chartedTargets ?? film.targets))
++                let matched = film.matchedCatchability
++                let tracked = matched.targets
+                 let coverage = Double(tracked) / Double(film.targets)
+                 let second = tape.assignments?.secondRoutes
+                 let reads = tape.firstReads + (second?.reads ?? 0)
+@@ -393,17 +394,17 @@ public enum Evaluation {
+                 let routeWeight = max(coverage, min(0.4, Double(reads) / 180))
+                 adjustment = (separation - 0.52) * 8 * routeWeight
+                 if tracked > 0 {
+-                    let quality = Double(tape.catchableTargets) / Double(tracked)
+-                    let hands = Double(tape.drops) / Double(max(1, tape.catchableTargets))
++                    let quality = Double(matched.catchable) / Double(tracked)
++                    let hands = Double(matched.drops) / Double(max(1, matched.catchable))
+                     adjustment += ((0.68 - quality) * 8 - hands * 8) * coverage
+-                    let drops = tape.drops == 1 ? "drop" : "drops"
++                    let drops = matched.drops == 1 ? "drop" : "drops"
+                     if tracked == film.targets {
+-                        let targets = tape.catchableTargets == 1 ? "catchable target" : "catchable targets"
+-                        note += " \(tape.catchableTargets) \(targets), \(tape.drops) \(drops)."
++                        let targets = matched.catchable == 1 ? "catchable target" : "catchable targets"
++                        note += " \(matched.catchable) \(targets), \(matched.drops) \(drops)."
+                     } else {
+-                        note += " \(tape.catchableTargets) catchable on \(tracked) charted targets, \(tape.drops) \(drops)."
++                        note += " \(matched.catchable) catchable on \(tracked) charted targets, \(matched.drops) \(drops)."
+                     }
+-                } else { note += " Catchability uncharted." }
++                } else { note += tape.catchableTargets > 0 ? " Catchability sample incomplete." : " Catchability uncharted." }
+                 if tape.firstReads > 0 {
+                     note += " Open on \(tape.wonWindow) of \(tape.firstReads) first \(tape.firstReads == 1 ? "read" : "reads")."
+                 }
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 467ef64..c9dac02 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -294,8 +294,7 @@ public extension Career {
+         let lastFullSeason = market?.phase == .season || market?.phase == .review ? year - 1 : year
+         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
+                                      scoutQuality: quality,
+-                                     priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason, weeksRemaining: weeks,
+-                                     chartedReceivingTargets: [.wr, .te].contains(p.position) ? recentReceivingTargets(p.id) : nil)
++                                     priorSeasons: priorSeasons(p.id), lastFullSeason: lastFullSeason, weeksRemaining: weeks)
+         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
+            let offer = RookieScale.undraftedOffer(for: value) {
+             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
+diff --git a/Sources/PersonnelCore/League/ReceiverValuation.swift b/Sources/PersonnelCore/League/ReceiverValuation.swift
+index 36e2e0a..6dc30ab 100644
+--- a/Sources/PersonnelCore/League/ReceiverValuation.swift
++++ b/Sources/PersonnelCore/League/ReceiverValuation.swift
+@@ -5,6 +5,45 @@ public struct ReceiverValuationRead {
+     public var lines: [String] { [production, opportunities, execution, job] }
+ }
+ 
++struct CatchabilitySample: Codable, Equatable {
++    var targets = 0, catchable = 0, drops = 0
++
++    func adding(_ other: Self) -> Self {
++        CatchabilitySample(targets: targets + other.targets, catchable: catchable + other.catchable, drops: drops + other.drops)
++    }
++}
++
++extension PlayerLine {
++    private var hasReceivingChart: Bool {
++        guard let film else { return false }
++        return film.firstReads > 0 || (film.assignments?.secondRoutes?.reads ?? 0) > 0 ||
++            film.catchableTargets > 0 || (film.receivingDepth?.targets ?? 0) > 0 || (film.outletTargets?.chartedTargets ?? 0) > 0
++    }
++
++    var matchedCatchability: CatchabilitySample {
++        if let partialCatchability { return partialCatchability }
++        guard let film, hasReceivingChart else { return CatchabilitySample() }
++        if film.catchableTargets < catches {
++            // Some early saves already combined untracked games with tracked ones. Each depth-charted
++            // completion was catchable. With no drops and every recorded catchable throw accounted for,
++            // the depth chart supplies a matched sample even if older target counts cannot be recovered.
++            if let depth = film.receivingDepth, depth.targets <= targets, film.drops == 0, depth.catches == film.catchableTargets {
++                return CatchabilitySample(targets: depth.targets, catchable: depth.catches)
++            }
++            return CatchabilitySample()
++        }
++        return CatchabilitySample(targets: targets, catchable: film.catchableTargets, drops: film.drops)
++    }
++
++    mutating func preserveReceivingCoverage(adding other: PlayerLine) {
++        guard targets > 0 || other.targets > 0 else { return }
++        let measured = matchedCatchability.adding(other.matchedCatchability)
++        if measured.targets < targets + other.targets && (hasReceivingChart || other.hasReceivingChart) {
++            partialCatchability = measured
++        }
++    }
++}
++
+ extension Career {
+     func recentContractFilm(_ player: Int) -> PlayerLine {
+         var film = market?.lastSeason[player] ?? PlayerLine()
+@@ -12,16 +51,6 @@ extension Career {
+         return film
+     }
+ 
+-    func recentReceivingTargets(_ player: Int) -> Int {
+-        // Older saves can carry box scores from before receivers had tracking.
+-        let samples = [market?.lastSeason[player], statistics[player]].compactMap { $0 }
+-        return samples.filter { sample in
+-            guard let chart = sample.film else { return false }
+-            return chart.firstReads > 0 || (chart.assignments?.secondRoutes?.reads ?? 0) > 0 ||
+-                chart.catchableTargets > 0 || (chart.receivingDepth?.targets ?? 0) > 0
+-        }.reduce(0) { $0 + $1.targets }
+-    }
+-
+     func contractFilmPeriod(_ player: Int) -> String? {
+         // A dressed player can have an empty box score. Older lines can have production without snaps.
+         func hasFilm(_ line: PlayerLine?) -> Bool {
+@@ -45,20 +74,27 @@ extension Career {
+         let openings = (tape?.wonWindow ?? 0) + (second?.openings ?? 0)
+         let production = contractFilmPeriod(player.id).map { "\($0) · \(film.catches) \(film.catches == 1 ? "catch" : "catches") · \(film.receivingYards) yd" }
+             ?? "No recent regular-season film"
+-        let tracked = recentReceivingTargets(player.id)
++        let sample = film.matchedCatchability
++        let tracked = sample.targets
+         let opportunities: String
+         if film.targets == 0 { opportunities = "Targets · None in recent film" }
++        else if tracked == 0, let tape, tape.catchableTargets > 0 {
++            opportunities = "Catchable · \(tape.catchableTargets) recorded · Target coverage unknown"
++        }
+         else if tracked == 0 { opportunities = "Targets · \(film.targets) · Catchability uncharted" }
+         else {
+             let missing = film.targets - tracked
+-            let sample = tracked < 35 ? " · Limited sample" : ""
+-            opportunities = "Catchable · \(tape?.catchableTargets ?? 0)/\(tracked) targets" +
+-                (missing > 0 ? " · \(missing) uncharted" : "") + sample
++            let size = tracked < 35 ? " · Limited sample" : ""
++            opportunities = "Catchable · \(sample.catchable)/\(tracked) targets" +
++                (missing > 0 ? " · \(missing) uncharted" : "") + size
+         }
+         let separation = reads > 0 ? "Open · \(openings)/\(reads) charted reads" : "Separation uncharted"
+         let hands: String
+-        if let tape, tape.catchableTargets > 0 { hands = "\(tape.drops) \(tape.drops == 1 ? "drop" : "drops")" }
+-        else { hands = "Hands untested" }
++        if sample.catchable > 0 {
++            hands = "\(sample.drops) \(sample.drops == 1 ? "drop" : "drops")"
++        } else if let tape, tape.catchableTargets > 0 {
++            hands = "\(tape.drops) recorded \(tape.drops == 1 ? "drop" : "drops")"
++        } else { hands = "Hands untested" }
+         let job = "\(clubs[club].name) · \(value.job) · QB \(outlook.quarterbacks)"
+         return ReceiverValuationRead(production: production, opportunities: opportunities,
+                                      execution: separation + " · " + hands, job: job)
+diff --git a/Tests/PersonnelCoreTests/ReceiverValuationTests.swift b/Tests/PersonnelCoreTests/ReceiverValuationTests.swift
+index c1e5372..4f92ed1 100644
+--- a/Tests/PersonnelCoreTests/ReceiverValuationTests.swift
++++ b/Tests/PersonnelCoreTests/ReceiverValuationTests.swift
+@@ -119,6 +119,74 @@ final class ReceiverValuationTests: XCTestCase {
+         XCTAssertTrue(routesOnly.evidence.contains("Catchability uncharted"))
+     }
+ 
++    func testOldAndNewGamesKeepCountAcrossWeeklyTotalsAndReopening() throws {
++        var old = PlayerLine()
++        old.targets = 19; old.catches = 12
++        var readsOnly = PlayerLine()
++        var chart = FilmCounts()
++        chart.firstReads = 5
++        readsOnly.film = chart
++        var game = PlayerLine()
++        game.targets = 23; game.catches = 14
++        chart.catchableTargets = 14
++        game.film = chart
++
++        var season = old
++        season.add(readsOnly)
++        XCTAssertEqual(season.matchedCatchability.targets, 0)
++        season.add(game)
++        XCTAssertEqual(season.matchedCatchability.targets, 23)
++        XCTAssertEqual(season.targets, 42)
++        let saved = try PropertyListEncoder().encode(season)
++        let reopened = try PropertyListDecoder().decode(PlayerLine.self, from: saved)
++        var career = game
++        career.add(reopened)
++        career.add(old)
++        XCTAssertEqual(career.matchedCatchability.targets, 46)
++        XCTAssertEqual(career.targets, 84)
++        XCTAssertEqual(career.film?.catchableTargets, 28)
++        var complete = game
++        complete.add(game)
++        XCTAssertNil(complete.partialCatchability)
++        XCTAssertEqual(complete.matchedCatchability.targets, 46)
++    }
++
++    func testAlreadyBlendedLegacyLineRecoversOnlyMatchedOutcomes() throws {
++        var mixed = PlayerLine()
++        mixed.targets = 42; mixed.catches = 26
++        var film = FilmCounts(), depth = ReceivingDepth()
++        for index in 0..<23 { depth.record(airYards: 8, caught: index < 14) }
++        film.receivingDepth = depth; film.firstReads = 29; film.catchableTargets = 14
++        mixed.film = film
++        XCTAssertEqual(mixed.matchedCatchability, CatchabilitySample(targets: 23, catchable: 14))
++
++        // An older drop has no matching target bucket. Its existence is retained in the original film.
++        mixed.film?.catchableTargets = 15; mixed.film?.drops = 1
++        XCTAssertEqual(mixed.matchedCatchability, CatchabilitySample())
++        var league = Career(seed: 114)
++        let club = league.openings[0]
++        try league.acceptJob(club)
++        let receiver = try XCTUnwrap(league.clubs[club].depth(at: .wr).first)
++        league.market?.lastSeason[receiver.id] = nil
++        func read(_ line: PlayerLine) throws -> ReceiverValuationRead {
++            league.statistics[receiver.id] = line
++            return try XCTUnwrap(league.receiverValuationRead(for: receiver, club: club, value: league.evaluation(of: receiver, for: club)))
++        }
++        XCTAssertEqual(try read(mixed).opportunities, "Catchable · 15 recorded · Target coverage unknown")
++        XCTAssertTrue(try read(mixed).execution.hasSuffix("1 recorded drop"))
++        var game = PlayerLine()
++        game.targets = 5; game.catches = 2
++        game.film = FilmCounts()
++        game.film?.catchableTargets = 3; game.film?.drops = 1
++        mixed.add(game)
++        XCTAssertEqual(mixed.film?.catchableTargets, 18)
++        XCTAssertEqual(mixed.matchedCatchability, CatchabilitySample(targets: 5, catchable: 3, drops: 1))
++        XCTAssertEqual(try read(mixed).opportunities, "Catchable · 3/5 targets · 42 uncharted · Limited sample")
++        XCTAssertTrue(try read(mixed).execution.hasSuffix("1 drop"))
++        let reopened = try PropertyListDecoder().decode(PlayerLine.self, from: PropertyListEncoder().encode(mixed))
++        XCTAssertEqual(reopened.matchedCatchability, mixed.matchedCatchability)
++    }
++
+     func testUntargetedAndUntrackedFilmDoNotGradeHandsOrInventMisses() throws {
+         var game = Career(seed: 114)
+         try game.acceptJob(game.openings[0])

@@ -1,0 +1,164 @@
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 3d148dd..10e4536 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -108,8 +108,10 @@ public struct PassEvidence: Codable, Equatable {
+     public let actionTime: Double
+     /// A sack finishes at contact. The QB abandoned his reads when the rusher threatened him.
+     var decisionTime: Double {
+-        result == .sacked || result == .scrambled ? min(pressureTime, actionTime) : actionTime
++        result == .sacked || result == .scrambled || redirectedAtPressure == true ? min(pressureTime, actionTime) : actionTime
+     }
++    /// The QB turned away from his planned read before starting the emergency throw.
++    var redirectedAtPressure: Bool?
+     public let separated: Bool
+     public let pressured: Bool
+     public let result: PassResult
+@@ -416,9 +418,11 @@ public enum Passing {
+         var scrambleLane: RushLane?
+         var scrambleTackler: Int?
+         var catchDefender: Athlete?
++        var redirected = false
+         func outcome(_ result: PassResult, _ yards: Int) -> PassEvidence {
+             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
+                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
++            if redirected { play.redirectedAtPressure = true }
+             play.screen = matchup.screen?.kind
+             play.firstVerticalPattern = primary?.pattern
+             play.firstBreakAtMarker = marker?.depth
+@@ -469,16 +473,17 @@ public enum Passing {
+ 
+         // Pressure begins when a defender threatens the throw; reaching the QB takes another step.
+         let freePath = extraFirst && matchup.blitz?.blocker == nil
+-        let closingTime = (freePath ? 0.12 : interiorFirst ? 0.20 : 0.33)
+-            + max(-0.06, min(0.10, (qb.skills.speed - 65) * 0.003))
+-        let inMotion = open && firstRelease <= pressure + closingTime
++        let firstRusher = extraFirst ? matchup.blitz?.rusher :
++            (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
++        let closingTime = PocketRelease.contact(lane: interiorFirst ? .interior : .edge, free: freePath,
++                                               quarterback: qb, defender: firstRusher, seed: seed)
++        let plannedMotion = PocketRelease.delivery(quarterback: qb, changeTarget: false, recognitionMargin: 0, seed: seed)
++        let inMotion = open && firstRelease - plannedMotion <= pressure && firstRelease <= pressure + closingTime
+         if pressured && !inMotion {
+             actionTime = pressure
+             let recognition = chance(0.56 + (qb.skills.awareness - 65) * 0.0065
+                 + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0))
+             let sawPressure = pressureRead < recognition
+-            let firstRusher = extraFirst ? matchup.blitz?.rusher :
+-                (interiorFirst ? matchup.rushPersonnel?.inside : matchup.rushPersonnel?.edge)
+             let path = QuarterbackEscape(interiorFirst: interiorFirst, edge: protectedEdge, inside: protectedInside,
+                 extra: extra, pressure: pressure, matchup: matchup, firstRusher: firstRusher)
+             var movement = RandomSource(seed: seed ^ 0x88a3e615f9d04b27)
+@@ -486,6 +491,15 @@ public enum Passing {
+                 + (deep ? 0.08 : 0) + (qb.style.patience - 0.5) * 0.12)
+             let runsOnSight = path.isOpen && matchup.screen == nil && movement.unit() < tuck
+             if sawPressure && !runsOnSight {
++                redirected = true
++                let delivery = PocketRelease.delivery(quarterback: qb, changeTarget: true,
++                                                      recognitionMargin: recognition - pressureRead, seed: seed)
++                if delivery > closingTime {
++                    target = nil
++                    actionTime = pressure + closingTime
++                    return outcome(.sacked, -3 - Int(gain * 7))
++                }
++                actionTime = pressure + delivery
+                 if !maxProtect && matchup.screen == nil && pressure >= 1.35 {
+                     target = .outlet
+                 } else {
+@@ -504,6 +518,12 @@ public enum Passing {
+                 scrambleTackler = run.tackler
+                 return outcome(.scrambled, run.yards)
+             } else if !(sawPressure && runsOnSight) && force < qb.style.risk * 0.45 && pressure >= (next?.read.readyTime ?? window) {
++                guard plannedMotion <= closingTime else {
++                    target = nil
++                    actionTime = pressure + closingTime
++                    return outcome(.sacked, -3 - Int(gain * 7))
++                }
++                actionTime = pressure + plannedMotion
+                 if let read = next?.read {
+                     secondTarget = matchup.secondRoute
+                     target = read.deep ? .downfield : .underneath
+diff --git a/Sources/PersonnelCore/Football/PocketRelease.swift b/Sources/PersonnelCore/Football/PocketRelease.swift
+new file mode 100644
+index 0000000..e89ea3c
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PocketRelease.swift
+@@ -0,0 +1,21 @@
++/// Time available to complete a throwing motion after a rusher threatens the pocket.
++enum PocketRelease {
++    static func contact(lane: RushLane, free: Bool, quarterback: Athlete, defender: Athlete?, seed: UInt64) -> Double {
++        var motion = RandomSource(seed: seed ^ 0x8cb2d407fe64)
++        let speed = defender?.skills.speed ?? 70
++        let closingSpeed = max(2.3, (free ? 6.2 : 4.4) + (speed - 70) * 0.030
++                               - (quarterback.skills.speed - 65) * 0.018 + (motion.unit() - 0.5) * 2.4)
++        // An edge coming around a tackle has farther to travel than a defender already facing the passer.
++        let distance = (free ? 1.20 : lane == .interior ? 1.50 : 1.85) + (motion.unit() - 0.5) * 0.45
++        return distance / closingSpeed
++    }
++
++    static func delivery(quarterback: Athlete, changeTarget: Bool, recognitionMargin: Double, seed: UInt64) -> Double {
++        var movement = RandomSource(seed: seed ^ 0x376f8e84a621)
++        let arm = 0.245 - (quarterback.skills.technique - 70) * 0.0015 + (movement.unit() - 0.5) * 0.13
++        // A passer who already recognized the breakdown can start setting his feet before the threat arrives.
++        let headStart = min(0.14, max(0, recognitionMargin) * 0.22)
++        let redirect = changeTarget ? 0.14 - (quarterback.skills.awareness - 65) * 0.002 + (movement.unit() - 0.5) * 0.15 : 0
++        return max(0.05, arm + redirect - headStart)
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/PocketReleaseTests.swift b/Tests/PersonnelCoreTests/PocketReleaseTests.swift
+new file mode 100644
+index 0000000..ba64b9a
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PocketReleaseTests.swift
+@@ -0,0 +1,51 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PocketReleaseTests: XCTestCase {
++    func testTimeToChangeTargetsDependsOnMechanicsAndAdvanceWarning() throws {
++        let teams = Career(seed: 64511).clubs
++        let qb = try XCTUnwrap(teams[0].depth(at: .qb).first)
++        let rusher = try XCTUnwrap(teams[1].depth(at: .edge).first)
++        var prepared = qb
++        prepared.skills.awareness = 90
++        prepared.skills.technique = 92
++        var raw = qb
++        raw.skills.awareness = 56
++        raw.skills.technique = 60
++        for seed in UInt64(1)...64 {
++            let turning = PocketRelease.delivery(quarterback: raw, changeTarget: true, recognitionMargin: 0, seed: seed)
++            let ready = PocketRelease.delivery(quarterback: raw, changeTarget: false, recognitionMargin: 0, seed: seed)
++            XCTAssertGreaterThan(turning, ready)
++            XCTAssertLessThan(PocketRelease.delivery(quarterback: prepared, changeTarget: true, recognitionMargin: 0.45, seed: seed), turning)
++            let unblocked = PocketRelease.contact(lane: .interior, free: true, quarterback: qb, defender: rusher, seed: seed)
++            XCTAssertLessThan(unblocked, PocketRelease.contact(lane: .edge, free: false, quarterback: qb, defender: rusher, seed: seed))
++        }
++    }
++
++    func testAQuarterbackRedirectingAtPressureMustFinishBeforeContact() throws {
++        let teams = Career(seed: 64511).clubs
++        var witnessed = Set<String>()
++        for sample in 0..<36 {
++            var game = try FootballGame(home: teams[sample % 32], away: teams[(sample+3) % 32], seed: UInt64(74001+sample))
++            let result = game.finish()
++            for p in result.events {
++                guard let pass = p.pass, pass.redirectedAtPressure == true else { continue }
++                XCTAssertGreaterThan(pass.actionTime, pass.pressureTime)
++                XCTAssertEqual(pass.decisionTime, pass.pressureTime)
++                if pass.result == .sacked {
++                    XCTAssertNil(pass.target)
++                    XCTAssertNil(p.targetID)
++                    witnessed.insert("contact")
++                } else if pass.result == .thrownAway {
++                    XCTAssertNil(p.targetID)
++                    witnessed.insert("throwaway")
++                } else if pass.target == .outlet {
++                    XCTAssertNotNil(p.targetID)
++                    XCTAssertEqual(pass.releasedUnderPressure, true)
++                    witnessed.insert("outlet")
++                }
++            }
++        }
++        XCTAssertEqual(witnessed, ["contact", "throwaway", "outlet"])
++    }
++}

@@ -1,0 +1,120 @@
+diff --git a/Sources/PersonnelCore/League/Contracts.swift b/Sources/PersonnelCore/League/Contracts.swift
+index 712a6a3..1e207a4 100644
+--- a/Sources/PersonnelCore/League/Contracts.swift
++++ b/Sources/PersonnelCore/League/Contracts.swift
+@@ -195,6 +195,37 @@ public enum Evaluation {
+         return terms(min(ceiling, low * 50))
+     }
+ 
++    /// Reprice only a counter whose salary timing exceeds the club's room. Keep the agent's term
++    /// and guaranteed dollars, and require the new schedule to clear the same acceptance threshold.
++    static func fundedRetentionTerms(_ counter: Deal, player: Athlete, club: GameClub, value: Valuation,
++                                     target: Double, maximumAnnual: Int, room: [Int]) -> Deal? {
++        guard counter.originalAnnual <= maximumAnnual, room.count == counter.years else { return nil }
++        func fits(_ deal: Deal) -> Bool { zip(deal.salaries, room).allSatisfy { $0.0 <= $0.1 } }
++        if fits(counter) { return counter }
++        guard counter.years > 1 else { return nil }
++
++        var cheapest: Deal?
++        for shape in SalaryShape.allCases where shape != counter.shape {
++            func terms(_ annual: Int) -> Deal {
++                try! Deal(annual: max(annual, counter.originalAnnual), years: counter.years,
++                          guaranteed: counter.guaranteed, shape: shape)
++            }
++            guard fits(terms(counter.originalAnnual)) else { continue }
++            // Each season's salary grows monotonically with the annual amount for a given shape.
++            var low = counter.originalAnnual, high = min(maximumAnnual, cheapest?.originalAnnual ?? maximumAnnual)
++            while low < high {
++                let mid = low + (high - low + 1) / 2
++                if fits(terms(mid)) { low = mid } else { high = mid - 1 }
++            }
++            if let replacement = leastExpensiveTerms(upTo: low, terms: terms, accepted: {
++                appeal(of: $0, to: player, club: club, value: value) >= target
++            }), replacement.originalAnnual < (cheapest?.originalAnnual ?? Int.max) {
++                cheapest = replacement
++            }
++        }
++        return cheapest
++    }
++
+     /// The agent prices the structure he wants using the same decision he will make
+     /// when presented with it. Other clubs can still outbid a free-agent counter.
+     static func counter(to offer: Deal, player: Athlete, club: GameClub, value: Valuation,
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 5b86e3a..6fe05af 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -178,10 +178,11 @@ public extension Career {
+                     } else {
+                         terms = Evaluation.counter(to: opening, player: p, club: clubs[id], value: value, target: threshold, cap: m.cap)?.terms
+                     }
+-                    if let terms, terms.originalAnnual <= salary * 110 / 100,
+-                       terms.salaries.enumerated().allSatisfy({ $0.element <= signingRoom(m, club: clubs[id], signing: p.position, offset: $0.offset) }) {
+-                        m.contracts[p.id] = terms
+-                        m.appendNews("\(clubs[id].name) retained \(p.name) · \(terms.marketSummary).", clubs: [id], players: [p.id])
++                    if let terms, let funded = Evaluation.fundedRetentionTerms(terms, player: p, club: clubs[id],
++                        value: value, target: threshold, maximumAnnual: salary * 110 / 100,
++                        room: (0..<terms.years).map { signingRoom(m, club: clubs[id], signing: p.position, offset: $0) }) {
++                        m.contracts[p.id] = funded
++                        m.appendNews("\(clubs[id].name) retained \(p.name) · \(funded.marketSummary).", clubs: [id], players: [p.id])
+                         retained = true
+                     }
+                 }
+diff --git a/Tests/PersonnelCoreTests/FundedRetentionTests.swift b/Tests/PersonnelCoreTests/FundedRetentionTests.swift
+new file mode 100644
+index 0000000..790460f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/FundedRetentionTests.swift
+@@ -0,0 +1,52 @@
++import XCTest
++@testable import PersonnelCore
++
++final class FundedRetentionTests: XCTestCase {
++    func testFindsLeastAffordableIncreaseWithoutChangingGuaranteeOrTerm() throws {
++        let game = Career(seed: 76411)
++        let club = game.clubs[17]
++        let player = try XCTUnwrap(club.depth(at: .qb).first)
++        let value = game.evaluation(of: player, for: club.id)
++        let counter = try Deal(annual: 34_500, years: 3, guaranteed: 74_520, shape: .front)
++        let room = [36_634, 134_900, 180_440]
++        let target = Evaluation.appeal(of: counter, to: player, club: club, value: value)
++        XCTAssertGreaterThan(counter.current, room[0])
++        let offer = try XCTUnwrap(Evaluation.fundedRetentionTerms(counter, player: player, club: club, value: value,
++                                                                 target: target, maximumAnnual: 49_904, room: room))
++        XCTAssertEqual(offer.years, counter.years)
++        XCTAssertEqual(offer.guaranteed, counter.guaranteed)
++        XCTAssertGreaterThan(offer.originalAnnual, counter.originalAnnual)
++        XCTAssertTrue(zip(offer.salaries, room).allSatisfy { $0.0 <= $0.1 })
++        XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: offer, to: player, club: club, value: value), target)
++        // A GM can check every earlier negotiation increment, including the original total.
++        for annual in stride(from: counter.originalAnnual, to: offer.originalAnnual, by: 50) {
++            for shape in SalaryShape.allCases {
++                let trial = try Deal(annual: annual, years: counter.years, guaranteed: counter.guaranteed, shape: shape)
++                if zip(trial.salaries, room).allSatisfy({ $0.0 <= $0.1 }) {
++                    XCTAssertLessThan(Evaluation.appeal(of: trial, to: player, club: club, value: value), target)
++                }
++            }
++        }
++        let exact = try XCTUnwrap(Evaluation.fundedRetentionTerms(counter, player: player, club: club, value: value,
++                                                                 target: target, maximumAnnual: 49_904, room: [50_000, 50_000, 50_000]))
++        XCTAssertEqual(exact, counter)
++    }
++
++    func testUnacceptableOrUnfundableAlternativesLeaveThePlayerFree() throws {
++        let game = Career(seed: 76411), club = game.clubs[15]
++        let player = try XCTUnwrap(club.depth(at: .qb).first)
++        let value = game.evaluation(of: player, for: club.id)
++        let counter = try Deal(annual: 38_700, years: 3, guaranteed: 83_592, shape: .front)
++        let target = Evaluation.appeal(of: counter, to: player, club: club, value: value)
++        XCTAssertNil(Evaluation.fundedRetentionTerms(counter, player: player, club: club, value: value, target: target,
++                                                     maximumAnnual: 52_878, room: [23_298, 50_964, 117_233]))
++        // Other schedules fit the cap, but the player's price exceeds the club's limit.
++        XCTAssertNil(Evaluation.fundedRetentionTerms(counter, player: player, club: club, value: value, target: target,
++                                                     maximumAnnual: counter.originalAnnual, room: [40_000, 90_000, 90_000]))
++        XCTAssertNil(Evaluation.fundedRetentionTerms(counter, player: player, club: club, value: value, target: target,
++                                                     maximumAnnual: counter.originalAnnual - 1, room: [90_000, 90_000, 90_000]))
++        let single = try Deal(annual: 27_000, years: 1, guaranteed: 27_000, shape: .even)
++        XCTAssertNil(Evaluation.fundedRetentionTerms(single, player: player, club: club, value: value, target: target,
++                                                     maximumAnnual: 40_000, room: [26_999]))
++    }
++}

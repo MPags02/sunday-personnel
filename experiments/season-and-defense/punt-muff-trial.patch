@@ -1,0 +1,450 @@
+diff --git a/Sources/PersonnelCore/Football/BoxScore.swift b/Sources/PersonnelCore/Football/BoxScore.swift
+index 749cdb2..976d514 100644
+--- a/Sources/PersonnelCore/Football/BoxScore.swift
++++ b/Sources/PersonnelCore/Football/BoxScore.swift
+@@ -27,12 +27,14 @@ public extension PlayEvent {
+     var filmClubID: Int { (points > 0 ? scoringTeam : nil) ?? onside?.recoveringClub ?? offenseID }
+     var showsOffensiveDown: Bool { kind != .kickoff && filmClubID == offenseID }
+     var filmResult: String {
++        if let muff = puntChart?.muff { return muff.lost ? "Muffed punt lost" : "Muffed punt retained" }
+         if onside != nil { return "Onside recovery" }
+         if sneak != nil { return kind == .fumble ? "QB sneak fumble" : "QB sneak" }
+         if let readOption { return (readOption.kept ? "Option keep" : "Option handoff") + (kind == .fumble ? " fumble" : "") }
+         return kind.rawValue
+     }
+     var filmYards: String {
++        if puntChart?.muff?.lost == true { return "\(yards) punt" }
+         if let onside { return "\(onside.distance) kick" }
+         if kind == .fieldGoal || kind == .missedKick { return "\(117 - spot) kick" }
+         if points >= 6, [.punt, .kickoff, .interception, .fumble].contains(kind), let returnYards { return "\(returnYards) return" }
+@@ -119,6 +121,9 @@ public enum BoxStat: String, CaseIterable {
+             guard let kick = play.onside, kick.kickingClub == club else { return nil }
+             return kick.recoveringClub == club ? 1 : 0
+         }
++        if self == .turnovers, let chart = play.puntChart, let muff = chart.muff {
++            return muff.lost && chart.receivingClub == club ? 1 : nil
++        }
+         if self == .penalties {
+             let offense = play.offenseID == club
+             return (offense && play.kind == .offensivePenalty) || (!offense && play.kind == .defensivePenalty) ? 1 : nil
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 9d2bb2a..37e7b82 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -205,7 +205,7 @@ public struct FootballGame {
+         let change = originalSide != side
+         let liveSeconds = random.integer(4...9)
+         var elapsed = liveSeconds
+-        let deadBall = change || event.points > 0 || [.incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
++        let deadBall = change || event.points > 0 || [.punt, .incompletion, .offensivePenalty, .defensivePenalty].contains(event.kind)
+         if !deadBall {
+             let lateHalf = (quarter == 2 || quarter == 4 || (quarter == 5 && !playoff)) && seconds <= 110
+             let outOfBounds = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind) && random.unit() < 0.12
+@@ -676,7 +676,29 @@ public struct FootballGame {
+             changePossession(at: loose.spot == 0 ? 20 : loose.spot)
+             return
+         }
+-        if space + (runner.style.risk - 0.5) * 12 < -4 {
++        let callsFair = space + (runner.style.risk - 0.5) * 12 < -4
++        let teammate = returning[gunner.id == coverage[SpecialTeamsUnit.puntGunnerSlots.lowerBound].id ? 1 : 2]
++        if let muff = PuntMuff.field(at: start, receiver: runner, teammate: teammate, gunner: gunner,
++                                     space: space, fairSignal: callsFair, seed: random.state) {
++            event.puntChart?.muff = muff
++            event.returnerID = runner.id
++            event.returnYards = muff.advance
++            event.yards = 100 - muff.looseSpot - spot
++            let who = muff.recovererID.flatMap { id in (returning + coverage).first { $0.id == id }?.name }
++            event.detail = "\(runner.name) muffed \(punter.name)’s punt. " +
++                (who.map { "\($0) recovered." } ?? "The loose ball went out of bounds.")
++            if muff.lost {
++                if quarter >= 5 { overtimePossessions.formUnion([side, receiver]) }
++                if muff.looseSpot == 0 { touchdown(for: side, event: &event) }
++                else { resetSeries(at: 100 - muff.looseSpot) }
++            } else if muff.looseSpot + muff.advance == 100 {
++                touchdown(for: receiver, event: &event)
++            } else {
++                changePossession(at: muff.looseSpot == 0 ? 20 : muff.looseSpot + muff.advance)
++            }
++            return
++        }
++        if callsFair {
+             event.puntFairCatch = PuntFairCatch(receiverID: runner.id, gunnerID: gunner.id)
+             let field = start == 50 ? "midfield" : (start < 50 ? "his own \(start)" : "the opponent’s \(100 - start)")
+             event.detail = "\(runner.name) called for a fair catch at \(field) with \(gunner.name) closing."
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 8f10b36..f39561e 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -54,6 +54,10 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+ 
+     var puntFieldPosition: (receivingSpot: Int, netYards: Int)? {
+         guard kind == .punt else { return nil }
++        if let muff = puntChart?.muff {
++            let spotAfter = muff.looseSpot == 0 && !muff.lost ? 20 : muff.looseSpot + muff.advance
++            return (spotAfter, 100 - spot - spotAfter)
++        }
+         let landing = 100 - spot - yards
+         let receivingSpot = landing <= 0 ? 20 : landing + (returnYards ?? 0)
+         return (receivingSpot, 100 - spot - receivingSpot)
+@@ -339,6 +343,7 @@ public struct PlayerLine: Codable, Equatable {
+     public var specialSnaps: Int?
+     public var onsideRecoveries: Int?
+     public var puntStops: Int?
++    public var puntMuffs: PuntMuffLine?
+     public var puntsDowned: Int?
+     public var punting: PuntingLine?
+     func positionSnaps(at position: Position) -> Int {
+@@ -448,10 +453,25 @@ public struct GameRecord: Codable, Equatable {
+         if let id = event.onside?.recovererID {
+             players[id, default: PlayerLine()].onsideRecoveries = (players[id]?.onsideRecoveries ?? 0) + 1
+         }
++        if let muff = event.puntChart?.muff, let id = event.returnerID {
++            var handling = players[id]?.puntMuffs ?? PuntMuffLine()
++            handling.fumbles += 1
++            if muff.lost { handling.lost += 1 }
++            players[id, default: PlayerLine()].puntMuffs = handling
++            if let recoverer = muff.recovererID {
++                var recovery = players[recoverer]?.puntMuffs ?? PuntMuffLine()
++                if muff.lost {
++                    recovery.opponentRecoveries += 1
++                    if event.points >= 6 { recovery.recoveryTD += 1 }
++                } else { recovery.ownRecoveries += 1 }
++                players[recoverer, default: PlayerLine()].puntMuffs = recovery
++            }
++        }
+         if let returner = event.returnerID {
+             var line = players[returner] ?? PlayerLine()
+             var split = line.returnBreakdown ?? ReturnBreakdown()
+-            let result = ReturnLine(attempts: 1, yards: event.returnYards ?? 0, touchdowns: event.points >= 6 ? 1 : 0)
++            let scores = event.points >= 6 && event.puntChart?.muff?.lost != true
++            let result = ReturnLine(attempts: 1, yards: event.returnYards ?? 0, touchdowns: scores ? 1 : 0)
+             switch event.kind {
+             case .kickoff: split.kickoffs.add(result)
+             case .punt: split.punts.add(result)
+@@ -461,7 +481,7 @@ public struct GameRecord: Codable, Equatable {
+             line.returnBreakdown = split
+             line.returns = (line.returns ?? 0) + 1
+             line.returnYards = (line.returnYards ?? 0) + (event.returnYards ?? 0)
+-            if event.points >= 6 { line.returnTD = (line.returnTD ?? 0) + 1 }
++            if scores { line.returnTD = (line.returnTD ?? 0) + 1 }
+             players[returner] = line
+         }
+         if let attack = event.attack, event.kind == .run || event.kind == .fumble,
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 32035d8..dbbc388 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -175,17 +175,28 @@ public extension PlayEvent {
+                 }
+             case .punt, .kickoff:
+                 let kick = kind == .punt ? "Punt" : "Kickoff"
+-                if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
++                if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
++                else if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
+                 else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
+                 else if let bounce = puntChart?.bounce { film.result = bounce.downedBy == nil ? "Punt · rolled dead" : "Punt · downed" }
+                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
+                 else { film.result = kick }
+                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
++                if let muff = puntChart?.muff {
++                    film.credits = [player("Muffed by", returnerID), player("Recovered by", muff.recovererID)].compactMap { $0 }
++                    let touch = yardLine(muff.firstTouch) + (muff.fairSignal ? " · signaled fair catch" : "")
++                    film.chart.append(FilmFact(label: "First touch", value: touch))
++                    if muff.finish == .sideline { film.chart.append(FilmFact(label: "Loose ball", value: "Out of bounds")) }
++                    if muff.advance > 0 { film.chart.append(FilmFact(label: "After recovery", value: "\(muff.advance) return yards")) }
++                }
+                 if let position = puntFieldPosition {
+                     let chart = puntChart
+                     let receiver = chart.flatMap { clubName?($0.receivingClub) }
+-                    let receivingSpot = [receiver, yardLine(position.receivingSpot)].compactMap { $0 }.joined(separator: " · ")
+-                    let label = chart != nil && chart?.ending == nil ? "Receiving start" : "Receiving spot"
++                    let lost = chart?.muff?.lost == true
++                    let next = lost ? clubName?(offenseID) : receiver
++                    let receivingSpot = [next, yardLine(lost ? 100 - position.receivingSpot : position.receivingSpot)].compactMap { $0 }.joined(separator: " · ")
++                    let label = lost ? (chart?.ending == nil ? "Kicking team's ball" : "Recovery spot") :
++                        (chart != nil && chart?.ending == nil ? "Receiving start" : "Receiving spot")
+                     let field = points >= 6 ? FilmFact(label: "Net punt", value: "\(position.netYards) yd") :
+                         FilmFact(label: label, value: "\(receivingSpot) · \(position.netYards) yd net")
+                     if points >= 6 { film.chart.append(field) } else { film.credits.insert(field, at: 0) }
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+index 81cd5bb..168ab24 100644
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -62,6 +62,13 @@ extension PlayerLine {
+             facts.append("\(punt.yards) gross punt yd · \(punt.net) net yd")
+         }
+         if !hideReturns, let returns = specialTeamsReturnSummary { facts.append(returns) }
++        if let handling = puntMuffs {
++            if handling.fumbles > 0 { facts.append("Muffed punts · \(handling.fumbles) · \(handling.lost) lost") }
++            if handling.ownRecoveries > 0 { facts.append("Own muffed punts recovered · \(handling.ownRecoveries)") }
++            if handling.opponentRecoveries > 0 {
++                facts.append("Opponent muffed punts recovered · \(handling.opponentRecoveries)" + (handling.recoveryTD > 0 ? " · \(handling.recoveryTD) TD" : ""))
++            }
++        }
+         if let picks = returnBreakdown?.interceptions.summary("Interception returns") { facts.append(picks) }
+         if returns == nil, let returnYards { facts.append("\(returnYards) return yards") }
+         if let downed = puntsDowned, downed > 0 { facts.append("\(downed) \(downed == 1 ? "punt" : "punts") downed in coverage") }
+diff --git a/Sources/PersonnelCore/Football/PuntChart.swift b/Sources/PersonnelCore/Football/PuntChart.swift
+index 20776b1..217d130 100644
+--- a/Sources/PersonnelCore/Football/PuntChart.swift
++++ b/Sources/PersonnelCore/Football/PuntChart.swift
+@@ -12,6 +12,7 @@ public struct PuntChart: Codable, Equatable {
+ 
+     public let receivingClub, kickingScore, receivingScore: Int
+     public var bounce: Bounce?
++    public var muff: PuntMuff?
+     public var ending: Ending?
+ 
+     /// A returner may leave a difficult kick alone, especially near his goal line.
+diff --git a/Sources/PersonnelCore/Football/PuntMuff.swift b/Sources/PersonnelCore/Football/PuntMuff.swift
+new file mode 100644
+index 0000000..0fadcb0
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PuntMuff.swift
+@@ -0,0 +1,45 @@
++import Foundation
++
++public struct PuntMuff: Codable, Equatable {
++    public enum Finish: String, Codable { case returner, teammate, coverage, sideline }
++    public let firstTouch, looseSpot: Int
++    public let fairSignal: Bool
++    public let finish: Finish
++    public let recovererID: Int?
++    public let advance: Int
++    public var lost: Bool { finish == .coverage }
++
++    static func field(at touch: Int, receiver: Athlete, teammate: Athlete, gunner: Athlete,
++                      space: Double, fairSignal: Bool, seed: UInt64) -> Self? {
++        var draw = RandomSource(seed: seed ^ 0x473e6da190bc52f8)
++        let risk = 0.037 - (receiver.skills.hands - 65) * 0.00068 - (receiver.skills.awareness - 65) * 0.00028 - space * 0.00029
++        guard draw.unit() < max(0.006, min(0.10, risk)) else { return nil }
++        // The ball reached the ground. A fair-catch signal no longer protects the loose ball.
++        let loose = max(0, min(99, touch + draw.integer(-6...3)))
++        let reaches = 0.35 + (gunner.skills.awareness - receiver.skills.awareness) * 0.0027
++            + (gunner.skills.speed - teammate.skills.speed) * 0.0018 - space * 0.006
++        let contest = draw.unit()
++        if contest < min(0.62, max(0.14, reaches)) {
++            return Self(firstTouch: touch, looseSpot: loose, fairSignal: fairSignal, finish: .coverage, recovererID: gunner.id, advance: 0)
++        }
++        if draw.unit() < 0.15 {
++            return Self(firstTouch: touch, looseSpot: loose, fairSignal: fairSignal, finish: .sideline, recovererID: nil, advance: 0)
++        }
++        let selfRecovery = draw.unit() < min(0.94, max(0.58, 0.81 + (receiver.skills.awareness - teammate.skills.awareness) * 0.003))
++        if !selfRecovery {
++            return Self(firstTouch: touch, looseSpot: loose, fairSignal: fairSignal, finish: .teammate, recovererID: teammate.id, advance: 0)
++        }
++        let room = !fairSignal && loose > 0 && space > 0 && draw.unit() < 0.42
++        let advance = room ? min(100 - loose, draw.integer(1...7)) : 0
++        return Self(firstTouch: touch, looseSpot: loose, fairSignal: fairSignal, finish: .returner, recovererID: receiver.id, advance: advance)
++    }
++}
++
++public struct PuntMuffLine: Codable, Equatable {
++    public var fumbles = 0, lost = 0, ownRecoveries = 0, opponentRecoveries = 0, recoveryTD = 0
++    mutating func add(_ other: Self) {
++        fumbles += other.fumbles; lost += other.lost
++        ownRecoveries += other.ownRecoveries; opponentRecoveries += other.opponentRecoveries
++        recoveryTD += other.recoveryTD
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/ScoringSummary.swift b/Sources/PersonnelCore/Football/ScoringSummary.swift
+index 05044d4..490fae3 100644
+--- a/Sources/PersonnelCore/Football/ScoringSummary.swift
++++ b/Sources/PersonnelCore/Football/ScoringSummary.swift
+@@ -12,6 +12,7 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
+         case fieldGoal = "Field goal", rushing = "Rushing TD", receiving = "Receiving TD"
+         case kickoff = "Kick return TD", punt = "Punt return TD", pick = "Interception return TD"
+         case recovery = "Fumble recovery TD", safety = "Safety", touchdown = "Touchdown"
++        case puntRecovery = "Muffed punt recovery TD"
+     }
+ 
+     public let id, clubID, quarter, seconds, points, awayScore, homeScore: Int
+@@ -41,7 +42,10 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
+             case .completion: action = .receiving; scorer = play.targetID; yards = play.yards
+             case .run, .scramble, .kneel: action = .rushing; scorer = play.carrierID; yards = play.yards
+             case .kickoff: action = .kickoff; scorer = play.returnerID; yards = play.returnYards
+-            case .punt: action = .punt; scorer = play.returnerID; yards = play.returnYards
++            case .punt:
++                if let muff = play.puntChart?.muff, muff.lost {
++                    action = .puntRecovery; scorer = muff.recovererID; yards = nil
++                } else { action = .punt; scorer = play.returnerID; yards = play.returnYards }
+             case .interception: action = .pick; scorer = play.returnerID ?? play.defenderID; yards = play.returnYards
+             case .fumble: action = .recovery; scorer = play.returnerID ?? (club == play.offenseID ? nil : play.defenderID); yards = play.returnYards
+             default: action = .touchdown; scorer = nil; yards = nil
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index 7a61642..88bdac7 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -329,6 +329,11 @@ extension PlayerLine {
+         if let special = game.specialSnaps { specialSnaps = (specialSnaps ?? 0) + special }
+         if let downed = game.puntsDowned { puntsDowned = (puntsDowned ?? 0) + downed }
+         if let stops = game.puntStops { puntStops = (puntStops ?? 0) + stops }
++        if let handling = game.puntMuffs {
++            var total = puntMuffs ?? PuntMuffLine()
++            total.add(handling)
++            puntMuffs = total
++        }
+         if let recoveries = game.onsideRecoveries { onsideRecoveries = (onsideRecoveries ?? 0) + recoveries }
+         if let count = game.returns {
+             returns = (returns ?? 0) + count
+diff --git a/Tests/PersonnelCoreTests/PuntChartTests.swift b/Tests/PersonnelCoreTests/PuntChartTests.swift
+index 87bff17..2b49a43 100644
+--- a/Tests/PersonnelCoreTests/PuntChartTests.swift
++++ b/Tests/PersonnelCoreTests/PuntChartTests.swift
+@@ -81,8 +81,9 @@ final class PuntChartTests: XCTestCase {
+                     if e.points == 0 {
+                         let next = (i + 1 < game.events.count) ? game.events[i + 1] : nil
+                         if let next, next.kind != .kickoff {
+-                            XCTAssertEqual(next.offenseID, receiver)
+-                            XCTAssertEqual(next.spot, position.receivingSpot)
++                            let kickingRecovered = chart.muff?.lost == true
++                            XCTAssertEqual(next.offenseID, kickingRecovered ? e.offenseID : receiver)
++                            XCTAssertEqual(next.spot, kickingRecovered ? 100 - position.receivingSpot : position.receivingSpot)
+                             XCTAssertEqual(next.down, 1)
+                             XCTAssertNil(chart.ending)
+                         } else if next == nil { XCTAssertEqual(chart.ending, .game) }
+diff --git a/Tests/PersonnelCoreTests/PuntMuffTests.swift b/Tests/PersonnelCoreTests/PuntMuffTests.swift
+new file mode 100644
+index 0000000..8cd6eb0
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PuntMuffTests.swift
+@@ -0,0 +1,120 @@
++import XCTest
++@testable import PersonnelCore
++
++final class PuntMuffTests: XCTestCase {
++    private func kick(_ finish: PuntMuff.Finish, at spot: Int, advance: Int = 0, scored: Bool = false) -> PlayEvent {
++        let recovery = finish == .coverage ? 83 : finish == .teammate ? 34 : finish == .returner ? 32 : nil
++        var play = PlayEvent(id: 0, quarter: 4, seconds: 41, offenseID: 8, down: 4, toGo: 8, spot: 50, kind: .punt, yards: 50 - spot)
++        play.puntChart = PuntChart(receivingClub: 3, kickingScore: 10, receivingScore: 10)
++        play.puntChart?.muff = PuntMuff(firstTouch: 20, looseSpot: spot, fairSignal: advance == 0, finish: finish,
++                                       recovererID: recovery, advance: advance)
++        play.carrierID = 80
++        play.returnerID = 32
++        play.returnYards = advance
++        play.offensiveUnit = [80, 83]
++        play.defensiveUnit = [32, 34]
++        if scored {play.scoringTeam = finish == .coverage ? 8 : 3; play.points = 6}
++        return play
++    }
++
++    func testScorersGuideOwnAndOpponentRecoveriesUseWhereTheKickEnded() throws {
++        let own = kick(.teammate, at: 12), lost = kick(.coverage, at: 15)
++        for (play, gross, who) in [(own, 38, 34), (lost, 35, 83)] {
++            var book = GameRecord(homeID: 8, awayID: 3)
++            book.append(play)
++            let copy = try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(book))
++            let runner = try XCTUnwrap(copy.players[32])
++            XCTAssertEqual(runner.returnBreakdown?.punts.attempts, 1)
++            XCTAssertEqual(runner.returnBreakdown?.punts.yards, 0)
++            XCTAssertEqual(runner.puntMuffs?.fumbles, 1)
++            XCTAssertEqual(runner.puntMuffs?.lost, who == 83 ? 1 : 0)
++            let player = try XCTUnwrap(copy.players[who]?.puntMuffs)
++            XCTAssertEqual(player.ownRecoveries, who == 34 ? 1 : 0)
++            XCTAssertEqual(player.opponentRecoveries, who == 83 ? 1 : 0)
++            XCTAssertEqual(copy.players[80]?.punting?.yards, gross)
++            XCTAssertEqual(copy.players[80]?.punting?.net, gross)
++            XCTAssertEqual(copy.players[80]?.punting?.insideTwenty, 1)
++            XCTAssertNil(BoxStat.turnovers.contribution(play, for: 8))
++            XCTAssertEqual(BoxStat.turnovers.contribution(play, for: 3), who == 83 ? 1 : nil)
++            XCTAssertNil(play.puntFairCatch)
++            let film = play.film(name: String.init, clubName: { "Club \($0)" })
++            XCTAssertTrue(film.credits.contains { $0.line == "Recovered by: \(who)" })
++            XCTAssertTrue(film.credits.contains { $0.line == (who == 83 ? "Kicking team's ball: Club 8 · Opponent 15 · 35 yd net" : "Receiving start: Club 3 · Own 12 · 38 yd net") })
++        }
++    }
++
++    func testSelfRecoverySidelineTouchbackAndKickingTeamScoreStayDistinct() throws {
++        let selfRecovery = kick(.returner, at: 18, advance: 3)
++        var own = GameRecord(homeID: 8, awayID: 3)
++        own.append(selfRecovery)
++        XCTAssertEqual(own.players[32]?.puntMuffs?.ownRecoveries, 1)
++        XCTAssertEqual(own.players[32]?.puntMuffs?.fumbles, 1)
++        XCTAssertEqual(own.players[32]?.returnBreakdown?.punts.yards, 3)
++        XCTAssertEqual(selfRecovery.puntFieldPosition?.receivingSpot, 21)
++        let out = kick(.sideline, at: 0)
++        var touchback = GameRecord(homeID: 8, awayID: 3)
++        touchback.append(out)
++        XCTAssertEqual(out.puntFieldPosition?.receivingSpot, 20)
++        XCTAssertEqual(touchback.players[80]?.punting?.insideTwenty, 0)
++        XCTAssertEqual(touchback.players[32]?.puntMuffs?.fumbles, 1)
++        XCTAssertEqual(touchback.players[32]?.puntMuffs?.ownRecoveries, 0)
++        let score = kick(.coverage, at: 0, scored: true)
++        var book = GameRecord(homeID: 8, awayID: 3)
++        book.append(score)
++        XCTAssertEqual(book.players[80]?.punting?.insideTwenty, 1)
++        XCTAssertEqual(book.players[32]?.returnBreakdown?.punts.touchdowns, 0)
++        XCTAssertNil(book.players[32]?.returnTD)
++        XCTAssertEqual(book.players[83]?.puntMuffs?.recoveryTD, 1)
++        let row = ScoringPlay(score, club: 8, awayScore: 0, homeScore: 6)
++        XCTAssertEqual(row.scorer, 83)
++        XCTAssertEqual(row.action, .puntRecovery)
++        XCTAssertNil(row.yards)
++        XCTAssertEqual(score.filmYards, "50 punt")
++    }
++
++    func testRealMuffsSetTheNextClubSpotClockAndIndividualOwnership() throws {
++        let clubs = Career(seed: 74012).clubs
++        var lost = false, kept = false, signaled = false
++        for seed in UInt64(1)...256 {
++            var sim = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
++            let game = sim.finish()
++            for (index, play) in game.events.enumerated() {
++                guard let chart = play.puntChart, let muff = chart.muff else {continue}
++                XCTAssertTrue(play.defensiveUnit.contains(try XCTUnwrap(play.returnerID)))
++                if let id = muff.recovererID { XCTAssertTrue((muff.lost ? play.offensiveUnit : play.defensiveUnit).contains(id)) }
++                if muff.fairSignal {signaled = true; XCTAssertEqual(muff.advance, 0); XCTAssertNil(play.puntFairCatch)}
++                guard index + 1 < game.events.count, play.points == 0 else {continue}
++                let next = game.events[index + 1]
++                guard next.quarter == play.quarter else {continue}
++                XCTAssertEqual(next.offenseID, muff.lost ? play.offenseID : chart.receivingClub)
++                let field = try XCTUnwrap(play.puntFieldPosition)
++                XCTAssertEqual(next.spot, muff.lost ? 100 - field.receivingSpot : field.receivingSpot)
++                XCTAssertEqual(next.down, 1)
++                XCTAssertLessThanOrEqual(play.seconds - next.seconds, 9)
++                if muff.lost { lost = true } else { kept = true }
++            }
++            if lost && kept && signaled {break}
++        }
++        XCTAssertTrue(lost && kept && signaled)
++    }
++
++    func testFieldingHandsAndAwarenessMatterEvenAtEqualReturnSpeed() {
++        let roster = Career(seed: 78881).clubs[0]
++        var reliable = roster.depth(at: .wr)[0]
++        var risky = reliable
++        reliable.skills.hands = 92; reliable.skills.awareness = 87
++        risky.skills.hands = 47; risky.skills.awareness = 55
++        let help = roster.depth(at: .cb)[0], gunner = roster.depth(at: .lb)[0]
++        var reliableMuffs = 0, riskyMuffs = 0
++        for seed in UInt64(1)...4096 {
++            for (isReliable, player) in [(true, reliable), (false, risky)] {
++                if PuntMuff.field(at: 15, receiver: player, teammate: help, gunner: gunner, space: 2,
++                                  fairSignal: true, seed: seed) != nil {
++                    if isReliable {reliableMuffs += 1} else {riskyMuffs += 1}
++                }
++            }
++        }
++        XCTAssertGreaterThan(reliableMuffs, 0)
++        XCTAssertGreaterThan(riskyMuffs, reliableMuffs * 2)
++    }
++}
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 192c900..7481818 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -330,8 +330,12 @@ def test(engine, saves):
+             receiving = saved_game["clubs"][chart["receivingClub"]]["name"]
+             assert f"Score at kick: {kicking} {chart['kickingScore']} · {receiving} {chart['receivingScore']}" in row["snapChart"]
+             if not punt["points"]:
+-                label = "Receiving spot" if chart.get("ending") else "Receiving start"
+-                assert f"{label}: {receiving} ·" in row["detail"]
++                lost = chart.get("muff", {}).get("finish") == "coverage"
++                if lost:
++                    label = "Recovery spot" if chart.get("ending") else "Kicking team's ball"
++                else:
++                    label = "Receiving spot" if chart.get("ending") else "Receiving start"
++                assert f"{label}: {kicking if lost else receiving} ·" in row["detail"]
+             gunner = chart.get("bounce", {}).get("downedBy")
+             if gunner is not None:
+                 assert f"Downed by: {names[gunner]}" in row["detail"] and "Returner:" not in row["detail"]

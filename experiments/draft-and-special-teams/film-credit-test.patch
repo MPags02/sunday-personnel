@@ -1,0 +1,53 @@
+diff --git a/Tests/PersonnelCoreTests/PlayFilmTests.swift b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+--- a/Tests/PersonnelCoreTests/PlayFilmTests.swift
++++ b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+@@ -76,25 +76,33 @@
+                 XCTAssertEqual(rows["Pressure"], pass.pressured ? play.rusherID.map(name) : nil)
+                 let defender = pass.target == .outlet ? pass.outletCoverage?.defenderID : (pass.target == nil ? nil : (pass.secondRead?.targeted == true ? pass.secondRead?.defenderID : play.coverID))
+                 XCTAssertEqual(rows["In coverage"] ?? chart["In coverage"], defender.map(name))
++                let ballDefender = pass.catchPointDefenderID ?? defender
+                 if play.kind == .interception {
+-                    XCTAssertEqual(defender, play.defenderID)
+-                    XCTAssertEqual(rows["Interception"], defender.map(name))
++                    XCTAssertEqual(ballDefender, play.defenderID)
++                    XCTAssertEqual(rows["Interception"], ballDefender.map(name))
+                     XCTAssertEqual(BoxStat.passesDefended.contribution(play, for: defense), 1)
+                     if pass.pressured { seen.insert("pressured interception") }
+                 }
+                 if pass.target == .outlet && defender != play.coverID { seen.insert("switch to outlet defender") }
+                 if pass.breakupByID != nil {
+-                    XCTAssertEqual(pass.breakupByID, defender)
+-                    XCTAssertEqual(rows["Breakup"], defender.map(name))
+-                    XCTAssertNil(rows["In coverage"])
++                    XCTAssertEqual(pass.breakupByID, ballDefender)
++                    XCTAssertEqual(rows["Breakup"], ballDefender.map(name))
++                    if ballDefender == defender {
++                        XCTAssertNil(rows["In coverage"])
++                    } else {
++                        XCTAssertEqual(rows["In coverage"], defender.map(name))
++                        seen.insert("help broke up pass")
++                    }
+                     XCTAssertNotNil(pass.breakupContact)
+                     XCTAssertEqual(pass.result, .incomplete)
+                     XCTAssertNotEqual(pass.drop, true)
+                     if let closing = pass.endZoneCloserID {
+                         XCTAssertEqual(closing, defender)
+                         XCTAssertEqual(pass.targetOpen, true)
+-                    } else {
++                    } else if pass.catchPointDefenderID == nil {
+                         XCTAssertEqual(pass.targetOpen, false)
++                    } else if pass.targetOpen == true {
++                        seen.insert("defender recovered after release")
+                     }
+                     XCTAssertEqual(BoxStat.passesDefended.contribution(play, for: defense), 1)
+                     XCTAssertNil(BoxStat.passesDefended.contribution(play, for: play.offenseID))
+@@ -105,7 +113,8 @@
+                 XCTAssertFalse(film.result.contains(pass.observation))
+             }
+         }
+-        XCTAssertEqual(seen, ["pressured interception", "switch to outlet defender", "primary breakup", "outlet breakup", "drop", "sack"])
++        XCTAssertEqual(seen, ["pressured interception", "switch to outlet defender", "primary breakup", "outlet breakup",
++                              "drop", "sack", "help broke up pass", "defender recovered after release"])
+     }
+ 
+     func testProgressionsRecordOnlyReachedWindowsAndSurviveSaving() throws {

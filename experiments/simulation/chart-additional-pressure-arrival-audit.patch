@@ -1,0 +1,93 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 19a0035..f9c11e6 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -873,6 +873,31 @@ def record_passing_depth(ledger, year, game):
+                 line["yards_after_catch"] += play["yards"] - min(air, 100 - play["spot"])
+ 
+ 
++def joining_pressures(play):
++    film = play.get("pass") or {}
++    extras = film.get("additionalPressures") or []
++    if not extras:
++        return []
++    onset = film.get("pressureTime")
++    end = onset if film.get("result") == "scrambled" else film.get("actionTime")
++    first = play.get("rusherID")
++    defense = play.get("defensiveUnit", [])
++    if not film.get("pressured") or first not in defense or onset is None or end is None:
++        raise ValueError(f"Additional rush without a charted first pressure at play {play['id']}")
++    blitz = film.get("blitz") or {}
++    duels = [film.get("otherRush") or {}, blitz, blitz.get("displaced") or {}]
++    assignments = {duel["rusherID"] for duel in duels if "rusherID" in duel}
++    seen = {first}
++    for extra in extras:
++        defender, arrival = extra.get("rusherID"), extra.get("arrival")
++        if defender not in defense or defender not in assignments or defender in seen:
++            raise ValueError(f"Invalid additional rusher at play {play['id']}")
++        if arrival is None or not math.isfinite(arrival) or not onset <= arrival <= end:
++            raise ValueError(f"Additional rusher arrived outside the play at {play['id']}")
++        seen.add(defender)
++    return extras
++
++
+ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
+                 *, require_read_charts=False, passer_periods=None):
+     """Rebuild player lines and the score from the plays in one complete game."""
+@@ -1011,17 +1036,13 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+                 depth = "20+ air yards"
+             for group in ("all charted attempts", "pressured" if passing_film.get("pressured") else "clean pocket", depth):
+                 throw_clock[group].append(seconds)
++        additional = joining_pressures(play)
+         if passing and passing_film.get("pressured"):
+             credit("rusherID", "pressures")
+-            additional = passing_film.get("additionalPressures", [])
+-            first = play.get("rusherID")
+-            named = {first}
+             for threat in additional:
+-                defender = threat["rusherID"]
+-                if defender in named or defender not in play.get("defensiveUnit", []):
+-                    raise ValueError(f"Invalid additional pressure at play {play['id']}")
+-                named.add(defender)
+-                players[str(defender)][quarter]["pressures"] += 1
++                players[str(threat["rusherID"])][quarter]["pressures"] += 1
++                if rush_clock is not None:
++                    rush_clock["first_to_additional_pressure"].append(threat["arrival"] - passing_film["pressureTime"])
+             if rush_clock is not None and "pressureTime" in passing_film:
+                 onset = passing_film["pressureTime"]
+                 if not math.isfinite(onset) or onset < 0:
+diff --git a/Tools/test_audit_protection.py b/Tools/test_audit_protection.py
+index 2dd94d6..a6f9baf 100644
+--- a/Tools/test_audit_protection.py
++++ b/Tools/test_audit_protection.py
+@@ -1,7 +1,7 @@
+ import plistlib
+ import unittest
+ 
+-from audit_simulation import audit, rushing_call, rushing_gain_report, scramble_profiles, team_sack_history
++from audit_simulation import audit, joining_pressures, rushing_call, rushing_gain_report, scramble_profiles, team_sack_history
+ 
+ 
+ class ProtectionAccountingTests(unittest.TestCase):
+@@ -46,6 +46,21 @@ class ProtectionAccountingTests(unittest.TestCase):
+         self.assertEqual(rushing_call({"kind": "run"}), "Uncharted carries")
+         self.assertEqual(rushing_call({"kind": "scramble"}), "Scrambles")
+ 
++    def test_late_duplicate_and_unassigned_rushers_cannot_join_a_pressure(self):
++        film = {"pressured": True, "result": "caught", "pressureTime": 1.83, "actionTime": 1.97,
++                "blitz": {"rusherID": 45, "displaced": {"rusherID": 72}},
++                "additionalPressures": [{"rusherID": 72, "arrival": 1.93}]}
++        play = {"id": 19, "pass": film, "rusherID": 51, "defensiveUnit": [51, 72, 45, 12]}
++        self.assertEqual(joining_pressures(play), film["additionalPressures"])
++        for defender, arrival in ((51, 1.83), (72, 1.80), (72, 1.99), (12, 1.93), (91, 1.93)):
++            with self.subTest(defender=defender, arrival=arrival), self.assertRaises(ValueError):
++                joining_pressures({**play, "pass": {**film, "additionalPressures": [{"rusherID": defender, "arrival": arrival}]}})
++        for change in ({"pressured": False}, {"result": "scrambled"},
++                       {"additionalPressures": film["additionalPressures"] * 2}):
++            with self.subTest(change=change), self.assertRaises(ValueError):
++                joining_pressures({**play, "pass": {**film, **change}})
++        self.assertEqual(joining_pressures({"id": 19, "pass": {"pressured": True}}), [])
++
+     def test_team_sack_changes_require_the_same_club_in_consecutive_seasons(self):
+         report = team_sack_history({(2027, 5): 96, (2028, 5): 13, (2030, 5): 58, (2028, 8): 28})
+         self.assertEqual(report["consecutive_team_seasons"], 1)

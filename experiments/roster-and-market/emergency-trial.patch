@@ -1,0 +1,242 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 1c4aac3..7336ddd 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -450,15 +450,9 @@ public struct FootballGame {
+         lineToGain = min(100, spot + 10)
+     }
+ 
+-    private func returner(for index: Int) -> Athlete {
+-        let roster = rosters[index]
+-        let candidates = [.wr,.rb,.cb].flatMap { (pos: Position) in roster.byPosition[pos] ?? [] }
+-        return candidates.max { $0.skills.speed + 0.4 * $0.skills.hands < $1.skills.speed + 0.4 * $1.skills.hands } ?? roster.healthy[0]
+-    }
+-
+     private mutating func resolvePunt(_ event: inout PlayEvent) {
+         let punter = rosters[side].specialist(.p), receiver = 1 - side
+-        let runner = returner(for: receiver)
++        let runner = rosters[receiver].returner
+         let coverage = rosters[side].kickingUnit(with: punter)
+         let returning = rosters[receiver].kickingUnit(with: runner)
+         let directional = rosters[side].club.plan.directionalPunts == true
+@@ -566,7 +560,7 @@ public struct FootballGame {
+ 
+     private mutating func kickOff() -> PlayEvent {
+         pendingKickoff = false
+-        let specialist = returner(for: side)
++        let specialist = rosters[side].returner
+         let kicker = rosters[1 - side].specialist(.k)
+         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
+         var event = PlayEvent(id: record.events.count, quarter: quarter, seconds: seconds,
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index b11e63c..bb5299b 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -29,16 +29,33 @@ struct AvailableRoster {
+         return limits
+     }
+ 
++    private func firstAvailable(_ position: Position, excluding used: Set<Int>, wear: [Int: Double]) -> Athlete? {
++        let available = (byPosition[position] ?? []).filter { !used.contains($0.id) }
++        return available.first { wear[$0.id, default: 0] < rotationThresholds[$0.id, default: 0.85] }
++            ?? available.min { wear[$0.id, default: 0] < wear[$1.id, default: 0] }
++    }
++
++    private func adjacentCover(for position: Position, excluding used: Set<Int>, wear: [Int: Double]) -> Athlete? {
++        for neighbor in position.coverPositions {
++            if let player = firstAvailable(neighbor, excluding: used, wear: wear) { return player }
++        }
++        return nil
++    }
++
++    private func lastResort(for position: Position, excluding used: Set<Int>) -> Athlete {
++        let available = healthy.filter { !used.contains($0.id) }
++        let fieldPlayers = available.filter { !$0.position.protectOnEmergencyDuty }
++        // Use a specialist or quarterback on unrelated duty only if the club has exhausted its field players.
++        return (fieldPlayers.isEmpty ? available : fieldPlayers).max {
++            $0.skills.grade(at: position) < $1.skills.grade(at: position)
++        }!
++    }
++
+     func unit(_ slots: [Position], wear: [Int: Double]) -> [Athlete] {
+-        var used = Set<Int>()
+-        var result: [Athlete] = []
+-        // Reserve natural-position starters before filling vacancies out of position.
+-        var vacancies: [Int] = []
++        var used = Set<Int>(), result: [Athlete] = [], vacancies: [Int] = []
++        // Preserve every natural-position assignment before borrowing cover for other jobs.
+         for position in slots {
+-            let group = byPosition[position] ?? []
+-            let available = group.filter { !used.contains($0.id) }
+-            if let player = available.first(where: { wear[$0.id, default: 0] < rotationThresholds[$0.id, default: 0.85] }) ??
+-                available.min(by: { wear[$0.id, default: 0] < wear[$1.id, default: 0] }) {
++            if let player = firstAvailable(position, excluding: used, wear: wear) {
+                 result.append(player)
+                 used.insert(player.id)
+             } else {
+@@ -46,16 +63,34 @@ struct AvailableRoster {
+                 result.append(healthy[0])
+             }
+         }
++        var unfilled: [Int] = []
+         for slot in vacancies {
+-            let emergency = healthy.first { !used.contains($0.id) }!
+-            result[slot] = emergency
+-            used.insert(emergency.id)
++            if let player = adjacentCover(for: slots[slot], excluding: used, wear: wear) {
++                result[slot] = player
++                used.insert(player.id)
++            } else {
++                unfilled.append(slot)
++            }
++        }
++        for slot in unfilled {
++            let player = lastResort(for: slots[slot], excluding: used)
++            result[slot] = player
++            used.insert(player.id)
+         }
+         return result
+     }
+ 
+     func specialist(_ position: Position) -> Athlete {
+-        byPosition[position]?.first ?? healthy.max { $0.skills.power < $1.skills.power }!
++        byPosition[position]?.first ?? adjacentCover(for: position, excluding: [], wear: [:])
++            ?? lastResort(for: position, excluding: [])
++    }
++
++    var returner: Athlete {
++        let regulars = [.wr, .rb, .cb].flatMap { (position: Position) in byPosition[position] ?? [] }
++        let cover = regulars.isEmpty ? healthy.filter { !$0.position.protectOnEmergencyDuty } : regulars
++        let eligible = cover.isEmpty ? healthy : cover
++        func fit(_ player: Athlete) -> Double { player.skills.speed + 0.4 * player.skills.hands }
++        return eligible.max { fit($0) < fit($1) }!
+     }
+ 
+     func kickingUnit(with specialist: Athlete) -> [Athlete] {
+@@ -71,7 +106,12 @@ struct AvailableRoster {
+                 unit.append(player)
+             }
+         }
+-        for player in healthy where unit.count < 11 && !unit.contains(where: { $0.id == player.id }) { unit.append(player) }
++        if unit.count < 11 {
++            let remaining = healthy.filter { player in !unit.contains { $0.id == player.id } }
++            let fieldPlayers = remaining.filter { !$0.position.protectOnEmergencyDuty }
++            let specialists = remaining.filter { $0.position.protectOnEmergencyDuty }
++            unit.append(contentsOf: (fieldPlayers + specialists).prefix(11 - unit.count))
++        }
+         return unit
+     }
+ 
+@@ -84,6 +124,30 @@ struct AvailableRoster {
+     }
+ }
+ 
++private extension Position {
++    // These are emergency neighbors, after all available players at the requested position.
++    var coverPositions: [Position] {
++        switch self {
++        case .c: return [.og, .ot]
++        case .og: return [.c, .ot]
++        case .ot: return [.og, .c, .te]
++        case .qb: return [.wr, .rb, .te]
++        case .rb: return [.wr, .te]
++        case .wr: return [.te, .rb, .cb]
++        case .te: return [.wr, .ot, .rb]
++        case .edge: return [.lb, .dt]
++        case .dt: return [.edge, .lb]
++        case .lb: return [.s, .edge]
++        case .cb: return [.s, .wr]
++        case .s: return [.cb, .lb]
++        case .k: return [.p]
++        case .p: return [.k]
++        }
++    }
++
++    var protectOnEmergencyDuty: Bool { self == .qb || self == .k || self == .p }
++}
++
+ extension Skills {
+     var edgeProtection: Double { technique * 0.65 + power * 0.35 }
+ 
+diff --git a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+index dde5082..7491206 100644
+--- a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
++++ b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+@@ -48,6 +48,77 @@ final class PersonnelGroupingTests: XCTestCase {
+         }
+     }
+ 
++    func testMissingCentersAndCornersUseHealthyNeighborsAndPreserveTheChart() throws {
++        var team = Career(seed: 11).clubs[1]
++        let guards = team.depth(at: .og), safeties = team.depth(at: .s)
++        team.move(guards[3].id, to: 2)
++        for index in team.players.indices where [.c, .cb].contains(team.players[index].position) {
++            team.players[index].weeksOut = 2
++        }
++        let chart = team.players
++        var roster = try AvailableRoster(team)
++        let offense: [Position] = [.qb,.rb,.ot,.og,.c,.og,.ot,.wr,.wr,.te,.te]
++        let defense: [Position] = [.edge,.dt,.dt,.edge,.lb,.lb,.cb,.cb,.cb,.s,.s]
++        let starters = roster.unit(offense, wear: [:])
++        XCTAssertEqual(starters[0].id, team.depth(at: .qb)[0].id)
++        XCTAssertEqual(starters[3].id, guards[0].id)
++        XCTAssertEqual(starters[5].id, guards[1].id)
++        XCTAssertEqual(starters[4].id, guards[3].id)
++        let tired = roster.unit(offense, wear: [guards[3].id: 1])
++        XCTAssertEqual(tired[4].id, guards[2].id)
++        XCTAssertTrue(roster.withdraw(guards[3]))
++        XCTAssertEqual(roster.unit(offense, wear: [:])[4].id, guards[2].id)
++
++        let secondary = roster.unit(defense, wear: [:])
++        XCTAssertEqual(secondary[9].id, safeties[0].id)
++        XCTAssertEqual(secondary[10].id, safeties[1].id)
++        XCTAssertEqual(secondary[6].id, safeties[2].id)
++        XCTAssertEqual(secondary[7].id, safeties[3].id)
++        XCTAssertEqual(secondary[8].position, .wr)
++        for unit in [starters, tired, secondary] {
++            XCTAssertEqual(Set(unit.map(\.id)).count, 11)
++            XCTAssertTrue(unit.allSatisfy { $0.weeksOut == 0 })
++        }
++        XCTAssertEqual(roster.club.players, chart)
++    }
++
++    func testKickingDutiesAndExtremeShortagesKeepElevenDistinctHealthyPlayers() throws {
++        var team = Career(seed: 30).clubs[0]
++        let kicker = team.depth(at: .k)[0], punter = team.depth(at: .p)[0]
++        for missing in [kicker, punter] {
++            var roster = try AvailableRoster(team)
++            XCTAssertEqual(roster.specialist(missing.position).id, missing.id)
++            XCTAssertTrue(roster.withdraw(missing))
++            let replacement = roster.specialist(missing.position)
++            XCTAssertEqual(replacement.id, missing.id == kicker.id ? punter.id : kicker.id)
++            let kicking = roster.kickingUnit(with: replacement)
++            XCTAssertEqual(kicking.first?.id, replacement.id)
++            XCTAssertEqual(Set(kicking.map(\.id)).count, 11)
++            XCTAssertFalse(kicking.contains { $0.position == .qb || $0.id == missing.id })
++        }
++
++        // With no ordinary returners and both specialists lost, field players cover both duties.
++        let out: [Position] = [.wr,.rb,.cb,.k,.p]
++        for index in team.players.indices where out.contains(team.players[index].position) { team.players[index].weeksOut = 3 }
++        let short = try AvailableRoster(team)
++        XCTAssertNotEqual(short.returner.position, .qb)
++        XCTAssertNotEqual(short.specialist(.k).position, .qb)
++        XCTAssertEqual(Set(short.kickingUnit(with: short.returner).map(\.id)).count, 11)
++        XCTAssertFalse(short.handsTeam.contains { $0.position == .qb })
++
++        // At the 11-player floor, an unrelated specialist may be the only player left.
++        let last = Array(team.depth(at: .og)) + team.depth(at: .qb) + [kicker, punter] + team.depth(at: .c)
++        team.players = last.map { player in var healthy = player; healthy.weeksOut = 0; return healthy }
++        var exhausted = try AvailableRoster(team)
++        XCTAssertFalse(exhausted.withdraw(kicker))
++        let available = Set(team.players.map(\.id))
++        let eleven = Array(repeating: Position.cb, count: 11)
++        XCTAssertEqual(Set(exhausted.unit(eleven, wear: [:]).map(\.id)), available)
++        XCTAssertEqual(Set(exhausted.kickingUnit(with: punter).map(\.id)), available)
++        XCTAssertEqual(Set(exhausted.handsTeam.map(\.id)), available)
++        XCTAssertEqual(team.players, exhausted.club.players)
++    }
++
+     func testLegacySecondaryUsesItsOnFieldNickelRate() {
+         for coverage in Coverage.allCases {
+             var plan = StaffPlan(offense: .zone, defense: coverage)

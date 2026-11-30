@@ -1,0 +1,188 @@
+diff --git a/Sources/PersonnelCore/League/CampRoster.swift b/Sources/PersonnelCore/League/CampRoster.swift
+index 30dcae9..975003b 100644
+--- a/Sources/PersonnelCore/League/CampRoster.swift
++++ b/Sources/PersonnelCore/League/CampRoster.swift
+@@ -102,7 +102,7 @@ struct CampDepth {
+         return kept
+     }
+ 
+-    private static func filmAdjustment(_ line: PlayerLine?) -> Double {
++    static func filmAdjustment(_ line: PlayerLine?) -> Double {
+         guard let line else { return 0 }
+         let teams = min(3, Double(line.specialSnaps ?? 0) / 8) + min(4, Double(line.puntStops ?? 0) * 1.5)
+         return positionFilm(line) + teams
+@@ -141,6 +141,43 @@ struct CampDepth {
+     }
+ }
+ 
++extension Career {
++    /// Price a real offer for the assignment left open after cuts, using the players and guarantees still on the roster.
++    func campSigning(at position: Position, for club: GameClub, ledger: LeagueMarket, pool: [Athlete],
++                     excluding released: Set<Int>, budget: Int) throws -> (index: Int, terms: Deal)? {
++        guard budget >= 750 else { return nil }
++        let ranked = pool.indices.compactMap { index -> (index: Int, merit: Double)? in
++            let player = pool[index]
++            guard player.position == position, player.weeksOut == 0, !released.contains(player.id) else { return nil }
++            let camp = CampDepth.score(player, club: club, film: preseasonStatistics?[player.id])
++            let prior = CampDepth.filmAdjustment(ledger.lastSeason[player.id])
++            return (index, camp + 0.8 * prior)
++        }.sorted { left, right in
++            if left.merit != right.merit { return left.merit > right.merit }
++            let a = pool[left.index], b = pool[right.index]
++            return a.age == b.age ? a.id < b.id : a.age < b.age
++        }
++
++        var buyer = self
++        buyer.clubs[club.id] = club
++        buyer.market = ledger
++        let funding = (0..<RookieScale.undraftedYears).map { buyer.signingRoom(ledger, club: club, signing: position, offset: $0) }
++        var best: (index: Int, terms: Deal, merit: Double)?
++        for candidate in ranked {
++            if let best, candidate.merit < best.merit { break }
++            let player = pool[candidate.index]
++            let value = buyer.evaluation(of: player, for: club.id)
++            let annual = min(budget, value.estimate)
++            let terms = try value.undraftedOffer ?? Deal(annual: annual, years: 1, guaranteed: annual / 4, shape: .even)
++            guard terms.current <= budget, terms.fits(room: funding),
++                  Evaluation.appeal(of: terms, to: player, club: club, value: value) >= ledger.acceptanceTarget(for: value) else { continue }
++            if let best, (terms.current, terms.guaranteed) >= (best.terms.current, best.terms.guaranteed) { continue }
++            best = (candidate.index, terms, candidate.merit)
++        }
++        return best.map { ($0.index, $0.terms) }
++    }
++}
++
+ public struct CampPlayer: Identifiable {
+     public enum Decision: String { case keep = "Keep", release = "Release", sign = "Sign" }
+     public let athlete: Athlete
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index a936a08..95cdf41 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -236,7 +236,6 @@ public extension Career {
+         }
+         let chart = Dictionary(grouping: club.players, by: \.position)
+         var available = m.freeAgents
+-        let rookies = campRookieIDs(in: m)
+         available.sort { $0.grade == $1.grade ? $0.id < $1.id : $0.grade > $1.grade }
+         for position in Position.allCases {
+             let missing = max(0, choices.slots[position, default: 0] - (chart[position]?.count ?? 0))
+@@ -245,24 +244,21 @@ public extension Career {
+                 let room = m.cap - m.committed(club) - (remaining - 1) * 750
+                 guard room >= 750 else { throw CampError.cap }
+                 let limit = min(room, max(750, room / max(1, remaining) / 2))
+-                let candidate = available.firstIndex {
+-                    $0.position == position && !released.contains($0.id)
+-                        && (rookies.contains($0.id) || max(750, $0.position.starterSalary * max(0, $0.grade - 54) / 55) <= limit)
+-                }
++                let signing = try campSigning(at: position, for: club, ledger: m, pool: available,
++                                          excluding: released, budget: limit)
+                 let player: Athlete
+-                if let candidate { player = available.remove(at: candidate) }
+-                else {
++                let terms: Deal
++                if let signing {
++                    player = available.remove(at: signing.index)
++                    terms = signing.terms
++                } else {
+                     let freeID = emergencyID ?? 10_000_000
+                     emergencyID = freeID + 1
+                     let age = random.integer(22...27)
+                     player = RosterFactory.athlete(id: freeID, position: position, age: age, level: Double(random.integer(39...53)), random: &random)
++                    terms = try Deal(annual: 750, years: 1, guaranteed: 187, shape: .even)
+                 }
+-                let salary = min(limit, max(750, player.position.starterSalary * max(0, player.grade - 54) / 55))
+-                if rookies.contains(player.id), let rookie = evaluation(of: player, for: id).undraftedOffer {
+-                    m.contracts[player.id] = rookie
+-                } else {
+-                    m.contracts[player.id] = try Deal(annual: salary, years: 1, guaranteed: salary / 4, shape: .even)
+-                }
++                m.contracts[player.id] = terms
+                 club.players.append(player)
+                 m.appendNews("\(club.name) signed \(player.name) to the opening roster.", clubs: [club.id], players: [player.id])
+             }
+diff --git a/Tests/PersonnelCoreTests/CampRosterTests.swift b/Tests/PersonnelCoreTests/CampRosterTests.swift
+index e55c6d8..866e52e 100644
+--- a/Tests/PersonnelCoreTests/CampRosterTests.swift
++++ b/Tests/PersonnelCoreTests/CampRosterTests.swift
+@@ -2,6 +2,80 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class CampRosterTests: XCTestCase {
++    func testCutdownComparesRealAgentTermsForTheSpecificReserveJob() throws {
++        var game = Career(seed: 741)
++        let id = game.openings[0]
++        try game.acceptJob(id)
++        var club = game.clubs[id], ledger = try XCTUnwrap(game.market)
++        ledger.phase = .camp
++        ledger.round = 6
++        game.pickRights = []
++        for index in club.players.indices where club.players[index].position == .rb {
++            club.players[index].skills = Skills(power: 95, speed: 95, technique: 95, awareness: 95, hands: 95, stamina: 95)
++        }
++        let old = try XCTUnwrap(ledger.freeAgents.first { $0.position == .rb })
++        var veteran = old
++        veteran.age = 35
++        veteran.skills = Skills(power: 58, speed: 58, technique: 58, awareness: 58, hands: 58, stamina: 58)
++        var younger = old
++        younger.id += 20_000
++        younger.age = 24
++        younger.skills = Skills(power: 65, speed: 65, technique: 65, awareness: 65, hands: 65, stamina: 65)
++        ledger.freeAgents = [veteran, younger]
++        func choose(omitting: Set<Int> = []) throws -> Athlete? {
++            let result = try game.campSigning(at: .rb, for: club, ledger: ledger, pool: ledger.freeAgents,
++                                              excluding: omitting, budget: 750)
++            if let result {
++                XCTAssertEqual(result.terms.salaries, [750])
++                XCTAssertEqual(result.terms.guaranteed, 187)
++                return ledger.freeAgents[result.index]
++            }
++            return nil
++        }
++        XCTAssertGreaterThan(Position.rb.starterSalary * (younger.grade - 54) / 55, 750)
++        XCTAssertEqual(try choose()?.id, younger.id)
++        XCTAssertEqual(try choose(omitting: [younger.id])?.id, veteran.id)
++        ledger.freeAgents[1].weeksOut = 2
++        XCTAssertEqual(try choose()?.id, veteran.id)
++        XCTAssertNil(try choose(omitting: [veteran.id]))
++        ledger.freeAgents[1].weeksOut = 0
++        ledger.freeAgents[1].skills = Skills(power: 99, speed: 99, technique: 99, awareness: 99, hands: 99, stamina: 99)
++        XCTAssertEqual(try choose()?.id, veteran.id, "The highest-rated candidate can decline the funded offer.")
++    }
++
++    func testCutdownKeepsAProvenSpecialTeamerAgainstAnEqualYoungerBack() throws {
++        var game = Career(seed: 512)
++        let id = game.openings[0]
++        try game.acceptJob(id)
++        let club = game.clubs[id]
++        var ledger = try XCTUnwrap(game.market)
++        ledger.phase = .camp
++        ledger.round = 6
++        var veteran = try XCTUnwrap(ledger.freeAgents.first { $0.position == .rb })
++        veteran.skills = Skills(power: 55, speed: 55, technique: 55, awareness: 55, hands: 55, stamina: 55)
++        veteran.age = 34
++        let fit = CampDepth.score(veteran, club: club, film: nil)
++        let younger = try XCTUnwrap((1...100).compactMap { offset -> Athlete? in
++            var back = veteran
++            back.id += offset * 1_000
++            back.age = 26
++            return CampDepth.score(back, club: club, film: nil) == fit ? back : nil
++        }.first)
++        ledger.freeAgents = [veteran, younger]
++        func chosen() throws -> Athlete {
++            let signing = try XCTUnwrap(game.campSigning(at: .rb, for: club, ledger: ledger, pool: ledger.freeAgents,
++                                                         excluding: [], budget: 750))
++            return ledger.freeAgents[signing.index]
++        }
++        XCTAssertEqual(try chosen().id, younger.id)
++        var season = PlayerLine()
++        season.snaps = 150
++        season.specialSnaps = 150
++        season.puntStops = 3
++        ledger.lastSeason[veteran.id] = season
++        XCTAssertEqual(try chosen().id, veteran.id)
++    }
++
+     func testDraftSlotPayAcrossRoundsAndInAnAlreadyOpenHistoricalDraft() throws {
+         var game = Career(seed: 571)
+         let club = game.openings[0], other = (club + 1) % 32

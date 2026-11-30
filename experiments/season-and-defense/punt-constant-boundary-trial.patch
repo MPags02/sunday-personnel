@@ -1,0 +1,71 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 8db6a24..9452d4b 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -710,13 +710,15 @@ public struct FootballGame {
+             return
+         }
+         let escape = chance(0.025 + (runner.skills.speed - gunner.skills.speed) * 0.003 + space * 0.002)
+-        let daylight = random.unit() < escape ? random.integer(18...89) : 0
++        let outwardSlope = random.unit() < escape ? random.unit() * 0.65 : nil
+         var gain = max(1 - start, min(landing, Int((4 + space * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
+-        if daylight > 0, gain < landing {
++        if let outwardSlope, gain < landing {
+             let next = PuntPursuit.nextCover(runner: runner, beaten: gunner, coverage: coverage, returning: returning,
+                                              space: space, seed: random.state)
++            let lane = PuntPursuit.yardsToBoundary(room: next.roomToSideline, outwardSlope: outwardSlope,
++                                                   distanceToGoal: landing - gain)
+             let finish = PuntPursuit.finish(runner: runner, gunner: gunner, cover: next.pursuer, blocker: next.blocker, punter: punter,
+-                                             firstGain: gain, openLane: daylight, goal: landing, space: space, seed: random.state)
++                                             firstGain: gain, openLane: lane, goal: landing, space: space, seed: random.state)
+             gain = finish.yards
+             event.puntChart?.pursuit = finish.chart
+         }
+diff --git a/Sources/PersonnelCore/Football/PuntPursuit.swift b/Sources/PersonnelCore/Football/PuntPursuit.swift
+index b07655b..78ed24d 100644
+--- a/Sources/PersonnelCore/Football/PuntPursuit.swift
++++ b/Sources/PersonnelCore/Football/PuntPursuit.swift
+@@ -9,7 +9,7 @@ public struct PuntPursuit: Codable, Equatable {
+     /// The other gunner can pursue a cutback. Wings, the snapper and the protection unit
+     /// come through their own blocks at different angles after the punt has left the foot.
+     static func nextCover(runner: Athlete, beaten: Athlete, coverage: [Athlete], returning: [Athlete],
+-                          space: Double, seed: UInt64) -> (pursuer: Athlete, blocker: Athlete) {
++                          space: Double, seed: UInt64) -> (pursuer: Athlete, blocker: Athlete, roomToSideline: Double) {
+         var draw = RandomSource(seed: seed ^ 0xb21e843c9f605a77)
+         let left = beaten.id == coverage[SpecialTeamsUnit.puntGunnerSlots.lowerBound].id
+         let cut = draw.unit() * 30 - 6 + space * 0.20 + (runner.skills.speed - runner.skills.technique) * 0.06
+@@ -32,7 +32,15 @@ public struct PuntPursuit: Codable, Equatable {
+             let arrival = assignment.delay + angle + release - close + draw.unit() * 12
+             if arrival < earliest { earliest = arrival; first = (man, block) }
+         }
+-        return first
++        // The field is 53 1/3 yards wide. A cut back across the field leaves more room on this path.
++        let roomToSideline = min(53.0, max(1.0, 80.0 / 3.0 - cut))
++        return (first.pursuer, first.blocker, roomToSideline)
++    }
++
++    /// Lateral yards per yard upfield. A runner who gets square can outrun the last man to the goal.
++    static func yardsToBoundary(room: Double, outwardSlope: Double, distanceToGoal: Int) -> Int {
++        guard outwardSlope > 0 else { return distanceToGoal }
++        return min(distanceToGoal, max(1, Int((room / outwardSlope).rounded(.up))))
+     }
+ 
+     static func finish(runner: Athlete, gunner: Athlete, cover: Athlete, blocker: Athlete, punter: Athlete,
+diff --git a/Tests/PersonnelCoreTests/PuntPursuitTests.swift b/Tests/PersonnelCoreTests/PuntPursuitTests.swift
+index 4af1cf1..02a60fd 100644
+--- a/Tests/PersonnelCoreTests/PuntPursuitTests.swift
++++ b/Tests/PersonnelCoreTests/PuntPursuitTests.swift
+@@ -65,6 +65,13 @@ final class PuntPursuitTests: XCTestCase {
+         XCTAssertTrue(caught && escaped)
+     }
+ 
++    func testSidelineCanBeatTheGoalOnlyWhenTheRunnerActuallyReachesIt() {
++        XCTAssertEqual(PuntPursuit.yardsToBoundary(room: 6, outwardSlope: 0.5, distanceToGoal: 85), 12)
++        XCTAssertEqual(PuntPursuit.yardsToBoundary(room: 23, outwardSlope: 0.5, distanceToGoal: 85), 46)
++        XCTAssertEqual(PuntPursuit.yardsToBoundary(room: 23, outwardSlope: 0.1, distanceToGoal: 85), 85)
++        XCTAssertEqual(PuntPursuit.yardsToBoundary(room: 1, outwardSlope: 0, distanceToGoal: 85), 85)
++    }
++
+     func testRecoveryAngleIncludesTrailerAndOppositeGunnerButNeverTheFirstGunnerOrPunter() throws {
+         let clubs = Career(seed: 91_194).clubs
+         let kick = try AvailableRoster(clubs[0]), receiving = try AvailableRoster(clubs[1])

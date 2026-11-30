@@ -1,0 +1,192 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index c1e793652e41a3fec4a3dd010315641f05054715..d5025d7c5704d84269eed01a5af366a992bb143c 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -142,8 +142,10 @@ public struct FootballGame {
+                 let help = random.unit() < (strength.extraProtection ?? (attack == .protected ? 0.77 : 0.20))
+                 let learning = 1 - (strength.offensiveFamiliarity ?? 1)
+                 let defensiveLearning = 1 - (defensivePlan.defensiveFamiliarity ?? 1)
++                let drive = TwoMinutePass(quarter: quarter, seconds: seconds, margin: margin, timeouts: timeouts[side],
++                                          spot: spot, kickRange: kickRange)
+                 resolvePass(group, attack: attack, shell: shell, help: help, learning: learning,
+-                            defensiveLearning: defensiveLearning, safetyDown: safetyDown, event: &event)
++                            defensiveLearning: defensiveLearning, safetyDown: safetyDown, drive: drive, event: &event)
+             } else {
+                 event.attack = strength.offense
+                 event.shortYardage = shortFront
+@@ -258,10 +260,10 @@ public struct FootballGame {
+     }
+ 
+     private mutating func resolvePass(_ formation: Formation, attack: Attack, shell: Coverage, help: Bool,
+-                                      learning: Double, defensiveLearning: Double, safetyDown: Bool, event: inout PlayEvent) {
++                                      learning: Double, defensiveLearning: Double, safetyDown: Bool, drive: TwoMinutePass?, event: inout PlayEvent) {
+         var group = formation
+         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
+-        group.callBackfieldRoute(for: attack, draw: &concept)
++        if drive?.lastThrow != true { group.callBackfieldRoute(for: attack, draw: &concept) }
+         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
+         let outlet = group.secondaryReceiver(keptIn: help, draw: assignment.unit())
+         var duties = group.coverageDuties(shell: shell, safetyDown: safetyDown, draw: &assignment)
+@@ -278,6 +280,7 @@ public struct FootballGame {
+         matchup.interiorRush = (inside.protection - 9 * learning, inside.rush)
+         matchup.blitz = blitzer
+         matchup.edgeWidth = group.edge.style.vertical
++        matchup.twoMinute = drive
+         matchup.backReadAlignment = group.backReadAlignment
+         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
+         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 64b53da6450479ab4f07c085988ac36100dcce11..55f020d6e0d74d29c06a7b7a7a32f3aa49e37552 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -82,6 +82,7 @@ public struct PassEvidence: Codable, Equatable {
+     /// A designed first read for the back. Older tape does not record his alignment.
+     public var backReadAlignment: BackReadAlignment?
+     public var releasedUnderPressure: Bool?
++    public var twoMinute: TwoMinutePass?
+     public var catchable: Bool?
+     public var drop: Bool?
+     public var matchupNote: String?
+@@ -160,6 +161,7 @@ public struct PassMatchup {
+     var backReadAlignment: BackReadAlignment?
+     public var safetyInRunSupport = false
+     var secondRoute: SecondRoute?
++    var twoMinute: TwoMinutePass?
+     var interiorRush: (protection: Double, rush: Double)?
+     var blitz: Blitz?
+     var duties: CoverageDuties?
+@@ -270,7 +272,8 @@ public enum Passing {
+         let receiver = matchup.receiver
+         let maxProtect = matchup.holdsOutlet ?? (matchup.attack == .protected)
+         let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
+-        let deep = matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
++        let vertical = deepShare + (1 - deepShare) * (matchup.twoMinute?.verticalDemand ?? 0)
++        let deep = matchup.yardsToGoal >= 12 && preference < vertical * (matchup.backReadAlignment?.verticalFrequency ?? 1)
+         let congestion = max(0, Double(20 - matchup.yardsToGoal) / 20)
+         let receiverVertical = receiver.style.vertical - 0.5
+         let assigned = deep ? matchup.duties?.deep : matchup.duties?.short
+@@ -278,7 +281,9 @@ public enum Passing {
+         let cover: Double
+         if deep, let duties = matchup.duties { cover = duties.grade(duties.deep, in: matchup.shell) - matchup.coverageLearning }
+         else { cover = matchup.coverage }
++        let driveDepth = matchup.twoMinute?.minimumAir(qb: qb, gain: gain) ?? 0
+         let window = routeWindow(receiver, deep: deep, timing: timingDraw)
++            + (deep ? Double(max(0, driveDepth - 23)) * 0.027 : 0)
+         let firstRelease = releaseTime(qb, window: window)
+         let blitz = matchup.shell == .press
+         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
+@@ -327,6 +332,7 @@ public enum Passing {
+             var play = PassEvidence(lookedDeep: deep, target: target, routeTime: window, pressureTime: pressure,
+                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
+             play.targetAirYards = targetAirYards
++            play.twoMinute = matchup.twoMinute
+             play.backReadAlignment = matchup.backReadAlignment
+             if pressured && target != nil && actionTime > pressure { play.releasedUnderPressure = true }
+             if result == .sacked { play.sackTiming = pressure <= firstRelease ? .beforeFirstRelease : .extendedPlay }
+@@ -412,7 +418,8 @@ public enum Passing {
+         let outlet = target == .outlet
+         let longThrow = target == .downfield
+         let backRelease = matchup.backReadAlignment == .backfield && !outlet && !longThrow && secondTarget == nil
+-        let routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, outlet: outlet, backRelease: backRelease, draw: gain)
++        let routeDepth = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, outlet: outlet, backRelease: backRelease, draw: gain)
++        let routeYards = longThrow ? max(routeDepth, driveDepth) : routeDepth
+         let air = min(routeYards, matchup.yardsToGoal)
+         targetAirYards = air
+         let catcher = outlet ? matchup.outlet : (secondTarget?.receiver ?? receiver)
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index bb7cb03760bf320f3dd9739a8d4538f5b5cdff61..3987f503ff4ea8b63e90ec41f806bbf4983f4ce6 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -88,6 +88,10 @@ public extension PlayEvent {
+                 film.chart.append(FilmFact(label: "Target depth", value: "\(air) air yd"))
+                 if kind == .completion, yards > air { film.chart.append(FilmFact(label: "After catch", value: "\(yards - air) yd")) }
+             }
++            if let drive = pass.twoMinute, drive.lastThrow {
++                let destination = drive.fieldGoalEnough ? "FG range" : "end zone"
++                film.chart.append(FilmFact(label: "Drive target", value: "\(drive.yardsNeeded) yd to \(destination)"))
++            }
+             if pass.secondRead?.targeted == true || pass.target == .outlet {
+                 film.chart.append(FilmFact(label: "First-read route", value: pass.lookedDeep ? "Downfield" : "Underneath"))
+             }
+diff --git a/Sources/PersonnelCore/Football/TwoMinutePass.swift b/Sources/PersonnelCore/Football/TwoMinutePass.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d7d2cfb4adcad10902062751b5cc3c91e9c81c6
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/TwoMinutePass.swift
+@@ -0,0 +1,31 @@
++import Foundation
++
++/// The offense can work toward its kicker's range or the goal line as time expires.
++public struct TwoMinutePass: Codable, Equatable {
++    public let yardsNeeded: Int
++    public let fieldGoalEnough: Bool
++    public let snapsAvailable: Double
++    public let lastThrow: Bool
++
++    init?(quarter: Int, seconds: Int, margin: Int, timeouts: Int, spot: Int, kickRange: Int) {
++        guard quarter == 4, seconds <= 120, (-8...0).contains(margin) else { return nil }
++        fieldGoalEnough = margin >= -3
++        let goal = fieldGoalEnough ? 117 - kickRange : 100
++        yardsNeeded = max(0, goal - spot)
++        guard yardsNeeded > 0 else { return nil }
++        let usableClock = Double(max(0, seconds - (fieldGoalEnough ? 5 : 0)))
++        // Timeouts save the interval between snaps. Each play still takes time to run.
++        snapsAvailable = max(1, min(usableClock / 7, (usableClock + Double(timeouts) * 11) / 18))
++        lastThrow = seconds <= (timeouts == 0 ? 12 : 7)
++    }
++
++    private var gainPerPlay: Double { Double(yardsNeeded) / snapsAvailable }
++    var verticalDemand: Double { min(0.83, max(0, (gainPerPlay - 5) / 34)) }
++
++    func minimumAir(qb: Athlete, gain: Double) -> Int {
++        // A last-play target meeting the line to gain can still be beyond the passer's reach.
++        let reach = max(24, 30 + (qb.skills.power - 40) * 0.52)
++        let runAfterCatch = lastThrow ? gain * 3 : 2 + gain * 5
++        return max(0, Int(min(reach, gainPerPlay - runAfterCatch).rounded()))
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/TwoMinutePassTests.swift b/Tests/PersonnelCoreTests/TwoMinutePassTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..628d20e414dbfe7f6a751dc5b257677eddce6867
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/TwoMinutePassTests.swift
+@@ -0,0 +1,39 @@
++import XCTest
++@testable import PersonnelCore
++
++final class TwoMinutePassTests: XCTestCase {
++    func testStaffUsesTheKickersRangeAndAvailableTimeouts() throws {
++        func series(_ margin: Int, _ time: Int, _ stops: Int, _ spot: Int = 40) -> TwoMinutePass? {
++            TwoMinutePass(quarter: 4, seconds: time, margin: margin, timeouts: stops, spot: spot, kickRange: 57)
++        }
++        let touchdown = try XCTUnwrap(series(-6, 28, 0)), kick = try XCTUnwrap(series(-2, 28, 0))
++        XCTAssertEqual(touchdown.yardsNeeded, 60)
++        XCTAssertEqual(kick.yardsNeeded, 20)
++        XCTAssertGreaterThan(touchdown.verticalDemand, kick.verticalDemand)
++        XCTAssertGreaterThan(touchdown.verticalDemand, try XCTUnwrap(series(-6, 28, 2)).verticalDemand)
++        XCTAssertNil(series(-2, 28, 0, 70))
++        XCTAssertNil(series(4, 28, 0))
++        XCTAssertNil(series(-10, 28, 0))
++    }
++
++    func testSameQuarterbackAndRushFaceDifferentLastDriveChoices() throws {
++        let clubs = Career(seed: 51503).clubs
++        var calm = PassMatchup(quarterback: clubs[0].depth(at: .qb)[0], receiver: clubs[0].depth(at: .wr)[0],
++                               outlet: clubs[0].depth(at: .rb)[0], protection: 77, rush: 68, coverage: 71,
++                               attack: .quick, shell: .quarters, yardsToGoal: 65, holdsOutlet: false)
++        calm.quarterback.style.vertical = 0.35
++        var chase = calm
++        chase.twoMinute = TwoMinutePass(quarter: 4, seconds: 10, margin: -7, timeouts: 0, spot: 35, kickRange: 58)
++        var oldDeep = 0, newDeep = 0, oldSacks = 0, newSacks = 0
++        for seed in UInt64(1)...2048 {
++            let ordinary = Passing.resolve(calm, seed: seed), late = Passing.resolve(chase, seed: seed)
++            XCTAssertEqual(ordinary.pressureTime, late.pressureTime)
++            oldDeep += ordinary.lookedDeep ? 1 : 0
++            newDeep += late.lookedDeep ? 1 : 0
++            oldSacks += ordinary.result == .sacked ? 1 : 0
++            newSacks += late.result == .sacked ? 1 : 0
++        }
++        XCTAssertGreaterThan(newDeep, oldDeep)
++        XCTAssertGreaterThan(newSacks, oldSacks)
++    }
++}

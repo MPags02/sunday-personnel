@@ -1,0 +1,967 @@
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 808eeff..746aa1d 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -603,10 +603,10 @@ struct GameRoom: View {
+                 }
+                 if let playerID, !(sacksOnly && hasSacks) {
+                     ForEach(game.snaps(for: playerID)) { snap in
+-                        if let kick = snap.extraPoint {
++                        if let attempt = snap.conversion {
+                             VStack(alignment: .leading, spacing: 3) {
+-                                Text("\(kick.result) · \(kick.role)").font(.subheadline.weight(.semibold))
+-                                Text("\(snap.play.filmClock) · \(career.clubs[kick.kickingClub].name)")
++                                Text("\(attempt.result) · \(attempt.role)").font(.subheadline.weight(.semibold))
++                                Text("\(snap.clock) · \(career.clubs[attempt.tryingClub].name)")
+                                     .font(.caption).foregroundStyle(.secondary)
+                             }
+                         } else {
+diff --git a/App/ScoringSummaryRoom.swift b/App/ScoringSummaryRoom.swift
+index 71c3010..a4228bb 100644
+--- a/App/ScoringSummaryRoom.swift
++++ b/App/ScoringSummaryRoom.swift
+@@ -51,8 +51,8 @@ struct ScoringSummaryLink: View {
+ 
+     private func scoringRow(_ row: ScoringPlay, summary: GameScoringSummary, name: (Int) -> String, expanded: Bool) -> some View {
+         let deciding = summary.decidingScore(for: row, home: home)
+-        let headline = row.decidingScorer(deciding, name: name) ?? row.description(name: name)
+-        let club = row.clubID
++        let headline = row.headline(decision: deciding, name: name)
++        let club = deciding == .defensiveTry ? row.defensiveTryReturn?.clubID ?? row.clubID : row.clubID
+         return VStack(alignment: .leading, spacing: 3) {
+             HStack {
+                 Text("\(row.clock) · \(career.clubs[club].name)").font(.caption).foregroundStyle(.secondary)
+@@ -66,7 +66,7 @@ struct ScoringSummaryLink: View {
+                     Text(row.description(name: name) + " · " + career.clubs[row.clubID].name).font(.caption)
+                 }
+                 Text("\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home").font(.subheadline).monospacedDigit()
+-                if let conversion = row.conversionDetail(name: name) { Text(conversion).font(.caption).foregroundStyle(.secondary) }
++                if let conversion = row.conversionDetail(name: name, clubName: { career.clubs[$0].name }) { Text(conversion).font(.caption).foregroundStyle(.secondary) }
+                 if let drive = row.drive { Text(drive.label).font(.caption).foregroundStyle(.secondary) }
+             } else if let deciding, row.decidingScorer(deciding, name: name) == nil {
+                 Text(deciding.rawValue).font(.caption).foregroundStyle(.secondary)
+diff --git a/Sources/PersonnelCore/Football/BoxScore.swift b/Sources/PersonnelCore/Football/BoxScore.swift
+index 490d38a..9f0c106 100644
+--- a/Sources/PersonnelCore/Football/BoxScore.swift
++++ b/Sources/PersonnelCore/Football/BoxScore.swift
+@@ -6,7 +6,9 @@ public extension GameRecord {
+         var ids = Set<Int>()
+         for play in events {
+             ids.formUnion(play.offenseID == club ? play.offensiveUnit : play.defensiveUnit)
+-            guard let scoringClub = play.scoringTeam, let kicker = play.extraPointKickerID else { continue }
++            guard let scoringClub = play.scoringTeam else { continue }
++            if let unit = play.scrimmageTry { ids.formUnion(scoringClub == club ? unit.offense : unit.defense) }
++            guard let kicker = play.extraPointKickerID else { continue }
+             if scoringClub == club {
+                 ids.insert(kicker)
+                 if let unit = play.extraPointPersonnel { ids.formUnion(unit.kicking) }
+@@ -103,7 +105,7 @@ public enum BoxStat: String, CaseIterable {
+ 
+     /// A contributing play can be worth zero or negative yards. Keep it in the film list.
+     public func contribution(_ play: PlayEvent, for club: Int) -> Int? {
+-        if self == .points { return play.scoringTeam == club && play.points > 0 ? play.points : nil }
++        if self == .points { let scored = play.points(for: club); return scored > 0 ? scored : nil }
+         if self == .passesDefended {
+             let defended = play.pass?.breakupByID != nil || (play.kind == .interception && play.defenderID != nil)
+             return play.offenseID != club && defended ? 1 : nil
+diff --git a/Sources/PersonnelCore/Football/Conversion.swift b/Sources/PersonnelCore/Football/Conversion.swift
+new file mode 100644
+index 0000000..fbb5649
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/Conversion.swift
+@@ -0,0 +1,100 @@
++import Foundation
++
++/// A conversion has its own personnel and scoring. It does not count as an ordinary rush, target or interception.
++public struct ScrimmageTry: Codable, Equatable {
++    public let offense, defense: [Int]
++    let personnel: ScrimmagePersonnel
++    public let passerID: Int?
++    public let finisherID: Int
++    public let interceptedBy: Int?
++}
++
++public struct DefensiveTryReturn: Codable, Equatable {
++    public enum Source: String, Codable { case blockedKick, interceptedPass }
++    public let source: Source
++    public let clubID, returnerID: Int
++}
++
++extension PlayEvent {
++    /// A single touchdown entry can record points for both clubs.
++    public func points(for club: Int) -> Int {
++        (scoringTeam == club ? points : 0) + (defensiveTryReturn?.clubID == club ? 2 : 0)
++    }
++}
++
++enum Conversion {
++    static func kick(_ event: inout PlayEvent, scoring: AvailableRoster, defending: AvailableRoster,
++                     result: Double, draw: inout RandomSource) {
++        let kicker = scoring.specialist(.k)
++        let protection = scoring.specialTeams(.kickProtection, specialist: kicker)
++        let rush = defending.specialTeams(.kickRush)
++        event.extraPointKickerID = kicker.id
++        event.extraPointPersonnel = ExtraPointPersonnel(kicking: protection.map(\.id), rushing: rush.map(\.id))
++        guard result >= chance(0.94 + (kicker.skills.technique - 65) * 0.002) else {
++            event.points += 1
++            event.detail += " Touchdown and extra point."
++            return
++        }
++
++        // The edge can race the wing or the interior can penetrate the guard. Most missed kicks are never blocked.
++        let outside = draw.unit() < 0.68
++        let attacker = rush[outside ? draw.integer(2...3) : draw.integer(0...1)]
++        let protector = protection[outside ? draw.integer(9...10) : draw.integer(3...4)]
++        let rushSkill = outside ? attacker.skills.speed : attacker.skills.power
++        let leverage = 0.55 * rushSkill + 0.45 * attacker.skills.technique - protector.skills.technique
++        guard draw.unit() < min(0.24, max(0.07, 0.15 + leverage / 400)) else {
++            event.detail += " Touchdown. The extra point missed."
++            return
++        }
++
++        event.tryBlockerID = attacker.id
++        event.detail += " Touchdown. The extra point was blocked."
++        // The blocker may collect it himself; other rushers are also on the field to recover the loose ball.
++        let recovery = draw.unit() < 0.30 ? attacker : rush[draw.integer(0...10)]
++        let pursuit = protection.reduce(0.0) { $0 + $1.skills.speed } / Double(protection.count)
++        let breakaway = min(0.14, max(0.035, 0.08 + (recovery.skills.speed - pursuit) / 650))
++        if draw.unit() < breakaway {
++            event.defensiveTryReturn = DefensiveTryReturn(source: .blockedKick, clubID: defending.club.id, returnerID: recovery.id)
++            event.detail += " \(recovery.name) returned it for two."
++        }
++    }
++
++    static func twoPoints(_ event: inout PlayEvent, scoring: AvailableRoster, defending: AvailableRoster,
++                          margin: Int, wear: [Int: Double], result: Double, draw: inout RandomSource) {
++        let plan = scoring.club.plan
++        let heavy = draw.unit() < (plan.offense == .protected ? 0.66 : 0.19)
++        let offense = scoring.offensiveUnit(twoEnds: heavy, wear: wear)
++        let nickel = draw.unit() < defending.club.plan.nickelRate(against: offense, quarter: event.quarter,
++            seconds: event.seconds, margin: margin, down: 1, distance: 2, spot: 98)
++        let formation = Formation(attackers: scoring, defenders: defending, nickel: nickel, heavy: heavy,
++                                  targetDraw: draw.unit(), leftEdge: draw.unit() < 0.5, offensiveWear: wear,
++                                  defensiveWear: wear, selectedOffense: offense)
++        let isPass = draw.unit() < (plan.offense == .spread ? 0.80 : plan.offense == .zone ? 0.67 : 0.74)
++        let finisher = isPass ? formation.target : formation.back
++        let made = result < chance(0.46 + ((isPass ? formation.passer : finisher).skills.technique - 65) * 0.004)
++        var interceptor: Athlete?
++        if isPass && !made {
++            let coverage = formation.coverageDuties(shell: defending.club.plan.defense, safetyDown: false, draw: &draw)
++            let coverageEdge = coverage.short.skills.awareness - formation.passer.skills.awareness
++            if draw.unit() < min(0.09, max(0.02, 0.052 + coverageEdge / 700)) { interceptor = coverage.short }
++        }
++        event.scrimmageTry = ScrimmageTry(offense: formation.offense.map(\.id), defense: formation.defense.map(\.id),
++                                         personnel: formation.personnel,
++                                         passerID: isPass ? formation.passer.id : nil, finisherID: finisher.id,
++                                         interceptedBy: interceptor?.id)
++        if made {
++            event.points += 2
++            event.detail += " Touchdown and two-point conversion."
++        } else {
++            event.detail += " Touchdown. Two-point try failed."
++            if let interceptor {
++                let pursuit = formation.offense.reduce(0.0) { $0 + $1.skills.speed } / Double(formation.offense.count)
++                let breakaway = min(0.24, max(0.07, 0.135 + (interceptor.skills.speed - pursuit) / 600))
++                if draw.unit() < breakaway {
++                    event.defensiveTryReturn = DefensiveTryReturn(source: .interceptedPass, clubID: defending.club.id, returnerID: interceptor.id)
++                    event.detail += " \(interceptor.name) returned the interception for two."
++                }
++            }
++        }
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift b/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift
+index 0730a80..7fc1c11 100644
+--- a/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift
++++ b/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift
+@@ -119,6 +119,7 @@ extension PlayerLine {
+             total.stops += work.stops
+             runContacts = total
+         }
++        if let count = game.defensiveTryReturns { defensiveTryReturns = (defensiveTryReturns ?? 0) + count }
+         if let kicks = game.kickScoring {
+             var total = kickScoring ?? KickScoringLine()
+             total.extraPointAttempts += kicks.extraPointAttempts
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 0fb1917..3a108e8 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -673,20 +673,14 @@ public struct FootballGame {
+         } else {
+             let scoringSide = scorer == record.homeID ? 0 : 1
+             let roster = rosters[scoringSide]
++            let defense = rosters[1 - scoringSide]
++            // Chart the additional snap without shifting the regular play sequence when the try result is unchanged.
++            var tryDraw = RandomSource(seed: attempt.draw.bitPattern ^ UInt64(event.id) ^ 0xe6c41d8ab275)
+             if attempt.twoPoints {
+-                let quarterback = roster.specialist(.qb)
+-                let made = attempt.draw < chance(0.46 + (quarterback.skills.technique - 65) * 0.004)
+-                event.points += made ? 2 : 0
+-                event.detail += made ? " Touchdown and two-point conversion." : " Touchdown. Two-point try failed."
++                Conversion.twoPoints(&event, scoring: roster, defending: defense, margin: afterSix,
++                                     wear: wear, result: attempt.draw, draw: &tryDraw)
+             } else {
+-                let kicker = roster.specialist(.k)
+-                let made = attempt.draw < chance(0.94 + (kicker.skills.technique - 65) * 0.002)
+-                event.extraPointKickerID = kicker.id
+-                event.extraPointPersonnel = ExtraPointPersonnel(
+-                    kicking: roster.specialTeams(.kickProtection, specialist: kicker).map(\.id),
+-                    rushing: rosters[1 - scoringSide].specialTeams(.kickRush).map(\.id))
+-                event.points += made ? 1 : 0
+-                event.detail += made ? " Touchdown and extra point." : " Touchdown. The extra point missed."
++                Conversion.kick(&event, scoring: roster, defending: defense, result: attempt.draw, draw: &tryDraw)
+             }
+         }
+     }
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 7250ead..e801e53 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -33,6 +33,9 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var pass: PassEvidence?
+     public var extraPointKickerID: Int?
+     public var extraPointPersonnel: ExtraPointPersonnel?
++    public var scrimmageTry: ScrimmageTry?
++    public var tryBlockerID: Int?
++    public var defensiveTryReturn: DefensiveTryReturn?
+     public var runRead: RunRead?
+     public var readOption: ReadOption?
+     public var shortYardage: ShortYardageFront?
+@@ -315,6 +318,7 @@ public struct PlayerLine: Codable, Equatable {
+     public var coverageCharted: Bool?
+     public var runContacts: RunContactLine?
+     public var kickScoring: KickScoringLine?
++    public var defensiveTryReturns: Int?
+     public var returnBreakdown: ReturnBreakdown?
+     public var fieldGoals = 0, fieldGoalAttempts = 0
+     public var film: FilmCounts?
+@@ -383,9 +387,8 @@ public struct GameRecord: Codable, Equatable {
+ 
+     mutating func append(_ event: PlayEvent) {
+         events.append(event)
+-        if let scorer = event.scoringTeam {
+-            if scorer == homeID { homePoints += event.points } else { awayPoints += event.points }
+-        }
++        homePoints += event.points(for: homeID)
++        awayPoints += event.points(for: awayID)
+         for id in event.offensiveUnit + event.defensiveUnit {
+             players[id, default: PlayerLine()].snaps += 1
+             if [.kickoff,.punt,.fieldGoal,.missedKick].contains(event.kind) {
+@@ -404,6 +407,13 @@ public struct GameRecord: Codable, Equatable {
+             if !contact.escaped { work.stops += 1 }
+             players[contact.defenderID, default: PlayerLine()].runContacts = work
+         }
++        if let unit = event.scrimmageTry {
++            for id in unit.offense + unit.defense { players[id, default: PlayerLine()].snaps += 1 }
++        }
++        if let id = event.defensiveTryReturn?.returnerID {
++            let count = players[id]?.defensiveTryReturns ?? 0
++            players[id, default: PlayerLine()].defensiveTryReturns = count + 1
++        }
+         if let id = event.extraPointKickerID {
+             if let unit = event.extraPointPersonnel {
+                 for participant in unit.kicking + unit.rushing {
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 3c1b15a..4312158 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -206,6 +206,11 @@ public extension PlayEvent {
+         }
+         if points >= 6 {
+             film.result += " · touchdown"
++            if let scored = defensiveTryReturn {
++                film.credits.append(FilmFact(label: "Defensive two-point return", value: name(scored.returnerID)))
++            }
++            if let blocked = player("Blocked extra point", tryBlockerID) { film.chart.append(blocked) }
++            if let interception = player("Try intercepted by", scrimmageTry?.interceptedBy) { film.chart.append(interception) }
+             if points == 7 { film.chart.append(FilmFact(label: "Extra point", value: "Good")) }
+             else if points == 8 { film.chart.append(FilmFact(label: "Two-point try", value: "Good")) }
+             else if detail.contains("extra point missed") { film.chart.append(FilmFact(label: "Extra point", value: "Missed")) }
+diff --git a/Sources/PersonnelCore/Football/PlayerGameSnap.swift b/Sources/PersonnelCore/Football/PlayerGameSnap.swift
+index d60426e..5008744 100644
+--- a/Sources/PersonnelCore/Football/PlayerGameSnap.swift
++++ b/Sources/PersonnelCore/Football/PlayerGameSnap.swift
+@@ -1,11 +1,24 @@
+-/// A touchdown and the ensuing try can each credit the same player with a snap.
++import Foundation
++
++/// A touchdown and the following untimed try are distinct snaps, even for a player on both units.
+ public struct PlayerGameSnap: Identifiable {
+     public let play: PlayEvent
+-    public let extraPoint: ExtraPoint?
+-    public var id: String { extraPoint == nil ? String(play.id) : "\(play.id)-pat" }
++    public let conversion: TrySnap?
++    public var id: String {
++        guard let conversion else { return String(play.id) }
++        return "\(play.id)-" + (conversion.kicked ? "pat" : "two")
++    }
+ 
+-    public struct ExtraPoint {
+-        public let kickingClub: Int
++    public var clock: String {
++        guard conversion != nil else { return play.filmClock }
++        let period = play.quarter > 4 ? "OT\(play.quarter - 4)" : "Q\(play.quarter)"
++        guard let t = play.scoringSeconds else { return period + " · Untimed try" }
++        return String(format: "%@ %d:%02d", period, t / 60, t % 60)
++    }
++
++    public struct TrySnap {
++        public let tryingClub: Int
++        public let kicked: Bool
+         public let result, role: String
+     }
+ }
+@@ -15,26 +28,36 @@ public extension GameRecord {
+         var snaps: [PlayerGameSnap] = []
+         for play in events {
+             if play.offensiveUnit.contains(player) || play.defensiveUnit.contains(player) {
+-                snaps.append(PlayerGameSnap(play: play, extraPoint: nil))
++                snaps.append(PlayerGameSnap(play: play, conversion: nil))
+             }
+-            guard play.extraPointKickerID != nil, let kickingClub = play.scoringTeam,
+-                  let unit = play.extraPointPersonnel else { continue }
++            guard let club = play.scoringTeam else { continue }
+             let role: String
+-            if let slot = unit.kicking.firstIndex(of: player) {
+-                switch slot {
+-                case 0: role = "Kicker"
+-                case 1: role = "Holder"
+-                case 2: role = "Long snapper"
+-                default: role = "Kick protection"
+-                }
+-            } else if unit.rushing.contains(player) {
+-                role = "Kick rush"
+-            } else {
+-                continue
+-            }
+-            let extraPoint = PlayerGameSnap.ExtraPoint(kickingClub: kickingClub,
+-                result: play.points == 7 ? "Extra point good" : "Extra point missed", role: role)
+-            snaps.append(PlayerGameSnap(play: play, extraPoint: extraPoint))
++            if let unit = play.scrimmageTry {
++                if player == play.defensiveTryReturn?.returnerID { role = "Returned interception for 2" }
++                else if player == unit.interceptedBy { role = "Intercepted try" }
++                else if player == unit.passerID { role = "Quarterback" }
++                else if player == unit.finisherID { role = unit.passerID == nil ? "Ball carrier" : "Target" }
++                else if unit.offense.contains(player) { role = "Try offense" }
++                else if unit.defense.contains(player) { role = "Try defense" }
++                else { continue }
++            } else if play.extraPointKickerID != nil, let unit = play.extraPointPersonnel {
++                if player == play.defensiveTryReturn?.returnerID {
++                    role = player == play.tryBlockerID ? "Blocked and returned for 2" : "Returned block for 2"
++                } else if player == play.tryBlockerID { role = "Blocked extra point" }
++                else if let slot = unit.kicking.firstIndex(of: player) {
++                    switch slot {
++                    case 0: role = "Kicker"
++                    case 1: role = "Holder"
++                    case 2: role = "Long snapper"
++                    default: role = "Kick protection"
++                    }
++                } else if unit.rushing.contains(player) { role = "Kick rush" }
++                else { continue }
++            } else { continue }
++            let kicked = play.extraPointKickerID != nil
++            let result = play.conversionSummary ?? (kicked ? "Extra point missed" : "Two-point try failed")
++            let conversion = PlayerGameSnap.TrySnap(tryingClub: club, kicked: kicked, result: result, role: role)
++            snaps.append(PlayerGameSnap(play: play, conversion: conversion))
+         }
+         return snaps
+     }
+diff --git a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+index 3e3b870..81cd5bb 100644
+--- a/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
++++ b/Sources/PersonnelCore/Football/PlayerSupportingFacts.swift
+@@ -31,6 +31,9 @@ extension PlayerLine {
+             facts.append(lead == .qb ? rushing : "\(rushing) · \(rushTD) rush TD")
+         }
+         if targets > 0 && !skill { facts.append("\(catches)/\(targets) rec/tgt · \(receivingYards) rec yd · \(receivingTD) rec TD") }
++        if let count = defensiveTryReturns, count > 0 {
++            facts.append("\(count) defensive two-point \(count == 1 ? "return" : "returns")")
++        }
+         facts += rushUsageFacts
+         if skill && rushes > 0 && targets > 0 && rushTD + receivingTD > 0 {
+             facts.append("\(rushTD) rush TD · \(receivingTD) rec TD")
+diff --git a/Sources/PersonnelCore/Football/ScoringSummary.swift b/Sources/PersonnelCore/Football/ScoringSummary.swift
+index 9f39950..d158b26 100644
+--- a/Sources/PersonnelCore/Football/ScoringSummary.swift
++++ b/Sources/PersonnelCore/Football/ScoringSummary.swift
+@@ -2,6 +2,7 @@ import Foundation
+ 
+ public enum DecisiveScore: String {
+     case extraPoint = "Winning extra point", twoPoint = "Winning two-point try"
++    case defensiveTry = "Winning defensive two-point return"
+     case fieldGoal = "Go-ahead field goal", touchdown = "Go-ahead touchdown"
+     case scoringReturn = "Go-ahead return", safety = "Go-ahead safety"
+ }
+@@ -19,6 +20,8 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
+     public let conversion: String?
+     public private(set) var scoringSeconds: Int?
+     public private(set) var conversionKicker: Int?
++    public private(set) var conversionFinisher: Int?
++    public private(set) var defensiveTryReturn: DefensiveTryReturn?
+     public fileprivate(set) var drive: ScoringDrive?
+ 
+     init(_ play: PlayEvent, club: Int, awayScore: Int, homeScore: Int) {
+@@ -28,6 +31,8 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
+         conversion = play.conversionSummary
+         scoringSeconds = play.scoringSeconds
+         conversionKicker = play.extraPointKickerID
++        conversionFinisher = play.points == 8 ? play.scrimmageTry?.finisherID : nil
++        defensiveTryReturn = play.defensiveTryReturn
+         if play.points == 2 {
+             action = .safety; scorer = play.kind == .sack ? play.defenderID : nil; yards = nil
+         } else {
+@@ -59,28 +64,63 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
+         }
+     }
+ 
+-    public func conversionDetail(name: (Int) -> String) -> String? {
+-        conversion.map { value in conversionKicker.map { value + " · " + name($0) } ?? value }
++    public func conversionDetail(name: (Int) -> String, clubName: ((Int) -> String)? = nil) -> String? {
++        if let result = defensiveTryReturn {
++            let cause = result.source == .blockedKick ? "Blocked extra point" : "Intercepted two-point pass"
++            let team = clubName.map { " · " + $0(result.clubID) } ?? ""
++            return "\(cause) · \(name(result.returnerID)) returned for 2" + team
++        }
++        guard let conversion else { return nil }
++        return (conversionKicker ?? conversionFinisher).map { conversion + " · " + name($0) } ?? conversion
+     }
++
+     public var score: String { "\(awayScore)–\(homeScore)" }
+ 
++    public func points(for club: Int) -> Int {
++        (club == clubID ? points : 0) + (defensiveTryReturn?.clubID == club ? 2 : 0)
++    }
++
++    private func beforeScore(home: Int) -> (away: Int, home: Int) {
++        let homePoints = points(for: home)
++        return (awayScore - (points + (defensiveTryReturn == nil ? 0 : 2) - homePoints), homeScore - homePoints)
++    }
++
++    /// Margins seen by the touchdown/scoring club, in the order the points were awarded.
++    fileprivate func margins(home: Int) -> (before: Int, afterSix: Int, after: Int) {
++        let before = beforeScore(home: home)
++        let direction = clubID == home ? 1 : -1
++        let start = (before.home - before.away) * direction
++        return (start, start + 6, (homeScore - awayScore) * direction)
++    }
++
+     public func scoreChange(home: Int) -> String {
+-        let before = clubID == home ? "\(awayScore)–\(homeScore - points)" : "\(awayScore - points)–\(homeScore)"
+-        let margin = (homeScore - awayScore) * (clubID == home ? 1 : -1)
+-        if points > 6, margin >= 0, margin - points + 6 <= 0 {
+-            let tryPoints = points - 6
+-            let tiedOrTrailing = clubID == home ? "\(awayScore)–\(homeScore - tryPoints)" : "\(awayScore - tryPoints)–\(homeScore)"
+-            return "\(before) → \(tiedOrTrailing) → \(score)"
++        let before = beforeScore(home: home)
++        let start = "\(before.away)–\(before.home)"
++        let margin = margins(home: home)
++        if defensiveTryReturn != nil || (points > 6 && margin.after >= 0 && margin.afterSix <= 0) {
++            let td = clubID == home ? "\(before.away)–\(before.home + 6)" : "\(before.away + 6)–\(before.home)"
++            return "\(start) → \(td) → \(score)"
+         }
+-        return "\(before) → \(score)"
++        return "\(start) → \(score)"
+     }
+ 
+     public func decidingScorer(_ decision: DecisiveScore?, name: (Int) -> String) -> String? {
++        if decision == .defensiveTry, let result = defensiveTryReturn { return name(result.returnerID) + " · defensive two-point return" }
+         if decision == .extraPoint, let conversionKicker { return name(conversionKicker) + " · winning extra point" }
++        if decision == .twoPoint, let conversionFinisher { return name(conversionFinisher) + " · winning two-point try" }
+         if decision == .extraPoint || decision == .twoPoint { return decision?.rawValue }
+         return nil
+     }
+ 
++    public func headline(decision: DecisiveScore?, name: (Int) -> String) -> String {
++        if let winner = decidingScorer(decision, name: name) { return winner }
++        if let returned = defensiveTryReturn {
++            let touchdown = scorer.map { name($0) + " TD" } ?? "Touchdown"
++            return touchdown + " · " + name(returned.returnerID) + " returns try for 2"
++        }
++        return description(name: name)
++    }
++
+     public func description(name: (Int) -> String) -> String {
+         var facts = [scorer.map(name), (yards.map { "\($0)-yard " + action.rawValue.prefix(1).lowercased() + action.rawValue.dropFirst() } ?? action.rawValue)].compactMap { $0 }
+         if let passer { facts.append("from " + name(passer)) }
+@@ -88,9 +128,15 @@ public struct ScoringPlay: Codable, Equatable, Identifiable {
+     }
+ 
+     public func change(home: Int) -> String {
+-        let forHome = clubID == home
+-        let after = forHome ? homeScore - awayScore : awayScore - homeScore
+-        let before = after - points
++        let margin = margins(home: home)
++        let after = margin.after, before = margin.before
++        if defensiveTryReturn != nil {
++            if margin.afterSix > 0 && after < 0 { return "TD takes lead · Defense retakes lead" }
++            if margin.afterSix == 0 { return "TD ties game · Defense takes lead" }
++            if after == 0 { return "Defensive return ties the game" }
++            if before <= 0 && after > 0 { return "TD takes lead · Defense gets two back" }
++            return "Touchdown · Defense returns try for two"
++        }
+         if points > 6 {
+             let afterTouchdown = before + 6
+             let tryName = points == 7 ? "Extra point" : "Two-point try"
+@@ -143,7 +189,9 @@ public struct GameScoringSummary: Codable, Equatable {
+         for play in events where play.points > 0 {
+             guard scored.insert(play.id).inserted else { return nil }
+             guard let scorer = play.scoringTeam, scorer == home || scorer == away else { return nil }
+-            if scorer == home { homeScore += play.points } else { awayScore += play.points }
++            if let result = play.defensiveTryReturn, result.clubID == scorer || (result.clubID != home && result.clubID != away) { return nil }
++            homeScore += play.points(for: home)
++            awayScore += play.points(for: away)
+             entries.append(ScoringPlay(play, club: scorer, awayScore: awayScore, homeScore: homeScore))
+         }
+         // Older highlight reels only establish the running score if they account for every point.
+@@ -155,7 +203,9 @@ public struct GameScoringSummary: Codable, Equatable {
+         }
+         if completeFilm, let winner = Self.decisiveIndex(entries, home: home),
+            let snap = events.firstIndex(where: { $0.id == entries[winner].id }) {
+-            entries[winner].drive = ScoringDrive(scoringIndex: snap, events: events)
++            let row = entries[winner]
++            let defenseWonOnTry = row.defensiveTryReturn != nil && row.margins(home: home).after < 0
++            if !defenseWonOnTry { entries[winner].drive = ScoringDrive(scoringIndex: snap, events: events) }
+         }
+         plays = entries
+         let last = events.last?.quarter
+@@ -182,8 +232,10 @@ public struct GameScoringSummary: Codable, Equatable {
+         let homeWon = last.homeScore > last.awayScore
+         return rows.indices.last { i in
+             let row = rows[i]
+-            let margin = (row.homeScore - row.awayScore) * (homeWon ? 1 : -1)
+-            return row.quarter >= 4 && (row.clubID == home) == homeWon && margin > 0 && margin - row.points <= 0
++            guard row.quarter >= 4 else { return false }
++            let margin = row.margins(home: home)
++            if (row.clubID == home) == homeWon { return margin.before <= 0 && margin.after > 0 }
++            return row.defensiveTryReturn != nil && margin.afterSix >= 0 && margin.after < 0
+         }
+     }
+ 
+@@ -193,8 +245,9 @@ public struct GameScoringSummary: Codable, Equatable {
+ 
+     public func decidingScore(for row: ScoringPlay, home: Int) -> DecisiveScore? {
+         guard decisivePlay(home: home)?.id == row.id else { return nil }
+-        let margin = (row.homeScore - row.awayScore) * (row.clubID == home ? 1 : -1)
+-        if row.points > 6 && margin - row.points + 6 <= 0 {
++        let margin = row.margins(home: home)
++        if row.defensiveTryReturn != nil && margin.after < 0 { return .defensiveTry }
++        if row.points > 6 && margin.afterSix <= 0 {
+             return row.points == 7 ? .extraPoint : .twoPoint
+         }
+         switch row.action {
+@@ -226,6 +279,8 @@ public extension FilmEntry {
+ extension PlayEvent {
+     var conversionSummary: String? {
+         guard points >= 6 else { return nil }
++        if tryBlockerID != nil { return "Extra point blocked" }
++        if scrimmageTry?.interceptedBy != nil { return "Two-point pass intercepted" }
+         if points == 7 { return "Extra point good" }
+         if points == 8 { return "Two-point try good" }
+         if detail.contains("extra point missed") { return "Extra point missed" }
+diff --git a/Sources/PersonnelCore/League/FilmArchive.swift b/Sources/PersonnelCore/League/FilmArchive.swift
+index bf1363b..71119f1 100644
+--- a/Sources/PersonnelCore/League/FilmArchive.swift
++++ b/Sources/PersonnelCore/League/FilmArchive.swift
+@@ -95,8 +95,8 @@ public extension Career {
+                 let impact = play.points * 5 + (turnover ? 24 : 0) + min(25, max(0, gain)) + (late ? 45 : 0) + recovery
+                 moments.append((play, impact))
+             }
+-            if play.scoringTeam == game.homeID { homeScore += play.points }
+-            if play.scoringTeam == game.awayID { awayScore += play.points }
++            homeScore += play.points(for: game.homeID)
++            awayScore += play.points(for: game.awayID)
+         }
+         let limit = fixture.week > 18 ? 5 : 2
+         var selected = moments.sorted { ($0.importance, $0.play.id) > ($1.importance, $1.play.id) }.prefix(limit).map(\.play)
+diff --git a/Sources/PersonnelCore/League/MedicalHistory.swift b/Sources/PersonnelCore/League/MedicalHistory.swift
+index 2338e2c..2652d14 100644
+--- a/Sources/PersonnelCore/League/MedicalHistory.swift
++++ b/Sources/PersonnelCore/League/MedicalHistory.swift
+@@ -55,6 +55,13 @@ private extension GameRecord {
+     func scrimmageWork(for club: Int) -> [Position: [Int: Int]]? {
+         var counts: [Position: [Int: Int]] = [:]
+         for play in events {
++            if let extra = play.scrimmageTry {
++                let attack = play.scoringTeam == club
++                let positions = attack ? extra.personnel.offenseSlots : extra.personnel.defenseSlots
++                for (position, id) in zip(positions, attack ? extra.offense : extra.defense) {
++                    counts[position, default: [:]][id, default: 0] += 1
++                }
++            }
+             guard let slots = play.assignments(onOffense: play.offenseID == club) else { continue }
+             for (position, id) in slots { counts[position, default: [:]][id, default: 0] += 1 }
+         }
+diff --git a/Tests/PersonnelCoreTests/ConversionTests.swift b/Tests/PersonnelCoreTests/ConversionTests.swift
+new file mode 100644
+index 0000000..f62a6d2
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/ConversionTests.swift
+@@ -0,0 +1,116 @@
++import XCTest
++@testable import PersonnelCore
++
++final class ConversionTests: XCTestCase {
++    private let clubs = Career(seed: 64511).clubs
++
++    private func touchdown(kicked: Bool) throws -> PlayEvent {
++        let scoring = try AvailableRoster(clubs[0]), defending = try AvailableRoster(clubs[1])
++        let runner = scoring.specialist(.rb)
++        for seed in 1...1800 {
++            var draw = RandomSource(seed: UInt64(seed))
++            var event = PlayEvent(id: 3, quarter: 4, seconds: 7, offenseID: 0, down: 2, toGo: 1,
++                                  spot: 99, kind: .run, yards: 1)
++            event.offensiveUnit = [runner.id]
++            event.carrierID = runner.id
++            event.points = 6
++            event.scoringTeam = 0
++            event.scoringSeconds = 0
++            if kicked {
++                Conversion.kick(&event, scoring: scoring, defending: defending, result: 0.99, draw: &draw)
++                // The kick blocker and the player who scored can be different people.
++                if let returned = event.defensiveTryReturn, returned.returnerID != event.tryBlockerID { return event }
++            } else {
++                Conversion.twoPoints(&event, scoring: scoring, defending: defending, margin: 1,
++                                     wear: [:], result: 0.99, draw: &draw)
++                if event.defensiveTryReturn != nil { return event }
++            }
++        }
++        return try XCTUnwrap(nil as PlayEvent?, "Fixture failed to produce the required return.")
++    }
++
++    func testTwoClubsScoreOnSameSnapAndTheDefensiveReturnSuppliesTheWinner() throws {
++        for kicked in [true, false] {
++            let event = try touchdown(kicked: kicked)
++            let conversion = try XCTUnwrap(event.defensiveTryReturn)
++            XCTAssertEqual(conversion.clubID, 1)
++            XCTAssertEqual(conversion.source, kicked ? .blockedKick : .interceptedPass)
++            if kicked {
++                let unit = try XCTUnwrap(event.extraPointPersonnel)
++                XCTAssertTrue(unit.rushing.contains(conversion.returnerID))
++                XCTAssertTrue(unit.rushing.contains(try XCTUnwrap(event.tryBlockerID)))
++                XCTAssertNil(event.scrimmageTry)
++            } else {
++                let unit = try XCTUnwrap(event.scrimmageTry)
++                XCTAssertEqual(unit.interceptedBy, conversion.returnerID)
++                XCTAssertTrue(unit.defense.contains(conversion.returnerID))
++                XCTAssertTrue(unit.offense.contains(try XCTUnwrap(unit.passerID)))
++                XCTAssertTrue(unit.offense.contains(unit.finisherID))
++                XCTAssertNil(event.extraPointKickerID)
++            }
++            // A five-point lead: touchdown goes ahead by one; the other club regains the lead on the try.
++            var record = GameRecord(homeID: 0, awayID: 1)
++            for (i, points) in [2, 3].enumerated() {
++                var earlier = PlayEvent(id: i, quarter: 2, seconds: 44, offenseID: 1, down: 4, toGo: 3, spot: 80,
++                                        kind: points == 2 ? .sack : .fieldGoal, yards: 0)
++                earlier.points = points
++                earlier.scoringTeam = 1
++                record.append(earlier)
++            }
++            record.append(event)
++            let encoded = try PropertyListEncoder().encode(record)
++            let restored = try PropertyListDecoder().decode(GameRecord.self, from: encoded)
++            XCTAssertEqual(restored.homePoints, 6)
++            XCTAssertEqual(restored.awayPoints, 7)
++            let summary = try XCTUnwrap(restored.scoringSummary)
++            let row = try XCTUnwrap(summary.decisivePlay(home: 0))
++            XCTAssertEqual(row.scoreChange(home: 0), "5–0 → 5–6 → 7–6")
++            XCTAssertEqual(row.change(home: 0), "TD takes lead · Defense retakes lead")
++            XCTAssertEqual(summary.decidingScore(for: row, home: 0), .defensiveTry)
++            XCTAssertEqual(row.clock, "Q4 0:00")
++            XCTAssertNil(row.drive)
++            XCTAssertEqual(event.filmClock, "Q4 0:07")
++            XCTAssertTrue(row.conversionDetail(name: String.init, clubName: { self.clubs[$0].name })!.contains(clubs[1].name))
++            XCTAssertTrue(row.decidingScorer(.defensiveTry, name: String.init)!.contains(String(conversion.returnerID)))
++            XCTAssertEqual(BoxStat.points.contribution(event, for: 0), 6)
++            XCTAssertEqual(BoxStat.points.contribution(event, for: 1), 2)
++            let player = try XCTUnwrap(restored.players[conversion.returnerID])
++            XCTAssertEqual(player.defensiveTryReturns, 1)
++            XCTAssertEqual(player.snaps, 1)
++            let trySnap = try XCTUnwrap(restored.snaps(for: conversion.returnerID).first)
++            XCTAssertEqual(trySnap.clock, "Q4 0:00")
++            XCTAssertEqual(trySnap.conversion?.tryingClub, 0)
++            XCTAssertTrue(trySnap.conversion!.role.contains("2"))
++            for (id, line) in restored.players { XCTAssertEqual(restored.snaps(for: id).count, line.snaps) }
++
++            XCTAssertEqual(player.specialSnaps ?? 0, kicked ? 1 : 0)
++            XCTAssertEqual(player.interceptionsMade ?? 0, 0)
++            XCTAssertEqual(player.returnTD ?? 0, 0)
++            XCTAssertEqual(player.takeaways, 0)
++            XCTAssertEqual(restored.players.values.reduce(0) { $0 + $1.rushTD }, 1)
++            let isDefense = restored.participants(for: 1)
++            XCTAssertTrue(isDefense.contains(conversion.returnerID))
++            XCTAssertFalse(restored.participants(for: 0).contains(conversion.returnerID))
++            var season = PlayerLine()
++            season.add(player)
++            season.add(player)
++            var career = PlayerLine()
++            career.add(season)
++            XCTAssertEqual(career.defensiveTryReturns, 2)
++        }
++    }
++
++    func testTryCanTieWithoutAWinningDriveOrChangeTheOriginalTouchdownClub() throws {
++        var prior = PlayEvent(id: 0, quarter: 3, seconds: 58, offenseID: 1, down: 1, toGo: 1, spot: 99, kind: .run, yards: 1)
++        prior.points = 6; prior.scoringTeam = 1
++        var two = PlayEvent(id: 1, quarter: 4, seconds: 20, offenseID: 1, down: 3, toGo: 4, spot: 2, kind: .sack, yards: -2)
++        two.points = 2; two.scoringTeam = 0
++        let attempt = try touchdown(kicked: true)
++        var game = GameRecord(homeID: 0, awayID: 1)
++        for snap in [prior, two, attempt] { game.append(snap) }
++        let summary = try XCTUnwrap(game.scoringSummary)
++        XCTAssertEqual(summary.plays.last?.change(home: 0), "Defensive return ties the game")
++        XCTAssertEqual(summary.plays.last?.scoreChange(home: 0), "6–2 → 6–8 → 8–8")
++        XCTAssertNil(summary.decisivePlay(home: 0))
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/EndgameTests.swift b/Tests/PersonnelCoreTests/EndgameTests.swift
+index 19e100b..5d87069 100644
+--- a/Tests/PersonnelCoreTests/EndgameTests.swift
++++ b/Tests/PersonnelCoreTests/EndgameTests.swift
+@@ -80,7 +80,8 @@ final class EndgameTests: XCTestCase {
+                                 XCTAssertFalse(play.detail.contains("without a try"))
+                             }
+                         }
+-                        score[team, default: 0] += play.points
++                        score[team, default: 0] += play.points(for: team)
++                        score[other, default: 0] += play.points(for: other)
+                     }
+                 }
+                 XCTAssertEqual(score[home.id], result.homePoints)
+diff --git a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+index 3cefbc8..ffa248d 100644
+--- a/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
++++ b/Tests/PersonnelCoreTests/FieldGoalClockTests.swift
+@@ -63,7 +63,8 @@ final class FieldGoalClockTests: XCTestCase {
+                         timeouts[team, default: 0] -= 1
+                         if margin < -3 && team == play.offenseID { usedTimeoutNeedingTouchdown = true }
+                     }
+-                    if let team = play.scoringTeam { points[team, default: 0] += play.points }
++                    points[home, default: 0] += play.points(for: home)
++                    points[away, default: 0] += play.points(for: away)
+                 }
+                 if savedKick && usedTimeoutNeedingTouchdown { return }
+             }
+diff --git a/Tests/PersonnelCoreTests/FootballGameTests.swift b/Tests/PersonnelCoreTests/FootballGameTests.swift
+index 75b0bb8..709fc86 100644
+--- a/Tests/PersonnelCoreTests/FootballGameTests.swift
++++ b/Tests/PersonnelCoreTests/FootballGameTests.swift
+@@ -366,8 +366,8 @@ final class FootballGameTests: XCTestCase {
+                 }
+             }
+             if plays.contains(where: { $0.quarter >= 5 }) { gamesInOvertime += 1 }
+-            XCTAssertEqual(result.homePoints, plays.filter { $0.scoringTeam == home.id }.reduce(0) { $0 + $1.points })
+-            XCTAssertEqual(result.awayPoints, plays.filter { $0.scoringTeam == away.id }.reduce(0) { $0 + $1.points })
++            XCTAssertEqual(result.homePoints, plays.reduce(0) { $0 + $1.points(for: home.id) })
++            XCTAssertEqual(result.awayPoints, plays.reduce(0) { $0 + $1.points(for: away.id) })
+             let passingYards = plays.filter { $0.kind == .completion }.reduce(0) { $0 + $1.yards }
+             XCTAssertEqual(passingYards, result.players.values.reduce(0) { $0 + $1.passYards })
+             XCTAssertEqual(passingYards, result.players.values.reduce(0) { $0 + $1.receivingYards })
+diff --git a/Tests/PersonnelCoreTests/OvertimeReplyTests.swift b/Tests/PersonnelCoreTests/OvertimeReplyTests.swift
+index c269e52..bb0d6d9 100644
+--- a/Tests/PersonnelCoreTests/OvertimeReplyTests.swift
++++ b/Tests/PersonnelCoreTests/OvertimeReplyTests.swift
+@@ -28,8 +28,8 @@ final class OvertimeReplyTests: XCTestCase {
+                     } else if play.down == 4 && margin < 0 && play.kind != .offensivePenalty && play.kind != .defensivePenalty {
+                         offenseStayedOn = true
+                     }
+-                    if play.scoringTeam == home { homePoints += play.points }
+-                    else if play.scoringTeam == away { awayPoints += play.points }
++                    homePoints += play.points(for: home)
++                    awayPoints += play.points(for: away)
+                 }
+             }
+         }
+diff --git a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+index a389046..8f4e1a5 100644
+--- a/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
++++ b/Tests/PersonnelCoreTests/PersonnelGroupingTests.swift
+@@ -48,7 +48,9 @@ final class PersonnelGroupingTests: XCTestCase {
+             var match = try FootballGame(home: clubs[0], away: clubs[1], seed: UInt64(seed))
+             var scores: [Int: Int] = [:]
+             for play in match.finish().events {
+-                defer { if let team = play.scoringTeam { scores[team, default: 0] += play.points } }
++                defer {
++                    for club in [clubs[0].id, clubs[1].id] { scores[club, default: 0] += play.points(for: club) }
++                }
+                 guard play.quarter == 1, play.down == 1, play.spot < 80, play.toGo >= 3,
+                       abs(scores[clubs[0].id, default: 0] - scores[clubs[1].id, default: 0]) <= 8,
+                       play.offensiveUnit.count == 11, play.defensiveUnit.count == 11 else { continue }
+diff --git a/Tests/PersonnelCoreTests/PlayerGameSnapTests.swift b/Tests/PersonnelCoreTests/PlayerGameSnapTests.swift
+index 5fc552f..c55666d 100644
+--- a/Tests/PersonnelCoreTests/PlayerGameSnapTests.swift
++++ b/Tests/PersonnelCoreTests/PlayerGameSnapTests.swift
+@@ -16,14 +16,14 @@ final class PlayerGameSnapTests: XCTestCase {
+         game.append(play)
+         let reopened = try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(game))
+         XCTAssertEqual(reopened.snaps(for: 13).map(\.id), ["10", "10-pat"])
+-        let protected = try XCTUnwrap(reopened.snaps(for: 13).last?.extraPoint)
++        let protected = try XCTUnwrap(reopened.snaps(for: 13).last?.conversion)
+         XCTAssertEqual(protected.role, "Kick protection")
+-        XCTAssertEqual(protected.kickingClub, 4)
++        XCTAssertEqual(protected.tryingClub, 4)
+         XCTAssertEqual(protected.result, "Extra point good")
+         for (id, role) in [(14, "Kicker"), (15, "Holder"), (16, "Long snapper"), (22, "Kick rush")] {
+             let kicks = reopened.snaps(for: id)
+             XCTAssertEqual(kicks.count, 1)
+-            XCTAssertEqual(kicks.first?.extraPoint?.role, role)
++            XCTAssertEqual(kicks.first?.conversion?.role, role)
+         }
+         for (id, line) in reopened.players { XCTAssertEqual(reopened.snaps(for: id).count, line.snaps) }
+         XCTAssertTrue(reopened.snaps(for: 92).isEmpty)
+@@ -31,7 +31,7 @@ final class PlayerGameSnapTests: XCTestCase {
+         play.points = 6
+         var miss = GameRecord(homeID: 3, awayID: 4)
+         miss.append(play)
+-        XCTAssertEqual(miss.snaps(for: 15).first?.extraPoint?.result, "Extra point missed")
++        XCTAssertEqual(miss.snaps(for: 15).first?.conversion?.result, "Extra point missed")
+         play.extraPointPersonnel = nil
+         var legacy = GameRecord(homeID: 3, awayID: 4)
+         legacy.append(play)
+diff --git a/Tests/PersonnelCoreTests/PuntChartTests.swift b/Tests/PersonnelCoreTests/PuntChartTests.swift
+index 5a0add9..87bff17 100644
+--- a/Tests/PersonnelCoreTests/PuntChartTests.swift
++++ b/Tests/PersonnelCoreTests/PuntChartTests.swift
+@@ -92,7 +92,8 @@ final class PuntChartTests: XCTestCase {
+                         }
+                     }
+                 }
+-                if let team = e.scoringTeam { score[team,default:0] += e.points }
++                score[home.id, default: 0] += e.points(for: home.id)
++                score[away.id, default: 0] += e.points(for: away.id)
+             }
+             XCTAssertEqual(game.players.compactMapValues(\.puntsDowned), downedBy)
+             for (id, expected) in punts {
+diff --git a/Tests/PersonnelCoreTests/ScoringSummaryTests.swift b/Tests/PersonnelCoreTests/ScoringSummaryTests.swift
+index 73bb7a1..29aec04 100644
+--- a/Tests/PersonnelCoreTests/ScoringSummaryTests.swift
++++ b/Tests/PersonnelCoreTests/ScoringSummaryTests.swift
+@@ -25,7 +25,7 @@ final class ScoringSummaryTests: XCTestCase {
+         XCTAssertEqual(row.change(home: 2), "TD ties game · Extra point takes lead")
+         XCTAssertEqual(summary.decidingScore(for: row, home: 2), .extraPoint)
+         XCTAssertEqual(row.scoreChange(home: 2), "0–6 → 6–6 → 7–6")
+-        XCTAssertEqual(row.conversionDetail { "#\($0)" }, "Extra point good · #20")
++        XCTAssertEqual(row.conversionDetail(name: { "#\($0)" }), "Extra point good · #20")
+         XCTAssertEqual(row.drive?.offensiveSnaps, 1)
+         XCTAssertEqual(row.drive?.netYards, 16)
+         var fieldGoal = play(7, .fieldGoal, 3, club: 2)
+@@ -119,8 +119,8 @@ final class ScoringSummaryTests: XCTestCase {
+             let game = simulation.finish()
+             let summary = try XCTUnwrap(game.scoringSummary)
+             XCTAssertEqual(summary.plays.map(\.id), game.events.filter { $0.points > 0 }.map(\.id))
+-            XCTAssertEqual(summary.plays.filter { $0.clubID == home.id }.map(\.points).reduce(0,+), game.homePoints)
+-            XCTAssertEqual(summary.plays.filter { $0.clubID == away.id }.map(\.points).reduce(0,+), game.awayPoints)
++            XCTAssertEqual(summary.plays.reduce(0) { $0 + $1.points(for: home.id) }, game.homePoints)
++            XCTAssertEqual(summary.plays.reduce(0) { $0 + $1.points(for: away.id) }, game.awayPoints)
+             for score in summary.plays {
+                 let snap = game.events[score.id]
+                 XCTAssertEqual(score.clubID, snap.filmClubID)
+diff --git a/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift b/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift
+index 908f7c3..792dc30 100644
+--- a/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift
++++ b/Tests/PersonnelCoreTests/SpecialTeamsPersonnelTests.swift
+@@ -49,12 +49,16 @@ final class SpecialTeamsPersonnelTests: XCTestCase {
+             let game = match.finish()
+             var snaps = [Int: Int](), kickingSnaps = [Int: Int](), points = [Int: Int]()
+             for event in game.events {
+-                if let scorer = event.scoringTeam { points[scorer, default: 0] += event.points }
++                points[home.id, default: 0] += event.points(for: home.id)
++                points[away.id, default: 0] += event.points(for: away.id)
+                 let special = [PlayKind.punt, .kickoff, .fieldGoal, .missedKick].contains(event.kind)
+                 for id in event.offensiveUnit + event.defensiveUnit {
+                     snaps[id, default: 0] += 1
+                     if special { kickingSnaps[id, default: 0] += 1 }
+                 }
++                if let unit = event.scrimmageTry {
++                    for id in unit.offense + unit.defense { snaps[id, default: 0] += 1 }
++                }
+                 guard let kicker = event.extraPointKickerID else {
+                     XCTAssertNil(event.extraPointPersonnel)
+                     continue
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 2e3e8dd..f4a9981 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -318,6 +318,8 @@ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None
+             credit("carrierID", "rushYards", play["yards"])
+         if play.get("scoringTeam") is not None:
+             scores[play["scoringTeam"]] += play["points"]
++        if conversion_return := play.get("defensiveTryReturn"):
++            scores[conversion_return["clubID"]] += 2
+ 
+     fixture = game["playedFixture"]["scheduled"]
+     for side in ("home", "away"):
+diff --git a/Windows/Engine/BoxScorePage.swift b/Windows/Engine/BoxScorePage.swift
+index f1a4944..aca7b4c 100644
+--- a/Windows/Engine/BoxScorePage.swift
++++ b/Windows/Engine/BoxScorePage.swift
+@@ -82,10 +82,10 @@ func boxScorePage(_ career: Career, game: GameRecord, room: String) -> Page {
+         let name = career.filmNameLookup()
+         if let playerSnaps {
+             page.rows = playerSnaps.map { snap in
+-                guard let kick = snap.extraPoint else { return gameFilmRow(snap.play, in: career, name: name) }
+-                let club = career.clubs[kick.kickingClub].name
+-                return Entry(key: snap.id, cells: [snap.play.filmClock, club, "\(kick.result) · \(kick.role)", ""],
+-                             detail: "\(snap.play.filmClock) · \(club)\n\(kick.result) · \(kick.role)")
++                guard let attempt = snap.conversion else { return gameFilmRow(snap.play, in: career, name: name) }
++                let club = career.clubs[attempt.tryingClub].name
++                return Entry(key: snap.id, cells: [snap.clock, club, "\(attempt.result) · \(attempt.role)", ""],
++                             detail: "\(snap.clock) · \(club)\n\(attempt.result) · \(attempt.role)")
+             }
+         } else { page.rows = plays.map { gameFilmRow($0, in: career, name: name, focus: focus) } }
+         page.actions = [Choice("navigate", "Back to box score", option: base)]
+diff --git a/Windows/Engine/ScoringSummaryPage.swift b/Windows/Engine/ScoringSummaryPage.swift
+index db66941..6a99ffa 100644
+--- a/Windows/Engine/ScoringSummaryPage.swift
++++ b/Windows/Engine/ScoringSummaryPage.swift
+@@ -20,13 +20,14 @@ func scoringSummaryPage(_ career: Career, summary: GameScoringSummary, home: Int
+         let club = career.clubs[row.clubID].name
+         let deciding = summary.decidingScore(for: row, home: home)
+         let scorer = row.description(name: name)
+-        let headline = row.decidingScorer(deciding, name: name) ?? scorer
++        let headline = row.headline(decision: deciding, name: name)
++        let headlineClub = deciding == .defensiveTry ? row.defensiveTryReturn.map { career.clubs[$0.clubID].name } ?? club : club
+         let detail = [deciding?.rawValue, "\(row.clock) · \(club)", scorer,
+                       "\(row.change(home: home)) · \(row.scoreChange(home: home)) away–home",
+-                      row.conversionDetail(name: name), row.drive?.label].compactMap { $0 }
++                      row.conversionDetail(name: name, clubName: { career.clubs[$0].name }), row.drive?.label].compactMap { $0 }
+         var replay = Choice("focus", "Watch this snap", option: back)
+         replay.focusKey = String(row.id)
+-        return Entry(key: String(row.id), cells: [row.clock, club, headline, row.score],
++        return Entry(key: String(row.id), cells: [row.clock, headlineClub, headline, row.score],
+                      detail: detail.joined(separator: "\n"), actions: clips.contains(row.id) ? [replay] : [])
+     }
+     if page.rows.isEmpty { page.subtitle += " · No scoring plays" }
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 5950212..d713db7 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -414,8 +414,15 @@ def test(engine, saves):
+                 home_score += snap["points"]
+             else:
+                 away_score += snap["points"]
++            return_score = snap.get("defensiveTryReturn")
++            if return_score:
++                if return_score["clubID"] == played["homeID"]:
++                    home_score += 2
++                else:
++                    away_score += 2
+             assert row["cells"][-1] == f"{away_score}–{home_score}"
+-            assert row["cells"][1] == saved_game["clubs"][snap["scoringTeam"]]["name"]
++            headline_club = return_score["clubID"] if return_score and "Winning defensive two-point return" in row["detail"] else snap["scoringTeam"]
++            assert row["cells"][1] == saved_game["clubs"][headline_club]["name"]
+             watch = next(a for a in row["actions"] if a["title"] == "Watch this snap")
+             assert watch["option"] == "Film" and watch["focusKey"] == row["key"]
+         archived = send("view", screen="Archive")["rows"][0]
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 362f926..3f6869f 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -306,6 +306,8 @@ Incoming offers and packages you build show the current and following season’s
+ 
+ Scoring plays show the game clock when the points went up. Film keeps the clock at the snap. A late go-ahead kick or two-point try names the deciding score and shows the intermediate scoreboard. A go-ahead offensive drive requires a complete possession on film. Defensive and kick returns stand on their own. Historical scoring plays with only the snap clock carry a “snap” label. [Super Bowl LVII official gamebook](https://media.eagles.1rmg.com/wp-content/uploads/2022/05/12222456/Gamebook_vs._KC_SUPERBOWL_2-12-23.pdf)
+ 
++Both clubs can score on the same touchdown entry. A defender who returns a blocked extra point or an intercepted two-point pass scores two. The gamebook credits the actual returner on the try, keeps those points out of ordinary touchdown and interception totals, and records both units at the untimed snap. [NFL Rule 11, Section 3](https://media.nfl.com/content/dam/communications/Official%20Playing%20Rules/2026%20Official%20Playing%20Rules.pdf) [Philadelphia at Tampa Bay official gamebook](https://static.www.nfl.com/gamecenter/7d40a736-1312-11ef-afd1-646009f18b2e.pdf)
++
+ All 32 professional clubs have original crests and distinct home and away uniforms. The club report displays both uniforms, the standings identify each team by crest and the film scoreboard dresses the visitors in their road colors. A professional player card uses the current club’s crest and uniform. The athlete’s face follows his career identity through a trade. The draft class keeps its college colors. [Club art and original prompts](club-art.md)
+ 
+ ### Priorities from the Windows playtest

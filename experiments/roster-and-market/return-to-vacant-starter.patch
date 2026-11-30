@@ -1,0 +1,123 @@
+diff --git a/Sources/PersonnelCore/League/ConditionalSigning.swift b/Sources/PersonnelCore/League/ConditionalSigning.swift
+index 48b86fb..5457004 100644
+--- a/Sources/PersonnelCore/League/ConditionalSigning.swift
++++ b/Sources/PersonnelCore/League/ConditionalSigning.swift
+@@ -139,6 +139,19 @@ extension Career {
+         }
+     }
+ 
++    /// Keep every healthy starter and the same draft, contract and extension protections as a positional search.
++    func surplusReserve(covering position: Position, club: GameClub, ledger: LeagueMarket) -> Athlete? {
++        let spares = Position.allCases.filter { $0 != position }.compactMap { other -> Athlete? in
++            let active = club.depth(at: other).filter { $0.weeksOut == 0 }
++            let backups = active.dropFirst(other.startingJobs(in: club.plan))
++            return expendableReserve(at: other, healthy: Array(backups), seats: 0, club: club, ledger: ledger)
++        }
++        return spares.min {
++            let left = Evaluation.grade($0, observer: club.id), right = Evaluation.grade($1, observer: club.id)
++            return left == right ? $0.id < $1.id : left < right
++        }
++    }
++
+     var dueForUpgradeReview: Bool {
+         guard let ledger = market, ledger.phase == .season, [1, 5, 9, 13].contains(week) else { return false }
+         return ledger.lastUpgradeReviewYear != year || ledger.lastUpgradeReviewWeek != week
+diff --git a/Sources/PersonnelCore/League/ReserveLists.swift b/Sources/PersonnelCore/League/ReserveLists.swift
+index 9c47410..56f5226 100644
+--- a/Sources/PersonnelCore/League/ReserveLists.swift
++++ b/Sources/PersonnelCore/League/ReserveLists.swift
+@@ -240,10 +240,21 @@ public extension Career {
+         for id in clubs.indices where id != userClub {
+             for returning in market?.reserves?.injured[id] ?? [] where returning.weeksOut == 0 {
+                 if clubs[id].players.count >= 53 {
+-                    let backups = clubs[id].depth(at: returning.position)
+-                    // Keep the healthy starter if he has won the job. Reopen a slot only if the
+-                    // returning player is a better choice than the least valuable active reserve.
+-                    guard let replacement = backups.min(by: { $0.grade < $1.grade }), returning.grade >= replacement.grade else { continue }
++                    guard let ledger = market else { continue }
++                    let team = clubs[id], position = returning.position
++                    let depth = team.depth(at: position)
++                    let healthy = depth.filter { $0.weeksOut == 0 }
++                    let exit: Athlete?
++                    if healthy.count < position.startingJobs(in: team.plan) {
++                        // A healthy player can return to an empty job even when his temporary roster slot went to another position.
++                        exit = surplusReserve(covering: position, club: team, ledger: ledger)
++                            ?? depth.filter { $0.weeksOut > 0 && $0.grade <= returning.grade }.min { $0.grade < $1.grade }
++                    } else {
++                        exit = depth.filter { $0.grade <= returning.grade }.min { $0.grade < $1.grade }
++                    }
++                    guard let replacement = exit,
++                          let opening = try? signingOpening(in: ledger, club: team, for: returning, releasing: replacement.id),
++                          ledger.committed(opening.club) + (opening.releaseCharges.first ?? 0) <= ledger.cap else { continue }
+                     try release(replacement.id, from: id)
+                 }
+                 try activateReserve(returning.id, for: id)
+diff --git a/Sources/PersonnelCore/League/WaiverClaims.swift b/Sources/PersonnelCore/League/WaiverClaims.swift
+index d614d43..4ac7d2d 100644
+--- a/Sources/PersonnelCore/League/WaiverClaims.swift
++++ b/Sources/PersonnelCore/League/WaiverClaims.swift
+@@ -82,16 +82,7 @@ extension Career {
+             exit = expendableReserve(at: pos, healthy: healthy, seats: seats, club: club, ledger: ledger)
+             if exit == nil && vacant {
+                 // A club missing a healthy starter can use surplus depth elsewhere.
+-                let spares = Position.allCases.filter { $0 != pos }.compactMap { other -> Athlete? in
+-                    let active = club.depth(at: other).filter { $0.weeksOut == 0 }
+-                    let jobs = other.startingJobs(in: club.plan)
+-                    guard active.count > jobs else { return nil }
+-                    return expendableReserve(at: other, healthy: Array(active.dropFirst(jobs)), seats: 0, club: club, ledger: ledger)
+-                }
+-                exit = spares.min {
+-                    let l = Evaluation.grade($0, observer: club.id), r = Evaluation.grade($1, observer: club.id)
+-                    return l == r ? $0.id < $1.id : l < r
+-                }
++                exit = surplusReserve(covering: pos, club: club, ledger: ledger)
+             }
+             guard exit != nil else { return nil }
+         }
+diff --git a/Tests/PersonnelCoreTests/ReserveTests.swift b/Tests/PersonnelCoreTests/ReserveTests.swift
+index bbbc847..73f2cf7 100644
+--- a/Tests/PersonnelCoreTests/ReserveTests.swift
++++ b/Tests/PersonnelCoreTests/ReserveTests.swift
+@@ -120,6 +120,42 @@ final class ReserveTests: XCTestCase {
+         XCTAssertTrue(game.clubs[user].players.contains { $0.id == developmental.id })
+     }
+ 
++    func testRivalRestoresClearedKickerWhenHisVacatedRosterSpotWentToAnotherPosition() throws {
++        var game = Career(seed: 5137)
++        let user = game.openings[0]
++        try game.acceptJob(user)
++        let club = (user + 1) % game.clubs.count
++        let kicker = try XCTUnwrap(game.clubs[club].depth(at: .k).first)
++        let index = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == kicker.id })
++        game.clubs[club].players[index].weeksOut = 2
++        try game.placeOnIR(kicker.id, for: club)
++        let backup = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .wr && $0.weeksOut == 0 })
++        game.market?.freeAgents.removeAll { $0.id == backup.id }
++        game.clubs[club].players.append(backup)
++        game.market?.contracts[backup.id] = try Deal(annual: 750, years: 1, guaranteed: 750, shape: .even)
++        game.market?.reserves?.injured[club]?[0].weeksOut = 0
++        let before = game.clubs[club]
++        let userOrder = game.clubs[user].players.map(\.id)
++        let paid = game.market?.contracts[kicker.id]
++        _ = try game.prepareRivalRosters()
++        let after = game.clubs[club]
++        XCTAssertEqual(after.depth(at: .k).first?.id, kicker.id)
++        XCTAssertEqual(after.players.count, 53)
++        XCTAssertFalse(game.market?.reserves?.injured[club]?.contains { $0.id == kicker.id } == true)
++        XCTAssertEqual(game.market?.contracts[kicker.id], paid)
++        XCTAssertEqual(game.clubs[user].players.map(\.id), userOrder)
++        let exits = before.players.filter { player in !after.players.contains { $0.id == player.id } }
++        let exit = try XCTUnwrap(exits.first)
++        XCTAssertEqual(exits.count, 1)
++        let jobs = exit.position.startingJobs(in: before.plan)
++        XCTAssertFalse(before.depth(at: exit.position).prefix(jobs).contains { $0.id == exit.id })
++        XCTAssertGreaterThanOrEqual(after.depth(at: exit.position).filter { $0.weeksOut == 0 }.count, jobs)
++        XCTAssertLessThanOrEqual(game.market!.committed(after), game.market!.cap)
++        let chart = after.players.map(\.id)
++        _ = try game.prepareRivalRosters()
++        XCTAssertEqual(game.clubs[club].players.map(\.id), chart)
++    }
++
+     func testRivalSearchesForAnInjuryReplacementWithoutAHumanBid() throws {
+         var game = Career(seed: 919)
+         let user = game.openings[0]

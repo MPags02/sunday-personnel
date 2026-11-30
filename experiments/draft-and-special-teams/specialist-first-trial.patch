@@ -1,0 +1,132 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 4866a71..92b67fd 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -95,13 +95,16 @@ public struct FootballGame {
+         let shortFourth = down == 4 && strength.keepShortDrive(spot: spot, distance: distance, margin: margin,
+             quarter: quarter, seconds: seconds, timeouts: timeouts[side], opponentTimeouts: timeouts[1 - side], kicker: placekicking,
+             offense: attackers, defense: defenders, draw: draw)
+-        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth
++        let compareFieldPosition = down == 4 && (quarter == 1 || quarter == 3 || (quarter <= 4 && seconds > 120))
++        let longFourth = compareFieldPosition ? placekicking.longFourthDown(spot: spot, toGo: distance,
++            punter: attackers.specialist(.p), staff: strength, draw: draw) : nil
++        let chaseFourth = emergencyFourth || firstOfTwo == false || replyNeedsOffense || shortFourth || longFourth == .offense
+             || (late && trailing && (!withinRange || mustScoreTD || margin < -8))
+         let endOfHalfKick = (quarter == 2 || quarter >= 4) && seconds <= 8 && withinRange && !mustScoreTD
+             && (quarter == 2 || (margin <= 0 && margin >= -3))
+         let kneel = quarter == 4 && margin > 0 && down <= 3 && spot > 3
+             && seconds <= max(0, (4 - down - timeouts[1 - side]) * 39)
+-        let kick = firstOfTwo ?? (down == 4 && withinRange && !chaseFourth)
++        let kick = firstOfTwo ?? (down == 4 && withinRange && longFourth != .punt && !chaseFourth)
+         if spike, let last, let quarterbackID = last.offensiveUnit.first,
+            let qb = attackers.healthy.first(where: { $0.id == quarterbackID }) {
+             event.kind = .incompletion
+diff --git a/Sources/PersonnelCore/Football/Placekicking.swift b/Sources/PersonnelCore/Football/Placekicking.swift
+index 89edd99..bc9ac25 100644
+--- a/Sources/PersonnelCore/Football/Placekicking.swift
++++ b/Sources/PersonnelCore/Football/Placekicking.swift
+@@ -42,7 +42,11 @@ struct Placekicking {
+ 
+     func accuracy(from distance: Int) -> Double {
+         if experience == .specialist {
+-            return chance(1.04 - max(0, Double(distance - 28)) * 0.013 + (technique - 65) * 0.006)
++            // Aim and carry are separate. Near this kicker's practiced range, a straight ball can still fall short.
++            let yards = Double(distance)
++            let aim = 2.65 - 0.090 * (yards - 35) + 0.09 * max(0, 32 - yards) + (technique - 76) * 0.034
++            let carry = (Double(range) + 6 - yards) / 4.2
++            return 1 / (1 + exp(-aim)) / (1 + exp(-carry))
+         }
+         return chance(extraPoint - Double(distance - 33) * 0.021 - Double(max(0, distance - 40)) * 0.012)
+     }
+@@ -70,6 +74,33 @@ struct Placekicking {
+         experience == .specialist ? (technique - 65) * 0.003 : (extraPoint - 0.94) * 1.5
+     }
+ 
++    enum FourthDownUnit { case kick, offense, punt }
++
++    /// A missed long kick hands over possession at the hold. A punt or a reachable first down can be more attractive.
++    func longFourthDown(spot: Int, toGo: Int, punter: Athlete, staff: StaffPlan, draw: Double) -> FourthDownUnit? {
++        let distance = 117 - spot
++        guard experience == .specialist, (48...69).contains(distance), toGo >= 3 else { return nil }
++        let toGoal = 100 - spot
++        let flights = staff.puntFlight(for: punter)
++        let puntStart = flights.reduce(0.0) { total, flight in
++            total + Double(flight >= toGoal ? 20 : max(1, toGoal - flight + 3))
++        } / Double(flights.count)
++        let missedKickStart = Double(distance - 10)
++        let fieldAtRisk = missedKickStart - puntStart
++        let minimumMake = 0.57 + 0.0037 * fieldAtRisk
++        let kick = distance <= range ? (accuracy(from: distance) - minimumMake) * 6 : -.infinity
++
++        let convert = 1 / (1 + exp((Double(toGo) - 3.6) * 0.245))
++        let opportunity = convert * (3.4 + 0.05 * Double(min(toGo, 25)))
++        let fieldCost = 0.057 * (Double(toGoal) - puntStart)
++        let willingness = (staff.fourthDownWillingness ?? staff.aggression) - 0.6
++        let offense = opportunity - fieldCost - 0.38 + willingness * 0.72
++        // A coach with a marginal call can accept the field-position risk of either attacking option.
++        let margin = (draw - 0.5) * 0.75
++        if kick > max(offense, margin) { return .kick }
++        return offense > margin ? .offense : .punt
++    }
++
+     var report: String {
+         switch experience {
+         case .specialist: return "Field-goal range · \(range) yd"
+diff --git a/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift b/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
+index 227391f..f1750c5 100644
+--- a/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
++++ b/Tests/PersonnelCoreTests/EmergencyPlacekickTests.swift
+@@ -4,19 +4,48 @@ import XCTest
+ final class EmergencyPlacekickTests: XCTestCase {
+     private let league = Career(seed: 84011)
+ 
+-    func testListedKickerKeepsHisRangeAndProbabilities() throws {
++    func testListedKickerKeepsHisPracticedRangeAndExtraPointStrike() throws {
+         for team in league.clubs {
+             let player = try XCTUnwrap(team.depth(at: .k).first)
+             let ability = Placekicking(player)
+             XCTAssertEqual(ability.range, 49 + Int(player.skills.power / 6.5))
+             XCTAssertEqual(ability.extraPoint, chance(0.94 + (player.skills.technique - 65) * 0.002))
+-            for distance in [19, 33, 44, 58, 64] {
+-                let expected = chance(1.04 - max(0, Double(distance - 28)) * 0.013 + (player.skills.technique - 65) * 0.006)
+-                XCTAssertEqual(ability.accuracy(from: distance), expected)
+-            }
++            let attempts = [19, 33, 44, 58, 64].map(ability.accuracy(from:))
++            XCTAssertTrue(zip(attempts, attempts.dropFirst()).allSatisfy(>))
+         }
+     }
+ 
++    func testKickCarryDependsOnTheLegNearItsLimitAndAimStillMatters() throws {
++        var player = try XCTUnwrap(league.clubs[0].depth(at: .k).first)
++        player.skills.technique = 80
++        player.skills.power = 46
++        let shorterLeg = Placekicking(player)
++        player.skills.power = 96
++        let longerLeg = Placekicking(player)
++        XCTAssertEqual(shorterLeg.extraPoint, longerLeg.extraPoint)
++        XCTAssertLessThan(abs(longerLeg.accuracy(from: 25) - shorterLeg.accuracy(from: 25)), 0.001)
++        XCTAssertGreaterThan(longerLeg.accuracy(from: 56) - shorterLeg.accuracy(from: 56), 0.07)
++        player.skills.technique = 40
++        XCTAssertLessThan(Placekicking(player).accuracy(from: 45), longerLeg.accuracy(from: 45))
++    }
++
++    func testLongFourthDownBalancesAReachableKickAFirstDownAndAFieldPositionPunt() throws {
++        let team = league.clubs[0], punter = try XCTUnwrap(team.depth(at: .p).first)
++        var kicker = try XCTUnwrap(team.depth(at: .k).first)
++        kicker.skills.technique = 92
++        kicker.skills.power = 96
++        let strong = Placekicking(kicker)
++        kicker.skills.power = 45
++        let weak = Placekicking(kicker)
++        var staff = team.plan
++        staff.fourthDownWillingness = 0.6
++        XCTAssertEqual(strong.longFourthDown(spot: 61, toGo: 12, punter: punter, staff: staff, draw: 0.5), .kick)
++        XCTAssertEqual(weak.longFourthDown(spot: 58, toGo: 12, punter: punter, staff: staff, draw: 0.5), .punt)
++        XCTAssertEqual(weak.longFourthDown(spot: 58, toGo: 3, punter: punter, staff: staff, draw: 0), .offense)
++        XCTAssertNil(strong.longFourthDown(spot: 61, toGo: 1, punter: punter, staff: staff, draw: 0.5))
++        XCTAssertNil(strong.longFourthDown(spot: 81, toGo: 10, punter: punter, staff: staff, draw: 0.5))
++    }
++
+     func testHealthyTrainedFieldPlayerCanKickWhilePunterHoldsAndStarterReturns() throws {
+         let pool = league.clubs.flatMap(\.players)
+         let backup = try XCTUnwrap(pool.first { $0.position != .p && $0.position != .k && $0.position != .qb && Placekicking($0).experience == .practiced })

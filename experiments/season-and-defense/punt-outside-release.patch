@@ -1,0 +1,390 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 5e2213d..9a2ca46 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -699,12 +699,18 @@ public struct FootballGame {
+             return
+         }
+         func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
+-        let gunners = coverage[SpecialTeamsUnit.puntGunnerSlots].sorted { pursuit($0) > pursuit($1) }
+-        let gunner = Array(gunners)[random.integer(0...(gunners.count - 1))]
+-        let blockers = returning.filter { $0.id != runner.id }
+-        let blocking = blockers.reduce(0.0) { $0 + $1.skills.technique } / Double(blockers.count)
+-        let placement = directional ? (punter.skills.technique - 35) * 0.13 : 0
+-        let space = Double(random.integer(-12...15)) + (blocking - pursuit(gunner)) * 0.24 - placement
++        let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: spot,
++                                           aggression: rosters[receiver].club.plan.aggression, seed: random.state)
++        let kickSide = random.integer(0...1) == 0 ? -1.0 : 1.0
++        let hang = PuntRelease.hangTime(distance: distance, punter: punter, aim: placed.chart.aim, seed: random.next())
++        let release = PuntRelease.resolve(coverage: coverage, returning: returning, help: help, distance: distance,
++                                         landingX: kickSide * (80.0 / 3.0 - placed.room), hang: hang, seed: random.state)
++        event.puntChart?.release = release
++        let leftArrived = release.first.gunnerID == release.left.gunnerID
++        let gunner = coverage[leftArrived ? 2 : 3]
++        let teammate = returning[leftArrived ? 1 : 2]
++        let blocking = teammate.skills.technique
++        let space = release.first.margin - 5.0
+         let start = 100 - landing
+         if let loose = PuntChart.unfielded(at: start, space: space, pursuit: pursuit(gunner), blocking: blocking,
+                                            risk: runner.style.risk, directional: directional, seed: random.state) {
+@@ -721,8 +727,7 @@ public struct FootballGame {
+             changePossession(at: loose.spot == 0 ? 20 : loose.spot)
+             return
+         }
+-        let callsFair = space + (runner.style.risk - 0.5) * 12 < -4
+-        let teammate = returning[gunner.id == coverage[SpecialTeamsUnit.puntGunnerSlots.lowerBound].id ? 1 : 2]
++        let callsFair = release.shouldSignal(at: start, risk: runner.style.risk)
+         if let muff = PuntMuff.field(at: start, receiver: runner, teammate: teammate, gunner: gunner,
+                                      space: space, fairSignal: callsFair, seed: random.state) {
+             event.puntChart?.muff = muff
+@@ -752,10 +757,10 @@ public struct FootballGame {
+         }
+         let escape = chance(0.025 + (runner.skills.speed - gunner.skills.speed) * 0.003 + space * 0.002)
+         let outwardSlope = random.unit() < escape ? random.unit() * 0.65 : nil
+-        var gain = max(1 - start, min(landing, Int((4 + space * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
++        var gain = max(1 - start, min(landing, Int((3.3 + space * 0.80 + (runner.skills.speed - pursuit(gunner)) * 0.22).rounded())))
+         if let outwardSlope, gain < landing {
+             let next = PuntPursuit.nextCover(runner: runner, beaten: gunner, coverage: coverage, returning: returning,
+-                                             space: space, seed: random.state)
++                                             space: space, release: release, seed: random.state)
+             let finish = PuntPursuit.finish(runner: runner, gunner: gunner, cover: next.pursuer, blocker: next.blocker, punter: punter,
+                                              firstGain: gain, roomToSideline: next.roomToSideline, outwardSlope: outwardSlope,
+                                              goal: landing, space: space, seed: random.state)
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index b90f77e..cad50c5 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -202,6 +202,13 @@ public extension PlayEvent {
+                     if let fact = player("Escaped gunner", pursuit.beatenGunnerID) { film.chart.append(fact) }
+                     if pursuit.tacklerID == nil && points < 6 { film.chart.append(FilmFact(label: "Finish", value: "Out of bounds")) }
+                 }
++                if let release = puntChart?.release {
++                    for (side, matchup) in [("Left gunner", release.left), ("Right gunner", release.right)] {
++                        let blockers = [matchup.blockerID, matchup.helperID].compactMap { $0 }.map(name)
++                        let outcome = matchup.beatJam ? "clean release" : "held up"
++                        film.chart.append(FilmFact(label: side, value: "\(name(matchup.gunnerID)) vs \(blockers.joined(separator: " + ")) · \(outcome)"))
++                    }
++                }
+                 if let position = puntFieldPosition {
+                     let chart = puntChart
+                     let receiver = chart.flatMap { clubName?($0.receivingClub) }
+diff --git a/Sources/PersonnelCore/Football/PuntChart.swift b/Sources/PersonnelCore/Football/PuntChart.swift
+index 2481443..d27e360 100644
+--- a/Sources/PersonnelCore/Football/PuntChart.swift
++++ b/Sources/PersonnelCore/Football/PuntChart.swift
+@@ -16,6 +16,7 @@ public struct PuntChart: Codable, Equatable {
+     public var ending: Ending?
+     public var placement: PuntPlacement?
+     public var pursuit: PuntPursuit?
++    public var release: PuntRelease?
+ 
+     /// A returner may leave a difficult kick alone, especially near his goal line.
+     static func unfielded(at landing: Int, space: Double, pursuit: Double, blocking: Double,
+diff --git a/Sources/PersonnelCore/Football/PuntPlacement.swift b/Sources/PersonnelCore/Football/PuntPlacement.swift
+index acb6076..79c1c29 100644
+--- a/Sources/PersonnelCore/Football/PuntPlacement.swift
++++ b/Sources/PersonnelCore/Football/PuntPlacement.swift
+@@ -9,7 +9,7 @@ public struct PuntPlacement: Codable, Equatable {
+     public let avoidedReturnerID: Int?
+ 
+     static func flight(punter: Athlete, returner: Athlete, gunnerSpeed: Double, recentReturns: Double,
+-                       distance: Int, spot: Int, directional: Bool, protectingLead: Bool, seed: UInt64) -> (chart: Self, exit: Int?) {
++                       distance: Int, spot: Int, directional: Bool, protectingLead: Bool, seed: UInt64) -> (chart: Self, exit: Int?, room: Double) {
+         var draw = RandomSource(seed: seed ^ 0xb068a48d370156e1)
+         let danger = (returner.skills.speed - gunnerSpeed - 12) * 0.010 + max(0, recentReturns) * 0.025
+         let aim: Aim
+@@ -36,7 +36,7 @@ public struct PuntPlacement: Codable, Equatable {
+             let gross = max(1, Int(((Double(distance) + 13) * portion - 13).rounded()))
+             if spot + gross < 100 { exit = gross }
+         }
+-        return (Self(aim: aim, outOfBounds: exit != nil, avoidedReturnerID: aim == .avoidReturn ? returner.id : nil), exit)
++        return (Self(aim: aim, outOfBounds: exit != nil, avoidedReturnerID: aim == .avoidReturn ? returner.id : nil), exit, room)
+     }
+ }
+ 
+diff --git a/Sources/PersonnelCore/Football/PuntPursuit.swift b/Sources/PersonnelCore/Football/PuntPursuit.swift
+index 9bc1374..9e3d8f9 100644
+--- a/Sources/PersonnelCore/Football/PuntPursuit.swift
++++ b/Sources/PersonnelCore/Football/PuntPursuit.swift
+@@ -9,7 +9,7 @@ public struct PuntPursuit: Codable, Equatable {
+     /// The other gunner can pursue a cutback. Wings, the snapper and the protection unit
+     /// come through their own blocks at different angles after the punt has left the foot.
+     static func nextCover(runner: Athlete, beaten: Athlete, coverage: [Athlete], returning: [Athlete],
+-                          space: Double, seed: UInt64) -> (pursuer: Athlete, blocker: Athlete, roomToSideline: Double) {
++                          space: Double, release: PuntRelease? = nil, seed: UInt64) -> (pursuer: Athlete, blocker: Athlete?, roomToSideline: Double) {
+         var draw = RandomSource(seed: seed ^ 0xb21e843c9f605a77)
+         let left = beaten.id == coverage[SpecialTeamsUnit.puntGunnerSlots.lowerBound].id
+         let cut = draw.unit() * 30 - 6 + space * 0.20 + (runner.skills.speed - runner.skills.technique) * 0.06
+@@ -20,16 +20,20 @@ public struct PuntPursuit: Codable, Equatable {
+             (4, -12, 2, 3), (5, 12, 2, 4), (6, -6, 3, 5),
+             (7, 8, 2, 6), (8, -8, 2, 7), (9, 4, 3, 8), (10, -2, 3, 10)
+         ]
+-        var first = (pursuer: coverage[1], blocker: returning[9])
++        var first = (pursuer: coverage[1], blocker: Optional(returning[9]))
++        let otherGunner = release.map { $0.first.gunnerID == $0.left.gunnerID ? $0.right : $0.left }
++        let trailingBy = release.map { abs($0.left.margin - $0.right.margin) } ?? 0
+         var earliest = Double.infinity
+         for assignment in assignments {
+-            let man = coverage[assignment.slot], block = returning[assignment.block]
++            let man = coverage[assignment.slot], assigned = returning[assignment.block]
++            let block = release?.usedOutside(assigned.id) == true ? nil : assigned
+             guard man.id != beaten.id else { continue }
+             let angle = abs(assignment.width - lane) * 0.40
+-            let release = (block.skills.technique - man.skills.technique) * 0.065
+-                + (block.skills.power - man.skills.power) * 0.035
++            let blockDelay = block.map { ($0.skills.technique - man.skills.technique) * 0.065
++                + ($0.skills.power - man.skills.power) * 0.035 } ?? -3
++            let initialGap = otherGunner?.gunnerID == man.id ? trailingBy : 0
+             let close = (man.skills.speed - 65) * 0.10 + (man.skills.awareness - 65) * 0.07
+-            let arrival = assignment.delay + angle + release - close + draw.unit() * 12
++            let arrival = assignment.delay + angle + blockDelay + initialGap - close + draw.unit() * 12
+             if arrival < earliest { earliest = arrival; first = (man, block) }
+         }
+         // The field is 53 1/3 yards wide. A cut back across the field leaves more room on this path.
+@@ -43,13 +47,13 @@ public struct PuntPursuit: Codable, Equatable {
+         return min(distanceToGoal, max(1, Int((room / outwardSlope).rounded(.up))))
+     }
+ 
+-    static func finish(runner: Athlete, gunner: Athlete, cover: Athlete, blocker: Athlete, punter: Athlete,
++    static func finish(runner: Athlete, gunner: Athlete, cover: Athlete, blocker: Athlete?, punter: Athlete,
+                        firstGain: Int, roomToSideline: Double, outwardSlope: Double, goal: Int, space: Double, seed: UInt64) -> (yards: Int, chart: Self) {
+         var draw = RandomSource(seed: seed ^ 0x7c457bd091ef360a)
+         var slope = outwardSlope
+         var limit = firstGain + yardsToBoundary(room: roomToSideline, outwardSlope: slope, distanceToGoal: goal - firstGain)
+         let pace = runner.skills.speed - cover.skills.speed
+-        let leverage = blocker.skills.technique - (cover.skills.awareness * 0.55 + cover.skills.technique * 0.45)
++        let leverage = blocker.map { $0.skills.technique - (cover.skills.awareness * 0.55 + cover.skills.technique * 0.45) } ?? -16
+         let crossing = firstGain + draw.integer(12...25) + Int((pace * 0.10 + leverage * 0.12 + space * 0.11).rounded())
+         let contact = max(firstGain + 2, crossing)
+         let outsideAtContact = roomToSideline - slope * Double(contact - firstGain)
+diff --git a/Sources/PersonnelCore/Football/PuntRelease.swift b/Sources/PersonnelCore/Football/PuntRelease.swift
+new file mode 100644
+index 0000000..8c97f5f
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/PuntRelease.swift
+@@ -0,0 +1,85 @@
++import Foundation
++
++/// The two players who can release at the snap and the return-unit players assigned to them.
++public struct PuntRelease: Codable, Equatable {
++    public struct Matchup: Codable, Equatable {
++        public let gunnerID, blockerID: Int
++        public let helperID: Int?
++        public let beatJam: Bool
++        /// Space left to close when the kick arrives. A negative margin means the gunner arrived early.
++        public let margin: Double
++    }
++
++    public let left, right: Matchup
++    public var first: Matchup { left.margin <= right.margin ? left : right }
++
++    private static func threat(_ gunner: Athlete, against blocker: Athlete) -> Double {
++        (gunner.skills.speed - blocker.skills.speed) * 0.40
++            + (gunner.skills.technique - blocker.skills.technique) * 0.40
++            + (gunner.skills.power - blocker.skills.power) * 0.20
++    }
++
++    /// The receiving staff commits the wings before it sees the kick. From the opponent's
++    /// half, a return is less likely and keeping more players inside is often preferable.
++    static func assignments(coverage: [Athlete], returning: [Athlete], spot: Int,
++                            aggression: Double, seed: UInt64) -> (left: Bool, right: Bool) {
++        var draw = RandomSource(seed: seed ^ 0xb1dc09b524d660ef)
++        let left = threat(coverage[2], against: returning[1])
++        let right = threat(coverage[3], against: returning[2])
++        let preference = (aggression - 0.5) * 0.15 + (returning[0].style.risk - 0.5) * 0.12
++        let field = min(1, max(0, (Double(spot) - 18) / 36))
++        let one = 0.70 - 0.66 * field + preference + max(left, right) * 0.003
++        guard draw.unit() < min(0.90, max(0.02, one)) else { return (false, false) }
++        let both = 0.34 - 0.29 * field + preference + min(left, right) * 0.002
++        if draw.unit() < min(0.64, max(0.02, both)) { return (true, true) }
++        let leftGetsHelp = draw.unit() < min(0.88, max(0.12, 0.5 + (left - right) * 0.014))
++        return (leftGetsHelp, !leftGetsHelp)
++    }
++
++    static func resolve(coverage: [Athlete], returning: [Athlete], help: (left: Bool, right: Bool),
++                        distance: Int, landingX: Double, hang: Double, seed: UInt64) -> Self {
++        func contest(_ gunner: Athlete, _ blocker: Athlete, _ helper: Athlete?, at x: Double) -> Matchup {
++            var draw = RandomSource(seed: seed ^ (x < 0 ? 0xd85a6f39cb1340ef : 0x8c52d14139fb9078))
++            let balance = (blocker.skills.technique - gunner.skills.technique) * 0.012
++                + (blocker.skills.power - gunner.skills.power) * 0.005
++            let cleanRelease = draw.unit() < min(0.82, max(0.06, 0.35 - balance * 0.77))
++            let handFight = cleanRelease ? 0.10 : max(0.21, 0.78 + balance + (draw.unit() - 0.5) * 0.72)
++            var extra = 0.0
++            if let helper {
++                let leverage = (helper.skills.technique - gunner.skills.technique) * 0.009
++                    + (helper.skills.awareness - gunner.skills.awareness) * 0.005
++                let held = draw.unit() < min(0.93, max(0.25, 0.76 + leverage * 0.7))
++                if held { extra = max(0.21, 0.85 + leverage + (draw.unit() - 0.5) * 0.65) }
++            }
++            // An NFL punt operation is about two seconds. Both ends may leave at the snap.
++            let time = 2.0 + hang - 0.82 - handFight - extra
++            let speed = max(5, 8.40 + (gunner.skills.speed - 65) * 0.048)
++            let path = hypot(Double(distance), x - landingX)
++            let margin = path - max(0, time) * speed
++            return Matchup(gunnerID: gunner.id, blockerID: blocker.id, helperID: helper?.id, beatJam: cleanRelease && extra == 0, margin: margin)
++        }
++        return Self(left: contest(coverage[2], returning[1], help.left ? returning[3] : nil, at: -20),
++                    right: contest(coverage[3], returning[2], help.right ? returning[4] : nil, at: 20))
++    }
++
++    /// The 2018 to 2020 tracked kicks show a moderate increase in hang time with distance,
++    /// alongside considerable variation at the same distance.
++    static func hangTime(distance: Int, punter: Athlete, aim: PuntPlacement.Aim, seed: UInt64) -> Double {
++        var draw = RandomSource(seed: seed ^ 0xc190ad3cb2e73f45)
++        let variation = (draw.unit() + draw.unit() + draw.unit() - 1.5) * 0.79
++        return max(2.6, min(5.8, 4.28 + (Double(distance) - 44) * 0.013
++            + (punter.skills.technique - 65) * 0.004 + (aim == .distance ? -0.05 : 0.08) + variation))
++    }
++
++    func shouldSignal(at receivingYard: Int, risk: Double) -> Bool {
++        // A marginal opening at the 10 is worth less than securing a clean possession.
++        // Inside the 5 the returner has already passed up the option of letting it bounce.
++        let yard = Double(receivingYard)
++        let deep = min(1, max(0, (24 - yard) / 12)) * min(1, max(0, yard / 6))
++        let upfield = min(1, max(0, (yard - 24) / 14))
++        let needed = 1 + 5.8 * deep - 2.0 * upfield
++        return first.margin + (risk - 0.5) * 12 < needed
++    }
++
++    func usedOutside(_ id: Int) -> Bool { left.helperID == id || right.helperID == id }
++}
+diff --git a/Tests/PersonnelCoreTests/PuntPursuitTests.swift b/Tests/PersonnelCoreTests/PuntPursuitTests.swift
+index 34090fe..12ab1f6 100644
+--- a/Tests/PersonnelCoreTests/PuntPursuitTests.swift
++++ b/Tests/PersonnelCoreTests/PuntPursuitTests.swift
+@@ -103,7 +103,7 @@ final class PuntPursuitTests: XCTestCase {
+             let next = PuntPursuit.nextCover(runner: returning[0], beaten: coverage[2], coverage: coverage,
+                                              returning: returning, space: 2, seed: seed)
+             eligible.insert(next.pursuer.id)
+-            XCTAssertTrue(returning.dropFirst().contains { $0.id == next.blocker.id })
++            XCTAssertTrue(returning.dropFirst().contains { $0.id == next.blocker?.id })
+         }
+         XCTAssertFalse(eligible.contains(coverage[0].id))
+         XCTAssertFalse(eligible.contains(coverage[2].id))
+diff --git a/Tests/PersonnelCoreTests/PuntReleaseTests.swift b/Tests/PersonnelCoreTests/PuntReleaseTests.swift
+new file mode 100644
+index 0000000..c0f7e00
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/PuntReleaseTests.swift
+@@ -0,0 +1,108 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class PuntReleaseTests: XCTestCase {
++    func testOutsideBlockAndInsideHelpAffectOnlyTheirOwnAssignments() throws {
++        let clubs = Career(seed: 9_191).clubs
++        let kick = try AvailableRoster(clubs[0]), receive = try AvailableRoster(clubs[1])
++        let coverage = kick.specialTeams(.puntCoverage, specialist: kick.specialist(.p))
++        var returning = receive.specialTeams(.puntReturn, specialist: receive.returner(for: .punt))
++        let original = returning
++        func result(leftHelp: Bool = false, x: Double = -16, seed: UInt64 = 9_191) -> PuntRelease {
++            PuntRelease.resolve(coverage: coverage, returning: returning, help: (leftHelp, false),
++                                distance: 48, landingX: x, hang: 4.3, seed: seed)
++        }
++        var singleMargin = 0.0, doubleMargin = 0.0, weakerMargin = 0.0
++        var beatDouble = false, delayed = false
++        for seed in UInt64(1)...512 {
++            returning[1].skills.technique = 90
++            returning[9].skills.technique = 40
++            let single = result(seed: seed), help = result(leftHelp: true, seed: seed)
++            XCTAssertEqual(help.left.helperID, returning[3].id)
++            XCTAssertEqual(help.right, single.right)
++            singleMargin += single.left.margin
++            doubleMargin += help.left.margin
++            beatDouble = beatDouble || help.left.beatJam
++            delayed = delayed || !help.left.beatJam
++            returning[1].skills.technique = 40
++            returning[9].skills.technique = 90
++            let weaker = result(seed: seed)
++            XCTAssertEqual(single.right, weaker.right)
++            weakerMargin += weaker.left.margin
++        }
++        XCTAssertTrue(beatDouble && delayed)
++        XCTAssertGreaterThan(doubleMargin, singleMargin)
++        XCTAssertGreaterThan(singleMargin, weakerMargin)
++        returning = original
++        XCTAssertLessThan(result(x: -22).left.margin, result(x: 22).left.margin)
++        XCTAssertLessThan(result(x: 22).right.margin, result(x: -22).right.margin)
++
++        let doubled = result(leftHelp: true)
++        var uncoveredWing = false
++        for seed in UInt64(1)...512 {
++            let second = PuntPursuit.nextCover(runner: returning[0], beaten: coverage[2], coverage: coverage,
++                returning: returning, space: 5, release: doubled, seed: seed)
++            XCTAssertNotEqual(second.blocker?.id, returning[3].id)
++            if second.pursuer.id == coverage[4].id {
++                uncoveredWing = true
++                XCTAssertNil(second.blocker)
++            }
++        }
++        XCTAssertTrue(uncoveredWing)
++    }
++
++    func testReturnerWeighsTheSameOpeningAgainstFieldPositionAndHisOwnRisk() {
++        let left = PuntRelease.Matchup(gunnerID: 4, blockerID: 33, helperID: nil, beatJam: true, margin: 4)
++        let right = PuntRelease.Matchup(gunnerID: 19, blockerID: 37, helperID: nil, beatJam: false, margin: 11)
++        let release = PuntRelease(left: left, right: right)
++        XCTAssertTrue(release.shouldSignal(at: 12, risk: 0.5))
++        XCTAssertFalse(release.shouldSignal(at: 34, risk: 0.5))
++        XCTAssertFalse(release.shouldSignal(at: 12, risk: 0.9))
++        XCTAssertTrue(release.shouldSignal(at: 34, risk: 0.05))
++    }
++
++    func testFiledPuntsUseBothActualGunnersAndOnlyCommittedBlockers() throws {
++        let clubs = Career(seed: 9_191).clubs
++        var fair = false, doubled = false, solo = false, dead = false, ownReturn = false
++        for seed in UInt64(1)...32 {
++            var sim = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
++            let saved = try JSONEncoder().encode(sim.finish())
++            let book = try JSONDecoder().decode(GameRecord.self, from: saved)
++            for p in book.events where p.kind == .punt {
++                let chart = try XCTUnwrap(p.puntChart)
++                if chart.placement?.outOfBounds == true {
++                    dead = true
++                    XCTAssertNil(chart.release)
++                    continue
++                }
++                guard let release = chart.release else {
++                    XCTAssertGreaterThanOrEqual(p.spot + p.yards, 100)
++                    continue
++                }
++                XCTAssertEqual([release.left.gunnerID, release.right.gunnerID], Array(p.offensiveUnit[2...3]))
++                let assigned = [release.left.blockerID, release.right.blockerID, release.left.helperID, release.right.helperID].compactMap { $0 }
++                XCTAssertEqual(Set(assigned).count, assigned.count)
++                XCTAssertTrue(assigned.allSatisfy(p.defensiveUnit.dropFirst().contains))
++                let shown = p.film(name: { "#\($0)" }).chart
++                XCTAssertTrue(shown.contains { $0.label == "Left gunner" && $0.value.contains("#\(release.left.blockerID)") })
++                if let helper = release.left.helperID ?? release.right.helperID {
++                    doubled = true
++                    XCTAssertTrue(shown.contains { $0.value.contains("+ #\(helper)") })
++                } else { solo = true }
++                if let signal = p.puntFairCatch {
++                    XCTAssertEqual(signal.gunnerID, release.first.gunnerID)
++                    fair = true
++                }
++                if let runner = p.returnerID {
++                    XCTAssertEqual(runner, p.defensiveUnit[0])
++                    ownReturn = true
++                }
++            }
++            if fair && doubled && solo && dead && ownReturn { break }
++        }
++        XCTAssertTrue(fair && doubled && solo && dead && ownReturn)
++        let old = try JSONDecoder().decode(PuntChart.self, from: Data(#"{"receivingClub":2,"kickingScore":7,"receivingScore":3}"#.utf8))
++        XCTAssertNil(old.release)
++    }
++}
+diff --git a/docs/game-design.md b/docs/game-design.md
+index 2f61be2..c96ea64 100644
+--- a/docs/game-design.md
++++ b/docs/game-design.md
+@@ -322,6 +322,8 @@ Incoming offers and packages you build show the current and following season’s
+ 
+ Scoring plays show the game clock when the points went up. Film keeps the clock at the snap. A late go-ahead kick or two-point try names the deciding score and shows the intermediate scoreboard. A go-ahead offensive drive requires a complete possession on film. Defensive and kick returns stand on their own. Historical scoring plays with only the snap clock carry a “snap” label. [Super Bowl LVII official gamebook](https://media.eagles.1rmg.com/wp-content/uploads/2022/05/12222456/Gamebook_vs._KC_SUPERBOWL_2-12-23.pdf)
+ 
++Two gunners release at the snap. Each faces the outside blocker on his own side. The receiving coach can move a second blocker outside, leaving an interior coverage player free. A gunner can split a double team. Kick location and hang time determine which gunner reaches the returner first. The optional film names both matchups. Earlier gamebooks retain their recorded field position and outcomes.
++
+ After the first gunner misses, a return can go up the boundary or cut across the coverage. The nearest cover player must get past his actual blocker and take an angle. A returner with room after a missed tackle can turn upfield. A runner already tight to the sideline can still go out after a long gain. A punter who makes the last tackle gets the downfield coverage credit.
+ 
+ The special teams coach chooses the kickoff and punt returners. Kickoffs reward finding a lane at speed. On punts near the goal line, tracking the ball and judging coverage carry more weight. The staff considers the next healthy returner, the scrimmage depth chart, work on recent film and fatigue. Two credible kickoff returners can cover different sides of the field. The player who fields the kick gets the return and yards. A starter can still earn a return job when the alternatives cost the team too much field position. [Rams on Kyren Williams and the depth behind him](https://www.therams.com/news/top-takeaways-sean-mcvay-press-conference-initial-53-man-roster-2024-season-ernest-jones-trade-kyren-williams-punt-returner) [Packers on Keisean Nixon's defensive and return work](https://www.packers.com/news/keisean-nixon-has-been-everything-the-packers-needed-2024-season)

@@ -1,0 +1,78 @@
+diff --git a/Sources/PersonnelCore/Football/ClosingRunFit.swift b/Sources/PersonnelCore/Football/ClosingRunFit.swift
+index dddc784..2723b1d 100644
+--- a/Sources/PersonnelCore/Football/ClosingRunFit.swift
++++ b/Sources/PersonnelCore/Football/ClosingRunFit.swift
+@@ -36,7 +36,7 @@ extension RunFitArrival {
+     func travelInPursuit(at contact: Double, ordinary: Double, runner: Athlete, tired: Double,
+                          pressed: Bool, seed: UInt64) -> Double {
+         let pastAlignment = contact - fitDepth
+-        guard defender.position == .lb, pastAlignment > 0 else { return ordinary }
++        guard linebackerAssignment, pastAlignment > 0 else { return ordinary }
+         let path = RunSupportTrack(fit: self, runner: runner, pressed: pressed, seed: seed)
+         let runnerForward = path.runnerSpeed / hypot(1, path.slope)
+         var balance = RandomSource(seed: seed ^ 0x86b5d094d24b103f)
+diff --git a/Sources/PersonnelCore/Football/RunFitArrival.swift b/Sources/PersonnelCore/Football/RunFitArrival.swift
+index de48ab0..1f1e358 100644
+--- a/Sources/PersonnelCore/Football/RunFitArrival.swift
++++ b/Sources/PersonnelCore/Football/RunFitArrival.swift
+@@ -7,6 +7,7 @@ struct RunFitArrival {
+     enum Track: String, Codable { case inside = "Inside", outside = "Outside", cutback = "Cutback" }
+     let track: Track
+     let defender: Athlete
++    let linebackerAssignment: Bool
+     let trackWidth: Double
+     let fitWidth, fitDepth: Double
+ 
+@@ -65,6 +66,7 @@ struct RunFitArrival {
+         }
+         if safetyDown { fit(group.defense[9], width: -5.4, depth: 4.8) }
+         defender = winner
++        linebackerAssignment = !safetyDown || winner.id != group.defense[9].id
+         fitWidth = chosenWidth
+         fitDepth = chosenDepth
+     }
+diff --git a/Tests/PersonnelCoreTests/RunPursuitFinishTests.swift b/Tests/PersonnelCoreTests/RunPursuitFinishTests.swift
+index 4977e07..2f9f468 100644
+--- a/Tests/PersonnelCoreTests/RunPursuitFinishTests.swift
++++ b/Tests/PersonnelCoreTests/RunPursuitFinishTests.swift
+@@ -2,6 +2,40 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class RunPursuitFinishTests: XCTestCase {
++    func testAnEmergencyLinebackerFinishesFromBehindWhileTheRolledSafetyKeepsHisFit() throws {
++        let clubs = Career(seed: 10862).clubs
++        var thin = clubs[3]
++        thin.players.removeAll { $0.position == .lb }
++        let group = Formation(attackers: try AvailableRoster(clubs[19]), defenders: try AvailableRoster(thin),
++                              nickel: true, heavy: false, targetDraw: 0.4, leftEdge: true,
++                              offensiveWear: [:], defensiveWear: [:])
++        let box = Set(group.defense[4...5].map(\.id))
++        var random = RandomSource(seed: 12)
++        let fit = RunFitArrival(in: group, track: .inside, space: 0.7, safetyDown: false, scraping: nil,
++                                draw: &random)
++        XCTAssertTrue(box.contains(fit.defender.id))
++        XCTAssertTrue(fit.linebackerAssignment)
++        XCTAssertNotEqual(fit.defender.id, group.defense[9].id)
++        XCTAssertNotEqual(fit.defender.position, .lb)
++        let samples = (0..<50).map { seed in
++            fit.travelInPursuit(at: fit.fitDepth + 2, ordinary: 0.1, runner: group.back,
++                                tired: 0, pressed: false, seed: UInt64(seed))
++        }
++        XCTAssertGreaterThan(samples.max() ?? 0, 1)
++        var rolledSafetyFits = 0
++        for seed in UInt64(0)..<100 {
++            var alignment = RandomSource(seed: seed)
++            let rolled = RunFitArrival(in: group, track: .outside, space: 0.7, safetyDown: true,
++                                       scraping: nil, draw: &alignment)
++            guard rolled.defender.id == group.defense[9].id else { continue }
++            rolledSafetyFits += 1
++            XCTAssertFalse(rolled.linebackerAssignment)
++            XCTAssertEqual(rolled.travelInPursuit(at: rolled.fitDepth + 2, ordinary: 0.1,
++                                                  runner: group.back, tired: 0, pressed: false, seed: seed), 0.1)
++        }
++        XCTAssertGreaterThan(rolledSafetyFits, 0)
++    }
++
+     func testChasingTheBackCarriesTheWrapPastTheOriginalAlignment() throws {
+         let clubs = Career(seed: 10862).clubs
+         let group = Formation(attackers: try AvailableRoster(clubs[19]), defenders: try AvailableRoster(clubs[3]),

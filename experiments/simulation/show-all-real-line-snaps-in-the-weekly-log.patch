@@ -1,0 +1,99 @@
+diff --git a/Sources/PersonnelCore/Football/PlayerStatHeadline.swift b/Sources/PersonnelCore/Football/PlayerStatHeadline.swift
+index 087a113..1025817 100644
+--- a/Sources/PersonnelCore/Football/PlayerStatHeadline.swift
++++ b/Sources/PersonnelCore/Football/PlayerStatHeadline.swift
+@@ -9,6 +9,7 @@ public extension PlayerLine {
+         switch position {
+         case .ot, .og, .c:
+             if let protectionHeadline { return protectionHeadline }
++            if let snaps = linePassSnaps { return "\(snaps) recorded pass-blocking \(snaps == 1 ? "snap" : "snaps")" }
+             let field = positionSnaps(at: position)
+             return field > 0 ? "No charted pass blocks · \(field) offensive snaps" : nil
+         case .qb, .rb, .wr, .te: return skillPositionHeadline(at: position)
+diff --git a/Sources/PersonnelCore/League/LeaderGameLog.swift b/Sources/PersonnelCore/League/LeaderGameLog.swift
+index 55367fc..2ddc846 100644
+--- a/Sources/PersonnelCore/League/LeaderGameLog.swift
++++ b/Sources/PersonnelCore/League/LeaderGameLog.swift
+@@ -97,6 +97,7 @@ struct LeagueGameStats: Codable, Equatable {
+         }
+         var game = LeaderGameLine(year: year, week: week, fixture: fixture, home: home, away: away, homePoints: homePoints,
+                                   awayPoints: awayPoints, club: club, value: stat.flatMap(recorded) ?? 0, passBlocks: sets)
++        game.linePassSnaps = totals["linePassSnaps"]?[player]
+         func count(_ key: String) -> Int { totals[key]?[player] ?? 0 }
+         if count("passAttempts") > 0 { game.facts.append(("Passing", "\(count("completions"))/\(count("passAttempts")) for \(count("passing")) yd")) }
+         if count("carries") > 0 { game.facts.append(("Rushing", "\(count("carries")) \(count("carries") == 1 ? "carry" : "carries") for \(count("rushing")) yd")) }
+@@ -108,7 +109,9 @@ struct LeagueGameStats: Codable, Equatable {
+         game.facts += tackles.statFacts
+         if stat == nil, let sets {
+             let sacks = count(LeaderStat.sacksAllowed.rawValue)
+-            game.facts.append(("Pass protection", LeaderGameLine.protectionLine(sacks: sacks, sets: sets)))
++            game.facts.append(("Pass protection", LeaderGameLine.protectionLine(sacks: sacks, sets: sets, snaps: game.linePassSnaps)))
++        } else if stat == nil, let snaps = game.linePassSnaps {
++            game.facts.append(("Pass protection", LeaderGameLine.passSnapLabel(snaps)))
+         }
+         for other in LeaderStat.allCases where other != stat && ![.passing, .rushing, .receiving, .fieldGoals, .puntsInside20].contains(other) {
+             if other == .sacksAllowed && stat == nil && sets != nil { continue }
+@@ -160,6 +163,7 @@ public struct LeaderGameLine: Identifiable {
+     public let year, week, fixture, home, away, homePoints, awayPoints, club: Int
+     public let value: Double
+     public let passBlocks: Int?
++    fileprivate var linePassSnaps: Int?
+     fileprivate var facts: [(label: String, value: String)] = []
+     fileprivate var boxHeadline: String?
+ 
+@@ -183,13 +187,18 @@ public struct LeaderGameLine: Identifiable {
+                 ? "\(first.label) · \(first.value)" : first.value
+         }
+         if stat == .sacksAllowed, let sets = passBlocks {
+-            return Self.protectionLine(sacks: Int(value), sets: sets)
++            return Self.protectionLine(sacks: Int(value), sets: sets, snaps: linePassSnaps)
+         }
+         return value.formatted()
+     }
+ 
+-    fileprivate static func protectionLine(sacks: Int, sets: Int) -> String {
+-        "\(sacks) \(sacks == 1 ? "sack" : "sacks") allowed · \(sets) charted pass \(sets == 1 ? "block" : "blocks")"
++    fileprivate static func protectionLine(sacks: Int, sets: Int, snaps: Int?) -> String {
++        let workload = snaps.map(passSnapLabel) ?? "\(sets) charted pass \(sets == 1 ? "block" : "blocks")"
++        return "\(sacks) \(sacks == 1 ? "sack" : "sacks") allowed · \(workload)"
++    }
++
++    fileprivate static func passSnapLabel(_ count: Int) -> String {
++        "\(count) pass-blocking \(count == 1 ? "snap" : "snaps")"
+     }
+ }
+ 
+@@ -281,7 +290,13 @@ public extension Career {
+             var appearance = LeaderGameLine(year: entry.year, week: entry.week, fixture: entry.fixture, home: entry.home,
+                                         away: entry.away, homePoints: entry.homePoints, awayPoints: entry.awayPoints,
+                                         club: visitor == nil ? entry.home : entry.away, value: value, passBlocks: sets)
+-            if let position { appearance.boxHeadline = line.headline(at: saved.position ?? position) }
++            appearance.linePassSnaps = line.linePassSnaps
++            if let position {
++                let role = saved.position ?? position
++                if [.ot, .og, .c].contains(role), let snaps = line.linePassSnaps, let sets, let sacks = line.sacksAllowed {
++                    appearance.boxHeadline = LeaderGameLine.protectionLine(sacks: sacks, sets: sets, snaps: snaps)
++                } else { appearance.boxHeadline = line.headline(at: role) }
++            }
+             rows[entry.id] = appearance
+         }
+         return rows.values.sorted { ($0.year, $0.week, $0.fixture) > ($1.year, $1.week, $1.fixture) }
+diff --git a/Tests/PersonnelCoreTests/SackProtectionTests.swift b/Tests/PersonnelCoreTests/SackProtectionTests.swift
+index 305be7c..8cc7122 100644
+--- a/Tests/PersonnelCoreTests/SackProtectionTests.swift
++++ b/Tests/PersonnelCoreTests/SackProtectionTests.swift
+@@ -65,6 +65,14 @@ final class SackProtectionTests: XCTestCase {
+         XCTAssertEqual(game.players[303]?.linePassSnaps, 1)
+         XCTAssertEqual(game.players[12]?.linePassSnaps, 2)
+         XCTAssertNil(game.players[11]?.linePassSnaps)
++        let fixture = Fixture(id: 8, week: 1, home: 1, away: 2)
++        let gameStats = try XCTUnwrap(LeagueGameStats(game, year: 2026, fixture: fixture,
++                                                      homeRoster: Set(first.offensiveUnit + [303])))
++        let archived = try PropertyListDecoder().decode(LeagueGameStats.self, from: PropertyListEncoder().encode(gameStats))
++        XCTAssertEqual(archived.contribution(for: 12, stat: .sacksAllowed, position: .ot)?.valueLabel(for: .sacksAllowed),
++                       "1 sack allowed · 2 pass-blocking snaps")
++        XCTAssertEqual(archived.contribution(for: 303, stat: nil, position: .ot)?.valueLabel(for: nil), "1 pass-blocking snap")
++        XCTAssertEqual(game.players[303]?.headline(at: .ot), "1 recorded pass-blocking snap")
+         var old = GameRecord(homeID: 1, awayID: 2)
+         old.append(first)
+         var career = try XCTUnwrap(old.players[16])

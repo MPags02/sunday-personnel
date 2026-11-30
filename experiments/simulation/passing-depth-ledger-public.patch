@@ -1,0 +1,139 @@
+diff --git a/Tools/audit_simulation.py b/Tools/audit_simulation.py
+index 3163b64..b9c1a0d 100644
+--- a/Tools/audit_simulation.py
++++ b/Tools/audit_simulation.py
+@@ -620,6 +620,45 @@ def late_game_possessions(game):
+     return results
+ 
+ 
++def record_passing_depth(ledger, year, game):
++    """Chart named targets by actual air yards. Official attempts also include spikes and throwaways."""
++    for play in game["events"]:
++        if play["kind"] not in ("completion", "incompletion", "interception") or play.get("passerID") is None:
++            continue
++        qb = str(play["passerID"])
++        series = ledger.setdefault(year, {}).setdefault(qb, {"attempts": 0, "untargeted": 0, "depths": {}})
++        series["attempts"] += 1
++        if play.get("targetID") is None:
++            series["untargeted"] += 1
++            continue
++        film = play.get("pass") or {}
++        air = film.get("targetAirYards")
++        if air is None:
++            band = "Uncharted"
++        elif air < 0:
++            band = "Behind line"
++        elif air < 5:
++            band = "0–4"
++        elif air < 10:
++            band = "5–9"
++        elif air < 20:
++            band = "10–19"
++        else:
++            band = "20+"
++        line = series["depths"].setdefault(band, Counter())
++        line["targets"] += 1
++        line["completions"] += int(play["kind"] == "completion")
++        line["interceptions"] += int(play["kind"] == "interception")
++        if "pressured" in film:
++            line["targets_with_pressure_chart"] += 1
++            line["pressured_targets"] += int(film["pressured"])
++        if play["kind"] == "completion":
++            line["passing_yards"] += play["yards"]
++            if air is not None and "spot" in play:
++                line["catches_with_yac"] += 1
++                line["yards_after_catch"] += play["yards"] - min(air, 100 - play["spot"])
++
++
+ def audit_plays(game, by_period, by_score, throw_clock=None, passing_splits=None, rush_clock=None, carries=None,
+                 *, require_read_charts=False):
+     """Rebuild player lines and the score from the plays in one complete game."""
+@@ -856,6 +895,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                     rush_clock = defaultdict(list)
+                     carries = defaultdict(list)
+                     passing_splits = defaultdict(Counter)
++                    passer_depths = {}
+                     player_lines = 0
+                     featured_games = 0
+                     late_drives = []
+@@ -871,6 +911,7 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                                 player_lines += audit_plays(game, by_period, by_score, throw_clock, passing_splits,
+                                                            rush_clock, carries, require_read_charts=True)
+                                 late_drives.extend(late_game_possessions(game))
++                                record_passing_depth(passer_depths, year, game)
+                                 seen.add(fixture["fixture"])
+                         if len(seen) != 17:
+                             raise ValueError(f"Found {len(seen)} featured regular-season games in {year}")
+@@ -882,7 +923,8 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                 process.stdin.close()
+         if process.returncode:
+             raise RuntimeError(f"Game engine exited with status {process.returncode}")
+-        result = audit(read_career(save))
++        career = read_career(save)
++        result = audit(career)
+         coverage = result["coverage"]
+         if (coverage.get("league_games") != 272 * seasons or coverage.get("seasons_with_all_weekly_records") != seasons
+                 or result["completed_seasons"] != seasons):
+@@ -902,6 +944,11 @@ def audit_fresh_season(executable, seed, play_by_play=False, seasons=1, keep_car
+                 for group, times in sorted(throw_clock.items())
+             }
+             result["featured_play_by_play"]["passing_by_quarter_and_score"] = dict(sorted(passing_splits.items()))
++            history = career.get("playerHistory") or {}
++            for year, quarterbacks in passer_depths.items():
++                for player, row in quarterbacks.items():
++                    row["name"] = next((s.get("name") for s in history.get(player, []) if s["year"] == year), None)
++            result["featured_play_by_play"]["passer_target_depth_by_year"] = passer_depths
+             result["featured_play_by_play"]["rushing_gains_by_call"] = rushing_gain_report(carries)
+             result["featured_play_by_play"]["one_score_possessions_in_final_two_minutes"] = late_drives
+             result["featured_play_by_play"]["pass_rush_timing"] = {
+diff --git a/Tools/test_audit_quarterback.py b/Tools/test_audit_quarterback.py
+index 556d32c..76fa3de 100644
+--- a/Tools/test_audit_quarterback.py
++++ b/Tools/test_audit_quarterback.py
+@@ -1,10 +1,27 @@
+ import unittest
+ from collections import Counter, defaultdict
+ 
+-from audit_simulation import audit, audit_plays, quarterback_read_history
++from audit_simulation import audit, audit_plays, quarterback_read_history, record_passing_depth
+ 
+ 
+ class QuarterbackFilmTests(unittest.TestCase):
++    def test_named_targets_use_air_depth_and_keep_yards_after_catch_signed(self):
++        def snap(qb, kind, target=None, air=None, yards=0, spot=50):
++            film = {} if air is None else {"targetAirYards": air, "pressured": False}
++            return {"passerID": qb, "kind": kind, "targetID": target, "yards": yards, "spot": spot, "pass": film}
++        ledger = {}
++        record_passing_depth(ledger, 2030, {"events": [
++            snap(1, "completion", 2, -3, 6), snap(1, "completion", 2, 8, 5),
++            snap(1, "completion", 2, 23, 19, 81), snap(1, "interception", 2, 12),
++            snap(1, "incompletion"), snap(1, "sack"), snap(3, "incompletion", 4)]})
++        record_passing_depth(ledger, 2031, {"events": [snap(1, "incompletion", 2, 4)]})
++        qb = ledger[2030]["1"]
++        self.assertEqual((qb["attempts"], qb["untargeted"]), (5, 1))
++        self.assertEqual([qb["depths"][k]["yards_after_catch"] for k in ("Behind line", "5–9", "20+")], [9, -3, 0])
++        self.assertEqual(qb["depths"]["10–19"]["interceptions"], 1)
++        self.assertNotIn("targets_with_pressure_chart", ledger[2030]["3"]["depths"]["Uncharted"])
++        self.assertEqual(ledger[2031]["1"]["depths"]["0–4"]["targets"], 1)
++
+     def test_clock_spike_is_an_attempt_without_a_receiver_or_a_coverage_read(self):
+         game = {"homeID": 0, "awayID": 1, "homePoints": 0, "awayPoints": 0, "playedFixture": {"scheduled": 3},
+                 "events": [{"id": 1, "kind": "incompletion", "spike": True, "quarter": 4, "seconds": 9,
+diff --git a/docs/development.md b/docs/development.md
+index 4280cf2..1c2cd77 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -22,6 +22,13 @@ Check football at three scales. Within games, compare scoring by quarter, volume
+ 
+ Read the same player's carries, catches, kickoff returns and punt returns together. One archived 2044 season gave Walter Chandler 317 carries, 60 receptions, 23 kickoff returns and 30 punt returns. The workload report lists every 300-carry season and the five busiest offensive players who returned kicks or punts each year. Returns without a recorded type in an older save stay unclassified.
+ 
++Compare quarterback accuracy at the actual target depth. In seed 33781 on revision `d2feb4e`, Channel Bay's Osman Gray completed 483 of 593 passes for 5,621 yards in 2027. All 272 regular-season scores and quarterback box scores matched when replayed from the opener. These percentages use throws to named receivers. A spike or throwaway still counts toward the quarterback's official attempts. The Windows play-by-play audit groups each featured passer's targets by year and depth, and records interceptions and signed yards after the catch. [NFL play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp)
++
++| Air yards | Gray | Other simulated QBs, same season | NFL, 2021–25 regular seasons |
++| --- | ---: | ---: | ---: |
++| 10–19 | 83/103 (80.6%) | 2,305/3,085 (74.7%) | 57.0% on 17,842 targets |
++| 20+ | 40/55 (72.7%) | 563/934 (60.3%) | 37.2% on 10,054 targets |
++
+ The running back age report tracks carries, share of carries, yards per carry and 1,000-yard seasons in each age group. Each qualifying veteran season also names the back. The game ages players when retention begins. The report uses that calendar for current and retired players. Carries from historical backs whose age is unavailable still count toward the league total.
+ 
+ The audit reports league passing efficiency for every completed season and counts carries and targets by position. Individual distributions include QBs with 200 combined pass attempts and sacks, backs with 100 carries, and backs, receivers or tight ends with 60 targets. These groups let a change in pass protection show up in the typical QB's sacks taken as well as the highest single-season total. Historical player seasons without a saved position contribute to league totals and appear under `Unknown` for position counts.

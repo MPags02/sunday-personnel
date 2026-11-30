@@ -1,0 +1,146 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 1f969e7..3197018 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -623,20 +623,15 @@ public struct FootballGame {
+         guard [.run,.completion,.incompletion,.sack,.scramble,.fumble,.interception].contains(originalKind) else { return false }
+         let contact = random.unit()
+         let holding = max(0.007, 0.017 + (group.rush - group.protection) * 0.0004)
+-        let targetOpen = event.pass?.targetOpen
+-        let interfered = event.pass?.target != nil && targetOpen == true
+-            && [.incompletion,.interception].contains(originalKind)
+         if contact < holding && ![.interception,.fumble].contains(originalKind) && event.yards > -10 {
+             event.kind = .offensivePenalty
+             event.yards = -min(10, spot / 2)
+             event.detail = "Holding on \(group.tackle.name) during the block. The down is replayed."
+-        } else if interfered && contact > 0.967 {
++        } else if contact > 0.68, let foul = interference(on: event, group: group, contact: contact) {
+             event.kind = .defensivePenalty
+-            let depth = event.pass?.target == .downfield ? random.integer(12...28) : random.integer(3...10)
+-            event.yards = min(99 - spot, depth)
+-            let defender = event.targetDefender
+-            let name = group.defense.first { $0.id == defender }?.name ?? group.corner.name
+-            event.detail = "Pass interference on \(name). Ball at the foul and an automatic first down."
++            event.passInterference = foul.chart
++            event.yards = min(99, foul.chart.foulSpot) - spot
++            event.detail = "Pass interference on \(foul.defender.name). Ball at the foul and an automatic first down."
+         } else { return false }
+         event.pass = nil
+         event.pressureResponse = nil
+@@ -653,6 +648,30 @@ public struct FootballGame {
+         return true
+     }
+ 
++    private func interference(on play: PlayEvent, group: Formation, contact: Double) -> (chart: PassInterference, defender: Athlete)? {
++        // A defender who gets his hand on the ball first has already made a legal play on it.
++        guard let pass = play.pass, pass.breakupContact != .ball, let air = pass.targetAirYards, air > 1,
++              let receiverID = play.targetID, let receiver = group.offense.first(where: { $0.id == receiverID }),
++              pass.catchable == true || pass.breakupByID != nil else { return nil }
++        let covering = pass.targetOpen == false ? play.targetDefender : nil
++        guard let id = pass.breakupByID ?? pass.catchPointDefenderID ?? covering,
++              let defender = group.defense.first(where: { $0.id == id }) else { return nil }
++
++        // A defender challenging a reachable throw can arrive before the ball. A receiver
++        // who plays through that contact can still keep a more favorable completed play.
++        let early = 0.20 + (defender.style.risk - 0.5) * 0.11
++            + (receiver.skills.technique - defender.skills.technique) * 0.0016
++            - (defender.skills.awareness - 70) * 0.001
++        guard contact > 1 - min(0.32, max(0.06, early)) else { return nil }
++        if play.kind == .completion && (play.yards >= lineToGain - spot || spot + play.yards >= 100)
++            && play.yards >= min(99 - spot, air) {
++            var hold = RandomSource(seed: random.state ^ 0xfd2f8412cabd3107)
++            let finish = 0.40 + (receiver.skills.hands - 70) * 0.009 + (receiver.skills.power - defender.skills.power) * 0.003
++            if hold.unit() < chance(finish) { return nil }
++        }
++        return (PassInterference(defenderID: id, receiverID: receiverID, foulSpot: min(100, spot + air)), defender)
++    }
++
+     private func score(_ points: Int, for team: Int, event: inout PlayEvent) {
+         event.points = points
+         event.scoringTeam = rosters[team].club.id
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 7d66303..7887948 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -5,6 +5,10 @@ public enum PlayKind: String, Codable {
+     case kickoff, punt, fieldGoal, missedKick, offensivePenalty, defensivePenalty
+ }
+ 
++public struct PassInterference: Codable, Equatable {
++    public let defenderID, receiverID, foulSpot: Int
++}
++
+ public struct PuntFairCatch: Codable, Equatable {
+     public let receiverID, gunnerID: Int
+ }
+@@ -23,6 +27,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var returnerID, returnYards: Int?
+     public var puntStopID: Int?
+     public var puntFairCatch: PuntFairCatch?
++    public var passInterference: PassInterference?
+     public var puntChart: PuntChart?
+     public var onside: OnsideKick?
+     public var attack: Attack?
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index fb9ebcc..43da1f3 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -228,6 +228,14 @@ public extension PlayEvent {
+             case .fieldGoal, .missedKick:
+                 film.result = "\(kind == .fieldGoal ? "Field goal" : "Missed field goal") · \(117 - spot) yards"
+                 film.credits = [player("Kicker", carrierID)].compactMap { $0 }
++            case .defensivePenalty where passInterference != nil:
++                if let foul = passInterference {
++                    film.result = "Pass interference · " + String(yards) + " yd · first down"
++                    film.credits = [FilmFact(label: "Flagged", value: name(foul.defenderID)),
++                                    FilmFact(label: "Receiver", value: name(foul.receiverID))]
++                    let spot = foul.foulSpot == 100 ? "End zone" : String(foul.foulSpot - self.spot) + " yd downfield"
++                    film.chart.append(FilmFact(label: "Contact", value: spot))
++                }
+             default:
+                 // Older penalty and play records keep their official call in the first sentence.
+                 film.result = detail.components(separatedBy: ". ").first?.trimmingCharacters(in: CharacterSet(charactersIn: ".")) ?? kind.rawValue
+diff --git a/Tests/PersonnelCoreTests/InterferenceSpotTests.swift b/Tests/PersonnelCoreTests/InterferenceSpotTests.swift
+new file mode 100644
+index 0000000..75d64c2
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/InterferenceSpotTests.swift
+@@ -0,0 +1,38 @@
++import XCTest
++@testable import PersonnelCore
++
++final class InterferenceSpotTests: XCTestCase {
++    func testAcceptedContactUsesAReachableThrowAndThePlayersInTheGame() throws {
++        let clubs = Career(seed: 9191).clubs
++        var witnessed = 0
++        for seed in UInt64(1)...32 {
++            var game = try FootballGame(home: clubs[0], away: clubs[1], seed: seed)
++            var reads: [Int:(PassMatchup,UInt64)] = [:]
++            game.observePass = { _, snap, call, draw in reads[snap] = (call,draw) }
++            let book = game.finish()
++            for play in book.events where play.passInterference != nil {
++                let foul = try XCTUnwrap(play.passInterference)
++                let (call,draw) = try XCTUnwrap(reads[play.id])
++                let intended = Passing.resolve(call,seed: draw)
++                let depth = try XCTUnwrap(intended.targetAirYards)
++                XCTAssertGreaterThan(depth,1)
++                XCTAssertTrue(intended.catchable == true || intended.breakupByID != nil)
++                XCTAssertNotEqual(intended.breakupContact, .ball)
++                XCTAssertEqual(foul.foulSpot, min(100, play.spot + depth))
++                XCTAssertEqual(play.yards, min(99, foul.foulSpot) - play.spot)
++                XCTAssertTrue(play.offensiveUnit.contains(foul.receiverID))
++                XCTAssertTrue(play.defensiveUnit.contains(foul.defenderID))
++                XCTAssertNil(play.passerID)
++                XCTAssertNil(play.targetID)
++                XCTAssertNil(play.pass)
++                XCTAssertTrue(play.firstDown)
++                let stored = try JSONDecoder().decode(PlayEvent.self, from: JSONEncoder().encode(play))
++                let credits = stored.film(name: String.init).credits
++                XCTAssertEqual(credits.first { $0.label == "Flagged" }?.value, String(foul.defenderID))
++                XCTAssertEqual(credits.first { $0.label == "Receiver" }?.value, String(foul.receiverID))
++                witnessed += 1
++            }
++        }
++        XCTAssertGreaterThan(witnessed, 4)
++    }
++}

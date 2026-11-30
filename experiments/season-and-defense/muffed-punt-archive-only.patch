@@ -1,0 +1,96 @@
+diff --git a/Sources/PersonnelCore/Football/BoxScore.swift b/Sources/PersonnelCore/Football/BoxScore.swift
+index 976d514..419e291 100644
+--- a/Sources/PersonnelCore/Football/BoxScore.swift
++++ b/Sources/PersonnelCore/Football/BoxScore.swift
+@@ -24,6 +24,12 @@ public extension GameRecord {
+ }
+ 
+ public extension PlayEvent {
++    var turnoverLostBy: Int? {
++        if kind == .interception || kind == .fumble { return offenseID }
++        guard let chart = puntChart, chart.muff?.lost == true else { return nil }
++        return chart.receivingClub
++    }
++
+     var filmClubID: Int { (points > 0 ? scoringTeam : nil) ?? onside?.recoveringClub ?? offenseID }
+     var showsOffensiveDown: Bool { kind != .kickoff && filmClubID == offenseID }
+     var filmResult: String {
+@@ -121,9 +127,7 @@ public enum BoxStat: String, CaseIterable {
+             guard let kick = play.onside, kick.kickingClub == club else { return nil }
+             return kick.recoveringClub == club ? 1 : 0
+         }
+-        if self == .turnovers, let chart = play.puntChart, let muff = chart.muff {
+-            return muff.lost && chart.receivingClub == club ? 1 : nil
+-        }
++        if self == .turnovers { return play.turnoverLostBy == club ? 1 : nil }
+         if self == .penalties {
+             let offense = play.offenseID == club
+             return (offense && play.kind == .offensivePenalty) || (!offense && play.kind == .defensivePenalty) ? 1 : nil
+@@ -135,13 +139,12 @@ public enum BoxStat: String, CaseIterable {
+         case .firstDowns: return play.firstDown || (play.scoringTeam == club && play.points >= 6 &&
+             [.run,.scramble,.completion].contains(play.kind)) ? 1 : nil
+         case .sacks: return play.kind == .sack ? 1 : nil
+-        case .turnovers: return [.interception,.fumble].contains(play.kind) ? 1 : nil
+         case .pressured: return play.pass?.pressured == true ? 1 : nil
+         case .runSupport: return play.runSupportID == nil ? nil : 1
+         case .pickups: return play.pass?.pickup == nil ? nil : 1
+         case .progressions: return play.pass?.secondRead != nil ? 1 : nil
+         case .deep: return play.pass?.target == .downfield ? 1 : nil
+-        case .points,.penalties,.deepSafety,.checkdowns,.onside,.passesDefended: return nil
++        case .points,.penalties,.deepSafety,.checkdowns,.onside,.passesDefended,.turnovers: return nil
+         }
+     }
+ }
+diff --git a/Sources/PersonnelCore/League/FilmArchive.swift b/Sources/PersonnelCore/League/FilmArchive.swift
+index 71119f1..488fec4 100644
+--- a/Sources/PersonnelCore/League/FilmArchive.swift
++++ b/Sources/PersonnelCore/League/FilmArchive.swift
+@@ -86,7 +86,7 @@ public extension Career {
+         for play in game.events {
+             if let matchup = Matchup(play) { matchups[matchup, default: []].append(play) }
+             let margin = abs(homeScore - awayScore)
+-            let turnover = play.kind == .interception || play.kind == .fumble
++            let turnover = play.turnoverLostBy != nil
+             let fromScrimmage = [.run,.completion,.scramble].contains(play.kind)
+             let gain = fromScrimmage ? play.yards : play.returnYards ?? 0
+             if play.points > 0 || turnover || gain >= 20 || play.onside != nil {
+@@ -105,7 +105,7 @@ public extension Career {
+         }
+         var study: (score: Int, play: PlayEvent, matchup: Matchup, count: Int)?
+         for (matchup, plays) in matchups {
+-            for play in plays where play.points == 0 && play.kind != .interception && play.kind != .fumble {
++            for play in plays where play.points == 0 && play.turnoverLostBy == nil {
+                 let cost = play.kind == .sack ? 6 : play.pass?.lookedDeep == true ? 3 : 0
+                 let score = min(6, plays.count) * 2 + cost + (play.down >= 3 ? 3 : 0)
+                 if let best = study, (score, play.id) <= (best.score, best.play.id) { continue }
+diff --git a/Tests/PersonnelCoreTests/PuntMuffTests.swift b/Tests/PersonnelCoreTests/PuntMuffTests.swift
+index d02a5bb..e3b415d 100644
+--- a/Tests/PersonnelCoreTests/PuntMuffTests.swift
++++ b/Tests/PersonnelCoreTests/PuntMuffTests.swift
+@@ -119,4 +119,26 @@ final class PuntMuffTests: XCTestCase {
+         XCTAssertGreaterThan(reliableMuffs, 0)
+         XCTAssertGreaterThan(riskyMuffs, reliableMuffs * 2)
+     }
++
++    func testLostMuffCanBeFiledAsATurnoverAlongsideTheBoxScore() throws {
++        var career = Career(seed: 64831)
++        try career.acceptJob(career.openings[0])
++        let club = try XCTUnwrap(career.userClub)
++        let fixture = try XCTUnwrap(career.schedule.first { $0.includes(club) })
++        let kickers = career.clubs[fixture.home], receivers = career.clubs[fixture.away]
++        let punter = try XCTUnwrap(kickers.depth(at: .p).first), gunner = try XCTUnwrap(kickers.depth(at: .cb).first)
++        let player = try XCTUnwrap(receivers.depth(at: .wr).first)
++        var snap = PlayEvent(id: 0, quarter: 4, seconds: 38, offenseID: kickers.id, down: 4, toGo: 10, spot: 50, kind: .punt, yards: 35)
++        snap.puntChart = PuntChart(receivingClub: receivers.id, kickingScore: 0, receivingScore: 0)
++        snap.puntChart?.muff = PuntMuff(firstTouch: 20, looseSpot: 15, fairSignal: false, finish: .coverage,
++                                       recovererID: gunner.id, advance: 0)
++        snap.returnerID = player.id; snap.returnYards = 0; snap.carrierID = punter.id
++        snap.offensiveUnit = [punter.id, gunner.id]; snap.defensiveUnit = [player.id]
++        var game = GameRecord(homeID: kickers.id, awayID: receivers.id)
++        game.append(snap)
++        career.fileGame(game, fixture: fixture)
++        let archive = try XCTUnwrap(career.archivedGame(for: fixture))
++        XCTAssertEqual(archive.plays.first?.turnoverLostBy, receivers.id)
++        XCTAssertEqual(archive.plays.first?.puntChart?.muff?.recovererID, gunner.id)
++    }
+ }

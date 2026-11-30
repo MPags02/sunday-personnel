@@ -1,0 +1,236 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index c49fc000f2cc5058b24d3f42f35f38baf0150db3..8d31968b6e6094f1d496e2b8429df281fbdccec1 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -594,15 +594,26 @@ public struct FootballGame {
+             var fitDraw = RandomSource(seed: random.state ^ 0xa91f072bc355d4e3)
+             let track = RunFitArrival.runnerTrack(in: group, zone: zone, read: read, front: event.shortYardage,
+                                                   optionGive: event.readOption != nil, draw: fitDraw.unit())
+-            let defender = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
+-                                         scraping: event.readOption?.scrapeID, draw: &fitDraw).defender
+-            let fit = LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power, defender: defender.skills)
+-            let stride = random.unit()
+-            let breakChance = fit.escapeChance(space: space, zone: zone, tired: tired)
+-            let escaped = timing.unit() < breakChance
+-            let wrap = fit.carryThroughContact(space: space, stride: stride, angle: timing.unit(), tired: tired)
+-            let contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
++            let arrival = RunFitArrival(in: group, track: track, space: space, safetyDown: safetyDown,
++                                        scraping: event.readOption?.scrapeID, draw: &fitDraw)
++            func matchup(_ defender: Athlete) -> LinebackerRunFit {
++                LinebackerRunFit(runnerAwareness: back.skills.awareness, runnerPower: back.skills.power,
++                                 defender: defender.skills)
++            }
++            var defender = arrival.defender, fit = matchup(defender)
++            let stride = random.unit(), escapeDraw = timing.unit(), angle = timing.unit()
++            var wrap = fit.carryThroughContact(space: space, stride: stride, angle: angle, tired: tired)
++            var contactDepth = fit.contactDepth(space: space, stride: stride, timingGain: timingGain, neutralCarry: wrap.neutral)
+                 - (event.shortYardage?.contactDepthCost ?? 0)
++            if event.readOption == nil, event.shortYardage == nil,
++               let intercept = arrival.secondaryContact(in: group, before: contactDepth,
++                   shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown, pressed: read.pressed, seed: random.state) {
++                defender = intercept.player
++                contactDepth = intercept.depth
++                fit = matchup(defender)
++                wrap = fit.carryThroughContact(space: space, stride: stride, angle: angle, tired: tired)
++            }
++            let escaped = escapeDraw < fit.escapeChance(space: space, zone: zone, tired: tired)
+             yards = contactDepth + wrap.gained + (escaped ? 4 + 7 * stride * stride : 0)
+             if Int(contactDepth.rounded()) < 100 - spot {
+                 let mark = Int(contactDepth.rounded())
+diff --git a/Sources/PersonnelCore/Football/RunFitArrival.swift b/Sources/PersonnelCore/Football/RunFitArrival.swift
+index 1ef41a62d5d79adc20841897192b8f0c57efa1dd..45bf7b3dd776376018548d8e9a33f76a8a13ba12 100644
+--- a/Sources/PersonnelCore/Football/RunFitArrival.swift
++++ b/Sources/PersonnelCore/Football/RunFitArrival.swift
+@@ -7,6 +7,7 @@ struct RunFitArrival {
+     enum Track: String, Codable { case inside = "Inside", outside = "Outside", cutback = "Cutback" }
+     let track: Track
+     let defender: Athlete
++    let trackWidth: Double
+ 
+     static func runnerTrack(in group: Formation, zone: Bool, read: RunRead, front: ShortYardageFront?,
+                             optionGive: Bool, draw: Double) -> Track {
+@@ -37,6 +38,7 @@ struct RunFitArrival {
+         case .cutback: width = -(1.0 + draw.unit() * 2.2)
+         }
+         let landmark = width * side
++        trackWidth = landmark
+         let depth = 1.0 + min(1, max(0, space)) * 3.0
+         var earliest = Double.infinity, winner = group.defense[4]
+         func fit(_ player: Athlete, width: Double, depth start: Double) {
+diff --git a/Sources/PersonnelCore/Football/SecondaryRunContact.swift b/Sources/PersonnelCore/Football/SecondaryRunContact.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..53710ba251ca2ec29f0f835c2ea2114d16318b99
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/SecondaryRunContact.swift
+@@ -0,0 +1,85 @@
++import Foundation
++
++extension RunFitArrival {
++    /// Compare a support defender and the ball at the same place before the box fitter's contact.
++    func secondaryContact(in group: Formation, before fittedDepth: Double, shell: Coverage,
++                          safetyDown: Bool, pressed: Bool, seed: UInt64) -> (player: Athlete, depth: Double)? {
++        // The line battle owns initial penetration. This race starts beyond it.
++        let start = 0.5
++        guard fittedDepth > start else { return nil }
++        var timing = RandomSource(seed: seed ^ 0xca1b735c4d5674c9)
++        let runnerSpeed = max(3.8, 5.05 + (group.back.skills.speed - 67) * 0.049 + timing.unit() * 0.62)
++        let timeAtLine = 1.98 + abs(trackWidth) * 0.055 + (pressed ? 0.19 : 0) + timing.unit() * 0.44
++        let widening = track == .outside ? 0.045 : 0.019
++        // The heavy formation has no third receiver stalk assignment on this run.
++        let firstSlot = group.personnel.nickel && !group.personnel.twoTightEnds ? 6 : 7
++        var winner: (player: Athlete, depth: Double, time: Double)?
++        for slot in firstSlot...10 {
++            if safetyDown && slot == 9 { continue }
++            let support = RunSupportApproach(group: group, slot: slot, shell: shell,
++                                            singleHigh: safetyDown, seed: seed)
++            if support.player.id == defender.id { continue }
++            var depth = start
++            while depth < fittedDepth {
++                if let winner, depth > winner.depth { break }
++                let width = trackWidth * (1 + widening * depth)
++                let runnerTime = timeAtLine + hypot(depth, width - trackWidth) / runnerSpeed
++                let defenderTime = support.reach(width: width, depth: depth)
++                if defenderTime + 0.05 <= runnerTime {
++                    if let prior = winner, depth == prior.depth && defenderTime >= prior.time { break }
++                    winner = (support.player, depth, defenderTime)
++                    break
++                }
++                depth += 0.25
++            }
++        }
++        return winner.map { ($0.player, $0.depth) }
++    }
++}
++
++private struct RunSupportApproach {
++    let player: Athlete
++    let width, depth, readTime, downfieldSpeed, topSpeed, acceleration: Double
++
++    init(group: Formation, slot: Int, shell: Coverage, singleHigh: Bool, seed: UInt64) {
++        player = group.defense[slot]
++        let skill = player.skills
++        var read = RandomSource(seed: seed ^ UInt64(player.id) &* 0x7594abc465831373)
++        let side = slot == 8 || slot == 10 ? 1.0 : -1.0
++        let alignment: Double
++        if slot >= 9 {
++            width = side * (singleHigh ? read.unit() * 3 : 1.3 + read.unit() * 7.2)
++            alignment = (shell == .quarters ? 7.8 : 9.2) + read.unit() * 6.4 + (singleHigh ? 1.6 : 0)
++            readTime = 1.24 + read.unit() * 1.12 + (74 - skill.awareness) * 0.015 + (singleHigh ? 0.35 : 0)
++            downfieldSpeed = (read.unit() - 0.42) * 2.7
++            depth = alignment + downfieldSpeed * min(1.65, readTime)
++        } else {
++            width = side * (slot == 6 ? 4.6 + read.unit() * 4 : 7.4 + read.unit() * 7.2)
++            alignment = (shell == .press ? 0.8 : 2.2) + read.unit() * 5.5
++            let receiver = group.offense[slot == 6 ? 9 : slot == 7 ? 7 : 8].skills
++            let block = receiver.power * 0.45 + receiver.technique * 0.55
++            let shed = skill.power * 0.42 + skill.technique * 0.58
++            let stalk = max(0.1, 1 + (block - shed) * 0.028 + read.unit() - 0.5)
++            readTime = max(1.1, 1.15 + read.unit() * 0.60 + (73 - skill.awareness) * 0.011 + stalk)
++            downfieldSpeed = (read.unit() - 0.35) * 2.2
++            depth = alignment + downfieldSpeed * min(1.6, readTime)
++        }
++        topSpeed = max(4, 5.5 + (skill.speed - 68) * 0.053)
++        acceleration = max(2.6, 4.2 + (skill.speed - 68) * 0.038)
++    }
++
++    /// Keep only the component of the defender's coverage movement toward this contact point.
++    func reach(width targetWidth: Double, depth targetDepth: Double) -> Double {
++        let centers = hypot(width - targetWidth, depth - targetDepth)
++        let separation = max(0, centers - 0.65)
++        let handsReady = readTime + 0.15
++        guard separation > 0 else { return handsReady }
++        let initial = downfieldSpeed * (targetDepth - depth) / centers
++        let accelerating = (topSpeed - initial) / acceleration
++        let toSpeed = (initial + topSpeed) * 0.5 * accelerating
++        if separation < toSpeed {
++            return handsReady + (sqrt(initial * initial + 2 * acceleration * separation) - initial) / acceleration
++        }
++        return handsReady + accelerating + (separation - toSpeed) / topSpeed
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/SecondaryRunContactTests.swift b/Tests/PersonnelCoreTests/SecondaryRunContactTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed5e8d69677b8a1a49202842508b7c56e042b742
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/SecondaryRunContactTests.swift
+@@ -0,0 +1,80 @@
++import XCTest
++@testable import PersonnelCore
++
++final class SecondaryRunContactTests: XCTestCase {
++    func testFitterAndSupportRaceToTheSameRunnerWithTheBoxSafetyAccountedFor() throws {
++        let clubs = Career(seed: 10862).clubs
++        let group = Formation(attackers: try AvailableRoster(clubs[19]), defenders: try AvailableRoster(clubs[3]),
++                              nickel: true, heavy: false, targetDraw: 0.4, leftEdge: true,
++                              offensiveWear: [:], defensiveWear: [:])
++        var arrived = Set<Int>()
++        var earlierBoxWins = 0
++        for repetition in 0..<600 {
++            let seed = UInt64(repetition) &* 0xf5444e364e7abf49
++            var random = RandomSource(seed: seed)
++            let track: RunFitArrival.Track = repetition.isMultiple(of: 2) ? .outside : .inside
++            let fit = RunFitArrival(in: group, track: track, space: 0.8, safetyDown: true,
++                                    scraping: nil, draw: &random)
++            func reach(_ depth: Double) -> (player: Athlete, depth: Double)? {
++                fit.secondaryContact(in: group, before: depth, shell: .quarters, safetyDown: true,
++                                     pressed: true, seed: seed)
++            }
++            XCTAssertNil(reach(0.5))
++            let short = reach(3.5), deep = reach(7)
++            if let short {
++                XCTAssertEqual(deep?.player.id, short.player.id)
++                XCTAssertEqual(deep?.depth, short.depth)
++            } else if deep != nil {
++                earlierBoxWins += 1
++            }
++            if let deep {
++                XCTAssertTrue(group.defense[6...10].contains { $0.id == deep.player.id })
++                XCTAssertNotEqual(group.defense[9].id, deep.player.id)
++                XCTAssertNotEqual(fit.defender.id, deep.player.id)
++                XCTAssertLessThan(deep.depth, 7)
++                arrived.insert(deep.player.id)
++            }
++        }
++        XCTAssertGreaterThan(arrived.count, 1)
++        XCTAssertGreaterThan(earlierBoxWins, 0)
++    }
++
++    func testReceiverStalkAndSafetyReadChangeWhichActualDefendersCanGetThere() throws {
++        let clubs = Career(seed: 10862).clubs
++        let offense = try AvailableRoster(clubs[19])
++        func formation(receiverBlock: Double, safetyRead: Double) throws -> Formation {
++            var defense = clubs[3]
++            for i in defense.players.indices where defense.players[i].position == .s {
++                defense.players[i].skills.awareness = safetyRead
++                defense.players[i].skills.speed = safetyRead
++            }
++            var unit = offense.offensiveUnit(twoEnds: false, wear: [:])
++            for i in 7...9 {
++                unit[i].skills.power = receiverBlock
++                unit[i].skills.technique = receiverBlock
++            }
++            return Formation(attackers: offense, defenders: try AvailableRoster(defense), nickel: true, heavy: false,
++                             targetDraw: 0.4, leftEdge: true, offensiveWear: [:], defensiveWear: [:], selectedOffense: unit)
++        }
++        func arrivals(_ group: Formation) -> [Position: Int] {
++            var found = [Position: Int]()
++            for repetition in 0..<1_000 {
++                let seed = UInt64(repetition) &* 0xf5444e364e7abf49
++                var random = RandomSource(seed: seed)
++                let fit = RunFitArrival(in: group, track: .outside, space: 0.8, safetyDown: false,
++                                        scraping: nil, draw: &random)
++                if let spot = fit.secondaryContact(in: group, before: 6, shell: .quarters,
++                                                   safetyDown: false, pressed: true, seed: seed) {
++                    found[spot.player.position, default: 0] += 1
++                }
++            }
++            return found
++        }
++        let slow = try arrivals(formation(receiverBlock: 65, safetyRead: 45))
++        let fast = try arrivals(formation(receiverBlock: 65, safetyRead: 92))
++        XCTAssertGreaterThan(fast[.s, default: 0], slow[.s, default: 0])
++        let free = try arrivals(formation(receiverBlock: 40, safetyRead: 65))
++        let stalked = try arrivals(formation(receiverBlock: 93, safetyRead: 65))
++        XCTAssertGreaterThan(free[.cb, default: 0], stalked[.cb, default: 0])
++    }
++}

@@ -1,0 +1,76 @@
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index baf88bc..3a79087 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -583,12 +583,12 @@ public enum Passing {
+             let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
+             let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
+             if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
+-               let defender = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned) {
++               let defender = catchDefender ?? (outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)) {
+                 var contest = RandomSource(seed: seed ^ 0x991c4d158fba20e7)
+                 let reach = chance(0.62 + (defender.skills.technique - catcher.skills.technique) * 0.008
+                                    + (defender.skills.awareness - 65) * 0.003)
+                 if contest.unit() < reach {
+-                    miss.breakupByID = catchDefender?.id ?? defender.id
++                    miss.breakupByID = defender.id
+                     miss.breakupContact = contest.unit() < chance(0.58 + (defender.skills.hands - 65) * 0.006) ? .ball : .receiver
+                 }
+             }
+diff --git a/Tests/PersonnelCoreTests/CatchPointCreditTests.swift b/Tests/PersonnelCoreTests/CatchPointCreditTests.swift
+index eb05d0f..f36c9ea 100644
+--- a/Tests/PersonnelCoreTests/CatchPointCreditTests.swift
++++ b/Tests/PersonnelCoreTests/CatchPointCreditTests.swift
+@@ -85,4 +85,52 @@ final class CatchPointCreditTests: XCTestCase {
+         XCTAssertTrue(sawSupportChangeTheRun)
+         XCTAssertEqual(changed, ["underneath", "downfield", "first read", "second read", "incomplete", "intercepted"])
+     }
++    func testArrivingSafetyUsesHisOwnTechniqueAndHandsOnAnAlreadyIncompleteThrow() throws {
++        let clubs = Career(seed: 64513).clubs
++        var game = try FootballGame(home: clubs[8], away: clubs[14], seed: 84123400,
++                                    fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
++        var saved: (PassMatchup, UInt64)?
++        game.observePass = { _, _, matchup, ball in saved = (matchup, ball) }
++        let event = try XCTUnwrap(game.advance())
++        let pass = try XCTUnwrap(event.pass)
++        let (matchup, ball) = try XCTUnwrap(saved)
++        let assignments = try XCTUnwrap(matchup.routeSupport)
++        let deep = pass.target == .downfield
++        let help = try XCTUnwrap(deep ? assignments.deep : assignments.short)
++        XCTAssertEqual(event.targetDefender, 1446) // Brian Morgan marked Gregory Duncan.
++        XCTAssertEqual(help.defender.id, 1451)     // Samir Duarte reached the ball.
++        XCTAssertEqual(pass.targetAirYards, 12)
++        XCTAssertEqual(pass.targetOpen, false)
++        XCTAssertNotEqual(pass.secondRead?.targeted, true)
++        var unassisted = matchup
++        unassisted.routeSupport = nil
++        XCTAssertEqual(Passing.resolve(unassisted, seed: ball).result, .incomplete)
++
++        // Change only the players' ball skills, preserving the play, rush, release and arrival.
++        for markerHands in [35.0, 95.0] {
++            var contacts = [BreakupContact?]()
++            for (technique, hands) in [(40.0, 35.0), (95.0, 35.0), (95.0, 95.0)] {
++                var trial = matchup
++                if deep { trial.duties?.deep.skills.hands = markerHands }
++                else { trial.duties?.short.skills.hands = markerHands }
++                var safety = help.defender
++                safety.skills.technique = technique
++                safety.skills.hands = hands
++                let arrival = RouteSupport(defender: safety, acrossField: help.acrossField)
++                trial.routeSupport = RouteSupportAssignments(
++                    short: deep ? assignments.short : arrival, deep: deep ? arrival : assignments.deep,
++                    secondAfterShort: assignments.secondAfterShort, secondAfterDeep: assignments.secondAfterDeep)
++                let observed = Passing.resolve(trial, seed: ball)
++                XCTAssertEqual(observed.targetOpen, false)
++                XCTAssertEqual(observed.targetAirYards, pass.targetAirYards)
++                XCTAssertEqual(observed.actionTime, pass.actionTime)
++                XCTAssertEqual(observed.catchPointDefenderID, safety.id)
++                XCTAssertEqual(observed.result, .incomplete)
++                XCTAssertEqual(observed.breakupByID, observed.breakupContact == nil ? nil : safety.id)
++                contacts.append(observed.breakupContact)
++            }
++            XCTAssertEqual(contacts, [nil, .receiver, .ball])
++        }
++    }
++
+ }

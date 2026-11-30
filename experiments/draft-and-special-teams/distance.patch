@@ -1,0 +1,261 @@
+--- a/Sources/PersonnelCore/League/Draft.swift
++++ b/Sources/PersonnelCore/League/Draft.swift
+@@ -181,6 +181,7 @@
+     public var order: [PickRight] = []
+     public var cursor = 0
+     public var selected: [Prospect] = []
++    var lastTradedSlot: Int?
+     public var boardNote: [Int: String] = [:]
+     // A draft already in progress in a historical save finishes on its original scale.
+     var usesSlotPricing: Bool? = true
+@@ -197,6 +198,16 @@
+     }
+ 
+     public var onClock: PickRight? { order.indices.contains(cursor) ? order[cursor] : nil }
++
++    public func pinsTakenAfterTrade(for club: Int) -> [Prospect] {
++        guard let first = lastTradedSlot else { return [] }
++        return selected.filter { $0.pinned && $0.teamID != club && ($0.draftSlot ?? 0) >= first }
++    }
++
++    public func tradedPinNotice(for club: Int) -> String? {
++        let count = pinsTakenAfterTrade(for: club).count
++        return count > 0 ? "\(count) pinned \(count == 1 ? "player" : "players") taken after trade" : nil
++    }
+ 
+     public func tradePartners(for club: Int, among clubs: [GameClub]) -> [DraftTradePartner] {
+         clubs.filter { $0.id != club }.map {
+@@ -450,6 +461,7 @@
+             }
+         }
+         try recordPick(id)
++        draft?.lastTradedSlot = nil
+         try advanceDraft()
+     }
+ 
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -158,6 +158,23 @@
+         projected.players.removeAll { sending.players.contains($0.id) }
+         projected.players.append(contentsOf: clubs[other].players.filter { receiving.players.contains($0.id) })
+         return projected
++    }
++
++    func draftWaitAfterTrade(_ trade: TradeProposal, for club: Int) -> String? {
++        guard market?.phase == .draft, let draft, let current = draft.onClock, current.owner == club,
++              trade.buyer == club || trade.seller == club else { return nil }
++        let sending = club == trade.buyer ? trade.offered.picks : trade.wanted.picks
++        let taking = club == trade.buyer ? trade.wanted.picks : trade.offered.picks
++        let partner = club == trade.buyer ? trade.seller : trade.buyer
++        guard sending.contains(current.id) else { return nil }
++        for index in draft.order.indices.dropFirst(draft.cursor + 1) {
++            let pick = draft.order[index]
++            if (pick.owner == club && !sending.contains(pick.id)) || (pick.owner == partner && taking.contains(pick.id)) {
++                let wait = index - draft.cursor
++                return "Next turn #\(index + 1) · \(wait) \(wait == 1 ? "pick" : "picks") before you"
++            }
++        }
++        return "No picks remaining in this draft"
+     }
+ 
+     func tradeImpact(_ trade: TradeProposal, for club: Int) -> [String] {
+@@ -186,6 +203,7 @@
+             }
+             if changed { reserve = ["\(draft.year) unsigned rookie salaries · \(money(before)) → \(money(before + delta))"] }
+         }
++        if let wait = draftWaitAfterTrade(trade, for: club) { reserve.insert(wait, at: 0) }
+         guard !departing.isEmpty || !arriving.isEmpty else { return reserve }
+         let projected = tradeRoster(club, sending: sent, receiving: received, from: other)
+         let room = m.cap - m.committed(clubs[club])
+@@ -270,6 +288,9 @@
+         } else if !assessment.acceptable { throw TradeError.refused }
+         guard assessment.feasible else { throw TradeError.refused }
+         var next = self
++        if let club = userClub, let board = draft, draftWaitAfterTrade(trade, for: club) != nil {
++            next.draft?.lastTradedSlot = board.cursor + 1
++        }
+         next.transferAssets(trade)
+         if next.market?.phase == .draft { try next.advanceDraft() }
+         self = next
+--- a/App/PersonnelRoom.swift
++++ b/App/PersonnelRoom.swift
+@@ -574,6 +574,9 @@
+                 Text(assignments).font(.body).fixedSize(horizontal: false, vertical: true)
+             }
+             if !board.order.isEmpty {
++                if let notice = board.tradedPinNotice(for: club) {
++                    NavigationLink(notice) { DraftTrackerRoom(club: club, tradePinsOnly: true) }
++                }
+                 NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
+             }
+             if phase != .draft { listPicker }
+@@ -598,6 +601,9 @@
+         if !searching {
+             Section {
+                 Text("Draft complete").font(.headline).accessibilityIdentifier("draft-complete")
++                if let notice = career.draft?.tradedPinNotice(for: club) {
++                    NavigationLink(notice) { DraftTrackerRoom(club: club, tradePinsOnly: true) }
++                }
+                 NavigationLink("Draft tracker") { DraftTrackerRoom(club: club) }
+                 DisclosureGroup("Filters", isExpanded: $filtersOpen) {
+                     positionFilter
+--- a/App/DraftComparisonRoom.swift
++++ b/App/DraftComparisonRoom.swift
+@@ -35,6 +35,7 @@
+ struct DraftTrackerRoom: View {
+     @EnvironmentObject var store: FrontOffice
+     let club: Int
++    var tradePinsOnly = false
+     @State private var allSelections = false
+ 
+     var body: some View {
+@@ -42,11 +43,14 @@
+             if let career = store.career, let board = career.draft {
+                 let remaining = board.remainingPicks(for: club)
+                 LabeledContent("Our remaining picks", value: remaining.isEmpty ? "None" : remaining.map { "#\($0.slot)" }.joined(separator: ", "))
+-                Picker("Selections", selection: $allSelections) {
+-                    Text("Our board").tag(false)
+-                    Text("All selections").tag(true)
+-                }.pickerStyle(.segmented)
+-                let picks = board.selected.reversed().filter { allSelections || $0.draftInterest(for: club) != nil }
++                if !tradePinsOnly {
++                    Picker("Selections", selection: $allSelections) {
++                        Text("Our board").tag(false)
++                        Text("All selections").tag(true)
++                    }.pickerStyle(.segmented)
++                }
++                let selections = tradePinsOnly ? board.pinsTakenAfterTrade(for: club) : board.selected
++                let picks = selections.reversed().filter { allSelections || $0.draftInterest(for: club) != nil }
+                 if picks.isEmpty {
+                     Text(allSelections ? "No selections yet." : "No selections from our board yet.")
+                         .foregroundStyle(.secondary)
+@@ -65,7 +69,7 @@
+                     }
+                 }
+             }
+-        }.navigationTitle("Draft tracker")
++        }.navigationTitle(tradePinsOnly ? "Pinned players taken" : "Draft tracker")
+     }
+ }
+ 
+--- a/Windows/Engine/TradeBuilder.swift
++++ b/Windows/Engine/TradeBuilder.swift
+@@ -99,9 +99,11 @@
+                 let impact = game.tradeImpact(proposal, for: proposal.buyer)
+                 page.rows.insert(Entry(key: "response", cells: ["Front office response",game.clubs[proposal.seller].name,review.acceptable ? "Agreed" : "Declined"],
+                                        detail: ([review.reason] + summaries + impact).joined(separator: "\n\n"), clubID: proposal.seller), at: 0)
+-                page.subtitle = review.reason + "\n" + page.subtitle
++                let wait = game.draftWaitAfterTrade(proposal, for: proposal.buyer)
++                page.subtitle = (review.acceptable ? wait ?? review.reason : review.reason) + "\n" + page.subtitle
+                 if review.acceptable {
+-                    page.actions.insert(Choice("completeProposal", "Complete trade", confirm: summaries.joined(separator: "\n") + "\n\nComplete this trade?"), at: 0)
++                    let terms = [wait].compactMap { $0 } + summaries
++                    page.actions.insert(Choice("completeProposal", "Complete trade", confirm: terms.joined(separator: "\n") + "\n\nComplete this trade?"), at: 0)
+                 } else if game.counteroffer(to: proposal) != nil {
+                     page.actions.insert(Choice("tradeCounter", "Review counteroffer"), at: 0)
+                 }
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -74,7 +74,7 @@
+                   actions: [Choice("tradeCurrentPick", "Build offer", option: String(pick.id))], clubID: partner.id)
+         }
+         p.actions = [Choice("navigate", "Back to draft board", option: "Scouting")]
+-    case "Draft tracker", "All draft picks": p = draftTracker(g, t, room: room)
++    case "Draft tracker", "All draft picks", "Trade-back selections": p = draftTracker(g, t, room: room)
+     case "Staff": p = staffPage(g, t, m)
+     case "Trade calls": p = tradePage(g, t)
+     case "Waiver wire report": p = weeklyWaiverPage(g, t)
+@@ -283,6 +283,7 @@
+     case .camp:
+         p.subtitle = "\(t.players.count) active players · \(g.campGamesPlayed ?? 0) of 3 preseason games played."
+         p.actions.append(Choice("navigate", "Undrafted rookies", option: "Undrafted rookies"))
++        if let notice = g.draft?.tradedPinNotice(for: t.id) { p.actions.append(Choice("navigate", notice, option: "Trade-back selections")) }
+         if (g.campGamesPlayed ?? 0) < 3 { p.actions.append(Choice("preseason", "Play preseason game")) }
+         if !m.offers.isEmpty { p.actions.append(Choice("resolve", "Resolve camp offers")) }
+         p.actions += [Choice("navigate", "Review proposed 53", option: "Cutdown"), Choice("next", "Start next season")]
+@@ -638,13 +639,16 @@
+ 
+ private func draftTracker(_ game: Career, _ club: GameClub, room: String) -> Page {
+     let all = room == "All draft picks"
+-    var page = Page(screen: room, title: "Draft tracker", subtitle: "", columns: ["Player", "Pick", "Drafted by", "Our board"])
++    let afterTrade = room == "Trade-back selections"
++    var page = Page(screen: room, title: afterTrade ? "Pinned players taken" : "Draft tracker", subtitle: "", columns: ["Player", "Pick", "Drafted by", "Our board"])
+     page.actions = [Choice("navigate", all ? "Our board" : "All selections", option: all ? "Draft tracker" : "All draft picks"),
+                     Choice("navigate", "Back to draft board", option: "Scouting")]
+     guard let board = game.draft else { return page }
++    if afterTrade { page.actions[0] = Choice("navigate", "Full draft tracker", option: "Draft tracker") }
+     let picks = board.remainingPicks(for: club.id)
+     page.subtitle = picks.isEmpty ? "Our picks are complete." : "Our remaining picks  ·  " + picks.map { "#\($0.slot)" }.joined(separator: ", ")
+-    for prospect in board.selected.reversed() {
++    let selections = afterTrade ? board.pinsTakenAfterTrade(for: club.id) : board.selected
++    for prospect in selections.reversed() {
+         let interest = prospect.draftInterest(for: club.id)
+         guard all || interest != nil, let slot = prospect.draftSlot, let owner = prospect.teamID,
+               game.clubs.indices.contains(owner) else { continue }
+@@ -704,6 +708,7 @@
+     var p = Page(screen: "Scouting", title: m.phase == .draft ? "Draft board" : "Scouting board",
+                  subtitle: "\(office?.visitsLabel ?? "0 scouting visits") available.", columns: ["Rank", "Prospect", "Pos", "Board role grade", "Projection"])
+     guard let board = office else { return p }
++    if let notice = board.tradedPinNotice(for: t.id) { p.actions.append(Choice("navigate", notice, option: "Trade-back selections")) }
+     if !board.order.isEmpty { p.actions.append(Choice("navigate", "Draft tracker", option: "Draft tracker")) }
+     let picks = board.remainingPicks(for: t.id)
+     let current = picks.first.flatMap { m.phase == .draft && $0.slot == board.cursor + 1 ? $0 : nil }
+--- a/Tests/PersonnelCoreTests/TradeStaffTests.swift
++++ b/Tests/PersonnelCoreTests/TradeStaffTests.swift
+@@ -122,7 +122,7 @@
+                                  offered: TradeAssets(picks: [earlier.id]), wanted: TradeAssets(picks: [later.id]),
+                                  year: game.year, week: game.week)
+         XCTAssertTrue(try game.assess(swap).acceptable)
+-        XCTAssertEqual(game.tradeImpact(swap, for: user), ["\(year) unsigned rookie salaries · $1.53M → $1.50M"])
++        XCTAssertEqual(game.tradeImpact(swap, for: user), ["Next turn #49 · 1 pick before you", "\(year) unsigned rookie salaries · $1.53M → $1.50M"])
+         var reverse = swap
+         reverse.buyer = rival
+         reverse.seller = user
+@@ -133,6 +133,47 @@
+         XCTAssertEqual(game.draft?.cursor, 48)
+         XCTAssertEqual(game.draft?.selected.last?.teamID, rival)
+         XCTAssertEqual(game.draft?.remainingPicks(for: user).map(\.slot), [49])
++    }
++
++    func testConsecutiveTradeBacksRespectRetainedPicksAndReportOnlyNewlyTakenPins() throws {
++        var game = Career(seed: 64_128)
++        let user = game.openings[0], rival = (user + 1) % 32, other = (user + 2) % 32
++        try game.acceptJob(user)
++        let year = game.year + 1
++        let order = [user, user, rival, other, rival, other].enumerated().map { index, owner in
++            PickRight(year: year, round: 1, original: index, owner: owner)
++        }
++        let future = PickRight(year: year + 1, round: 7, original: rival, owner: rival)
++        let season = game.year, week = game.week
++        func swap(_ sending: [PickRight], _ receiving: PickRight) -> TradeProposal {
++            TradeProposal(id: 0, buyer: user, seller: rival, offered: TradeAssets(picks: sending.map(\.id)),
++                          wanted: TradeAssets(picks: [receiving.id]), year: season, week: week)
++        }
++        game.pickRights = order + [future]
++        var board = try XCTUnwrap(game.draft)
++        board.order = order
++        for i in board.board.indices { board.board[i].pinned = true }
++        game.draft = board
++        game.market?.phase = .draft
++        let first = swap([order[0]], order[2])
++        XCTAssertEqual(game.draftWaitAfterTrade(first, for: user), "Next turn #2 · 1 pick before you")
++        try game.submitTrade(first)
++        XCTAssertEqual(game.draft?.pinsTakenAfterTrade(for: user).compactMap(\.draftSlot), [1])
++        var chosePlayer = game
++        let target = try XCTUnwrap(chosePlayer.draft?.board.first { $0.teamID == nil })
++        try chosePlayer.chooseProspect(target.id)
++        XCTAssertNil(chosePlayer.draft?.tradedPinNotice(for: user))
++
++        let second = swap([order[1], order[2]], order[4])
++        XCTAssertEqual(game.draftWaitAfterTrade(second, for: user), "Next turn #5 · 3 picks before you")
++        try game.submitTrade(second)
++        XCTAssertEqual(game.draft?.pinsTakenAfterTrade(for: user).compactMap(\.draftSlot), [2, 3, 4])
++        let exit = swap([order[4]], future)
++        XCTAssertEqual(game.draftWaitAfterTrade(exit, for: user), "No picks remaining in this draft")
++        try game.submitTrade(exit)
++        XCTAssertEqual(game.market?.phase, .camp)
++        XCTAssertEqual(game.draft?.pinsTakenAfterTrade(for: user).compactMap(\.draftSlot), [5, 6])
++        XCTAssertEqual(game.draft?.selected.filter(\.pinned).count, 6)
+     }
+ 
+     func testCoachSetsSchemeAndDepthOrderSurvivesHire() throws {
