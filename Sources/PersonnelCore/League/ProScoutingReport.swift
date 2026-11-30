@@ -13,53 +13,32 @@ public struct ProScoutingReport {
         if recentSnaps > 0 { parts.append("\(recentSnaps) recent position snaps") }
         if exhibitionSnaps > 0 { parts.append("\(exhibitionSnaps) preseason snaps") }
         if let olderYear, recentSnaps < 100 { parts.append("\(olderSnaps) position snaps in \(olderYear)") }
-        return parts.isEmpty ? "No pro position snaps on file" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "No position snaps recorded" : parts.joined(separator: " · ")
     }
 }
 
 public extension Career {
     /// One dated assignment on the card. Missing charting in old saves stays unknown.
     func proAssignmentFilm(for player: Athlete) -> String? {
-        let priorYear = personnelYear - 1
-        let source: (year: Int, line: PlayerLine)
-        if let current = statistics[player.id], current.positionSnaps(at: player.position) > 0 {
-            source = (year, current)
-        } else if let prior = market?.lastSeason[player.id], prior.positionSnaps(at: player.position) > 0 {
-            source = (priorYear, prior)
-        } else if let season = priorSeasons(player.id).last(where: {
-            ($0.position == nil || $0.position == player.position) && $0.line.positionSnaps(at: player.position) > 0
-        }) {
-            source = (season.year, season.line)
-        } else { return nil }
-        let line = source.line, fact: String
-        switch player.position {
-        case .wr, .te:
-            guard let depth = line.film?.receivingDepth, depth.targets > 0 else { return nil }
-            fact = depth.deepTargets == 0 ? "No deep targets on \(depth.targets) charted throws"
-                : "\(depth.deepCatches)/\(depth.deepTargets) on targets of 20+ air yards"
-        case .qb:
-            guard let reads = line.film?.quarterbackReads, reads.deep + reads.short > 0 else { return nil }
-            fact = "\(reads.deep) deep first reads · pressured on \(reads.deepPressures)"
-        case .c, .og, .ot:
-            guard let protection = line.protectionHeadline else { return nil }
-            fact = protection
-        case .rb:
-            guard let pickups = line.film?.assignments?.pickups, pickups.sets > 0 else { return nil }
-            fact = "Made contact on \(pickups.contacts)/\(pickups.sets) pass pickups"
-        case .edge, .dt:
-            guard let rushes = line.film?.rushOpportunities, rushes > 0 else { return nil }
-            fact = "\(line.pressures) pressures on \(rushes) rushes"
-        case .lb, .cb, .s:
-            guard let reads = line.film?.coverageReads, reads > 0, let open = line.film?.openWindowsAllowed else { return nil }
-            fact = "\(open) open windows on \(reads) coverage assignments"
-        case .k:
-            guard line.fieldGoalAttempts > 0 else { return nil }
-            fact = "\(line.fieldGoals)/\(line.fieldGoalAttempts) field goals"
-        case .p:
-            guard let punting = line.punting, punting.punts > 0 else { return nil }
-            fact = "\(punting.insideTwenty) inside the 20 on \(punting.punts) punts"
+        func fact(_ line: PlayerLine?, year: Int) -> String? {
+            guard let line else { return nil }
+            let positionWork = line.positionSnaps(at: player.position)
+            let returns = line.returnBreakdown
+            let kick = returns?.kickoffs ?? ReturnLine()
+            let punt = returns?.punts ?? ReturnLine()
+            let returnFact = kick.attempts >= punt.attempts ? kick.summary("Kick returns") : punt.summary("Punt returns")
+            // On a return specialist's tape, the ball in his hands is often his best-documented job.
+            // Interception returns never establish a kicking-game role.
+            let primary = line.proAssignment(at: player.position)
+            let best = kick.attempts + punt.attempts > positionWork ? returnFact : (primary ?? returnFact)
+            return best.map { "\(year) film · \($0)" }
         }
-        return "\(source.year) film · \(fact)"
+        if let current = fact(statistics[player.id], year: year) { return current }
+        if let previous = fact(market?.lastSeason[player.id], year: personnelYear - 1) { return previous }
+        for season in priorSeasons(player.id).reversed() where season.position == nil || season.position == player.position {
+            if let observed = fact(season.line, year: season.year) { return observed }
+        }
+        return nil
     }
 
     func proScoutingReport(for player: Athlete, observer: Int) -> ProScoutingReport {
@@ -109,5 +88,37 @@ public extension Career {
         let report = proScoutingReport(for: player, observer: observer)
         if onMarket || market?.signings?[player.id] != nil { return (report.range, "Scout range") }
         return (String(report.assessment), "Staff grade")
+    }
+}
+
+private extension PlayerLine {
+    func proAssignment(at position: Position) -> String? {
+        switch position {
+        case .wr, .te:
+            guard let depth = film?.receivingDepth, depth.targets > 0 else { return nil }
+            return depth.deepTargets == 0 ? "No deep targets on \(depth.targets) charted throws"
+                : "\(depth.deepCatches)/\(depth.deepTargets) on targets of 20+ air yards"
+        case .qb:
+            guard let reads = film?.quarterbackReads, reads.deep + reads.short > 0 else { return nil }
+            return "\(reads.deep) deep first reads · pressured on \(reads.deepPressures)"
+        case .c, .og, .ot:
+            guard let protection = protectionHeadline else { return nil }
+            return protection
+        case .rb:
+            guard let pickups = film?.assignments?.pickups, pickups.sets > 0 else { return nil }
+            return "Made contact on \(pickups.contacts)/\(pickups.sets) pass pickups"
+        case .edge, .dt:
+            guard let rushes = film?.rushOpportunities, rushes > 0 else { return nil }
+            return "\(pressures) pressures on \(rushes) rushes"
+        case .lb, .cb, .s:
+            guard let reads = film?.coverageReads, reads > 0, let open = film?.openWindowsAllowed else { return nil }
+            return "\(open) open windows on \(reads) coverage assignments"
+        case .k:
+            guard fieldGoalAttempts > 0 else { return nil }
+            return "\(fieldGoals)/\(fieldGoalAttempts) field goals"
+        case .p:
+            guard let punting, punting.punts > 0 else { return nil }
+            return "\(punting.insideTwenty) inside the 20 on \(punting.punts) punts"
+        }
     }
 }
