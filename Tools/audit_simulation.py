@@ -277,6 +277,41 @@ def drafted_workloads(career, weekly_years):
     return {"by_position_and_pick": bands, "players": players}
 
 
+def passer_year_changes(weekly_years, identities):
+    """Find the largest passing-yard gain and loss among returning regular passers each year."""
+    seasons = {}
+    for year, current in sorted(weekly_years.items()):
+        if year - 1 not in weekly_years:
+            continue
+        previous = weekly_years[year - 1]
+        changes = []
+        for player in sorted(current.keys() & previous.keys()):
+            old_attempts, _, old_yards, _ = previous[player]
+            attempts, _, yards, _ = current[player]
+            if min(old_attempts, attempts) < 200:
+                continue
+            old_rate, rate = old_yards / old_attempts, yards / attempts
+            difference = yards - old_yards
+            # Price the change in attempts at the previous year's yards per attempt.
+            # The remaining yards reflect the efficiency change across this year's attempts.
+            volume_yards = round((attempts - old_attempts) * old_rate, 1)
+            changes.append({
+                "player": player, "name": identities.get((year, player), (None, None))[0],
+                "previous": {"attempts": old_attempts, "yards": old_yards, "yards_per_attempt": round(old_rate, 2)},
+                "current": {"attempts": attempts, "yards": yards, "yards_per_attempt": round(rate, 2)},
+                "yard_change": difference, "yards_from_attempt_change_at_previous_rate": volume_yards,
+                "yards_from_rate_change_at_current_attempts": round(difference - volume_yards, 1),
+            })
+        gains = (row for row in changes if row["yard_change"] > 0)
+        losses = (row for row in changes if row["yard_change"] < 0)
+        seasons[year] = {
+            "passers_with_200_attempts_in_both_seasons": len(changes),
+            "largest_gain": max(gains, key=lambda row: row["yard_change"], default=None),
+            "largest_loss": min(losses, key=lambda row: row["yard_change"], default=None),
+        }
+    return seasons
+
+
 def high_passing_seasons(weekly_years, identities):
     """Separate passing volume from efficiency in complete seasons and follow repeated 5,000-yard years."""
     by_year = {}
@@ -840,6 +875,7 @@ def audit(career):
         "leading_pass_rushers_in_completed_seasons": pass_rusher_careers(rusher_leaders, seasons, completed, rusher_game_years, identities),
         "first_four_seasons_of_drafted_quarterbacks_and_backs": drafted_workloads(career, weekly_workloads),
         "high_passing_seasons": high_passing_seasons(weekly_workloads, identities),
+        "returning_passer_year_changes": passer_year_changes(weekly_workloads, identities),
         "lead_passer_games_by_official_attempts": dict(passer_volume),
         "lead_passer_400_yard_games": big_passing_games,
         "team_sack_history": team_sack_history(team_sack_totals),

@@ -2,10 +2,30 @@ import unittest
 from collections import Counter, defaultdict
 
 from audit_simulation import (audit, audit_plays, defensive_sack_seasons, quarterback_pressure_by_experience,
-                              high_passing_seasons, quarterback_read_history, record_lead_passer, record_passing_depth)
+                              high_passing_seasons, passer_year_changes, quarterback_read_history, record_lead_passer,
+                              record_passing_depth)
 
 
 class QuarterbackFilmTests(unittest.TestCase):
+    def test_yearly_passer_changes_distinguish_opportunity_from_efficiency(self):
+        weekly = {2032: {"1": (485, 0, 3639, 0), "2": (400, 0, 2800, 0),
+                         "3": (199, 0, 800, 0), "4": (200, 0, 1500, 0)},
+                  2033: {"1": (664, 0, 5802, 0), "2": (360, 0, 2520, 0),
+                         "3": (700, 0, 6000, 0), "4": (200, 0, 1500, 0)},
+                  2035: {"1": (550, 0, 4100, 0)}, 2036: {"1": (550, 0, 4250, 0)}}
+        changes = passer_year_changes(weekly, {(2033, "1"): ("Liam Spencer", "QB")})
+        self.assertEqual(set(changes), {2033, 2036})
+        year = changes[2033]
+        self.assertEqual(year["passers_with_200_attempts_in_both_seasons"], 3)
+        gain = year["largest_gain"]
+        self.assertEqual((gain["name"], gain["yard_change"]), ("Liam Spencer", 2163))
+        self.assertEqual(gain["yards_from_attempt_change_at_previous_rate"], round(179 * 3639 / 485, 1))
+        self.assertEqual(gain["yard_change"], gain["yards_from_attempt_change_at_previous_rate"] +
+                         gain["yards_from_rate_change_at_current_attempts"])
+        self.assertEqual(year["largest_loss"]["yards_from_rate_change_at_current_attempts"], 0)
+        self.assertIsNone(changes[2036]["largest_loss"])
+        self.assertEqual(changes[2036]["largest_gain"]["yards_from_rate_change_at_current_attempts"], 150)
+
     def test_high_passing_seasons_keep_actual_attempts_and_break_streaks_across_missing_years(self):
         weekly = {2030: {"1": (625, 0, 5000, 0), "2": (640, 0, 4999, 0)},
                   2031: {"1": (610, 0, 5020, 0), "3": (467, 0, 4499, 0)},
