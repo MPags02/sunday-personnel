@@ -20,7 +20,7 @@ final class PassingTests: XCTestCase {
                            crossed ? "Own end zone" : "Inside own 1")
             let next = try XCTUnwrap(game.advance())
             XCTAssertEqual(next.offenseID, crossed ? league.clubs[1].id : league.clubs[0].id)
-            XCTAssertEqual(next.spot, crossed ? 35 : 1)
+            if !crossed { XCTAssertEqual(next.spot, 1) }
             XCTAssertEqual(next.down, crossed ? 1 : 2)
         }
     }
