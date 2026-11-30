@@ -96,6 +96,7 @@ draft-and-special-teams/two-tight-end-light-box-research.patch	4e1bb0188fff7183f
 draft-and-special-teams/vertical-call-on-placement-pursuit.patch	843bd0a276feb2c4950308b0f6f2fd77893ac329d86ad04767c51ed58b490d66	5
 draft-and-special-teams/weekly.patch	85e079277a1756f3c4c4dab55d9fab523f2401417b7afb5ce1dd3a931789a5fc	11
 draft-and-special-teams/wr-deployment.patch	9737623b3b12ae55cb339d369001e5cdb31b9cbf98c074aa9c14df4732a9472d	3
+roster-and-market/archive-the-actual-cca83bd-quarterback-and-cofunded-market.patch	cfd83112b354e868c18c62959dd6e5cf6bce4ab3c44d1d4ad3c5d60e3ff91dcd	3
 roster-and-market/bid-live-offer.patch	1bbdaed4455a5d09fa4a512ef87e79347f648292abb1cdb32df9224ba35a028a	5
 roster-and-market/camp-practice-interest-and-promotion.patch	fdea00820aeee7727e9a3a81a9d3d4bd0fe3397426688abeed1016e3c2e4b3cd	7
 roster-and-market/camp-quarterback-practice-final.patch	13c086b40a35f9523189b0264c0530a36ac048177ae5c31d509ea8f700eeae8f	6
@@ -113,6 +114,7 @@ roster-and-market/earned-salary-and-postseason-offers.patch	40d644fdc9b9fa71a188
 roster-and-market/emergency-trial.patch	af15a00338036d583170cc0d34b53e70aad4a3ac9d451a1c06cf64045b5a781e	3
 roster-and-market/emergency-valuation.patch	168b2daf6cd16f4aec1843eb4347bc0378bf7dc0b86e624110409a3eaaaaf86d	2
 roster-and-market/experiment-acceptance-removes-below-estimate-bid-penalty-cca83bd.patch	4cd9240fabe097bdeadd0d0d2c74d43a19b04ade19aeea9d100e0149a40949e1	1
+roster-and-market/experiment-compare-quarterback-and-funded-starting-jobs-c29504b.patch	9df6c00e838fa143743503c41901ff9485c7e00f663f9995752a4fcdd30cf896	3
 roster-and-market/experiment-first-five-searches-for-a-scouted-local-passer-cca83bd.patch	f8e692e1533c31816ca55fd97e6d97e7cc22e4bda39ad76d0fc57b77611e2b8c	2
 roster-and-market/fast-preseason.patch	68fb3e1e301247acb16e1e9ba25c61d61a0ce67ae47f5b856c208f63318d0a48	7
 roster-and-market/fund-a-starter-after-earned-salary.patch	09eb87c377eb4d0d9e1d279853ce2c889ae7dc9aeb18246b268935edf05c7c2b	3
@@ -354,6 +356,7 @@ simulation/receiving-opportunity-only.patch	222a2d012556d4ede0857fb629d20fb5b1b9
 simulation/reconcile-complete-careers-from-draft-to-retirement.patch	d559224765cde83efa87aefe1f74ffef808e28e5038dc2c0dc20afe2b1845c3f	2
 simulation/record-season-rush-leaders.patch	21e2d97b73c2a32e9108bc1a428dfbd9dd5be29bb3c25ca7008b1ae63aed0721	2
 simulation/recovery-dialog-wait.patch	730c2b597eb0670cc0854f1a758de9e2f06bbc9a9d802f684fac02ecdae36952	1
+simulation/replay-red-zone-coaching-on-generated-teams.patch	3de3cae0c7d2a567b7684255a98bf2bdb0cffb8c8b5ea1c8327f3d0f161ffdf7	1
 simulation/returning-quarterbacks-from-game-books.patch	5b9d327ec4def642b39f388ad2d39108f58d6e0728b10d1d12b2742b3996b5bd	2
 simulation/route-and-set-monotone.patch	03cbc01489c5abed91d21abc608c173b05cb7190f44225d9378702000d22d768	6
 simulation/route-assignments-and-qb-market-on-coached-ground-game.patch	b16315422aab84806b0b64b7c2332b072a974f495f993704deb0d13f70105d32	9
