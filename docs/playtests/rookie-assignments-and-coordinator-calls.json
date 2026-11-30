@@ -7,7 +7,13 @@
   ],
   "nativeTestsAtRelease": {
     "focusedOnIntegratedSource": 21,
-    "immediatelyBeforeDefensiveRookieCardIntegration": 503
+    "immediatelyBeforeDefensiveRookieCardIntegration": 503,
+    "fullIntegratedSuite": {
+      "passed": 505,
+      "failed": 0,
+      "skipped": 0,
+      "includesOriginalSaveAndThirtyYearCareer": true
+    }
   },
   "rookieArchives": {
     "frontRoleFileViews": 12,
