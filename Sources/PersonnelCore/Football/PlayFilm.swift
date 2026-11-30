@@ -172,12 +172,14 @@ public extension PlayEvent {
             if let lane = pass.scrambleLane { film.chart.append(FilmFact(label: "Escape lane", value: lane.rawValue)) }
             if let fact = player("Pursuit tackle", pass.scrambleTacklerID) { film.chart.append(fact) }
         } else if let kick = onside {
-            film.result = "Onside kick · \(kick.distance) yards"
+            let restart = safetyKick == nil ? "Onside kick" : "Onside safety kick"
+            film.result = "\(restart) · \(kick.distance) yards"
             film.credits = [FilmFact(label: "Recovery", value: name(kick.recovererID)), FilmFact(label: "Kicker", value: name(kick.kickerID))]
             let ball = kick.recoveringClub == kick.kickingClub ? 100 - spot : spot
             film.chart = [FilmFact(label: "Next series", value: yardLine(ball)),
                           FilmFact(label: "Deficit at kick", value: "\(kick.deficit)"),
                           FilmFact(label: "Timeouts", value: "\(kick.timeouts)")]
+            if safetyKick != nil { film.chart.append(FilmFact(label: "Kicked from", value: "Own 20")) }
         } else {
             switch kind {
             case .run, .kneel, .fumble:
@@ -246,14 +248,15 @@ public extension PlayEvent {
                     if focus == .runSupport { film.credits.append(fact) } else { film.chart.append(fact) }
                 }
             case .punt, .kickoff:
-                let kick = kind == .punt ? "Punt" : "Kickoff"
+                let kick = kind == .punt ? "Punt" : (safetyKick == nil ? "Kickoff" : "Safety kick")
                 if kind == .punt {
                     if let target = puntChart?.targetFromGoal {
                         film.chart.append(FilmFact(label: "Punt target", value: "Receiving team’s \(target)-yard line"))
                     }
                     if let fact = player("Punter", carrierID) { film.chart.append(fact) }
                 }
-                if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
+                if safetyKick?.shortOfZone == true { film.result = "Safety kick · short of landing zone" }
+                else if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
                 else if puntChart?.placement?.outOfBounds == true { film.result = "Punt · out of bounds" }
                 else if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
                 else if (kind == .punt && spot + yards >= 100) || detail.localizedCaseInsensitiveContains("touchback") { film.result = "\(kick) · touchback" }
@@ -261,6 +264,16 @@ public extension PlayEvent {
                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
                 else { film.result = kick }
                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
+                if let restart = safetyKick {
+                    if let specialist = player("Kicker", restart.kickerID) { film.credits.append(specialist) }
+                    if let distance = restart.distance {
+                        let mark = restart.shortOfZone == true ? max(50, spot) : returnerID == nil ? 35 : spot + yards
+                        film.chart.append(FilmFact(label: "Kick", value: "\(distance) yards from own 20"))
+                        if points < 6 {
+                            film.chart.append(FilmFact(label: "Receiving spot", value: yardLine(mark)))
+                        }
+                    }
+                }
                 if let muff = puntChart?.muff {
                     film.credits = [player("Muffed by", returnerID), player("Recovered by", muff.recovererID)].compactMap { $0 }
                     let touch = yardLine(muff.firstTouch) + (muff.fairSignal ? " · signaled fair catch" : "")

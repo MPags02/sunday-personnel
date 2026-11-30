@@ -100,6 +100,10 @@ public extension Career {
         }
         let limit = fixture.week > 18 ? 5 : 2
         var selected = moments.sorted { ($0.importance, $0.play.id) > ($1.importance, $1.play.id) }.prefix(limit).map(\.play)
+        for (score, kick) in zip(game.events, game.events.dropFirst()) where kick.safetyKick != nil && score.points == 2 {
+            if !selected.contains(where: { $0.id == score.id }) { selected.append(score) }
+            if !selected.contains(where: { $0.id == kick.id }) { selected.append(kick) }
+        }
         if let lastKick = game.events.last(where: { $0.onside != nil }), !selected.contains(where: { $0.id == lastKick.id }) {
             selected.append(lastKick)
         }
