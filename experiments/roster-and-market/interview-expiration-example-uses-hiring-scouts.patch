@@ -1,0 +1,26 @@
+From ae2823596dfa98fb970ee34cd9fec53400a2c75a Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 16:17:08 -0600
+Subject: [PATCH] Use hiring club staff grades to select an expiring starter
+ for the interview
+
+---
+ App/SundayPersonnelApp.swift | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/App/SundayPersonnelApp.swift b/App/SundayPersonnelApp.swift
+index ab248b5..e558207 100644
+--- a/App/SundayPersonnelApp.swift
++++ b/App/SundayPersonnelApp.swift
+@@ -172,7 +172,7 @@ private struct InterviewBrief: View {
+             if let market = career.market {
+                 let starters = Position.allCases.flatMap { team.depth(at: $0).prefix($0.startingJobs(in: team.plan)) }
+                 let expiring = starters.filter { (market.contracts[$0.id]?.years ?? 0) <= 1 && market.extensions[$0.id] == nil }
+-                    .sorted { $0.grade > $1.grade }
++                    .sorted { career.staffGrade(of: $0, for: club) > career.staffGrade(of: $1, for: club) }
+                 Section("Roster decisions") {
+                     ForEach(career.interviewQuestions(for: club), id: \.self) { Text($0) }
+                     if let top = starters.max(by: { career.staffGrade(of: $0, for: club) < career.staffGrade(of: $1, for: club) }) {
+-- 
+2.51.0.windows.1
+

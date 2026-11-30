@@ -1,0 +1,265 @@
+From b8fd464b451f1739e49a993b7288a2723aae9ca9 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 16:27:34 -0600
+Subject: [PATCH] Show recorded return duties alongside positional film in free
+ agency
+
+---
+ .../Football/DefensiveSpecialTeamsStats.swift |  6 +-
+ .../League/ProScoutingReport.swift            | 63 +++++++++++++++++--
+ .../ProStaffGradeTests.swift                  | 48 ++++++++++++++
+ Windows/Desktop.cs                            |  6 +-
+ Windows/Engine/Pages.swift                    | 16 +++--
+ 5 files changed, 128 insertions(+), 11 deletions(-)
+
+diff --git a/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift b/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift
+index 2bdd64e..7ee19b1 100644
+--- a/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift
++++ b/Sources/PersonnelCore/Football/DefensiveSpecialTeamsStats.swift
+@@ -29,6 +29,10 @@ public struct ReturnBreakdown: Codable, Equatable {
+     public var kickoffs = ReturnLine(), punts = ReturnLine()
+     public var interceptions = ReturnLine()
+ 
++    var kickAndPuntFacts: [String] {
++        [kickoffs.summary("Kick returns"), punts.summary("Punt returns")].compactMap { $0 }
++    }
++
+     mutating func add(_ other: Self) {
+         kickoffs.add(other.kickoffs)
+         punts.add(other.punts)
+@@ -52,7 +56,7 @@ extension PlayerLine {
+             if let returnTD, returnTD > 0 { summary += " · \(returnTD) TD" }
+             return summary
+         }
+-        var facts = [split.kickoffs.summary("Kick returns"), split.punts.summary("Punt returns")].compactMap { $0 }
++        var facts = split.kickAndPuntFacts
+         let unknown = count - split.kickoffs.attempts - split.punts.attempts - split.interceptions.attempts
+         if unknown > 0 {
+             var earlier = "\(unknown) earlier \(unknown == 1 ? "return" : "returns") unclassified"
+diff --git a/Sources/PersonnelCore/League/ProScoutingReport.swift b/Sources/PersonnelCore/League/ProScoutingReport.swift
+index 461dbc0..352f29c 100644
+--- a/Sources/PersonnelCore/League/ProScoutingReport.swift
++++ b/Sources/PersonnelCore/League/ProScoutingReport.swift
+@@ -32,9 +32,14 @@ public struct ProScoutingReport {
+ }
+ 
+ public extension Career {
+-    /// One dated assignment on the card. Missing charting in old saves stays unknown.
++    /// Dated assignments from one season. Missing charting in old saves stays unknown.
+     func proAssignmentFilm(for player: Athlete) -> String? {
+-        func fact(_ line: PlayerLine?, year: Int) -> String? {
++        let facts = proAssignmentFacts(for: player)
++        return facts.isEmpty ? nil : facts.joined(separator: "\n")
++    }
++
++    internal func proAssignmentFacts(for player: Athlete) -> [String] {
++        func fact(_ line: PlayerLine?, year: Int) -> [String]? {
+             guard let line else { return nil }
+             let positionWork = line.positionSnaps(at: player.position)
+             let returns = line.returnBreakdown
+@@ -45,14 +50,16 @@ public extension Career {
+             // Interception returns never establish a kicking-game role.
+             let primary = line.proAssignment(at: player.position)
+             let best = kick.attempts + punt.attempts > positionWork ? returnFact : (primary ?? returnFact)
+-            return best.map { "\(year) film · \($0)" }
++            guard let best else { return nil }
++            let headline = "\(year) film · \(best)"
++            return [headline] + line.supplementalMarketReturns(at: player.position).map { "\(year) · \($0)" }
+         }
+         if let current = fact(statistics[player.id], year: year) { return current }
+         if let previous = fact(market?.lastSeason[player.id], year: personnelYear - 1) { return previous }
+         for season in priorSeasons(player.id).reversed() where season.position == nil || season.position == player.position {
+             if let observed = fact(season.line, year: season.year) { return observed }
+         }
+-        return nil
++        return []
+     }
+ 
+     func proScoutingReport(for player: Athlete, observer: Int) -> ProScoutingReport {
+@@ -110,12 +117,58 @@ public extension Career {
+     }
+ }
+ 
++extension PlayerLine {
++    // A recurring return job can matter alongside limited film at the player's listed position.
++    // The primary assignment above still determines the first line.
++    func supplementalMarketReturns(at position: Position) -> [String] {
++        guard let split = returnBreakdown, let teams = specialSnaps else { return [] }
++        let positionWork = positionSnaps(at: position)
++        let attempts = split.kickoffs.attempts + split.punts.attempts
++        guard teams > positionWork, attempts > 1, attempts <= positionWork,
++              attempts > chartedReturnerScrimmageWork(at: position),
++              proAssignment(at: position) != nil else { return [] }
++        return [split.kickAndPuntFacts.joined(separator: " · ")]
++    }
++
++    func specialTeamsFile(at position: Position, market: Bool) -> String? {
++        guard let snaps = specialSnaps, snaps > 0 else { return nil }
++        let returns = returnBreakdown?.kickAndPuntFacts ?? []
++        let stops = puntStops ?? 0
++        guard !returns.isEmpty else {
++            return "Special teams · \(snaps) snaps · \(stops) punt coverage stops under 10 yards"
++        }
++        var facts = ["Special teams", "\(snaps) snaps"]
++        if !market || supplementalMarketReturns(at: position).isEmpty { facts += returns }
++        if stops > 0 {
++            facts.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards")
++        }
++        return facts.joined(separator: " · ")
++    }
++}
++
+ private extension PlayerLine {
++    func chartedReturnerScrimmageWork(at position: Position) -> Int {
++        let assignments = film?.assignments
++        switch position {
++        case .wr, .rb:
++            let reads = (film?.firstReads ?? 0) + (assignments?.secondRoutes?.reads ?? 0)
++            // A target can be the same play as a charted read.
++            return rushes + max(targets, reads) + (assignments?.pickups?.sets ?? 0)
++        case .cb, .s:
++            let reads = (film?.coverageReads ?? 0) + (assignments?.secondCoverage?.reads ?? 0)
++                        + (assignments?.checkdowns?.targets ?? 0)
++            let tackles = recordedTackles.map { $0.solo + $0.withAssist + $0.assists } ?? 0
++            return max(reads, tackles)
++        default:
++            return positionSnaps(at: position)
++        }
++    }
++
+     func proAssignment(at position: Position) -> String? {
+         switch position {
+         case .wr, .te:
+             guard let depth = film?.receivingDepth, depth.targets > 0 else { return nil }
+-            return depth.deepTargets == 0 ? "No deep targets on \(depth.targets) charted throws"
++            return depth.deepTargets == 0 ? "No deep targets on \(depth.targets) charted \(depth.targets == 1 ? "throw" : "throws")"
+                 : "\(depth.deepCatches)/\(depth.deepTargets) on targets of 20+ air yards"
+         case .qb:
+             guard let reads = film?.quarterbackReads, reads.deep + reads.short > 0 else { return nil }
+diff --git a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+index dec7b7a..1817a61 100644
+--- a/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
++++ b/Tests/PersonnelCoreTests/ProStaffGradeTests.swift
+@@ -248,6 +248,54 @@ final class ProStaffGradeTests: XCTestCase {
+         XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous) film · 8 open windows on 40 coverage assignments")
+     }
+ 
++    func testMarketShowsDocumentedReturnWorkAlongsideLimitedPositionFilm() throws {
++        var game = Career(seed: 74123)
++        let club = game.openings[0]
++        try game.acceptJob(club)
++        let corner = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .cb })
++        let year = game.personnelYear - 1
++        var line = PlayerLine()
++        line.snaps = 256
++        line.specialSnaps = 195
++        line.puntStops = 2
++        var film = FilmCounts()
++        film.coverageReads = 7
++        film.openWindowsAllowed = 4
++        line.film = film
++        game.market?.lastSeason[corner.id] = line
++        let range = game.proScoutingReport(for: corner, observer: club).range
++        let cover = "\(year) film · 4 open windows on 7 coverage assignments"
++        XCTAssertEqual(game.proAssignmentFilm(for: corner), cover)
++        var split = ReturnBreakdown()
++        split.punts = ReturnLine(attempts: 25, yards: 239, touchdowns: 0)
++        split.kickoffs = ReturnLine(attempts: 6, yards: 153, touchdowns: 0)
++        split.interceptions = ReturnLine(attempts: 2, yards: 60, touchdowns: 1)
++        let returns = "Kick returns · 6 for 153 yd · Punt returns · 25 for 239 yd"
++        line.returnBreakdown = split
++        game.market?.lastSeason[corner.id] = line
++        XCTAssertEqual(game.proAssignmentFilm(for: corner), cover + "\n\(year) · " + returns)
++        XCTAssertEqual(game.proScoutingReport(for: corner, observer: club).range, range)
++        XCTAssertEqual(line.specialTeamsFile(at: .cb, market: true), "Special teams · 195 snaps · 2 punt coverage stops under 10 yards")
++        XCTAssertEqual(line.specialTeamsFile(at: .cb, market: false), "Special teams · 195 snaps · " + returns + " · 2 punt coverage stops under 10 yards")
++        line.snaps = 410
++        game.market?.lastSeason[corner.id] = line
++        XCTAssertEqual(game.proAssignmentFilm(for: corner), cover)
++        XCTAssertTrue(try XCTUnwrap(line.specialTeamsFile(at: .cb, market: true)).contains(returns))
++        line.snaps = 256
++        film.coverageReads = 45
++        line.film = film
++        game.market?.lastSeason[corner.id] = line
++        XCTAssertEqual(game.proAssignmentFilm(for: corner), "\(year) film · 4 open windows on 45 coverage assignments")
++        XCTAssertTrue(try XCTUnwrap(line.specialTeamsFile(at: .cb, market: true)).contains(returns))
++        film.coverageReads = 7
++        line.film = film
++        split.kickoffs = ReturnLine()
++        split.punts = ReturnLine(attempts: 1, yards: 6, touchdowns: 0)
++        line.returnBreakdown = split
++        game.market?.lastSeason[corner.id] = line
++        XCTAssertEqual(game.proAssignmentFilm(for: corner), cover)
++    }
++
+     func testBiddingFileKeepsOnlyTheSubmittingClubsDatedOpinion() throws {
+         var game = Career(seed: 21184)
+         let club = game.openings[0], other = (club + 1) % 32
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index 4369e9b..a3986bd 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -49,6 +49,7 @@ namespace SundayPersonnel {
+     public class PlayerReports {
+         public string careerProtection { get; set; }
+         public string profileHeadline { get; set; }
++        public bool includesProfileHeadline { get; set; }
+         public string gameLog { get; set; }
+         public string playoffLog { get; set; }
+         public string[] development { get; set; }
+@@ -437,7 +438,10 @@ namespace SundayPersonnel {
+             sections.Add("Player profile", null);
+             if (row.reports != null && row.reports.seasonStats != null) {
+                 sections.Add("Season statistics", row.reports.seasonStats);
+-                Control<TextBlock>("Detail").Text = (row.reports.profileHeadline ?? row.reports.seasonStats[0]) + "\n\n" + row.detail;
++                if (!row.reports.includesProfileHeadline) {
++                    string headline = row.reports.profileHeadline ?? row.reports.seasonStats[0];
++                    Control<TextBlock>("Detail").Text = headline + "\n\n" + row.detail;
++                }
+             }
+             if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
+             if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 1aaa16e..025c85d 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -453,6 +453,7 @@ struct AlignmentSection: Encodable {
+ struct PlayerReports: Encodable {
+     var development, draft, draftOverview, valuation, contractEvidence, seasonStats: [String]?
+     var careerProtection, profileHeadline: String?
++    var includesProfileHeadline: Bool?
+     var receivingAlignment: [AlignmentSection]?
+     var gameLog, playoffLog: String?
+ 
+@@ -597,8 +598,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         }
+         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
+         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
+-        if defender?.showsSpecialSnaps != true, let snaps = line.specialSnaps, snaps > 0 {
+-            detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
++        if defender?.showsSpecialSnaps != true, let teams = line.specialTeamsFile(at: a.position, market: market) {
++            detail.append(teams)
+         }
+         if let d, !market && d.years > 0 { detail.append("Current contract  ·  " + offerText(d)) }
+         if cornerFilm == nil, defender == nil, var assignments = line.film?.assignments {
+@@ -679,8 +680,15 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         }
+         if market {
+             let scouting = "\(v.job) · \(g.proScoutingReport(for: a, observer: t.id).film)"
+-            let summary = [scouting, g.proAssignmentFilm(for: a)].compactMap { $0 }.joined(separator: "\n")
+-            detail.insert(summary, at: 0)
++            let assignments = g.proAssignmentFacts(for: a)
++            let summary = ([scouting] + assignments).joined(separator: "\n")
++            if assignments.count > 1, let headline = reports.profileHeadline ?? reports.seasonStats?.first {
++                // The profile has less space above the fold than the receiver valuation.
++                let profile = (Array(assignments.dropFirst()) + [scouting, assignments[0]]).joined(separator: "\n")
++                detail.insert(headline, at: 0)
++                detail.insert(profile, at: 0)
++                reports.includesProfileHeadline = true
++            } else { detail.insert(summary, at: 0) }
+             reports.valuation?.insert(summary, at: 0)
+         }
+         p.rows.append(Entry(key: String(a.id), cells: [a.name, market ? pos : "\(pos)\(rank + 1)", grade.grade, market ? v.job : String(a.age), market ? money(v.estimate) : contract],
+-- 
+2.51.0.windows.1
+

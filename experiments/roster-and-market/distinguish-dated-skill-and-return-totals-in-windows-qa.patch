@@ -1,0 +1,39 @@
+From c9043361246a53c18d8e201966bf4430fa11aaa2 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 16:35:38 -0600
+Subject: [PATCH] Check dated return work separately from rushing and receiving
+ totals
+
+---
+ Windows/test-offseason.py | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index 3fe6084..099961e 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -15,7 +15,20 @@ def check_skill_production(rows, lines, year):
+             continue
+         stats = lines.get(row["key"], {})
+         carries, targets = stats.get("rushes", 0), stats.get("targets", 0)
+-        summary = [part for part in row["detail"].splitlines() if part.startswith(f"{year} · ")]
++        dated = [part for part in row["detail"].splitlines() if part.startswith(f"{year} · ")]
++        return_prefixes = (f"{year} · Kick returns · ", f"{year} · Punt returns · ")
++        return_film = [part for part in dated if part.startswith(return_prefixes)]
++        if return_film:
++            returns = []
++            for unit, label in (("kickoffs", "Kick returns"), ("punts", "Punt returns")):
++                line = stats.get("returnBreakdown", {}).get(unit, {})
++                if line.get("attempts", 0):
++                    fact = f"{label} · {line['attempts']} for {line['yards']} yd"
++                    if line.get("touchdowns", 0):
++                        fact += f" · {line['touchdowns']} TD"
++                    returns.append(fact)
++            assert return_film == [f"{year} · " + " · ".join(returns)], row["cells"][0]
++        summary = [part for part in dated if not part.startswith(return_prefixes)]
+         assert "0 targets · 0 catches · 0 receiving yards · 0 rushing yards" not in row["detail"]
+         if not (carries or targets):
+             assert not summary
+-- 
+2.51.0.windows.1
+

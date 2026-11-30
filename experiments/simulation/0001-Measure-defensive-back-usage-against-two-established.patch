@@ -1,0 +1,1098 @@
+From baace32d213118993f010226864a18af82f22ce4 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 16:43:32 -0600
+Subject: [PATCH] Measure defensive back usage against two established
+ receiving tight ends
+
+---
+ .../TwoReceivingTightEnds/README.md           |  29 ++
+ .../TwoReceivingTightEnds/season-2023.json    | 446 ++++++++++++++++++
+ .../TwoReceivingTightEnds/season-2024.json    | 446 ++++++++++++++++++
+ .../TwoReceivingTightEnds/study.py            | 136 ++++++
+ 4 files changed, 1057 insertions(+)
+ create mode 100644 Tools/Experiments/TwoReceivingTightEnds/README.md
+ create mode 100644 Tools/Experiments/TwoReceivingTightEnds/season-2023.json
+ create mode 100644 Tools/Experiments/TwoReceivingTightEnds/season-2024.json
+ create mode 100644 Tools/Experiments/TwoReceivingTightEnds/study.py
+
+diff --git a/Tools/Experiments/TwoReceivingTightEnds/README.md b/Tools/Experiments/TwoReceivingTightEnds/README.md
+new file mode 100644
+index 0000000..f3acd42
+--- /dev/null
++++ b/Tools/Experiments/TwoReceivingTightEnds/README.md
+@@ -0,0 +1,29 @@
++# How defenses line up against two receiving tight ends
++
++Who plays the second tight end matters even when both offenses list one back, two tight ends and two wide receivers. In these games the difference mostly appeared in how often the defense played its fifth defensive back.
++
++| Regular season | Both TEs frequently targeted | At least one rarely targeted | Change in five or more DBs | Change in exactly five | Change in six or more |
++| --- | ---: | ---: | ---: | ---: | ---: |
++| 2023 | 484 plays | 1,175 plays | +23.3 pp | +21.4 pp | +1.9 pp |
++| 2024 | 886 plays | 1,110 plays | +8.2 pp | +7.3 pp | +0.9 pp |
++
++The table compares groups facing the same defense in similar down, distance, field and clock situations. Rates use the smaller group in each comparable situation as its weight. The 2023 comparison has 92 such groups and a total weight of 295. The 2024 comparison has 135 groups and a weight of 530. Counts in the first two columns include all qualifying situations.
++
++Matching the offense as well gave +14.4 and +11.4 percentage points for five or more defensive backs. Comparable situations were scarce under that tighter filter, with weights of 33 and 71, respectively. Six or more backs changed by −3.0 and +1.6 points. Passing frequency changed too. These are associations. Personnel, opponents, injuries, offensive tendencies and coaching choices can all contribute.
++
++## How to reproduce the comparison
++
++Use the play-by-play and participation files for the same season. Decompress the participation CSV first. The script uses only the Python standard library. [nflverse play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) · [FTN participation via nflverse](https://github.com/nflverse/nflverse-data/releases/tag/pbp_participation)
++
++```sh
++python study.py play_by_play_2023.csv.gz pbp_participation_2023.csv > season-2023.json
++python study.py play_by_play_2024.csv.gz pbp_participation_2024.csv > season-2024.json
++```
++
++Count the regular-season runs and passes in regulation that list all eleven players on each side. Exclude kneels, spikes and two-point plays. Count each tight end's on-field team dropbacks and targets over the previous eight regular-season weeks with that team. Require 40 prior dropbacks for each tight end. The frequently targeted group has two players at or above a 15% target rate. The rarely targeted group has a player at or below 8%. A low target rate alone cannot establish a player's blocking ability. The outputs also show the sensitivity to other thresholds.
++
++Separate first and second down from third and fourth. Within each group, compare one to three yards, four to six yards and seven or more. Also split the red zone and last two minutes of either half. Offense and defense position labels establish personnel, not alignment or coverage.
++
++## Implication for the game
++
++For coach testing, put the same defense in the same situation against two different pairs of tight ends. Check the linebacker and slot defender who trade places, the resulting coverage matchup and what happens to their season workloads. Use the opponent's previous receiving work as information available to the coordinator. The wide change between these NFL seasons gives us little reason to impose a fixed pro-football percentage on every coach.
+diff --git a/Tools/Experiments/TwoReceivingTightEnds/season-2023.json b/Tools/Experiments/TwoReceivingTightEnds/season-2023.json
+new file mode 100644
+index 0000000..f81d766
+--- /dev/null
++++ b/Tools/Experiments/TwoReceivingTightEnds/season-2023.json
+@@ -0,0 +1,446 @@
++{
++  "0.08/0.12": {
++    "byDownDistance": {
++      "earlyLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 359,
++          "exactFive": 348,
++          "offensiveDropbacks": 361,
++          "plays": 808,
++          "sixOrMore": 11
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 537,
++          "exactFive": 490,
++          "offensiveDropbacks": 501,
++          "plays": 798,
++          "sixOrMore": 47
++        }
++      },
++      "earlyMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 72,
++          "exactFive": 70,
++          "offensiveDropbacks": 63,
++          "plays": 166,
++          "sixOrMore": 2
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 80,
++          "exactFive": 76,
++          "offensiveDropbacks": 76,
++          "plays": 116,
++          "sixOrMore": 4
++        }
++      },
++      "earlyShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 35,
++          "exactFive": 34,
++          "offensiveDropbacks": 19,
++          "plays": 83,
++          "sixOrMore": 1
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 41,
++          "exactFive": 31,
++          "offensiveDropbacks": 27,
++          "plays": 76,
++          "sixOrMore": 10
++        }
++      },
++      "lateLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 21,
++          "exactFive": 14,
++          "offensiveDropbacks": 20,
++          "plays": 26,
++          "sixOrMore": 7
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 89,
++          "exactFive": 62,
++          "offensiveDropbacks": 89,
++          "plays": 92,
++          "sixOrMore": 27
++        }
++      },
++      "lateMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 13,
++          "exactFive": 13,
++          "offensiveDropbacks": 12,
++          "plays": 16,
++          "sixOrMore": 0
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 55,
++          "exactFive": 43,
++          "offensiveDropbacks": 52,
++          "plays": 56,
++          "sixOrMore": 12
++        }
++      },
++      "lateShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 33,
++          "exactFive": 28,
++          "offensiveDropbacks": 23,
++          "plays": 76,
++          "sixOrMore": 5
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 52,
++          "exactFive": 46,
++          "offensiveDropbacks": 41,
++          "plays": 64,
++          "sixOrMore": 6
++        }
++      }
++    },
++    "coverage": {
++      "bothWithFortyPriorDropbacks": 3428,
++      "twoTEWithNamedUnits": 6525
++    },
++    "sameDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 18.678,
++        "exactFive": 17.884,
++        "offensiveDropbacks": 16.613,
++        "sixOrMore": 0.794
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 963,
++        "bothFrequentlyTargeted": 990
++      },
++      "strata": 147,
++      "weight": 624
++    },
++    "sameOffenseDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 16.177,
++        "exactFive": 17.586,
++        "offensiveDropbacks": 26.322,
++        "sixOrMore": -1.408
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 159,
++        "bothFrequentlyTargeted": 116
++      },
++      "strata": 35,
++      "weight": 71
++    },
++    "totals": {
++      "atLeastOneRarelyTargeted": {
++        "atLeastFive": 533,
++        "exactFive": 507,
++        "offensiveDropbacks": 498,
++        "plays": 1175,
++        "sixOrMore": 26
++      },
++      "bothFrequentlyTargeted": {
++        "atLeastFive": 854,
++        "exactFive": 748,
++        "offensiveDropbacks": 786,
++        "plays": 1202,
++        "sixOrMore": 106
++      }
++    }
++  },
++  "0.08/0.15": {
++    "byDownDistance": {
++      "earlyLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 359,
++          "exactFive": 348,
++          "offensiveDropbacks": 361,
++          "plays": 808,
++          "sixOrMore": 11
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 219,
++          "exactFive": 201,
++          "offensiveDropbacks": 196,
++          "plays": 296,
++          "sixOrMore": 18
++        }
++      },
++      "earlyMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 72,
++          "exactFive": 70,
++          "offensiveDropbacks": 63,
++          "plays": 166,
++          "sixOrMore": 2
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 35,
++          "exactFive": 33,
++          "offensiveDropbacks": 29,
++          "plays": 43,
++          "sixOrMore": 2
++        }
++      },
++      "earlyShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 35,
++          "exactFive": 34,
++          "offensiveDropbacks": 19,
++          "plays": 83,
++          "sixOrMore": 1
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 13,
++          "exactFive": 9,
++          "offensiveDropbacks": 12,
++          "plays": 26,
++          "sixOrMore": 4
++        }
++      },
++      "lateLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 21,
++          "exactFive": 14,
++          "offensiveDropbacks": 20,
++          "plays": 26,
++          "sixOrMore": 7
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 58,
++          "exactFive": 37,
++          "offensiveDropbacks": 57,
++          "plays": 60,
++          "sixOrMore": 21
++        }
++      },
++      "lateMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 13,
++          "exactFive": 13,
++          "offensiveDropbacks": 12,
++          "plays": 16,
++          "sixOrMore": 0
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 33,
++          "exactFive": 23,
++          "offensiveDropbacks": 31,
++          "plays": 33,
++          "sixOrMore": 10
++        }
++      },
++      "lateShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 33,
++          "exactFive": 28,
++          "offensiveDropbacks": 23,
++          "plays": 76,
++          "sixOrMore": 5
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 21,
++          "exactFive": 17,
++          "offensiveDropbacks": 19,
++          "plays": 26,
++          "sixOrMore": 4
++        }
++      }
++    },
++    "coverage": {
++      "bothWithFortyPriorDropbacks": 3428,
++      "twoTEWithNamedUnits": 6525
++    },
++    "sameDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 23.277,
++        "exactFive": 21.377,
++        "offensiveDropbacks": 15.634,
++        "sixOrMore": 1.9
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 651,
++        "bothFrequentlyTargeted": 381
++      },
++      "strata": 92,
++      "weight": 295
++    },
++    "sameOffenseDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 14.358,
++        "exactFive": 17.388,
++        "offensiveDropbacks": 26.652,
++        "sixOrMore": -3.03
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 82,
++        "bothFrequentlyTargeted": 61
++      },
++      "strata": 17,
++      "weight": 33
++    },
++    "totals": {
++      "atLeastOneRarelyTargeted": {
++        "atLeastFive": 533,
++        "exactFive": 507,
++        "offensiveDropbacks": 498,
++        "plays": 1175,
++        "sixOrMore": 26
++      },
++      "bothFrequentlyTargeted": {
++        "atLeastFive": 379,
++        "exactFive": 320,
++        "offensiveDropbacks": 344,
++        "plays": 484,
++        "sixOrMore": 59
++      }
++    }
++  },
++  "0.10/0.15": {
++    "byDownDistance": {
++      "earlyLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 513,
++          "exactFive": 484,
++          "offensiveDropbacks": 554,
++          "plays": 1161,
++          "sixOrMore": 29
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 219,
++          "exactFive": 201,
++          "offensiveDropbacks": 196,
++          "plays": 296,
++          "sixOrMore": 18
++        }
++      },
++      "earlyMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 91,
++          "exactFive": 85,
++          "offensiveDropbacks": 83,
++          "plays": 214,
++          "sixOrMore": 6
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 35,
++          "exactFive": 33,
++          "offensiveDropbacks": 29,
++          "plays": 43,
++          "sixOrMore": 2
++        }
++      },
++      "earlyShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 50,
++          "exactFive": 46,
++          "offensiveDropbacks": 26,
++          "plays": 119,
++          "sixOrMore": 4
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 13,
++          "exactFive": 9,
++          "offensiveDropbacks": 12,
++          "plays": 26,
++          "sixOrMore": 4
++        }
++      },
++      "lateLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 28,
++          "exactFive": 15,
++          "offensiveDropbacks": 27,
++          "plays": 33,
++          "sixOrMore": 13
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 58,
++          "exactFive": 37,
++          "offensiveDropbacks": 57,
++          "plays": 60,
++          "sixOrMore": 21
++        }
++      },
++      "lateMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 16,
++          "exactFive": 16,
++          "offensiveDropbacks": 17,
++          "plays": 22,
++          "sixOrMore": 0
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 33,
++          "exactFive": 23,
++          "offensiveDropbacks": 31,
++          "plays": 33,
++          "sixOrMore": 10
++        }
++      },
++      "lateShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 50,
++          "exactFive": 42,
++          "offensiveDropbacks": 36,
++          "plays": 104,
++          "sixOrMore": 8
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 21,
++          "exactFive": 17,
++          "offensiveDropbacks": 19,
++          "plays": 26,
++          "sixOrMore": 4
++        }
++      }
++    },
++    "coverage": {
++      "bothWithFortyPriorDropbacks": 3428,
++      "twoTEWithNamedUnits": 6525
++    },
++    "sameDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 22.933,
++        "exactFive": 21.549,
++        "offensiveDropbacks": 13.348,
++        "sixOrMore": 1.383
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 908,
++        "bothFrequentlyTargeted": 405
++      },
++      "strata": 103,
++      "weight": 331
++    },
++    "sameOffenseDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 19.414,
++        "exactFive": 20.646,
++        "offensiveDropbacks": 22.486,
++        "sixOrMore": -1.232
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 130,
++        "bothFrequentlyTargeted": 102
++      },
++      "strata": 29,
++      "weight": 58
++    },
++    "totals": {
++      "atLeastOneRarelyTargeted": {
++        "atLeastFive": 748,
++        "exactFive": 688,
++        "offensiveDropbacks": 743,
++        "plays": 1653,
++        "sixOrMore": 60
++      },
++      "bothFrequentlyTargeted": {
++        "atLeastFive": 379,
++        "exactFive": 320,
++        "offensiveDropbacks": 344,
++        "plays": 484,
++        "sixOrMore": 59
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/TwoReceivingTightEnds/season-2024.json b/Tools/Experiments/TwoReceivingTightEnds/season-2024.json
+new file mode 100644
+index 0000000..096ba8e
+--- /dev/null
++++ b/Tools/Experiments/TwoReceivingTightEnds/season-2024.json
+@@ -0,0 +1,446 @@
++{
++  "0.08/0.12": {
++    "byDownDistance": {
++      "earlyLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 363,
++          "exactFive": 355,
++          "offensiveDropbacks": 391,
++          "plays": 779,
++          "sixOrMore": 8
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 726,
++          "exactFive": 688,
++          "offensiveDropbacks": 720,
++          "plays": 1216,
++          "sixOrMore": 38
++        }
++      },
++      "earlyMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 53,
++          "exactFive": 52,
++          "offensiveDropbacks": 55,
++          "plays": 125,
++          "sixOrMore": 1
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 116,
++          "exactFive": 114,
++          "offensiveDropbacks": 116,
++          "plays": 199,
++          "sixOrMore": 2
++        }
++      },
++      "earlyShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 35,
++          "exactFive": 35,
++          "offensiveDropbacks": 19,
++          "plays": 93,
++          "sixOrMore": 0
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 66,
++          "exactFive": 65,
++          "offensiveDropbacks": 45,
++          "plays": 112,
++          "sixOrMore": 1
++        }
++      },
++      "lateLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 15,
++          "exactFive": 7,
++          "offensiveDropbacks": 14,
++          "plays": 16,
++          "sixOrMore": 8
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 80,
++          "exactFive": 47,
++          "offensiveDropbacks": 76,
++          "plays": 80,
++          "sixOrMore": 33
++        }
++      },
++      "lateMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 16,
++          "exactFive": 11,
++          "offensiveDropbacks": 17,
++          "plays": 21,
++          "sixOrMore": 5
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 72,
++          "exactFive": 46,
++          "offensiveDropbacks": 69,
++          "plays": 74,
++          "sixOrMore": 26
++        }
++      },
++      "lateShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 28,
++          "exactFive": 27,
++          "offensiveDropbacks": 35,
++          "plays": 76,
++          "sixOrMore": 1
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 67,
++          "exactFive": 62,
++          "offensiveDropbacks": 56,
++          "plays": 101,
++          "sixOrMore": 5
++        }
++      }
++    },
++    "coverage": {
++      "bothWithFortyPriorDropbacks": 4077,
++      "twoTEWithNamedUnits": 7315
++    },
++    "sameDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 9.923,
++        "exactFive": 9.718,
++        "offensiveDropbacks": 4.433,
++        "sixOrMore": 0.206
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 1014,
++        "bothFrequentlyTargeted": 1445
++      },
++      "strata": 183,
++      "weight": 848
++    },
++    "sameOffenseDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 20.367,
++        "exactFive": 19.455,
++        "offensiveDropbacks": 0.099,
++        "sixOrMore": 0.912
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 223,
++        "bothFrequentlyTargeted": 162
++      },
++      "strata": 54,
++      "weight": 124
++    },
++    "totals": {
++      "atLeastOneRarelyTargeted": {
++        "atLeastFive": 510,
++        "exactFive": 487,
++        "offensiveDropbacks": 531,
++        "plays": 1110,
++        "sixOrMore": 23
++      },
++      "bothFrequentlyTargeted": {
++        "atLeastFive": 1127,
++        "exactFive": 1022,
++        "offensiveDropbacks": 1082,
++        "plays": 1782,
++        "sixOrMore": 105
++      }
++    }
++  },
++  "0.08/0.15": {
++    "byDownDistance": {
++      "earlyLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 363,
++          "exactFive": 355,
++          "offensiveDropbacks": 391,
++          "plays": 779,
++          "sixOrMore": 8
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 346,
++          "exactFive": 328,
++          "offensiveDropbacks": 377,
++          "plays": 603,
++          "sixOrMore": 18
++        }
++      },
++      "earlyMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 53,
++          "exactFive": 52,
++          "offensiveDropbacks": 55,
++          "plays": 125,
++          "sixOrMore": 1
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 58,
++          "exactFive": 57,
++          "offensiveDropbacks": 62,
++          "plays": 101,
++          "sixOrMore": 1
++        }
++      },
++      "earlyShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 35,
++          "exactFive": 35,
++          "offensiveDropbacks": 19,
++          "plays": 93,
++          "sixOrMore": 0
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 31,
++          "exactFive": 31,
++          "offensiveDropbacks": 18,
++          "plays": 47,
++          "sixOrMore": 0
++        }
++      },
++      "lateLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 15,
++          "exactFive": 7,
++          "offensiveDropbacks": 14,
++          "plays": 16,
++          "sixOrMore": 8
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 49,
++          "exactFive": 29,
++          "offensiveDropbacks": 47,
++          "plays": 49,
++          "sixOrMore": 20
++        }
++      },
++      "lateMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 16,
++          "exactFive": 11,
++          "offensiveDropbacks": 17,
++          "plays": 21,
++          "sixOrMore": 5
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 35,
++          "exactFive": 23,
++          "offensiveDropbacks": 34,
++          "plays": 35,
++          "sixOrMore": 12
++        }
++      },
++      "lateShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 28,
++          "exactFive": 27,
++          "offensiveDropbacks": 35,
++          "plays": 76,
++          "sixOrMore": 1
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 38,
++          "exactFive": 36,
++          "offensiveDropbacks": 30,
++          "plays": 51,
++          "sixOrMore": 2
++        }
++      }
++    },
++    "coverage": {
++      "bothWithFortyPriorDropbacks": 4077,
++      "twoTEWithNamedUnits": 7315
++    },
++    "sameDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 8.192,
++        "exactFive": 7.278,
++        "offensiveDropbacks": 8.387,
++        "sixOrMore": 0.914
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 866,
++        "bothFrequentlyTargeted": 693
++      },
++      "strata": 135,
++      "weight": 530
++    },
++    "sameOffenseDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 11.35,
++        "exactFive": 9.758,
++        "offensiveDropbacks": 0.29,
++        "sixOrMore": 1.593
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 139,
++        "bothFrequentlyTargeted": 82
++      },
++      "strata": 32,
++      "weight": 71
++    },
++    "totals": {
++      "atLeastOneRarelyTargeted": {
++        "atLeastFive": 510,
++        "exactFive": 487,
++        "offensiveDropbacks": 531,
++        "plays": 1110,
++        "sixOrMore": 23
++      },
++      "bothFrequentlyTargeted": {
++        "atLeastFive": 557,
++        "exactFive": 504,
++        "offensiveDropbacks": 568,
++        "plays": 886,
++        "sixOrMore": 53
++      }
++    }
++  },
++  "0.10/0.15": {
++    "byDownDistance": {
++      "earlyLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 525,
++          "exactFive": 515,
++          "offensiveDropbacks": 572,
++          "plays": 1147,
++          "sixOrMore": 10
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 346,
++          "exactFive": 328,
++          "offensiveDropbacks": 377,
++          "plays": 603,
++          "sixOrMore": 18
++        }
++      },
++      "earlyMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 73,
++          "exactFive": 72,
++          "offensiveDropbacks": 76,
++          "plays": 173,
++          "sixOrMore": 1
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 58,
++          "exactFive": 57,
++          "offensiveDropbacks": 62,
++          "plays": 101,
++          "sixOrMore": 1
++        }
++      },
++      "earlyShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 46,
++          "exactFive": 46,
++          "offensiveDropbacks": 28,
++          "plays": 133,
++          "sixOrMore": 0
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 31,
++          "exactFive": 31,
++          "offensiveDropbacks": 18,
++          "plays": 47,
++          "sixOrMore": 0
++        }
++      },
++      "lateLong": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 27,
++          "exactFive": 10,
++          "offensiveDropbacks": 26,
++          "plays": 29,
++          "sixOrMore": 17
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 49,
++          "exactFive": 29,
++          "offensiveDropbacks": 47,
++          "plays": 49,
++          "sixOrMore": 20
++        }
++      },
++      "lateMedium": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 30,
++          "exactFive": 25,
++          "offensiveDropbacks": 28,
++          "plays": 35,
++          "sixOrMore": 5
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 35,
++          "exactFive": 23,
++          "offensiveDropbacks": 34,
++          "plays": 35,
++          "sixOrMore": 12
++        }
++      },
++      "lateShort": {
++        "atLeastOneRarelyTargeted": {
++          "atLeastFive": 45,
++          "exactFive": 43,
++          "offensiveDropbacks": 45,
++          "plays": 104,
++          "sixOrMore": 2
++        },
++        "bothFrequentlyTargeted": {
++          "atLeastFive": 38,
++          "exactFive": 36,
++          "offensiveDropbacks": 30,
++          "plays": 51,
++          "sixOrMore": 2
++        }
++      }
++    },
++    "coverage": {
++      "bothWithFortyPriorDropbacks": 4077,
++      "twoTEWithNamedUnits": 7315
++    },
++    "sameDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 10.119,
++        "exactFive": 9.559,
++        "offensiveDropbacks": 8.96,
++        "sixOrMore": 0.56
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 1276,
++        "bothFrequentlyTargeted": 722
++      },
++      "strata": 155,
++      "weight": 630
++    },
++    "sameOffenseDefenseDownFieldAndClock": {
++      "percentagePointDifference": {
++        "atLeastFive": 12.716,
++        "exactFive": 11.023,
++        "offensiveDropbacks": 1.239,
++        "sixOrMore": 1.693
++      },
++      "playsInComparableStrata": {
++        "atLeastOneRarelyTargeted": 168,
++        "bothFrequentlyTargeted": 86
++      },
++      "strata": 33,
++      "weight": 75
++    },
++    "totals": {
++      "atLeastOneRarelyTargeted": {
++        "atLeastFive": 746,
++        "exactFive": 711,
++        "offensiveDropbacks": 775,
++        "plays": 1621,
++        "sixOrMore": 35
++      },
++      "bothFrequentlyTargeted": {
++        "atLeastFive": 557,
++        "exactFive": 504,
++        "offensiveDropbacks": 568,
++        "plays": 886,
++        "sixOrMore": 53
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/TwoReceivingTightEnds/study.py b/Tools/Experiments/TwoReceivingTightEnds/study.py
+new file mode 100644
+index 0000000..5a4e6e9
+--- /dev/null
++++ b/Tools/Experiments/TwoReceivingTightEnds/study.py
+@@ -0,0 +1,136 @@
++"""Compare defensive back usage against tight ends with different previous receiving work."""
++import argparse
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++import re
++
++DEFENSIVE_BACKS = {"CB", "DB", "NB", "S", "SAF", "SS", "FS"}
++METRICS = ("atLeastFive", "exactFive", "sixOrMore", "offensiveDropbacks")
++
++
++def charted_unit(row, side):
++    players = row[f"{side}_players"].split(";")
++    positions = row[f"{side}_positions"].split(";")
++    if len(players) != 11 or len(set(players)) != 11 or len(positions) != 11:
++        return []
++    if any(not player.startswith("00-") for player in players) or any(pos in ("", "NA") for pos in positions):
++        return []
++    return list(zip(players, positions))
++
++
++def regular_season_plays(filename):
++    plays = {}
++    with gzip.open(filename, "rt", encoding="utf8", newline="") as source:
++        for row in csv.DictReader(source):
++            if row["season_type"] != "REG" or row["qtr"] not in ("1", "2", "3", "4") or row["down"] not in ("1", "2", "3", "4"):
++                continue
++            if row["play_type"] not in ("pass", "run") or any(row[key] == "1" for key in ("qb_kneel", "qb_spike", "two_point_attempt")):
++                continue
++            if row["ydstogo"] in ("NA", "") or row["yardline_100"] in ("NA", "") or not row["defteam"]:
++                continue
++            distance = float(row["ydstogo"])
++            band = ("early" if int(row["down"]) <= 2 else "late") + ("Short" if distance <= 3 else "Medium" if distance <= 6 else "Long")
++            clock = row["quarter_seconds_remaining"]
++            late_half = row["qtr"] in ("2", "4") and clock not in ("", "NA") and float(clock) <= 120
++            situation = (row["defteam"], band, "red" if float(row["yardline_100"]) <= 20 else "field", "lateHalf" if late_half else "normal")
++            play_key = (row["game_id"], int(row["play_id"]))
++            plays[play_key] = (int(row["week"]), situation, row["posteam"], row["qb_dropback"] == "1", row["receiver_player_id"])
++    return plays
++
++
++def charted_weeks(plays, filename):
++    weeks = defaultdict(list)
++    with filename.open(encoding="utf8", newline="") as source:
++        for row in csv.DictReader(source):
++            key = (row["nflverse_game_id"], int(row["play_id"]))
++            if key not in plays:
++                continue
++            tight_ends = tuple(player for player, pos in charted_unit(row, "offense") if pos == "TE")
++            if not tight_ends:
++                continue
++            personnel = {pos: int(count) for count, pos in re.findall(r"(\d+)\s+([A-Z]+)", row["offense_personnel"])}
++            is_twelve = (personnel.get("RB", 0) + personnel.get("FB", 0) == 1 and
++                         personnel.get("TE") == 2 and personnel.get("WR") == 2 and len(tight_ends) == 2)
++            defense = charted_unit(row, "defense")
++            backs = sum(pos in DEFENSIVE_BACKS for _, pos in defense) if defense else None
++            week, situation, team, dropback, target = plays[key]
++            weeks[week].append((situation, team, dropback, target, tight_ends, is_twelve, backs))
++    return weeks
++
++
++def matched_difference(groups):
++    weight_sum = 0
++    strata = 0
++    deltas = Counter()
++    support = Counter()
++    for roles in groups.values():
++        if len(roles) != 2:
++            continue
++        high, low = roles["bothFrequentlyTargeted"], roles["atLeastOneRarelyTargeted"]
++        weight = min(high["plays"], low["plays"])
++        for label, counts in roles.items():
++            support[label] += counts["plays"]
++        weight_sum += weight
++        strata += 1
++        for key in METRICS:
++            deltas[key] += weight * (high[key] / high["plays"] - low[key] / low["plays"])
++    return {"strata": strata, "weight": weight_sum, "playsInComparableStrata": support,
++            "percentagePointDifference": {k: round(100 * v / weight_sum, 3) for k, v in deltas.items()}}
++
++
++def compare(weeks, lower, upper):
++    history = {}
++    coverage = Counter()
++    groups = defaultdict(lambda: defaultdict(Counter))
++    pairs = defaultdict(lambda: defaultdict(Counter))
++    totals = defaultdict(Counter)
++    by_down = defaultdict(lambda: defaultdict(Counter))
++    for week, plays in sorted(weeks.items()):
++        recent = defaultdict(Counter)
++        for past, counts in history.items():
++            if past >= week - 8:
++                for player, count in counts.items():
++                    recent[player].update(count)
++        week_counts = defaultdict(Counter)
++        for situation, team, dropback, target, tight_ends, is_twelve, backs in plays:
++            if dropback:
++                for player in tight_ends:
++                    count = week_counts[(team, player)]
++                    count["dropbacks"] += 1
++                    count["targets"] += target == player
++            if not is_twelve or backs is None:
++                continue
++            coverage["twoTEWithNamedUnits"] += 1
++            tape = [recent[(team, player)] for player in tight_ends]
++            if min(count["dropbacks"] for count in tape) < 40:
++                continue
++            coverage["bothWithFortyPriorDropbacks"] += 1
++            second_rate = min(count["targets"] / count["dropbacks"] for count in tape)
++            if second_rate >= upper:
++                role = "bothFrequentlyTargeted"
++            elif second_rate <= lower:
++                role = "atLeastOneRarelyTargeted"
++            else:
++                continue
++            values = {"plays": 1, "exactFive": int(backs == 5), "atLeastFive": int(backs >= 5),
++                      "sixOrMore": int(backs >= 6), "offensiveDropbacks": int(dropback)}
++            for counter in (groups[situation][role], pairs[situation + (team,)][role], totals[role], by_down[situation[1]][role]):
++                counter.update(values)
++        history[week] = week_counts
++    return {"coverage": coverage, "totals": totals, "byDownDistance": by_down,
++            "sameDefenseDownFieldAndClock": matched_difference(groups),
++            "sameOffenseDefenseDownFieldAndClock": matched_difference(pairs)}
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("pbp", type=Path)
++    parser.add_argument("participation", type=Path)
++    args = parser.parse_args()
++    weeks = charted_weeks(regular_season_plays(args.pbp), args.participation)
++    results = {f"{low:.2f}/{high:.2f}": compare(weeks, low, high)
++               for low, high in [(0.08, 0.12), (0.08, 0.15), (0.10, 0.15)]}
++    print(json.dumps(results, indent=2, sort_keys=True))

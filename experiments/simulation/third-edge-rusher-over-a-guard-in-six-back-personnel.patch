@@ -1,0 +1,4616 @@
+From 27bf5ee933e4cc73d382cbbd7c569743976dbed9 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 16:37:52 -0600
+Subject: [PATCH] Use an available third edge rusher for an earned inside
+ matchup
+
+---
+ .../PersonnelCore/Football/FootballGame.swift |    5 +-
+ .../Football/PersonnelGroup.swift             |   52 +-
+ Sources/PersonnelCore/Football/PlayFilm.swift |    7 +
+ .../InteriorEdgeFrontTests.swift              |   84 +
+ Tools/Experiments/InteriorEdgeRush/README.md  |    9 +
+ ...x-back-fronts-and-observed-nfl-rushes.json | 2263 +++++++++++++++++
+ Tools/Experiments/InteriorEdgeRush/main.swift |  117 +
+ ...ched-front-assignments-in-two-leagues.json | 1845 ++++++++++++++
+ Tools/Experiments/InteriorEdgeRush/nfl.py     |   84 +
+ 9 files changed, 4462 insertions(+), 4 deletions(-)
+ create mode 100644 Tests/PersonnelCoreTests/InteriorEdgeFrontTests.swift
+ create mode 100644 Tools/Experiments/InteriorEdgeRush/README.md
+ create mode 100644 Tools/Experiments/InteriorEdgeRush/listed-six-back-fronts-and-observed-nfl-rushes.json
+ create mode 100644 Tools/Experiments/InteriorEdgeRush/main.swift
+ create mode 100644 Tools/Experiments/InteriorEdgeRush/matched-front-assignments-in-two-leagues.json
+ create mode 100644 Tools/Experiments/InteriorEdgeRush/nfl.py
+
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index 94c7464..c162ab7 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -171,9 +171,12 @@ public struct FootballGame {
+             let offense = heavy ? personnel : attackers.alignReceivers(personnel, against: defenders, seed: random.state)
+             let package = defensivePlan.package(against: offense, quarter: quarter, seconds: seconds, margin: margin,
+                                                 down: down, distance: distance, spot: spot, draw: nickelDraw)
++            let passingFront = (down >= 3 && distance >= 5) ||
++                ((quarter == 2 || quarter >= 4) && seconds <= 90 && margin <= 0 && distance >= 5)
+             var group = Formation(attackers: attackers, defenders: defenders, nickel: package != .base, heavy: heavy,
+                                   targetDraw: random.unit(), leftEdge: random.unit() < 0.5, offensiveWear: wear,
+-                                  defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime)
++                                  defensiveWear: wear, selectedOffense: offense, requestDime: package == .dime,
++                                  passingFront: passingFront)
+             event.personnel = group.personnel
+             event.offensiveUnit = group.offense.map(\.id)
+             event.defensiveUnit = group.defense.map(\.id)
+diff --git a/Sources/PersonnelCore/Football/PersonnelGroup.swift b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+index c57812e..790daef 100644
+--- a/Sources/PersonnelCore/Football/PersonnelGroup.swift
++++ b/Sources/PersonnelCore/Football/PersonnelGroup.swift
+@@ -186,6 +186,39 @@ struct AvailableRoster {
+         return assignment(best) + willingness >= assignment(nickel[5]) ? best : nil
+     }
+ 
++    /// On a passing down an end may play over a guard. Compare the complete pair
++    /// so moving an excellent outside rusher inside also costs his outside matchup.
++    func passRushFront(_ defense: inout [Athlete], wear: [Int: Double]) -> InteriorEdgeSide? {
++        guard defense[0].position == .edge, defense[3].position == .edge,
++              defense[1].position == .dt, defense[2].position == .dt,
++              let reserve = firstAvailable(.edge, excluding: Set(defense.map(\.id)), wear: wear) else { return nil }
++
++        func value(_ inside: Athlete, _ outside: Athlete) -> Double {
++            // A lighter inside front still has to handle a draw or a change of call.
++            let anchor = 0.65 * inside.skills.power + 0.35 * inside.skills.technique
++            let fatigue = 7 * (wear[inside.id, default: 0] + wear[outside.id, default: 0])
++            return 0.78 * inside.skills.interiorRush + 0.22 * anchor + outside.skills.edgeRush - fatigue
++        }
++
++        var bestGain = 2.5 - 2 * (club.plan.defensiveAdaptation ?? 0.5)
++        var best: (side: InteriorEdgeSide, inside: Athlete, outside: Athlete)?
++        for side in InteriorEdgeSide.allCases {
++            let tackle = defense[side.inside], end = defense[side.outside]
++            let original = value(tackle, end)
++            for pair in [(inside: end, outside: reserve), (inside: reserve, outside: end)] {
++                let gain = value(pair.inside, pair.outside) - original
++                if gain > bestGain {
++                    bestGain = gain
++                    best = (side, pair.inside, pair.outside)
++                }
++            }
++        }
++        guard let best else { return nil }
++        defense[best.side.inside] = best.inside
++        defense[best.side.outside] = best.outside
++        return best.side
++    }
++
+     func specialist(_ position: Position) -> Athlete {
+         byPosition[position]?.first ?? adjacentCover(for: position, excluding: [], wear: [:])
+             ?? lastResort(for: position, excluding: [])
+@@ -225,6 +258,9 @@ extension Position {
+ }
+ 
+ extension Skills {
++    var edgeRush: Double { technique * 0.53 + speed * 0.47 }
++    var interiorRush: Double { power * 0.48 + technique * 0.42 + speed * 0.10 }
++
+     // OL movement is on the common skill scale; their typical movement is below their anchor.
+     static let lineMovementOffset = 15.0
+ 
+@@ -301,10 +337,18 @@ extension StaffPlan {
+     }
+ }
+ 
++enum InteriorEdgeSide: String, Codable, CaseIterable {
++    case offensiveLeft, offensiveRight
++
++    var inside: Int { self == .offensiveLeft ? 2 : 1 }
++    var outside: Int { self == .offensiveLeft ? 3 : 0 }
++}
++
+ /// The sixth back's position is absent from older gamebooks.
+ struct ScrimmagePersonnel: Codable, Equatable {
+     let twoTightEnds, nickel: Bool
+     var dimeBack: Position?
++    var insideEdge: InteriorEdgeSide?
+     var emergencyPlayers: [Int]?
+     var underCenter: Bool?
+ 
+@@ -320,6 +364,7 @@ struct ScrimmagePersonnel: Codable, Equatable {
+         guard let dimeBack else { return Self.nickelDefense }
+         var slots = Self.nickelDefense
+         slots[5] = dimeBack
++        if let insideEdge { slots[insideEdge.inside] = .edge }
+         return slots
+     }
+ 
+@@ -366,7 +411,7 @@ struct Formation {
+         ProtectionDuel(lane: .edge, blocker: tackle, rusher: edge,
+                        protection: tackle.skills.edgeProtection(width: edge.style.vertical,
+                                                                  speedAdvantage: edge.skills.speed - edge.skills.power),
+-                       rush: edge.skills.technique * 0.53 + edge.skills.speed * 0.47)
++                       rush: edge.skills.edgeRush)
+     }
+ 
+     func interiorMatchup(overCenter: Bool) -> ProtectionDuel {
+@@ -376,7 +421,7 @@ struct Formation {
+         let partner = overCenter ? guardPlayer : center
+         let rusher = defense[left ? 2 : 1]
+         let protection = blocker.skills.interiorProtection(alongside: partner.skills)
+-        let rush = rusher.skills.power * 0.48 + rusher.skills.technique * 0.42 + rusher.skills.speed * 0.10
++        let rush = rusher.skills.interiorRush
+         return ProtectionDuel(lane: .interior, blocker: blocker, rusher: rusher, protection: protection, rush: rush)
+     }
+ 
+@@ -482,13 +527,14 @@ struct Formation {
+ 
+     init(attackers: AvailableRoster, defenders: AvailableRoster, nickel: Bool, heavy: Bool,
+          targetDraw: Double, leftEdge: Bool, offensiveWear: [Int: Double], defensiveWear: [Int: Double],
+-         selectedOffense: [Athlete]? = nil, requestDime: Bool = false) {
++         selectedOffense: [Athlete]? = nil, requestDime: Bool = false, passingFront: Bool = false) {
+         var personnel = ScrimmagePersonnel(twoTightEnds: heavy, nickel: nickel)
+         let offense = selectedOffense ?? attackers.offensiveUnit(twoEnds: heavy, wear: offensiveWear)
+         var defense = defenders.defensiveUnit(personnel: personnel, against: offense, wear: defensiveWear)
+         if requestDime && nickel, let sixth = defenders.dimeBack(behind: defense, against: offense, wear: defensiveWear) {
+             defense[5] = sixth
+             personnel.dimeBack = sixth.position
++            if passingFront { personnel.insideEdge = defenders.passRushFront(&defense, wear: defensiveWear) }
+         }
+         personnel.recordEmergencyPlayers(offense: offense, defense: defense)
+         self.personnel = personnel
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 2690dc3..c3827ab 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -396,6 +396,13 @@ public extension PlayEvent {
+         }
+         if let injury = player("Injured", injuredID) { film.credits.append(injury) }
+         if kind != .kickoff, down == 4, !firstDown, detail.contains("Turnover on downs") { film.result += " · turnover on downs" }
++        if let personnel, personnel.dimeBack != nil, defensiveUnit.count == 11, spike != true,
++           [.run, .fumble, .sack, .scramble, .completion, .incompletion, .interception].contains(kind) {
++            film.chart.append(FilmFact(label: "Dime back", value: name(defensiveUnit[5])))
++            if let side = personnel.insideEdge {
++                film.chart.append(FilmFact(label: "Inside end", value: name(defensiveUnit[side.inside])))
++            }
++        }
+         return film
+     }
+ }
+diff --git a/Tests/PersonnelCoreTests/InteriorEdgeFrontTests.swift b/Tests/PersonnelCoreTests/InteriorEdgeFrontTests.swift
+new file mode 100644
+index 0000000..26c250f
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/InteriorEdgeFrontTests.swift
+@@ -0,0 +1,84 @@
++import XCTest
++@testable import PersonnelCore
++
++final class InteriorEdgeFrontTests: XCTestCase {
++    func testMovingAnEndInsidePreservesHisReplacementAndTheCoverageUnit() throws {
++        let league = Career(seed: 76_214)
++        let offense = try AvailableRoster(league.clubs[0])
++        var club = league.clubs[1]
++        let edges = club.depth(at: .edge), tackles = club.depth(at: .dt)
++        func set(_ player: Athlete, _ power: Double, _ speed: Double, _ technique: Double) {
++            let index = club.players.firstIndex { $0.id == player.id }!
++            club.players[index].skills = Skills(power: power, speed: speed, technique: technique,
++                                               awareness: 85, hands: 60, stamina: 90)
++        }
++        set(edges[0], 62, 94, 90)
++        set(edges[1], 97, 57, 91)
++        set(edges[2], 54, 98, 93)
++        set(tackles[0], 97, 70, 96)
++        set(tackles[1], 48, 44, 52)
++        set(club.depth(at: .cb)[3], 98, 99, 98)
++        let defense = try AvailableRoster(club)
++        func formation(_ passing: Bool) -> Formation {
++            Formation(attackers: offense, defenders: defense, nickel: true, heavy: false,
++                      targetDraw: 0.65, leftEdge: true, offensiveWear: [:], defensiveWear: [:],
++                      requestDime: true, passingFront: passing)
++        }
++        let normal = formation(false), rush = formation(true)
++        XCTAssertNotNil(normal.personnel.dimeBack)
++        XCTAssertNil(normal.personnel.insideEdge)
++        XCTAssertEqual(rush.personnel.insideEdge, .offensiveLeft)
++        XCTAssertEqual(rush.defense[2].id, edges[1].id)
++        XCTAssertEqual(rush.defense[3].id, edges[2].id)
++        XCTAssertEqual(rush.defense.filter { $0.position == .edge }.count, 3)
++        XCTAssertEqual(rush.defense.filter { $0.position == .dt }.count, 1)
++        XCTAssertEqual(Set(rush.defense.map(\.id)).count, 11)
++        XCTAssertNil(rush.personnel.emergencyPlayers)
++        for i in rush.defense.indices where i != 2 && i != 3 {
++            XCTAssertEqual(normal.defense[i].id, rush.defense[i].id)
++        }
++        let inside = rush.interiorMatchup(overCenter: false)
++        XCTAssertEqual(inside.blocker.id, rush.offense[3].id)
++        XCTAssertEqual(inside.rusher.id, edges[1].id)
++        XCTAssertEqual(inside.rush, rush.defense[2].skills.interiorRush, accuracy: 0.0001)
++        XCTAssertEqual(rush.edgeMatchup.rusher.id, edges[2].id)
++        let copy = try JSONDecoder().decode(ScrimmagePersonnel.self, from: JSONEncoder().encode(rush.personnel))
++        XCTAssertEqual(copy, rush.personnel)
++        XCTAssertEqual(copy.defenseSlots[2], .edge)
++        var match = try FootballGame(home: league.clubs[0], away: club, seed: 182)
++        var play = try XCTUnwrap(match.finish().events.first { $0.pass != nil })
++        play.personnel = copy
++        play.defensiveUnit = rush.defense.map(\.id)
++        let chart = play.film(name: { String($0) }).chart
++        XCTAssertEqual(chart.first { $0.label == "Dime back" }?.value, String(rush.defense[5].id))
++        XCTAssertEqual(chart.first { $0.label == "Inside end" }?.value, String(edges[1].id))
++        play.defensiveUnit = []
++        XCTAssertFalse(play.film(name: { String($0) }).chart.contains { $0.label == "Inside end" })
++    }
++
++    func testPoorOrUnavailableThirdEdgeKeepsTheTacklesOnTheField() throws {
++        let league = Career(seed: 76_214)
++        let attack = try AvailableRoster(league.clubs[0]).offensiveUnit(twoEnds: false, wear: [:])
++        var club = league.clubs[1]
++        let starters = Set(club.depth(at: .edge).prefix(2).map(\.id))
++        for i in club.players.indices where club.players[i].position == .dt {
++            club.players[i].skills = Skills(power: 98, speed: 97, technique: 98, awareness: 90, hands: 50, stamina: 90)
++        }
++        for i in club.players.indices where club.players[i].position == .edge && !starters.contains(club.players[i].id) {
++            club.players[i].skills = Skills(power: 35, speed: 35, technique: 35, awareness: 40, hands: 50, stamina: 90)
++        }
++        for absence in [false, true] {
++            if absence {
++                for i in club.players.indices where club.players[i].position == .edge && !starters.contains(club.players[i].id) {
++                    club.players[i].weeksOut = 3
++                }
++            }
++            let roster = try AvailableRoster(club)
++            var defense = roster.defensiveUnit(personnel: .init(twoTightEnds: false, nickel: true),
++                                               against: attack, wear: [:])
++            let original = defense.map(\.id)
++            XCTAssertNil(roster.passRushFront(&defense, wear: [:]))
++            XCTAssertEqual(defense.map(\.id), original)
++        }
++    }
++}
+diff --git a/Tools/Experiments/InteriorEdgeRush/README.md b/Tools/Experiments/InteriorEdgeRush/README.md
+new file mode 100644
+index 0000000..08d397e
+--- /dev/null
++++ b/Tools/Experiments/InteriorEdgeRush/README.md
+@@ -0,0 +1,9 @@
++# An edge rusher over a guard
++
++A coach can keep six defensive backs and bring a third edge player into the four-man front. On a passing down the staff compares each end’s work over a guard and outside a tackle, the healthy reserve and the cost of taking an interior player off the field. A tired or poor fit can keep the original front together. A run against this unit uses the blocks and pursuit of the players actually selected. The snap chart identifies the inside end and the dime back.
++
++Across two 272-game schedules a third edge appeared on 1,880 regulation scrimmage plays. These inside ends had 834 charted rush assignments, 79 first pressures, seven additional pressures, 20 sacks and 24 first contacts on runs. On one third and eight, Piedmont’s David Morales finished the sack after moving inside against Brennan Maxwell. Isaac Maxwell lined up outside him. All 9,792 edge and tackle game lines in each version matched the underlying position snaps and sack credits. Scoring moved from 22.55 to 22.43 points per team game in one league and from 19.36 to 19.41 in the other. [Individual assignments, play examples and both schedules](matched-front-assignments-in-two-leagues.json)
++
++A 2023–24 NFL participation audit matched 6,908 regular-season scrimmage plays with six named defensive backs. On dropbacks with three listed linemen and two listed linebackers, four players rushed on 1,086 of 1,668 plays with a known count and three rushed on 178. Among all six-back dropbacks with exactly four rushers, 1,586 of 4,188 used three listed defensive ends or outside linebackers and one tackle or nose. Another 1,241 used two of each. Position listings and aggregate rush counts cannot identify which individual rushed inside. John Harbaugh described moving an end inside to suit his available players and acknowledged the tradeoff. [Counts by season and club](listed-six-back-fronts-and-observed-nfl-rushes.json) · [Giants coaching interview](https://www.giants.com/news/quotes-9-14-coach-john-harbaugh)
++
++Replay either schedule by compiling the core and this main file as in the parent DimePersonnel study, then supply the seed and a result path. Use the same observer on the control revision recorded in the output for a paired comparison. Both arms use the same opening rosters, schedule and weekly plans, with fatigue and injuries within each game. The NFL observer takes the season’s play-by-play CSV.GZ followed by its participation CSV. It omits scrimmage tries, spikes, kneels, overtime and incomplete defensive lineups. Missing and zero rusher counts are recorded separately. [NFL play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) · [Participation records](https://github.com/nflverse/nflverse-data/releases/tag/pbp_participation)
+diff --git a/Tools/Experiments/InteriorEdgeRush/listed-six-back-fronts-and-observed-nfl-rushes.json b/Tools/Experiments/InteriorEdgeRush/listed-six-back-fronts-and-observed-nfl-rushes.json
+new file mode 100644
+index 0000000..b6f53b5
+--- /dev/null
++++ b/Tools/Experiments/InteriorEdgeRush/listed-six-back-fronts-and-observed-nfl-rushes.json
+@@ -0,0 +1,2263 @@
++{
++  "2023": {
++    "byListedEdgeAndInsidePlayers": {
++      "0DL-5LB": {
++        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 13,
++        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 7,
++        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 7,
++        "3 listed DE/OLB, 2 ILB/MLB, 6 rushers": 2,
++        "4 listed DE/OLB, 1 ILB/MLB, 2 rushers": 1,
++        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 9,
++        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 54,
++        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 17,
++        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 4,
++        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 8
++      },
++      "1DL-4LB": {
++        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 14,
++        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 25,
++        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 15,
++        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 4,
++        "2 listed DE/OLB, 3 ILB/MLB, 4 rushers": 1,
++        "2 listed DE/OLB, 3 ILB/MLB, 5 rushers": 2,
++        "2 listed DE/OLB, 3 ILB/MLB, 6 rushers": 2,
++        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 1,
++        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 12,
++        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 33,
++        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 20,
++        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 7,
++        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
++        "3 listed DE/OLB, 2 ILB/MLB, 2 rushers": 1,
++        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 32,
++        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 43,
++        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 13,
++        "3 listed DE/OLB, 2 ILB/MLB, 6 rushers": 4,
++        "3 listed DE/OLB, 2 ILB/MLB, 7 rushers": 1,
++        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 3,
++        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 41,
++        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 4,
++        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 3,
++        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 2
++      },
++      "2DL-3LB": {
++        "1 listed DE/OLB, 2 ILB/MLB, 3 rushers": 7,
++        "1 listed DE/OLB, 2 ILB/MLB, 4 rushers": 4,
++        "1 listed DE/OLB, 2 ILB/MLB, 6 rushers": 1,
++        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 6,
++        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 285,
++        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 74,
++        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 12,
++        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 15,
++        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 93,
++        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 24,
++        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 5,
++        "2 listed DE/OLB, 2 ILB/MLB, 7 rushers": 1,
++        "2 listed DE/OLB, 3 ILB/MLB, 3 rushers": 1,
++        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 26,
++        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 5,
++        "3 listed DE/OLB, 0 ILB/MLB, 7 rushers": 1,
++        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 2,
++        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 23,
++        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 358,
++        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 79,
++        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 17,
++        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 4,
++        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 1,
++        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 1,
++        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 1,
++        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 18,
++        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 2,
++        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 5,
++        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 89,
++        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 21,
++        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 6,
++        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
++        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 3,
++        "5 listed DE/OLB, 0 ILB/MLB, 5 rushers": 3
++      },
++      "3DL-2LB": {
++        "1 listed DE/OLB, 1 ILB/MLB, 4 rushers": 4,
++        "1 listed DE/OLB, 1 ILB/MLB, 5 rushers": 3,
++        "1 listed DE/OLB, 1 ILB/MLB, 6 rushers": 1,
++        "2 listed DE/OLB, 0 ILB/MLB, 3 rushers": 1,
++        "2 listed DE/OLB, 0 ILB/MLB, 4 rushers": 4,
++        "2 listed DE/OLB, 0 ILB/MLB, 5 rushers": 4,
++        "2 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1,
++        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 12,
++        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 251,
++        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 72,
++        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 8,
++        "2 listed DE/OLB, 1 ILB/MLB, 7 rushers": 2,
++        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 5,
++        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 17,
++        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 12,
++        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 2,
++        "3 listed DE/OLB, 0 ILB/MLB, 3 rushers": 1,
++        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 25,
++        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 2,
++        "3 listed DE/OLB, 1 ILB/MLB, 1 rushers": 2,
++        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 1,
++        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 55,
++        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 230,
++        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 50,
++        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 17,
++        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 3,
++        "3 listed DE/OLB, 2 ILB/MLB, 1 rushers": 1,
++        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 1,
++        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 1,
++        "3 listed DE/OLB, 2 ILB/MLB, 6 rushers": 1,
++        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 3,
++        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 22,
++        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 6,
++        "4 listed DE/OLB, 0 ILB/MLB, 6 rushers": 2,
++        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 6,
++        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 42,
++        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 11,
++        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 4,
++        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 5
++      },
++      "4DL-1LB": {
++        "1 listed DE/OLB, 1 ILB/MLB, 4 rushers": 2,
++        "1 listed DE/OLB, 1 ILB/MLB, 5 rushers": 1,
++        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 3,
++        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 154,
++        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 36,
++        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 8,
++        "2 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
++        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 38,
++        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 16,
++        "3 listed DE/OLB, 0 ILB/MLB, 6 rushers": 5,
++        "3 listed DE/OLB, 0 ILB/MLB, 7 rushers": 2,
++        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 3,
++        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 235,
++        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 67,
++        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 10,
++        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 3,
++        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 48,
++        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 16,
++        "4 listed DE/OLB, 0 ILB/MLB, 6 rushers": 2,
++        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 8,
++        "5 listed DE/OLB, 0 ILB/MLB, 5 rushers": 3,
++        "5 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1
++      },
++      "5DL-0LB": {
++        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 1,
++        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 1,
++        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 1
++      }
++    },
++    "filters": {
++      "allEligibleSixDB": 3688,
++      "threeDLWithListedOLBExactlyFourRushers": 583,
++      "threeDLWithListedOLBKnownRushes": 850
++    },
++    "fourRushersByListedEndAndTackleCount": {
++      "1 DE/OLB, 2 DT/NT": 4,
++      "1 DE/OLB, 3 DT/NT": 6,
++      "2 DE/OLB, 0 DT/NT": 1,
++      "2 DE/OLB, 1 DT/NT": 135,
++      "2 DE/OLB, 2 DT/NT": 690,
++      "2 DE/OLB, 3 DT/NT": 4,
++      "3 DE/OLB, 0 DT/NT": 51,
++      "3 DE/OLB, 1 DT/NT": 856,
++      "3 DE/OLB, 2 DT/NT": 90,
++      "4 DE/OLB, 0 DT/NT": 226,
++      "4 DE/OLB, 1 DT/NT": 88,
++      "5 DE/OLB, 0 DT/NT": 16
++    },
++    "groups": {
++      "0DL-5LB": {
++        "dropbacks": 123,
++        "knownPassRushes": 122,
++        "plays": 130,
++        "pressures": 37,
++        "rushed2": 1,
++        "rushed3": 22,
++        "rushed4": 61,
++        "rushed5": 24,
++        "rushed6": 6,
++        "rushed7": 8,
++        "sacksOnKnownRushes": 7,
++        "withPressureFlag": 122,
++        "zeroOrMissingRushCount": 1
++      },
++      "1DL-4LB": {
++        "dropbacks": 287,
++        "knownPassRushes": 284,
++        "plays": 312,
++        "pressures": 100,
++        "rushed2": 2,
++        "rushed3": 61,
++        "rushed4": 143,
++        "rushed5": 54,
++        "rushed6": 20,
++        "rushed7": 4,
++        "sacksOnKnownRushes": 20,
++        "withPressureFlag": 284,
++        "zeroOrMissingRushCount": 3
++      },
++      "2DL-3LB": {
++        "dropbacks": 1201,
++        "knownPassRushes": 1194,
++        "plays": 1329,
++        "pressures": 443,
++        "rushed2": 2,
++        "rushed3": 58,
++        "rushed4": 877,
++        "rushed5": 209,
++        "rushed6": 41,
++        "rushed7": 7,
++        "sacksOnKnownRushes": 113,
++        "withPressureFlag": 1194,
++        "zeroOrMissingRushCount": 7
++      },
++      "3DL-2LB": {
++        "dropbacks": 892,
++        "knownPassRushes": 890,
++        "plays": 1141,
++        "pressures": 291,
++        "rushed1": 3,
++        "rushed2": 1,
++        "rushed3": 84,
++        "rushed4": 600,
++        "rushed5": 161,
++        "rushed6": 36,
++        "rushed7": 5,
++        "sacksOnKnownRushes": 70,
++        "withPressureFlag": 890,
++        "zeroOrMissingRushCount": 2
++      },
++      "4DL-1LB": {
++        "dropbacks": 663,
++        "knownPassRushes": 662,
++        "plays": 772,
++        "pressures": 221,
++        "rushed3": 9,
++        "rushed4": 485,
++        "rushed5": 139,
++        "rushed6": 26,
++        "rushed7": 3,
++        "sacksOnKnownRushes": 72,
++        "withPressureFlag": 662,
++        "zeroOrMissingRushCount": 1
++      },
++      "5DL-0LB": {
++        "dropbacks": 3,
++        "knownPassRushes": 3,
++        "plays": 4,
++        "pressures": 1,
++        "rushed4": 1,
++        "rushed5": 2,
++        "sacksOnKnownRushes": 1,
++        "withPressureFlag": 3
++      }
++    },
++    "teams": {
++      "ARI": {
++        "0DL-5LB": {
++          "dropbacks": 28,
++          "knownPassRushes": 27,
++          "plays": 29,
++          "pressures": 8,
++          "rushed3": 11,
++          "rushed4": 14,
++          "rushed5": 2,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 27,
++          "zeroOrMissingRushCount": 1
++        },
++        "1DL-4LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "pressures": 1,
++          "rushed4": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 1
++        }
++      },
++      "ATL": {
++        "1DL-4LB": {
++          "dropbacks": 49,
++          "knownPassRushes": 49,
++          "plays": 55,
++          "pressures": 19,
++          "rushed3": 4,
++          "rushed4": 25,
++          "rushed5": 13,
++          "rushed6": 6,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 4,
++          "withPressureFlag": 49
++        },
++        "2DL-3LB": {
++          "dropbacks": 126,
++          "knownPassRushes": 126,
++          "plays": 135,
++          "pressures": 50,
++          "rushed3": 12,
++          "rushed4": 85,
++          "rushed5": 24,
++          "rushed6": 5,
++          "sacksOnKnownRushes": 15,
++          "withPressureFlag": 126
++        }
++      },
++      "BAL": {
++        "1DL-4LB": {
++          "dropbacks": 10,
++          "knownPassRushes": 10,
++          "plays": 10,
++          "pressures": 4,
++          "rushed3": 4,
++          "rushed4": 1,
++          "rushed5": 5,
++          "withPressureFlag": 10
++        }
++      },
++      "BUF": {
++        "2DL-3LB": {
++          "dropbacks": 5,
++          "knownPassRushes": 5,
++          "plays": 5,
++          "pressures": 1,
++          "rushed4": 3,
++          "rushed5": 2,
++          "withPressureFlag": 5
++        },
++        "3DL-2LB": {
++          "dropbacks": 97,
++          "knownPassRushes": 97,
++          "plays": 102,
++          "pressures": 32,
++          "rushed3": 2,
++          "rushed4": 80,
++          "rushed5": 12,
++          "rushed6": 3,
++          "sacksOnKnownRushes": 8,
++          "withPressureFlag": 97
++        },
++        "4DL-1LB": {
++          "dropbacks": 50,
++          "knownPassRushes": 50,
++          "plays": 55,
++          "pressures": 16,
++          "rushed3": 1,
++          "rushed4": 38,
++          "rushed5": 7,
++          "rushed6": 4,
++          "sacksOnKnownRushes": 5,
++          "withPressureFlag": 50
++        }
++      },
++      "CAR": {
++        "1DL-4LB": {
++          "dropbacks": 41,
++          "knownPassRushes": 41,
++          "plays": 42,
++          "pressures": 12,
++          "rushed3": 1,
++          "rushed4": 27,
++          "rushed5": 10,
++          "rushed6": 3,
++          "sacksOnKnownRushes": 4,
++          "withPressureFlag": 41
++        },
++        "2DL-3LB": {
++          "dropbacks": 17,
++          "knownPassRushes": 17,
++          "plays": 21,
++          "pressures": 4,
++          "rushed4": 14,
++          "rushed5": 2,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 17
++        }
++      },
++      "CHI": {
++        "3DL-2LB": {
++          "dropbacks": 6,
++          "knownPassRushes": 6,
++          "plays": 6,
++          "pressures": 2,
++          "rushed1": 1,
++          "rushed3": 3,
++          "rushed5": 1,
++          "rushed6": 1,
++          "withPressureFlag": 6
++        },
++        "4DL-1LB": {
++          "dropbacks": 23,
++          "knownPassRushes": 23,
++          "plays": 24,
++          "pressures": 4,
++          "rushed4": 14,
++          "rushed5": 8,
++          "rushed6": 1,
++          "withPressureFlag": 23
++        }
++      },
++      "CIN": {
++        "3DL-2LB": {
++          "dropbacks": 30,
++          "knownPassRushes": 30,
++          "plays": 32,
++          "pressures": 9,
++          "rushed3": 19,
++          "rushed4": 3,
++          "rushed5": 2,
++          "rushed6": 4,
++          "rushed7": 2,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 30
++        },
++        "4DL-1LB": {
++          "dropbacks": 59,
++          "knownPassRushes": 59,
++          "plays": 61,
++          "pressures": 20,
++          "rushed3": 1,
++          "rushed4": 38,
++          "rushed5": 19,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 6,
++          "withPressureFlag": 59
++        },
++        "5DL-0LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "rushed5": 1,
++          "withPressureFlag": 1
++        }
++      },
++      "CLE": {
++        "3DL-2LB": {
++          "dropbacks": 5,
++          "knownPassRushes": 5,
++          "plays": 6,
++          "pressures": 2,
++          "rushed4": 2,
++          "rushed5": 3,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 5
++        },
++        "4DL-1LB": {
++          "dropbacks": 81,
++          "knownPassRushes": 81,
++          "plays": 86,
++          "pressures": 25,
++          "rushed4": 61,
++          "rushed5": 18,
++          "rushed6": 1,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 9,
++          "withPressureFlag": 81
++        }
++      },
++      "DAL": {
++        "2DL-3LB": {
++          "dropbacks": 9,
++          "knownPassRushes": 9,
++          "plays": 9,
++          "pressures": 8,
++          "rushed4": 5,
++          "rushed5": 4,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 9
++        },
++        "3DL-2LB": {
++          "dropbacks": 280,
++          "knownPassRushes": 279,
++          "plays": 466,
++          "pressures": 94,
++          "rushed3": 9,
++          "rushed4": 197,
++          "rushed5": 66,
++          "rushed6": 7,
++          "sacksOnKnownRushes": 17,
++          "withPressureFlag": 279,
++          "zeroOrMissingRushCount": 1
++        },
++        "4DL-1LB": {
++          "dropbacks": 72,
++          "knownPassRushes": 72,
++          "plays": 130,
++          "pressures": 19,
++          "rushed3": 2,
++          "rushed4": 50,
++          "rushed5": 17,
++          "rushed6": 2,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 7,
++          "withPressureFlag": 72
++        },
++        "5DL-0LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 3,
++          "pressures": 1,
++          "rushed4": 1,
++          "rushed5": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 2
++        }
++      },
++      "DEN": {
++        "1DL-4LB": {
++          "dropbacks": 35,
++          "knownPassRushes": 35,
++          "plays": 35,
++          "pressures": 16,
++          "rushed3": 6,
++          "rushed4": 21,
++          "rushed5": 6,
++          "rushed6": 2,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 35
++        },
++        "2DL-3LB": {
++          "dropbacks": 28,
++          "knownPassRushes": 28,
++          "plays": 29,
++          "pressures": 12,
++          "rushed3": 1,
++          "rushed4": 25,
++          "rushed5": 2,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 28
++        },
++        "3DL-2LB": {
++          "dropbacks": 4,
++          "knownPassRushes": 4,
++          "plays": 4,
++          "pressures": 1,
++          "rushed4": 4,
++          "withPressureFlag": 4
++        }
++      },
++      "DET": {
++        "3DL-2LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "pressures": 1,
++          "rushed4": 1,
++          "withPressureFlag": 1
++        }
++      },
++      "GB": {
++        "1DL-4LB": {
++          "dropbacks": 20,
++          "knownPassRushes": 20,
++          "plays": 23,
++          "pressures": 3,
++          "rushed3": 17,
++          "rushed4": 3,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 20
++        },
++        "2DL-3LB": {
++          "dropbacks": 33,
++          "knownPassRushes": 33,
++          "plays": 34,
++          "pressures": 14,
++          "rushed4": 30,
++          "rushed5": 3,
++          "sacksOnKnownRushes": 6,
++          "withPressureFlag": 33
++        }
++      },
++      "HOU": {
++        "2DL-3LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "rushed3": 1,
++          "withPressureFlag": 1
++        },
++        "3DL-2LB": {
++          "dropbacks": 7,
++          "knownPassRushes": 7,
++          "plays": 8,
++          "pressures": 1,
++          "rushed3": 2,
++          "rushed4": 5,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 7
++        },
++        "4DL-1LB": {
++          "dropbacks": 4,
++          "knownPassRushes": 4,
++          "plays": 6,
++          "pressures": 1,
++          "rushed4": 3,
++          "rushed5": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 4
++        }
++      },
++      "IND": {
++        "3DL-2LB": {
++          "dropbacks": 12,
++          "knownPassRushes": 11,
++          "plays": 13,
++          "pressures": 3,
++          "rushed1": 2,
++          "rushed3": 4,
++          "rushed4": 3,
++          "rushed6": 2,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 11,
++          "zeroOrMissingRushCount": 1
++        },
++        "4DL-1LB": {
++          "dropbacks": 7,
++          "knownPassRushes": 7,
++          "plays": 8,
++          "pressures": 2,
++          "rushed3": 1,
++          "rushed4": 6,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 7
++        }
++      },
++      "JAX": {
++        "1DL-4LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "rushed3": 1,
++          "withPressureFlag": 1
++        },
++        "2DL-3LB": {
++          "dropbacks": 9,
++          "knownPassRushes": 9,
++          "plays": 11,
++          "pressures": 1,
++          "rushed4": 7,
++          "rushed5": 1,
++          "rushed6": 1,
++          "withPressureFlag": 9
++        }
++      },
++      "KC": {
++        "3DL-2LB": {
++          "dropbacks": 41,
++          "knownPassRushes": 41,
++          "plays": 46,
++          "pressures": 20,
++          "rushed3": 13,
++          "rushed4": 16,
++          "rushed5": 12,
++          "sacksOnKnownRushes": 6,
++          "withPressureFlag": 41
++        },
++        "4DL-1LB": {
++          "dropbacks": 163,
++          "knownPassRushes": 163,
++          "plays": 181,
++          "pressures": 64,
++          "rushed3": 2,
++          "rushed4": 125,
++          "rushed5": 30,
++          "rushed6": 6,
++          "sacksOnKnownRushes": 26,
++          "withPressureFlag": 163
++        }
++      },
++      "LA": {
++        "2DL-3LB": {
++          "dropbacks": 149,
++          "knownPassRushes": 149,
++          "plays": 159,
++          "pressures": 55,
++          "rushed3": 1,
++          "rushed4": 100,
++          "rushed5": 43,
++          "rushed6": 5,
++          "sacksOnKnownRushes": 10,
++          "withPressureFlag": 149
++        },
++        "3DL-2LB": {
++          "dropbacks": 17,
++          "knownPassRushes": 17,
++          "plays": 20,
++          "pressures": 5,
++          "rushed3": 1,
++          "rushed4": 8,
++          "rushed5": 6,
++          "rushed6": 2,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 17
++        }
++      },
++      "LAC": {
++        "1DL-4LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 2,
++          "pressures": 1,
++          "rushed3": 2,
++          "withPressureFlag": 2
++        },
++        "2DL-3LB": {
++          "dropbacks": 3,
++          "knownPassRushes": 3,
++          "plays": 3,
++          "pressures": 2,
++          "rushed4": 1,
++          "rushed5": 2,
++          "withPressureFlag": 3
++        },
++        "3DL-2LB": {
++          "dropbacks": 10,
++          "knownPassRushes": 10,
++          "plays": 10,
++          "pressures": 4,
++          "rushed4": 6,
++          "rushed5": 4,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 10
++        },
++        "4DL-1LB": {
++          "dropbacks": 23,
++          "knownPassRushes": 23,
++          "plays": 25,
++          "pressures": 11,
++          "rushed4": 16,
++          "rushed5": 6,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 6,
++          "withPressureFlag": 23
++        }
++      },
++      "LV": {
++        "2DL-3LB": {
++          "plays": 1
++        },
++        "3DL-2LB": {
++          "dropbacks": 10,
++          "knownPassRushes": 10,
++          "plays": 11,
++          "pressures": 5,
++          "rushed3": 1,
++          "rushed4": 7,
++          "rushed5": 1,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 10
++        },
++        "4DL-1LB": {
++          "dropbacks": 29,
++          "knownPassRushes": 28,
++          "plays": 30,
++          "pressures": 13,
++          "rushed3": 2,
++          "rushed4": 18,
++          "rushed5": 8,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 28,
++          "zeroOrMissingRushCount": 1
++        }
++      },
++      "MIA": {
++        "1DL-4LB": {
++          "dropbacks": 6,
++          "knownPassRushes": 6,
++          "plays": 6,
++          "pressures": 1,
++          "rushed3": 1,
++          "rushed4": 3,
++          "rushed5": 1,
++          "rushed7": 1,
++          "withPressureFlag": 6
++        },
++        "2DL-3LB": {
++          "dropbacks": 60,
++          "knownPassRushes": 60,
++          "plays": 61,
++          "pressures": 32,
++          "rushed3": 2,
++          "rushed4": 40,
++          "rushed5": 17,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 7,
++          "withPressureFlag": 60
++        },
++        "3DL-2LB": {
++          "dropbacks": 6,
++          "knownPassRushes": 6,
++          "plays": 8,
++          "pressures": 2,
++          "rushed4": 4,
++          "rushed5": 2,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 6
++        }
++      },
++      "MIN": {
++        "0DL-5LB": {
++          "dropbacks": 95,
++          "knownPassRushes": 95,
++          "plays": 101,
++          "pressures": 29,
++          "rushed2": 1,
++          "rushed3": 11,
++          "rushed4": 47,
++          "rushed5": 22,
++          "rushed6": 6,
++          "rushed7": 8,
++          "sacksOnKnownRushes": 5,
++          "withPressureFlag": 95
++        },
++        "1DL-4LB": {
++          "dropbacks": 73,
++          "knownPassRushes": 72,
++          "plays": 83,
++          "pressures": 29,
++          "rushed2": 1,
++          "rushed3": 15,
++          "rushed4": 30,
++          "rushed5": 16,
++          "rushed6": 8,
++          "rushed7": 2,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 72,
++          "zeroOrMissingRushCount": 1
++        },
++        "2DL-3LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "rushed4": 1,
++          "withPressureFlag": 1
++        }
++      },
++      "NE": {
++        "2DL-3LB": {
++          "dropbacks": 146,
++          "knownPassRushes": 145,
++          "plays": 159,
++          "pressures": 64,
++          "rushed3": 2,
++          "rushed4": 100,
++          "rushed5": 34,
++          "rushed6": 8,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 17,
++          "withPressureFlag": 145,
++          "zeroOrMissingRushCount": 1
++        },
++        "3DL-2LB": {
++          "dropbacks": 86,
++          "knownPassRushes": 86,
++          "plays": 108,
++          "pressures": 23,
++          "rushed3": 2,
++          "rushed4": 63,
++          "rushed5": 11,
++          "rushed6": 9,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 5,
++          "withPressureFlag": 86
++        },
++        "4DL-1LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 2,
++          "rushed4": 1,
++          "withPressureFlag": 1
++        }
++      },
++      "NO": {
++        "2DL-3LB": {
++          "dropbacks": 30,
++          "knownPassRushes": 30,
++          "plays": 34,
++          "pressures": 10,
++          "rushed3": 2,
++          "rushed4": 18,
++          "rushed5": 8,
++          "rushed6": 1,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 30
++        },
++        "3DL-2LB": {
++          "dropbacks": 143,
++          "knownPassRushes": 143,
++          "plays": 157,
++          "pressures": 44,
++          "rushed3": 19,
++          "rushed4": 98,
++          "rushed5": 23,
++          "rushed6": 3,
++          "sacksOnKnownRushes": 12,
++          "withPressureFlag": 143
++        },
++        "4DL-1LB": {
++          "dropbacks": 33,
++          "knownPassRushes": 33,
++          "plays": 35,
++          "pressures": 11,
++          "rushed4": 31,
++          "rushed5": 1,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 33
++        }
++      },
++      "NYG": {
++        "1DL-4LB": {
++          "dropbacks": 3,
++          "knownPassRushes": 3,
++          "plays": 3,
++          "pressures": 1,
++          "rushed3": 2,
++          "rushed4": 1,
++          "withPressureFlag": 3
++        },
++        "2DL-3LB": {
++          "dropbacks": 41,
++          "knownPassRushes": 41,
++          "plays": 51,
++          "pressures": 10,
++          "rushed3": 16,
++          "rushed4": 18,
++          "rushed5": 3,
++          "rushed6": 4,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 41
++        },
++        "3DL-2LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 2,
++          "pressures": 1,
++          "rushed5": 2,
++          "withPressureFlag": 2
++        }
++      },
++      "NYJ": {
++        "1DL-4LB": {
++          "dropbacks": 5,
++          "knownPassRushes": 3,
++          "plays": 5,
++          "pressures": 1,
++          "rushed2": 1,
++          "rushed3": 2,
++          "withPressureFlag": 3,
++          "zeroOrMissingRushCount": 2
++        },
++        "2DL-3LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 1,
++          "plays": 3,
++          "pressures": 1,
++          "rushed3": 1,
++          "withPressureFlag": 1,
++          "zeroOrMissingRushCount": 1
++        },
++        "3DL-2LB": {
++          "dropbacks": 14,
++          "knownPassRushes": 14,
++          "plays": 15,
++          "pressures": 4,
++          "rushed4": 12,
++          "rushed5": 2,
++          "withPressureFlag": 14
++        },
++        "4DL-1LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "pressures": 1,
++          "rushed5": 1,
++          "withPressureFlag": 1
++        }
++      },
++      "PHI": {
++        "2DL-3LB": {
++          "dropbacks": 3,
++          "knownPassRushes": 3,
++          "plays": 3,
++          "rushed3": 2,
++          "rushed5": 1,
++          "withPressureFlag": 3
++        },
++        "3DL-2LB": {
++          "dropbacks": 88,
++          "knownPassRushes": 88,
++          "plays": 92,
++          "pressures": 28,
++          "rushed3": 2,
++          "rushed4": 74,
++          "rushed5": 9,
++          "rushed6": 1,
++          "rushed7": 2,
++          "sacksOnKnownRushes": 5,
++          "withPressureFlag": 88
++        },
++        "4DL-1LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 2,
++          "pressures": 1,
++          "rushed4": 1,
++          "rushed5": 1,
++          "withPressureFlag": 2
++        }
++      },
++      "PIT": {
++        "1DL-4LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "rushed3": 1,
++          "withPressureFlag": 1
++        },
++        "2DL-3LB": {
++          "dropbacks": 222,
++          "knownPassRushes": 219,
++          "plays": 244,
++          "pressures": 79,
++          "rushed3": 2,
++          "rushed4": 190,
++          "rushed5": 22,
++          "rushed6": 4,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 21,
++          "withPressureFlag": 219,
++          "zeroOrMissingRushCount": 3
++        }
++      },
++      "SEA": {
++        "2DL-3LB": {
++          "dropbacks": 102,
++          "knownPassRushes": 101,
++          "plays": 114,
++          "pressures": 26,
++          "rushed2": 1,
++          "rushed3": 6,
++          "rushed4": 81,
++          "rushed5": 12,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 9,
++          "withPressureFlag": 101,
++          "zeroOrMissingRushCount": 1
++        },
++        "3DL-2LB": {
++          "dropbacks": 21,
++          "knownPassRushes": 21,
++          "plays": 22,
++          "pressures": 8,
++          "rushed3": 3,
++          "rushed4": 12,
++          "rushed5": 3,
++          "rushed6": 3,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 21
++        }
++      },
++      "TB": {
++        "1DL-4LB": {
++          "dropbacks": 11,
++          "knownPassRushes": 11,
++          "plays": 11,
++          "pressures": 3,
++          "rushed3": 5,
++          "rushed4": 3,
++          "rushed5": 3,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 11
++        },
++        "2DL-3LB": {
++          "dropbacks": 21,
++          "knownPassRushes": 21,
++          "plays": 43,
++          "pressures": 11,
++          "rushed2": 1,
++          "rushed4": 8,
++          "rushed5": 7,
++          "rushed6": 5,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 21
++        }
++      },
++      "TEN": {
++        "1DL-4LB": {
++          "dropbacks": 29,
++          "knownPassRushes": 29,
++          "plays": 34,
++          "pressures": 9,
++          "rushed4": 28,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 29
++        },
++        "2DL-3LB": {
++          "dropbacks": 193,
++          "knownPassRushes": 192,
++          "plays": 208,
++          "pressures": 63,
++          "rushed3": 10,
++          "rushed4": 151,
++          "rushed5": 22,
++          "rushed6": 6,
++          "rushed7": 3,
++          "sacksOnKnownRushes": 17,
++          "withPressureFlag": 192,
++          "zeroOrMissingRushCount": 1
++        },
++        "3DL-2LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 2,
++          "rushed4": 2,
++          "withPressureFlag": 2
++        }
++      },
++      "WAS": {
++        "3DL-2LB": {
++          "dropbacks": 10,
++          "knownPassRushes": 10,
++          "plays": 10,
++          "pressures": 2,
++          "rushed2": 1,
++          "rushed3": 4,
++          "rushed4": 3,
++          "rushed5": 2,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 10
++        },
++        "4DL-1LB": {
++          "dropbacks": 115,
++          "knownPassRushes": 115,
++          "plays": 126,
++          "pressures": 33,
++          "rushed4": 83,
++          "rushed5": 22,
++          "rushed6": 9,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 7,
++          "withPressureFlag": 115
++        }
++      }
++    }
++  },
++  "2024": {
++    "byListedEdgeAndInsidePlayers": {
++      "0DL-5LB": {
++        "3 listed DE/OLB, 2 ILB/MLB, 1 rushers": 1,
++        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 9,
++        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 2,
++        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 19,
++        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 137,
++        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 43,
++        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 14,
++        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 8,
++        "4 listed DE/OLB, 1 ILB/MLB, 8 rushers": 1
++      },
++      "1DL-4LB": {
++        "2 listed DE/OLB, 2 ILB/MLB, 2 rushers": 1,
++        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 31,
++        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 25,
++        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 10,
++        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 1,
++        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 5,
++        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 42,
++        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 12,
++        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 2,
++        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 2,
++        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 1,
++        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 17,
++        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 11,
++        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 4,
++        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
++        "4 listed DE/OLB, 1 ILB/MLB, 9 rushers": 1,
++        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 1
++      },
++      "2DL-3LB": {
++        "1 listed DE/OLB, 2 ILB/MLB, 4 rushers": 7,
++        "1 listed DE/OLB, 2 ILB/MLB, 5 rushers": 2,
++        "1 listed DE/OLB, 3 ILB/MLB, 1 rushers": 1,
++        "1 listed DE/OLB, 3 ILB/MLB, 3 rushers": 1,
++        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 8,
++        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 332,
++        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 65,
++        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 11,
++        "2 listed DE/OLB, 1 ILB/MLB, 7 rushers": 2,
++        "2 listed DE/OLB, 2 ILB/MLB, 1 rushers": 1,
++        "2 listed DE/OLB, 2 ILB/MLB, 2 rushers": 1,
++        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 3,
++        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 69,
++        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 13,
++        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 3,
++        "2 listed DE/OLB, 3 ILB/MLB, 2 rushers": 1,
++        "3 listed DE/OLB, 0 ILB/MLB, 3 rushers": 1,
++        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 53,
++        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 31,
++        "3 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1,
++        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 9,
++        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 134,
++        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 29,
++        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 5,
++        "3 listed DE/OLB, 2 ILB/MLB, 2 rushers": 1,
++        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 2,
++        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 2,
++        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 1,
++        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 13,
++        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 1,
++        "4 listed DE/OLB, 1 ILB/MLB, 2 rushers": 2,
++        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 4,
++        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 90,
++        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 6,
++        "4 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1
++      },
++      "3DL-2LB": {
++        "1 listed DE/OLB, 2 ILB/MLB, 3 rushers": 5,
++        "2 listed DE/OLB, 0 ILB/MLB, 5 rushers": 1,
++        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 13,
++        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 102,
++        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 22,
++        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 4,
++        "2 listed DE/OLB, 1 ILB/MLB, 7 rushers": 5,
++        "2 listed DE/OLB, 2 ILB/MLB, 1 rushers": 2,
++        "2 listed DE/OLB, 2 ILB/MLB, 3 rushers": 26,
++        "2 listed DE/OLB, 2 ILB/MLB, 4 rushers": 40,
++        "2 listed DE/OLB, 2 ILB/MLB, 5 rushers": 26,
++        "2 listed DE/OLB, 2 ILB/MLB, 6 rushers": 5,
++        "2 listed DE/OLB, 2 ILB/MLB, 7 rushers": 3,
++        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 26,
++        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 11,
++        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 1,
++        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 23,
++        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 167,
++        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 55,
++        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 12,
++        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 3,
++        "3 listed DE/OLB, 2 ILB/MLB, 3 rushers": 3,
++        "3 listed DE/OLB, 2 ILB/MLB, 4 rushers": 7,
++        "3 listed DE/OLB, 2 ILB/MLB, 5 rushers": 3,
++        "4 listed DE/OLB, 0 ILB/MLB, 1 rushers": 2,
++        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 13,
++        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 49,
++        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 12,
++        "4 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1,
++        "4 listed DE/OLB, 0 ILB/MLB, 7 rushers": 2,
++        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 7,
++        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 94,
++        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 23,
++        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 5,
++        "5 listed DE/OLB, 0 ILB/MLB, 3 rushers": 4,
++        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 1
++      },
++      "4DL-1LB": {
++        "1 listed DE/OLB, 1 ILB/MLB, 4 rushers": 1,
++        "2 listed DE/OLB, 1 ILB/MLB, 3 rushers": 7,
++        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 120,
++        "2 listed DE/OLB, 1 ILB/MLB, 5 rushers": 46,
++        "2 listed DE/OLB, 1 ILB/MLB, 6 rushers": 15,
++        "2 listed DE/OLB, 1 ILB/MLB, 8 rushers": 1,
++        "3 listed DE/OLB, 0 ILB/MLB, 4 rushers": 19,
++        "3 listed DE/OLB, 0 ILB/MLB, 5 rushers": 3,
++        "3 listed DE/OLB, 0 ILB/MLB, 6 rushers": 1,
++        "3 listed DE/OLB, 1 ILB/MLB, 2 rushers": 2,
++        "3 listed DE/OLB, 1 ILB/MLB, 3 rushers": 23,
++        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 395,
++        "3 listed DE/OLB, 1 ILB/MLB, 5 rushers": 96,
++        "3 listed DE/OLB, 1 ILB/MLB, 6 rushers": 17,
++        "3 listed DE/OLB, 1 ILB/MLB, 7 rushers": 1,
++        "4 listed DE/OLB, 0 ILB/MLB, 3 rushers": 2,
++        "4 listed DE/OLB, 0 ILB/MLB, 4 rushers": 44,
++        "4 listed DE/OLB, 0 ILB/MLB, 5 rushers": 10,
++        "4 listed DE/OLB, 0 ILB/MLB, 6 rushers": 3,
++        "4 listed DE/OLB, 0 ILB/MLB, 7 rushers": 1,
++        "4 listed DE/OLB, 0 ILB/MLB, 8 rushers": 2,
++        "4 listed DE/OLB, 1 ILB/MLB, 3 rushers": 2,
++        "4 listed DE/OLB, 1 ILB/MLB, 4 rushers": 23,
++        "4 listed DE/OLB, 1 ILB/MLB, 5 rushers": 4,
++        "4 listed DE/OLB, 1 ILB/MLB, 6 rushers": 2,
++        "5 listed DE/OLB, 0 ILB/MLB, 4 rushers": 9,
++        "5 listed DE/OLB, 0 ILB/MLB, 5 rushers": 3
++      },
++      "otherListedPositions": {
++        "2 listed DE/OLB, 1 ILB/MLB, 4 rushers": 1,
++        "3 listed DE/OLB, 1 ILB/MLB, 4 rushers": 1
++      }
++    },
++    "filters": {
++      "allEligibleSixDB": 3220,
++      "threeDLWithListedOLBExactlyFourRushers": 439,
++      "threeDLWithListedOLBKnownRushes": 658
++    },
++    "fourRushersByListedEndAndTackleCount": {
++      "1 DE/OLB, 2 DT/NT": 7,
++      "1 DE/OLB, 3 DT/NT": 1,
++      "2 DE/OLB, 1 DT/NT": 138,
++      "2 DE/OLB, 2 DT/NT": 551,
++      "3 DE/OLB, 0 DT/NT": 23,
++      "3 DE/OLB, 1 DT/NT": 730,
++      "3 DE/OLB, 2 DT/NT": 93,
++      "4 DE/OLB, 0 DT/NT": 362,
++      "4 DE/OLB, 1 DT/NT": 105,
++      "5 DE/OLB, 0 DT/NT": 11
++    },
++    "groups": {
++      "0DL-5LB": {
++        "dropbacks": 234,
++        "knownPassRushes": 234,
++        "plays": 259,
++        "pressures": 81,
++        "rushed1": 1,
++        "rushed3": 28,
++        "rushed4": 137,
++        "rushed5": 45,
++        "rushed6": 14,
++        "rushed7": 8,
++        "rushed8": 1,
++        "sacksOnKnownRushes": 20,
++        "withPressureFlag": 234
++      },
++      "1DL-4LB": {
++        "dropbacks": 173,
++        "knownPassRushes": 167,
++        "plays": 182,
++        "pressures": 51,
++        "rushed2": 1,
++        "rushed3": 39,
++        "rushed4": 85,
++        "rushed5": 35,
++        "rushed6": 5,
++        "rushed7": 1,
++        "rushed9": 1,
++        "sacksOnKnownRushes": 12,
++        "withPressureFlag": 167,
++        "zeroOrMissingRushCount": 6
++      },
++      "2DL-3LB": {
++        "dropbacks": 919,
++        "knownPassRushes": 906,
++        "plays": 1023,
++        "pressures": 299,
++        "rushed1": 2,
++        "rushed2": 5,
++        "rushed3": 28,
++        "rushed4": 700,
++        "rushed5": 148,
++        "rushed6": 20,
++        "rushed7": 3,
++        "sacksOnKnownRushes": 80,
++        "withPressureFlag": 906,
++        "zeroOrMissingRushCount": 13
++      },
++      "3DL-2LB": {
++        "dropbacks": 789,
++        "knownPassRushes": 778,
++        "plays": 847,
++        "pressures": 264,
++        "rushed1": 4,
++        "rushed2": 1,
++        "rushed3": 94,
++        "rushed4": 486,
++        "rushed5": 153,
++        "rushed6": 27,
++        "rushed7": 13,
++        "sacksOnKnownRushes": 62,
++        "withPressureFlag": 778,
++        "zeroOrMissingRushCount": 11
++      },
++      "4DL-1LB": {
++        "dropbacks": 852,
++        "knownPassRushes": 852,
++        "plays": 906,
++        "pressures": 328,
++        "rushed2": 2,
++        "rushed3": 34,
++        "rushed4": 611,
++        "rushed5": 162,
++        "rushed6": 38,
++        "rushed7": 2,
++        "rushed8": 3,
++        "sacksOnKnownRushes": 66,
++        "withPressureFlag": 852
++      },
++      "otherListedPositions": {
++        "dropbacks": 2,
++        "knownPassRushes": 2,
++        "plays": 3,
++        "rushed4": 2,
++        "withPressureFlag": 2
++      }
++    },
++    "teams": {
++      "ARI": {
++        "0DL-5LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 4,
++          "pressures": 1,
++          "rushed1": 1,
++          "rushed3": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 2
++        },
++        "1DL-4LB": {
++          "dropbacks": 37,
++          "knownPassRushes": 35,
++          "plays": 38,
++          "pressures": 12,
++          "rushed2": 1,
++          "rushed3": 2,
++          "rushed4": 29,
++          "rushed5": 3,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 35,
++          "zeroOrMissingRushCount": 2
++        },
++        "2DL-3LB": {
++          "dropbacks": 41,
++          "knownPassRushes": 41,
++          "plays": 56,
++          "pressures": 6,
++          "rushed3": 1,
++          "rushed4": 34,
++          "rushed5": 5,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 41
++        }
++      },
++      "ATL": {
++        "1DL-4LB": {
++          "dropbacks": 56,
++          "knownPassRushes": 56,
++          "plays": 59,
++          "pressures": 15,
++          "rushed3": 23,
++          "rushed4": 22,
++          "rushed5": 11,
++          "sacksOnKnownRushes": 4,
++          "withPressureFlag": 56
++        },
++        "2DL-3LB": {
++          "dropbacks": 12,
++          "knownPassRushes": 12,
++          "plays": 12,
++          "pressures": 5,
++          "rushed3": 3,
++          "rushed4": 5,
++          "rushed5": 3,
++          "rushed6": 1,
++          "withPressureFlag": 12
++        },
++        "3DL-2LB": {
++          "dropbacks": 3,
++          "knownPassRushes": 1,
++          "plays": 3,
++          "pressures": 1,
++          "rushed5": 1,
++          "withPressureFlag": 1,
++          "zeroOrMissingRushCount": 2
++        }
++      },
++      "BAL": {
++        "1DL-4LB": {
++          "dropbacks": 5,
++          "knownPassRushes": 1,
++          "plays": 5,
++          "rushed5": 1,
++          "withPressureFlag": 1,
++          "zeroOrMissingRushCount": 4
++        },
++        "2DL-3LB": {
++          "dropbacks": 156,
++          "knownPassRushes": 144,
++          "plays": 166,
++          "pressures": 41,
++          "rushed3": 1,
++          "rushed4": 116,
++          "rushed5": 26,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 10,
++          "withPressureFlag": 144,
++          "zeroOrMissingRushCount": 12
++        },
++        "3DL-2LB": {
++          "dropbacks": 20,
++          "knownPassRushes": 12,
++          "plays": 20,
++          "pressures": 5,
++          "rushed3": 1,
++          "rushed4": 11,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 12,
++          "zeroOrMissingRushCount": 8
++        }
++      },
++      "BUF": {
++        "3DL-2LB": {
++          "dropbacks": 10,
++          "knownPassRushes": 10,
++          "plays": 10,
++          "pressures": 6,
++          "rushed3": 7,
++          "rushed4": 1,
++          "rushed5": 2,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 10
++        },
++        "4DL-1LB": {
++          "dropbacks": 136,
++          "knownPassRushes": 136,
++          "plays": 142,
++          "pressures": 46,
++          "rushed2": 2,
++          "rushed3": 4,
++          "rushed4": 107,
++          "rushed5": 17,
++          "rushed6": 6,
++          "sacksOnKnownRushes": 14,
++          "withPressureFlag": 136
++        }
++      },
++      "CAR": {
++        "1DL-4LB": {
++          "dropbacks": 23,
++          "knownPassRushes": 23,
++          "plays": 25,
++          "pressures": 6,
++          "rushed3": 1,
++          "rushed4": 14,
++          "rushed5": 6,
++          "rushed6": 1,
++          "rushed7": 1,
++          "withPressureFlag": 23
++        },
++        "2DL-3LB": {
++          "dropbacks": 41,
++          "knownPassRushes": 41,
++          "plays": 45,
++          "pressures": 8,
++          "rushed4": 33,
++          "rushed5": 8,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 41
++        },
++        "3DL-2LB": {
++          "dropbacks": 39,
++          "knownPassRushes": 39,
++          "plays": 43,
++          "pressures": 9,
++          "rushed3": 2,
++          "rushed4": 27,
++          "rushed5": 10,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 39
++        }
++      },
++      "CHI": {
++        "3DL-2LB": {
++          "dropbacks": 4,
++          "knownPassRushes": 4,
++          "plays": 5,
++          "pressures": 1,
++          "rushed1": 2,
++          "rushed3": 2,
++          "withPressureFlag": 4
++        },
++        "4DL-1LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "rushed4": 1,
++          "withPressureFlag": 1
++        }
++      },
++      "CIN": {
++        "3DL-2LB": {
++          "dropbacks": 19,
++          "knownPassRushes": 19,
++          "plays": 19,
++          "pressures": 5,
++          "rushed3": 11,
++          "rushed4": 5,
++          "rushed5": 3,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 19
++        },
++        "4DL-1LB": {
++          "dropbacks": 42,
++          "knownPassRushes": 42,
++          "plays": 45,
++          "pressures": 16,
++          "rushed4": 27,
++          "rushed5": 12,
++          "rushed6": 1,
++          "rushed7": 1,
++          "rushed8": 1,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 42
++        }
++      },
++      "CLE": {
++        "3DL-2LB": {
++          "dropbacks": 25,
++          "knownPassRushes": 25,
++          "plays": 27,
++          "pressures": 13,
++          "rushed4": 18,
++          "rushed5": 3,
++          "rushed6": 4,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 25
++        },
++        "4DL-1LB": {
++          "dropbacks": 80,
++          "knownPassRushes": 80,
++          "plays": 85,
++          "pressures": 45,
++          "rushed4": 63,
++          "rushed5": 12,
++          "rushed6": 5,
++          "sacksOnKnownRushes": 5,
++          "withPressureFlag": 80
++        }
++      },
++      "DAL": {
++        "3DL-2LB": {
++          "dropbacks": 29,
++          "knownPassRushes": 29,
++          "plays": 32,
++          "pressures": 16,
++          "rushed3": 7,
++          "rushed4": 14,
++          "rushed5": 3,
++          "rushed6": 2,
++          "rushed7": 3,
++          "sacksOnKnownRushes": 4,
++          "withPressureFlag": 29
++        }
++      },
++      "DEN": {
++        "1DL-4LB": {
++          "dropbacks": 4,
++          "knownPassRushes": 4,
++          "plays": 4,
++          "pressures": 2,
++          "rushed4": 1,
++          "rushed6": 2,
++          "rushed9": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 4
++        },
++        "2DL-3LB": {
++          "dropbacks": 67,
++          "knownPassRushes": 67,
++          "plays": 70,
++          "pressures": 32,
++          "rushed2": 2,
++          "rushed3": 2,
++          "rushed4": 60,
++          "rushed5": 2,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 6,
++          "withPressureFlag": 67
++        }
++      },
++      "DET": {
++        "2DL-3LB": {
++          "dropbacks": 3,
++          "knownPassRushes": 2,
++          "plays": 3,
++          "rushed1": 1,
++          "rushed3": 1,
++          "withPressureFlag": 2,
++          "zeroOrMissingRushCount": 1
++        },
++        "4DL-1LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "pressures": 1,
++          "rushed6": 1,
++          "withPressureFlag": 1
++        }
++      },
++      "GB": {
++        "3DL-2LB": {
++          "dropbacks": 12,
++          "knownPassRushes": 12,
++          "plays": 12,
++          "pressures": 5,
++          "rushed3": 6,
++          "rushed4": 1,
++          "rushed5": 5,
++          "withPressureFlag": 12
++        },
++        "4DL-1LB": {
++          "dropbacks": 8,
++          "knownPassRushes": 8,
++          "plays": 8,
++          "pressures": 3,
++          "rushed4": 4,
++          "rushed5": 4,
++          "withPressureFlag": 8
++        }
++      },
++      "HOU": {
++        "2DL-3LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "rushed2": 1,
++          "withPressureFlag": 1
++        },
++        "3DL-2LB": {
++          "dropbacks": 4,
++          "knownPassRushes": 4,
++          "plays": 4,
++          "pressures": 1,
++          "rushed3": 2,
++          "rushed4": 1,
++          "rushed5": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 4
++        },
++        "4DL-1LB": {
++          "dropbacks": 47,
++          "knownPassRushes": 47,
++          "plays": 47,
++          "pressures": 20,
++          "rushed4": 30,
++          "rushed5": 12,
++          "rushed6": 5,
++          "sacksOnKnownRushes": 7,
++          "withPressureFlag": 47
++        }
++      },
++      "IND": {
++        "3DL-2LB": {
++          "dropbacks": 11,
++          "knownPassRushes": 11,
++          "plays": 12,
++          "pressures": 1,
++          "rushed1": 2,
++          "rushed2": 1,
++          "rushed3": 7,
++          "rushed4": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 11
++        },
++        "4DL-1LB": {
++          "dropbacks": 10,
++          "knownPassRushes": 10,
++          "plays": 10,
++          "pressures": 4,
++          "rushed3": 2,
++          "rushed4": 7,
++          "rushed5": 1,
++          "withPressureFlag": 10
++        }
++      },
++      "JAX": {
++        "3DL-2LB": {
++          "dropbacks": 67,
++          "knownPassRushes": 67,
++          "plays": 69,
++          "pressures": 20,
++          "rushed3": 3,
++          "rushed4": 55,
++          "rushed5": 8,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 67
++        },
++        "4DL-1LB": {
++          "dropbacks": 85,
++          "knownPassRushes": 85,
++          "plays": 92,
++          "pressures": 33,
++          "rushed3": 3,
++          "rushed4": 67,
++          "rushed5": 13,
++          "rushed6": 1,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 8,
++          "withPressureFlag": 85
++        }
++      },
++      "KC": {
++        "2DL-3LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 2,
++          "rushed2": 2,
++          "withPressureFlag": 2
++        },
++        "3DL-2LB": {
++          "dropbacks": 77,
++          "knownPassRushes": 77,
++          "plays": 86,
++          "pressures": 26,
++          "rushed3": 16,
++          "rushed4": 37,
++          "rushed5": 18,
++          "rushed6": 1,
++          "rushed7": 5,
++          "withPressureFlag": 77
++        },
++        "4DL-1LB": {
++          "dropbacks": 129,
++          "knownPassRushes": 129,
++          "plays": 139,
++          "pressures": 58,
++          "rushed3": 6,
++          "rushed4": 68,
++          "rushed5": 44,
++          "rushed6": 10,
++          "rushed8": 1,
++          "sacksOnKnownRushes": 11,
++          "withPressureFlag": 129
++        }
++      },
++      "LA": {
++        "2DL-3LB": {
++          "dropbacks": 211,
++          "knownPassRushes": 211,
++          "plays": 255,
++          "pressures": 82,
++          "rushed3": 4,
++          "rushed4": 160,
++          "rushed5": 43,
++          "rushed6": 3,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 24,
++          "withPressureFlag": 211
++        },
++        "3DL-2LB": {
++          "dropbacks": 3,
++          "knownPassRushes": 3,
++          "plays": 4,
++          "rushed4": 3,
++          "withPressureFlag": 3
++        }
++      },
++      "LAC": {
++        "2DL-3LB": {
++          "dropbacks": 4,
++          "knownPassRushes": 4,
++          "plays": 4,
++          "pressures": 1,
++          "rushed3": 2,
++          "rushed4": 2,
++          "withPressureFlag": 4
++        },
++        "3DL-2LB": {
++          "dropbacks": 86,
++          "knownPassRushes": 85,
++          "plays": 97,
++          "pressures": 29,
++          "rushed3": 6,
++          "rushed4": 59,
++          "rushed5": 14,
++          "rushed6": 5,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 11,
++          "withPressureFlag": 85,
++          "zeroOrMissingRushCount": 1
++        },
++        "4DL-1LB": {
++          "dropbacks": 121,
++          "knownPassRushes": 121,
++          "plays": 130,
++          "pressures": 47,
++          "rushed3": 10,
++          "rushed4": 90,
++          "rushed5": 17,
++          "rushed6": 4,
++          "sacksOnKnownRushes": 9,
++          "withPressureFlag": 121
++        },
++        "otherListedPositions": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 3,
++          "rushed4": 2,
++          "withPressureFlag": 2
++        }
++      },
++      "LV": {
++        "3DL-2LB": {
++          "dropbacks": 82,
++          "knownPassRushes": 82,
++          "plays": 87,
++          "pressures": 24,
++          "rushed3": 7,
++          "rushed4": 59,
++          "rushed5": 13,
++          "rushed6": 1,
++          "rushed7": 2,
++          "sacksOnKnownRushes": 4,
++          "withPressureFlag": 82
++        },
++        "4DL-1LB": {
++          "dropbacks": 30,
++          "knownPassRushes": 30,
++          "plays": 30,
++          "pressures": 8,
++          "rushed4": 25,
++          "rushed5": 3,
++          "rushed6": 2,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 30
++        }
++      },
++      "MIA": {
++        "1DL-4LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "rushed3": 1,
++          "withPressureFlag": 1
++        },
++        "2DL-3LB": {
++          "dropbacks": 4,
++          "knownPassRushes": 4,
++          "plays": 4,
++          "rushed3": 2,
++          "rushed4": 2,
++          "withPressureFlag": 4
++        },
++        "3DL-2LB": {
++          "dropbacks": 4,
++          "knownPassRushes": 4,
++          "plays": 5,
++          "pressures": 2,
++          "rushed4": 4,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 4
++        }
++      },
++      "MIN": {
++        "0DL-5LB": {
++          "dropbacks": 232,
++          "knownPassRushes": 232,
++          "plays": 255,
++          "pressures": 80,
++          "rushed3": 27,
++          "rushed4": 137,
++          "rushed5": 45,
++          "rushed6": 14,
++          "rushed7": 8,
++          "rushed8": 1,
++          "sacksOnKnownRushes": 19,
++          "withPressureFlag": 232
++        },
++        "1DL-4LB": {
++          "dropbacks": 19,
++          "knownPassRushes": 19,
++          "plays": 20,
++          "pressures": 4,
++          "rushed3": 6,
++          "rushed4": 4,
++          "rushed5": 8,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 19
++        },
++        "2DL-3LB": {
++          "dropbacks": 32,
++          "knownPassRushes": 32,
++          "plays": 32,
++          "pressures": 12,
++          "rushed3": 3,
++          "rushed4": 22,
++          "rushed5": 3,
++          "rushed6": 4,
++          "sacksOnKnownRushes": 4,
++          "withPressureFlag": 32
++        }
++      },
++      "NE": {
++        "2DL-3LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 2,
++          "rushed4": 2,
++          "withPressureFlag": 2
++        },
++        "3DL-2LB": {
++          "dropbacks": 151,
++          "knownPassRushes": 151,
++          "plays": 162,
++          "pressures": 54,
++          "rushed3": 2,
++          "rushed4": 102,
++          "rushed5": 38,
++          "rushed6": 8,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 13,
++          "withPressureFlag": 151
++        },
++        "4DL-1LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 2,
++          "rushed4": 2,
++          "withPressureFlag": 2
++        }
++      },
++      "NO": {
++        "3DL-2LB": {
++          "dropbacks": 52,
++          "knownPassRushes": 52,
++          "plays": 54,
++          "pressures": 13,
++          "rushed3": 9,
++          "rushed4": 23,
++          "rushed5": 16,
++          "rushed6": 3,
++          "rushed7": 1,
++          "sacksOnKnownRushes": 7,
++          "withPressureFlag": 52
++        },
++        "4DL-1LB": {
++          "dropbacks": 157,
++          "knownPassRushes": 157,
++          "plays": 171,
++          "pressures": 47,
++          "rushed3": 9,
++          "rushed4": 118,
++          "rushed5": 26,
++          "rushed6": 3,
++          "rushed8": 1,
++          "sacksOnKnownRushes": 9,
++          "withPressureFlag": 157
++        }
++      },
++      "NYG": {
++        "1DL-4LB": {
++          "dropbacks": 13,
++          "knownPassRushes": 13,
++          "plays": 15,
++          "pressures": 6,
++          "rushed3": 3,
++          "rushed4": 4,
++          "rushed5": 5,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 13
++        },
++        "2DL-3LB": {
++          "dropbacks": 53,
++          "knownPassRushes": 53,
++          "plays": 55,
++          "pressures": 17,
++          "rushed3": 2,
++          "rushed4": 38,
++          "rushed5": 10,
++          "rushed6": 3,
++          "sacksOnKnownRushes": 7,
++          "withPressureFlag": 53
++        },
++        "3DL-2LB": {
++          "dropbacks": 13,
++          "knownPassRushes": 13,
++          "plays": 13,
++          "pressures": 6,
++          "rushed4": 10,
++          "rushed5": 3,
++          "sacksOnKnownRushes": 4,
++          "withPressureFlag": 13
++        }
++      },
++      "NYJ": {
++        "2DL-3LB": {
++          "dropbacks": 13,
++          "knownPassRushes": 13,
++          "plays": 13,
++          "pressures": 4,
++          "rushed1": 1,
++          "rushed3": 2,
++          "rushed4": 8,
++          "rushed5": 2,
++          "withPressureFlag": 13
++        },
++        "3DL-2LB": {
++          "dropbacks": 5,
++          "knownPassRushes": 5,
++          "plays": 5,
++          "pressures": 2,
++          "rushed3": 1,
++          "rushed4": 3,
++          "rushed6": 1,
++          "withPressureFlag": 5
++        }
++      },
++      "PHI": {
++        "1DL-4LB": {
++          "dropbacks": 1,
++          "knownPassRushes": 1,
++          "plays": 1,
++          "pressures": 1,
++          "rushed4": 1,
++          "withPressureFlag": 1
++        },
++        "2DL-3LB": {
++          "dropbacks": 24,
++          "knownPassRushes": 24,
++          "plays": 25,
++          "pressures": 6,
++          "rushed4": 16,
++          "rushed5": 8,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 24
++        },
++        "3DL-2LB": {
++          "dropbacks": 14,
++          "knownPassRushes": 14,
++          "plays": 15,
++          "pressures": 8,
++          "rushed4": 7,
++          "rushed5": 7,
++          "sacksOnKnownRushes": 3,
++          "withPressureFlag": 14
++        }
++      },
++      "PIT": {
++        "1DL-4LB": {
++          "dropbacks": 12,
++          "knownPassRushes": 12,
++          "plays": 12,
++          "pressures": 5,
++          "rushed3": 1,
++          "rushed4": 10,
++          "rushed5": 1,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 12
++        },
++        "2DL-3LB": {
++          "dropbacks": 95,
++          "knownPassRushes": 95,
++          "plays": 102,
++          "pressures": 29,
++          "rushed4": 80,
++          "rushed5": 10,
++          "rushed6": 5,
++          "sacksOnKnownRushes": 6,
++          "withPressureFlag": 95
++        },
++        "3DL-2LB": {
++          "dropbacks": 7,
++          "knownPassRushes": 7,
++          "plays": 9,
++          "pressures": 1,
++          "rushed4": 5,
++          "rushed5": 2,
++          "withPressureFlag": 7
++        }
++      },
++      "SEA": {
++        "2DL-3LB": {
++          "dropbacks": 50,
++          "knownPassRushes": 50,
++          "plays": 54,
++          "pressures": 18,
++          "rushed3": 4,
++          "rushed4": 36,
++          "rushed5": 9,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 9,
++          "withPressureFlag": 50
++        },
++        "3DL-2LB": {
++          "dropbacks": 35,
++          "knownPassRushes": 35,
++          "plays": 37,
++          "pressures": 9,
++          "rushed3": 2,
++          "rushed4": 30,
++          "rushed5": 2,
++          "rushed6": 1,
++          "sacksOnKnownRushes": 2,
++          "withPressureFlag": 35
++        }
++      },
++      "SF": {
++        "3DL-2LB": {
++          "dropbacks": 5,
++          "knownPassRushes": 5,
++          "plays": 5,
++          "pressures": 2,
++          "rushed4": 1,
++          "rushed5": 4,
++          "withPressureFlag": 5
++        },
++        "4DL-1LB": {
++          "dropbacks": 3,
++          "knownPassRushes": 3,
++          "plays": 3,
++          "rushed4": 2,
++          "rushed5": 1,
++          "withPressureFlag": 3
++        }
++      },
++      "TB": {
++        "1DL-4LB": {
++          "dropbacks": 2,
++          "knownPassRushes": 2,
++          "plays": 2,
++          "rushed3": 2,
++          "withPressureFlag": 2
++        },
++        "2DL-3LB": {
++          "dropbacks": 22,
++          "knownPassRushes": 22,
++          "plays": 24,
++          "pressures": 10,
++          "rushed3": 1,
++          "rushed4": 16,
++          "rushed5": 5,
++          "sacksOnKnownRushes": 1,
++          "withPressureFlag": 22
++        }
++      },
++      "TEN": {
++        "2DL-3LB": {
++          "dropbacks": 3,
++          "knownPassRushes": 3,
++          "plays": 3,
++          "pressures": 1,
++          "rushed4": 2,
++          "rushed5": 1,
++          "withPressureFlag": 3
++        }
++      },
++      "WAS": {
++        "2DL-3LB": {
++          "dropbacks": 83,
++          "knownPassRushes": 83,
++          "plays": 95,
++          "pressures": 27,
++          "rushed4": 68,
++          "rushed5": 13,
++          "rushed6": 2,
++          "sacksOnKnownRushes": 9,
++          "withPressureFlag": 83
++        },
++        "3DL-2LB": {
++          "dropbacks": 12,
++          "knownPassRushes": 12,
++          "plays": 12,
++          "pressures": 5,
++          "rushed3": 3,
++          "rushed4": 9,
++          "withPressureFlag": 12
++        }
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/InteriorEdgeRush/main.swift b/Tools/Experiments/InteriorEdgeRush/main.swift
+new file mode 100644
+index 0000000..7278c44
+--- /dev/null
++++ b/Tools/Experiments/InteriorEdgeRush/main.swift
+@@ -0,0 +1,117 @@
++import Foundation
++#if canImport(PersonnelCore)
++@testable import PersonnelCore
++#endif
++
++struct Front: Codable {
++    var plays = 0, dropbacks = 0, sacks = 0, pressures = 0, designedRuns = 0, runYards = 0
++    mutating func record(_ play: PlayEvent) {
++        plays += 1
++        if let pass = play.pass {
++            dropbacks += 1
++            if pass.pressured { pressures += 1 }
++            if play.kind == .sack { sacks += 1 }
++        } else if play.kind == .run || play.kind == .fumble {
++            designedRuns += 1
++            runYards += play.yards
++        }
++    }
++}
++struct EdgeJob: Codable {
++    let name: String, club: String
++    var insideSnaps = 0, chartedRushes = 0, firstPressures = 0, joinedPressures = 0
++    var sackCredits = 0.0, runContacts = 0
++}
++struct Receipt: Codable {
++    let week: Int, offense: String, defense: String, quarter: Int, down: Int, toGo: Int
++    let interiorEnd: String, blocker: String?, rusherOutsideHim: String, result: String
++    let sackCredit: Double, firstPressure: Bool
++}
++struct Report: Codable {
++    let seed: UInt64
++    var games = 0, points = 0, verifiedEdgeAndTackleLines = 0
++    var league = Front(), dime = Front(), threeEdges = Front()
++    var frontByClub: [String: Front] = [:], insideJobs: [Int: EdgeJob] = [:]
++    var firstSack: Receipt?, firstPressureWithoutSack: Receipt?
++}
++
++let seed = UInt64(CommandLine.arguments[1])!
++var career = Career(seed: seed)
++try career.acceptJob(career.openings[0])
++var report = Report(seed: seed)
++for fixture in career.schedule where fixture.week <= 18 {
++    let home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
++    let away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
++    let players = Dictionary(uniqueKeysWithValues: (home.players + away.players).map { ($0.id, $0) })
++    var simulation = try FootballGame(home: home, away: away, seed: seed * 5_141 + UInt64(fixture.id))
++    let game = simulation.finish()
++    var positionSnaps: [Int: Int] = [:], individualSacks: [Int: Double] = [:]
++    report.games += 1
++    report.points += game.homePoints + game.awayPoints
++    for play in game.events {
++        if let extra = play.scrimmageTry {
++            for id in extra.offense + extra.defense { positionSnaps[id, default: 0] += 1 }
++        }
++        if play.kind == .sack, let primary = play.defenderID {
++            if let partner = play.pass?.sackFinish?.sharedID, partner != primary {
++                individualSacks[primary, default: 0] += 0.5
++                individualSacks[partner, default: 0] += 0.5
++            } else { individualSacks[primary, default: 0] += 1 }
++        }
++        if [.punt,.kickoff,.fieldGoal,.missedKick].contains(play.kind) { continue }
++        for id in play.offensiveUnit + play.defensiveUnit { positionSnaps[id, default: 0] += 1 }
++        guard play.quarter <= 4, play.spike != true, let lineup = play.personnel,
++              [.sack,.completion,.incompletion,.interception,.run,.scramble,.fumble].contains(play.kind) else { continue }
++        report.league.record(play)
++        guard lineup.dimeBack != nil else { continue }
++        report.dime.record(play)
++        let listed = play.defensiveUnit.map { players[$0]!.position }
++        let ends = listed[0...3].filter { $0 == .edge }
++        guard ends.count == 3 else { continue }
++        let slots = (1...2).filter { listed[$0] == .edge }
++        precondition(slots.count == 1 && listed[0] == .edge && listed[3] == .edge)
++        precondition(listed.filter { $0 == .cb || $0 == .s }.count == 6 && Set(play.defensiveUnit).count == 11)
++        let slot = slots[0], id = play.defensiveUnit[slot], end = players[id]!
++        let attack = play.offenseID == home.id ? home : away
++        let defense = play.offenseID == home.id ? away : home
++        report.threeEdges.record(play)
++        report.frontByClub[defense.name, default: Front()].record(play)
++        var job = report.insideJobs[id] ?? EdgeJob(name: end.name, club: defense.name)
++        job.insideSnaps += 1
++        let primary = play.rusherID == id
++        let other = play.pass?.otherRush?.rusherID == id
++        let displaced = play.pass?.blitz?.displaced?.rusherID == id
++        if primary || other || displaced { job.chartedRushes += 1 }
++        let first = primary && play.pass?.pressured == true
++        if first { job.firstPressures += 1 }
++        if play.additionalPressureParticipants.contains(where: { $0.rusherID == id }) { job.joinedPressures += 1 }
++        if play.firstRunContact?.defenderID == id { job.runContacts += 1 }
++        var credit = 0.0
++        if play.kind == .sack {
++            let partner = play.pass?.sackFinish?.sharedID
++            if play.defenderID == id { credit = partner == nil || partner == id ? 1 : 0.5 }
++            else if partner == id { credit = 0.5 }
++        }
++        job.sackCredits += credit
++        report.insideJobs[id] = job
++        if (credit > 0 && report.firstSack == nil) || (first && play.kind != .sack && report.firstPressureWithoutSack == nil) {
++            let blocker = primary ? play.blockerID : (other ? play.pass?.otherRush?.blockerID : play.pass?.blitz?.displaced?.blockerID)
++            let receipt = Receipt(week: fixture.week, offense: attack.name, defense: defense.name, quarter: play.quarter,
++                                  down: play.down, toGo: play.toGo, interiorEnd: end.name,
++                                  blocker: blocker.flatMap { players[$0]?.name },
++                                  rusherOutsideHim: players[play.defensiveUnit[slot == 1 ? 0 : 3]]!.name,
++                                  result: play.kind.rawValue, sackCredit: credit, firstPressure: first)
++            if credit > 0 { report.firstSack = receipt } else { report.firstPressureWithoutSack = receipt }
++        }
++    }
++    for player in players.values where player.position == .edge || player.position == .dt {
++        let line = game.players[player.id] ?? PlayerLine()
++        precondition(positionSnaps[player.id, default: 0] == line.positionSnaps(at: player.position))
++        precondition(individualSacks[player.id, default: 0] == line.defensiveSacks)
++        report.verifiedEdgeAndTackleLines += 1
++    }
++}
++precondition(report.games == 272)
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
++try encoder.encode(report).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+diff --git a/Tools/Experiments/InteriorEdgeRush/matched-front-assignments-in-two-leagues.json b/Tools/Experiments/InteriorEdgeRush/matched-front-assignments-in-two-leagues.json
+new file mode 100644
+index 0000000..f949d5e
+--- /dev/null
++++ b/Tools/Experiments/InteriorEdgeRush/matched-front-assignments-in-two-leagues.json
+@@ -0,0 +1,1845 @@
++{
++  "control": "b85025369f3d4a4df73edc0c60fd730f0c6704cb",
++  "insideEndJobs": {
++    "chartedRushes": 834,
++    "firstPressures": 79,
++    "insideSnaps": 1880,
++    "joinedPressures": 7,
++    "runContacts": 24,
++    "sackCredits": 20
++  },
++  "schedules": {
++    "76214": {
++      "before": {
++        "dime": {
++          "designedRuns": 759,
++          "dropbacks": 1940,
++          "plays": 2699,
++          "pressures": 500,
++          "runYards": 3688,
++          "sacks": 112
++        },
++        "frontByClub": {},
++        "games": 272,
++        "insideJobs": {},
++        "league": {
++          "designedRuns": 13797,
++          "dropbacks": 20452,
++          "plays": 34249,
++          "pressures": 4750,
++          "runYards": 64020,
++          "sacks": 1158
++        },
++        "points": 12267,
++        "seed": 76214,
++        "threeEdges": {
++          "designedRuns": 0,
++          "dropbacks": 0,
++          "plays": 0,
++          "pressures": 0,
++          "runYards": 0,
++          "sacks": 0
++        },
++        "verifiedEdgeAndTackleLines": 4896
++      },
++      "candidate": {
++        "dime": {
++          "designedRuns": 763,
++          "dropbacks": 1917,
++          "plays": 2680,
++          "pressures": 500,
++          "runYards": 3664,
++          "sacks": 113
++        },
++        "firstPressureWithoutSack": {
++          "blocker": "René Diallo",
++          "defense": "Red Mesa Bighorns",
++          "down": 3,
++          "firstPressure": true,
++          "interiorEnd": "Seth Brooks",
++          "offense": "Silver Basin Comets",
++          "quarter": 2,
++          "result": "interception",
++          "rusherOutsideHim": "Fernando Castillo",
++          "sackCredit": 0,
++          "toGo": 7,
++          "week": 1
++        },
++        "firstSack": {
++          "blocker": "Brennan Maxwell",
++          "defense": "Piedmont Copperwings",
++          "down": 3,
++          "firstPressure": false,
++          "interiorEnd": "David Morales",
++          "offense": "Blue Ridge Lanterns",
++          "quarter": 4,
++          "result": "sack",
++          "rusherOutsideHim": "Isaac Maxwell",
++          "sackCredit": 1,
++          "toGo": 8,
++          "week": 1
++        },
++        "frontByClub": {
++          "Atlantic Reach Sailors": {
++            "designedRuns": 0,
++            "dropbacks": 1,
++            "plays": 1,
++            "pressures": 0,
++            "runYards": 0,
++            "sacks": 0
++          },
++          "Bayou Port Egrets": {
++            "designedRuns": 8,
++            "dropbacks": 47,
++            "plays": 55,
++            "pressures": 9,
++            "runYards": 33,
++            "sacks": 2
++          },
++          "Big Bend Rooks": {
++            "designedRuns": 9,
++            "dropbacks": 24,
++            "plays": 33,
++            "pressures": 5,
++            "runYards": 29,
++            "sacks": 0
++          },
++          "Blue Ridge Lanterns": {
++            "designedRuns": 5,
++            "dropbacks": 9,
++            "plays": 14,
++            "pressures": 2,
++            "runYards": 18,
++            "sacks": 0
++          },
++          "Cedar Falls Elk": {
++            "designedRuns": 6,
++            "dropbacks": 48,
++            "plays": 54,
++            "pressures": 13,
++            "runYards": 41,
++            "sacks": 1
++          },
++          "Channel Bay Otters": {
++            "designedRuns": 0,
++            "dropbacks": 1,
++            "plays": 1,
++            "pressures": 1,
++            "runYards": 0,
++            "sacks": 0
++          },
++          "Columbia Narrows": {
++            "designedRuns": 8,
++            "dropbacks": 39,
++            "plays": 47,
++            "pressures": 12,
++            "runYards": 46,
++            "sacks": 3
++          },
++          "Cypress City Kings": {
++            "designedRuns": 1,
++            "dropbacks": 5,
++            "plays": 6,
++            "pressures": 2,
++            "runYards": 0,
++            "sacks": 0
++          },
++          "Eastgate Foxes": {
++            "designedRuns": 1,
++            "dropbacks": 11,
++            "plays": 12,
++            "pressures": 2,
++            "runYards": 2,
++            "sacks": 0
++          },
++          "Flint Hills Copperheads": {
++            "designedRuns": 3,
++            "dropbacks": 53,
++            "plays": 56,
++            "pressures": 12,
++            "runYards": 3,
++            "sacks": 3
++          },
++          "Fox River Pilots": {
++            "designedRuns": 9,
++            "dropbacks": 39,
++            "plays": 48,
++            "pressures": 13,
++            "runYards": 43,
++            "sacks": 2
++          },
++          "Golden Gate Seals": {
++            "designedRuns": 10,
++            "dropbacks": 39,
++            "plays": 49,
++            "pressures": 14,
++            "runYards": 39,
++            "sacks": 2
++          },
++          "Granite Coast Breakers": {
++            "designedRuns": 26,
++            "dropbacks": 46,
++            "plays": 72,
++            "pressures": 12,
++            "runYards": 101,
++            "sacks": 5
++          },
++          "High Desert Owls": {
++            "designedRuns": 0,
++            "dropbacks": 3,
++            "plays": 3,
++            "pressures": 2,
++            "runYards": 0,
++            "sacks": 0
++          },
++          "Iron Harbor Riveters": {
++            "designedRuns": 5,
++            "dropbacks": 21,
++            "plays": 26,
++            "pressures": 3,
++            "runYards": 37,
++            "sacks": 0
++          },
++          "Lake City Herons": {
++            "designedRuns": 5,
++            "dropbacks": 35,
++            "plays": 40,
++            "pressures": 12,
++            "runYards": 46,
++            "sacks": 4
++          },
++          "Laurel City Swifts": {
++            "designedRuns": 4,
++            "dropbacks": 47,
++            "plays": 51,
++            "pressures": 14,
++            "runYards": 16,
++            "sacks": 3
++          },
++          "Magnolia Forge": {
++            "designedRuns": 9,
++            "dropbacks": 28,
++            "plays": 37,
++            "pressures": 5,
++            "runYards": 65,
++            "sacks": 0
++          },
++          "North Sound Orcas": {
++            "designedRuns": 1,
++            "dropbacks": 5,
++            "plays": 6,
++            "pressures": 0,
++            "runYards": 0,
++            "sacks": 0
++          },
++          "Pacific Point Terns": {
++            "designedRuns": 0,
++            "dropbacks": 5,
++            "plays": 5,
++            "pressures": 0,
++            "runYards": 0,
++            "sacks": 0
++          },
++          "Piedmont Copperwings": {
++            "designedRuns": 8,
++            "dropbacks": 38,
++            "plays": 46,
++            "pressures": 10,
++            "runYards": 56,
++            "sacks": 3
++          },
++          "Port Union Beacons": {
++            "designedRuns": 12,
++            "dropbacks": 39,
++            "plays": 51,
++            "pressures": 8,
++            "runYards": 83,
++            "sacks": 0
++          },
++          "Prairie City Bison": {
++            "designedRuns": 0,
++            "dropbacks": 2,
++            "plays": 2,
++            "pressures": 0,
++            "runYards": 0,
++            "sacks": 0
++          },
++          "Rain City Cedars": {
++            "designedRuns": 5,
++            "dropbacks": 12,
++            "plays": 17,
++            "pressures": 1,
++            "runYards": 12,
++            "sacks": 0
++          },
++          "Red Mesa Bighorns": {
++            "designedRuns": 6,
++            "dropbacks": 29,
++            "plays": 35,
++            "pressures": 7,
++            "runYards": 8,
++            "sacks": 1
++          },
++          "Silver Basin Comets": {
++            "designedRuns": 10,
++            "dropbacks": 50,
++            "plays": 60,
++            "pressures": 20,
++            "runYards": 60,
++            "sacks": 4
++          },
++          "Sun Valley Kestrels": {
++            "designedRuns": 10,
++            "dropbacks": 41,
++            "plays": 51,
++            "pressures": 9,
++            "runYards": 55,
++            "sacks": 4
++          },
++          "Tidewater Ospreys": {
++            "designedRuns": 13,
++            "dropbacks": 44,
++            "plays": 57,
++            "pressures": 15,
++            "runYards": 33,
++            "sacks": 5
++          }
++        },
++        "games": 272,
++        "insideJobs": {
++          "1127": {
++            "chartedRushes": 6,
++            "club": "Magnolia Forge",
++            "firstPressures": 1,
++            "insideSnaps": 16,
++            "joinedPressures": 0,
++            "name": "Hayden Marín",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1128": {
++            "chartedRushes": 1,
++            "club": "Magnolia Forge",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Avery Ellis",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1130": {
++            "chartedRushes": 10,
++            "club": "Magnolia Forge",
++            "firstPressures": 0,
++            "insideSnaps": 17,
++            "joinedPressures": 0,
++            "name": "Colby Lowe",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "1131": {
++            "chartedRushes": 2,
++            "club": "Magnolia Forge",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Silas Okoro",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1228": {
++            "chartedRushes": 13,
++            "club": "Red Mesa Bighorns",
++            "firstPressures": 2,
++            "insideSnaps": 32,
++            "joinedPressures": 0,
++            "name": "Seth Brooks",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1229": {
++            "chartedRushes": 2,
++            "club": "Iron Harbor Riveters",
++            "firstPressures": 0,
++            "insideSnaps": 4,
++            "joinedPressures": 0,
++            "name": "Jared Taylor",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1230": {
++            "chartedRushes": 0,
++            "club": "Red Mesa Bighorns",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Keith Alexander",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "127": {
++            "chartedRushes": 5,
++            "club": "Iron Harbor Riveters",
++            "firstPressures": 0,
++            "insideSnaps": 22,
++            "joinedPressures": 0,
++            "name": "Kenneth Hampton",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1328": {
++            "chartedRushes": 6,
++            "club": "Silver Basin Comets",
++            "firstPressures": 0,
++            "insideSnaps": 11,
++            "joinedPressures": 0,
++            "name": "Cameron Baptiste",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1329": {
++            "chartedRushes": 7,
++            "club": "Silver Basin Comets",
++            "firstPressures": 0,
++            "insideSnaps": 13,
++            "joinedPressures": 0,
++            "name": "Austin Little",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1330": {
++            "chartedRushes": 13,
++            "club": "Silver Basin Comets",
++            "firstPressures": 2,
++            "insideSnaps": 36,
++            "joinedPressures": 0,
++            "name": "Lorenzo Gibson",
++            "runContacts": 0,
++            "sackCredits": 1
++          },
++          "1429": {
++            "chartedRushes": 23,
++            "club": "Sun Valley Kestrels",
++            "firstPressures": 1,
++            "insideSnaps": 40,
++            "joinedPressures": 1,
++            "name": "Maxwell Cooper",
++            "runContacts": 0,
++            "sackCredits": 1
++          },
++          "1430": {
++            "chartedRushes": 1,
++            "club": "Sun Valley Kestrels",
++            "firstPressures": 0,
++            "insideSnaps": 6,
++            "joinedPressures": 0,
++            "name": "Seth Cross",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1431": {
++            "chartedRushes": 2,
++            "club": "Sun Valley Kestrels",
++            "firstPressures": 0,
++            "insideSnaps": 5,
++            "joinedPressures": 0,
++            "name": "Charles Dalton",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1528": {
++            "chartedRushes": 1,
++            "club": "High Desert Owls",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Santiago Owusu",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1531": {
++            "chartedRushes": 0,
++            "club": "High Desert Owls",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Malik Duncan",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1628": {
++            "chartedRushes": 4,
++            "club": "North Sound Orcas",
++            "firstPressures": 0,
++            "insideSnaps": 6,
++            "joinedPressures": 0,
++            "name": "Paul Hall",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1727": {
++            "chartedRushes": 6,
++            "club": "Rain City Cedars",
++            "firstPressures": 0,
++            "insideSnaps": 13,
++            "joinedPressures": 0,
++            "name": "Nico Perry",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1728": {
++            "chartedRushes": 1,
++            "club": "Rain City Cedars",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Silas Liu",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1730": {
++            "chartedRushes": 0,
++            "club": "Rain City Cedars",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Logan Reese",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1929": {
++            "chartedRushes": 16,
++            "club": "Columbia Narrows",
++            "firstPressures": 1,
++            "insideSnaps": 31,
++            "joinedPressures": 0,
++            "name": "Eli Atkinson",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1930": {
++            "chartedRushes": 1,
++            "club": "Columbia Narrows",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Mohamed Soto",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1931": {
++            "chartedRushes": 9,
++            "club": "Columbia Narrows",
++            "firstPressures": 0,
++            "insideSnaps": 15,
++            "joinedPressures": 0,
++            "name": "Morgan Lewis",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2028": {
++            "chartedRushes": 0,
++            "club": "Prairie City Bison",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Xavier James",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2030": {
++            "chartedRushes": 0,
++            "club": "Prairie City Bison",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Calvin Fitzgerald",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2127": {
++            "chartedRushes": 0,
++            "club": "Flint Hills Copperheads",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Gabriel Bowen",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2128": {
++            "chartedRushes": 19,
++            "club": "Flint Hills Copperheads",
++            "firstPressures": 1,
++            "insideSnaps": 31,
++            "joinedPressures": 0,
++            "name": "Jonathan Khan",
++            "runContacts": 1,
++            "sackCredits": 1
++          },
++          "2129": {
++            "chartedRushes": 5,
++            "club": "Flint Hills Copperheads",
++            "firstPressures": 1,
++            "insideSnaps": 12,
++            "joinedPressures": 0,
++            "name": "Brandon Bishop",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2131": {
++            "chartedRushes": 6,
++            "club": "Flint Hills Copperheads",
++            "firstPressures": 0,
++            "insideSnaps": 12,
++            "joinedPressures": 0,
++            "name": "Abraham Wynn",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2227": {
++            "chartedRushes": 0,
++            "club": "Big Bend Rooks",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Isaac Morales",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2230": {
++            "chartedRushes": 11,
++            "club": "Big Bend Rooks",
++            "firstPressures": 0,
++            "insideSnaps": 28,
++            "joinedPressures": 0,
++            "name": "Kwame Buckley",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2231": {
++            "chartedRushes": 1,
++            "club": "Big Bend Rooks",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Chris Bishop",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "229": {
++            "chartedRushes": 1,
++            "club": "Cedar Falls Elk",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Ricardo Cook",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "230": {
++            "chartedRushes": 1,
++            "club": "Cedar Falls Elk",
++            "firstPressures": 0,
++            "insideSnaps": 4,
++            "joinedPressures": 0,
++            "name": "Darius Banks",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "231": {
++            "chartedRushes": 25,
++            "club": "Cedar Falls Elk",
++            "firstPressures": 2,
++            "insideSnaps": 48,
++            "joinedPressures": 1,
++            "name": "Micah Walden",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2428": {
++            "chartedRushes": 3,
++            "club": "Blue Ridge Lanterns",
++            "firstPressures": 0,
++            "insideSnaps": 6,
++            "joinedPressures": 1,
++            "name": "Cole Ellington",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "2429": {
++            "chartedRushes": 0,
++            "club": "Blue Ridge Lanterns",
++            "firstPressures": 0,
++            "insideSnaps": 8,
++            "joinedPressures": 0,
++            "name": "Damon Aldridge",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2527": {
++            "chartedRushes": 10,
++            "club": "Piedmont Copperwings",
++            "firstPressures": 0,
++            "insideSnaps": 23,
++            "joinedPressures": 1,
++            "name": "David Morales",
++            "runContacts": 0,
++            "sackCredits": 1
++          },
++          "2528": {
++            "chartedRushes": 5,
++            "club": "Piedmont Copperwings",
++            "firstPressures": 1,
++            "insideSnaps": 9,
++            "joinedPressures": 0,
++            "name": "Isaac Maxwell",
++            "runContacts": 0,
++            "sackCredits": 1
++          },
++          "2530": {
++            "chartedRushes": 2,
++            "club": "Piedmont Copperwings",
++            "firstPressures": 0,
++            "insideSnaps": 5,
++            "joinedPressures": 0,
++            "name": "Drew Beasley",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2531": {
++            "chartedRushes": 6,
++            "club": "Piedmont Copperwings",
++            "firstPressures": 0,
++            "insideSnaps": 9,
++            "joinedPressures": 0,
++            "name": "Matthew Maxwell",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2627": {
++            "chartedRushes": 20,
++            "club": "Tidewater Ospreys",
++            "firstPressures": 4,
++            "insideSnaps": 47,
++            "joinedPressures": 0,
++            "name": "Lincoln Nguyen",
++            "runContacts": 1,
++            "sackCredits": 2
++          },
++          "2629": {
++            "chartedRushes": 7,
++            "club": "Tidewater Ospreys",
++            "firstPressures": 2,
++            "insideSnaps": 10,
++            "joinedPressures": 0,
++            "name": "Pedro Spencer",
++            "runContacts": 0,
++            "sackCredits": 1
++          },
++          "27": {
++            "chartedRushes": 3,
++            "club": "Lake City Herons",
++            "firstPressures": 0,
++            "insideSnaps": 6,
++            "joinedPressures": 0,
++            "name": "Mario Lane",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2727": {
++            "chartedRushes": 10,
++            "club": "Laurel City Swifts",
++            "firstPressures": 1,
++            "insideSnaps": 28,
++            "joinedPressures": 0,
++            "name": "Quincy Dalton",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2728": {
++            "chartedRushes": 0,
++            "club": "Laurel City Swifts",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Arjun Knight",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2729": {
++            "chartedRushes": 5,
++            "club": "Laurel City Swifts",
++            "firstPressures": 1,
++            "insideSnaps": 9,
++            "joinedPressures": 1,
++            "name": "Charles Akins",
++            "runContacts": 0,
++            "sackCredits": 1
++          },
++          "2731": {
++            "chartedRushes": 2,
++            "club": "Laurel City Swifts",
++            "firstPressures": 0,
++            "insideSnaps": 13,
++            "joinedPressures": 0,
++            "name": "Gideon Cobb",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "28": {
++            "chartedRushes": 6,
++            "club": "Lake City Herons",
++            "firstPressures": 2,
++            "insideSnaps": 9,
++            "joinedPressures": 0,
++            "name": "Ellis Banks",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2831": {
++            "chartedRushes": 23,
++            "club": "Golden Gate Seals",
++            "firstPressures": 3,
++            "insideSnaps": 49,
++            "joinedPressures": 0,
++            "name": "Kofi Carroll",
++            "runContacts": 1,
++            "sackCredits": 1
++          },
++          "29": {
++            "chartedRushes": 10,
++            "club": "Lake City Herons",
++            "firstPressures": 1,
++            "insideSnaps": 23,
++            "joinedPressures": 0,
++            "name": "Rory Mensah",
++            "runContacts": 1,
++            "sackCredits": 1
++          },
++          "2928": {
++            "chartedRushes": 0,
++            "club": "Pacific Point Terns",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Jonathan McBride",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2931": {
++            "chartedRushes": 3,
++            "club": "Pacific Point Terns",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Rashad Lane",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "30": {
++            "chartedRushes": 1,
++            "club": "Lake City Herons",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Ezra Wilder",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "3129": {
++            "chartedRushes": 1,
++            "club": "Channel Bay Otters",
++            "firstPressures": 1,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Tariq Nash",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "327": {
++            "chartedRushes": 17,
++            "club": "Fox River Pilots",
++            "firstPressures": 0,
++            "insideSnaps": 43,
++            "joinedPressures": 0,
++            "name": "Xavier Monroe",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "331": {
++            "chartedRushes": 3,
++            "club": "Fox River Pilots",
++            "firstPressures": 1,
++            "insideSnaps": 5,
++            "joinedPressures": 0,
++            "name": "Anton Albright",
++            "runContacts": 0,
++            "sackCredits": 1
++          },
++          "428": {
++            "chartedRushes": 0,
++            "club": "Atlantic Reach Sailors",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Bradley Young",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "528": {
++            "chartedRushes": 0,
++            "club": "Port Union Beacons",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Anthony Garza",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "530": {
++            "chartedRushes": 14,
++            "club": "Port Union Beacons",
++            "firstPressures": 0,
++            "insideSnaps": 36,
++            "joinedPressures": 0,
++            "name": "Warren Williams",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "531": {
++            "chartedRushes": 4,
++            "club": "Port Union Beacons",
++            "firstPressures": 1,
++            "insideSnaps": 14,
++            "joinedPressures": 0,
++            "name": "Jason Blake",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "627": {
++            "chartedRushes": 3,
++            "club": "Eastgate Foxes",
++            "firstPressures": 1,
++            "insideSnaps": 8,
++            "joinedPressures": 0,
++            "name": "DeAndre Ward",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "629": {
++            "chartedRushes": 1,
++            "club": "Eastgate Foxes",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Kai Fitzgerald",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "630": {
++            "chartedRushes": 1,
++            "club": "Eastgate Foxes",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Louis Bowen",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "728": {
++            "chartedRushes": 14,
++            "club": "Granite Coast Breakers",
++            "firstPressures": 3,
++            "insideSnaps": 40,
++            "joinedPressures": 0,
++            "name": "Troy Andrade",
++            "runContacts": 0,
++            "sackCredits": 1
++          },
++          "729": {
++            "chartedRushes": 1,
++            "club": "Granite Coast Breakers",
++            "firstPressures": 0,
++            "insideSnaps": 9,
++            "joinedPressures": 0,
++            "name": "Darius Burton",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "730": {
++            "chartedRushes": 0,
++            "club": "Granite Coast Breakers",
++            "firstPressures": 0,
++            "insideSnaps": 5,
++            "joinedPressures": 0,
++            "name": "Jonathan Ross",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "731": {
++            "chartedRushes": 7,
++            "club": "Granite Coast Breakers",
++            "firstPressures": 0,
++            "insideSnaps": 18,
++            "joinedPressures": 0,
++            "name": "Thomas Okafor",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "829": {
++            "chartedRushes": 26,
++            "club": "Bayou Port Egrets",
++            "firstPressures": 1,
++            "insideSnaps": 54,
++            "joinedPressures": 0,
++            "name": "Ezra Gordon",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "831": {
++            "chartedRushes": 1,
++            "club": "Bayou Port Egrets",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Blake Reese",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "930": {
++            "chartedRushes": 2,
++            "club": "Cypress City Kings",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Easton Choi",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "931": {
++            "chartedRushes": 3,
++            "club": "Cypress City Kings",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Liam Little",
++            "runContacts": 0,
++            "sackCredits": 0
++          }
++        },
++        "league": {
++          "designedRuns": 13804,
++          "dropbacks": 20410,
++          "plays": 34214,
++          "pressures": 4773,
++          "runYards": 63932,
++          "sacks": 1170
++        },
++        "points": 12201,
++        "seed": 76214,
++        "threeEdges": {
++          "designedRuns": 174,
++          "dropbacks": 761,
++          "plays": 935,
++          "pressures": 203,
++          "runYards": 826,
++          "sacks": 42
++        },
++        "verifiedEdgeAndTackleLines": 4896
++      }
++    },
++    "80856": {
++      "before": {
++        "dime": {
++          "designedRuns": 752,
++          "dropbacks": 1905,
++          "plays": 2657,
++          "pressures": 506,
++          "runYards": 3501,
++          "sacks": 132
++        },
++        "frontByClub": {},
++        "games": 272,
++        "insideJobs": {},
++        "league": {
++          "designedRuns": 13558,
++          "dropbacks": 19818,
++          "plays": 33376,
++          "pressures": 4953,
++          "runYards": 57583,
++          "sacks": 1373
++        },
++        "points": 10532,
++        "seed": 80856,
++        "threeEdges": {
++          "designedRuns": 0,
++          "dropbacks": 0,
++          "plays": 0,
++          "pressures": 0,
++          "runYards": 0,
++          "sacks": 0
++        },
++        "verifiedEdgeAndTackleLines": 4896
++      },
++      "candidate": {
++        "dime": {
++          "designedRuns": 731,
++          "dropbacks": 1900,
++          "plays": 2631,
++          "pressures": 510,
++          "runYards": 3379,
++          "sacks": 120
++        },
++        "firstPressureWithoutSack": {
++          "blocker": "Luis Sawyer",
++          "defense": "Cypress City Kings",
++          "down": 4,
++          "firstPressure": true,
++          "interiorEnd": "Troy Bryant",
++          "offense": "Bayou Port Egrets",
++          "quarter": 4,
++          "result": "scramble",
++          "rusherOutsideHim": "Micah Clay",
++          "sackCredit": 0,
++          "toGo": 6,
++          "week": 1
++        },
++        "firstSack": {
++          "blocker": "Omar Kim",
++          "defense": "Prairie City Bison",
++          "down": 2,
++          "firstPressure": true,
++          "interiorEnd": "Mateo Stokes",
++          "offense": "Flint Hills Copperheads",
++          "quarter": 4,
++          "result": "sack",
++          "rusherOutsideHim": "Easton Hampton",
++          "sackCredit": 1,
++          "toGo": 6,
++          "week": 1
++        },
++        "frontByClub": {
++          "Bayou Port Egrets": {
++            "designedRuns": 0,
++            "dropbacks": 5,
++            "plays": 5,
++            "pressures": 0,
++            "runYards": 0,
++            "sacks": 0
++          },
++          "Big Bend Rooks": {
++            "designedRuns": 15,
++            "dropbacks": 59,
++            "plays": 74,
++            "pressures": 16,
++            "runYards": 56,
++            "sacks": 2
++          },
++          "Blue Ridge Lanterns": {
++            "designedRuns": 14,
++            "dropbacks": 62,
++            "plays": 76,
++            "pressures": 19,
++            "runYards": 60,
++            "sacks": 4
++          },
++          "Cascade Ridge Stags": {
++            "designedRuns": 10,
++            "dropbacks": 44,
++            "plays": 54,
++            "pressures": 11,
++            "runYards": 21,
++            "sacks": 4
++          },
++          "Channel Bay Otters": {
++            "designedRuns": 7,
++            "dropbacks": 49,
++            "plays": 56,
++            "pressures": 13,
++            "runYards": 24,
++            "sacks": 3
++          },
++          "Columbia Narrows": {
++            "designedRuns": 13,
++            "dropbacks": 41,
++            "plays": 54,
++            "pressures": 9,
++            "runYards": 61,
++            "sacks": 4
++          },
++          "Cypress City Kings": {
++            "designedRuns": 8,
++            "dropbacks": 29,
++            "plays": 37,
++            "pressures": 8,
++            "runYards": 83,
++            "sacks": 2
++          },
++          "Eastgate Foxes": {
++            "designedRuns": 0,
++            "dropbacks": 3,
++            "plays": 3,
++            "pressures": 1,
++            "runYards": 0,
++            "sacks": 0
++          },
++          "Fox River Pilots": {
++            "designedRuns": 17,
++            "dropbacks": 68,
++            "plays": 85,
++            "pressures": 16,
++            "runYards": 79,
++            "sacks": 3
++          },
++          "Golden Gate Seals": {
++            "designedRuns": 3,
++            "dropbacks": 6,
++            "plays": 9,
++            "pressures": 1,
++            "runYards": 6,
++            "sacks": 0
++          },
++          "Granite Coast Breakers": {
++            "designedRuns": 3,
++            "dropbacks": 40,
++            "plays": 43,
++            "pressures": 8,
++            "runYards": 17,
++            "sacks": 1
++          },
++          "Iron Harbor Riveters": {
++            "designedRuns": 10,
++            "dropbacks": 36,
++            "plays": 46,
++            "pressures": 10,
++            "runYards": 87,
++            "sacks": 1
++          },
++          "Magnolia Forge": {
++            "designedRuns": 17,
++            "dropbacks": 60,
++            "plays": 77,
++            "pressures": 16,
++            "runYards": 98,
++            "sacks": 5
++          },
++          "Mill Creek Foundry": {
++            "designedRuns": 14,
++            "dropbacks": 59,
++            "plays": 73,
++            "pressures": 12,
++            "runYards": 55,
++            "sacks": 4
++          },
++          "North Sound Orcas": {
++            "designedRuns": 3,
++            "dropbacks": 18,
++            "plays": 21,
++            "pressures": 7,
++            "runYards": 10,
++            "sacks": 1
++          },
++          "Pacific Point Terns": {
++            "designedRuns": 2,
++            "dropbacks": 9,
++            "plays": 11,
++            "pressures": 3,
++            "runYards": 7,
++            "sacks": 0
++          },
++          "Piedmont Copperwings": {
++            "designedRuns": 1,
++            "dropbacks": 9,
++            "plays": 10,
++            "pressures": 4,
++            "runYards": 3,
++            "sacks": 0
++          },
++          "Prairie City Bison": {
++            "designedRuns": 11,
++            "dropbacks": 47,
++            "plays": 58,
++            "pressures": 19,
++            "runYards": 49,
++            "sacks": 5
++          },
++          "Rain City Cedars": {
++            "designedRuns": 4,
++            "dropbacks": 35,
++            "plays": 39,
++            "pressures": 7,
++            "runYards": 22,
++            "sacks": 0
++          },
++          "Red Mesa Bighorns": {
++            "designedRuns": 1,
++            "dropbacks": 15,
++            "plays": 16,
++            "pressures": 5,
++            "runYards": 16,
++            "sacks": 0
++          },
++          "Redwood City Lynx": {
++            "designedRuns": 9,
++            "dropbacks": 27,
++            "plays": 36,
++            "pressures": 10,
++            "runYards": 27,
++            "sacks": 0
++          },
++          "Sun Valley Kestrels": {
++            "designedRuns": 6,
++            "dropbacks": 56,
++            "plays": 62,
++            "pressures": 22,
++            "runYards": 67,
++            "sacks": 3
++          }
++        },
++        "games": 272,
++        "insideJobs": {
++          "1127": {
++            "chartedRushes": 0,
++            "club": "Magnolia Forge",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Luca Barker",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1128": {
++            "chartedRushes": 22,
++            "club": "Magnolia Forge",
++            "firstPressures": 1,
++            "insideSnaps": 54,
++            "joinedPressures": 1,
++            "name": "Easton Brown",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "1131": {
++            "chartedRushes": 11,
++            "club": "Magnolia Forge",
++            "firstPressures": 0,
++            "insideSnaps": 22,
++            "joinedPressures": 0,
++            "name": "Ellis Burgess",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "1229": {
++            "chartedRushes": 9,
++            "club": "Red Mesa Bighorns",
++            "firstPressures": 2,
++            "insideSnaps": 16,
++            "joinedPressures": 0,
++            "name": "Ethan Freeman",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "128": {
++            "chartedRushes": 0,
++            "club": "Iron Harbor Riveters",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Samir Craig",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "129": {
++            "chartedRushes": 14,
++            "club": "Iron Harbor Riveters",
++            "firstPressures": 3,
++            "insideSnaps": 33,
++            "joinedPressures": 0,
++            "name": "Isaac Hall",
++            "runContacts": 1,
++            "sackCredits": 1
++          },
++          "130": {
++            "chartedRushes": 1,
++            "club": "Iron Harbor Riveters",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Esteban Little",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "131": {
++            "chartedRushes": 1,
++            "club": "Iron Harbor Riveters",
++            "firstPressures": 0,
++            "insideSnaps": 10,
++            "joinedPressures": 0,
++            "name": "Bryce Holt",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1427": {
++            "chartedRushes": 2,
++            "club": "Sun Valley Kestrels",
++            "firstPressures": 0,
++            "insideSnaps": 4,
++            "joinedPressures": 0,
++            "name": "Devon Reid",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1429": {
++            "chartedRushes": 18,
++            "club": "Sun Valley Kestrels",
++            "firstPressures": 3,
++            "insideSnaps": 44,
++            "joinedPressures": 0,
++            "name": "Daniel Durán",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1430": {
++            "chartedRushes": 8,
++            "club": "Sun Valley Kestrels",
++            "firstPressures": 0,
++            "insideSnaps": 14,
++            "joinedPressures": 0,
++            "name": "Charles Tran",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1628": {
++            "chartedRushes": 5,
++            "club": "North Sound Orcas",
++            "firstPressures": 1,
++            "insideSnaps": 14,
++            "joinedPressures": 0,
++            "name": "James Bishop",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "1629": {
++            "chartedRushes": 0,
++            "club": "North Sound Orcas",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Cecil Stokes",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1630": {
++            "chartedRushes": 5,
++            "club": "North Sound Orcas",
++            "firstPressures": 1,
++            "insideSnaps": 6,
++            "joinedPressures": 0,
++            "name": "Isaac Little",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1727": {
++            "chartedRushes": 1,
++            "club": "Rain City Cedars",
++            "firstPressures": 1,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Desmond Irving",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1729": {
++            "chartedRushes": 2,
++            "club": "Rain City Cedars",
++            "firstPressures": 0,
++            "insideSnaps": 5,
++            "joinedPressures": 0,
++            "name": "Orlando Myers",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1730": {
++            "chartedRushes": 17,
++            "club": "Rain City Cedars",
++            "firstPressures": 1,
++            "insideSnaps": 30,
++            "joinedPressures": 0,
++            "name": "George Ingram",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1731": {
++            "chartedRushes": 1,
++            "club": "Rain City Cedars",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "George Morgan",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1827": {
++            "chartedRushes": 2,
++            "club": "Cascade Ridge Stags",
++            "firstPressures": 0,
++            "insideSnaps": 5,
++            "joinedPressures": 0,
++            "name": "Samuel Rollins",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1830": {
++            "chartedRushes": 9,
++            "club": "Cascade Ridge Stags",
++            "firstPressures": 0,
++            "insideSnaps": 16,
++            "joinedPressures": 0,
++            "name": "Oliver Miller",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1831": {
++            "chartedRushes": 18,
++            "club": "Cascade Ridge Stags",
++            "firstPressures": 2,
++            "insideSnaps": 33,
++            "joinedPressures": 0,
++            "name": "Cyrus Albright",
++            "runContacts": 1,
++            "sackCredits": 1
++          },
++          "1928": {
++            "chartedRushes": 1,
++            "club": "Columbia Narrows",
++            "firstPressures": 0,
++            "insideSnaps": 4,
++            "joinedPressures": 0,
++            "name": "Keith Sawyer",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "1929": {
++            "chartedRushes": 21,
++            "club": "Columbia Narrows",
++            "firstPressures": 2,
++            "insideSnaps": 50,
++            "joinedPressures": 0,
++            "name": "Austin Williams",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "2028": {
++            "chartedRushes": 29,
++            "club": "Prairie City Bison",
++            "firstPressures": 6,
++            "insideSnaps": 56,
++            "joinedPressures": 0,
++            "name": "Mateo Stokes",
++            "runContacts": 1,
++            "sackCredits": 1
++          },
++          "2030": {
++            "chartedRushes": 2,
++            "club": "Prairie City Bison",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Axel Shah",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2228": {
++            "chartedRushes": 28,
++            "club": "Big Bend Rooks",
++            "firstPressures": 4,
++            "insideSnaps": 67,
++            "joinedPressures": 0,
++            "name": "Jeremiah Lindsey",
++            "runContacts": 1,
++            "sackCredits": 1
++          },
++          "2229": {
++            "chartedRushes": 3,
++            "club": "Big Bend Rooks",
++            "firstPressures": 0,
++            "insideSnaps": 4,
++            "joinedPressures": 0,
++            "name": "Jeremiah Clarke",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2231": {
++            "chartedRushes": 1,
++            "club": "Big Bend Rooks",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Nico Andrade",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2327": {
++            "chartedRushes": 0,
++            "club": "Mill Creek Foundry",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "Christian Mercer",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2328": {
++            "chartedRushes": 25,
++            "club": "Mill Creek Foundry",
++            "firstPressures": 2,
++            "insideSnaps": 60,
++            "joinedPressures": 0,
++            "name": "Paul Bradford",
++            "runContacts": 0,
++            "sackCredits": 2
++          },
++          "2330": {
++            "chartedRushes": 4,
++            "club": "Mill Creek Foundry",
++            "firstPressures": 0,
++            "insideSnaps": 11,
++            "joinedPressures": 0,
++            "name": "Tomas Liu",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2331": {
++            "chartedRushes": 1,
++            "club": "Mill Creek Foundry",
++            "firstPressures": 0,
++            "insideSnaps": 1,
++            "joinedPressures": 0,
++            "name": "James Howard",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2429": {
++            "chartedRushes": 27,
++            "club": "Blue Ridge Lanterns",
++            "firstPressures": 1,
++            "insideSnaps": 66,
++            "joinedPressures": 1,
++            "name": "Hassan Taylor",
++            "runContacts": 2,
++            "sackCredits": 0
++          },
++          "2431": {
++            "chartedRushes": 6,
++            "club": "Blue Ridge Lanterns",
++            "firstPressures": 0,
++            "insideSnaps": 10,
++            "joinedPressures": 0,
++            "name": "Tyler Francis",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "2529": {
++            "chartedRushes": 1,
++            "club": "Piedmont Copperwings",
++            "firstPressures": 0,
++            "insideSnaps": 4,
++            "joinedPressures": 0,
++            "name": "Gideon Kim",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2531": {
++            "chartedRushes": 4,
++            "club": "Piedmont Copperwings",
++            "firstPressures": 0,
++            "insideSnaps": 6,
++            "joinedPressures": 0,
++            "name": "Russell Chang",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2829": {
++            "chartedRushes": 2,
++            "club": "Golden Gate Seals",
++            "firstPressures": 0,
++            "insideSnaps": 4,
++            "joinedPressures": 0,
++            "name": "Xavier Jefferson",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "2830": {
++            "chartedRushes": 0,
++            "club": "Golden Gate Seals",
++            "firstPressures": 0,
++            "insideSnaps": 5,
++            "joinedPressures": 0,
++            "name": "Mitchell Young",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "2930": {
++            "chartedRushes": 6,
++            "club": "Pacific Point Terns",
++            "firstPressures": 2,
++            "insideSnaps": 11,
++            "joinedPressures": 0,
++            "name": "Jacob Carey",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "3028": {
++            "chartedRushes": 1,
++            "club": "Redwood City Lynx",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Hugo O'Neill",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "3030": {
++            "chartedRushes": 1,
++            "club": "Redwood City Lynx",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Lance Reynolds",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "3031": {
++            "chartedRushes": 10,
++            "club": "Redwood City Lynx",
++            "firstPressures": 3,
++            "insideSnaps": 30,
++            "joinedPressures": 0,
++            "name": "Terrence Howard",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "3128": {
++            "chartedRushes": 27,
++            "club": "Channel Bay Otters",
++            "firstPressures": 4,
++            "insideSnaps": 53,
++            "joinedPressures": 0,
++            "name": "Morgan Flores",
++            "runContacts": 1,
++            "sackCredits": 1
++          },
++          "3131": {
++            "chartedRushes": 2,
++            "club": "Channel Bay Otters",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Brandon Harris",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "327": {
++            "chartedRushes": 32,
++            "club": "Fox River Pilots",
++            "firstPressures": 2,
++            "insideSnaps": 76,
++            "joinedPressures": 0,
++            "name": "Landon Daniels",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "328": {
++            "chartedRushes": 4,
++            "club": "Fox River Pilots",
++            "firstPressures": 0,
++            "insideSnaps": 7,
++            "joinedPressures": 0,
++            "name": "Charles Logan",
++            "runContacts": 1,
++            "sackCredits": 0
++          },
++          "331": {
++            "chartedRushes": 2,
++            "club": "Fox River Pilots",
++            "firstPressures": 0,
++            "insideSnaps": 2,
++            "joinedPressures": 0,
++            "name": "Damian Marshall",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "627": {
++            "chartedRushes": 0,
++            "club": "Eastgate Foxes",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Taylor Hampton",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "730": {
++            "chartedRushes": 20,
++            "club": "Granite Coast Breakers",
++            "firstPressures": 2,
++            "insideSnaps": 43,
++            "joinedPressures": 0,
++            "name": "Troy Grant",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "828": {
++            "chartedRushes": 2,
++            "club": "Bayou Port Egrets",
++            "firstPressures": 0,
++            "insideSnaps": 5,
++            "joinedPressures": 0,
++            "name": "Brennan Hall",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "928": {
++            "chartedRushes": 13,
++            "club": "Cypress City Kings",
++            "firstPressures": 2,
++            "insideSnaps": 34,
++            "joinedPressures": 0,
++            "name": "Troy Bryant",
++            "runContacts": 0,
++            "sackCredits": 0
++          },
++          "930": {
++            "chartedRushes": 1,
++            "club": "Cypress City Kings",
++            "firstPressures": 0,
++            "insideSnaps": 3,
++            "joinedPressures": 0,
++            "name": "Samuel Cross",
++            "runContacts": 0,
++            "sackCredits": 0
++          }
++        },
++        "league": {
++          "designedRuns": 13546,
++          "dropbacks": 19875,
++          "plays": 33421,
++          "pressures": 4971,
++          "runYards": 57457,
++          "sacks": 1369
++        },
++        "points": 10560,
++        "seed": 80856,
++        "threeEdges": {
++          "designedRuns": 168,
++          "dropbacks": 777,
++          "plays": 945,
++          "pressures": 217,
++          "runYards": 848,
++          "sacks": 42
++        },
++        "verifiedEdgeAndTackleLines": 4896
++      }
++    }
++  }
++}
+diff --git a/Tools/Experiments/InteriorEdgeRush/nfl.py b/Tools/Experiments/InteriorEdgeRush/nfl.py
+new file mode 100644
+index 0000000..95ff961
+--- /dev/null
++++ b/Tools/Experiments/InteriorEdgeRush/nfl.py
+@@ -0,0 +1,84 @@
++"""Compare listed six-DB personnel with the pass rush charted on each NFL dropback."""
++import argparse
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++
++DB = {'CB','NB','S','SAF','FS','SS','DB'}
++DL = {'DE','DT','NT','DL'}
++LB = {'LB','ILB','OLB','MLB'}
++
++def study(pbp, participation):
++    eligible = {}
++    with gzip.open(pbp, 'rt', encoding='utf8', newline='') as source:
++        for row in csv.DictReader(source):
++            if row['season_type'] != 'REG' or row['qtr'] not in ('1','2','3','4'):
++                continue
++            if row['play_type'] not in ('pass','run') or any(row[k]=='1' for k in ('qb_spike','qb_kneel','two_point_attempt')):
++                continue
++            key = (row['game_id'], int(row['play_id']))
++            eligible[key] = row['defteam'], row['qb_dropback']=='1', row['sack']=='1'
++
++    groups = defaultdict(Counter)
++    teams = defaultdict(lambda: defaultdict(Counter))
++    assignments = defaultdict(Counter)
++    personnel = Counter()
++    rushFourFronts = Counter()
++    seen = set()
++    with participation.open(encoding='utf8', newline='') as source:
++        for row in csv.DictReader(source):
++            key = row['nflverse_game_id'], int(row['play_id'])
++            if key not in eligible: continue
++            ids = row['defense_players'].split(';')
++            positions = row['defense_positions'].split(';')
++            if len(positions) != 11 or len(set(ids)) != 11 or len(ids) != 11: continue
++            if any(not i.startswith('00-') for i in ids) or any(p in ('','NA') for p in positions): continue
++            if sum(p in DB for p in positions) != 6: continue
++            assert key not in seen, key
++            seen.add(key)
++            team, dropback, sack = eligible[key]
++            dl = sum(p in DL for p in positions)
++            lb = sum(p in LB for p in positions)
++            if dl + lb != 5:
++                group = 'otherListedPositions'
++            else:
++                group = f'{dl}DL-{lb}LB'
++            edge = positions.count('DE') + positions.count('OLB')
++            inside = positions.count('ILB')+positions.count('MLB')
++            rush = row['number_of_pass_rushers']
++            measuredRush = int(rush) if rush.isdigit() else None
++            pressure = row['was_pressure'].strip().lower()
++            personnel['allEligibleSixDB'] += 1
++            for tally in (groups[group], teams[team][group]):
++                tally['plays'] += 1
++                if not dropback: continue
++                tally['dropbacks'] += 1
++                if measuredRush is None or not 1 <= measuredRush <= 11:
++                    tally['zeroOrMissingRushCount'] += 1
++                    continue
++                tally['knownPassRushes'] += 1
++                tally['rushed'+str(measuredRush)] += 1
++                if pressure in ('true','false','1','0'):
++                    tally['withPressureFlag'] += 1
++                    if pressure in ('true','1'): tally['pressures'] += 1
++                if sack: tally['sacksOnKnownRushes'] += 1
++            if dropback and measuredRush and 1 <= measuredRush <= 11:
++                assignments[group][f'{edge} listed DE/OLB, {inside} ILB/MLB, {measuredRush} rushers'] += 1
++                if measuredRush == 4:
++                    tackles = positions.count('DT') + positions.count('NT')
++                    rushFourFronts[f'{edge} DE/OLB, {tackles} DT/NT'] += 1
++                if group == '3DL-2LB' and 'OLB' in positions:
++                    personnel['threeDLWithListedOLBKnownRushes'] += 1
++                    if measuredRush == 4:
++                        personnel['threeDLWithListedOLBExactlyFourRushers'] += 1
++    assert sum(v['plays'] for v in groups.values())==len(seen)
++    return {'filters':personnel,'groups':groups,'teams':teams,'byListedEdgeAndInsidePlayers':assignments,'fourRushersByListedEndAndTackleCount':rushFourFronts}
++
++if __name__=='__main__':
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('pbp',type=Path)
++    parser.add_argument('participation',type=Path)
++    args=parser.parse_args()
++    print(json.dumps(study(args.pbp,args.participation),indent=2,sort_keys=True))
+-- 
+2.51.0.windows.1
+

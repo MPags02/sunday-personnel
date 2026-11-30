@@ -1,0 +1,512 @@
+From 3406165f18fe85ca156e669773a915228a635775 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 16:38:03 -0600
+Subject: [PATCH] Trace the assigned blocker and the actual short targets
+ before pressure
+
+---
+ .../EarlyPressureWindows/README.md            |  14 +
+ .../EarlyPressureWindows/shoulder.py          | 166 ++++++++++
+ .../early-assigned-blocker-shoulder.json      | 295 ++++++++++++++++++
+ 3 files changed, 475 insertions(+)
+ create mode 100644 Tools/Experiments/EarlyPressureWindows/shoulder.py
+ create mode 100644 docs/playtests/early-assigned-blocker-shoulder.json
+
+diff --git a/Tools/Experiments/EarlyPressureWindows/README.md b/Tools/Experiments/EarlyPressureWindows/README.md
+index 1009e8f..d9b2431 100644
+--- a/Tools/Experiments/EarlyPressureWindows/README.md
++++ b/Tools/Experiments/EarlyPressureWindows/README.md
+@@ -51,3 +51,17 @@ Use the tracking directory containing per-game CSV archives, games.csv.gz and sc
+ 
+     python nfl_rush_path.py 2 /path/to/tracking play_by_play_2021.csv.gz roster_2021.csv
+     python nfl_rush_path.py 2.5 /path/to/tracking play_by_play_2021.csv.gz roster_2021.csv
++# A rusher clearing his assigned blocker before the throw
++
++The separate shoulder study uses 7,540 measured 2021 regular-season dropbacks with a recorded snap and a throw or sack. It includes ordinary completions and incompletions, removes spikes and scrambles, and requires no eventual pressure grade to detect the warning. The defender must first get within 1.35 yards of an assigned blocker. Within 2.2 seconds of the snap he must then pass a blocker's shoulder along the line toward the quarterback, close by at least a quarter-yard in two tenths, and have that lane free of every pass blocker on two successive tracking frames. A quarterback 2.5 to 5.5 yards away has a potential warning. A short option is a route runner within 13 yards of the passer and between four yards behind and six yards beyond the line. Nearest coverage at least two yards away marks separation. A route can still be unavailable because of body position, another player in the passing lane or the quarterback's progression. These center-point thresholds are study assumptions. [NFL Big Data Bowl](https://operations.nfl.com/gameday/analytics/big-data-bowl/)
++
++The shoulder cue fired on 642 plays. On 457 the same rusher subsequently reached the 2.5-yard radius before or at the throw or sack. On 181 he never reached it during the play. On four he had entered earlier. On the 241 plays with at least 0.4 seconds of warning, 158 had a separated short option, 17 had a covered short option, and 66 had no eligible short option. Forty of the 158 still ended in sacks. The 642 cue plays included 287 completions and 124 sacks. The named rusher received a pressure grade on 435. [Recorded counts and named plays](../../../docs/playtests/early-assigned-blocker-shoulder.json)
++
++Matt Ryan faced the same Javon Hargrave–Jalen Mayfield matchup in game 2021091200. On play 231 the cue occurred 1.4 seconds after the snap and preceded the initial threat by 0.5 seconds. Ryan completed the ball to Calvin Ridley with Russell Gage also separated nearby. On play 4112 the same rusher cleared the same blocker with the same warning time. Kyle Pitts was separated from Eric Wilson and Ryan took the sack. In game 2021091212 play 421, Von Miller cleared Nate Solder at 2.2 seconds and Daniel Jones had no short route in the measured area. In game 2021091201 play 63, Josh Allen hit Cole Beasley before T.J. Watt could close. [Named controls](../../../docs/playtests/early-assigned-blocker-shoulder.json)
++
++The current simulation records the named matchup, blocking help, starting rusher width and time to first pressure. Blocker hip position, the lane after initial engagement, and the passer's line of sight remain uncharted. Using the time of eventual pressure to issue a warning would misrepresent all three. This study makes no changes to normal game resolution.
++
++```text
++python shoulder.py TRACKING_DIRECTORY play_by_play_2021.csv.gz roster_2021.csv
++```
++
+diff --git a/Tools/Experiments/EarlyPressureWindows/shoulder.py b/Tools/Experiments/EarlyPressureWindows/shoulder.py
+new file mode 100644
+index 0000000..db0246f
+--- /dev/null
++++ b/Tools/Experiments/EarlyPressureWindows/shoulder.py
+@@ -0,0 +1,166 @@
++"""Measure a prospective rusher clearing an actual blocker before the ball leaves."""
++import argparse
++import csv
++import gzip
++import json
++import math
++from collections import Counter, defaultdict
++from itertools import groupby
++from pathlib import Path
++
++from nfl_rush_path import collect_plays, records
++
++
++def geometry(passer, rusher, blocker):
++    dx, dy = passer[0] - rusher[0], passer[1] - rusher[1]
++    gap = math.hypot(dx, dy)
++    if gap < 0.01:
++        return 0, 0
++    bx, by = blocker[0] - rusher[0], blocker[1] - rusher[1]
++    return (bx * dx + by * dy) / gap, abs(bx * dy - by * dx) / gap
++
++
++def see_play(play, rows, idx):
++    frames = defaultdict(dict)
++    events = {}
++    for row in rows:
++        frame = int(row[idx["frameId"]])
++        frames[frame][row[idx["nflId"]]] = float(row[idx["x"]]), float(row[idx["y"]])
++        events.setdefault(row[idx["event"]], frame)
++        sign = 1 if row[idx["playDirection"]] == "right" else -1
++    snap = events.get("ball_snap", events.get("autoevent_ballsnap"))
++    dead = [events[e] for e in ("pass_forward", "qb_sack", "qb_strip_sack") if e in events]
++    if snap is None or not dead:
++        return None
++    end = min(dead)
++    line = frames[snap].get("NA")
++    if not line or end <= snap or play["qb"] not in frames[end]:
++        return None
++    engaged = defaultdict(set)
++    prior_clear = set()
++    first_cue = None
++    threats = {}
++    # Grade, future target, and eventual sack play no part in detecting a cue.
++    for f in range(snap, end + 1):
++        now, earlier = frames[f], frames.get(f - 2, {})
++        q, old_q = now.get(play["qb"]), earlier.get(play["qb"])
++        if q is None:
++            prior_clear.clear()
++            continue
++        clear = set()
++        for rid, assigned in play["blocks"].items():
++            if rid not in now or rid not in play["rush"]:
++                continue
++            r = now[rid]
++            gap = math.dist(q, r)
++            if gap <= 2.5:
++                threats.setdefault(rid, f)
++            if first_cue or f - snap > 22 or f >= end:
++                continue
++            touched = {b for b in assigned if b in now and math.dist(now[b], r) <= 1.35}
++            if (not old_q or rid not in earlier or not 2.5 < gap <= 5.5 or not engaged[rid]
++                    or math.dist(old_q, earlier[rid]) - gap < 0.25):
++                engaged[rid].update(touched)
++                continue
++            # Everyone who actually started in pass protection can obstruct this path,
++            # including a different blocker replacing the previously engaged one.
++            path = {b: geometry(q, r, now[b]) for b in play["blockers"] if b in now}
++            screened = any(-0.1 <= ahead <= gap and across <= 0.85 for ahead, across in path.values())
++            beaten = [b for b in engaged[rid] if b in path and path[b][0] <= -0.20]
++            engaged[rid].update(touched)
++            if screened or not beaten:
++                continue
++            clear.add(rid)
++            if rid not in prior_clear or f - snap > 22 or first_cue:
++                continue
++            # Snapshot short-route eligibility and nearby coverage now. A separated
++            # receiver here is not necessarily a legal, seen, or accurate throw.
++            routes = []
++            for receiver in play["routes"]:
++                if receiver not in now:
++                    continue
++                target = now[receiver]
++                landmark = (target[0] - line[0]) * sign
++                markers = [(math.dist(target, now[db]), db) for db in play["cover"] if db in now]
++                if -4 <= landmark <= 6 and math.dist(q, target) <= 13 and markers:
++                    sep, marker = min(markers)
++                    routes.append((round(sep, 2), receiver, marker, round(landmark, 2)))
++            first_cue = dict(frame=f, at=round((f-snap)/10, 1), rusher=rid,
++                             blocker=min(beaten, key=lambda b: (math.dist(now[b], r), b)),
++                             gap=round(gap, 2), routes=sorted(routes, reverse=True),
++                             eventual_target=play["target"], graded=rid in play["graded"])
++        prior_clear = clear
++    if first_cue:
++        hit = threats.get(first_cue["rusher"])
++        first_cue["lead"] = None if hit is None else (hit-first_cue["frame"])/10
++    return dict(cue=first_cue, early=any(f-snap <= 25 for f in threats.values()), sack=play["sack"],
++                qb=play["qb"], release=(end-snap)/10, complete=play["complete"])
++
++
++def run(args):
++    plays = collect_plays(args)
++    roster = list(records(args.roster))
++    ids = {p["gsis_id"]: p["gsis_it_id"] for p in roster if p["gsis_id"] and p["gsis_it_id"]}
++    names = {p["gsis_it_id"]: p["full_name"] for p in roster if p["gsis_it_id"]}
++    for row in records(args.plays):
++        p = plays.get((row["old_game_id"], row["play_id"]))
++        if p:
++            p.update(routes=set(), cover=set(), target=ids.get(row["receiver_player_id"]) if not p["sack"] else None,
++                     complete=row["complete_pass"] == "1")
++    for row in records(args.tracking / "scouting.csv.gz"):
++        p = plays.get((row["gameId"], row["playId"]))
++        if p and row["pff_role"] in ("Coverage", "Pass Route"):
++            p["cover" if row["pff_role"] == "Coverage" else "routes"].add(row["nflId"])
++    totals = Counter()
++    examples = {}
++    for path in sorted(args.tracking.glob("tracking_*.csv.gz")):
++        game = path.name.removeprefix("tracking_").split(".")[0]
++        with gzip.open(path, "rt", newline="") as stream:
++            reader = csv.reader(stream)
++            idx = {name: i for i, name in enumerate(next(reader))}
++            for pid, rows in groupby(reader, key=lambda r: r[idx["playId"]]):
++                play = plays.get((game, pid))
++                if not play or not (s := see_play(play, rows, idx)):
++                    continue
++                cue = s["cue"]
++                totals["all"] += 1
++                if s["early"]:
++                    totals["early"] += 1
++                if s["sack"]:
++                    totals["sack"] += 1
++                if not cue:
++                    continue
++                lead = cue["lead"]
++                open_short = [r for r in cue["routes"] if r[0] >= 2]
++                window = ("before_threat" if lead is not None and lead > 0 else
++                          "already_threat" if lead is not None else "never_near_before_release")
++                option = "open_short" if open_short else "covered_short" if cue["routes"] else "no_short"
++                finish = "sack" if s["sack"] else "complete" if s["complete"] else "other_pass"
++                totals["cue"] += 1
++                totals["cue." + window] += 1
++                totals["cue." + finish] += 1
++                totals["cue." + option] += 1
++                if cue["graded"]:
++                    totals["cue.graded"] += 1
++                if cue["graded"] and lead is not None and lead >= .4:
++                    totals["graded_400ms." + option + "." + finish] += 1
++                if lead is not None and lead >= .4:
++                    totals["400ms." + option + "." + finish] += 1
++                if open_short and cue["eventual_target"] in [r[1] for r in open_short]:
++                    totals["cue.eventual_target_open_short." + finish] += 1
++                key = window + "." + option + "." + finish
++                if key not in examples and (lead is None or lead >= .4):
++                    best = cue["routes"][0] if cue["routes"] else None
++                    examples[key] = dict(game=game, play=pid, qb=names.get(s["qb"]), rusher=names.get(cue["rusher"]),
++                        blocker=names.get(cue["blocker"]), at=cue["at"], lead=lead, gap=cue["gap"],
++                        receiver=names.get(best[1]) if best else None, closest=names.get(best[2]) if best else None,
++                        separation=best[0] if best else None, target=names.get(cue["eventual_target"]), terminal=s["release"])
++    print(json.dumps(dict(counts=dict(sorted(totals.items())), examples=examples), indent=2))
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("tracking", type=Path)
++    parser.add_argument("plays", type=Path)
++    parser.add_argument("roster", type=Path)
++    run(parser.parse_args())
+diff --git a/docs/playtests/early-assigned-blocker-shoulder.json b/docs/playtests/early-assigned-blocker-shoulder.json
+new file mode 100644
+index 0000000..cce12db
+--- /dev/null
++++ b/docs/playtests/early-assigned-blocker-shoulder.json
+@@ -0,0 +1,295 @@
++{
++  "counts": {
++    "400ms.covered_short.complete": 6,
++    "400ms.covered_short.other_pass": 6,
++    "400ms.covered_short.sack": 5,
++    "400ms.no_short.complete": 28,
++    "400ms.no_short.other_pass": 22,
++    "400ms.no_short.sack": 16,
++    "400ms.open_short.complete": 55,
++    "400ms.open_short.other_pass": 63,
++    "400ms.open_short.sack": 40,
++    "all": 7540,
++    "cue": 642,
++    "cue.already_threat": 4,
++    "cue.before_threat": 457,
++    "cue.complete": 287,
++    "cue.covered_short": 73,
++    "cue.eventual_target_open_short.complete": 81,
++    "cue.eventual_target_open_short.other_pass": 42,
++    "cue.graded": 435,
++    "cue.never_near_before_release": 181,
++    "cue.no_short": 174,
++    "cue.open_short": 395,
++    "cue.other_pass": 231,
++    "cue.sack": 124,
++    "early": 2332,
++    "graded_400ms.covered_short.complete": 5,
++    "graded_400ms.covered_short.other_pass": 4,
++    "graded_400ms.covered_short.sack": 5,
++    "graded_400ms.no_short.complete": 21,
++    "graded_400ms.no_short.other_pass": 19,
++    "graded_400ms.no_short.sack": 16,
++    "graded_400ms.open_short.complete": 50,
++    "graded_400ms.open_short.other_pass": 54,
++    "graded_400ms.open_short.sack": 37,
++    "sack": 488
++  },
++  "examples": {
++    "never_near_before_release.no_short.other_pass": {
++      "game": "2021090900",
++      "play": "1587",
++      "qb": "Dak Prescott",
++      "rusher": "Shaquil Barrett",
++      "blocker": "La'el Collins",
++      "at": 2.1,
++      "lead": null,
++      "gap": 4.07,
++      "receiver": null,
++      "closest": null,
++      "separation": null,
++      "target": "CeeDee Lamb",
++      "terminal": 2.5
++    },
++    "before_threat.no_short.complete": {
++      "game": "2021090900",
++      "play": "1776",
++      "qb": "Dak Prescott",
++      "rusher": "Joe Tryon",
++      "blocker": "Dalton Schultz",
++      "at": 1.9,
++      "lead": 0.9,
++      "gap": 4.18,
++      "receiver": null,
++      "closest": null,
++      "separation": null,
++      "target": "Amari Cooper",
++      "terminal": 2.8
++    },
++    "never_near_before_release.no_short.complete": {
++      "game": "2021090900",
++      "play": "2233",
++      "qb": "Dak Prescott",
++      "rusher": "Shaquil Barrett",
++      "blocker": "La'el Collins",
++      "at": 2.2,
++      "lead": null,
++      "gap": 5.06,
++      "receiver": null,
++      "closest": null,
++      "separation": null,
++      "target": "CeeDee Lamb",
++      "terminal": 2.6
++    },
++    "before_threat.covered_short.complete": {
++      "game": "2021090900",
++      "play": "3406",
++      "qb": "Dak Prescott",
++      "rusher": "Shaquil Barrett",
++      "blocker": "La'el Collins",
++      "at": 1.9,
++      "lead": 0.8,
++      "gap": 5.1,
++      "receiver": "Blake Jarwin",
++      "closest": "Mike Edwards",
++      "separation": 0.78,
++      "target": "Amari Cooper",
++      "terminal": 2.7
++    },
++    "before_threat.open_short.complete": {
++      "game": "2021091200",
++      "play": "231",
++      "qb": "Matt Ryan",
++      "rusher": "Javon Hargrave",
++      "blocker": "Jalen Mayfield",
++      "at": 1.4,
++      "lead": 0.5,
++      "gap": 3.86,
++      "receiver": "Russell Gage",
++      "closest": "Avonte Maddox",
++      "separation": 3.04,
++      "target": "Calvin Ridley",
++      "terminal": 2.1
++    },
++    "before_threat.open_short.sack": {
++      "game": "2021091200",
++      "play": "4112",
++      "qb": "Matt Ryan",
++      "rusher": "Javon Hargrave",
++      "blocker": "Jalen Mayfield",
++      "at": 1.9,
++      "lead": 0.5,
++      "gap": 4.13,
++      "receiver": "Kyle Pitts",
++      "closest": "Eric Wilson",
++      "separation": 11.85,
++      "target": null,
++      "terminal": 4.0
++    },
++    "never_near_before_release.open_short.complete": {
++      "game": "2021091201",
++      "play": "63",
++      "qb": "Josh Allen",
++      "rusher": "T.J. Watt",
++      "blocker": "Daryl Williams",
++      "at": 1.9,
++      "lead": null,
++      "gap": 4.46,
++      "receiver": "Cole Beasley",
++      "closest": "Devin Bush",
++      "separation": 6.2,
++      "target": "Cole Beasley",
++      "terminal": 2.2
++    },
++    "before_threat.open_short.other_pass": {
++      "game": "2021091201",
++      "play": "262",
++      "qb": "Ben Roethlisberger",
++      "rusher": "Matt Milano",
++      "blocker": "Najee Harris",
++      "at": 1.7,
++      "lead": 0.5,
++      "gap": 3.47,
++      "receiver": "Eric Ebron",
++      "closest": "Micah Hyde",
++      "separation": 2.32,
++      "target": "Diontae Johnson",
++      "terminal": 2.2
++    },
++    "before_threat.covered_short.other_pass": {
++      "game": "2021091201",
++      "play": "997",
++      "qb": "Ben Roethlisberger",
++      "rusher": "Ed Oliver",
++      "blocker": "Trai Turner",
++      "at": 1.8,
++      "lead": 0.4,
++      "gap": 3.86,
++      "receiver": "Eric Ebron",
++      "closest": "Tremaine Edmunds",
++      "separation": 1.82,
++      "target": "Chase Claypool",
++      "terminal": 2.5
++    },
++    "never_near_before_release.open_short.other_pass": {
++      "game": "2021091202",
++      "play": "1113",
++      "qb": "Sam Darnold",
++      "rusher": "Bryce Huff",
++      "blocker": "Cameron Erving",
++      "at": 2.0,
++      "lead": null,
++      "gap": 3.5,
++      "receiver": "Christian McCaffrey",
++      "closest": "Del'Shawn Phillips",
++      "separation": 8.54,
++      "target": "Ian Thomas",
++      "terminal": 2.2
++    },
++    "before_threat.no_short.other_pass": {
++      "game": "2021091204",
++      "play": "135",
++      "qb": "Jared Goff",
++      "rusher": "Kentavius Street",
++      "blocker": "Jonah Jackson",
++      "at": 1.9,
++      "lead": 0.6,
++      "gap": 4.47,
++      "receiver": null,
++      "closest": null,
++      "separation": null,
++      "target": "Tyrell Williams",
++      "terminal": 2.5
++    },
++    "never_near_before_release.covered_short.other_pass": {
++      "game": "2021091204",
++      "play": "4607",
++      "qb": "Jared Goff",
++      "rusher": "Nick Bosa",
++      "blocker": "Penei Sewell",
++      "at": 2.0,
++      "lead": null,
++      "gap": 4.02,
++      "receiver": "D'Andre Swift",
++      "closest": "Fred Warner",
++      "separation": 1.36,
++      "target": "T.J. Hockenson",
++      "terminal": 2.2
++    },
++    "before_threat.no_short.sack": {
++      "game": "2021091212",
++      "play": "421",
++      "qb": "Daniel Jones",
++      "rusher": "Von Miller",
++      "blocker": "Nate Solder",
++      "at": 2.2,
++      "lead": 0.5,
++      "gap": 3.7,
++      "receiver": null,
++      "closest": null,
++      "separation": null,
++      "target": null,
++      "terminal": 3.8
++    },
++    "before_threat.covered_short.sack": {
++      "game": "2021091213",
++      "play": "804",
++      "qb": "Andy Dalton",
++      "rusher": "Aaron Donald",
++      "blocker": "Cody Whitehair",
++      "at": 2.1,
++      "lead": 0.5,
++      "gap": 4.15,
++      "receiver": "Darnell Mooney",
++      "closest": "Kenny Young",
++      "separation": 1.31,
++      "target": null,
++      "terminal": 2.6
++    },
++    "never_near_before_release.covered_short.complete": {
++      "game": "2021091908",
++      "play": "523",
++      "qb": "Derek Carr",
++      "rusher": "T.J. Watt",
++      "blocker": "Alex Leatherwood",
++      "at": 2.2,
++      "lead": null,
++      "gap": 3.38,
++      "receiver": "Darren Waller",
++      "closest": "Robert Spillane",
++      "separation": 1.97,
++      "target": "Kenyan Drake",
++      "terminal": 2.4
++    },
++    "never_near_before_release.open_short.sack": {
++      "game": "2021092602",
++      "play": "3561",
++      "qb": "Lamar Jackson",
++      "rusher": "Charles Harris",
++      "blocker": "Alejandro Villanueva",
++      "at": 2.0,
++      "lead": null,
++      "gap": 4.8,
++      "receiver": "Ty'Son Williams",
++      "closest": "Derrick Barnes",
++      "separation": 6.5,
++      "target": null,
++      "terminal": 4.2
++    },
++    "never_near_before_release.no_short.sack": {
++      "game": "2021101706",
++      "play": "3020",
++      "qb": "Daniel Jones",
++      "rusher": "Aaron Donald",
++      "blocker": "Matt Skura",
++      "at": 1.9,
++      "lead": null,
++      "gap": 4.34,
++      "receiver": null,
++      "closest": null,
++      "separation": null,
++      "target": null,
++      "terminal": 3.4
++    }
++  }
++}
+-- 
+2.51.0.windows.1
+
