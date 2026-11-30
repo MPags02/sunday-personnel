@@ -180,7 +180,28 @@ public extension Career {
         return 29_000 * capScale * slotFactor / pow(Double(pick.round), 1.25) / (1 + Double(yearsAway) * 0.14)
     }
 
-    internal func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int) throws -> Double {
+    internal func livePickPrice(_ pick: PickRight) -> Double {
+        // Exact current-year one-for-two exchanges in the 2022–25 NFL draft trackers.
+        // The first-round midpoint keeps the same unit as the general trade market.
+        let known = knownDraftSlot(pick)?.slot
+        let slot = Double(known ?? ((pick.round - 1) * 32 + 16))
+        let relative = pow((16 + slot) / 32, -0.425) * exp(-0.02 * (slot - 16))
+        if known != nil {
+            let capScale = Double(market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
+            return 29_000 * capScale * relative
+        }
+        // No slot is settled. Retain the ordinary timing and original club's standings forecast.
+        let roundMidpoint = 29_000 / pow(Double(pick.round), 1.25)
+        return 29_000 * relative * expectedPickValue(pick) / roundMidpoint
+    }
+
+    private func tradingLivePicks(_ trade: TradeProposal) -> Bool {
+        guard market?.phase == .draft, let right = draft?.onClock?.id,
+              trade.offered.players.isEmpty, trade.wanted.players.isEmpty else { return false }
+        return trade.offered.picks.contains(right) || trade.wanted.picks.contains(right)
+    }
+
+    internal func tradeValue(_ assets: TradeAssets, from owner: Int, for observer: Int, livePicks: Bool = false) throws -> Double {
         guard Set(assets.players).count == assets.players.count, Set(assets.picks).count == assets.picks.count else { throw TradeError.ownership }
         let rights = availablePicks(owner)
         var value = 0.0
@@ -194,7 +215,7 @@ public extension Career {
         }
         for id in assets.picks {
             guard let right = rights.first(where: { $0.id == id }) else { throw TradeError.ownership }
-            value += expectedPickValue(right)
+            value += livePicks ? livePickPrice(right) : expectedPickValue(right)
         }
         return value
     }
@@ -300,8 +321,9 @@ public extension Career {
         guard tradeWindowOpen else { throw TradeError.deadline }
         guard let m = market, clubs.indices.contains(trade.buyer), clubs.indices.contains(trade.seller),
               trade.buyer != trade.seller, trade.year == year, !trade.offered.empty, !trade.wanted.empty else { throw TradeError.package }
-        let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller)
-        let outgoing = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller)
+        let onClock = tradingLivePicks(trade)
+        let incoming = try tradeValue(trade.offered, from: trade.buyer, for: trade.seller, livePicks: onClock)
+        let outgoing = try tradeValue(trade.wanted, from: trade.seller, for: trade.seller, livePicks: onClock)
         let capYears = max(7, m.extensions.map { id, extensionDeal in (m.contracts[id]?.years ?? 0) + extensionDeal.years }.max() ?? 0)
         for (id, sent, received) in [(trade.buyer, trade.offered, trade.wanted), (trade.seller, trade.wanted, trade.offered)] {
             let roster = clubs[id]
@@ -401,7 +423,10 @@ public extension Career {
 
     func counteroffer(to trade: TradeProposal) -> TradeProposal? {
         guard let review = try? assess(trade), review.difference > 0 else { return nil }
-        let ordered = availablePicks(trade.buyer).map { ($0, expectedPickValue($0)) }.sorted { $0.1 < $1.1 }
+        let onClock = tradingLivePicks(trade)
+        let ordered = availablePicks(trade.buyer).map {
+            ($0, onClock ? livePickPrice($0) : expectedPickValue($0))
+        }.sorted { $0.1 < $1.1 }
         for (pick, _) in ordered
         where !trade.offered.picks.contains(pick.id) {
             var counter = trade

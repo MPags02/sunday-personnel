@@ -102,6 +102,35 @@ final class TradeStaffTests: XCTestCase {
         XCTAssertThrowsError(try game.assess(deal))
     }
 
+    func testLivePickPricePaysForActualDistanceAndKeepsBlindFutureRightsProjected() throws {
+        var game = Career(seed: 571)
+        let user = game.openings[0], other = (user + 1) % 32
+        try game.acceptJob(user)
+        let year = game.year + 1
+        var order = (0..<224).map { PickRight(year: year, round: 1 + $0 / 32, original: $0 % 32, owner: other) }
+        order[65].owner = user
+        let future = PickRight(year: year + 1, round: 4, original: other, owner: other)
+        game.pickRights = order + [future]
+        game.draft?.order = order
+        game.draft?.cursor = 65
+        game.market?.phase = .draft
+        func price(_ slot: Int) -> Double { game.livePickPrice(order[slot-1]) }
+        XCTAssertGreaterThan(price(66), price(82))
+        XCTAssertEqual(price(114) / (price(66) - price(82)), 0.96, accuracy: 0.01)
+        XCTAssertGreaterThan(game.expectedPickValue(order[113]) / (game.expectedPickValue(order[65]) - game.expectedPickValue(order[81])), 2.7)
+        XCTAssertEqual(price(16), 29_000, accuracy: 1)
+        XCTAssertNil(game.knownDraftSlot(future))
+        XCTAssertGreaterThan(game.livePickPrice(future), 0)
+        var quote = TradeProposal(id: 1, buyer: user, seller: other, offered: TradeAssets(picks: [order[65].id]),
+                                  wanted: TradeAssets(picks: [order[81].id, order[113].id]), year: game.year, week: game.week)
+        XCTAssertTrue(try game.assess(quote).acceptable)
+        quote.wanted.picks[1] = order[107].id
+        XCTAssertFalse(try game.assess(quote).acceptable)
+        quote.wanted.picks[1] = order[113].id
+        game.market?.phase = .freeAgency
+        XCTAssertFalse(try game.assess(quote).acceptable)
+    }
+
     func testKnownPickSwapUsesExactSlotsAndTransfersTheRookieReserve() throws {
         var game = Career(seed: 571)
         let user = game.openings[0], rival = (user + 1) % 32
