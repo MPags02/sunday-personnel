@@ -37,7 +37,32 @@ final class EndgameTests: XCTestCase {
 
     func testRecoveredBallStartsTheRightDriveAndWalkoffTouchdownsEndAtSix() throws {
         var won = 0, lost = 0, short = 0, walkoffs = 0, triesThatMattered = 0
-        // A conversion that can still change the final result is rare. Keep sampling until both endings occur.
+        let clubs = Career(seed: 93_017).clubs
+        for deficit in [4, 6, 8] {
+            var scored = false
+            for seed in UInt64(1)...128 {
+                var game = try FootballGame(home: clubs[0], away: clubs[5], seed: seed, fourthQuarterSeconds: 1,
+                                            homeDriveAt: 99, homeTimeouts: 0, homeDeficit: deficit)
+                guard let event = game.advance(), event.scoringTeam == clubs[0].id, event.points >= 6 else { continue }
+                XCTAssertEqual(event.scoringSeconds, 0)
+                if deficit == 4 {
+                    XCTAssertTrue(game.record.final)
+                    XCTAssertEqual(event.points, 6)
+                    XCTAssertTrue(event.detail.contains("without a try"))
+                    XCTAssertNil(event.tryCall)
+                    walkoffs += 1
+                } else {
+                    XCTAssertEqual(event.tryCall?.afterSix, 6 - deficit)
+                    XCTAssertTrue(event.extraPointKickerID != nil || event.scrimmageTry != nil)
+                    XCTAssertFalse(event.detail.contains("without a try"))
+                    triesThatMattered += 1
+                }
+                scored = true
+                break
+            }
+            XCTAssertTrue(scored)
+        }
+        // Also check ordinary complete games, including both onside outcomes and recoveries short of ten.
         for seed in 0..<32 {
             if seed >= 8 && min(won, lost, short, walkoffs, triesThatMattered) > 0 { break }
             let league = Career(seed: UInt64(93_017 + seed * 223))

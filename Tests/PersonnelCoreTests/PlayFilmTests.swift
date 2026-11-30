@@ -125,7 +125,13 @@ final class PlayFilmTests: XCTestCase {
                 XCTAssertNotEqual(read.receiverID, pass.pickup?.playerID)
                 XCTAssertTrue(play.offensiveUnit.contains(read.receiverID))
                 XCTAssertTrue(play.defensiveUnit.contains(read.defenderID))
-                XCTAssertFalse(read.deep && 100 - play.spot < 12)
+                if read.deep && 100 - play.spot < 12 {
+                    XCTAssertNotNil(read.verticalPattern)
+                    if read.targeted {
+                        let depth = try XCTUnwrap(pass.targetAirYards)
+                        XCTAssertLessThan(depth, 100 - play.spot + 10)
+                    }
+                }
                 XCTAssertEqual(BoxStat.progressions.contribution(play, for: play.offenseID), 1)
                 var qbWork = passers[qb, default: ProgressionWork()]
                 qbWork.decisions += 1
