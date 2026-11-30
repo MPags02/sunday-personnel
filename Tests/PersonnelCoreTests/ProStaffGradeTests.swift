@@ -50,7 +50,7 @@ final class ProStaffGradeTests: XCTestCase {
         let lastYear = game.personnelYear - 1
         func report() -> ProScoutingReport { game.proScoutingReport(for: player, observer: club) }
         let empty = report()
-        XCTAssertEqual(empty.film, "No pro position snaps on file")
+        XCTAssertEqual(empty.film, "No position snaps recorded")
         var line = PlayerLine()
         line.snaps = 1_050
         line.specialSnaps = 50
@@ -88,7 +88,7 @@ final class ProStaffGradeTests: XCTestCase {
         game.preseasonStatistics = [player.id: returns]
         game.playerHistory = [player.id: [PlayerSeason(year: game.year - 3, club: club, line: returns, position: .cb)]]
         let unknown = game.proScoutingReport(for: player, observer: club)
-        XCTAssertEqual(unknown.film, "No pro position snaps on file")
+        XCTAssertEqual(unknown.film, "No position snaps recorded")
         returns.specialSnaps = 5
         game.preseasonStatistics?[player.id] = returns
         let observed = game.proScoutingReport(for: player, observer: club)
@@ -98,6 +98,41 @@ final class ProStaffGradeTests: XCTestCase {
         game.market?.signings = [player.id: SigningReport(year: game.year, week: game.week, club: club,
                                  bidders: 1, terms: deal, reason: "Playing opportunity")]
         XCTAssertEqual(game.displayedProGrade(player, observer: club).grade, observed.range)
+    }
+
+    func testReturnerReportNamesTheRecordedAssignmentAndKeepsThePositionRange() throws {
+        var game = Career(seed: 74123)
+        let club = game.openings[0]
+        try game.acceptJob(club)
+        let player = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .cb })
+        let original = game.proScoutingReport(for: player, observer: club).range
+        let previous = game.personnelYear - 1
+        var earlier = PlayerLine()
+        earlier.snaps = 40
+        earlier.specialSnaps = 40
+        var split = ReturnBreakdown()
+        split.punts = ReturnLine(attempts: 12, yards: 165, touchdowns: 1)
+        split.kickoffs = ReturnLine(attempts: 2, yards: 44, touchdowns: 0)
+        earlier.returnBreakdown = split
+        game.playerHistory = [player.id: [PlayerSeason(year: previous - 1, club: club, line: earlier, position: .cb)]]
+        var recent = PlayerLine()
+        recent.returns = 7
+        recent.returnYards = 102
+        game.market?.lastSeason[player.id] = recent
+        XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous - 1) film · Punt returns · 12 for 165 yd · 1 TD")
+        XCTAssertEqual(game.proScoutingReport(for: player, observer: club).range, original)
+        recent.returnBreakdown = ReturnBreakdown()
+        recent.returnBreakdown?.interceptions = ReturnLine(attempts: 7, yards: 102, touchdowns: 1)
+        game.market?.lastSeason[player.id] = recent
+        XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous - 1) film · Punt returns · 12 for 165 yd · 1 TD")
+        recent.snaps = 500
+        var defense = FilmCounts()
+        defense.coverageReads = 40
+        defense.openWindowsAllowed = 8
+        recent.film = defense
+        recent.returnBreakdown?.kickoffs = ReturnLine(attempts: 2, yards: 35, touchdowns: 0)
+        game.market?.lastSeason[player.id] = recent
+        XCTAssertEqual(game.proAssignmentFilm(for: player), "\(previous) film · 8 open windows on 40 coverage assignments")
     }
 
     func testBiddingFileKeepsOnlyTheSubmittingClubsDatedOpinion() throws {
