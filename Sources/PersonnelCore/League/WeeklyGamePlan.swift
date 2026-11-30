@@ -32,7 +32,7 @@ public extension Career {
         func pressureRisk(_ duel: ProtectionDuel) -> Double {
             guard let film = statistics[duel.blocker.id]?.film, film.passBlocks >= 25 else { return duel.advantage }
             let expected = film.blockingReference.expectedPressures(total: film.passBlocks, legacyRate: 0.20)
-            let excess = (Double(film.pressuresAllowed) - expected) / Double(film.passBlocks + 35)
+            let excess = (Double(film.firstPressuresAllowed) - expected) / Double(film.passBlocks + 35)
             return duel.advantage + min(8, max(-8, excess * 65))
         }
         let matchup = matchups.max { pressureRisk($0) < pressureRisk($1) }

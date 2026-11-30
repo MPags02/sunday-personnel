@@ -67,6 +67,7 @@ public struct FilmCounts: Codable, Equatable {
     public var passBlocks = 0, pressuresAllowed = 0
     public var coverageReads, openWindowsAllowed, timesTargeted, catchesAllowed, rushOpportunities: Int?
     public var blockingReference, rushingReference: PressureReference?
+    public var rushPressureSample: RushPressureSample?
     public var assignments: ProAssignments?
     public var receivingDepth: ReceivingDepth?
     public var outletTargets: ReceiverOutletSample?
@@ -103,6 +104,11 @@ public struct FilmCounts: Codable, Equatable {
         if let rushes = other.rushOpportunities { rushOpportunities = (rushOpportunities ?? 0) + rushes }
         if let sample = other.blockingReference { blockingReference = sample.combined(with: blockingReference) }
         if let sample = other.rushingReference { rushingReference = sample.combined(with: rushingReference) }
+        if let incoming = other.rushPressureSample {
+            var sample = rushPressureSample ?? RushPressureSample()
+            sample.add(incoming)
+            rushPressureSample = sample
+        }
         if let work = other.assignments {
             if assignments == nil { assignments = work } else { assignments?.add(work) }
         }
@@ -355,6 +361,7 @@ public struct GameRecord: Codable, Equatable {
     public var playedFixture: PlayedFixture?
     public var chartsPassBreakups: Bool?
     public var chartsSackProtection: Bool?
+    public var chartsMultiplePressures: Bool?
     public var homePoints = 0, awayPoints = 0
     public var events: [PlayEvent] = []
     public var players: [Int: PlayerLine] = [:]
@@ -369,7 +376,7 @@ public struct GameRecord: Codable, Equatable {
     }
 
     private mutating func recordRush(blocker: Int?, rusher: Int?, lane: RushLane?, deep: Bool,
-                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, sackAllowed: Bool?) {
+                                     helped: Bool?, helpLane: RushLane = .edge, coverage: Coverage?, pressured: Bool, additional: Bool = false, sackAllowed: Bool?) {
         let reference: PressureReference?
         if let helped, let coverage {
             reference = PressureReference(deep: deep, helped: helped, manPressure: coverage == .press,
@@ -387,15 +394,25 @@ public struct GameRecord: Codable, Equatable {
                 counts.sackProtection = sample
             }
             if let reference { counts.blockingReference = reference.combined(with: counts.blockingReference) }
-            if pressured { counts.pressuresAllowed += 1 }
+            if chartsMultiplePressures == true {
+                var sample = counts.rushPressureSample ?? RushPressureSample()
+                sample.record(rushing: false, additional: additional)
+                counts.rushPressureSample = sample
+            }
+            if pressured || additional { counts.pressuresAllowed += 1 }
             players[blocker, default: PlayerLine()].film = counts
         }
         if let rusher {
             var counts = players[rusher]?.film ?? FilmCounts()
             counts.rushOpportunities = (counts.rushOpportunities ?? 0) + 1
             if let reference { counts.rushingReference = reference.combined(with: counts.rushingReference) }
+            if chartsMultiplePressures == true {
+                var sample = counts.rushPressureSample ?? RushPressureSample()
+                sample.record(rushing: true, additional: additional)
+                counts.rushPressureSample = sample
+            }
             players[rusher, default: PlayerLine()].film = counts
-            if pressured { players[rusher, default: PlayerLine()].pressures += 1 }
+            if pressured || additional { players[rusher, default: PlayerLine()].pressures += 1 }
         }
     }
 
@@ -532,6 +549,7 @@ public struct GameRecord: Codable, Equatable {
             let charted = chartsSackProtection == true && responsibility != .uncharted && (responsibility != .unassigned || freeRush)
             let frontHelp = pass.blitz?.helperPicksUp == true ? false : event.extraBlocker
             let helpLane = pass.pickup?.lane ?? .edge
+            let additional = Set(event.additionalPressureParticipants.map(\.rusherID))
             recordRush(blocker: event.blockerID, rusher: event.rusherID, lane: pass.rushLane,
                        deep: pass.lookedDeep, helped: pass.blitz?.arrivedFirst == true ? false : frontHelp,
                        helpLane: helpLane, coverage: event.coverage, pressured: pass.pressured,
@@ -539,15 +557,22 @@ public struct GameRecord: Codable, Equatable {
             if let other = pass.otherRush, let first = pass.rushLane {
                 recordRush(blocker: other.blockerID, rusher: other.rusherID, lane: first == .interior ? .edge : .interior,
                            deep: pass.lookedDeep, helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
-                           sackAllowed: charted ? false : nil)
+                           additional: additional.contains(other.rusherID), sackAllowed: charted ? false : nil)
+            }
+            if let opposite = pass.oppositeEdge {
+                recordRush(blocker: opposite.blockerID, rusher: opposite.rusherID, lane: .edge, deep: pass.lookedDeep,
+                           helped: false, coverage: event.coverage, pressured: false,
+                           additional: additional.contains(opposite.rusherID), sackAllowed: charted ? false : nil)
             }
             if let blitz = pass.blitz {
                 if let placed = blitz.displaced {
                     recordRush(blocker: placed.blockerID, rusher: placed.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
+                               helped: frontHelp, helpLane: helpLane, coverage: event.coverage, pressured: false,
+                               additional: additional.contains(placed.rusherID), sackAllowed: charted ? false : nil)
                 } else {
                     recordRush(blocker: blitz.blockerID, rusher: blitz.rusherID, lane: blitz.lane, deep: pass.lookedDeep,
-                               helped: false, coverage: event.coverage, pressured: false, sackAllowed: charted ? false : nil)
+                               helped: false, coverage: event.coverage, pressured: false,
+                               additional: additional.contains(blitz.rusherID), sackAllowed: charted ? false : nil)
                 }
             }
             if let id = event.firstReadID {

@@ -36,6 +36,7 @@ public struct FootballGame {
         record = GameRecord(homeID: home.id, awayID: away.id)
         record.chartsPassBreakups = true
         record.chartsSackProtection = true
+        record.chartsMultiplePressures = true
     }
 
     /// Start a fourth-quarter series with the home offense in possession.
@@ -356,13 +357,21 @@ public struct FootballGame {
             matchup.screen = group.screen(for: attack, outlet: outlet, duties: duties, inside: inside,
                                           blitz: blitzer, draw: &screenCall)
         }
+        // The five linemen stay in ordinary protection on this straight four-man rush.
+        // An overload, back or screen has a different tackle assignment.
+        if !help && blitzer == nil && matchup.screen == nil {
+            let other = group.otherTackleEdge
+            matchup.oppositeTackle = ProtectionDuel(lane: .edge, blocker: other.blocker, rusher: other.rusher,
+                                                    protection: other.protection - 9 * learning, rush: other.rush)
+        }
         matchup.edgeWidth = group.edge.style.vertical
         matchup.backReadAlignment = group.backReadAlignment
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
                                             draw: &assignment, rushing: blitzer?.rusher.id)
-        matchup.primaryAlignment = group.routeAlignment(for: group.target)
-        matchup.secondAlignment = group.routeAlignment(for: second.receiver)
+        matchup.primaryAlignment = group.routeAlignment(for: group.target) ?? .attached
+        matchup.secondAlignment = group.routeAlignment(for: second.receiver) ?? .attached
+        matchup.outletAlignment = group.routeAlignment(for: outlet) ?? .attached
         matchup.routeSupport = group.supportBehindRoutes(duties: duties, second: second, boxSafety: safetyDown, rushing: blitzer?.rusher.id)
         matchup.secondRoute = second
         matchup.duties = duties
@@ -377,8 +386,13 @@ public struct FootballGame {
         let draw = random.next()
         observePass?(event.offenseID, event.id, matchup, draw)
         var pass = Passing.resolve(matchup, seed: draw)
-        let firstDuel = pass.rushLane == .interior ? inside : outside
-        let opposite = pass.rushLane == .interior ? outside : inside
+        let activeEdge = pass.farEdgeWon == true ? group.otherTackleEdge : outside
+        let firstDuel = pass.rushLane == .interior ? inside : activeEdge
+        let opposite = pass.rushLane == .interior ? activeEdge : inside
+        if pass.farEdgeWon != nil, let far = matchup.oppositeTackle {
+            let other = pass.farEdgeWon == true ? outside : far
+            pass.oppositeEdge = RushAssignment(blockerID: other.blocker.id, rusherID: other.rusher.id)
+        }
         pass.otherRush = RushAssignment(blockerID: opposite.blocker.id, rusherID: opposite.rusher.id)
         let firstRusher: Athlete
         if pass.blitz?.arrivedFirst == true, let blitzer {

@@ -264,6 +264,14 @@ struct Formation {
                        rush: edge.skills.technique * 0.53 + edge.skills.speed * 0.47)
     }
 
+    var otherTackleEdge: ProtectionDuel {
+        let left = tackle.id != offense[2].id
+        let blocker = offense[left ? 2 : 6], opponent = defense[left ? 3 : 0]
+        return ProtectionDuel(lane: .edge, blocker: blocker, rusher: opponent,
+                              protection: blocker.skills.edgeProtection,
+                              rush: opponent.skills.technique * 0.53 + opponent.skills.speed * 0.47)
+    }
+
     func interiorMatchup(overCenter: Bool) -> ProtectionDuel {
         let left = tackle.id == offense[2].id
         let guardPlayer = offense[left ? 3 : 5], center = offense[4]

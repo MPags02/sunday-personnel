@@ -79,6 +79,10 @@ public extension PlayEvent {
             } else if let fact = player("Target", targetID) { film.credits.append(fact) }
             else if let fact = player("Quarterback", passerID) { film.credits.append(fact) }
             if pass.pressured, let fact = player("Pressure", rusherID) { film.credits.append(fact) }
+            let joined = additionalPressureParticipants
+            if !joined.isEmpty {
+                film.chart.append(FilmFact(label: "Also pressured", value: joined.map { name($0.rusherID) }.joined(separator: ", ")))
+            }
             if let blitz = pass.blitz {
                 film.chart.append(FilmFact(label: "Blitz", value: "\(name(blitz.rusherID)) · \(blitz.lane.rawValue)"))
                 film.chart.append(FilmFact(label: "Blitz protection", value: blitz.blockerID.map(name) ?? "Free rusher"))

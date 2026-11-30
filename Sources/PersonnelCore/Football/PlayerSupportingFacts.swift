@@ -101,12 +101,16 @@ private extension FilmCounts {
         if let summary = quarterbackReads?.pressureSummary { facts.append(summary) }
         if passBlocks > 0 {
             var line = "\(pressuresAllowed) \(pressuresAllowed == 1 ? "pressure" : "pressures") allowed on \(passBlocks) charted pass \(passBlocks == 1 ? "block" : "blocks")"
-            if let reference = blockingReference { line += " · " + reference.comparison(over: passBlocks) }
+            if let sample = rushPressureSample, sample.additionalAllowed > 0 { line += " · \(sample.additionalAllowed) after the first threat" }
+            if let reference = blockingReference { line += " · " + reference.comparison(over: passBlocks, firstOnly: rushPressureSample != nil) }
+            if passBlocks > (rushPressureSample?.passBlocks ?? 0) { line += " · Earlier blocks chart first pressure only" }
             facts.append(line)
         } else if let reference = blockingReference { facts.append("Protection · " + reference.summary) }
         if let rushes = rushOpportunities, rushes > 0 {
             var line = "\(rushes) charted pass rushes"
-            if let reference = rushingReference { line += " · " + reference.comparison(over: rushes) }
+            if let sample = rushPressureSample, sample.joined > 0 { line += " · \(sample.joined) additional \(sample.joined == 1 ? "pressure" : "pressures")" }
+            if let reference = rushingReference { line += " · " + reference.comparison(over: rushes, firstOnly: rushPressureSample != nil) }
+            if rushes > (rushPressureSample?.rushes ?? 0) { line += " · Earlier rushes chart first pressure only" }
             facts.append(line)
         } else if let reference = rushingReference { facts.append("Rush · " + reference.summary) }
         if let reads = coverageReads, reads > 0 {
@@ -125,8 +129,11 @@ private extension FilmCounts {
 
 
 private extension PressureReference {
-    func comparison(over total: Int) -> String {
+    func comparison(over total: Int, firstOnly: Bool) -> String {
         let average = String(format: "%.1f", expected)
+        if firstOnly {
+            return "\(pressures) first \(pressures == 1 ? "pressure" : "pressures") vs \(average) expected on \(sets) comparable snaps"
+        }
         if sets == total { return "\(average) pressures expected" }
         return "\(pressures) recorded vs \(average) expected on \(sets) comparable snaps"
     }
