@@ -4,7 +4,10 @@ draft-and-special-teams/blocker-scout-report.patch	38d4e4a4f228a8f36ab51d516b476
 draft-and-special-teams/catch-credit-pursuit-regression.patch	7eaec2653f228dc66e8c144bb45f15009a21ff7735a2dc7f9e2884100279f891	1
 draft-and-special-teams/catch-point-credit-only.patch	389958c07d106da0cac517bd308fa2e975631205fab3c9f83efd65eabfaf21d6	6
 draft-and-special-teams/catch-point.patch	4a5189a72960247840820609dd2432771add55d1cdbdc8a1df61354f5e4b2222	5
+draft-and-special-teams/compressed-end-zone-routes-complete.patch	6ffb22b864f8b281babe4c6f1bba6942d2f41406476d6a0d479093834478588e	11
+draft-and-special-teams/compressed-end-zone-routes-public.patch	de492cc7d431434c633b651733987c6adbe84e0af6ea2474fe2afd55fdf7ad22	11
 draft-and-special-teams/compressed-route-boundary-and-break-travel.patch	c0fc8bdf2facc53ccad80404f10ec890a7bd0cc1f3ae4565ed6360ff5ebc172a	7
+draft-and-special-teams/compressed-route-regression-controls.patch	b90018178e3dfef6fc27ceb48474d5a750a1484df5be9fffa801f6aaf6bad2cf	2
 draft-and-special-teams/compressed-route-timing-first-trial.patch	7215a43f46bb30e4efe3c99c0d52c5d00652df3b0015de69014d8d644e58c23f	7
 draft-and-special-teams/compressed-route-width-only.patch	6592223e83b9aac85fe149e64a3cc9aebf7086abe14a7e208100e1b2ebe67d08	5
 draft-and-special-teams/confirmed-chip-help.patch	65b85ee8d180ad39527c2f8cb5ecea11ea46c1e3a86655e29ebd860de4349f15	3
@@ -48,6 +51,7 @@ draft-and-special-teams/nickel-pressure-preserving-safety.patch	186db84bdde14623
 draft-and-special-teams/nickel-pressure.patch	06e4e0df16f6ad5e2f0c0d870e27fc0164eb7e9f377911d37365a433cbe818cb	2
 draft-and-special-teams/oc-deployment-only.patch	4c9eb64b64b9a395b5f46c185f5ee7cd24d8477e3874b078471bb98a740173dd	4
 draft-and-special-teams/oc-public-apostrophes.patch	e23b67d3dae819bf33a8d571ee519ee2a13708d3b0637a876b9de65cd1393416	1
+draft-and-special-teams/one-step-outside-fade.patch	21f4ebe033c391505f624a6b59c38dfd214e82814044ea5436e4f984dfbafd9e	4
 draft-and-special-teams/outlook.patch	a9d336f52ab29c9bfdbe86354503e94dcde3f5a9b8d730d08c84588123477ba2	3
 draft-and-special-teams/outside-pass-set.patch	d5bc0fe964f35f114529bd04f99424b99bd6d2fa3c79ec5ee724a848f1c71fbd	4
 draft-and-special-teams/overtime-clock-replay-pool.patch	81424d319e29c2631b03c36ffd65e0f01ec195320e86f1203335370a8c1e9b29	1

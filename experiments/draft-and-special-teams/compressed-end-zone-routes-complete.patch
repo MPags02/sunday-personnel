@@ -1,0 +1,669 @@
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index f589499..aa5e566 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -410,10 +410,13 @@ public struct FootballGame {
+             matchup.conversionDistance = event.toGo
+         }
+         let firstSplit = group.routeAlignment(for: group.target)
++        let flexedInRedZone = matchup.backReadAlignment == .slot && matchup.yardsToGoal <= 21
++        let calledSplit: ReceiverAlignment? = flexedInRedZone ? .slot : (matchup.backReadAlignment == nil ? firstSplit : nil)
+         let secondSplit = group.routeAlignment(for: second.receiver)
+         matchup.verticalCall = VerticalPlayCall(down: event.down, distance: event.toGo, goal: matchup.yardsToGoal,
+             expedited: event.pressureResponse == .quickRelease, screen: matchup.screen != nil,
+-            primary: matchup.backReadAlignment == nil ? firstSplit : nil, secondary: secondSplit)
++            primary: calledSplit, secondary: secondSplit,
++            shell: shell, safetyDown: safetyDown)
+         matchup.primaryAlignment = firstSplit ?? .attached
+         matchup.secondAlignment = secondSplit ?? .attached
+         matchup.outletAlignment = group.routeAlignment(for: outlet) ?? .attached
+diff --git a/Sources/PersonnelCore/Football/PassPlay.swift b/Sources/PersonnelCore/Football/PassPlay.swift
+index 7ab8583..a357a8d 100644
+--- a/Sources/PersonnelCore/Football/PassPlay.swift
++++ b/Sources/PersonnelCore/Football/PassPlay.swift
+@@ -124,6 +124,7 @@ public struct PassEvidence: Codable, Equatable {
+     public var targetAirYards: Int?
+     /// Earlier tape capped the measured depth at the goal line.
+     public var chartedEndZoneDepth: Bool?
++    public var boundaryMiss: PassBoundaryMiss?
+     /// A designed first read for the back. Older tape does not record his alignment.
+     public var backReadAlignment: BackReadAlignment?
+     public var firstVerticalPattern: VerticalPattern?
+@@ -302,10 +303,11 @@ public enum Passing {
+                                     pressure: Double, planned: VerticalLandmark?, depthDraw: Double, seed: UInt64) -> (read: SecondRead, release: Double, lead: Double)? {
+         guard let route = matchup.secondRoute, pressure > firstRelease else { return nil }
+         let qb = matchup.quarterback
+-        let deep = route.deep && matchup.yardsToGoal >= 12
++        let deep = planned != nil || (route.deep && matchup.yardsToGoal >= 12)
+         var draw = RandomSource(seed: seed ^ 0x9a828ab221bd6c1f)
+         // He knows the called route and the time it usually takes, before learning whether it wins.
+-        let longWait = deep && !firstDeep ? 0.55 : 0
++        let extraTime = planned.flatMap { $0.widthFromCenter == nil ? nil : $0.window - firstRelease }
++        let longWait = deep && !firstDeep ? max(0, min(0.95, extraTime ?? 0.55)) : 0
+         let patience = chance(0.24 + qb.style.patience * 0.64 + (qb.skills.awareness - 65) * 0.005
+                               - longWait * 0.26 - (qb.style.risk - 0.5) * 0.24)
+         guard draw.unit() < patience else { return nil }
+@@ -354,8 +356,12 @@ public enum Passing {
+         let deepShare = downfieldShare(qb, attack: matchup.attack, adjustment: matchup.verticalReadAdjustment)
+         let ordinaryDeep = matchup.screen == nil && matchup.yardsToGoal >= 12 && preference < deepShare * (matchup.backReadAlignment?.verticalFrequency ?? 1)
+         let call = matchup.verticalCall
+-        let deep = ordinaryDeep || call?.offersPrimaryShot(matchup, seed: seed) == true
+-        let primary = deep ? call?.landmark(for: receiver, at: call?.primary, goal: matchup.yardsToGoal, seed: seed) : nil
++        let calledShot = call?.offersPrimaryShot(matchup, seed: seed) == true
++        let deep = ordinaryDeep || calledShot
++        // An ordinary downfield read can still be a different route from the designed end-zone shot.
++        let plannedFirst = deep && (call?.redZone == nil || calledShot)
++        let primary = plannedFirst ? call?.landmark(for: receiver, at: call?.primary, goal: matchup.yardsToGoal, seed: seed) : nil
++        let firstStep = primary.flatMap { OneStepFade(landmark: $0, split: call?.primary, matchup: matchup) }
+         let secondary = matchup.secondRoute.flatMap { second in
+             second.deep ? call?.landmark(for: second.receiver, at: call?.secondary, goal: matchup.yardsToGoal,
+                                          seed: seed ^ 0xc5723ba4853f6e24) : nil
+@@ -383,7 +389,7 @@ public enum Passing {
+                 let anticipation = min(0.88, max(0.08, 0.50 + (qb.skills.awareness - 70) * 0.009
+                     + (receiver.skills.technique - 70) * 0.005))
+                 window = max(ordinary, marker.ready - flight * anticipation)
+-            } else { window = primary?.window ?? ordinary }
++            } else { window = (primary?.window ?? ordinary) - (firstStep?.leadTime ?? 0) }
+         }
+         let firstRelease = releaseTime(qb, window: window)
+         let blitz = matchup.shell == .press
+@@ -439,7 +445,8 @@ public enum Passing {
+         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
+             + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
+         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
+-        let separation = chance(baseSeparation + safetyStep)
++        let firstOpening = firstStep.map { $0.opening(baseSeparation, against: $0.markerGrade - matchup.coverageLearning) } ?? baseSeparation
++        let separation = chance(firstOpening + safetyStep)
+         let firstDepth = primary?.depth ?? marker?.depth ?? ReceivingPlay.targetDepth(qb: qb, deep: deep,
+             backRelease: matchup.backReadAlignment == .backfield && !deep, draw: gain)
+         let targetDepth = ReceivingPlay.inboundsTarget(firstDepth, goal: matchup.yardsToGoal, seed: seed)
+@@ -509,7 +516,8 @@ public enum Passing {
+             play.outletCoverage = outletChart
+             play.bracket = matchup.bracket.map { BracketAssignment(receiverID: $0.receiver.id, safetyID: $0.safety.id) }
+             if assigned != nil {
+-                play.expectedFirstReadHundredths = window <= play.decisionTime ? Int((chance(neutralSeparation + safetyStep) * 100).rounded()) : 0
++                let expected = firstStep?.opening(neutralSeparation, against: 70) ?? neutralSeparation
++                play.expectedFirstReadHundredths = window <= play.decisionTime ? Int((chance(expected + safetyStep) * 100).rounded()) : 0
+             }
+             if maxProtect {
+                 let neutral = chance(0.76 + (70 - opponentRush - (blitz ? 4 : 0)) * 0.009)
+@@ -524,7 +532,7 @@ public enum Passing {
+             case .lb: defender = "linebacker"
+             default: defender = "corner"
+             }
+-            if deep && matchup.safetyInRunSupport && open && separationDraw >= chance(baseSeparation) {
++            if deep && matchup.safetyInRunSupport && open && separationDraw >= chance(firstOpening) {
+                 play.matchupNote = "The first downfield read opened behind the safety who stepped toward the run."
+             } else if cornerGamble > 0.27 && deep && open && matchup.shell != .quarters {
+                 play.matchupNote = "The \(defender) drove on the early break and lost leverage on the vertical route."
+@@ -619,13 +627,23 @@ public enum Passing {
+         let routeAlignment = outlet ? matchup.outletAlignment : (secondTarget == nil ? matchup.primaryAlignment : matchup.secondAlignment)
+         let flexedBack = catcher.id == matchup.receiver.id && matchup.backReadAlignment == .slot
+         let split: ReceiverAlignment = flexedBack ? .slot : (routeAlignment ?? (catcher.position == .wr ? .outside : .attached))
+-        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed)
++        let targetedRoute = outlet ? nil : (secondTarget == nil ? primary : secondary)
++        let geometry = ThrowGeometry.pocket(airYards: air, alignment: split, releaseTime: actionTime, seed: seed,
++                                            widthFromCenter: targetedRoute?.widthFromCenter)
+         let roles = matchup.routeSupport
+         let routeHelp = secondTarget != nil ? (deep ? roles?.secondAfterDeep : roles?.secondAfterShort) : (longThrow ? roles?.deep : roles?.short)
+         let targetBracket = matchup.bracket.flatMap { $0.receiver.id == catcher.id ? $0 : nil }
+         let support = targetBracket.map { RouteSupport(defender: $0.safety, acrossField: false) } ?? (outlet ? nil : routeHelp)
+         let outletRead = outlet ? matchup.duties?.outletRead(receiver: catcher, shell: matchup.shell, learning: matchup.coverageLearning, seed: seed) : nil
+         let lead = outletRead?.lead ?? (secondTarget == nil ? separation - separationDraw : next?.lead ?? 0)
++        let openAtRelease = secondTarget == nil ? open : next?.read.open == true
++        if let targetedRoute, let miss = targetedRoute.missedBoundary(geometry: geometry, goal: matchup.yardsToGoal,
++                passer: qb, receiver: catcher, open: openAtRelease, pressured: pressured, placement: ball, seed: seed) {
++            var play = outcome(.incomplete, 0)
++            play.boundaryMiss = miss
++            play.catchable = false
++            return play
++        }
+         let targetMarker = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)
+         if (!outlet || targetBracket != nil) && matchup.screen == nil, let defender = targetMarker {
+             let travel = geometry.length / max(17, 24.3 + (qb.skills.power - 65) * 0.035)
+@@ -633,7 +651,7 @@ public enum Passing {
+                 shell: matchup.shell, alignment: routeAlignment, air: air, goal: matchup.yardsToGoal, vertical: longThrow,
+                 lead: lead, releaseTime: actionTime, travel: travel, seed: seed, bracket: targetBracket)
+         }
+-        var catchWindow = secondTarget == nil ? open : (next?.read.open == true)
++        var catchWindow = openAtRelease
+         var windowEffect = outlet ? 0 : (catchWindow ? 0.14 : -0.21)
+         if let chart = outletRead?.chart {
+             let helperInLane = matchup.bracket?.inThrowingLane(for: catcher, airYards: air, readTime: actionTime, seed: seed) == true
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 005afe3..95b5b28 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -115,6 +115,7 @@ public extension PlayEvent {
+             }
+             if let atBall = pass.catchPointDefenderID, atBall != intervention, atBall != targetDefender,
+                let fact = player("Closest defender", atBall) { film.chart.append(fact) }
++            if let miss = pass.boundaryMiss { film.chart.append(FilmFact(label: "Throw", value: miss.rawValue)) }
+             if let contact = pass.breakupContact { film.chart.append(FilmFact(label: "Contact", value: contact.rawValue)) }
+             if let air = pass.targetAirYards, targetID != nil {
+                 let goal = 100 - spot
+@@ -142,7 +143,8 @@ public extension PlayEvent {
+             }
+             let firstRead = firstReadID.map { id in
+                 let breakPoint = pass.firstBreakAtMarker.map { "Break at " + String($0) + " yd" }
+-                let assignment = pass.backReadAlignment?.rawValue ?? pass.firstVerticalPattern?.rawValue ?? breakPoint
++                let route = [pass.firstVerticalPattern?.rawValue, pass.backReadAlignment?.rawValue].compactMap { $0 }
++                let assignment = route.isEmpty ? breakPoint : route.joined(separator: " · ")
+                 return FilmFact(label: "First read", value: name(id) + (assignment.map { " · " + $0 } ?? ""))
+             }
+             film.chart += [player("Quarterback", targetID == nil || receivingTD ? nil : passerID), firstRead,
+diff --git a/Sources/PersonnelCore/Football/RedZoneRoutes.swift b/Sources/PersonnelCore/Football/RedZoneRoutes.swift
+new file mode 100644
+index 0000000..5a38775
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/RedZoneRoutes.swift
+@@ -0,0 +1,116 @@
++import Foundation
++
++/// On the first read the quarterback can release a close outside fade as the receiver takes his first steps.
++/// A receiver still fighting the corner's hands hasn't earned the same window as one who cleared the jam.
++struct OneStepFade {
++    let leadTime: Double
++    let releaseGrade: Double
++    let markerGrade: Double
++
++    init?(landmark: VerticalLandmark, split: ReceiverAlignment?, matchup: PassMatchup) {
++        guard landmark.pattern == .fade, split == .outside, (1...9).contains(matchup.yardsToGoal),
++              let defender = matchup.duties?.deep else { return nil }
++        let receiver = matchup.receiver.skills
++        let pressureAtLine = matchup.shell == .press && defender.position == .cb
++        let handStrength = pressureAtLine ? 0.28 : 0.10
++        releaseGrade = receiver.technique * (0.80 - handStrength) + receiver.power * handStrength + receiver.speed * 0.20
++        let cover = defender.skills
++        markerGrade = cover.technique * (0.80 - handStrength) + cover.power * handStrength + cover.awareness * 0.20
++        let recognition = 0.76 + (matchup.quarterback.skills.awareness - 70) * 0.007
++            + (receiver.technique - 70) * 0.004
++        let close = Double(10 - matchup.yardsToGoal) / 9
++        leadTime = close * max(0.24, min(0.92, recognition)) * (pressureAtLine ? 1 : 0.90)
++    }
++
++    func opening(_ developed: Double, against marker: Double) -> Double {
++        // In the first two strides the read is the outside release, before full-speed separation develops.
++        let firstStep = 0.50 + (releaseGrade - marker) * 0.014
++        return developed + min(1, leadTime / 0.75) * (firstStep - developed)
++    }
++}
++
++/// Routes built for the space between the line of scrimmage and the back boundary.
++struct RedZoneRoutes {
++    let goal: Int
++    let shell: Coverage
++    let safetyDown: Bool
++
++    func offersPrimary(_ matchup: PassMatchup, split: ReceiverAlignment, down: Int, distance: Int, seed: UInt64) -> Bool {
++        let receiver = matchup.receiver
++        let scheme: Double
++        switch matchup.attack {
++        case .quick: scheme = 0.23
++        case .zone: scheme = 0.24
++        case .spread: scheme = 0.38
++        case .protected: scheme = 0.33
++        }
++        let outside = split == .outside
++        let matchupGrade = receiver.skills.hands * 0.36 + receiver.skills.technique * 0.45
++            + (outside ? receiver.skills.speed : receiver.skills.power) * 0.19
++        let receiverFit = 0.82 + (matchupGrade - 65) * 0.008 + receiver.style.vertical * 0.27
++        let passerFit = 0.80 + matchup.quarterback.style.vertical * 0.35
++        let available = outside && shell == .press ? 1.20 : (safetyDown && !outside ? 1.13 : 1.0)
++        // On third-and-short outside goal-to-go, the nearer sticks are also an attractive read.
++        let situation = down >= 3 && distance <= 3 && distance < goal ? 0.77 : 1.0
++        var choice = RandomSource(seed: seed ^ 0x47d0951c372a9e67)
++        let option = receiver.position == .rb ? 0.57 : 1.0
++        return choice.unit() < scheme * receiverFit * passerFit * available * situation * option
++    }
++
++    func landmark(for receiver: Athlete, at split: ReceiverAlignment, seed: UInt64) -> VerticalLandmark {
++        var call = RandomSource(seed: seed ^ 0x40fa8a622f727b19)
++        let outside = split == .outside
++        // The fade releases directly to the boundary; the post needs room to break across the middle.
++        let fade = (outside ? 0.65 : (split == .attached ? 0.26 : 0.36)) * (shell == .press ? 1.16 : 0.93)
++        let interior = safetyDown ? 1.20 : (shell == .quarters ? 0.81 : 1.0)
++        let post = (outside ? 0.27 : (split == .attached ? 0.28 : 0.47)) * interior * min(1, Double(goal) / 8)
++        let corner = outside ? 0.18 : (split == .attached ? 0.57 : 0.34)
++        let kind = call.unit() * (fade + post + corner)
++        let pattern: VerticalPattern
++        if kind < fade {
++            // An inside receiver can stay on the seam rather than bend out to the boundary.
++            var stem = RandomSource(seed: seed ^ 0xc36ff18e742955f1)
++            pattern = !outside && stem.unit() < (split == .attached ? 0.48 : 0.34) ? .go : .fade
++        } else { pattern = kind < fade + post ? .post : .corner }
++
++        let boundary = Double(goal)
++        let angle = call.unit(), stride = call.unit()
++        let desired: Double, timing: Double
++        switch pattern {
++        case .fade, .go:
++            // An early back-shoulder throw can meet the receiver before he reaches the pylon.
++            desired = min(boundary + 1 + 7.6 * angle, 10.0 + 20 * stride)
++            timing = 1.68 + 0.033 * desired
++        case .post:
++            desired = min(boundary + 2 + 6.8 * angle, 10.5 + 19 * stride)
++            timing = 1.88 + 0.043 * desired
++        case .corner:
++            desired = min(boundary + 2.2 + 6.5 * angle, 13.0 + 19 * stride)
++            timing = 1.93 + 0.043 * desired
++        }
++        let width: Double
++        var route = RandomSource(seed: seed ^ 0xb25d6818d5cf1749)
++        let landmark = route.unit()
++        switch pattern {
++        case .fade:
++            // The receiver holds the outside lane, leaving room to catch the ball over his shoulder.
++            width = 80.0 / 3.0 - (0.45 + 8.6 * landmark * landmark)
++        case .go:
++            width = (split == .attached ? 6.5 : 9.0) + (landmark - 0.5) * 11
++        case .post:
++            let splitWidth = outside ? 16.5 : (split == .slot ? 13.0 : 10.5)
++            width = abs(splitWidth - (3.5 + 10 * landmark))
++        case .corner:
++            let room = (split == .attached ? 2.8 : 1.7) + 12.7 * pow(landmark, 1.55)
++            width = 80.0 / 3.0 - room
++        }
++        let depth = Int(desired.rounded())
++        let feet = (receiver.skills.technique - 70) * 0.004
++        let pace = (receiver.skills.speed - 70) * Double(depth) * 0.00029
++        let startingWidth = outside ? 15.5 : (split == .slot ? 10.0 : 5.5)
++        let breakTravel = hypot(desired, width - startingWidth) - desired
++        let release = timing + breakTravel * 0.040 + (call.unit() - 0.5) * 0.70 - feet - pace
++        return VerticalLandmark(pattern: pattern, depth: depth, window: max(1.15, release), widthFromCenter: width)
++    }
++}
++
+diff --git a/Sources/PersonnelCore/Football/RouteCatchRun.swift b/Sources/PersonnelCore/Football/RouteCatchRun.swift
+index 95fa6dc..b06706e 100644
+--- a/Sources/PersonnelCore/Football/RouteCatchRun.swift
++++ b/Sources/PersonnelCore/Football/RouteCatchRun.swift
+@@ -27,7 +27,7 @@ enum RouteCatchRun {
+             let depth = min(1.0, max(0, Double(air - 12) / 16.0))
+             let likelyInStride: Double
+             switch pattern {
+-            case .go: likelyInStride = 0.70 + 0.23 * depth
++            case .go, .fade: likelyInStride = 0.70 + 0.23 * depth
+             case .post: likelyInStride = 0.50 + 0.30 * depth
+             case .corner: likelyInStride = 0.47
+             case nil:
+diff --git a/Sources/PersonnelCore/Football/ThrowGeometry.swift b/Sources/PersonnelCore/Football/ThrowGeometry.swift
+index c58dcfc..d8e322b 100644
+--- a/Sources/PersonnelCore/Football/ThrowGeometry.swift
++++ b/Sources/PersonnelCore/Football/ThrowGeometry.swift
+@@ -8,9 +8,15 @@ struct ThrowGeometry {
+     var length: Double { hypot(Double(airYards) + depthBehindLine, lateralDistance) }
+ 
+     /// Ordinary pocket throws. Vary the receiver's landmark within his alignment and the QB's set point.
+-    static func pocket(airYards: Int, alignment: ReceiverAlignment, releaseTime: Double, seed: UInt64) -> Self {
++    static func pocket(airYards: Int, alignment: ReceiverAlignment, releaseTime: Double, seed: UInt64, widthFromCenter: Double? = nil) -> Self {
+         var draw = RandomSource(seed: seed ^ 0x948b21d0773)
+         let depth = max(1, 7.2 + (releaseTime - 2.2) * 0.60 + (draw.unit() + draw.unit() - 1) * 2.5)
++        if let widthFromCenter {
++            // Without a recorded hash, the release can be near either hash rather than always at midfield.
++            let hash = (draw.unit() * 2 - 1) * 3.08
++            let setPoint = hash + (draw.unit() * 2 - 1) * 1.25
++            return Self(depthBehindLine: depth, lateralDistance: abs(widthFromCenter - setPoint), airYards: airYards)
++        }
+         let width: Double
+         switch alignment {
+         case .outside: width = 14.3 + 3.2 * max(0, min(1, Double(airYards - 12) / 12))
+diff --git a/Sources/PersonnelCore/Football/VerticalPlayCall.swift b/Sources/PersonnelCore/Football/VerticalPlayCall.swift
+index be57fcf..48a482a 100644
+--- a/Sources/PersonnelCore/Football/VerticalPlayCall.swift
++++ b/Sources/PersonnelCore/Football/VerticalPlayCall.swift
+@@ -1,13 +1,39 @@
++import Foundation
++
+ public enum VerticalPattern: String, Codable, Equatable {
+     case go = "Go"
++    case fade = "Fade"
+     case post = "Post"
+     case corner = "Corner"
+ }
+ 
++public enum PassBoundaryMiss: String, Codable {
++    case sideline = "Beyond the sideline"
++    case endLine = "Beyond the end line"
++}
++
+ struct VerticalLandmark {
+     let pattern: VerticalPattern
+     let depth: Int
+     let window: Double
++    var widthFromCenter: Double?
++
++    func missedBoundary(geometry: ThrowGeometry, goal: Int, passer: Athlete, receiver: Athlete,
++                        open: Bool, pressured: Bool, placement: Double, seed: UInt64) -> PassBoundaryMiss? {
++        guard let widthFromCenter else { return nil }
++        // Use the same placement draw as the ordinary throw. A well-placed pass has little scatter.
++        let spread = geometry.length * max(0.025, 0.050 - (passer.skills.technique - 70) * 0.00023)
++        let radius = spread * sqrt(-2 * log(max(0.000001, 1 - placement))) * (pressured ? 1.24 : 1)
++        var direction = RandomSource(seed: seed ^ 0xf3707c9d4fe2bb71)
++        let angle = direction.unit() * 2 * Double.pi
++        let outsideShoulder = !open && (pattern == .fade || pattern == .corner)
++            ? 0.35 + (1 - passer.style.risk) * 0.90 : 0
++        // A receiver can extend over the chalk as long as both feet can still land inbounds.
++        let reach = max(0.30, min(0.78, 0.49 + (receiver.skills.hands - 65) * 0.004))
++        if widthFromCenter + outsideShoulder + radius * cos(angle) > 80.0 / 3.0 + reach { return .sideline }
++        if Double(depth - goal) + radius * sin(angle) > 10 + reach { return .endLine }
++        return nil
++    }
+ }
+ 
+ /// The coordinator calls the vertical stem before learning who wins the block or coverage.
+@@ -15,10 +41,12 @@ struct VerticalPlayCall {
+     let down: Int
+     let distance: Int
+     let primary, secondary: ReceiverAlignment?
++    let redZone: RedZoneRoutes?
+ 
+     init?(down: Int, distance: Int, goal: Int, expedited: Bool, screen: Bool,
+-          primary: ReceiverAlignment?, secondary: ReceiverAlignment?) {
+-        guard goal >= 22, !expedited, !screen, primary != nil || secondary != nil else { return nil }
++          primary: ReceiverAlignment?, secondary: ReceiverAlignment?, shell: Coverage = .disguise, safetyDown: Bool = false) {
++        guard goal > 0, !expedited, !screen, primary != nil || secondary != nil else { return nil }
++        redZone = goal <= 21 ? RedZoneRoutes(goal: goal, shell: shell, safetyDown: safetyDown) : nil
+         self.down = down
+         self.distance = distance
+         self.primary = primary
+@@ -27,6 +55,7 @@ struct VerticalPlayCall {
+ 
+     func offersPrimaryShot(_ matchup: PassMatchup, seed: UInt64) -> Bool {
+         guard let primary else { return false }
++        if let redZone { return redZone.offersPrimary(matchup, split: primary, down: down, distance: distance, seed: seed) }
+         let quarterback = matchup.quarterback, receiver = matchup.receiver
+         let scheme: Double
+         switch matchup.attack {
+@@ -47,6 +76,7 @@ struct VerticalPlayCall {
+ 
+     func landmark(for receiver: Athlete, at alignment: ReceiverAlignment?, goal: Int, seed: UInt64) -> VerticalLandmark? {
+         guard let alignment else { return nil }
++        if let redZone { return redZone.landmark(for: receiver, at: alignment, seed: seed) }
+         var draw = RandomSource(seed: seed ^ 0xd8d900b833761839)
+         let kind = draw.unit()
+         let pattern: VerticalPattern
+@@ -59,7 +89,7 @@ struct VerticalPlayCall {
+         let band = draw.unit(), along = draw.unit()
+         let distance: Double, base: Double, perYard: Double
+         switch pattern {
+-        case .go:
++        case .go, .fade:
+             distance = band < 0.19 ? 12 + 8 * along : (band < 0.62 ? 20 + 10 * along : 30 + 17 * along)
+             (base, perYard) = (1.86, 0.035)
+         case .post:
+diff --git a/Tests/PersonnelCoreTests/EndgameTests.swift b/Tests/PersonnelCoreTests/EndgameTests.swift
+index 5d87069..d325e56 100644
+--- a/Tests/PersonnelCoreTests/EndgameTests.swift
++++ b/Tests/PersonnelCoreTests/EndgameTests.swift
+@@ -37,7 +37,32 @@ final class EndgameTests: XCTestCase {
+ 
+     func testRecoveredBallStartsTheRightDriveAndWalkoffTouchdownsEndAtSix() throws {
+         var won = 0, lost = 0, short = 0, walkoffs = 0, triesThatMattered = 0
+-        // A conversion that can still change the final result is rare. Keep sampling until both endings occur.
++        let clubs = Career(seed: 93_017).clubs
++        for deficit in [4, 6, 8] {
++            var scored = false
++            for seed in UInt64(1)...128 {
++                var game = try FootballGame(home: clubs[0], away: clubs[5], seed: seed, fourthQuarterSeconds: 1,
++                                            homeDriveAt: 99, homeTimeouts: 0, homeDeficit: deficit)
++                guard let event = game.advance(), event.scoringTeam == clubs[0].id, event.points >= 6 else { continue }
++                XCTAssertEqual(event.scoringSeconds, 0)
++                if deficit == 4 {
++                    XCTAssertTrue(game.record.final)
++                    XCTAssertEqual(event.points, 6)
++                    XCTAssertTrue(event.detail.contains("without a try"))
++                    XCTAssertNil(event.tryCall)
++                    walkoffs += 1
++                } else {
++                    XCTAssertEqual(event.tryCall?.afterSix, 6 - deficit)
++                    XCTAssertTrue(event.extraPointKickerID != nil || event.scrimmageTry != nil)
++                    XCTAssertFalse(event.detail.contains("without a try"))
++                    triesThatMattered += 1
++                }
++                scored = true
++                break
++            }
++            XCTAssertTrue(scored)
++        }
++        // Also check ordinary complete games, including both onside outcomes and recoveries short of ten.
+         for seed in 0..<32 {
+             if seed >= 8 && min(won, lost, short, walkoffs, triesThatMattered) > 0 { break }
+             let league = Career(seed: UInt64(93_017 + seed * 223))
+diff --git a/Tests/PersonnelCoreTests/PlayFilmTests.swift b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+index 2ddeb22..e075784 100644
+--- a/Tests/PersonnelCoreTests/PlayFilmTests.swift
++++ b/Tests/PersonnelCoreTests/PlayFilmTests.swift
+@@ -125,7 +125,13 @@ final class PlayFilmTests: XCTestCase {
+                 XCTAssertNotEqual(read.receiverID, pass.pickup?.playerID)
+                 XCTAssertTrue(play.offensiveUnit.contains(read.receiverID))
+                 XCTAssertTrue(play.defensiveUnit.contains(read.defenderID))
+-                XCTAssertFalse(read.deep && 100 - play.spot < 12)
++                if read.deep && 100 - play.spot < 12 {
++                    XCTAssertNotNil(read.verticalPattern)
++                    if read.targeted {
++                        let depth = try XCTUnwrap(pass.targetAirYards)
++                        XCTAssertLessThan(depth, 100 - play.spot + 10)
++                    }
++                }
+                 XCTAssertEqual(BoxStat.progressions.contribution(play, for: play.offenseID), 1)
+                 var qbWork = passers[qb, default: ProgressionWork()]
+                 qbWork.decisions += 1
+diff --git a/Tests/PersonnelCoreTests/RedZoneRouteTests.swift b/Tests/PersonnelCoreTests/RedZoneRouteTests.swift
+new file mode 100644
+index 0000000..bff9dd9
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/RedZoneRouteTests.swift
+@@ -0,0 +1,158 @@
++import XCTest
++@testable import PersonnelCore
++
++final class RedZoneRouteTests: XCTestCase {
++    func testOneStepOutsideFadeReadsTheActualReleaseBeforeTheFullRouteDevelops() throws {
++        let clubs = Career(seed: 64_511).clubs
++        let receiver = clubs[0].depth(at: .wr)[0], passer = clubs[0].depth(at: .qb)[0]
++        let corner = clubs[1].depth(at: .cb)[0], outlet = clubs[0].depth(at: .rb)[0]
++        var look = PassMatchup(quarterback: passer, receiver: receiver, outlet: outlet, protection: 83, rush: 60,
++                              coverage: 70, attack: .spread, shell: .press, yardsToGoal: 2)
++        look.duties = CoverageDuties(short: corner, deep: corner, outlet: clubs[1].depth(at: .lb)[0])
++        let call = try XCTUnwrap(VerticalPlayCall(down: 1, distance: 2, goal: 2, expedited: false, screen: false,
++                                                 primary: .outside, secondary: .slot, shell: .press))
++        look.verticalCall = call
++        var wonAgainstPress = 0, wonAgainstBackup = 0, samples = 0
++        for seed in UInt64(1)...512 where call.offersPrimaryShot(look, seed: seed) {
++            let route = try XCTUnwrap(call.landmark(for: receiver, at: .outside, goal: 2, seed: seed))
++            guard route.pattern == .fade else {
++                XCTAssertNil(OneStepFade(landmark: route, split: .outside, matchup: look))
++                continue
++            }
++            var strong = look, weak = look
++            strong.duties?.deep.skills.technique = 92
++            strong.duties?.deep.skills.power = 89
++            weak.duties?.deep.skills.technique = 46
++            weak.duties?.deep.skills.power = 48
++            let first = Passing.resolve(strong, seed: seed), second = Passing.resolve(weak, seed: seed)
++            XCTAssertEqual(first.routeTime, second.routeTime, accuracy: 0.0001)
++            XCTAssertLessThan(first.routeTime, route.window - 0.35)
++            XCTAssertNil(OneStepFade(landmark: route, split: .slot, matchup: look))
++            weak.quarterback.skills.awareness = 42
++            strong.quarterback.skills.awareness = 90
++            XCTAssertLessThan(Passing.resolve(strong, seed: seed).routeTime, Passing.resolve(weak, seed: seed).routeTime)
++            weak.yardsToGoal = 11
++            XCTAssertNil(OneStepFade(landmark: route, split: .outside, matchup: weak))
++            wonAgainstPress += first.separated ? 1 : 0
++            wonAgainstBackup += second.separated ? 1 : 0
++            samples += 1
++        }
++        XCTAssertGreaterThan(samples, 35)
++        XCTAssertGreaterThan(wonAgainstBackup, wonAgainstPress)
++    }
++
++    func testOutsideFadeAndAttachedCornerHaveTheirOwnLandmarksAndClocks() throws {
++        let club = Career(seed: 64_511).clubs[0]
++        let wideout = club.depth(at: .wr)[0], tightEnd = club.depth(at: .te)[0]
++        let press = RedZoneRoutes(goal: 8, shell: .press, safetyDown: false)
++        let quarters = RedZoneRoutes(goal: 8, shell: .quarters, safetyDown: false)
++        let safetyInBox = RedZoneRoutes(goal: 8, shell: .quarters, safetyDown: true)
++        var outsideFades = 0, attachedFades = 0, outsideCorners = 0, attachedCorners = 0
++        var safetyHighPosts = 0, safetyDownPosts = 0, depths = Set<Int>()
++        var windows = [VerticalPattern: [Double]]()
++        for seed in UInt64(1)...1024 {
++            let outside = press.landmark(for: wideout, at: .outside, seed: seed)
++            let attached = press.landmark(for: tightEnd, at: .attached, seed: seed)
++            outsideFades += outside.pattern == .fade ? 1 : 0
++            attachedFades += attached.pattern == .fade ? 1 : 0
++            outsideCorners += outside.pattern == .corner ? 1 : 0
++            attachedCorners += attached.pattern == .corner ? 1 : 0
++            safetyDownPosts += safetyInBox.landmark(for: tightEnd, at: .slot, seed: seed).pattern == .post ? 1 : 0
++            safetyHighPosts += quarters.landmark(for: tightEnd, at: .slot, seed: seed).pattern == .post ? 1 : 0
++            windows[outside.pattern, default: []].append(outside.window)
++            let fromEighteen = RedZoneRoutes(goal: 18, shell: .disguise, safetyDown: false)
++            depths.insert(fromEighteen.landmark(for: wideout, at: .outside, seed: seed).depth)
++            XCTAssertLessThan(outside.depth, 18)
++        }
++        XCTAssertGreaterThan(outsideFades, attachedFades)
++        XCTAssertGreaterThan(attachedCorners, outsideCorners)
++        XCTAssertGreaterThan(safetyDownPosts, safetyHighPosts)
++        XCTAssertLessThan(try XCTUnwrap(depths.min()), 18)
++        XCTAssertGreaterThan(try XCTUnwrap(depths.max()), 18)
++        let fades = try XCTUnwrap(windows[.fade]), posts = try XCTUnwrap(windows[.post]), corners = try XCTUnwrap(windows[.corner])
++        let averageFade = fades.reduce(0, +) / Double(fades.count)
++        XCTAssertGreaterThan(posts.reduce(0, +) / Double(posts.count), averageFade + 0.25)
++        XCTAssertGreaterThan(corners.reduce(0, +) / Double(corners.count), averageFade + 0.25)
++    }
++
++    func testTheIntendedLaneAndPlacementCanCarryABallBeyondTheBoundary() throws {
++        let club = Career(seed: 64_511).clubs[0]
++        let qb = club.depth(at: .qb)[0], wr = club.depth(at: .wr)[0]
++        let fade = VerticalLandmark(pattern: .fade, depth: 15, window: 2.1, widthFromCenter: 25.6)
++        let post = VerticalLandmark(pattern: .post, depth: 15, window: 2.6, widthFromCenter: 6)
++        let uncharted = VerticalLandmark(pattern: .go, depth: 15, window: 2.1)
++        var outside = 0, endLine = 0
++        for seed in UInt64(1)...128 {
++            let wide = ThrowGeometry.pocket(airYards: 15, alignment: .outside, releaseTime: 2.1, seed: seed, widthFromCenter: 25.6)
++            let inside = ThrowGeometry.pocket(airYards: 15, alignment: .outside, releaseTime: 2.1, seed: seed, widthFromCenter: 6)
++            XCTAssertEqual(wide.depthBehindLine, inside.depthBehindLine)
++            XCTAssertGreaterThan(wide.length, inside.length)
++            XCTAssertNil(fade.missedBoundary(geometry: wide, goal: 8, passer: qb, receiver: wr, open: true,
++                                              pressured: false, placement: 0, seed: seed))
++            XCTAssertNil(uncharted.missedBoundary(geometry: wide, goal: 8, passer: qb, receiver: wr, open: false,
++                                                   pressured: true, placement: 0.999, seed: seed))
++            let miss = fade.missedBoundary(geometry: wide, goal: 8, passer: qb, receiver: wr, open: false,
++                                           pressured: true, placement: 0.98, seed: seed)
++            if miss == .sideline { outside += 1 }
++            if miss == .endLine { endLine += 1 }
++            XCTAssertNotEqual(post.missedBoundary(geometry: inside, goal: 8, passer: qb, receiver: wr, open: false,
++                                                   pressured: true, placement: 0.98, seed: seed), .sideline)
++        }
++        XCTAssertGreaterThan(outside, 0)
++        XCTAssertGreaterThan(endLine, 0)
++    }
++
++    func testTheCalledRouteCanLoseToCoverageOrPressureBeforeTheQuarterbackThrows() throws {
++        let clubs = Career(seed: 64_513).clubs
++        var callingFirst = Set<VerticalPattern>(), otherOptions = Set<PassResult>()
++        var endZoneCatch = false, secondTarget = false, boundaryMiss = false
++        for seed in 1...96 {
++            var game = try FootballGame(home: clubs[seed % 32], away: clubs[(seed + 7) % 32], seed: UInt64(66_000 + seed))
++            var looks = [Int: (PassMatchup, UInt64)]()
++            game.observePass = { _, index, matchup, draw in looks[index] = (matchup, draw) }
++            for play in game.finish().events {
++                guard let (look, draw) = looks[play.id], (6...20).contains(look.yardsToGoal),
++                      let call = look.verticalCall, let p = play.pass else { continue }
++                if let miss = p.boundaryMiss {
++                    XCTAssertEqual(p.result, .incomplete)
++                    XCTAssertNotNil(play.targetID)
++                    XCTAssertEqual(play.yards, 0)
++                    XCTAssertNil(p.breakupByID)
++                    XCTAssertNil(p.catchPointDefenderID)
++                    XCTAssertEqual(p.catchable, false)
++                    XCTAssertTrue(play.film(name: String.init).chart.contains { $0.label == "Throw" && $0.value == miss.rawValue })
++                    boundaryMiss = true
++                }
++                if let family = p.firstVerticalPattern {
++                    let first = try XCTUnwrap(call.landmark(for: look.receiver, at: call.primary, goal: look.yardsToGoal, seed: draw))
++                    XCTAssertEqual(family, first.pattern)
++                    let lead = OneStepFade(landmark: first, split: call.primary, matchup: look)?.leadTime ?? 0
++                    XCTAssertEqual(p.routeTime, first.window - lead, accuracy: 0.0001)
++                    callingFirst.insert(family)
++                    if play.targetID == look.receiver.id, let air = p.targetAirYards {
++                        XCTAssertEqual(air, first.depth)
++                        if air > look.yardsToGoal && p.result == .caught {
++                            XCTAssertEqual(play.yards, look.yardsToGoal)
++                            XCTAssertGreaterThanOrEqual(play.points, 6)
++                            endZoneCatch = true
++                        }
++                    } else if p.target == .outlet || p.target == nil { otherOptions.insert(p.result) }
++                }
++                if let second = p.secondRead, second.targeted, let pattern = second.verticalPattern, let receiver = look.secondRoute?.receiver {
++                    let plan = try XCTUnwrap(call.landmark(for: receiver, at: call.secondary, goal: look.yardsToGoal,
++                                                           seed: draw ^ 0xc5723ba4853f6e24))
++                    XCTAssertEqual(pattern, plan.pattern)
++                    XCTAssertEqual(play.targetID, receiver.id)
++                    XCTAssertEqual(p.targetAirYards, plan.depth)
++                    XCTAssertGreaterThanOrEqual(p.actionTime, second.readyTime)
++                    secondTarget = true
++                }
++            }
++            if callingFirst.count == 4, endZoneCatch, secondTarget, boundaryMiss, otherOptions.contains(.sacked), otherOptions.contains(.caught) { break }
++        }
++        XCTAssertEqual(callingFirst, [.fade, .go, .post, .corner])
++        XCTAssertTrue(endZoneCatch && secondTarget && boundaryMiss)
++        XCTAssertTrue(otherOptions.contains(.sacked) && otherOptions.contains(.caught))
++    }
++}
++
+diff --git a/Tests/PersonnelCoreTests/VerticalPlayCallTests.swift b/Tests/PersonnelCoreTests/VerticalPlayCallTests.swift
+index 9f77a05..30850c3 100644
+--- a/Tests/PersonnelCoreTests/VerticalPlayCallTests.swift
++++ b/Tests/PersonnelCoreTests/VerticalPlayCallTests.swift
+@@ -21,7 +21,7 @@ final class VerticalPlayCallTests: XCTestCase {
+         XCTAssertGreaterThan(outside, try opportunities(attack: .spread, split: .outside, qbTendency: 0.75, receiverTendency: 0.20))
+         XCTAssertNil(VerticalPlayCall(down: 2, distance: 8, goal: 60, expedited: true, screen: false, primary: .outside, secondary: .slot))
+         XCTAssertNil(VerticalPlayCall(down: 2, distance: 8, goal: 60, expedited: false, screen: true, primary: .outside, secondary: .slot))
+-        XCTAssertNil(VerticalPlayCall(down: 2, distance: 8, goal: 12, expedited: false, screen: false, primary: .outside, secondary: .slot))
++        XCTAssertNotNil(VerticalPlayCall(down: 2, distance: 8, goal: 12, expedited: false, screen: false, primary: .outside, secondary: .slot))
+         XCTAssertNil(VerticalPlayCall(down: 2, distance: 8, goal: 60, expedited: false, screen: false, primary: nil, secondary: nil))
+     }
+ 
+@@ -37,11 +37,13 @@ final class VerticalPlayCallTests: XCTestCase {
+                 guard let pass = play.pass, let (matchup, draw) = draws[play.id], let call = matchup.verticalCall else { continue }
+                 if let family = pass.firstVerticalPattern {
+                     let planned = try XCTUnwrap(call.landmark(for: matchup.receiver, at: call.primary, goal: matchup.yardsToGoal, seed: draw))
+-                    XCTAssertEqual(pass.routeTime, planned.window, accuracy: 0.0001)
++                    let lead = OneStepFade(landmark: planned, split: call.primary, matchup: matchup)?.leadTime ?? 0
++                    XCTAssertEqual(pass.routeTime, planned.window - lead, accuracy: 0.0001)
+                     XCTAssertEqual(family, planned.pattern)
+                     families.insert(family)
+                     let facts = play.film(name: String.init).chart
+-                    XCTAssertTrue(facts.contains { $0.label == "First read" && $0.value.hasSuffix(family.rawValue) })
++                    let route = [family.rawValue, pass.backReadAlignment?.rawValue].compactMap { $0 }.joined(separator: " · ")
++                    XCTAssertTrue(facts.contains { $0.label == "First read" && $0.value.hasSuffix(route) })
+                     if pass.target == .downfield && pass.secondRead?.targeted != true {
+                         XCTAssertEqual(pass.targetAirYards, planned.depth)
+                         first += 1
+@@ -54,7 +56,8 @@ final class VerticalPlayCallTests: XCTestCase {
+                         old.pass?.secondRead?.verticalPattern = nil
+                         let decoded = try PropertyListDecoder().decode(PlayEvent.self, from: PropertyListEncoder().encode(old))
+                         XCTAssertNil(decoded.pass?.firstVerticalPattern)
+-                        XCTAssertTrue(decoded.film(name: String.init).chart.contains { $0.label == "First read" && $0.value == String(matchup.receiver.id) })
++                        let filed = [String(matchup.receiver.id), decoded.pass?.backReadAlignment?.rawValue].compactMap { $0 }.joined(separator: " · ")
++                        XCTAssertTrue(decoded.film(name: String.init).chart.contains { $0.label == "First read" && $0.value == filed })
+                         olderFile = true
+                     }
+                 }
+@@ -70,12 +73,12 @@ final class VerticalPlayCallTests: XCTestCase {
+                     second += 1
+                 }
+             }
+-            if first > 0 && second > 0 && rerouted > 0 && families.count == 3 && olderFile { break }
++            if first > 0 && second > 0 && rerouted > 0 && families.count == 4 && olderFile { break }
+         }
+         XCTAssertGreaterThan(first, 0)
+         XCTAssertGreaterThan(second, 0)
+         XCTAssertGreaterThan(rerouted, 0)
+-        XCTAssertEqual(families, [.go, .post, .corner])
++        XCTAssertEqual(families, [.go, .post, .corner, .fade])
+         XCTAssertTrue(olderFile)
+     }
+ }
