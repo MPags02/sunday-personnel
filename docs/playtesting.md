@@ -49,6 +49,10 @@ Among the 19 drafted quarterbacks who threw for 4,000 yards in their fourth seas
 
 In the 2031 spring replay, 15 running backs signed across six rounds. Heath Nelson was healthy after a 1,088-yard season and stayed unsigned into Week 1. Walter Hayes, coming off 1,396 yards, still had 14 weeks on his recovery at the start of spring. He also remained unsigned after returning to health. The [round-by-round record](playtests/seed-41827-running-back-free-agency.json) includes the players who signed, their clubs and their contracts.
 
+## Free-agent scouting proposal
+
+In the 2031 market, a trial range built from the club’s current report had a median span of ten points for 683 players with no recent position snaps and two points for 160 players with at least 400. Seventy-three of those 683 had played at least 350 position snaps the preceding season. Oliver Hawkins had started for years, including 1,023 position snaps in 2029, but a season without work produced a 79–93 trial estimate. His earlier tape belongs in the report alongside the date and the current uncertainty. The [three market samples](playtests/free-agent-range-calibration.json) measure display calibration against the underlying game grade. Actual future football production remains a separate test. [Scouting design discussion](https://github.com/MPags02/sunday-personnel/issues/57)
+
 ## Run a check
 
 For a fast check of the installed Windows engine, run this from the repository root. Replace the executable path with the one in your extracted Windows package. The audit creates a separate career in a temporary directory.

@@ -1,0 +1,166 @@
+{
+  "status": "Scouting display experiment",
+  "game_source": "06aa94add9157302410a4dbaff11abb1db769fc9",
+  "league_inputs": [
+    {
+      "phase": "2031 free agency",
+      "clubs": 32,
+      "groups": [
+        {
+          "recent_position_snaps": [
+            0,
+            0
+          ],
+          "free_agents": 683,
+          "club_estimates": 21856,
+          "covered_underlying_grade": 20418,
+          "median_width": 10.0
+        },
+        {
+          "recent_position_snaps": [
+            1,
+            99
+          ],
+          "free_agents": 98,
+          "club_estimates": 3136,
+          "covered_underlying_grade": 2934,
+          "median_width": 10.0
+        },
+        {
+          "recent_position_snaps": [
+            100,
+            399
+          ],
+          "free_agents": 99,
+          "club_estimates": 3168,
+          "covered_underlying_grade": 3065,
+          "median_width": 6.0
+        },
+        {
+          "recent_position_snaps": [
+            400,
+            null
+          ],
+          "free_agents": 160,
+          "club_estimates": 5120,
+          "covered_underlying_grade": 5059,
+          "median_width": 2.0
+        }
+      ]
+    },
+    {
+      "phase": "2033 retention",
+      "clubs": 32,
+      "groups": [
+        {
+          "recent_position_snaps": [
+            0,
+            0
+          ],
+          "free_agents": 791,
+          "club_estimates": 25312,
+          "covered_underlying_grade": 23584,
+          "median_width": 12.0
+        },
+        {
+          "recent_position_snaps": [
+            1,
+            99
+          ],
+          "free_agents": 6,
+          "club_estimates": 192,
+          "covered_underlying_grade": 179,
+          "median_width": 10.0
+        },
+        {
+          "recent_position_snaps": [
+            100,
+            399
+          ],
+          "free_agents": 5,
+          "club_estimates": 160,
+          "covered_underlying_grade": 153,
+          "median_width": 6.0
+        },
+        {
+          "recent_position_snaps": [
+            400,
+            null
+          ],
+          "free_agents": 0,
+          "club_estimates": 0,
+          "covered_underlying_grade": 0,
+          "median_width": null
+        }
+      ]
+    },
+    {
+      "phase": "2026 championship review",
+      "clubs": 32,
+      "groups": [
+        {
+          "recent_position_snaps": [
+            0,
+            0
+          ],
+          "free_agents": 49,
+          "club_estimates": 1568,
+          "covered_underlying_grade": 1461,
+          "median_width": 10.0
+        },
+        {
+          "recent_position_snaps": [
+            1,
+            99
+          ],
+          "free_agents": 12,
+          "club_estimates": 384,
+          "covered_underlying_grade": 358,
+          "median_width": 10.0
+        },
+        {
+          "recent_position_snaps": [
+            100,
+            399
+          ],
+          "free_agents": 4,
+          "club_estimates": 128,
+          "covered_underlying_grade": 124,
+          "median_width": 6.0
+        },
+        {
+          "recent_position_snaps": [
+            400,
+            null
+          ],
+          "free_agents": 0,
+          "club_estimates": 0,
+          "covered_underlying_grade": 0,
+          "median_width": null
+        }
+      ]
+    }
+  ],
+  "method": "Each interval uses the displayed club assessment. The radius is the rounded value of 85% of the existing scouting error margin, with a one-point minimum. Club estimates for the same player share the same actual underlying ability.",
+  "missing_recent_film": {
+    "phase": "2031 free agency",
+    "players_without_recent_position_snaps": 683,
+    "previous_season_with_at_least_350_position_snaps": 73,
+    "any_earlier_filed_season_with_at_least_350_position_snaps": 235,
+    "case": {
+      "name": "Oliver Hawkins",
+      "position": "QB",
+      "position_snaps_by_season": {
+        "2026": 1098,
+        "2027": 1046,
+        "2028": 1011,
+        "2029": 1023,
+        "2030": 0
+      },
+      "trial_range": [
+        79,
+        93
+      ]
+    }
+  }
+}
