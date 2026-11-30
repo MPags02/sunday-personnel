@@ -84,11 +84,25 @@ public extension Prospect {
             guard let work = duties?.pickups else { return nil }
             return "\(work.contacts)/\(work.sets) pass-protection pickups made"
         case (.rb, "Zone runner"), (.rb, "Power runner"):
-            guard let duties, duties.blocks == 0, duties.runsFaced == 0, duties.wideZone <= duties.carries else { return nil }
+            guard let duties, duties.blocks == 0, duties.runsFaced == 0,
+                  duties.carries > 0, duties.wideZone <= duties.carries else {
+                if line.rushes > 0 {
+                    return "\(role) · \(line.rushes) \(line.rushes == 1 ? "carry" : "carries") · Run scheme uncharted"
+                }
+                guard line.snaps > 0 else { return nil }
+                if let special = line.specialSnaps {
+                    if special == line.snaps { return "\(role) · No offensive snaps" }
+                    let offense = line.positionSnaps(at: .rb)
+                    return "\(role) · No carries on \(offense) offensive \(offense == 1 ? "snap" : "snaps")"
+                }
+                return "\(role) · No carries"
+            }
             let zone = role == "Zone runner"
             let count = zone ? duties.wideZone : duties.carries - duties.wideZone
-            sample = duties.carries > 0 ? "\(count)/\(duties.carries) charted carries \(zone ? "in wide zone" : "outside wide zone")"
-                                       : "No designed carries charted"
+            let uncharted = max(0, line.rushes - duties.carries)
+            let attempts = duties.carries == 1 ? "charted carry" : "charted carries"
+            let known = "\(count)/\(duties.carries) \(attempts) \(zone ? "in wide zone" : "outside wide zone")"
+            sample = uncharted > 0 ? "\(known) · \(uncharted) other \(uncharted == 1 ? "carry" : "carries") uncharted" : known
         case (.wr, "Field stretcher"), (.wr, "Possession receiver"):
             guard let depth = line.film?.receivingDepth, depth.targets > 0 else { return nil }
             let deep = role == "Field stretcher"

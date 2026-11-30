@@ -2,6 +2,35 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerPlayerFileTests: XCTestCase {
+    func testRookieRunningRoleSeparatesReturnsFromUnchartedAndSmallOffensiveSamples() throws {
+        var career = Career(seed: 69347)
+        try career.acceptJob(XCTUnwrap(career.openings.first))
+        var runner = try XCTUnwrap(career.draft?.board.first { $0.athlete.name == "André Pierce" })
+        runner.collegeClassYear = 2027
+        runner.boardRole = "Power runner"
+        career.year = 2027
+        career.week = 9
+        var line = PlayerLine()
+        line.snaps = 44
+        line.specialSnaps = 41
+        line.returns = 10
+        line.returnYards = 200
+        career.statistics[runner.id] = line
+        XCTAssertEqual(career.rookieRoleCheck(for: runner), "Rookie season through Week 8 · No carries on 3 offensive snaps")
+        XCTAssertNotNil(line.specialTeamsReturnSummary)
+        line.specialSnaps = 44
+        XCTAssertEqual(runner.professionalRoleSample(in: line), "Power runner · No offensive snaps")
+        line.specialSnaps = nil
+        XCTAssertEqual(runner.professionalRoleSample(in: line), "Power runner · No carries")
+        line.rushes = 2
+        XCTAssertEqual(runner.professionalRoleSample(in: line), "Power runner · 2 carries · Run scheme uncharted")
+        var assignments = ProAssignments()
+        assignments.carries = 1
+        line.film = FilmCounts()
+        line.film?.assignments = assignments
+        XCTAssertEqual(runner.professionalRoleSample(in: line), "Power runner · 1/1 charted carry outside wide zone · 1 other carry uncharted")
+    }
+
     func testCareerProtectionUsesKnownSetsOnceAcrossTheLiveYearAndTrades() throws {
         var game = Career(seed: 95351)
         let tackle = try XCTUnwrap(game.clubs[0].players.first { $0.position == .ot })
@@ -173,7 +202,7 @@ final class CareerPlayerFileTests: XCTestCase {
         XCTAssertNil(runner.professionalRoleSample(in: line))
         line.film = nil
         line.rushes = 20
-        XCTAssertNil(runner.professionalRoleSample(in: line))
+        XCTAssertEqual(runner.professionalRoleSample(in: line), "Zone runner · 20 carries · Run scheme uncharted")
 
         var receiver = try XCTUnwrap(game.draft?.board.first { $0.athlete.position == .wr })
         receiver.boardRole = "Field stretcher"
