@@ -1,0 +1,103 @@
+{
+  "windows_release": "320f47713aed1d760d723878cc158fbfe5fe20bb",
+  "seed": 41827,
+  "completed_seasons": 3,
+  "coverage": {
+    "league_games": 816,
+    "seasons_with_all_weekly_records": 3,
+    "featured_games_with_scoring_sequence": 51
+  },
+  "featured_player_box_scores": 4485,
+  "accounting_errors": {},
+  "team_game": {
+    "points": {
+      "n": 1632,
+      "min": 0,
+      "median": 20.0,
+      "p90": 33,
+      "max": 65
+    },
+    "pass_attempts": {
+      "n": 1632,
+      "min": 12,
+      "median": 33.0,
+      "p90": 43,
+      "max": 64
+    },
+    "carries": {
+      "n": 1632,
+      "min": 6,
+      "median": 26.0,
+      "p90": 38,
+      "max": 54
+    },
+    "defensive_sacks": {
+      "n": 1632,
+      "min": 0,
+      "median": 2.0,
+      "p90": 4,
+      "max": 12
+    }
+  },
+  "archived_windows_replays": {
+    "games": 19,
+    "named_interior_assists": 144,
+    "receiving_timeouts": 7,
+    "examples": {
+      "line": {
+        "case": "regular season opening",
+        "fixture": {
+          "scheduled": {
+            "year": 2026,
+            "week": 1,
+            "fixture": 2
+          }
+        },
+        "play": 16,
+        "fact": "Line help: Jesse Duncan with Miles Porter vs. Esteban Hall"
+      },
+      "clock": {
+        "case": "regular season opening",
+        "fixture": {
+          "scheduled": {
+            "year": 2026,
+            "week": 7,
+            "fixture": 100
+          }
+        },
+        "fact": "Timeout: High Desert Owls \u00b7 0:37",
+        "next": "punt"
+      }
+    }
+  },
+  "spring_workload_trial": {
+    "source": "84cc60e1a596f06fc17fe984da3f5f414e6f2320",
+    "seasons": [
+      2027,
+      2028
+    ],
+    "bidding_rounds_per_season": 6,
+    "signed_contracts": 420,
+    "offensive_and_defensive_players": {
+      "Starter workload": {
+        "signings": 174,
+        "median_position_snaps": 875.5,
+        "zero_position_snaps": 7,
+        "at_least_350_position_snaps": 144
+      },
+      "Competing to start": {
+        "signings": 16,
+        "median_position_snaps": 52.0,
+        "zero_position_snaps": 5,
+        "at_least_350_position_snaps": 4
+      },
+      "Reserve workload": {
+        "signings": 204,
+        "median_position_snaps": 47.0,
+        "zero_position_snaps": 47,
+        "at_least_350_position_snaps": 25
+      }
+    },
+    "specialists": 26
+  }
+}
