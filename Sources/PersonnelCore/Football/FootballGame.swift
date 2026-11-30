@@ -361,6 +361,10 @@ public struct FootballGame {
         matchup.verticalReadAdjustment = rosters[side].club.plan.verticalReadAdjustment ?? 0
         let second = group.progressionRoute(for: attack, outlet: outlet, duties: duties, safetyDown: safetyDown,
                                             draw: &assignment, rushing: blitzer?.rusher.id)
+        if event.down >= 3 && event.toGo >= 5 && group.target.position != .rb
+            && matchup.screen == nil && event.pressureResponse != .quickRelease {
+            matchup.conversionDistance = event.toGo
+        }
         let firstSplit = group.routeAlignment(for: group.target)
         let secondSplit = group.routeAlignment(for: second.receiver)
         matchup.verticalCall = VerticalPlayCall(down: event.down, distance: event.toGo, goal: matchup.yardsToGoal,

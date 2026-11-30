@@ -117,7 +117,8 @@ public extension PlayEvent {
                 if focus == .pickups { film.credits.append(fact) } else { film.chart.append(fact) }
             }
             let firstRead = firstReadID.map { id in
-                let assignment = pass.backReadAlignment?.rawValue ?? pass.firstVerticalPattern?.rawValue
+                let breakPoint = pass.firstBreakAtMarker.map { "Break at " + String($0) + " yd" }
+                let assignment = pass.backReadAlignment?.rawValue ?? pass.firstVerticalPattern?.rawValue ?? breakPoint
                 return FilmFact(label: "First read", value: name(id) + (assignment.map { " · " + $0 } ?? ""))
             }
             film.chart += [player("Quarterback", targetID == nil || receivingTD ? nil : passerID), firstRead,

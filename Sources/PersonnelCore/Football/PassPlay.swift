@@ -119,6 +119,7 @@ public struct PassEvidence: Codable, Equatable {
     /// A designed first read for the back. Older tape does not record his alignment.
     public var backReadAlignment: BackReadAlignment?
     public var firstVerticalPattern: VerticalPattern?
+    public var firstBreakAtMarker: Int?
     public var screen: ScreenKind?
     public var screenBlock: ScreenBlock?
     public var catchPursuit: CatchPursuit?
@@ -216,6 +217,7 @@ public struct PassMatchup {
     var duties: CoverageDuties?
     var routeSupport: RouteSupportAssignments?
     var verticalCall: VerticalPlayCall?
+    var conversionDistance: Int?
     var primaryAlignment, secondAlignment, outletAlignment: ReceiverAlignment?
     var coverageLearning = 0.0
 
@@ -341,11 +343,24 @@ public enum Passing {
         let cover: Double
         if deep, let duties = matchup.duties { cover = duties.grade(duties.deep, in: matchup.shell) - matchup.coverageLearning }
         else { cover = matchup.coverage }
+        let marker = !deep ? matchup.conversionDistance.flatMap { distance in
+            ReceivingPlay.breakAtMarker(receiver: receiver, distance: distance, goal: matchup.yardsToGoal,
+                                        attack: matchup.attack, seed: seed)
+        } : nil
         let screenDepth = matchup.screen?.kind.targetDepth(draw: gain)
         let window: Double
         if let screen = matchup.screen, let screenDepth {
             window = screen.kind.window(receiver: receiver, depth: screenDepth, timing: timingDraw)
-        } else { window = primary?.window ?? routeWindow(receiver, deep: deep, timing: timingDraw) }
+        } else {
+            let ordinary = routeWindow(receiver, deep: deep, timing: timingDraw)
+            if let marker {
+                // A timing throw can leave while the receiver is still heading into his break.
+                let flight = 0.36 + Double(marker.depth) * 0.036
+                let anticipation = min(0.88, max(0.08, 0.50 + (qb.skills.awareness - 70) * 0.009
+                    + (receiver.skills.technique - 70) * 0.005))
+                window = max(ordinary, marker.ready - flight * anticipation)
+            } else { window = primary?.window ?? ordinary }
+        }
         let firstRelease = releaseTime(qb, window: window)
         let blitz = matchup.shell == .press
         var pickup = RandomSource(seed: seed ^ 0xb4c90ea74d2f1361)
@@ -406,6 +421,7 @@ public enum Passing {
                          actionTime: actionTime, separated: open, pressured: pressured, result: result, yards: yards)
             play.screen = matchup.screen?.kind
             play.firstVerticalPattern = primary?.pattern
+            play.firstBreakAtMarker = marker?.depth
             play.targetAirYards = targetAirYards
             play.catchPointDefenderID = catchDefender?.id
             play.scrambleLane = scrambleLane
@@ -518,6 +534,7 @@ public enum Passing {
         if let screenDepth { routeYards = screenDepth }
         else if outlet { routeYards = ReceivingPlay.outletDepth(receiver: matchup.outlet, release: actionTime, draw: gain) }
         else if let called = secondTarget == nil ? primary : secondary { routeYards = called.depth }
+        else if secondTarget == nil, let marker { routeYards = marker.depth }
         else { routeYards = ReceivingPlay.targetDepth(qb: qb, deep: longThrow, backRelease: backRelease, draw: gain) }
         let air = min(routeYards, matchup.yardsToGoal)
         targetAirYards = air

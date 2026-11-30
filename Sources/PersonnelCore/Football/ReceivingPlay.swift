@@ -6,6 +6,30 @@ public struct CatchPursuit: Codable, Equatable {
 }
 
 enum ReceivingPlay {
+    /// A breaking route at the line to gain has to develop before the quarterback can throw it.
+    static func breakAtMarker(receiver: Athlete, distance: Int, goal: Int, attack: Attack,
+                              seed: UInt64) -> (depth: Int, ready: Double)? {
+        var call = RandomSource(seed: seed ^ 0x8aa879734d53b518)
+        let routeShare: Double
+        switch attack {
+        case .quick: routeShare = 0.53
+        case .zone: routeShare = 0.44
+        case .spread: routeShare = 0.64
+        case .protected: routeShare = 0.60
+        }
+        let stretch = Double(max(0, distance - 10)) * 0.048
+        let split = receiver.position == .wr ? 1.22 : 0.83
+        guard call.unit() < max(0, routeShare * split - stretch) else { return nil }
+        let push = receiver.position == .wr && call.unit() < 0.24 + receiver.style.vertical * 0.34
+        let cushion = push ? 2.5 + call.unit() * 7.5 : call.unit() * 3 + 0.5
+        let stem = min(Double(goal), Double(distance) + cushion)
+        let turn = (call.unit() - 0.30) * 2.8 - (receiver.skills.technique - 70) * 0.020
+        let depth = min(goal, max(1, Int((stem - turn).rounded())))
+        let stride = 5.8 + (receiver.skills.speed - 65) * 0.027
+        let breakTime = 0.61 + call.unit() * 0.38 - (receiver.skills.technique - 65) * 0.004
+        return (depth, breakTime + stem / max(4, stride))
+    }
+
     static func outletDepth(receiver: Athlete, release: Double, draw: Double) -> Int {
         // A back starts behind the QB. An attached end can turn upfield sooner.
         let start = receiver.position == .rb ? -5.0 : -2.0
