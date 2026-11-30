@@ -333,6 +333,7 @@ public struct CareerDisk {
         career.restoreLatestFixture()
         career.restoreActivePayroll()
         career.restoreUnsignedSpringMarket()
+        career.restoreSpringRetirementDate()
         return (career, history, envelope.savedAt)
     }
 
