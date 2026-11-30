@@ -31,7 +31,9 @@ struct ReserveRoom: View {
                         }
                     }
                 }
-                Section(career.openingPracticeRecruitment ? "Practice squad · Rival offers before kickoff" : "Practice squad") {
+                let practiceTitle = career.openingPracticeRecruitment ? "Practice squad · Rival offers before kickoff" :
+                    (m.phase == .camp && career.campRecruitingNotice != nil ? "Practice squad · Active offers first" : "Practice squad")
+                Section(practiceTitle) {
                     ForEach(lists.practice[club] ?? []) { p in
                         let full = career.clubs[club].players.count >= (m.phase == .season ? 53 : 90)
                         let status = p.weeksOut > 0 ? " · Out \(p.weeksOut) wk" : (full ? " · Active roster full" : "")
@@ -54,7 +56,7 @@ struct ReserveRoom: View {
                     }
                     if [.season,.camp].contains(m.phase) {
                         NavigationLink("Sign a practice player · $\(career.practiceSigningCharge)K") {
-                            List(m.freeAgents.filter { career.considersPracticeJob($0, club: club) }.sorted { $0.name < $1.name }) { p in
+                            List(career.practiceRecruitment(for: club).available.sorted { $0.name < $1.name }) { p in
                                 Button {
                                     store.edit { try $0.signPracticePlayer(p.id) }
                                 } label: {

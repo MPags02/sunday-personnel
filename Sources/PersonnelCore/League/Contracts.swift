@@ -10,10 +10,11 @@ public struct Deal: Codable, Equatable {
     public var guaranteed: Int
     public let originalAnnual: Int
     var developmentalPay: DevelopmentalPay?
+    var firstActiveRookieTerm: Int?
     public var current: Int { salaries.first ?? 0 }
     public var years: Int { salaries.count }
     public var shape: SalaryShape {
-        guard let first = salaries.first, let last = salaries.last, first != last else { return .even }
+        guard developmentalPay == nil, let first = salaries.first, let last = salaries.last, first != last else { return .even }
         return first > last ? .front : .back
     }
 
@@ -33,9 +34,9 @@ public struct Deal: Codable, Equatable {
         originalAnnual = annual
     }
 
-    init(developmental rate: DevelopmentalPay, week: Int) {
+    init(developmental rate: DevelopmentalPay, week: Int, years: Int = 1) {
         originalAnnual = rate.rawValue
-        salaries = [rate.remaining(from: week)]
+        salaries = [rate.remaining(from: week)] + Array(repeating: rate.rawValue, count: years - 1)
         guaranteed = min(salaries[0], rate.pay(in: week))
         developmentalPay = rate
     }

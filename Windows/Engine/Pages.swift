@@ -480,6 +480,8 @@ func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [Str
 }
 
 private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
+    let practice = market ? g.practiceRecruitment(for: t.id) : (available: [], waiting: Set<Int>())
+    let practiceIDs = Set(practice.available.map(\.id))
     let players = market ? m.freeAgents.sorted { Evaluation.grade($0, observer: t.id) > Evaluation.grade($1, observer: t.id) } :
         Position.allCases.flatMap { t.depth(at: $0) }
     var p = Page(screen: market ? "Free agents" : "Roster", title: market ? "Free agency" : "Depth chart & contracts",
@@ -542,13 +544,14 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
         }
         var actions: [Choice] = []
         if market {
+            if practice.waiting.contains(a.id) { detail.insert("Practice squad · Waiting for camp bids", at: 1) }
             if [.season,.freeAgency,.camp].contains(m.phase) {
                 var offer = bid.map(Choice.editOffer) ?? Choice.newOffer(v)
                 if bid != nil { offer.fixedYears = g.initialRookieTerm(for: a, club: t.id) }
                 if bid == nil { offer.releasing = g.agentCounter(for: a.id, extending: false)?.releasing }
                 actions.append(offer)
             }
-            if [.season,.camp].contains(m.phase) && g.considersPracticeJob(a, club: t.id) { actions.append(Choice("practice", "Practice squad · $\(g.practiceSigningCharge)K")) }
+            if practiceIDs.contains(a.id) { actions.append(Choice("practice", "Practice squad · $\(g.practiceSigningCharge)K")) }
             if bid != nil { actions.append(Choice("withdraw", "Withdraw offer")) }
         } else {
             if m.phase == .season && a.weeksOut >= 2 { actions.append(Choice("ir", "Place on injured reserve")) }

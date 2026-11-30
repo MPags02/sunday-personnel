@@ -101,6 +101,21 @@ public extension Career {
     }
 
     func considersPracticeJob(_ player: Athlete, club: Int) -> Bool {
+        acceptsPracticePay(player, club: club) && !fundedCampInterest().contains(player.id)
+    }
+
+    func practiceRecruitment(for club: Int) -> (available: [Athlete], waiting: Set<Int>) {
+        guard let ledger = market, [.season, .camp].contains(ledger.phase) else { return ([], []) }
+        let interest = fundedCampInterest()
+        var available: [Athlete] = [], waiting: Set<Int> = []
+        for player in ledger.freeAgents where acceptsPracticePay(player, club: club) {
+            if interest.contains(player.id) { waiting.insert(player.id) }
+            else { available.append(player) }
+        }
+        return (available, waiting)
+    }
+
+    private func acceptsPracticePay(_ player: Athlete, club: Int) -> Bool {
         guard player.age <= 25, player.grade < 77, market?.offers.contains(where: { $0.playerID == player.id }) != true else { return false }
         if player.grade < 65 { return true }
         let projection = evaluation(of: player, for: club)
@@ -151,10 +166,13 @@ public extension Career {
         if let index = lists.injured[club]?.firstIndex(where: { $0.id == id && $0.weeksOut == 0 }) {
             player = lists.injured[club]!.remove(at: index)
         } else if let index = lists.practice[club]?.firstIndex(where: { $0.id == id }) {
-            if m.contracts[id]?.developmentalPay == .practice {
-                let deal = Deal(developmental: .active, week: practicePayWeek)
-                let extra = deal.current - (m.contracts[id]?.current ?? 0)
-                guard extra <= m.cap - m.committed(clubs[club]) else { throw DealError.overCap }
+            if let practice = m.contracts[id], practice.developmentalPay == .practice {
+                let deal = Deal(developmental: .active, week: practicePayWeek, years: practice.firstActiveRookieTerm ?? 1)
+                let affordable = deal.salaries.enumerated().allSatisfy { year, salary in
+                    let alreadyReserved = year < practice.years ? practice.salaries[year] : 0
+                    return salary - alreadyReserved <= m.cap - m.committed(clubs[club], year: year)
+                }
+                guard affordable else { throw DealError.overCap }
                 m.contracts[id] = deal
             }
             player = lists.practice[club]!.remove(at: index)
@@ -176,7 +194,8 @@ public extension Career {
         guard considersPracticeJob(m.freeAgents[index], club: club) else { throw DealError.activeOffer }
         var lists = m.reserves ?? ReserveLists()
         guard (lists.practice[club]?.count ?? 0) < 12 else { throw DealError.fullRoster }
-        let terms = Deal(developmental: .practice, week: practicePayWeek)
+        var terms = Deal(developmental: .practice, week: practicePayWeek)
+        if isFirstRookieContract(m.freeAgents[index], market: m) { terms.firstActiveRookieTerm = RookieScale.undraftedYears }
         guard m.cap - m.committed(clubs[club]) >= terms.current + max(0, 53 - clubs[club].players.count) * 750 else { throw DealError.overCap }
         let player = m.freeAgents.remove(at: index)
         lists.practice[club, default: []].append(player)

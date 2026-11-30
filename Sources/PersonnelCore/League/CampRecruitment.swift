@@ -14,12 +14,11 @@ extension Career {
         default: return false
         }
         guard market.freeAgents.contains(where: { $0.id == player.id }) else { return false }
-        // A practice deal or a prior release can predate an active-market signing report in an existing career.
+        // An old active release can predate its signing report. A practice agreement is a separate contract.
         let recorded = market.transactionSeasons?[classYear] ?? []
         return !recorded.contains { move in
             (move.phase == .camp || move.phase == .season) && move.playerIDs?.contains(player.id) == true
-                && (move.waiver != nil || move.summary.hasSuffix(" released \(player.name).")
-                    || move.summary.hasSuffix(" practice squad."))
+                && (move.waiver != nil || move.summary.hasSuffix(" released \(player.name)."))
         }
     }
 
@@ -37,6 +36,23 @@ extension Career {
         guard market?.phase == .camp, let draft else { return nil }
         let next = max(completedPreseasonGames + 1, (draft.recruitedForExhibition ?? 0) + 1)
         return next <= MedicalCalendar.exhibitions ? "Rival bids before exhibition \(next)" : nil
+    }
+
+    /// A rookie with funded interest can hear the active roster decisions before he accepts a practice job.
+    func fundedCampInterest() -> Set<Int> {
+        guard let ledger = market, ledger.phase == .camp, let draft, let userClub else { return [] }
+        let exhibition = completedPreseasonGames + 1
+        guard exhibition <= MedicalCalendar.exhibitions, draft.recruitedForExhibition != exhibition else { return [] }
+        let ids = campRookieIDs(in: ledger)
+        let rookies = ledger.freeAgents.filter { ids.contains($0.id) }
+        let searches = campRookieSearches(in: ledger, players: rookies, user: userClub, limit: 90, exhibition: exhibition)
+        var interest: Set<Int> = []
+        for search in searches {
+            let opening = SigningOpening(club: clubs[search.club])
+            let room = offerRoom(in: ledger, opening: opening, position: search.position, years: RookieScale.undraftedYears)
+            for bid in search.candidates where bid.deal.fits(room: room) { interest.insert(bid.playerID) }
+        }
+        return interest
     }
 
     mutating func settleCampRecruitment(before exhibition: Int) throws {

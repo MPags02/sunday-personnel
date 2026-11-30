@@ -97,6 +97,66 @@ final class CampRecruitmentTests: XCTestCase {
         XCTAssertNil(game.initialRookieTerm(for: player, club: user))
     }
 
+    func testFundedCampInvitationOutranksPracticeAndAFringePromotionKeepsFirstContractAndPay() throws {
+        var (game, prospects, _) = try camp()
+        let user = try XCTUnwrap(game.userClub), rival = (user + 1) % game.clubs.count
+        var file = try XCTUnwrap(game.draft?.board.first { $0.id == prospects[0].id })
+        file.athlete.skills = Skills(power: 55, speed: 55, technique: 55, awareness: 55, hands: 55, stamina: 55)
+        let rookie = file.athlete
+        var fallback = file
+        fallback.athlete.id += 100_000
+        fallback.athlete.name = "Camp fallback"
+        fallback.athlete.skills = Skills(power: 48, speed: 48, technique: 48, awareness: 48, hands: 48, stamina: 48)
+        game.draft?.board = [file, fallback]
+        game.market?.freeAgents = [rookie, fallback.athlete]
+        game.clubs[rival].players.removeAll { $0.position == rookie.position }
+        for club in game.clubs {
+            for p in club.players { game.market?.contracts[p.id] = nil }
+            if club.id != user && club.id != rival { game.market?.dead[club.id] = [LeagueMarket.standardCap] }
+        }
+        game.market?.dead[rival] = []
+        XCTAssertTrue(game.fundedCampInterest().contains(rookie.id))
+        XCTAssertFalse(game.practiceRecruitment(for: user).available.contains { $0.id == rookie.id })
+        let before = game
+        XCTAssertThrowsError(try game.signPracticePlayer(rookie.id)) { XCTAssertEqual($0 as? DealError, .activeOffer) }
+        XCTAssertEqual(game, before)
+        XCTAssertTrue(game.practiceRecruitment(for: user).waiting.contains(fallback.id))
+        var invited = game
+        try invited.resolveMarketRound()
+        XCTAssertEqual(invited.market?.signings?[rookie.id]?.club, rival)
+        XCTAssertNil(invited.market?.signings?[fallback.id])
+        XCTAssertTrue(invited.practiceRecruitment(for: user).available.contains { $0.id == fallback.id })
+        try invited.signPracticePlayer(fallback.id)
+
+        // The same rival still wants a tackle but cannot cover year two of a rookie deal.
+        game.market?.dead[rival] = [0, LeagueMarket.standardCap]
+        XCTAssertFalse(game.fundedCampInterest().contains(rookie.id))
+        XCTAssertTrue(game.practiceRecruitment(for: user).available.contains { $0.id == rookie.id })
+        try game.signPracticePlayer(rookie.id)
+        try game.releasePracticePlayer(rookie.id)
+        XCTAssertEqual(game.initialRookieTerm(for: rookie, club: user), 3)
+        try game.signPracticePlayer(rookie.id)
+        game = try JSONDecoder().decode(Career.self, from: JSONEncoder().encode(game))
+        game.market?.phase = .season
+        game.clubs[user].players.removeLast()
+        for week in 1...8 { game.market?.payDevelopmentalWeek(week, clubs: game.clubs) }
+        game.week = 9
+        let payingClub = game.market?.developmentalPayEarned?[user]
+        XCTAssertEqual(payingClub, 100)
+        XCTAssertEqual(game.practicePromotionCharge(rookie.id), 292)
+        XCTAssertTrue(game.practicePromotionLabel(rookie.id).contains("3 yr"))
+        var tight = game
+        tight.market?.dead[user] = [0, LeagueMarket.standardCap]
+        let unchanged = tight
+        XCTAssertThrowsError(try tight.activateReserve(rookie.id)) { XCTAssertEqual($0 as? DealError, .overCap) }
+        XCTAssertEqual(tight, unchanged)
+        try game.activateReserve(rookie.id)
+        XCTAssertEqual(game.market?.contracts[rookie.id]?.salaries, [417, 750, 750])
+        XCTAssertEqual(game.market?.contracts[rookie.id]?.shape, .even)
+        XCTAssertEqual(game.market?.contracts[rookie.id]?.guaranteed, 42)
+        XCTAssertEqual(game.market?.developmentalPayEarned?[user], payingClub)
+    }
+
     func testRivalsRecruitBeforeGamesWithoutTakingAClubOrVeteranDecisionFromTheGM() throws {
         var (game, rookies, veteran) = try camp()
         let user = try XCTUnwrap(game.userClub)
