@@ -85,4 +85,52 @@ final class CatchPointCreditTests: XCTestCase {
         XCTAssertTrue(sawSupportChangeTheRun)
         XCTAssertEqual(changed, ["underneath", "downfield", "first read", "second read", "incomplete", "intercepted"])
     }
+    func testArrivingSafetyUsesHisOwnTechniqueAndHandsOnAnAlreadyIncompleteThrow() throws {
+        let clubs = Career(seed: 64513).clubs
+        var game = try FootballGame(home: clubs[8], away: clubs[14], seed: 84123400,
+                                    fourthQuarterSeconds: 78, homeDriveAt: 47, homeTimeouts: 1, homeDeficit: 6)
+        var saved: (PassMatchup, UInt64)?
+        game.observePass = { _, _, matchup, ball in saved = (matchup, ball) }
+        let event = try XCTUnwrap(game.advance())
+        let pass = try XCTUnwrap(event.pass)
+        let (matchup, ball) = try XCTUnwrap(saved)
+        let assignments = try XCTUnwrap(matchup.routeSupport)
+        let deep = pass.target == .downfield
+        let help = try XCTUnwrap(deep ? assignments.deep : assignments.short)
+        XCTAssertEqual(event.targetDefender, 1446) // Brian Morgan marked Gregory Duncan.
+        XCTAssertEqual(help.defender.id, 1451)     // Samir Duarte reached the ball.
+        XCTAssertEqual(pass.targetAirYards, 12)
+        XCTAssertEqual(pass.targetOpen, false)
+        XCTAssertNotEqual(pass.secondRead?.targeted, true)
+        var unassisted = matchup
+        unassisted.routeSupport = nil
+        XCTAssertEqual(Passing.resolve(unassisted, seed: ball).result, .incomplete)
+
+        // Change only the players' ball skills, preserving the play, rush, release and arrival.
+        for markerHands in [35.0, 95.0] {
+            var contacts = [BreakupContact?]()
+            for (technique, hands) in [(40.0, 35.0), (95.0, 35.0), (95.0, 95.0)] {
+                var trial = matchup
+                if deep { trial.duties?.deep.skills.hands = markerHands }
+                else { trial.duties?.short.skills.hands = markerHands }
+                var safety = help.defender
+                safety.skills.technique = technique
+                safety.skills.hands = hands
+                let arrival = RouteSupport(defender: safety, acrossField: help.acrossField)
+                trial.routeSupport = RouteSupportAssignments(
+                    short: deep ? assignments.short : arrival, deep: deep ? arrival : assignments.deep,
+                    secondAfterShort: assignments.secondAfterShort, secondAfterDeep: assignments.secondAfterDeep)
+                let observed = Passing.resolve(trial, seed: ball)
+                XCTAssertEqual(observed.targetOpen, false)
+                XCTAssertEqual(observed.targetAirYards, pass.targetAirYards)
+                XCTAssertEqual(observed.actionTime, pass.actionTime)
+                XCTAssertEqual(observed.catchPointDefenderID, safety.id)
+                XCTAssertEqual(observed.result, .incomplete)
+                XCTAssertEqual(observed.breakupByID, observed.breakupContact == nil ? nil : safety.id)
+                contacts.append(observed.breakupContact)
+            }
+            XCTAssertEqual(contacts, [nil, .receiver, .ball])
+        }
+    }
+
 }

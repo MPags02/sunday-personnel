@@ -583,12 +583,12 @@ public enum Passing {
             let openWindow = chance((base + (outlet ? 0.035 : 0.14) - penalty) * placementFactor)
             let openDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
             if miss.result == .incomplete && !catchWindow && ball < openWindow && catchDraw >= openDropRate,
-               let defender = outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned) {
+               let defender = catchDefender ?? (outlet ? matchup.duties?.outlet : (secondTarget?.defender ?? assigned)) {
                 var contest = RandomSource(seed: seed ^ 0x991c4d158fba20e7)
                 let reach = chance(0.62 + (defender.skills.technique - catcher.skills.technique) * 0.008
                                    + (defender.skills.awareness - 65) * 0.003)
                 if contest.unit() < reach {
-                    miss.breakupByID = catchDefender?.id ?? defender.id
+                    miss.breakupByID = defender.id
                     miss.breakupContact = contest.unit() < chance(0.58 + (defender.skills.hands - 65) * 0.006) ? .ball : .receiver
                 }
             }
