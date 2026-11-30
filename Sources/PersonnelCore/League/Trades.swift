@@ -197,7 +197,7 @@ public extension Career {
 
     private func tradingLivePicks(_ trade: TradeProposal) -> Bool {
         guard market?.phase == .draft, let right = draft?.onClock?.id,
-              trade.offered.players.isEmpty, trade.wanted.players.isEmpty else { return false }
+              !trade.offered.picks.isEmpty, !trade.wanted.picks.isEmpty else { return false }
         return trade.offered.picks.contains(right) || trade.wanted.picks.contains(right)
     }
 
@@ -341,7 +341,12 @@ public extension Career {
         let seller = clubs[trade.seller]
         // The negotiation margin prices uncertainty in players and future picks.
         var cost = outgoing + abs(outgoing) * 0.05
-        if sentPlayers.isEmpty, trade.offered.players.isEmpty, let draft, !draft.order.isEmpty {
+        if onClock, let board = draft {
+            let outgoingRights = Set(trade.wanted.picks)
+            let settled = board.order.dropFirst(board.cursor).filter { outgoingRights.contains($0.id) }
+            let knownValue = settled.reduce(0) { $0 + livePickPrice($1) }
+            cost = outgoing + abs(outgoing - knownValue) * 0.05
+        } else if sentPlayers.isEmpty, trade.offered.players.isEmpty, let draft, !draft.order.isEmpty {
             let picks = Set(draft.order.dropFirst(draft.cursor).map(\.id))
             if (trade.offered.picks + trade.wanted.picks).allSatisfy(picks.contains) { cost = outgoing }
         }

@@ -124,6 +124,19 @@ final class TradeStaffTests: XCTestCase {
         var quote = TradeProposal(id: 1, buyer: user, seller: other, offered: TradeAssets(picks: [order[65].id]),
                                   wanted: TradeAssets(picks: [order[81].id, order[113].id]), year: game.year, week: game.week)
         XCTAssertTrue(try game.assess(quote).acceptable)
+        let pure = try game.assess(quote)
+        let added = try XCTUnwrap(game.clubs[user].players.first { athlete in
+            guard let value = try? game.tradeValue(TradeAssets(players: [athlete.id]), from: user, for: other),
+                  value > 0 else { return false }
+            var package = quote
+            package.offered.players = [athlete.id]
+            return (try? game.assess(package))?.feasible == true
+        })
+        quote.offered.players = [added.id]
+        let mixed = try game.assess(quote)
+        XCTAssertTrue(mixed.acceptable)
+        XCTAssertLessThan(mixed.difference, pure.difference)
+        quote.offered.players = []
         quote.wanted.picks[1] = order[107].id
         XCTAssertFalse(try game.assess(quote).acceptable)
         quote.wanted.picks[1] = order[113].id
