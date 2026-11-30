@@ -1,0 +1,236 @@
+diff --git a/App/FrontOfficeRooms.swift b/App/FrontOfficeRooms.swift
+index 1cfbc53..f258aa1 100644
+--- a/App/FrontOfficeRooms.swift
++++ b/App/FrontOfficeRooms.swift
+@@ -36,6 +36,7 @@ private struct StaffSearch: View {
+                 Section("Under contract") {
+                     Text(incumbent.name).font(.title2.bold())
+                     Text(incumbent.jobProfile)
++                    Text(incumbent.recordSummary).font(.caption).foregroundStyle(.secondary)
+                     LabeledContent("Salary", value: money(incumbent.salary))
+                     if let mentor = incumbent.mentor { Text("Previously worked under \(mentor).") }
+                 }
+diff --git a/Sources/PersonnelCore/League/Career.swift b/Sources/PersonnelCore/League/Career.swift
+index e50e46a..da63ac8 100644
+--- a/Sources/PersonnelCore/League/Career.swift
++++ b/Sources/PersonnelCore/League/Career.swift
+@@ -227,6 +227,8 @@ public struct Career: Codable, Equatable, Identifiable {
+                     let team = home.contains(id) ? fixture.home : fixture.away
+                     teamStatistics?[team, default: [:]][id, default: PlayerLine()].add(line)
+                 }
++            } else {
++                staffOffice?.creditPlayoffGame(schedule[index])
+             }
+         }
+         if week <= 18 {
+diff --git a/Sources/PersonnelCore/League/Staff.swift b/Sources/PersonnelCore/League/Staff.swift
+index 41adc11..4bf5281 100644
+--- a/Sources/PersonnelCore/League/Staff.swift
++++ b/Sources/PersonnelCore/League/Staff.swift
+@@ -9,6 +9,28 @@ public enum StaffRole: String, Codable, CaseIterable, Identifiable {
+     }
+ }
+ 
++public struct StaffPlayoffRecord: Equatable, Codable {
++    public private(set) var wins = 0, losses = 0, championships = 0
++    var earlierResultsUnverified = false
++
++    mutating func record(_ result: Fixture, for club: Int) {
++        if result.winner == club {
++            wins += 1
++            if result.week == 22 { championships += 1 }
++        } else {
++            losses += 1
++        }
++    }
++
++    var summary: String {
++        guard wins + losses > 0 else { return "Earlier playoff results unverified" }
++        let label = earlierResultsUnverified ? "Recorded playoffs" : "Playoffs"
++        let titles = championships == 0 ? "" :
++            " · \(championships) \(championships == 1 ? "championship" : "championships")"
++        return "\(label) \(wins)–\(losses)\(titles)"
++    }
++}
++
+ public struct StaffMember: Identifiable, Equatable, Codable {
+     public var id: Int
+     public var name: String
+@@ -23,10 +45,12 @@ public struct StaffMember: Identifiable, Equatable, Codable {
+     public var scoutingRegion: String { ["North", "West", "South", "East"][id % 4] }
+     public var wins = 0, games = 0
+     var missingTenureGames: Bool?
++    public internal(set) var playoffRecord: StaffPlayoffRecord?
+     public var recordSummary: String {
+         let record = games == 0 ? "No regular-season games recorded" :
+             "\(wins) \(wins == 1 ? "win" : "wins") in \(games) regular-season \(games == 1 ? "game" : "games") on staff"
+-        return missingTenureGames == true ? record + " · Earlier games unverified" : record
++        let regular = missingTenureGames == true ? record + " · Earlier games unverified" : record
++        return [regular, playoffRecord?.summary].compactMap { $0 }.joined(separator: " · ")
+     }
+     public var salary: Int { role.base + (teaching + adaptation + evaluation - 150) * role.base / 150 }
+ 
+@@ -50,9 +74,11 @@ public struct StaffOffice: Codable, Equatable {
+     public var retired = false
+     public var appointments: [CoachAppointment]?
+     var creditsGamesAsPlayed: Bool?
++    var creditsPlayoffsAsPlayed: Bool?
+ 
+     init(clubs: [GameClub], offices: [JobOpening], random: inout RandomSource) {
+         creditsGamesAsPlayed = true
++        creditsPlayoffsAsPlayed = true
+         var staffs: [[StaffMember]] = []
+         var budgets: [Int] = []
+         var nextID = 1
+@@ -86,6 +112,17 @@ public struct StaffOffice: Codable, Equatable {
+         }
+     }
+ 
++    mutating func creditPlayoffGame(_ fixture: Fixture) {
++        guard (19...22).contains(fixture.week), fixture.winner != nil else { return }
++        for club in [fixture.home, fixture.away] {
++            for index in staffs[club].indices {
++                var record = staffs[club][index].playoffRecord ?? StaffPlayoffRecord()
++                record.record(fixture, for: club)
++                staffs[club][index].playoffRecord = record
++            }
++        }
++    }
++
+     mutating func replenish(random: inout RandomSource) {
+         for role in StaffRole.allCases {
+             let vacancies = max(0, 4 - candidates.filter { $0.role == role }.count)
+@@ -181,6 +218,7 @@ public extension Career {
+     /// Older versions posted a whole season when ownership met. Credit an unfinished
+     /// season only for posts that were held throughout the recorded games.
+     mutating func restoreStaffRecords() {
++        restoreStaffPlayoffs()
+         guard var front = staffOffice, front.creditsGamesAsPlayed != true else { return }
+         front.creditsGamesAsPlayed = true
+         if market?.phase == .season || market?.phase == .review {
+@@ -200,6 +238,39 @@ public extension Career {
+         staffOffice = front
+     }
+ 
++    private mutating func restoreStaffPlayoffs() {
++        guard var front = staffOffice, front.creditsPlayoffsAsPlayed != true else { return }
++        front.creditsPlayoffsAsPlayed = true
++        let playoffs = schedule.filter { (19...22).contains($0.week) && $0.winner != nil }
++        let earlierSeasons = history.contains { $0.year < year }
++        // Prior seasons don't retain every staff lineup. This calendar records changes by year only.
++        let appointments = (front.appointments ?? []).filter { $0.year == year }
++        for club in front.staffs.indices {
++            let results = playoffs.filter { $0.includes(club) }
++            for index in front.staffs[club].indices {
++                let coach = front.staffs[club][index]
++                let changed = appointments.contains { $0.club == club && $0.role == coach.role }
++                var record = StaffPlayoffRecord()
++                record.earlierResultsUnverified = (earlierSeasons && coach.games > 0) || (changed && !results.isEmpty)
++                if !changed {
++                    for result in results { record.record(result, for: club) }
++                }
++                if record.earlierResultsUnverified || record.wins + record.losses > 0 {
++                    front.staffs[club][index].playoffRecord = record
++                }
++            }
++        }
++        // An old candidate file records no dated exit from a previous job.
++        if earlierSeasons || !playoffs.isEmpty {
++            for index in front.candidates.indices where front.candidates[index].games > 0 {
++                var record = StaffPlayoffRecord()
++                record.earlierResultsUnverified = true
++                front.candidates[index].playoffRecord = record
++            }
++        }
++        staffOffice = front
++    }
++
+     /// Owner decisions use the original mandate and patience. The GM's old league keeps running.
+     mutating func reviewOffices() {
+         guard let user = userClub, var front = staffOffice, let finish = history.last else { return }
+diff --git a/Tests/PersonnelCoreTests/StaffPlayoffRecordTests.swift b/Tests/PersonnelCoreTests/StaffPlayoffRecordTests.swift
+new file mode 100644
+index 0000000..35b8e4a
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/StaffPlayoffRecordTests.swift
+@@ -0,0 +1,61 @@
++import XCTest
++@testable import PersonnelCore
++
++final class StaffPlayoffRecordTests: XCTestCase {
++    func testTitleAndLossBelongToThePeopleWhoWorkedEachRound() throws {
++        var career = Career(seed: 12)
++        let home = career.openings[0], away = (home + 1) % 32, other = (home + 2) % 32
++        try career.acceptJob(home)
++        career.staffOffice?.budgets[home] = 40_000
++        let former = try XCTUnwrap(career.staffMember(.offense, club: home))
++        let candidate = try XCTUnwrap(career.staffOffice?.candidates.first { $0.role == .offense })
++        func win(_ week: Int, _ opponent: Int) -> Fixture {
++            Fixture(id: week, week: week, home: home, away: opponent, homeScore: 21, awayScore: 10)
++        }
++
++        career.staffOffice?.creditPlayoffGame(win(18, away))
++        career.staffOffice?.creditPlayoffGame(Fixture(id: 19, week: 19, home: home, away: away))
++        XCTAssertNil(career.staffMember(.head, club: home)?.playoffRecord)
++        career.staffOffice?.creditPlayoffGame(win(20, other))
++        career.staffOffice?.creditPlayoffGame(win(21, other))
++        try career.hire(candidate.id, for: .offense)
++        career.staffOffice?.creditPlayoffGame(win(22, away))
++        let head = try XCTUnwrap(career.staffMember(.head, club: home))
++        XCTAssertEqual(head.playoffRecord?.summary, "Playoffs 3–0 · 1 championship")
++        XCTAssertEqual(head.games, 0)
++        XCTAssertEqual(career.staffMember(.head, club: away)?.playoffRecord?.summary, "Playoffs 0–1")
++        let left = try XCTUnwrap(career.staffOffice?.candidates.first { $0.id == former.id })
++        XCTAssertEqual(left.playoffRecord?.summary, "Playoffs 2–0")
++        career.market?.phase = .retention
++        let replacement = try XCTUnwrap(career.previewStaffHire(.promotion(candidate.id, from: home))?.replacement)
++        try career.promoteCoordinator(.offense)
++        let promoted = try XCTUnwrap(career.staffMember(.head, club: home))
++        XCTAssertEqual(promoted.id, candidate.id)
++        XCTAssertTrue(promoted.recordSummary.contains("Playoffs 1–0 · 1 championship"))
++        XCTAssertEqual(career.staffMember(.offense, club: home), replacement)
++        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: directory) }
++        let disk = CareerDisk(directory: directory)
++        try disk.save(career)
++        XCTAssertEqual(try disk.load(career.id).staffMember(.head, club: home), promoted)
++    }
++
++    func testAnOlderCalendarRecoversSettledRoundsOnlyForKnownTenures() throws {
++        var career = Career(seed: 12)
++        let club = career.openings[0], rival = (club + 1) % 32
++        try career.acceptJob(club)
++        career.schedule = [Fixture(id: 1, week: 21, home: club, away: rival, homeScore: 20, awayScore: 23),
++                           Fixture(id: 2, week: 22, home: rival, away: 31)]
++        career.staffOffice?.creditsPlayoffsAsPlayed = nil
++        let arrived = try XCTUnwrap(career.staffMember(.offense, club: rival))
++        career.staffOffice?.record(arrived, at: rival, from: nil, year: career.year)
++        career.restoreStaffRecords()
++        career.restoreStaffRecords()
++        XCTAssertEqual(career.staffMember(.head, club: club)?.playoffRecord?.summary, "Playoffs 0–1")
++        XCTAssertEqual(career.staffMember(.head, club: rival)?.playoffRecord?.summary, "Playoffs 1–0")
++        XCTAssertEqual(career.staffMember(.offense, club: rival)?.playoffRecord?.summary, "Earlier playoff results unverified")
++        let final = Fixture(id: 3, week: 22, home: rival, away: club, homeScore: 21, awayScore: 10)
++        career.staffOffice?.creditPlayoffGame(final)
++        XCTAssertEqual(career.staffMember(.offense, club: rival)?.playoffRecord?.summary, "Recorded playoffs 1–0 · 1 championship")
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index 62e4590..1f50da2 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -637,12 +637,12 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
+     p.subtitle = "\(money(office.staffs[t.id].reduce(0) { $0 + $1.salary })) in staff salaries  ·  \(money(office.budgets[t.id])) owner budget."
+     func entry(_ person: StaffMember, employer: String, route: StaffHireRoute? = nil, action: Choice? = nil) -> Entry {
+         let preview = route.flatMap { g.previewStaffHire($0) }
+-        var detail = [person.jobProfile]
++        var detail = [person.jobProfile, person.recordSummary]
+         if let preview {
+             let title = preview.hire.role == person.role ? "If hired" : "If appointed head coach"
+             detail += [title] + preview.summary
+         }
+-        detail += [person.recordSummary, "Teaching \(person.teaching) · Adaptation \(person.adaptation) · Evaluation \(person.evaluation)"]
++        detail.append("Teaching \(person.teaching) · Adaptation \(person.adaptation) · Evaluation \(person.evaluation)")
+         return Entry(key: String(person.id), cells: [person.name, person.role.rawValue, employer, money(person.salary)],
+                      detail: detail.joined(separator: "\n"), actions: preview?.canHire == true ? action.map { [$0] } ?? [] : [])
+     }
