@@ -1,0 +1,84 @@
+diff --git a/Tools/Experiments/ThirdCornerTeams/README.md b/Tools/Experiments/ThirdCornerTeams/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2acf6cbf07a787d0a4d6d6c34aed23b17cfbe1a
+--- /dev/null
++++ b/Tools/Experiments/ThirdCornerTeams/README.md
+@@ -0,0 +1,21 @@
++# Third-corner special-teams replay
++
++Golden Gate hires Rory Okoro as its defensive coordinator in seed 76214. Keep both teams' players, coaches, opponents and game seeds fixed, then move the final defensive base preference across the 62% CB starter threshold. Record CB3 Luca Anderson's actual defensive and special-teams workload across all 17 scheduled games.
++
++At 32 replicates per fixture, the original simulator on `4209d25` produced the following counts. Each column contains 544 complete games.
++
++| Luca Anderson | 61.9% preference | 62.1% preference |
++|---|---:|---:|
++| Defensive scrimmage results | 25,008 | 25,009 |
++| Total special-teams snaps | 9,851 | 150 |
++| Punt participation | 4,990 | 1 |
++| Kickoff participation | 4,734 | 17 |
++| Punt coverage stops under 10 yards | 444 | 0 |
++| Games with zero special-teams snaps | 0 | 491 |
++
++The scrimmage count excludes spikes, kneels and penalties and counts the individual on the actual unit. Special-teams snaps come from the recorded player ledger and include applicable kicks and tries. Injuries during a match can change the assignments. The test never changes the GM depth chart.
++
++```sh
++swiftc -O -whole-module-optimization $(find Sources/PersonnelCore -name '*.swift') Tools/Experiments/ThirdCornerTeams/main.swift -o third-corner
++./third-corner 32 output.json
++```
+diff --git a/Tools/Experiments/ThirdCornerTeams/main.swift b/Tools/Experiments/ThirdCornerTeams/main.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..d848f0e8eef48de300e48bba6691e002bce0046b
+--- /dev/null
++++ b/Tools/Experiments/ThirdCornerTeams/main.swift
+@@ -0,0 +1,51 @@
++import Foundation
++#if canImport(PersonnelCore)
++@testable import PersonnelCore
++#endif
++
++struct Work: Codable {
++    var games = 0, specialSnaps = 0, defensiveSnaps = 0, puntStops = 0, zeroSpecialGames = 0
++    var punts = 0, kickoffs = 0, nickel = 0, defense = 0
++    mutating func add(_ book: GameRecord, id: Int, club: Int) {
++        games += 1
++        let line = book.players[id] ?? PlayerLine()
++        let teams = line.specialSnaps ?? 0
++        specialSnaps += teams
++        zeroSpecialGames += teams == 0 ? 1 : 0
++        puntStops += line.puntStops ?? 0
++        for e in book.events {
++            if e.offenseID != club, let group = e.personnel, e.spike != true,
++               [.run,.scramble,.fumble,.sack,.interception,.completion,.incompletion].contains(e.kind) {
++                defense += 1
++                nickel += group.nickel ? 1 : 0
++                if e.defensiveUnit.contains(id) { defensiveSnaps += 1 }
++            }
++            if e.offensiveUnit.contains(id) || e.defensiveUnit.contains(id) {
++                if e.kind == .punt { punts += 1 }
++                if e.kind == .kickoff { kickoffs += 1 }
++            }
++        }
++    }
++}
++
++var career = Career(seed: 76_214)
++let club = career.openings[0]
++try career.acceptJob(club)
++let coach = career.staffOffice!.candidates.first { $0.name == "Rory Okoro" }!
++try career.hire(coach.id, for: .defense)
++let corner = career.clubs[club].depth(at: .cb)[2]
++let rounds = Int(CommandLine.arguments[1])!
++var result = [String:Work]()
++for pair in [(0.619, "below"), (0.621, "above")] {
++    for fixture in career.schedule where fixture.week <= 18 && fixture.includes(club) {
++        var home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
++        var away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
++        if home.id == club { home.plan.nickelRate = pair.0 }
++        else { away.plan.nickelRate = pair.0 }
++        for run in 1...rounds {
++            var game = try FootballGame(home: home, away: away, seed: UInt64(41_000 + 1_000 * fixture.week + run))
++            result[pair.1, default: Work()].add(game.finish(), id: corner.id, club: club)
++        }
++    }
++}
++try JSONEncoder().encode(result).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))

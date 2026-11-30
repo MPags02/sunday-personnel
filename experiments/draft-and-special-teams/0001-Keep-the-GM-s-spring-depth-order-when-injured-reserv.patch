@@ -1,0 +1,95 @@
+From 082fd83ac925af836c1982b6c13578d1087bde10 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:44:09 -0600
+Subject: [PATCH] Keep the GM's spring depth order when injured reserve clears
+
+---
+ Sources/PersonnelCore/League/Offseason.swift | 16 +++++++++
+ Tests/PersonnelCoreTests/ReserveTests.swift  | 36 ++++++++++++++++++++
+ 2 files changed, 52 insertions(+)
+
+diff --git a/Sources/PersonnelCore/League/Offseason.swift b/Sources/PersonnelCore/League/Offseason.swift
+index 9711b73..1489d13 100644
+--- a/Sources/PersonnelCore/League/Offseason.swift
++++ b/Sources/PersonnelCore/League/Offseason.swift
+@@ -63,7 +63,14 @@ public extension Career {
+         var archive = playerHistory ?? [:]
+         var medical = injuriesByPlayer
+         let checkup = "Spring \(year + 1) · before retention"
++        var retainedDepth: [[Int]] = []
+         if let lists = m.reserves {
++            if let user = userClub {
++                let known = (lists.injured[user] ?? []).filter { lists.depthBeforeInjury?[$0.id] != nil }
++                for position in Set(known.map(\.position)) {
++                    retainedDepth.append(clubs[user].depthIncludingReserves(at: position, reserves: lists).map(\.id))
++                }
++            }
+             for id in clubs.indices {
+                 clubs[id].players.append(contentsOf: lists.injured[id] ?? [])
+                 clubs[id].players.append(contentsOf: lists.practice[id] ?? [])
+@@ -125,6 +132,15 @@ public extension Career {
+                 survivors.append(p)
+             }
+             clubs[id].players = survivors
++            // Keep individual retirement and development draws in their original order.
++            if id == userClub, !retainedDepth.isEmpty {
++                let retained = Set(survivors.map(\.id))
++                for chart in retainedDepth {
++                    for (rank, player) in chart.filter(retained.contains).enumerated() {
++                        clubs[id].move(player, to: rank)
++                    }
++                }
++            }
+         }
+         playerHistory = archive
+         let trainingSeed = random.state
+diff --git a/Tests/PersonnelCoreTests/ReserveTests.swift b/Tests/PersonnelCoreTests/ReserveTests.swift
+index 5afbac3..398855e 100644
+--- a/Tests/PersonnelCoreTests/ReserveTests.swift
++++ b/Tests/PersonnelCoreTests/ReserveTests.swift
+@@ -2,6 +2,42 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ReserveTests: XCTestCase {
++    func testSpringRestoresTheManagedChartAfterIndividualDevelopmentAndRetirement() throws {
++        var career = Career(seed: 90652)
++        let club = try XCTUnwrap(career.openings.first)
++        try career.acceptJob(club)
++        let original = career.clubs[club].depth(at: .og)
++        let formerStarter = original[0], promoted = original[2]
++        for player in [original[0], original[3]] {
++            let index = try XCTUnwrap(career.clubs[club].players.firstIndex { $0.id == player.id })
++            career.clubs[club].players[index].age = 24
++            career.clubs[club].players[index].weeksOut = 6
++            try career.placeOnIR(player.id)
++        }
++        career.moveOnDepthChart(promoted.id, to: 0, for: club)
++        career.market?.reserves?.injured[club]?[0].weeksOut = 0
++        career.week = 23
++        career.market?.phase = .review
++        var unranked = career
++        unranked.market?.reserves?.depthBeforeInjury = nil
++        unranked.market?.reserves?.peersAheadOnReturn = nil
++        try unranked.openRetention()
++        try career.openRetention()
++        let after = career.clubs[club].depth(at: .og)
++        let control = unranked.clubs[club].depth(at: .og)
++        XCTAssertEqual(Array(after.prefix(2).map(\.id)), [promoted.id, formerStarter.id])
++        XCTAssertNotEqual(after.map(\.id), control.map(\.id))
++        XCTAssertEqual(after.sorted { $0.id < $1.id }, control.sorted { $0.id < $1.id })
++        XCTAssertEqual(career.random.state, unranked.random.state)
++        XCTAssertEqual(career.market?.contracts, unranked.market?.contracts)
++        XCTAssertEqual(career.injuriesByPlayer, unranked.injuriesByPlayer)
++        XCTAssertEqual(career.playerHistory, unranked.playerHistory)
++        XCTAssertEqual(career.retirees, unranked.retirees)
++        for rival in career.clubs.indices where rival != club {
++            XCTAssertEqual(career.clubs[rival].players, unranked.clubs[rival].players)
++        }
++    }
++
+     func testBothReturnOrdersRestoreReceiversAcrossOldSavesAndGMDepthDecisions() throws {
+         var career = Career(seed: 90654)
+         let club = try XCTUnwrap(career.openings.first)
+-- 
+2.51.0.windows.1
+

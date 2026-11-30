@@ -1,0 +1,183 @@
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index da7b06ce06313a04653c6fa2ca197d2011edd051..0f75f254db732470a734214dc0d7b841ac391a86 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -54,6 +54,7 @@ namespace SundayPersonnel {
+         public string[] draft { get; set; }
+         public string[] draftOverview { get; set; }
+         public string[] valuation { get; set; }
++        public string[] contractEvidence { get; set; }
+         public string[] seasonStats { get; set; }
+         public AlignmentSection[] receivingAlignment { get; set; }
+     }
+@@ -440,6 +441,7 @@ namespace SundayPersonnel {
+             if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
+             if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);
+             if (row.reports != null && row.reports.valuation != null) sections.Add("Receiver valuation", row.reports.valuation);
++            if (row.reports != null && row.reports.contractEvidence != null) sections.Add("Contract evidence", row.reports.contractEvidence);
+             if (row.reports != null && row.reports.development != null) sections.Add("Development", row.reports.development);
+             if (row.reports != null && row.reports.draft != null) sections.Add("Original scouting file", row.reports.draft);
+             var history = row.careerNotes;
+@@ -455,7 +457,7 @@ namespace SundayPersonnel {
+             Action show = () => {
+                 var notes = sections[selectedFile];
+                 foreach (Button action in Control<WrapPanel>("ItemActions").Children.OfType<Button>()) {
+-                    action.Visibility = notes == null || selectedFile == "Receiver valuation" || page.screen == "Undrafted rookies"
++                    action.Visibility = notes == null || selectedFile == "Receiver valuation" || selectedFile == "Contract evidence" || page.screen == "Undrafted rookies"
+                         ? Visibility.Visible : Visibility.Collapsed;
+                 }
+                 FitPlayerCard();
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index fbed982a6dd6df56da0ed2d525e90f54f5fa296d..af14dfd8a80928422ab95160e931a22418c421c8 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -446,7 +446,7 @@ struct AlignmentSection: Encodable {
+ }
+ 
+ struct PlayerReports: Encodable {
+-    var development, draft, draftOverview, valuation, seasonStats: [String]?
++    var development, draft, draftOverview, valuation, contractEvidence, seasonStats: [String]?
+     var careerProtection: String?
+     var receivingAlignment: [AlignmentSection]?
+     var gameLog, playoffLog: String?
+@@ -507,6 +507,34 @@ func careerFileNotes(_ g: Career, player a: Athlete, observer: Int?, moves: [Str
+     return history
+ }
+ 
++private func cornerCoverage(_ line: PlayerLine, year: Int) -> String? {
++    guard let film = line.film else { return nil }
++    let duties = film.assignments
++    var facts: [String] = []
++    if let reads = film.coverageReads, reads > 0 {
++        let open = film.openWindowsAllowed ?? 0
++        var first = reads == 1 ? "First read · " + (open == 0 ? "window stayed closed" : "receiver got open")
++            : "First reads · \(open)/\(reads) open"
++        if let sample = duties?.coverageReference, sample.reads > 1 {
++            first += String(format: " · %.1f expected", sample.expected)
++            if reads != sample.reads { first += " on \(sample.reads) comparable reads" }
++        }
++        facts.append(first)
++        let targets = film.timesTargeted ?? 0
++        facts.append(targets > 0 ? "First-read targets · \(film.catchesAllowed ?? 0)/\(targets) caught" : "First-read targets · None recorded")
++    }
++    if let second = duties?.secondCoverage, second.reads > 0 { facts.append(second.defending) }
++    if let outlets = duties?.checkdowns, outlets.targets > 0 { facts.append(outlets.summary) }
++    guard !facts.isEmpty else { return nil }
++    var context: [String] = []
++    if let duties, duties.manReads + duties.zoneReads > 0 {
++        context.append("First-read assignments · \(duties.manReads) man · \(duties.zoneReads) zone")
++    }
++    if line.takeaways > 0 { context.append("\(line.takeaways) \(line.takeaways == 1 ? "takeaway" : "takeaways")") }
++    if !context.isEmpty { facts.append(context.joined(separator: " · ")) }
++    return "\(year) · " + facts.joined(separator: "\n")
++}
++
+ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: Bool) -> Page {
+     let practice = market ? g.practiceRecruitment(for: t.id) : (available: [], waiting: Set<Int>())
+     let practiceIDs = Set(practice.available.map(\.id))
+@@ -541,6 +569,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         let assignment = "\(role.name)  ·  \(role.assignment)"
+         let hasQuarterbackFilm = market && a.position == .qb && (line.attempts > 0 || (m.lastSeason[a.id]?.attempts ?? 0) > 0)
+         var detail = hasQuarterbackFilm ? [v.evidence, assignment, v.fit] : [assignment, v.fit, v.evidence]
++        let lineYear = g.statistics[a.id] == nil ? g.personnelYear - 1 : g.year
++        let cornerFilm = !market && a.position == .cb ? cornerCoverage(line, year: lineYear) : nil
++        if let cornerFilm { detail = [cornerFilm, assignment] }
+         if !market, let fit = g.backfieldAssessment(for: a, observer: t.id) {
+             detail = ["Staff view · \(fit)", "Coach assignment · \(role.name)", v.evidence]
+         }
+@@ -561,7 +592,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
+         }
+         if let d, !market && d.years > 0 { detail.append("Current contract  ·  " + offerText(d)) }
+-        if var assignments = line.film?.assignments {
++        if cornerFilm == nil, var assignments = line.film?.assignments {
+             if assignments.coverageReference?.reads == 1 { assignments.coverageReference = nil }
+             detail += assignments.summary.filter { !v.evidence.contains($0) }
+         }
+@@ -590,7 +621,9 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         } else if let f = line.film {
+             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
+             if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks.formatted()) sacks") }
+-            if let reads = f.coverageReads, reads > 1 { detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) takeaways") }
++            if cornerFilm == nil, let reads = f.coverageReads, reads > 1 {
++                detail.append("\(f.openWindowsAllowed ?? 0) open windows on \(reads) coverage assignments · \(line.takeaways) \(line.takeaways == 1 ? "takeaway" : "takeaways")")
++            }
+         }
+         var actions: [Choice] = []
+         if market {
+@@ -630,6 +663,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+                                   contextLabel: market ? "Club estimate / yr" : "Contract")
+         let history = careerFileNotes(g, player: a, observer: t.id, moves: moves[a.id] ?? [])
+         var reports = PlayerReports(g, player: a, observer: t.id)
++        if cornerFilm != nil { reports.contractEvidence = [v.fit, v.evidence] }
+         if let read = g.receiverValuationRead(for: a, club: t.id, value: v) {
+             reports.valuation = read.lines + ["Agent priority · " + v.agentFocus(for: a)]
+         }
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index b06d73a02d71d87a1912825ce26fd31210ec9a1b..ed987584bc9db97018426cf7e5f8e497fed72cf1 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -28,6 +28,39 @@ def check_skill_production(rows, lines, year):
+     return displayed
+ 
+ 
++def check_corner_profiles(rows, lines, year):
++    displayed = 0
++    for row in rows:
++        if row["card"]["position"] != "CB":
++            continue
++        film = lines.get(row["key"], {}).get("film", {})
++        duties = film.get("assignments", {})
++        reads = film.get("coverageReads", 0)
++        second = duties.get("secondCoverage", {}).get("reads", 0)
++        outlets = duties.get("checkdowns", {}).get("targets", 0)
++        profile = row["detail"]
++        if not (reads or second or outlets):
++            assert "contractEvidence" not in row["reports"]
++            assert "First-read targets ·" not in profile
++            continue
++        displayed += 1
++        assert (f"{year} · First read" in profile or f"{year} · Second-read coverage" in profile
++                or f"{year} · Checkdown coverage" in profile) and row["reports"]["contractEvidence"]
++        assert "open windows expected against an average defender" not in profile and "1 takeaways" not in profile
++        assert profile.count("Second-read coverage ·") == int(second > 0)
++        assert profile.count("First-read targets ·") == int(reads > 0)
++        first = [part for part in profile.splitlines() if part.startswith((f"{year} · First reads ·", f"{year} · First read ·"))]
++        assert sum(part.count(" expected") for part in first) == int(duties.get("coverageReference", {}).get("reads", 0) > 1 and reads > 0)
++        if reads > 1:
++            assert f'First reads · {film.get("openWindowsAllowed", 0)}/{reads} open' in profile
++        elif reads == 1:
++            assert "First read · " in profile and "1/1 open" not in profile
++        targets = film.get("timesTargeted", 0)
++        if targets and reads:
++            assert f'First-read targets · {film.get("catchesAllowed", 0)}/{targets} caught' in profile
++    return displayed
++
++
+ def test_free_agent_grades_after_hiring_a_scout(send):
+     career = send("new", seed=67304)
+     send("job", key=career["rows"][0]["key"])
+@@ -214,6 +247,7 @@ def test(engine, saves):
+         assert page["phase"] == "Season"
+         for room in ("Roster", "Free agents"):
+             assert check_skill_production(send("view", screen=room)["rows"], {}, page["year"]) == 0
++        assert check_corner_profiles(send("view", screen="Roster")["rows"], {}, page["year"]) == 0
+         matchup_link = next(a for row in page["rows"] for a in row["actions"] if a["title"] == "Open matchup brief")
+         matchup = send("view", screen=matchup_link["option"])
+         assert matchup["subtitle"].endswith(page["subtitle"].split(" · ")[-1].strip())
+@@ -374,6 +408,7 @@ def test(engine, saves):
+             saved_game = plistlib.load(file)["career"]
+             played = saved_game["latestGame"]
+         assert check_skill_production(roster_film, saved_game["statistics"], saved_game["year"]) > 0
++        assert check_corner_profiles(roster_film, saved_game["statistics"], saved_game["year"]) > 0
+         receivers = [row for row in roster_film if row["cells"][1].startswith("WR")]
+         assert receivers and any("Catches/targets" in row["detail"] for row in receivers)
+         for row in receivers:
+@@ -829,6 +864,7 @@ def test(engine, saves):
+         assert page.get("notice") is None
+         prior = plistlib.loads(save_path.read_bytes())["career"]["market"]["lastSeason"]
+         assert check_skill_production(send("view", screen="Roster")["rows"], prior, year - 1) > 0
++        assert check_corner_profiles(send("view", screen="Roster")["rows"], prior, year - 1) > 0
+         check_skill_production(send("view", screen="Free agents")["rows"], prior, year - 1)
+         assert send("view", screen=playoff_route)["rows"] == record["rows"]
+         assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]

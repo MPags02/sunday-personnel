@@ -1,0 +1,433 @@
+From 0f2a38f43d31faf1307a3261c7d2f03bddb2b994 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:29:37 -0600
+Subject: [PATCH] Restore injured teammates in the GM's chosen depth order
+
+---
+ App/ClubTabs.swift                            |  4 +-
+ App/ReserveRoom.swift                         |  9 +-
+ .../PersonnelCore/League/BiddingRound.swift   |  2 +-
+ Sources/PersonnelCore/League/CareerDisk.swift |  1 +
+ .../League/ReceivingOutlook.swift             | 32 ++++---
+ .../PersonnelCore/League/ReserveLists.swift   | 72 ++++++++++++++-
+ Sources/PersonnelCore/League/Trades.swift     |  2 +-
+ Tests/PersonnelCoreTests/ReserveTests.swift   | 92 +++++++++++++++++++
+ Windows/Engine/Pages.swift                    |  4 +-
+ Windows/Engine/ReserveReturnPage.swift        |  3 +-
+ Windows/Engine/main.swift                     |  2 +-
+ 11 files changed, 197 insertions(+), 26 deletions(-)
+
+diff --git a/App/ClubTabs.swift b/App/ClubTabs.swift
+index 0a9a2b4..cfde212 100644
+--- a/App/ClubTabs.swift
++++ b/App/ClubTabs.swift
+@@ -343,7 +343,7 @@ struct DepthChart: View {
+     }
+ 
+     private func move(_ id: Int, to rank: Int) {
+-        store.edit { $0.clubs[club].move(id, to: rank) }
++        store.edit { $0.moveOnDepthChart(id, to: rank, for: club) }
+     }
+ }
+ 
+@@ -415,7 +415,7 @@ struct AthleteCard: View {
+                    let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
+                     LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
+                     if rank > 0 {
+-                        Button("Move to first on the depth chart") { store.edit { $0.clubs[club].move(athlete.id, to: 0) } }
++                        Button("Move to first on the depth chart") { store.edit { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
+                     }
+                 }
+             }
+diff --git a/App/ReserveRoom.swift b/App/ReserveRoom.swift
+index faee2e9..79eaa49 100644
+--- a/App/ReserveRoom.swift
++++ b/App/ReserveRoom.swift
+@@ -21,7 +21,10 @@ struct ReserveRoom: View {
+                             if career.clubs[club].players.count >= (m.phase == .season ? 53 : 90) {
+                                 NavigationLink("Choose a roster spot for \(p.name)") { InjuryReturnRoom(playerID: p.id, club: club) }
+                             } else {
+-                                Button("Activate \(p.name)") { store.edit { try $0.activateReserve(p.id) } }
++                                let slot = career.injuryReturn(for: p.id, club: club)?.openSlot
++                                Button(slot.map { "Activate \(p.name) at \($0)" } ?? "Activate \(p.name)") {
++                                    store.edit { try $0.activateReserve(p.id) }
++                                }
+                             }
+                         }
+                     }
+@@ -129,7 +132,9 @@ struct InjuryReturnRoom: View {
+                             if review.options.isEmpty { Text("No eligible roster spot.").foregroundStyle(.secondary) }
+                         }
+                     } else {
+-                        Button("Activate \(review.player.name)") { store.edit { try $0.activateReserve(playerID) } }
++                        Button(review.openSlot.map { "Activate \(review.player.name) at \($0)" } ?? "Activate \(review.player.name)") {
++                            store.edit { try $0.activateReserve(playerID) }
++                        }
+                             .disabled(store.busy)
+                     }
+                 }
+diff --git a/Sources/PersonnelCore/League/BiddingRound.swift b/Sources/PersonnelCore/League/BiddingRound.swift
+index f146ba7..19bc18f 100644
+--- a/Sources/PersonnelCore/League/BiddingRound.swift
++++ b/Sources/PersonnelCore/League/BiddingRound.swift
+@@ -176,6 +176,6 @@ public extension Career {
+     mutating func placeSigning(_ playerID: Int, placementKey: String) throws {
+         guard let club = userClub, let placement = signingDepth(for: playerID)?.placement,
+               placement.key == placementKey else { throw DealError.notEligible }
+-        clubs[club].move(playerID, to: placement.rank)
++        moveOnDepthChart(playerID, to: placement.rank, for: club)
+     }
+ }
+diff --git a/Sources/PersonnelCore/League/CareerDisk.swift b/Sources/PersonnelCore/League/CareerDisk.swift
+index 7feda6c..860cd5a 100644
+--- a/Sources/PersonnelCore/League/CareerDisk.swift
++++ b/Sources/PersonnelCore/League/CareerDisk.swift
+@@ -332,6 +332,7 @@ public struct CareerDisk {
+         career.restoreScoutingOffice()
+         career.restoreLatestFixture()
+         career.restoreActivePayroll()
++        career.restoreInjuredDepthOrder()
+         career.restoreUnsignedSpringMarket()
+         career.restoreSpringRetirementDate()
+         return (career, history, envelope.savedAt)
+diff --git a/Sources/PersonnelCore/League/ReceivingOutlook.swift b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+index 389d9e9..98e6d60 100644
+--- a/Sources/PersonnelCore/League/ReceivingOutlook.swift
++++ b/Sources/PersonnelCore/League/ReceivingOutlook.swift
+@@ -2,20 +2,28 @@ import Foundation
+ 
+ /// Competition over the first season of the job. A player's depth rank survives time on injured reserve.
+ extension GameClub {
++    func depthIncludingReserves(at position: Position, reserves: ReserveLists, estimateMissing: Bool = false) -> [Athlete] {
++        let group = (reserves.injured[id] ?? []).filter { $0.position == position }
++        var order = depth(at: position)
++        // Historic saves kept each rank at removal. Undo removals in reverse to recover the full chart.
++        for player in group.reversed() {
++            guard let rank = reserves.returnRank(for: player.id, among: order) else { continue }
++            order.insert(player, at: min(order.count, max(0, rank)))
++        }
++        for player in group.filter({ reserves.depthBeforeInjury?[$0.id] == nil }).sorted(by: { $0.id < $1.id }) {
++            let slot = estimateMissing ? order.filter { $0.grade >= player.grade }.count : order.count
++            order.insert(player, at: slot)
++        }
++        return order
++    }
++
+     func includingInjuredReserve(_ reserves: ReserveLists?) -> GameClub {
+-        guard let injured = reserves?.injured[id], !injured.isEmpty else { return self }
+-        let ranks = reserves?.depthBeforeInjury ?? [:]
+-        let returning = Dictionary(grouping: injured, by: \.position)
++        guard let reserves, let injured = reserves.injured[id], !injured.isEmpty else { return self }
++        let positions = Set(injured.map(\.position))
+         var projection = self
+-        projection.players.removeAll { returning[$0.position] != nil }
+-        for position in Position.allCases {
+-            guard let group = returning[position] else { continue }
+-            var depth = depth(at: position)
+-            for player in group.sorted(by: { (ranks[$0.id] ?? Int.max, $0.id) < (ranks[$1.id] ?? Int.max, $1.id) }) {
+-                let rank = ranks[player.id] ?? depth.filter { $0.grade >= player.grade }.count
+-                depth.insert(player, at: min(depth.count, max(0, rank)))
+-            }
+-            projection.players.append(contentsOf: depth)
++        projection.players.removeAll { positions.contains($0.position) }
++        for position in Position.allCases where positions.contains(position) {
++            projection.players.append(contentsOf: depthIncludingReserves(at: position, reserves: reserves, estimateMissing: true))
+         }
+         return projection
+     }
+diff --git a/Sources/PersonnelCore/League/ReserveLists.swift b/Sources/PersonnelCore/League/ReserveLists.swift
+index 484627d..993a760 100644
+--- a/Sources/PersonnelCore/League/ReserveLists.swift
++++ b/Sources/PersonnelCore/League/ReserveLists.swift
+@@ -15,8 +15,39 @@ public struct ReserveLists: Equatable, Codable {
+     public var practice: [Int: [Athlete]] = [:]
+     public var injured: [Int: [Athlete]] = [:]
+     public var depthBeforeInjury: [Int: Int]?
++    /// Peers ahead on the full chart, including teammates also on IR.
++    var peersAheadOnReturn: [Int: [Int]]?
+     var openingPriority: [Int]?
+     public var waivers: [WaiverPlayer] = []
++
++    func returnRank(for id: Int, among active: [Athlete]) -> Int? {
++        guard let peers = peersAheadOnReturn?[id] else { return depthBeforeInjury?[id] }
++        return active.filter { peers.contains($0.id) }.count
++    }
++
++    mutating func rememberReturnOrder(_ depth: [Athlete], returning: [Athlete]) {
++        let ids = Set(returning.map(\.id))
++        if peersAheadOnReturn == nil { peersAheadOnReturn = [:] }
++        for (rank, player) in depth.enumerated() where ids.contains(player.id) {
++            peersAheadOnReturn?[player.id] = depth.prefix(rank).map(\.id)
++        }
++    }
++}
++
++extension Career {
++    mutating func restoreInjuredDepthOrder() {
++        guard var lists = market?.reserves else { return }
++        var changed = false
++        for (club, group) in lists.injured where clubs.indices.contains(club) {
++            let missing = group.filter { lists.depthBeforeInjury?[$0.id] != nil && lists.peersAheadOnReturn?[$0.id] == nil }
++            for (position, players) in Dictionary(grouping: missing, by: \.position) {
++                let depth = clubs[club].depthIncludingReserves(at: position, reserves: lists)
++                lists.rememberReturnOrder(depth, returning: players)
++                changed = true
++            }
++        }
++        if changed { market?.reserves = lists }
++    }
+ }
+ 
+ extension LeagueMarket {
+@@ -42,6 +73,7 @@ public struct InjuryReturnReview {
+     public let active, limit: Int
+     public let priorRank: Int?
+     public let currentDepth: String
++    public let openSlot: String?
+     public let options: [Exit]
+     public var full: Bool { active >= limit }
+ 
+@@ -69,6 +101,27 @@ private extension GameClub {
+ }
+ 
+ public extension Career {
++    /// A deliberate roster move sets the corresponding place on the chart after clearance too.
++    mutating func moveOnDepthChart(_ id: Int, to requestedRank: Int, for club: Int) {
++        let team = clubs[club]
++        guard let player = team.players.first(where: { $0.id == id }) else { return }
++        let active = team.depth(at: player.position)
++        let rank = min(max(requestedRank, 0), active.count - 1)
++        guard active[rank].id != id else { return }
++        if let reserves = market?.reserves, let injured = reserves.injured[club] {
++            let returning = injured.filter { $0.position == player.position && reserves.depthBeforeInjury?[$0.id] != nil }
++            if !returning.isEmpty {
++                var depth = team.depthIncludingReserves(at: player.position, reserves: reserves)
++                depth.removeAll { $0.id == id }
++                let others = active.filter { $0.id != id }
++                let after = rank > 0 ? depth.firstIndex { $0.id == others[rank - 1].id }.map { $0 + 1 } : nil
++                depth.insert(player, at: after ?? 0)
++                market?.reserves?.rememberReturnOrder(depth, returning: returning)
++            }
++        }
++        clubs[club].move(id, to: rank)
++    }
++
+     func clearedFromIR(for club: Int) -> [Athlete] {
+         (market?.reserves?.injured[club] ?? []).filter { $0.weeksOut == 0 }
+     }
+@@ -77,13 +130,17 @@ public extension Career {
+         guard clubs.indices.contains(club), let ledger = market,
+               let player = clearedFromIR(for: club).first(where: { $0.id == id }) else { return nil }
+         let team = clubs[club], limit = ledger.phase == .season ? 53 : 90
+-        let rank = ledger.reserves?.depthBeforeInjury?[id]
++        let priorRank = ledger.reserves?.depthBeforeInjury?[id]
++        let activeDepth = team.depth(at: player.position)
++        let projected = ledger.reserves?.returnRank(for: id, among: activeDepth) ?? activeDepth.count
++        let openSlot = team.players.count < limit ? "\(player.position.rawValue)\(min(activeDepth.count, max(0, projected)) + 1)" : nil
+         let exits = team.players.count == limit ? releaseOptions(for: player, club: club) : []
+         let options = exits.map { release in
+             var after = team
+             after.players.removeAll { $0.id == release.id }
+             // The returning player's contract already counts on IR.
+             let room = ledger.cap - ledger.committed(after) - (release.charges.first ?? 0)
++            let rank = ledger.reserves?.returnRank(for: id, among: after.depth(at: player.position))
+             after.activate(player, restoring: rank)
+             let slot = after.depth(at: player.position).firstIndex { $0.id == id }!
+             return InjuryReturnReview.Exit(release: release, returnSlot: "\(player.position.rawValue)\(slot + 1)",
+@@ -96,8 +153,8 @@ public extension Career {
+             }
+             return a.release.rank > b.release.rank
+         }
+-        return InjuryReturnReview(player: player, active: team.players.count, limit: limit, priorRank: rank.map { $0 + 1 },
+-                                  currentDepth: team.returnDepth(at: player.position), options: options)
++        return InjuryReturnReview(player: player, active: team.players.count, limit: limit, priorRank: priorRank.map { $0 + 1 },
++                                  currentDepth: team.returnDepth(at: player.position), openSlot: openSlot, options: options)
+     }
+ 
+     func considersPracticeJob(_ player: Athlete, club: Int) -> Bool {
+@@ -133,8 +190,10 @@ public extension Career {
+               market?.phase == .season else { throw DealError.notEligible }
+         let position = clubs[club].players[index].position
+         let rank = clubs[club].players[..<index].filter { $0.position == position }.count
+-        let player = clubs[club].players.remove(at: index)
+         var lists = market?.reserves ?? ReserveLists()
++        let fullDepth = clubs[club].depthIncludingReserves(at: position, reserves: lists)
++        let player = clubs[club].players.remove(at: index)
++        lists.rememberReturnOrder(fullDepth, returning: [player])
+         if lists.depthBeforeInjury == nil { lists.depthBeforeInjury = [:] }
+         lists.depthBeforeInjury?[id] = rank
+         lists.injured[club, default: []].append(player)
+@@ -177,7 +236,10 @@ public extension Career {
+             }
+             player = lists.practice[club]!.remove(at: index)
+         } else { throw DealError.notEligible }
+-        clubs[club].activate(player, restoring: lists.depthBeforeInjury?.removeValue(forKey: id))
++        let rank = lists.returnRank(for: id, among: clubs[club].depth(at: player.position))
++        clubs[club].activate(player, restoring: rank)
++        lists.depthBeforeInjury?.removeValue(forKey: id)
++        lists.peersAheadOnReturn?.removeValue(forKey: id)
+         m.reserves = lists
+         m.appendNews("\(clubs[club].name) activated \(player.name).", clubs: [club], players: [id])
+         market = m
+diff --git a/Sources/PersonnelCore/League/Trades.swift b/Sources/PersonnelCore/League/Trades.swift
+index aecaca9..123e188 100644
+--- a/Sources/PersonnelCore/League/Trades.swift
++++ b/Sources/PersonnelCore/League/Trades.swift
+@@ -83,7 +83,7 @@ public extension Career {
+     mutating func placeTradeArrival(_ playerID: Int, placementKey: String) throws {
+         guard let club = userClub, let placement = tradeDepth(for: playerID)?.placement,
+               placement.key == placementKey else { throw DealError.notEligible }
+-        clubs[club].move(playerID, to: placement.rank)
++        moveOnDepthChart(playerID, to: placement.rank, for: club)
+     }
+ 
+     fileprivate func extensionsInTrade(_ trade: TradeProposal) -> [Int: Deal]? {
+diff --git a/Tests/PersonnelCoreTests/ReserveTests.swift b/Tests/PersonnelCoreTests/ReserveTests.swift
+index 73f2cf7..5afbac3 100644
+--- a/Tests/PersonnelCoreTests/ReserveTests.swift
++++ b/Tests/PersonnelCoreTests/ReserveTests.swift
+@@ -2,6 +2,98 @@ import XCTest
+ @testable import PersonnelCore
+ 
+ final class ReserveTests: XCTestCase {
++    func testBothReturnOrdersRestoreReceiversAcrossOldSavesAndGMDepthDecisions() throws {
++        var career = Career(seed: 90654)
++        let club = try XCTUnwrap(career.openings.first)
++        try career.acceptJob(club)
++        let original = career.clubs[club].depth(at: .wr)
++        let first = original[1], second = original[3], healthy = original[2]
++        for player in [first, second] {
++            let index = try XCTUnwrap(career.clubs[club].players.firstIndex { $0.id == player.id })
++            career.clubs[club].players[index].weeksOut = 3
++            try career.placeOnIR(player.id)
++        }
++        for index in 0..<2 { career.market?.reserves?.injured[club]?[index].weeksOut = 0 }
++        // This is the schema on the original, already-filed Redwood City save.
++        career.market?.reserves?.peersAheadOnReturn = nil
++        let bytes = try PropertyListEncoder().encode(career)
++        for promoted in [false, true] {
++            for order in [[first, second], [second, first]] {
++                var replay = try PropertyListDecoder().decode(Career.self, from: bytes)
++                replay.restoreInjuredDepthOrder()
++                var expected = original.map(\.id)
++                if promoted {
++                    replay.moveOnDepthChart(healthy.id, to: 0, for: club)
++                    expected.removeAll { $0 == healthy.id }
++                    expected.insert(healthy.id, at: 0)
++                }
++                let projection = replay.clubs[club].includingInjuredReserve(replay.market?.reserves)
++                XCTAssertEqual(projection.depth(at: .wr).map(\.id), expected)
++                for player in order {
++                    try replay.activateReserve(player.id)
++                    let encoded = try PropertyListEncoder().encode(replay)
++                    replay = try PropertyListDecoder().decode(Career.self, from: encoded)
++                    replay.restoreInjuredDepthOrder()
++                }
++                XCTAssertEqual(replay.clubs[club].depth(at: .wr).map(\.id), expected)
++            }
++        }
++    }
++
++    func testReleasingAnotherReceiverChangesBothThePreviewAndTheRestoredSlot() throws {
++        var game = Career(seed: 90654)
++        let club = try XCTUnwrap(game.openings.first)
++        try game.acceptJob(club)
++        let original = game.clubs[club].depth(at: .wr)
++        let first = original[1], second = original[3], released = original[2]
++        for player in [first, second] {
++            let i = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == player.id })
++            game.clubs[club].players[i].weeksOut = 3
++            try game.placeOnIR(player.id)
++        }
++        for i in 0..<2 { game.market?.reserves?.injured[club]?[i].weeksOut = 0 }
++        let additions = try XCTUnwrap(game.market?.freeAgents.filter { $0.age <= 25 && $0.grade < 65 }.prefix(2))
++        XCTAssertEqual(additions.count, 2)
++        for rookie in additions {
++            try game.signPracticePlayer(rookie.id)
++            try game.activateReserve(rookie.id)
++        }
++        let review = try XCTUnwrap(game.injuryReturn(for: second.id, club: club))
++        let exit = try XCTUnwrap(review.options.first { $0.id == released.id })
++        XCTAssertEqual(exit.returnSlot, "WR2")
++        try game.activateReserve(second.id, releasing: released.id)
++        let temp = try XCTUnwrap(additions.first)
++        try game.activateReserve(first.id, releasing: temp.id)
++        let originalIDs = Set(original.map(\.id))
++        XCTAssertEqual(game.clubs[club].depth(at: .wr).filter { originalIDs.contains($0.id) }.map(\.id),
++                       original.filter { $0.id != released.id }.map(\.id))
++    }
++
++    func testDepthPromotionWhileStartingTackleIsOutSurvivesHisReturn() throws {
++        var game = Career(seed: 90652)
++        let club = try XCTUnwrap(game.openings.first)
++        try game.acceptJob(club)
++        let before = game.clubs[club].depth(at: .ot)
++        let starter = before[0], promoted = before[2]
++        let i = try XCTUnwrap(game.clubs[club].players.firstIndex { $0.id == starter.id })
++        game.clubs[club].players[i].weeksOut = 2
++        try game.placeOnIR(starter.id)
++        game.moveOnDepthChart(promoted.id, to: 0, for: club)
++        game.market?.reserves?.injured[club]?[0].weeksOut = 0
++        var unrecorded = game
++        unrecorded.market?.reserves?.depthBeforeInjury = nil
++        unrecorded.market?.reserves?.peersAheadOnReturn = nil
++        unrecorded.restoreInjuredDepthOrder()
++        XCTAssertNil(unrecorded.injuryReturn(for: starter.id, club: club)?.priorRank)
++        try unrecorded.activateReserve(starter.id)
++        XCTAssertEqual(unrecorded.clubs[club].depth(at: .ot).last?.id, starter.id)
++        let review = try XCTUnwrap(game.injuryReturn(for: starter.id, club: club))
++        XCTAssertEqual(review.priorRank, 1)
++        XCTAssertEqual(review.openSlot, "OT2")
++        try game.activateReserve(starter.id)
++        XCTAssertEqual(Array(game.clubs[club].depth(at: .ot).prefix(2).map(\.id)), [promoted.id, starter.id])
++    }
++
+     func testRecoveryFollowsACutPlayerThroughWaiversFreeAgencyAndThePracticeSquad() throws {
+         var game = Career(seed: 733)
+         let user = game.openings[0]
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index c01dc47..47e061b 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -90,8 +90,10 @@ func desktopPage(_ g: Career, _ room: String) -> Page {
+         for (label, group) in [("Injured reserve", injuries), ("Practice squad", m.reserves?.practice[t.id] ?? [])] {
+             for a in group {
+                 let fullReturn = label == "Injured reserve" && a.weeksOut == 0 && t.players.count >= (m.phase == .season ? 53 : 90)
++                let slot = label == "Injured reserve" && a.weeksOut == 0 && !fullReturn
++                    ? g.injuryReturn(for: a.id, club: t.id)?.openSlot : nil
+                 let activate = fullReturn ? Choice("navigate", "Choose a roster spot", option: "IR return/\(a.id)")
+-                                          : Choice("activate", "Activate player")
++                                          : Choice("activate", slot.map { "Activate at \($0)" } ?? "Activate player")
+                 var detail = a.weeksOut > 0 ? "Projected to miss \(a.weeksOut) more week(s)." : (fullReturn ? "Medically cleared · Active roster full" : "Available for activation.")
+                 var actions = a.weeksOut > 0 ? [] : [activate]
+                 if label == "Practice squad" {
+diff --git a/Windows/Engine/ReserveReturnPage.swift b/Windows/Engine/ReserveReturnPage.swift
+index b8b994d..3f84b65 100644
+--- a/Windows/Engine/ReserveReturnPage.swift
++++ b/Windows/Engine/ReserveReturnPage.swift
+@@ -11,7 +11,8 @@ func injuryReturnPage(_ game: Career, club: GameClub, route: String) -> Page {
+     page.subtitle = (["Medically cleared", "\(review.active)/\(review.limit) active", prior].compactMap { $0 }).joined(separator: " · ")
+     if !review.currentDepth.isEmpty { page.subtitle += "\nCurrent depth · " + review.currentDepth }
+     guard review.full else {
+-        page.actions.insert(Choice("activate", "Activate \(player.name)", option: String(id)), at: 0)
++        let title = review.openSlot.map { "Activate \(player.name) at \($0)" } ?? "Activate \(player.name)"
++        page.actions.insert(Choice("activate", title, option: String(id)), at: 0)
+         return page
+     }
+     let same = review.options.filter { $0.release.player.position == player.position }
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 18a4d26..4876092 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -346,7 +346,7 @@ func respond(_ r: Request) throws -> Page {
+     case "raise", "lower":
+         guard let club = game.userClub, let player = game.clubs[club].players.first(where: { $0.id == id }),
+               let index = game.clubs[club].depth(at: player.position).firstIndex(where: { $0.id == id }) else { throw DealError.notEligible }
+-        game.clubs[club].move(id, to: index + (r.action == "raise" ? -1 : 1))
++        game.moveOnDepthChart(id, to: index + (r.action == "raise" ? -1 : 1), for: club)
+     case "shopPlayer":
+         try game.shop(id)
+         destination = "Trade calls"
+-- 
+2.51.0.windows.1
+

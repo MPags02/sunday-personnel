@@ -1,0 +1,247 @@
+From aa22c08c5775e6dc355707168517c62b33a2defd Mon Sep 17 00:00:00 2001
+From: Sunday Personnel playtests <playtests@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:32:59 -0600
+Subject: [PATCH] Settle noncompetitive GM bids in the spring market's ordinary
+ order
+
+---
+ .../PersonnelCore/League/LeagueMarket.swift   |  24 +++-
+ .../PersonnelCoreTests/RivalMarketTests.swift |  49 ++++++++
+ Windows/test-spring-bid-order.py              | 116 ++++++++++++++++++
+ 3 files changed, 184 insertions(+), 5 deletions(-)
+ create mode 100644 Windows/test-spring-bid-order.py
+
+diff --git a/Sources/PersonnelCore/League/LeagueMarket.swift b/Sources/PersonnelCore/League/LeagueMarket.swift
+index 7532cc9..bdcf891 100644
+--- a/Sources/PersonnelCore/League/LeagueMarket.swift
++++ b/Sources/PersonnelCore/League/LeagueMarket.swift
+@@ -618,7 +618,13 @@ public extension Career {
+                 }
+             }
+             guard !bids.isEmpty else { break }
+-            let preferred = userOffers.map(\.playerID)
++            let preferred = userOffers.map(\.playerID).filter { id in
++                guard freeAgency, let player = agents[id], let offers = bids[id] else { return true }
++                // A bid the player would consider can lead the GM's spending queue.
++                // A rejected bid still gets a response at its normal place in the league's market.
++                let review = assessMarketBids(offers, for: player, user: user, filled: userFilled, ledger: m)
++                return AssessedMarketBid.acceptable(from: review.funded).contains { $0.offer.clubID == user }
++            }
+             let requested = Set(preferred)
+             let remaining = bids.keys.filter { !requested.contains($0) }.sorted { rank[$0]! < rank[$1]! }
+             userOffers = []
+@@ -689,10 +695,8 @@ public extension Career {
+         return interestedClub
+     }
+ 
+-    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
+-                                     followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
+-                                     earlierBidders: Set<Int>, ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
+-        let freeAgency = m.phase == .freeAgency
++    private func assessMarketBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
++                                  ledger m: LeagueMarket) -> (funded: [AssessedMarketBid], userOutcome: BidOutcome?) {
+         var assessed: [AssessedMarketBid] = []
+         var userOutcome: BidOutcome?
+         for var offer in offers {
+@@ -719,6 +723,16 @@ public extension Career {
+             assessed.append(AssessedMarketBid(offer: offer, appeal: appeal, expectedRole: value.expectedRole,
+                                               meetsAsk: appeal.total >= m.acceptanceTarget(for: value)))
+         }
++        return (assessed, userOutcome)
++    }
++
++    private mutating func settleBids(_ offers: [MarketOffer], for p: Athlete, user: Int, filled: Set<Position>,
++                                     followups: [Int: (id: Int, note: String)], inquiries: [MarketOffer],
++                                     earlierBidders: Set<Int>, ledger m: inout LeagueMarket) -> (winner: Int?, contenders: Set<Int>, userOutcome: BidOutcome?, interestedClub: Int?) {
++        let freeAgency = m.phase == .freeAgency
++        let review = assessMarketBids(offers, for: p, user: user, filled: filled, ledger: m)
++        let assessed = review.funded
++        var userOutcome = review.userOutcome
+         let viable = assessed.map(\.offer)
+         let acceptable = AssessedMarketBid.acceptable(from: assessed).sorted { $0.appeal.total > $1.appeal.total }
+         if let best = acceptable.first {
+diff --git a/Tests/PersonnelCoreTests/RivalMarketTests.swift b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+index 705ca9f..e1ddf8d 100644
+--- a/Tests/PersonnelCoreTests/RivalMarketTests.swift
++++ b/Tests/PersonnelCoreTests/RivalMarketTests.swift
+@@ -261,6 +261,55 @@ final class RivalMarketTests: XCTestCase {
+         XCTAssertEqual(round.entries.last?.signing?.previousTarget, pool[0].id)
+     }
+ 
++    func testRejectedBidForAnotherPositionLeavesTheRivalsFirstAffordableSigningInPlace() throws {
++        var game = Career(seed: 918)
++        let user = game.openings[0]
++        try game.acceptJob(user)
++        let buyer = try XCTUnwrap(game.clubs.indices.first { $0 != user })
++        game.draft = nil
++        var market = try XCTUnwrap(game.market)
++        market.phase = .freeAgency
++        market.round = 1
++        market.contracts = [:]
++        for id in game.clubs.indices where id != user {
++            let room = id == buyer ? 61_000 : 0
++            market.dead[id] = Array(repeating: market.cap - room, count: 4)
++        }
++        let positions: [(Position, Double)] = [(.wr, 95), (.cb, 88)]
++        let candidates = try positions.map { position, level -> Athlete in
++            game.clubs[buyer].players.removeAll { $0.position == position }
++            var player = try XCTUnwrap(market.freeAgents.first { $0.position == position })
++            player.skills = Skills(power: level, speed: level, technique: level, awareness: level, hands: level, stamina: level)
++            player.age = 27
++            return player
++        }
++        market.freeAgents = candidates
++        game.market = market
++        let receiver = candidates[0].id, corner = candidates[1].id
++
++        var quiet = game
++        try quiet.resolveMarketRound()
++        let receiverSigning = try XCTUnwrap(quiet.market?.signings?[receiver])
++        XCTAssertEqual(receiverSigning.club, buyer)
++        XCTAssertNil(quiet.market?.signings?[corner])
++
++        var minimum = game
++        try minimum.makeOffer(to: corner, deal: Deal(annual: 750, years: 1, guaranteed: 0, shape: .even))
++        try minimum.resolveMarketRound()
++        XCTAssertEqual(minimum.market?.contracts, quiet.market?.contracts)
++        XCTAssertEqual(minimum.clubs, quiet.clubs)
++        XCTAssertEqual(minimum.random, quiet.random)
++        XCTAssertEqual(minimum.market?.lastBiddingRound?.entries.first { $0.id == corner }?.bid?.outcome, .countered)
++
++        var funded = game
++        let competitive = try Deal(annual: 35_000, years: 1, guaranteed: 35_000, shape: .even)
++        try funded.makeOffer(to: corner, deal: competitive)
++        try funded.resolveMarketRound()
++        XCTAssertEqual(funded.market?.signings?[corner]?.club, user)
++        XCTAssertEqual(funded.market?.contracts[corner], competitive)
++        XCTAssertEqual(funded.market?.signings?[receiver], receiverSigning)
++    }
++
+     func testEarlierFundedOfferCountsOnceWhenAClubReturnsForItsNextTarget() throws {
+         let (start, _, pool) = try market(for: .qb, buyers: 2)
+         var baseline = start
+diff --git a/Windows/test-spring-bid-order.py b/Windows/test-spring-bid-order.py
+new file mode 100644
+index 0000000..526aa06
+--- /dev/null
++++ b/Windows/test-spring-bid-order.py
+@@ -0,0 +1,116 @@
++"""Check how a rejected GM bid and an accepted one affect real league contracts.
++
++python Windows/test-spring-bid-order.py path/to/PersonnelEngine.exe
++Use --source-engine to make the two season-opening careers on the original 94d324f.
++"""
++import argparse
++from contextlib import contextmanager
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Tools"))
++from audit_simulation import advance_offseason, read_career
++
++
++@contextmanager
++def engine(executable, saves):
++    with subprocess.Popen(
++        [str(executable.resolve())], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++        env=dict(os.environ, SUNDAY_PERSONNEL_SAVES=str(saves)), encoding="utf-8",
++        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
++    ) as process:
++        def send(action, **fields):
++            process.stdin.write(json.dumps(dict(action=action, **fields)) + "\n")
++            process.stdin.flush()
++            page = json.loads(process.stdout.readline())
++            assert "error" not in page, (action, page.get("error"))
++            return page
++
++        try:
++            yield send
++        finally:
++            process.stdin.close()
++            assert process.wait(timeout=60) == 0
++
++
++def opening(engine_path, directory, year):
++    directory.mkdir()
++    with engine(engine_path, directory) as send:
++        jobs = send("new", seed=45173)
++        key = jobs["careerID"]
++        send("job", key=jobs["rows"][0]["key"])
++        for season in range(2026, year - 1):
++            send("seasonEnd")
++            advance_offseason(send, key, season)
++        send("seasonEnd")
++        jobs = send("retention")
++        if not jobs.get("phase"):
++            send("job", key=jobs["rows"][0]["key"])
++        send("freeAgency")
++    return directory / (key + ".career")
++
++
++def decisions(executable, directory, source, offers, withdrawn=False):
++    directory.mkdir()
++    career = directory / source.name
++    shutil.copyfile(source, career)
++    with engine(executable, directory) as send:
++        send("load", key=career.stem)
++        for player, annual, guarantee in offers:
++            terms = dict(key=str(player), option="Even", annual=annual, years=1, guaranteed=guarantee)
++            assert send("previewTerms", **terms)["offerCheck"]["canSubmit"]
++            send("offer", screen="Free agents", **terms)
++            if withdrawn:
++                send("withdraw", screen="Pending offers", key=str(player))
++        send("resolve")
++        send("load", key=career.stem)
++        results = send("view", screen="Bidding results")
++    state = read_career(career, include_history=False)
++    contracts = {pid: (record["club"], record["terms"]) for pid, record in state["market"]["signings"].items()
++                 if record["year"] == state["year"] and record["week"] == state["week"]}
++    return contracts, {int(row["key"]): row for row in results["rows"]}
++
++
++def test(candidate, original, directory):
++    for year, target, second, expected_club in [(2028, 408, 308, "Piedmont Copperwings"),
++                                                 (2029, 410, 411, "Lake City Herons")]:
++        source = opening(original, directory / f"spring-{year}", year)
++        minimum = [(target, 750, 0)]
++        quiet, rows = decisions(candidate, directory / f"quiet-{year}", source, [])
++        assert expected_club in rows[target]["cells"][2]
++        for label, offers, withdrawn in [
++            ("withdrawn", minimum, True), ("minimum", minimum, False),
++            ("slightly-higher", [(target, 800, 0)], False), ("two-minimums", minimum + [(second, 750, 0)], False),
++        ]:
++            observed, results = decisions(candidate, directory / f"{label}-{year}", source, offers, withdrawn)
++            assert observed == quiet, (year, label, sorted(k for k in set(observed) | set(quiet) if observed.get(k) != quiet.get(k)))
++            if not withdrawn:
++                assert "Signed elsewhere" in results[target]["cells"][2]
++        if original != candidate:
++            prior, _ = decisions(original, directory / f"old-{year}", source, minimum)
++            different = sum(quiet.get(k) != prior.get(k) for k in quiet.keys() | prior.keys())
++            print(year, "original contracts changed by the rejected minimum", different)
++            assert different == {2028: 12, 2029: 7}[year]
++        if year == 2028:
++            offer = [(408, 21_274, 21_274)]
++            bought, results = decisions(candidate, directory / "winning-offer", source, offer)
++            assert "Signed with your club" in results[408]["cells"][2]
++            assert bought["408"][1]["salaries"] == [21_274] and bought != quiet
++            if original != candidate:
++                previous, _ = decisions(original, directory / "old-winning-offer", source, offer)
++                assert previous == bought
++        print(year, "rejected proposals preserved every winning club and contract")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser()
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("--source-engine", type=Path)
++    args = parser.parse_args()
++    with tempfile.TemporaryDirectory() as temporary:
++        test(args.engine.resolve(), (args.source_engine or args.engine).resolve(), Path(temporary))
+-- 
+2.51.0.windows.1
+

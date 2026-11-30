@@ -1,0 +1,420 @@
+From 21b207c2d37b42ff85a1f15c1e242a188078bd5f Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:47:19 -0600
+Subject: [PATCH] Measure third-corner and linebacker assignments and six-DB
+ usage by situation
+
+---
+ .../DefensiveAssignments/README.md            |  22 ++
+ .../DefensiveAssignments/main.swift           |  82 +++++++
+ Tools/Experiments/DefensiveAssignments/nfl.py |  54 +++++
+ ...ird-corner-and-linebacker-assignments.json | 218 ++++++++++++++++++
+ 4 files changed, 376 insertions(+)
+ create mode 100644 Tools/Experiments/DefensiveAssignments/README.md
+ create mode 100644 Tools/Experiments/DefensiveAssignments/main.swift
+ create mode 100644 Tools/Experiments/DefensiveAssignments/nfl.py
+ create mode 100644 docs/playtests/third-corner-and-linebacker-assignments.json
+
+diff --git a/Tools/Experiments/DefensiveAssignments/README.md b/Tools/Experiments/DefensiveAssignments/README.md
+new file mode 100644
+index 0000000..4eeec08
+--- /dev/null
++++ b/Tools/Experiments/DefensiveAssignments/README.md
+@@ -0,0 +1,22 @@
++# Which players take the snaps when the defense matches personnel?
++
++This replay follows the third healthy corner and third healthy linebacker for both clubs, using opening rosters and the weekly coach plans. It plays the actual schedule and reconciles each individual game line against the snap record, including position work on scrimmage tries. For first-read targets it counts throws to the receiver assigned to that defender on the initial read. A second-read throw, an outlet, or a throwaway gives him no first-read target. First contact credits the first defender to reach the runner.
++
++In the 75240 and 75241 leagues, 51 of 64 corners gained position snaps across the two matched schedules, with a median individual increase of 72.5. Fifty-five of 64 third linebackers lost snaps, with a median decrease of 58.5. Those linebackers had fewer first-read coverage assignments against three receivers (2,173 to 480) and more individual first contacts against two tight ends (212 to 256). The same players, coaches and opening rosters started each of the 544 matchups in both arms. Opponents can choose different plays as the games unfold. [Measured outcomes](../../../docs/playtests/third-corner-and-linebacker-assignments.json)
++
++Save this directory outside the source checkout so the same observer can run against both commits. In a Swift developer PowerShell, run the following once from the baseline game checkout at `9cb771a`, then from `48c48d0` for the candidate. Use separate output directories.
++
++```powershell
++$study = (Resolve-Path $env:PERSONNEL_ASSIGNMENT_STUDY).Path
++$core = (Get-ChildItem Sources/PersonnelCore -Recurse -Filter *.swift).FullName
++swiftc -O -whole-module-optimization $core (Join-Path $study 'main.swift') -o assignments.exe
++75240..75241 | ForEach-Object { .\assignments.exe $_ "$_.json" }
++```
++
++The NFL comparison joins one year of participation and play-by-play at a time. It selects regulation runs and passes, removes kneels, spikes and conversions, and requires eleven classified defensive players, a known down and yards to go. A short down has at most three yards to go. A late long down means third or fourth down with at least seven yards to go. A six-DB deployment and a seven-or-more deployment have separate counts. Use Python with DuckDB and the published files for each season. [nflverse play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) · [Participation](https://github.com/nflverse/nflverse-data/releases/tag/pbp_participation)
++
++```sh
++python nfl.py play_by_play_2024.csv.gz pbp_participation_2024.parquet
++```
++
++The four/five-DB trial can demonstrate substitutions and the resulting player work. A six-DB unit needs a sixth player and his actual assignment. [Dime personnel finding](https://github.com/MPags02/sunday-personnel/issues/92)
+diff --git a/Tools/Experiments/DefensiveAssignments/main.swift b/Tools/Experiments/DefensiveAssignments/main.swift
+new file mode 100644
+index 0000000..e435259
+--- /dev/null
++++ b/Tools/Experiments/DefensiveAssignments/main.swift
+@@ -0,0 +1,82 @@
++import Foundation
++#if canImport(PersonnelCore)
++@testable import PersonnelCore
++#endif
++
++struct RoleSnaps: Codable {
++    var defense = 0, defendingDropbacks = 0, coveringFirstRead = 0, firstReadTargets = 0, firstReadCatches = 0
++    var defendingDesignedRuns = 0, individualFirstContacts = 0
++
++    mutating func record(_ play: PlayEvent, defender: Int) {
++        defense += 1
++        if play.pass != nil {
++            defendingDropbacks += 1
++            if play.coverID == defender {
++                coveringFirstRead += 1
++                if let target = play.targetID, target == play.firstReadID {
++                    firstReadTargets += 1
++                    if play.kind == .completion { firstReadCatches += 1 }
++                }
++            }
++        } else if play.kind == .run || play.kind == .fumble {
++            defendingDesignedRuns += 1
++            if play.firstRunContact?.defenderID == defender { individualFirstContacts += 1 }
++        }
++    }
++}
++
++struct Role: Codable {
++    var id: Int, name: String, club: Int, position: String
++    var games = 0, allPositionSnaps = 0, specialTeamsSnaps = 0
++    var byOffense: [String: RoleSnaps] = [:]
++}
++
++let seed = UInt64(CommandLine.arguments[1])!
++var career = Career(seed: seed)
++try career.acceptJob(career.openings[0])
++var roles: [Int: Role] = [:]
++for fixture in career.schedule where fixture.week <= 18 {
++    let home = career.weeklyPlan(for: fixture.home, against: fixture.away).team
++    let away = career.weeklyPlan(for: fixture.away, against: fixture.home).team
++    var simulation = try FootballGame(home: home, away: away, seed: seed * 5_141 + UInt64(fixture.id))
++    let book = simulation.finish()
++    for club in [home, away] {
++        for position in [Position.cb, .lb] {
++            let player = club.depth(at: position).filter { $0.weeksOut == 0 }[2]
++            var row = roles[player.id] ?? Role(id: player.id, name: player.name, club: club.id, position: position.rawValue)
++            let official = book.players[player.id] ?? PlayerLine()
++            row.games += 1
++            row.allPositionSnaps += official.positionSnaps(at: position)
++            row.specialTeamsSnaps += official.specialSnaps ?? 0
++            var countedPositionSnaps = 0
++            for play in book.events {
++                if let conversion = play.scrimmageTry,
++                   conversion.defense.contains(player.id) || conversion.offense.contains(player.id) {
++                    countedPositionSnaps += 1
++                }
++                if [.kickoff, .punt, .fieldGoal, .missedKick].contains(play.kind) { continue }
++                if play.defensiveUnit.contains(player.id) || play.offensiveUnit.contains(player.id) {
++                    countedPositionSnaps += 1
++                }
++                guard play.quarter <= 4, play.spike != true, play.offenseID != club.id,
++                      play.defensiveUnit.contains(player.id), let personnel = play.personnel else { continue }
++                switch play.kind {
++                case .run, .completion, .incompletion, .interception, .sack, .scramble, .fumble:
++                    row.byOffense[personnel.twoTightEnds ? "twoTE" : "threeWR", default: RoleSnaps()].record(play, defender: player.id)
++                default: continue
++                }
++            }
++            if countedPositionSnaps != official.positionSnaps(at: position) {
++                let message = "Fixture \(fixture.id) \(player.name) chart \(countedPositionSnaps), box \(official.positionSnaps(at: position))\n"
++                FileHandle.standardError.write(Data(message.utf8))
++                exit(1)
++            }
++            roles[player.id] = row
++        }
++    }
++}
++precondition(roles.values.reduce(0) { $0 + $1.games } == 272 * 4)
++let output = URL(fileURLWithPath: CommandLine.arguments[2])
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.sortedKeys]
++try encoder.encode(roles.values.sorted { $0.id < $1.id }).write(to: output)
+diff --git a/Tools/Experiments/DefensiveAssignments/nfl.py b/Tools/Experiments/DefensiveAssignments/nfl.py
+new file mode 100644
+index 0000000..28b7e09
+--- /dev/null
++++ b/Tools/Experiments/DefensiveAssignments/nfl.py
+@@ -0,0 +1,54 @@
++"""Report NFL defensive back counts against 11 and 12 personnel by down and distance."""
++import argparse
++from collections import Counter, defaultdict
++import csv
++import gzip
++import json
++from pathlib import Path
++import re
++import duckdb
++
++def positions(raw):
++    return Counter({position:int(count) for count,position in re.findall(r'(\d+)\s+([A-Z]+)',raw or '')})
++
++def study(pbp, participation):
++    states={}
++    with gzip.open(pbp,'rt',encoding='utf8',newline='') as source:
++        for r in csv.DictReader(source):
++            if r['season_type']!='REG' or r['qtr'] not in ('1','2','3','4') or r['play_type'] not in ('pass','run'):
++                continue
++            if any(r[k]=='1' for k in ('two_point_attempt','qb_spike','qb_kneel')) or not r['defteam']:
++                continue
++            if r['down'] not in ('1','2','3','4') or r['ydstogo'] in ('','NA'):
++                continue
++            down,yards=int(r['down']),int(float(r['ydstogo']))
++            if down<=2:
++                state='earlyShort' if yards <= 3 else 'earlyMediumOrLong'
++            else:
++                state='lateShort' if yards <= 3 else 'lateMedium' if yards <= 6 else 'lateLong'
++            states[(r['game_id'],int(r['play_id']))]=state
++    reader=duckdb.read_parquet if participation.suffix=='.parquet' else duckdb.read_csv
++    rows=reader(str(participation)).project('nflverse_game_id, play_id, defense_personnel, offense_personnel').fetchall()
++    counts=defaultdict(lambda:defaultdict(Counter))
++    seen=set()
++    for game,play,defense,offense in rows:
++        key=(game,play)
++        if key not in states: continue
++        assert key not in seen
++        seen.add(key)
++        d,o=positions(defense),positions(offense)
++        backs=sum(d[k] for k in ('DB','CB','S','SAF','SS','FS','NB'))
++        if sum(d.values())!=11 or backs==0: continue
++        group={(1,1,3):'threeWR',(1,2,2):'twoTE'}.get((o['RB']+o['FB'],o['TE'],o['WR']))
++        if not group: continue
++        band='fourOrFewer' if backs<5 else 'five' if backs==5 else 'six' if backs==6 else 'sevenOrMore'
++        for situation in ('all',states[key]):
++            counts[group][situation][band]+=1
++    return counts
++
++if __name__=='__main__':
++    ap=argparse.ArgumentParser(description=__doc__)
++    ap.add_argument('pbp',type=Path)
++    ap.add_argument('participation',type=Path)
++    args=ap.parse_args()
++    print(json.dumps(study(args.pbp,args.participation),indent=2))
+diff --git a/docs/playtests/third-corner-and-linebacker-assignments.json b/docs/playtests/third-corner-and-linebacker-assignments.json
+new file mode 100644
+index 0000000..534286f
+--- /dev/null
++++ b/docs/playtests/third-corner-and-linebacker-assignments.json
+@@ -0,0 +1,218 @@
++{
++  "seeds": [
++    75240,
++    75241
++  ],
++  "fixturesPerArm": 544,
++  "publicBase": "9cb771a09075514e468efbeef5fcd1e366d80f74",
++  "candidate": "48c48d02bde800c371382ee595f8f4888e915c41",
++  "source": {
++    "CB": {
++      "players": 64,
++      "fixturePlayerLines": 1088,
++      "positionSnaps": 51755,
++      "specialTeamsSnaps": 8222,
++      "medianPositionSnaps": 794.5,
++      "byOffense": {
++        "threeWR": {
++          "coveringFirstRead": 7276,
++          "defendingDesignedRuns": 14458,
++          "defendingDropbacks": 22500,
++          "defense": 36958,
++          "firstReadCatches": 3763,
++          "firstReadTargets": 5506,
++          "individualFirstContacts": 35
++        },
++        "twoTE": {
++          "coveringFirstRead": 2382,
++          "defendingDesignedRuns": 5161,
++          "defendingDropbacks": 7634,
++          "defense": 12795,
++          "firstReadCatches": 1185,
++          "firstReadTargets": 1795,
++          "individualFirstContacts": 4
++        }
++      }
++    },
++    "LB": {
++      "players": 64,
++      "fixturePlayerLines": 1088,
++      "positionSnaps": 22744,
++      "specialTeamsSnaps": 24269,
++      "medianPositionSnaps": 370.0,
++      "byOffense": {
++        "threeWR": {
++          "coveringFirstRead": 2173,
++          "defendingDesignedRuns": 5174,
++          "defendingDropbacks": 7963,
++          "defense": 13137,
++          "firstReadCatches": 1113,
++          "firstReadTargets": 1638,
++          "individualFirstContacts": 524
++        },
++        "twoTE": {
++          "coveringFirstRead": 1451,
++          "defendingDesignedRuns": 3601,
++          "defendingDropbacks": 5071,
++          "defense": 8672,
++          "firstReadCatches": 738,
++          "firstReadTargets": 1093,
++          "individualFirstContacts": 212
++        }
++      }
++    }
++  },
++  "trial": {
++    "CB": {
++      "players": 64,
++      "fixturePlayerLines": 1088,
++      "positionSnaps": 56105,
++      "specialTeamsSnaps": 8227,
++      "medianPositionSnaps": 881.5,
++      "byOffense": {
++        "threeWR": {
++          "coveringFirstRead": 8525,
++          "defendingDesignedRuns": 17086,
++          "defendingDropbacks": 26725,
++          "defense": 43811,
++          "firstReadCatches": 4433,
++          "firstReadTargets": 6419,
++          "individualFirstContacts": 46
++        },
++        "twoTE": {
++          "coveringFirstRead": 1808,
++          "defendingDesignedRuns": 4054,
++          "defendingDropbacks": 5981,
++          "defense": 10035,
++          "firstReadCatches": 892,
++          "firstReadTargets": 1362,
++          "individualFirstContacts": 4
++        }
++      }
++    },
++    "LB": {
++      "players": 64,
++      "fixturePlayerLines": 1088,
++      "positionSnaps": 18178,
++      "specialTeamsSnaps": 24258,
++      "medianPositionSnaps": 279.0,
++      "byOffense": {
++        "threeWR": {
++          "coveringFirstRead": 480,
++          "defendingDesignedRuns": 2449,
++          "defendingDropbacks": 3495,
++          "defense": 5944,
++          "firstReadCatches": 244,
++          "firstReadTargets": 361,
++          "individualFirstContacts": 491
++        },
++        "twoTE": {
++          "coveringFirstRead": 2036,
++          "defendingDesignedRuns": 4757,
++          "defendingDropbacks": 6752,
++          "defense": 11509,
++          "firstReadCatches": 1043,
++          "firstReadTargets": 1540,
++          "individualFirstContacts": 256
++        }
++      }
++    }
++  },
++  "changeByPlayer": {
++    "CB": {
++      "higher": 51,
++      "lower": 13,
++      "equal": 0,
++      "medianChange": 72.5
++    },
++    "LB": {
++      "higher": 9,
++      "lower": 55,
++      "equal": 0,
++      "medianChange": -58.5
++    }
++  },
++  "nflRegularSeasons": [
++    2022,
++    2023,
++    2024
++  ],
++  "nflDefensiveBacksBySituation": {
++    "threeWR": {
++      "all": {
++        "five": 50200,
++        "six": 8976,
++        "sevenOrMore": 555,
++        "fourOrFewer": 2451
++      },
++      "earlyMediumOrLong": {
++        "five": 35559,
++        "six": 3149,
++        "sevenOrMore": 234,
++        "fourOrFewer": 1834
++      },
++      "earlyShort": {
++        "five": 2748,
++        "six": 231,
++        "fourOrFewer": 218,
++        "sevenOrMore": 9
++      },
++      "lateLong": {
++        "five": 4837,
++        "six": 3684,
++        "sevenOrMore": 206,
++        "fourOrFewer": 66
++      },
++      "lateMedium": {
++        "five": 3145,
++        "fourOrFewer": 65,
++        "six": 1416,
++        "sevenOrMore": 64
++      },
++      "lateShort": {
++        "five": 3911,
++        "six": 496,
++        "fourOrFewer": 268,
++        "sevenOrMore": 42
++      }
++    },
++    "twoTE": {
++      "all": {
++        "five": 9052,
++        "fourOrFewer": 10263,
++        "six": 690,
++        "sevenOrMore": 31
++      },
++      "earlyMediumOrLong": {
++        "five": 7370,
++        "fourOrFewer": 8749,
++        "six": 298,
++        "sevenOrMore": 9
++      },
++      "lateMedium": {
++        "five": 285,
++        "six": 98,
++        "fourOrFewer": 59,
++        "sevenOrMore": 6
++      },
++      "earlyShort": {
++        "five": 563,
++        "fourOrFewer": 887,
++        "six": 24,
++        "sevenOrMore": 2
++      },
++      "lateLong": {
++        "six": 224,
++        "fourOrFewer": 46,
++        "five": 298,
++        "sevenOrMore": 11
++      },
++      "lateShort": {
++        "five": 536,
++        "fourOrFewer": 522,
++        "six": 46,
++        "sevenOrMore": 3
++      }
++    }
++  }
++}
+-- 
+2.51.0.windows.1
+

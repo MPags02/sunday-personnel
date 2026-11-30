@@ -1,0 +1,80 @@
+From cf41b33c52e6f38a70d3a0c01d0705af933514fa Mon Sep 17 00:00:00 2001
+From: Sunday Personnel playtests <playtests@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 14:54:38 -0600
+Subject: [PATCH] Show the coach's view of a contested job before submitting
+ the offer
+
+---
+ Windows/Engine/main.swift |  7 ++++---
+ Windows/test-offseason.py | 27 +++++++++++++++++++++++++++
+ 2 files changed, 31 insertions(+), 3 deletions(-)
+
+diff --git a/Windows/Engine/main.swift b/Windows/Engine/main.swift
+index 18a4d26..542f9fd 100644
+--- a/Windows/Engine/main.swift
++++ b/Windows/Engine/main.swift
+@@ -237,12 +237,13 @@ func respond(_ r: Request) throws -> Page {
+         guard let club = game.userClub, let ledger = game.market, let player = ledger.freeAgents.first(where: { $0.id == id }) else { throw DealError.notEligible }
+         let full = game.clubs[club].players.count >= (ledger.phase == .season ? 53 : 90)
+         var page = Page(screen: "Roster spot", title: player.name, subtitle: full ? "Your roster is full. Choose who gives up his spot if the player signs." : "The player you choose stays on your roster until this offer wins.")
+-        let base = game.evaluation(of: player, for: club)
+-        page.rows = [Entry(key: "", cells: ["Keep current roster"], detail: page.subtitle + "\n\n" + agentView(player, value: base))]
++        let base = game.scoutedContractValue(of: player, for: club)
++        let rosterNote = full ? page.subtitle + "\n\n" : ""
++        page.rows = [Entry(key: "", cells: ["Keep current roster"], detail: rosterNote + agentView(player, value: base))]
+         let support: Set<Position> = base.receiving == nil ? [] : [.qb, .ot, .og, .c]
+         for option in game.releaseOptions(for: player, club: club) {
+             let changesJob = option.player.position == player.position || support.contains(option.player.position)
+-            let value = changesJob ? game.evaluation(of: player, for: club, releasing: option.id) : base
++            let value = changesJob ? game.scoutedContractValue(of: player, for: club, releasing: option.id) : base
+             page.rows.append(Entry(key: String(option.id), cells: [option.label], detail: option.summary + "\n\n" + agentView(player, value: value)))
+         }
+         return page
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index b06d73a..3ed09e0 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -55,6 +55,32 @@ def test_free_agent_grades_after_hiring_a_scout(send):
+     assert any(before[key] != after[key] for key in before)
+ 
+ 
++def test_spring_offer_describes_the_coachs_actual_opening(send):
++    jobs = send("new", seed=45173)
++    send("job", key=jobs["rows"][0]["key"])
++    send("seasonEnd")
++    send("retention")
++    send("freeAgency")
++    send("load", key=jobs["careerID"])
++    board = send("view", screen="Free agents")
++    player = next(row for row in board["rows"] if row["cells"][0] == "Luca Griffin")
++    assert player["cells"][3] == "Competing to start"
++    terms = dict(key=player["key"], annual=1300, years=1, guaranteed=1300, option="Even")
++    choices = send("releaseOptions", key=player["key"])["rows"]
++    incumbent = "Coach leans toward Tyler O'Brien"
++    for departing, expected_role, competing in [
++        ("Keep current roster", "Competing to start", True),
++        ("DT3 · Everett Carroll", "Competing to start", True),
++        ("DT1 · Tyler O'Brien", "Starter workload", False),
++    ]:
++        choice = next(row for row in choices if row["cells"][0] == departing)
++        release = {"releasing": int(choice["key"])} if choice["key"] else {}
++        forecast = send("previewTerms", **terms, **release)
++        for report in [choice["detail"], forecast["context"]]:
++            assert "Projected job · " + expected_role in report
++            assert (incumbent in report) == competing
++
++
+ def test_role_confidence(send):
+     jobs = send("new", seed=85391)
+     send("job", key=jobs["rows"][0]["key"])
+@@ -877,6 +903,7 @@ def test(engine, saves):
+         assert save_path.read_bytes() == saved
+         test_role_confidence(send)
+         test_free_agent_grades_after_hiring_a_scout(send)
++        test_spring_offer_describes_the_coachs_actual_opening(send)
+         test_injury_return(send, saves)
+         stop()
+         print("All owned picks, camp cutdown, year two, retirement and the read-only archive passed.", flush=True)
+-- 
+2.51.0.windows.1
+

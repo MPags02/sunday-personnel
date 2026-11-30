@@ -1,0 +1,271 @@
+diff --git a/Windows/Desktop.cs b/Windows/Desktop.cs
+index 0f75f254db732470a734214dc0d7b841ac391a86..4369e9b13e9cdbf071e6ab95c9a000d3afa0cf4e 100644
+--- a/Windows/Desktop.cs
++++ b/Windows/Desktop.cs
+@@ -48,6 +48,7 @@ namespace SundayPersonnel {
+     }
+     public class PlayerReports {
+         public string careerProtection { get; set; }
++        public string profileHeadline { get; set; }
+         public string gameLog { get; set; }
+         public string playoffLog { get; set; }
+         public string[] development { get; set; }
+@@ -436,7 +437,7 @@ namespace SundayPersonnel {
+             sections.Add("Player profile", null);
+             if (row.reports != null && row.reports.seasonStats != null) {
+                 sections.Add("Season statistics", row.reports.seasonStats);
+-                Control<TextBlock>("Detail").Text = row.reports.seasonStats[0] + "\n\n" + row.detail;
++                Control<TextBlock>("Detail").Text = (row.reports.profileHeadline ?? row.reports.seasonStats[0]) + "\n\n" + row.detail;
+             }
+             if (row.reports != null && row.reports.receivingAlignment != null) sections.Add("Receiving alignment", new string[0]);
+             if (row.reports != null && row.reports.playoffLog != null) sections.Add("Playoff statistics", new string[0]);
+diff --git a/Windows/Engine/DefenderProfile.swift b/Windows/Engine/DefenderProfile.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..14296772db69a2080434e92b32042e9cc07b6bbc
+--- /dev/null
++++ b/Windows/Engine/DefenderProfile.swift
+@@ -0,0 +1,92 @@
++import Foundation
++
++extension FilmCounts {
++    var firstReadRosterWindow: String? {
++        guard let reads = coverageReads, reads > 0 else { return nil }
++        let open = openWindowsAllowed ?? 0
++        if reads == 1 { return "First read · " + (open == 0 ? "window stayed closed" : "receiver got open") }
++        return "First reads · \(open)/\(reads) open"
++    }
++}
++
++/// Give the roster's first line to recorded work. The season file still owns the full ledger.
++struct DefenderProfile {
++    let headline: String
++    let detail: String?
++    private(set) var showsSpecialSnaps = false
++
++    init?(_ line: PlayerLine, at position: Position) {
++        guard position == .s || position == .lb else { return nil }
++        let teams = line.specialSnaps ?? 0
++        let defense = line.positionSnaps(at: position)
++        if teams > defense {
++            showsSpecialSnaps = true
++            headline = "\(teams) special teams \(teams == 1 ? "snap" : "snaps") · \(defense) on defense"
++            var specialWork = [line.specialTeamsReturnSummary].compactMap { $0 }
++            if let stops = line.puntStops, stops > 0 { specialWork.append("\(stops) punt coverage \(stops == 1 ? "stop" : "stops") under 10 yards") }
++            detail = specialWork.isEmpty ? nil : specialWork.joined(separator: "\n")
++            return
++        }
++
++        let film = line.film
++        let reads = film?.coverageReads ?? 0
++        let second = film?.assignments?.secondCoverage
++        let outlet = film?.assignments?.checkdowns
++        // Compare direct involvements. Being on the field for a run does not establish a run stop.
++        let coverage = reads + (second?.reads ?? 0) + (outlet?.targets ?? 0)
++        let contact = line.runContacts?.contacts ?? 0
++        let rush = film?.rushOpportunities ?? 0
++        if let run = line.runContacts, contact > 0, contact >= rush,
++           contact > coverage || (position == .lb && contact == coverage) {
++            headline = "\(run.stops)/\(contact) first-contact stops"
++            detail = line.recordedTackles?.defensiveBreakdown.map { "Recorded tackles · " + $0 }
++        } else if rush > 0, rush > coverage, rush >= contact {
++            headline = "\(rush) charted pass \(rush == 1 ? "rush" : "rushes") · \(line.pressures) \(line.pressures == 1 ? "pressure" : "pressures")"
++            detail = line.defensiveSacks > 0 ? "\(line.defensiveSacks.formatted()) \(line.defensiveSacks == 1 ? "sack" : "sacks")" : nil
++        } else if coverage > 0 {
++            let work: String
++            if let first = film?.firstReadRosterWindow, reads >= (second?.reads ?? 0), reads >= (outlet?.targets ?? 0) {
++                work = first
++            } else if let second, second.reads >= (outlet?.targets ?? 0) {
++                work = second.defending
++            } else if let outlet {
++                work = "Checkdown targets · \(outlet.catches)/\(outlet.targets) caught"
++            } else { return nil }
++            if let ball = Self.ballProduction(line) {
++                headline = ball
++                detail = work
++            } else {
++                headline = work
++                detail = nil
++            }
++        } else if let ball = Self.ballProduction(line) {
++            headline = ball
++            detail = nil
++        } else if line.pressures > 0 || line.defensiveSacks > 0 {
++            headline = "\(line.defensiveSacks.formatted()) \(line.defensiveSacks == 1 ? "sack" : "sacks") · \(line.pressures) \(line.pressures == 1 ? "pressure" : "pressures")"
++            detail = nil
++        } else if let tackles = line.recordedTackles?.defensiveBreakdown {
++            headline = "Recorded tackles · " + tackles
++            detail = nil
++        } else if defense > 0 {
++            showsSpecialSnaps = teams > 0
++            headline = line.snapSummary(at: position)
++            detail = nil
++        } else { return nil }
++    }
++
++    private static func ballProduction(_ line: PlayerLine) -> String? {
++        if let defended = line.passesDefended, defended > 0 {
++            return "\(line.interceptionsMade ?? 0) INT · \(defended) PD"
++        }
++        let chart = line.coverageCharted == false ? "charted " : ""
++        var parts: [String] = []
++        if let picks = line.interceptionsMade, picks > 0 { parts.append("\(picks) \(chart)INT") }
++        if let defended = line.passBreakups, defended > 0 {
++            parts.append("\(defended) \(chart)\(defended == 1 ? "breakup" : "breakups")")
++        }
++        if !parts.isEmpty { return parts.joined(separator: " · ") }
++        guard line.takeaways > 0 else { return nil }
++        return "\(line.takeaways) \(line.takeaways == 1 ? "takeaway" : "takeaways")"
++    }
++}
+diff --git a/Windows/Engine/Pages.swift b/Windows/Engine/Pages.swift
+index af14dfd8a80928422ab95160e931a22418c421c8..107c1bc2d41b719af74a53d7db2abdf8f599d6e3 100644
+--- a/Windows/Engine/Pages.swift
++++ b/Windows/Engine/Pages.swift
+@@ -447,7 +447,7 @@ struct AlignmentSection: Encodable {
+ 
+ struct PlayerReports: Encodable {
+     var development, draft, draftOverview, valuation, contractEvidence, seasonStats: [String]?
+-    var careerProtection: String?
++    var careerProtection, profileHeadline: String?
+     var receivingAlignment: [AlignmentSection]?
+     var gameLog, playoffLog: String?
+ 
+@@ -511,10 +511,7 @@ private func cornerCoverage(_ line: PlayerLine, year: Int) -> String? {
+     guard let film = line.film else { return nil }
+     let duties = film.assignments
+     var facts: [String] = []
+-    if let reads = film.coverageReads, reads > 0 {
+-        let open = film.openWindowsAllowed ?? 0
+-        var first = reads == 1 ? "First read · " + (open == 0 ? "window stayed closed" : "receiver got open")
+-            : "First reads · \(open)/\(reads) open"
++    if let reads = film.coverageReads, var first = film.firstReadRosterWindow {
+         if let sample = duties?.coverageReference, sample.reads > 1 {
+             first += String(format: " · %.1f expected", sample.expected)
+             if reads != sample.reads { first += " on \(sample.reads) comparable reads" }
+@@ -572,6 +569,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         let lineYear = g.statistics[a.id] == nil ? g.personnelYear - 1 : g.year
+         let cornerFilm = !market && a.position == .cb ? cornerCoverage(line, year: lineYear) : nil
+         if let cornerFilm { detail = [cornerFilm, assignment] }
++        let defender = market ? nil : DefenderProfile(line, at: a.position)
++        if let defender { detail = [defender.detail, assignment].compactMap { $0 } }
+         if !market, let fit = g.backfieldAssessment(for: a, observer: t.id) {
+             detail = ["Staff view · \(fit)", "Coach assignment · \(role.name)", v.evidence]
+         }
+@@ -588,11 +587,11 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+         if !market { detail = g.openingDepthFile(for: a, club: t.id, with: detail) }
+         if let pool = supply[a.position] { detail.append("Draft alternatives · " + pool.summary) }
+         if a.weeksOut > 0 { detail.append("Medical  ·  out \(a.weeksOut) week(s)") }
+-        if let snaps = line.specialSnaps, snaps > 0 {
++        if defender?.showsSpecialSnaps != true, let snaps = line.specialSnaps, snaps > 0 {
+             detail.append("Special teams · \(snaps) snaps · \(line.puntStops ?? 0) punt coverage stops under 10 yards")
+         }
+         if let d, !market && d.years > 0 { detail.append("Current contract  ·  " + offerText(d)) }
+-        if cornerFilm == nil, var assignments = line.film?.assignments {
++        if cornerFilm == nil, defender == nil, var assignments = line.film?.assignments {
+             if assignments.coverageReference?.reads == 1 { assignments.coverageReference = nil }
+             detail += assignments.summary.filter { !v.evidence.contains($0) }
+         }
+@@ -618,7 +617,7 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+                 let year = m.phase.preparesNextSeason ? g.year : g.year - 1
+                 detail.append("\(year) · \(prior)")
+             }
+-        } else if let f = line.film {
++        } else if defender == nil, let f = line.film {
+             if f.passBlocks > 0 { detail.append("\(f.pressuresAllowed) pressures allowed on \(f.passBlocks) charted blocks") }
+             if let rushes = f.rushOpportunities, rushes > 0 { detail.append("\(line.pressures) pressures on \(rushes) rushes · \(line.defensiveSacks.formatted()) sacks") }
+             if cornerFilm == nil, let reads = f.coverageReads, reads > 1 {
+@@ -663,7 +662,8 @@ private func playerPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket, market: B
+                                   contextLabel: market ? "Club estimate / yr" : "Contract")
+         let history = careerFileNotes(g, player: a, observer: t.id, moves: moves[a.id] ?? [])
+         var reports = PlayerReports(g, player: a, observer: t.id)
+-        if cornerFilm != nil { reports.contractEvidence = [v.fit, v.evidence] }
++        if cornerFilm != nil || defender != nil { reports.contractEvidence = [v.fit, v.evidence] }
++        if let defender { reports.profileHeadline = "\(lineYear) regular season · " + defender.headline }
+         if let read = g.receiverValuationRead(for: a, club: t.id, value: v) {
+             reports.valuation = read.lines + ["Agent priority · " + v.agentFocus(for: a)]
+         }
+diff --git a/Windows/test-offseason.py b/Windows/test-offseason.py
+index ed987584bc9db97018426cf7e5f8e497fed72cf1..5a382134c2ba34be6a44bcc900c3e587b2848b0a 100644
+--- a/Windows/test-offseason.py
++++ b/Windows/test-offseason.py
+@@ -61,6 +61,50 @@ def check_corner_profiles(rows, lines, year):
+     return displayed
+ 
+ 
++def check_linebacker_and_safety_profiles(rows, lines, year):
++    displayed = 0
++    for row in rows:
++        if row["card"]["position"] not in ("LB", "S"):
++            continue
++        stats = lines.get(row["key"], {})
++        report = row["reports"]
++        headline = report.get("profileHeadline", "")
++        if not stats.get("snaps"):
++            assert not headline
++            continue
++        assert headline.startswith(f"{year} regular season · ")
++        assert report.get("contractEvidence") and report.get("seasonStats")
++        assert "open windows expected against an average defender" not in row["detail"]
++        teams = stats.get("specialSnaps", 0)
++        defense = stats["snaps"] - teams
++        film = stats.get("film", {})
++        calls = film.get("assignments", {})
++        reads = film.get("coverageReads", 0)
++        covered = reads + calls.get("secondCoverage", {}).get("reads", 0) + calls.get("checkdowns", {}).get("targets", 0)
++        rushes = film.get("rushOpportunities", 0)
++        run = stats.get("runContacts", {})
++        contacts = run.get("contacts", 0)
++        if teams > defense:
++            assert f"{teams} special teams" in headline and f"{defense} on defense" in headline
++            assert "Special teams · " not in row["detail"]
++        elif contacts > max(rushes, covered):
++            assert f'{run["stops"]}/{contacts} first-contact stops' in headline
++        elif rushes > max(contacts, covered):
++            assert f'{rushes} charted pass rush' in headline
++            assert f'{stats["pressures"]} pressure' in headline
++        elif covered > max(contacts, rushes):
++            interceptions = stats.get("interceptionsMade", 0)
++            defended = interceptions + stats.get("passBreakups", 0)
++            if stats.get("coverageCharted") and defended:
++                assert f"{interceptions} INT · {defended} PD" in headline
++            assert any(label in headline + row["detail"] for label in
++                       ("First read", "Second-read coverage", "Checkdown targets"))
++        if reads > 1:
++            assert any("first-read windows allowed" in fact for fact in report["seasonStats"])
++        displayed += 1
++    return displayed
++
++
+ def test_free_agent_grades_after_hiring_a_scout(send):
+     career = send("new", seed=67304)
+     send("job", key=career["rows"][0]["key"])
+@@ -247,7 +291,9 @@ def test(engine, saves):
+         assert page["phase"] == "Season"
+         for room in ("Roster", "Free agents"):
+             assert check_skill_production(send("view", screen=room)["rows"], {}, page["year"]) == 0
+-        assert check_corner_profiles(send("view", screen="Roster")["rows"], {}, page["year"]) == 0
++        opening_roster = send("view", screen="Roster")["rows"]
++        assert check_corner_profiles(opening_roster, {}, page["year"]) == 0
++        assert check_linebacker_and_safety_profiles(opening_roster, {}, page["year"]) == 0
+         matchup_link = next(a for row in page["rows"] for a in row["actions"] if a["title"] == "Open matchup brief")
+         matchup = send("view", screen=matchup_link["option"])
+         assert matchup["subtitle"].endswith(page["subtitle"].split(" · ")[-1].strip())
+@@ -409,6 +455,7 @@ def test(engine, saves):
+             played = saved_game["latestGame"]
+         assert check_skill_production(roster_film, saved_game["statistics"], saved_game["year"]) > 0
+         assert check_corner_profiles(roster_film, saved_game["statistics"], saved_game["year"]) > 0
++        assert check_linebacker_and_safety_profiles(roster_film, saved_game["statistics"], saved_game["year"]) > 0
+         receivers = [row for row in roster_film if row["cells"][1].startswith("WR")]
+         assert receivers and any("Catches/targets" in row["detail"] for row in receivers)
+         for row in receivers:
+@@ -864,7 +911,9 @@ def test(engine, saves):
+         assert page.get("notice") is None
+         prior = plistlib.loads(save_path.read_bytes())["career"]["market"]["lastSeason"]
+         assert check_skill_production(send("view", screen="Roster")["rows"], prior, year - 1) > 0
+-        assert check_corner_profiles(send("view", screen="Roster")["rows"], prior, year - 1) > 0
++        reopened_roster = send("view", screen="Roster")["rows"]
++        assert check_corner_profiles(reopened_roster, prior, year - 1) > 0
++        assert check_linebacker_and_safety_profiles(reopened_roster, prior, year - 1) > 0
+         check_skill_production(send("view", screen="Free agents")["rows"], prior, year - 1)
+         assert send("view", screen=playoff_route)["rows"] == record["rows"]
+         assert [(r["key"], r["card"]) for r in send("view", screen="Roster")["rows"]] == [(r["key"], r["card"]) for r in roster]
