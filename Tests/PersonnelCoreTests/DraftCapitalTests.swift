@@ -2,6 +2,40 @@ import XCTest
 @testable import PersonnelCore
 
 final class DraftCapitalTests: XCTestCase {
+    func testQuarterbackReserveOpportunityRewardsARealOpeningAndStillAllowsASecondProspect() {
+        let prospect = ScoutingEstimate(midpoint: 72, uncertainty: 6)
+        XCTAssertEqual(DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: []), 0)
+        XCTAssertEqual(DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90]), 0)
+        XCTAssertEqual(DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90, 64, 60]), 0)
+        let contender = DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90, 72])
+        let blocked = DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90, 83, 76])
+        XCTAssertGreaterThan(contender, 0)
+        XCTAssertGreaterThan(blocked, contender)
+        let successor = ScoutingEstimate(midpoint: 90, uncertainty: 5)
+        XCTAssertEqual(DraftCapital.quarterbackReserveCompetition(successor, rankedRoom: [93, 83, 76]), 0)
+        let expiring = DraftCapital.incumbent(grade: 80, age: 38, control: 1, at: .qb)
+        XCTAssertLessThan(DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90, expiring]),
+                          DraftCapital.quarterbackReserveCompetition(prospect, rankedRoom: [90, 80]))
+    }
+
+    func testQuarterbackChosenMinutesAgoKeepsTheDraftRoomsOwnReportUntilCamp() throws {
+        var game = Career(seed: 92_867)
+        try game.acceptJob(game.openings[0])
+        let club = try XCTUnwrap(game.clubs.first { $0.id != game.userClub })
+        let role = PlayerRole.preferred(at: .qb, in: club.plan)
+        let scout = game.staffMember(.scouting, club: club.id)
+        var rookie = try XCTUnwrap(game.draft?.board.first { prospect in
+            prospect.athlete.position == .qb && prospect.rivalDraftGrade(for: role, club: club.id, scout: scout)
+                != Evaluation.grade(prospect.athlete, observer: club.id, scoutQuality: scout?.evaluation ?? 65)
+        })
+        rookie.teamID = club.id
+        let draftGrade = rookie.rivalDraftGrade(for: role, club: club.id, scout: scout)
+        XCTAssertEqual(game.draftQuarterbackRoom(on: [rookie.athlete], for: club, selected: [rookie], scout: scout), [])
+        game.market?.contracts[rookie.id] = try Deal(annual: 1_000, years: 4, guaranteed: 2_000, shape: .even)
+        XCTAssertEqual(game.draftQuarterbackRoom(on: [rookie.athlete], for: club, selected: [rookie], scout: scout), [draftGrade])
+        XCTAssertNotEqual(game.draftQuarterbackRoom(on: [rookie.athlete], for: club, selected: [], scout: scout), [draftGrade])
+    }
+
     func testAllPositionsRewardBetterPlayersAndDistinguishAlternatives() {
         for pos in Position.allCases {
             XCTAssertGreaterThan(DraftCapital.talent(90, at: pos), DraftCapital.talent(75, at: pos))

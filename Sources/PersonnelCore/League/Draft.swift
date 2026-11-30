@@ -553,7 +553,10 @@ public extension Career {
             for position in Position.allCases {
                 laterGrades[position]?.sort { a, b in a.grade == b.grade ? a.id < b.id : a.grade > b.grade }
             }
+            let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
+            let fundedQuarterbacks = draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: board.selected, scout: evaluator)
             let floor = Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
+                if position == .qb { return (position, fundedQuarterbacks.first ?? 43) }
                 let seats = position.startingJobs(in: club.plan)
                 let grades = (depth[position] ?? []).map {
                     let control = (market?.contracts[$0.id]?.years ?? 0) + (market?.extensions[$0.id]?.years ?? 0)
@@ -563,16 +566,17 @@ public extension Career {
                 return (position, grades.count < seats ? 43 : grades[seats - 1])
             })
             let pool = board.board.filter { $0.teamID == nil }
-            let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
             var best: (id: Int, score: Double)?
             for p in pool {
                 let pos = p.athlete.position
                 let role = schemeRoles[pos]!
-                let estimated = p.rivalDraftGrade(for: role, club: owner, scout: evaluator)
+                let report = p.rivalDraftEstimate(for: role, club: owner, scout: evaluator)
+                let estimated = report.midpoint
                 let later = laterGrades[pos]?.first { $0.id != p.id }?.grade
                 let roleValue = DraftCapital.competition(grade: estimated, at: pos, seats: pos.startingJobs(in: club.plan),
                                                         incumbent: floor[pos] ?? 43, veteran: veteran[pos], later: later)
-                let score = DraftCapital.talent(estimated, at: pos) + roleValue
+                let reserveCompetition = pos == .qb ? DraftCapital.quarterbackReserveCompetition(report, rankedRoom: fundedQuarterbacks) : 0
+                let score = DraftCapital.talent(estimated, at: pos) + roleValue - reserveCompetition
                     + DraftCapital.scarcity(grade: estimated, alternative: later) + random.unit() * 4
                 if score > (best?.score ?? -.infinity) { best = (p.id, score) }
             }

@@ -31,9 +31,33 @@ enum DraftCapital {
         let sameJob = max(0, Double(alternative + 15 - grade)) * concentration * concentration
         return need - min(18, sameJob)
     }
+
+    /// Only one quarterback plays on a normal snap. Consider which funded reserve job this prospect can actually win.
+    static func quarterbackReserveCompetition(_ estimate: ScoutingEstimate, rankedRoom: [Int]) -> Double {
+        guard rankedRoom.count >= 2 else { return 0 }
+        let backup = rankedRoom[1]
+        // An overlapping report leaves a chance to win the backup job. A clearly superior player has a clear path.
+        let backupMargin = Double(max(0, backup - estimate.low) + max(0, backup - estimate.high)) / 2
+        let emergencyMargin = rankedRoom.count >= 3 ? max(0, rankedRoom[2] - estimate.midpoint) : 0
+        return backupMargin + Double(emergencyMargin)
+    }
 }
 
 extension Career {
+    func draftQuarterbackRoom(on roster: [Athlete], for club: GameClub, selected: [Prospect], scout: StaffMember?) -> [Int] {
+        let role = PlayerRole.preferred(at: .qb, in: club.plan)
+        // Nobody has practiced between picks. A club still has the report it used to select this quarterback.
+        let rookies = Dictionary(uniqueKeysWithValues: selected.filter {
+            $0.teamID == club.id && $0.athlete.position == .qb
+        }.map { ($0.id, $0.rivalDraftGrade(for: role, club: club.id, scout: scout)) })
+        return roster.compactMap { player in
+            let years = (market?.contracts[player.id]?.years ?? 0) + (market?.extensions[player.id]?.years ?? 0)
+            guard years > 0 else { return nil }
+            let grade = rookies[player.id] ?? Evaluation.grade(player, observer: club.id, scoutQuality: scout?.evaluation ?? 65)
+            return DraftCapital.incumbent(grade: grade, age: player.age, control: years, at: .qb)
+        }.sorted(by: >)
+    }
+
     func affordableDraftAlternatives(for club: GameClub, quality: Int) -> [Position: Int] {
         guard let market else { return [:] }
         let room = market.cap - market.committed(club)
