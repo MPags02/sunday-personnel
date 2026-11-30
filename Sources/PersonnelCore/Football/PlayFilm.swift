@@ -134,6 +134,9 @@ public extension PlayEvent {
                 if focus == .deepSafety && pass.deepSafetyID != targetDefender { film.credits.append(safety) }
                 else { film.chart.append(safety) }
             }
+            if let assist = pass.interiorSupport {
+                film.chart.append(FilmFact(label: "Line help", value: "\(name(assist.helperID)) with \(name(assist.blockerID)) vs. \(name(assist.rusherID))"))
+            }
             if let pickup = pass.pickup {
                 let result = pickup.boughtRelease ? "bought time" : (pickup.madeContact ? "contact" : "missed")
                 let opponent = pickupOpponentID.map { " vs. \(name($0))" } ?? ""
