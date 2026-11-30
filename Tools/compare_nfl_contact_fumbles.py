@@ -52,8 +52,15 @@ def record(plays, year):
             line["own_recovery" if recovery == play["posteam"] else "opponent_recovery"] += 1
         else:
             line["recovery_team_unrecorded"] += 1
-        if named(play.get("forced_fumble_player_1_player_id")):
+        forcer = play.get("forced_fumble_player_1_player_id")
+        if named(forcer):
             line["named_force"] += 1
+        recoverer = play.get("fumble_recovery_1_player_id")
+        if named(recoverer) and named(recovery):
+            if recovery == play["posteam"]:
+                line["fumbler_recovers" if recoverer == carrier else "teammate_recovers"] += 1
+            elif named(forcer):
+                line["forcer_recovers" if recoverer == forcer else "other_defender_recovers"] += 1
     if set(cohorts) != {"catch", "sack", "scramble", "designed_run"}:
         raise ValueError(f"Missing play category for {year}")
     return cohorts
