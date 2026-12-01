@@ -1,0 +1,434 @@
+[
+  {
+    "seed": 47931,
+    "observer": 21,
+    "freeAgentListings": 959,
+    "returningListings": 45,
+    "improved": 24,
+    "declined": 7,
+    "unchanged": 14,
+    "largestDecline": {
+      "id": 2125,
+      "name": "Xavier Jefferson",
+      "position": "C",
+      "review": 86,
+      "live": 85,
+      "seenAtReview": 86
+    },
+    "bid": {
+      "id": 2112,
+      "name": "Francisco Akins",
+      "position": "WR",
+      "review": 60,
+      "live": 61,
+      "seenAtReview": 60,
+      "offered": {
+        "key": "2112",
+        "annual": 2000,
+        "years": 1,
+        "guaranteed": 2000,
+        "option": "Even"
+      },
+      "firstTitle": "2027 free agency \u00b7 Round 1",
+      "firstCard": "61",
+      "outcome": "Signed with your club \u00b7 Flint Hills Copperheads",
+      "laterTitle": "2027 free agency \u00b7 Round 1",
+      "oldCard": "61",
+      "liveCard": "61",
+      "liveOverall": 61,
+      "priorClubs": [
+        21
+      ],
+      "currentOwner": null
+    },
+    "oldClubNoLongerCurrent": [
+      {
+        "name": "Brett Chandler",
+        "id": 2137,
+        "range": "91\u201395",
+        "subsequentClubs": [
+          22
+        ]
+      },
+      {
+        "name": "Dorian Ibrahim",
+        "id": 2129,
+        "range": "84\u201388",
+        "subsequentClubs": [
+          14
+        ]
+      },
+      {
+        "name": "Rowan Hall",
+        "id": 2121,
+        "range": "63\u201373",
+        "subsequentClubs": [
+          25
+        ]
+      },
+      {
+        "name": "Fernando Farley",
+        "id": 2114,
+        "range": "53\u201365",
+        "subsequentClubs": []
+      },
+      {
+        "name": "Kwame Alston",
+        "id": 2107,
+        "range": "53\u201363",
+        "subsequentClubs": []
+      },
+      {
+        "name": "Brian Fern\u00e1ndez",
+        "id": 2103,
+        "range": "39\u201353",
+        "subsequentClubs": [
+          10
+        ]
+      },
+      {
+        "name": "Henry Scott",
+        "id": 2113,
+        "range": "34\u201348",
+        "subsequentClubs": []
+      }
+    ],
+    "olderReopenedCardsWithDifferentCurrentAbility": [
+      {
+        "id": 2137,
+        "name": "Brett Chandler",
+        "filed": "91",
+        "savedGrade": 91,
+        "live": 92,
+        "observer": 21
+      },
+      {
+        "id": 2122,
+        "name": "Simon Mensah",
+        "filed": "85",
+        "savedGrade": 85,
+        "live": 88,
+        "observer": 21
+      },
+      {
+        "id": 2129,
+        "name": "Dorian Ibrahim",
+        "filed": "85",
+        "savedGrade": 85,
+        "live": 88,
+        "observer": 21
+      },
+      {
+        "id": 2115,
+        "name": "Finn Coleman",
+        "filed": "76",
+        "savedGrade": 76,
+        "live": 78,
+        "observer": 21
+      },
+      {
+        "id": 2128,
+        "name": "Tristan Owens",
+        "filed": "81",
+        "savedGrade": 81,
+        "live": 80,
+        "observer": 21
+      },
+      {
+        "id": 2138,
+        "name": "Sebastian Wilder",
+        "filed": "76",
+        "savedGrade": 76,
+        "live": 77,
+        "observer": 21
+      },
+      {
+        "id": 2146,
+        "name": "Alexander Archer",
+        "filed": "76",
+        "savedGrade": 76,
+        "live": 77,
+        "observer": 21
+      }
+    ]
+  },
+  {
+    "seed": 65677,
+    "observer": 0,
+    "freeAgentListings": 901,
+    "returningListings": 39,
+    "improved": 14,
+    "declined": 12,
+    "unchanged": 13,
+    "largestDecline": {
+      "id": 50,
+      "name": "Trevor Alvarez",
+      "position": "S",
+      "review": 77,
+      "live": 75,
+      "seenAtReview": 77
+    },
+    "bid": {
+      "id": 33,
+      "name": "Noah Russell",
+      "position": "DT",
+      "review": 61,
+      "live": 62,
+      "seenAtReview": 61,
+      "offered": {
+        "key": "33",
+        "annual": 2550,
+        "years": 1,
+        "guaranteed": 2550,
+        "option": "Even"
+      },
+      "firstTitle": "2027 free agency \u00b7 Round 1",
+      "firstCard": "62",
+      "outcome": "Signed with your club \u00b7 Lake City Herons",
+      "laterTitle": "2027 free agency \u00b7 Round 1",
+      "oldCard": "62",
+      "liveCard": "65",
+      "liveOverall": 65,
+      "priorClubs": [
+        0
+      ],
+      "currentOwner": null
+    },
+    "oldClubNoLongerCurrent": [
+      {
+        "name": "Avery Jordan",
+        "id": 31,
+        "range": "75\u201377",
+        "subsequentClubs": [
+          25
+        ]
+      },
+      {
+        "name": "Trevor Alvarez",
+        "id": 50,
+        "range": "71\u201375",
+        "subsequentClubs": [
+          28
+        ]
+      },
+      {
+        "name": "Micah Burns",
+        "id": 3,
+        "range": "64\u201376",
+        "subsequentClubs": []
+      },
+      {
+        "name": "Marcus Robinson",
+        "id": 35,
+        "range": "60\u201366",
+        "subsequentClubs": [
+          14
+        ]
+      },
+      {
+        "name": "Colby Washington",
+        "id": 53,
+        "range": "53\u201361",
+        "subsequentClubs": [
+          1,
+          9
+        ]
+      },
+      {
+        "name": "Arjun Russell",
+        "id": 24,
+        "range": "48\u201358",
+        "subsequentClubs": [
+          5
+        ]
+      }
+    ],
+    "olderReopenedCardsWithDifferentCurrentAbility": [
+      {
+        "id": 33,
+        "name": "Noah Russell",
+        "filed": "62",
+        "savedGrade": 62,
+        "live": 65,
+        "observer": 0
+      },
+      {
+        "id": 27,
+        "name": "Dominic Conley",
+        "filed": "86",
+        "savedGrade": 86,
+        "live": 85,
+        "observer": 0
+      },
+      {
+        "id": 14,
+        "name": "Devon Tanner",
+        "filed": "83",
+        "savedGrade": 83,
+        "live": 85,
+        "observer": 0
+      },
+      {
+        "id": 31,
+        "name": "Avery Jordan",
+        "filed": "76",
+        "savedGrade": 76,
+        "live": 77,
+        "observer": 0
+      },
+      {
+        "id": 18,
+        "name": "Louis Mensah",
+        "filed": "72",
+        "savedGrade": 72,
+        "live": 74,
+        "observer": 0
+      },
+      {
+        "id": 20,
+        "name": "Amari Fern\u00e1ndez",
+        "filed": "68",
+        "savedGrade": 68,
+        "live": 69,
+        "observer": 0
+      },
+      {
+        "id": 26,
+        "name": "Charles Buckley",
+        "filed": "75",
+        "savedGrade": 75,
+        "live": 77,
+        "observer": 0
+      }
+    ]
+  },
+  {
+    "seed": 86319,
+    "observer": 14,
+    "freeAgentListings": 900,
+    "returningListings": 27,
+    "improved": 18,
+    "declined": 3,
+    "unchanged": 6,
+    "largestDecline": {
+      "id": 727,
+      "name": "Gabriel Avery",
+      "position": "EDGE",
+      "review": 63,
+      "live": 61,
+      "seenAtReview": 63
+    },
+    "bid": {
+      "id": 1436,
+      "name": "Spencer Dixon",
+      "position": "LB",
+      "review": 58,
+      "live": 59,
+      "seenAtReview": 58,
+      "offered": {
+        "key": "1436",
+        "annual": 2000,
+        "years": 1,
+        "guaranteed": 2000,
+        "option": "Even"
+      },
+      "firstTitle": "2027 free agency \u00b7 Round 1",
+      "firstCard": "59",
+      "outcome": "Signed with your club \u00b7 Sun Valley Kestrels",
+      "laterTitle": "2027 free agency \u00b7 Round 1",
+      "oldCard": "59",
+      "liveCard": "59",
+      "liveOverall": 59,
+      "priorClubs": [
+        14
+      ],
+      "currentOwner": null
+    },
+    "oldClubNoLongerCurrent": [
+      {
+        "name": "Drew Duarte",
+        "id": 1426,
+        "range": "75\u201378",
+        "subsequentClubs": [
+          26
+        ]
+      },
+      {
+        "name": "Drew Gallagher",
+        "id": 1435,
+        "range": "58\u201368",
+        "subsequentClubs": []
+      },
+      {
+        "name": "Kai Booker",
+        "id": 1445,
+        "range": "62\u201363",
+        "subsequentClubs": [
+          17
+        ]
+      },
+      {
+        "name": "Jacob Serrano",
+        "id": 1451,
+        "range": "49\u201361",
+        "subsequentClubs": []
+      },
+      {
+        "name": "Jonathan Flores",
+        "id": 1419,
+        "range": "46\u201360",
+        "subsequentClubs": [
+          17
+        ]
+      },
+      {
+        "name": "Miles Hayes",
+        "id": 1412,
+        "range": "37\u201349",
+        "subsequentClubs": []
+      }
+    ],
+    "olderReopenedCardsWithDifferentCurrentAbility": [
+      {
+        "id": 1429,
+        "name": "Jos\u00e9 Hines",
+        "filed": "92",
+        "savedGrade": 92,
+        "live": 93,
+        "observer": 14
+      },
+      {
+        "id": 1430,
+        "name": "Santiago Reed",
+        "filed": "79",
+        "savedGrade": 79,
+        "live": 80,
+        "observer": 14
+      },
+      {
+        "id": 1424,
+        "name": "Reuben Archer",
+        "filed": "74",
+        "savedGrade": 74,
+        "live": 73,
+        "observer": 14
+      },
+      {
+        "id": 1426,
+        "name": "Drew Duarte",
+        "filed": "75",
+        "savedGrade": 75,
+        "live": 76,
+        "observer": 14
+      },
+      {
+        "id": 1443,
+        "name": "Lincoln Bishop",
+        "filed": "73",
+        "savedGrade": 73,
+        "live": 72,
+        "observer": 14
+      }
+    ]
+  }
+]
