@@ -25,31 +25,40 @@ final class SafetyKickAtQuarterTests: XCTestCase {
     }
 
     func testLiveGamebookPreservesQuarterRestartAndNormalHalftimeKick() throws {
-        // A different kickoff spot changes which offense is backed up at the end of a quarter.
-        let fixtures: [(UInt64, Int, Int)] = [(31628, 47, 3), (31628, 178, 2),
-                                              (73154, 103, 3), (33809, 49, 2)]
-        var witnessed = Set<Int>()
-        for (universe, id, period) in fixtures where !witnessed.contains(period) {
-            let league = Career(seed: universe)
-            let fixture = try XCTUnwrap(league.schedule.first { $0.id == id })
-            let seed = universe &* 0x9e3779b97f4a7c15 &+ UInt64(id)
-            var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: seed)
-            let book = game.finish()
-            guard let index = book.events.firstIndex(where: { $0.quarter == period && $0.points == 2 && $0.scoringSeconds == 0 }) else { continue }
-            witnessed.insert(period)
-            let score = book.events[index], restart = book.events[index + 1]
-            XCTAssertEqual(score.kind, .sack)
-            XCTAssertEqual(restart.kind, .kickoff)
-            XCTAssertEqual(restart.quarter, period + 1)
-            XCTAssertEqual(restart.seconds, 900)
-            if period == 3 {
-                XCTAssertEqual(restart.safetyKick?.kickingClub, score.offenseID)
-                XCTAssertEqual(restart.offenseID, score.scoringTeam)
-            } else {
-                XCTAssertNil(restart.safetyKick)
-                XCTAssertNil(restart.onside)
+        let clubs = Career(seed: 774992).clubs
+        let home = clubs[7], away = clubs[8]
+        for period in [2, 3] {
+            var receivers = Set<Int>()
+            for seed in UInt64(0)..<256 {
+                var game = try FootballGame(home: home, away: away, seed: seed,
+                    regulationQuarter: period, seconds: 1, homeDriveAt: 1, homeTimeouts: 0,
+                    homeDown: 3, yardsToGo: 12, awayTimeouts: 0)
+                let score = try XCTUnwrap(game.advance())
+                guard score.kind == .sack && score.points == 2 else { continue }
+                XCTAssertEqual(score.quarter, period)
+                XCTAssertEqual(score.scoringSeconds, 0)
+                XCTAssertEqual(score.spot + score.yards, 0)
+                XCTAssertEqual(score.scoringTeam, away.id)
+                XCTAssertEqual(game.record.homePoints, 0)
+                XCTAssertEqual(game.record.awayPoints, 2)
+                let restart = try XCTUnwrap(game.advance())
+                XCTAssertEqual(restart.kind, .kickoff)
+                XCTAssertEqual(restart.quarter, period + 1)
+                XCTAssertEqual(restart.seconds, 900)
+                if period == 3 {
+                    XCTAssertEqual(restart.safetyKick?.kickingClub, score.offenseID)
+                    XCTAssertEqual(restart.offenseID, score.scoringTeam)
+                } else {
+                    var opening = try FootballGame(home: home, away: away, seed: seed)
+                    let firstReceiver = try XCTUnwrap(opening.advance()).offenseID
+                    XCTAssertEqual(restart.offenseID, firstReceiver == home.id ? away.id : home.id)
+                    XCTAssertNil(restart.safetyKick)
+                    XCTAssertNil(restart.onside)
+                }
+                receivers.insert(restart.offenseID)
+                if period == 3 || receivers.count == 2 { break }
             }
+            XCTAssertEqual(receivers, period == 2 ? [home.id, away.id] : [away.id])
         }
-        XCTAssertEqual(witnessed, [2, 3])
     }
 }
