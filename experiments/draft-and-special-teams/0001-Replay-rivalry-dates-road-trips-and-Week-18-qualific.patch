@@ -1,0 +1,425 @@
+From a1209794cc5b042ab025cf7edd2994923edacf09 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:01:54 -0600
+Subject: [PATCH] Replay rivalry dates, road trips and Week 18 qualification on
+ stored calendars
+
+---
+ .../DeadlineRoles/ObserveByes.swift           |  16 +-
+ Tools/Experiments/DeadlineRoles/RIVALRIES.md  |  46 ++++++
+ .../DeadlineRoles/private-deadline.ps1        |  24 ++-
+ .../DeadlineRoles/replay_rivalries.py         | 156 ++++++++++++++++++
+ .../DeadlineRoles/rivalry_calendars.py        | 101 ++++++++++++
+ 5 files changed, 339 insertions(+), 4 deletions(-)
+ create mode 100644 Tools/Experiments/DeadlineRoles/RIVALRIES.md
+ create mode 100644 Tools/Experiments/DeadlineRoles/replay_rivalries.py
+ create mode 100644 Tools/Experiments/DeadlineRoles/rivalry_calendars.py
+
+diff --git a/Tools/Experiments/DeadlineRoles/ObserveByes.swift b/Tools/Experiments/DeadlineRoles/ObserveByes.swift
+index afcdebf..84e3074 100644
+--- a/Tools/Experiments/DeadlineRoles/ObserveByes.swift
++++ b/Tools/Experiments/DeadlineRoles/ObserveByes.swift
+@@ -5,11 +5,21 @@ import PersonnelCore
+ var byClub = [Int: Set<Int>]()
+ var byWeek = [Int: Int]()
+ var annual = [Int: [Fixture]]()
+-for year in 2026..<2058 {
+-    let finish = (0..<32).map { index in
++let assorted = CommandLine.arguments.dropFirst(2).contains("--assorted")
++var random = RandomSource(seed: 40_107)
++for year in 2026..<(assorted ? 2154 : 2058) {
++    var finish = (0..<32).map { index in
+         let division = index / 4
+         return division * 4 + (index % 4 + division + year) % 4
+     }
++    if assorted {
++        for division in 0..<8 {
++            let base = division * 4
++            for slot in stride(from: 3, through: 1, by: -1) {
++                finish.swapAt(base + slot, base + random.integer(0...slot))
++            }
++        }
++    }
+     let games = CalendarMaker.regularSeason(year: year, finish: finish)
+     annual[year] = games
+     precondition(games.count == 272)
+@@ -27,6 +37,6 @@ print("Team-seasons by bye week", byWeek.sorted { $0.key < $1.key })
+ for (club, weeks) in byClub.sorted(by: { $0.key < $1.key }) {
+     print(club, weeks.sorted())
+ }
+-if CommandLine.arguments.count == 2 {
++if CommandLine.arguments.count >= 2 {
+     try JSONEncoder().encode(annual).write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+ }
+diff --git a/Tools/Experiments/DeadlineRoles/RIVALRIES.md b/Tools/Experiments/DeadlineRoles/RIVALRIES.md
+new file mode 100644
+index 0000000..9859f4e
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/RIVALRIES.md
+@@ -0,0 +1,46 @@
++# Division games, rematches and road trips
++
++The 2021–26 NFL schedules put 330 of 576 division games in Weeks 4–15. All 96 finales were division games. Across 288 home-and-away series, the return leg came two to seventeen weeks later. The most common gap was five weeks (31 series). The 2026 schedule includes the Giants at the Eagles and the Cardinals at the Seahawks in Week 9. [NFL schedule release](https://media.nfl.com/football-information/2026/news/2026-nfl-schedule-announced) · [NFL schedule-making process](https://operations.nfl.com/calendar-events/nfl-schedule/making-the-schedule)
++
++Use the same schedule inputs with [the #153 game](https://github.com/MPags02/sunday-personnel/commit/36204f3bd4d40f9b26359aedc8eb13aeba53ff25) and [the #157 candidate](https://github.com/MPags02/sunday-personnel/commit/3f9a91b03cd43b9cc6fc964c59a5b5102d933a27). Compile `ObserveByes.swift` against each optimized PersonnelCore and run the two executables with individual JSON output paths. The optional `--assorted` flag adds 128 seasons with a reproducibly shuffled division finish. Supply [the published schedule table](https://github.com/nflverse/nfldata/blob/master/data/games.csv) as the last argument. The observer restores the canceled 2022 Bills–Bengals fixture to its original scheduled date for calendar comparisons. [NFL's posted 2022 schedule](https://www.nfl.com/schedules/2022/by-week/week-17)
++
++```powershell
++.\prior-calendar.exe prior.json
++.\candidate-calendar.exe proposed.json
++python rivalry_calendars.py prior.json proposed.json games.csv
++.\prior-calendar.exe prior-assorted.json --assorted
++.\candidate-calendar.exe proposed-assorted.json --assorted
++python rivalry_calendars.py prior-assorted.json proposed-assorted.json games.csv
++```
++
++| Measure | #153, 32 slates | #157, same 32 | #157, 128 shuffled slates | NFL, six slates |
++| --- | ---: | ---: | ---: | ---: |
++| Division games in Weeks 4–15 | 0 / 3,072 | 1,656 / 3,072 | 6,640 / 12,288 | 330 / 576 |
++| Division games per nonfinal week | 0 or 16 | 1–8 | 0–9 | 1–10 |
++| Weeks between home and away legs | 15 | 2–17 | 2–17 | 2–17 |
++| Team-seasons with a five-game home or road stand | 119 / 1,024 | 0 / 1,024 | 0 / 4,096 | 0 / 192 |
++| Team-seasons with a four-game maximum | 300 / 1,024 | 21 / 1,024 | 56 / 4,096 | 5 / 192 |
++| Most opponents coming off an unmatched bye for one club | 3 | 3 | 3 | 4 |
++
++The observer pairs each fixture by ID, opponent and home team and independently compares the bye for each team. Those checks passed for all 8,704 original fixtures and all 34,816 fixtures in the second sample. Every club saw all six possible division finale opponent/venue combinations in both candidate samples. In the original 32 slates each club had only one. Across the shuffled sample, one nonfinal week had no rivalry and one had nine. Club venues and full-week rest establish the travel and recovery comparisons. Neither league's treatment here measures miles, time zones or short rest between daily kickoffs.
++
++### Play complete Windows seasons
++
++```powershell
++python replay_rivalries.py $candidateEngine flint-two-years --reference-engine $byeEngine
++python replay.py $preByeEngine prepare old-magnolia --seed 26902 --job 2
++python replay_rivalries.py $candidateEngine magnolia-two-years --old-week-eight old-magnolia/week-8.career
++```
++
++The first game uses the actual offered Flint Hills job, seed 26901. Trade for Luis Young in Week 9, save, advance to the finale, read both conferences' playoff races, advance and reopen the year-one box from the second year. The other game starts from the original public `5dc503b` Magnolia save, including its preexisting Week 9 bye, live trade offer and dated prior results.
++
++| Career | GM decisions and results |
++| --- | --- |
++| New Flint Hills, 2026 | Went to division rival Big Bend in Week 9 and acquired WR Luis Young at WR6. Four resting clubs added no game stats. Curtis Hernández and Levi Gray each progressed from three weeks out to two. In Weeks 15–18, Channel Bay played at Laurel City, Mill Creek, Granite Coast and Pacific Point, going 2–2. |
++| Same Flint Hills, 2027 | Went to Prairie City for its Week 18 finale. Prairie City entered 8–8 outside the projected playoff field, won 31–9 and finished 9–8 as the #7 wild card. The year-one Week 8 film and box reopened as Flint Hills at Silver Basin, 17–27. |
++| Existing Magnolia, 2026 | Its original Week 9 bye stood. The GM sent DT Lorenzo Ibrahim to Pacific Point for S Hunter Smith and the 2029 second. The 16 resting clubs added no game stats and all 22 observed multiweek active-roster injuries advanced a week. North Sound retained its already scheduled five road games in Weeks 14–18. |
++| Same Magnolia, 2027 | Magnolia's bye moved to Week 11. The league's longest road run was now three. The prior Week 8 Columbia Narrows at Magnolia film reopened with its original 17–22 score. |
++
++The two careers completed 1,088 regular-season games. The schedule's first row contained the GM's own game before and after the finale. The fresh opening matched the #153 game on all personnel, open jobs and the random state. A bye can naturally repeat in another year. Flint Hills drew Week 10 in both seasons.
++
++The private Windows desktop check in `private-deadline.ps1 -Finale` reopens `flint-two-years/second-before-finale.career` with its actual career UUID. At 760×545 it opens Standings → Season schedule. The action and the complete first matchup row, including both clubs and “Upcoming,” were inside the window without scrolling. The row's selected detail read “Flint Hills Copperheads at Prairie City Bison.” Other league games remain below.
+diff --git a/Tools/Experiments/DeadlineRoles/private-deadline.ps1 b/Tools/Experiments/DeadlineRoles/private-deadline.ps1
+index 42b2718..b48a8df 100644
+--- a/Tools/Experiments/DeadlineRoles/private-deadline.ps1
++++ b/Tools/Experiments/DeadlineRoles/private-deadline.ps1
+@@ -1,6 +1,6 @@
+ param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$CareerFile,
+       [Parameter(Mandatory)][string]$CareerID, [Parameter(Mandatory)][string]$Log,
+-      [switch]$WithOffer, [switch]$Injuries, [switch]$WithReturn, [switch]$OnPrivate)
++      [switch]$WithOffer, [switch]$Injuries, [switch]$WithReturn, [switch]$Finale, [switch]$OnPrivate)
+ $ErrorActionPreference = 'Stop'
+ $exe = (Resolve-Path $Executable).Path
+ $fixture = (Resolve-Path $CareerFile).Path
+@@ -13,6 +13,7 @@ if (!$OnPrivate) {
+     if ($WithOffer) { $child += ' -WithOffer' }
+     if ($Injuries) { $child += ' -Injuries' }
+     if ($WithReturn) { $child += ' -WithReturn' }
++    if ($Finale) { $child += ' -Finale' }
+     exit [PrivateQaDesktop]::Run((Get-Process -Id $PID).Path, $child, $env:SUNDAY_DEADLINE_QA)
+ }
+ [PrivateQaDesktop]::Verify($env:SUNDAY_DEADLINE_QA)
+@@ -29,6 +30,27 @@ try {
+     Click load
+     ResizeDesktop 760 545
+     $dot = [char]0x00B7
++    if ($Finale) {
++        $area = (WindowRoot).Current.BoundingRectangle
++        Click room-Standings
++        $schedule = WaitControl 'Season schedule' -ByName
++        if (!$area.Contains($schedule.Current.BoundingRectangle)) { throw 'Season schedule requires scrolling.' }
++        $schedule.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
++        $null = WaitControl 'Week 18' -ByName
++        $entries = WaitControl Entries
++        $grid = $entries.GetCurrentPattern([System.Windows.Automation.GridPattern]::Pattern)
++        if ($grid.Current.RowCount -ne 16) { throw 'Missing a division finale.' }
++        foreach ($column in 0..2) {
++            $cell = $grid.GetItem(0,$column).Current
++            if ($cell.IsOffscreen -or !$area.Contains($cell.BoundingRectangle)) { throw 'First matchup requires scrolling.' }
++            Write-Output ('First matchup cell ' + $column + ' at ' + $cell.BoundingRectangle + ' inside ' + $area)
++        }
++        $detail = (WaitControl Detail).Current.Name
++        if ($detail -notlike '*Flint Hills Copperheads at Prairie City Bison*') { throw "Wrong first matchup: $detail" }
++        Write-Output $detail
++        CloseDesktop
++        return
++    }
+     if ($Injuries) {
+         $label = if ($WithOffer) { '2 starters injured' } else { "RB Taylor Abbott $dot Out 7 weeks" }
+         $area = (WindowRoot).Current.BoundingRectangle
+diff --git a/Tools/Experiments/DeadlineRoles/replay_rivalries.py b/Tools/Experiments/DeadlineRoles/replay_rivalries.py
+new file mode 100644
+index 0000000..634c50b
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/replay_rivalries.py
+@@ -0,0 +1,156 @@
++"""Play the #157 division calendar through the trading deadline, playoffs and year rollover."""
++import argparse
++from itertools import groupby
++from pathlib import Path
++import shutil
++import sys
++import tempfile
++
++from replay import buy_receiver, fork, read_career, session
++from replay_schedules import dates, next_season, review, verify_rest
++
++
++def standings(send):
++    fields = {}
++    for side in (0, 1):
++        field = send("view", screen=f"Playoff picture/{side}")
++        fields.update({int(row["key"]): row["cells"] for row in field["rows"]})
++    return fields
++
++
++def relevant_rows(send, state, week):
++    page = send("view", screen=f"Schedule/{week}")
++    team = state["userClub"]
++    games = [g for g in state["schedule"] if g["week"] == week]
++    by_id = {int(row["key"]): row for row in page["rows"]}
++    assert set(by_id) == {g["id"] for g in games}
++    own = next((g for g in games if team in (g["home"], g["away"])), None)
++    if own:
++        assert int(page["rows"][0]["key"]) == own["id"]
++        return page["rows"][0]["cells"]
++    assert "has a bye" in page["subtitle"]
++    return [page["subtitle"]]
++
++
++def road_trips(state):
++    calendar = [g for g in state["schedule"] if g["week"] <= 18]
++    clubs = state["clubs"]
++    trips = []
++    for team in clubs:
++        club = team["id"]
++        games = sorted((g for g in calendar if club in (g["home"],g["away"])), key=lambda g:g["week"])
++        for home, members in groupby(games, key=lambda g:g["home"] == club):
++            group = list(members)
++            if not home:
++                trips.append((len(group), club, group))
++    longest, team, games = max(trips, key=lambda trip: trip[0])
++    print("Longest road trip", clubs[team]["name"], longest,
++          [(g["week"], clubs[g["home"]]["name"], g["awayScore"], g["homeScore"]) for g in games], flush=True)
++
++
++def play_finale(send, save, dest, label):
++    entering = read_career(save, include_history=False)
++    assert entering["week"] == 18
++    year = entering["year"]
++    print("Week 18 first schedule row", relevant_rows(send, entering, 18), flush=True)
++    before = standings(send)
++    shutil.copyfile(save, dest / f"{label}-before-finale.career")
++    send("week")
++    finished = read_career(save, include_history=False)
++    assert finished["week"] == 19
++    after = standings(send)
++    print("Week 18 GM result", relevant_rows(send, finished, 18), flush=True)
++    for g in sorted((g for g in finished["schedule"] if g["week"] == 18), key=lambda g:g["id"]):
++        away, home = g["away"], g["home"]
++        assert away // 4 == home // 4
++        print("Division finale",year,before[away],"at",before[home],
++              g["awayScore"],g["homeScore"],"to",after[away],after[home],flush=True)
++    road_trips(finished)
++    send("seasonEnd")
++    return finished
++
++
++def run(engine, dest, reference, old):
++    if old:
++        opening, save = fork(old, dest)
++    else:
++        dest.mkdir(parents=True, exist_ok=False)
++        with session(engine, dest) as send:
++            jobs = send("new", seed=26901)
++            send("job", key=jobs["rows"][0]["key"])
++            save = dest / (jobs["careerID"] + ".career")
++        opening = read_career(save, include_history=False)
++        if reference:
++            with tempfile.TemporaryDirectory() as folder, session(reference, Path(folder)) as send:
++                jobs = send("new", seed=26901)
++                send("job", key=jobs["rows"][0]["key"])
++                untouched = read_career(Path(folder) / (jobs["careerID"] + ".career"), include_history=False)
++            assert all(untouched[k] == opening[k] for k in ("clubs", "offices", "openings", "random"))
++            before, after = dates(untouched), dates(opening)
++            assert before != after
++            assert [(i,h,a) for i,_,h,a in before] == [(i,h,a) for i,_,h,a in after]
++    frozen = dates(opening)
++    club = opening["userClub"]
++    print("Opening club",opening["clubs"][club]["name"],"current year and week",opening["year"],opening["week"],flush=True)
++    with session(engine, dest, opening["id"]) as send:
++        for _ in range(opening["week"], 9):
++            send("week")
++        current = read_career(save, include_history=False)
++        assert current["week"] == 9 and frozen == dates(current)
++        office = send("view", screen="Office")
++        print("Deadline week", relevant_rows(send, current, 9), office["subtitle"], flush=True)
++        week_nine_rivals = [g for g in current["schedule"] if g["week"] == 9 and g["home"] // 4 == g["away"] // 4]
++        print("Week 9 division fixtures", [(g["id"], current["clubs"][g["away"]]["name"],
++                                            current["clubs"][g["home"]]["name"]) for g in week_nine_rivals], flush=True)
++        last = next(row for row in office["rows"] if row["key"] == "last-game")
++        archive = next(a["option"] for a in last["actions"] if a["title"] == "Open game")
++        book = send("view", screen=archive)
++        first_game = book["title"], book["subtitle"]
++        if old:
++            desk = send("view", screen="Trade calls")
++            offer = next(r for r in desk["rows"] if r["cells"][0] == "Incoming call" and "Lorenzo Ibrahim" in r["detail"])
++            print("Accepted offer",offer["detail"].splitlines()[:5],flush=True)
++            send("acceptTrade", key=offer["key"],screen="Trade calls")
++        else:
++            player, _, room, _ = buy_receiver(send, club)
++            desk = send("completeProposal", screen=room)
++            arrival = next(r for r in desk["rows"] if r["key"] == player)
++            print("Completed trade", arrival["cells"], flush=True)
++        before = read_career(save, include_history=False)
++        send("week")
++        verify_rest(before, read_career(save, include_history=False))
++        assert "closed" in send("view", screen="Trade calls")["subtitle"].lower()
++        for _ in range(10,18):
++            send("week")
++        first = play_finale(send, save, dest, "first")
++        review(first, club)
++        assert frozen == dates(first)
++        next_season(send)
++    with session(engine, dest, opening["id"]) as send:
++        second = read_career(save, include_history=False)
++        assert second["year"] == first["year"] + 1 and second["week"] == 1
++        second_dates = dates(second)
++        assert any(4 <= w <= 15 and h // 4 == a // 4 for _,w,h,a in second_dates)
++        for _ in range(17):
++            send("week")
++        final = play_finale(send, save, dest, "second")
++        review(final, final["userClub"])
++        assert dates(final) == second_dates
++    with session(engine, dest, opening["id"]) as send:
++        reopened = send("view", screen=archive)
++        assert first_game == (reopened["title"], reopened["subtitle"])
++        assert any(a["title"] == "Box score" for a in reopened["actions"])
++        print("Reopened year-one game", archive, *first_game, flush=True)
++
++
++if __name__ == "__main__":
++    if hasattr(sys.stdout,"reconfigure"):
++        sys.stdout.reconfigure(encoding="utf8")
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("engine", type=Path)
++    cli.add_argument("empty_output", type=Path)
++    cli.add_argument("--old-week-eight", type=Path)
++    cli.add_argument("--reference-engine", type=Path)
++    args = cli.parse_args()
++    run(args.engine.resolve(), args.empty_output.resolve(), args.reference_engine.resolve() if args.reference_engine else None,
++        args.old_week_eight)
+diff --git a/Tools/Experiments/DeadlineRoles/rivalry_calendars.py b/Tools/Experiments/DeadlineRoles/rivalry_calendars.py
+new file mode 100644
+index 0000000..1812a81
+--- /dev/null
++++ b/Tools/Experiments/DeadlineRoles/rivalry_calendars.py
+@@ -0,0 +1,101 @@
++"""Compare every scheduled right and league rivalry/rest distributions on matched slates."""
++import argparse
++from collections import Counter, defaultdict
++import csv
++from itertools import groupby
++import json
++from pathlib import Path
++
++
++def fictional(path):
++    raw = json.loads(path.read_text(encoding="utf8"))
++    return {year: [(g["id"], g["week"], g["home"], g["away"], g["home"] // 4 == g["away"] // 4)
++                   for g in games] for year, games in raw.items()}
++
++
++def real(path):
++    result = defaultdict(list)
++    with path.open(encoding="utf-8-sig", newline="") as stream:
++        for g in csv.DictReader(stream):
++            if g["game_type"] == "REG" and 2021 <= int(g["season"]) <= 2026:
++                result[g["season"]].append((g["game_id"], int(g["week"]), g["home_team"],
++                                            g["away_team"], g["div_game"] == "1"))
++    # NFL.com retains this canceled fixture on the published Week 17 schedule.
++    # Include its venue/date for travel and rest schedules only. It has no score.
++    canceled = ("2022_17_BUF_CIN", 17, "CIN", "BUF", False)
++    if not any(g[:4] == canceled[:4] for g in result["2022"]):
++        result["2022"].append(canceled)
++    return result
++
++
++def dates(games):
++    clubs = defaultdict(list)
++    for _, week, home, away, _ in games:
++        clubs[home].append((week, away, True))
++        clubs[away].append((week, home, False))
++    ordered = {club: sorted(rows) for club, rows in clubs.items()}
++    byes = {}
++    for club, rows in ordered.items():
++        played = {week for week, _, _ in rows}
++        assert len(played) == len(rows) == 17
++        byes[club], = set(range(1, 19)) - played
++    return ordered, byes
++
++
++def summarize(label, calendars):
++    gaps, weekly, stands, unequal, annual_middle, short_pairs = (Counter() for _ in range(6))
++    same_team_games = Counter()
++    finals = defaultdict(set)
++    for year, games in calendars.items():
++        assert len(games) == 272
++        clubs, byes = dates(games)
++        division_weeks = Counter(w for _, w, _, _, div in games if div)
++        assert division_weeks[18] == 16 and sum(division_weeks.values()) == 96
++        weekly.update(division_weeks[w] for w in range(1, 18))
++        annual_middle[sum(division_weeks[w] for w in range(4, 16))] += 1
++        series = defaultdict(list)
++        for _, week, home, away, div in games:
++            if div:
++                series[tuple(sorted((home, away)))].append((week, home))
++            if week == 18:
++                finals[home].add((away, True))
++                finals[away].add((home, False))
++        short = 0
++        for pair in series.values():
++            (first, host), (second, other_host) = sorted(pair)
++            assert host != other_host
++            gaps[second - first] += 1
++            short += second - first <= 3
++        short_pairs[short] += 1
++        for club, rows in clubs.items():
++            stands[max(len(list(group)) for _, group in groupby(rows, key=lambda g: g[2]))] += 1
++            unequal[sum(byes[opponent] + 1 == week and byes[club] + 1 != week
++                        for week, opponent, _ in rows)] += 1
++            same_team_games.update(after[0] - before[0] for before, after in zip(rows, rows[1:])
++                                   if before[1] == after[1])
++    middle = sum(k * n for k, n in annual_middle.items())
++    print(label, "middle division games", middle, "/", len(calendars) * 96,
++          "annual range", (min(annual_middle), max(annual_middle)))
++    for title, values in [("division games per nonfinal week", weekly), ("home-and-away rematch gap", gaps),
++                          ("pairs meeting within three weeks per season", short_pairs),
++                          ("consecutive team games vs same opponent, weeks apart", same_team_games),
++                          ("longest venue stand per team-season", stands),
++                          ("opponents with an unequal bye advantage per club", unequal),
++                          ("distinct finale opponent/venue by club", Counter(map(len, finals.values())))]:
++        print(title, sorted(values.items()))
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    for key in ("baseline", "candidate", "nfl"):
++        cli.add_argument(key, type=Path)
++    args = cli.parse_args()
++    old, new, nfl = fictional(args.baseline), fictional(args.candidate), real(args.nfl)
++    assert old.keys() == new.keys()
++    for year in old:
++        rights = lambda rows: sorted((i, h, a) for i, _, h, a, _ in rows)
++        assert rights(old[year]) == rights(new[year])
++        assert dates(old[year])[1] == dates(new[year])[1]
++    print("Matched fixture IDs, home fields, opponents and individual bye dates", len(new) * 272, "fixtures")
++    for label, calendars in [("Baseline", old), ("Candidate", new), ("NFL", nfl)]:
++        summarize(label, calendars)
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,5375 @@
+From 39a0eb67b3c770558125e564e6f83ef7d5eafc36 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 00:49:32 -0600
+Subject: [PATCH] Compare six funded coordinator decisions across the next
+ season
+
+---
+ Tools/Experiments/StaffReplacement/README.md  |  34 +
+ .../StaffReplacement/collect_reviews.py       |  47 +
+ .../StaffReplacement/finish_spring.py         |  30 +
+ Tools/Experiments/StaffReplacement/main.swift | 119 +++
+ .../receipts/paired-51671-2026-3.json         | 869 ++++++++++++++++++
+ .../receipts/paired-72843-2030-0.json         | 793 ++++++++++++++++
+ .../receipts/paired-72843-2030-25.json        | 801 ++++++++++++++++
+ .../receipts/paired-84217-2026-25.json        | 869 ++++++++++++++++++
+ .../receipts/paired-84217-2027-22.json        | 869 ++++++++++++++++++
+ .../receipts/paired-84217-2027-8.json         | 801 ++++++++++++++++
+ .../Experiments/StaffReplacement/summarize.py |  37 +
+ 11 files changed, 5269 insertions(+)
+ create mode 100644 Tools/Experiments/StaffReplacement/README.md
+ create mode 100644 Tools/Experiments/StaffReplacement/collect_reviews.py
+ create mode 100644 Tools/Experiments/StaffReplacement/finish_spring.py
+ create mode 100644 Tools/Experiments/StaffReplacement/main.swift
+ create mode 100644 Tools/Experiments/StaffReplacement/receipts/paired-51671-2026-3.json
+ create mode 100644 Tools/Experiments/StaffReplacement/receipts/paired-72843-2030-0.json
+ create mode 100644 Tools/Experiments/StaffReplacement/receipts/paired-72843-2030-25.json
+ create mode 100644 Tools/Experiments/StaffReplacement/receipts/paired-84217-2026-25.json
+ create mode 100644 Tools/Experiments/StaffReplacement/receipts/paired-84217-2027-22.json
+ create mode 100644 Tools/Experiments/StaffReplacement/receipts/paired-84217-2027-8.json
+ create mode 100644 Tools/Experiments/StaffReplacement/summarize.py
+
+diff --git a/Tools/Experiments/StaffReplacement/README.md b/Tools/Experiments/StaffReplacement/README.md
+new file mode 100644
+index 0000000..fa4b182
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/README.md
+@@ -0,0 +1,34 @@
++# Hiring the next coordinator after a promotion
++
++In three careers on `50ee53d`, over 13 complete seasons, rivals made 72 head appointments and 36 coordinator appointments. All 36 coordinators replaced somebody promoted to head coach. The replacement transaction always takes the cheapest available coach in the departing role. [Open vacancy](https://github.com/MPags02/sunday-personnel/issues/160) · [Voluntary retention and changes](https://github.com/MPags02/sunday-personnel/issues/133)
++
++The numbers below compare two real candidates the team could fund immediately before the first one accepted. All trials use their actual role and game-day instructions through the next 17 matchups. Each fixture receives 32 matching draws per candidate. The cheaper hire was the one in the saved career. The alternative kept the prior scheme.
++
++| Seed, spring after season and club | Actual hire | Affordable alternate | Alternate margin/game | 95% fixture interval |
++| --- | --- | --- | ---: | ---: |
++| 84217, 2026 Piedmont | Keane Robinson | Sean Evans | +1.43 | +0.58 to +2.22 |
++| 51671, 2026 Fox River | Ellis Berry | Marcel Barrett | −0.23 | −2.17 to +1.56 |
++| 84217, 2027 Bayou Port | Abel Martin | Gregory Liu | −0.21 | −0.93 to +0.57 |
++| 84217, 2027 Big Bend | Ellis Bates | Cecil Barker | −0.41 | −1.81 to +0.92 |
++| 72843, 2030 Piedmont | Aaron Cameron | Sebastian Malone | +2.34 | +1.27 to +3.46 |
++| 72843, 2030 Lake City | Sebastian Malone | Grant Graham | −1.02 | −1.84 to −0.20 |
++
++Malone was available for the first of the two 2030 jobs, then took the second. Both improvements cannot be purchased at once. Positive changes in passing yards or an individual defender's coverage also do not alone identify the better team.
++
++## Replay
++
++Use the same game revision for the Windows engine and testable Swift module. Run three or five seasons in new folders. Copy the actual retention checkpoint into a fresh season. For example:
++
++```text
++python -B Tools/Experiments/StaffReplacement/collect_reviews.py PersonnelEngine.exe 84217 3 seed84217
++python -B Tools/Experiments/StaffReplacement/finish_spring.py PersonnelEngine.exe seed84217/2026-retention/<saved-id>.career opening84217
++swiftc -O -I <PersonnelCore-module-directory> Tools/Experiments/StaffReplacement/main.swift <PersonnelCore.lib> -o paired-coaches.exe
++paired-coaches.exe seed84217/2026-review opening84217 25 232 32 piedmont.json
++python -B Tools/Experiments/StaffReplacement/summarize.py piedmont.json
++```
++
++The seed/year/club/alternate identifiers in table order are `84217/2026/25/232`, `51671/2026/3/232`, `84217/2027/8/233`, `84217/2027/22/231`, `72843/2030/25/233`, and `72843/2030/0/257`. The 51671 and 72843 audit careers used five seasons each.
++
++Each week first applies ordinary waivers, practice recruitment, roster work, trade review and funded free-agent signings. Both game variants share the resulting rosters, injuries, field and familiarity. Each staff still prepares its own plan against the opposing club. The alternate gets no familiarity bonus. The real career advances independently, producing the next week's actual rosters. Four comparisons had separately retained next-season finish files; all 68 corresponding team scores and opponent scores matched those files. The two 2031 season comparisons began at the final archived spring, with no independent season-end file for that career.
++
++The per-fixture reports retain score, passing, rushing and two returning players at the affected unit. The player study selects the prior season's highest-snap returning QB and WR for an offensive hire, or edge and corner for a defensive hire. The bootstrap resamples fixtures as clusters. Its interval describes this team's schedule and the sampled draws.
+diff --git a/Tools/Experiments/StaffReplacement/collect_reviews.py b/Tools/Experiments/StaffReplacement/collect_reviews.py
+new file mode 100644
+index 0000000..c10b114
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/collect_reviews.py
+@@ -0,0 +1,47 @@
++"""Collect real pre- and post-retention checkpoints without changing an existing career."""
++from argparse import ArgumentParser
++from pathlib import Path
++import shutil
++import runpy
++
++
++def play(engine, seed, seasons, root):
++    helpers = runpy.run_path(str(Path(__file__).resolve().parents[3] / "Windows/test-offer-comparison.py"))
++    live = root / "live"
++    live.mkdir(parents=True)
++    with helpers["engine"](engine, live) as send:
++        page = send("new", seed=seed)
++        career = live / (page["careerID"] + ".career")
++        send("job", key=page["rows"][0]["key"])
++        for _ in range(seasons):
++            send("seasonEnd")
++            year = helpers["read_career"](career, include_history=False)["year"]
++            def snapshot(label):
++                destination = root / f"{year}-{label}"
++                destination.mkdir()
++                shutil.copy2(career, destination / career.name)
++            snapshot("review")
++            page = send("retention")
++            snapshot("retention")
++            spring = helpers["read_career"](career, include_history=False)
++            if not isinstance(spring.get("userClub"), int):
++                send("job", key=page["rows"][0]["key"])
++            send("freeAgency")
++            for _ in range(6):
++                send("resolve")
++            page = send("draft")
++            while page["phase"] == "Draft":
++                page = send("pick", screen="Scouting", key=page["rows"][0]["key"])
++            send("finishPreseason")
++            send("camp")
++            send("next")
++
++
++if __name__ == "__main__":
++    parser = ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("seed", type=int)
++    parser.add_argument("seasons", type=int)
++    parser.add_argument("directory", type=Path)
++    args = parser.parse_args()
++    play(args.engine, args.seed, args.seasons, args.directory)
+diff --git a/Tools/Experiments/StaffReplacement/finish_spring.py b/Tools/Experiments/StaffReplacement/finish_spring.py
+new file mode 100644
+index 0000000..ee5b5a6
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/finish_spring.py
+@@ -0,0 +1,30 @@
++"""Finish an untouched retention checkpoint and save its real Week 1 for paired field trials."""
++from argparse import ArgumentParser
++from pathlib import Path
++import runpy
++import shutil
++
++
++if __name__ == "__main__":
++    parser = ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("spring", type=Path)
++    parser.add_argument("target", type=Path)
++    args = parser.parse_args()
++    args.target.mkdir(parents=True)
++    career = args.target / args.spring.name
++    shutil.copyfile(args.spring, career)
++    game = runpy.run_path(str(Path(__file__).resolve().parents[3] / "Windows/test-offer-comparison.py"))
++    with game["engine"](args.engine, args.target) as send:
++        page = send("load", key=career.stem)
++        if not isinstance(game["read_career"](career, include_history=False).get("userClub"), int):
++            send("job", key=page["rows"][0]["key"])
++        send("freeAgency")
++        for _ in range(6):
++            send("resolve")
++        page = send("draft")
++        while page["phase"] == "Draft":
++            page = send("pick", screen="Scouting", key=page["rows"][0]["key"])
++        send("finishPreseason")
++        send("camp")
++        send("next")
+diff --git a/Tools/Experiments/StaffReplacement/main.swift b/Tools/Experiments/StaffReplacement/main.swift
+new file mode 100644
+index 0000000..850d986
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/main.swift
+@@ -0,0 +1,119 @@
++import Foundation
++@testable import PersonnelCore
++
++// Usage: replay PRE_RETENTION_DIRECTORY WEEK_ONE_DIRECTORY CLUB CANDIDATE DRAWS OUT.json
++func readCareer(_ directory: String) throws -> Career {
++    let disk = CareerDisk(directory: URL(fileURLWithPath: directory))
++    let ids = try disk.ids()
++    precondition(ids.count == 1)
++    return try disk.load(ids[0])
++}
++
++func enteringGames(_ opening: Career) throws -> Career {
++    var state = opening
++    state.settleWaivers()
++    let invitations = state.openingPracticeRecruitment ? try state.fillRivalPracticeSquads() : []
++    let vacancy = try state.prepareRivalRosters()
++    if state.week.isMultiple(of: 2) && state.week <= 9 { state.runTradeDesk() }
++    if vacancy || state.dueForUpgradeReview || state.market?.offers.isEmpty == false {
++        try state.resolveMarketRound(settlingWaivers: false)
++    }
++    try state.finishPracticeInvitations(invitations)
++    if state.week == 9 { state.reviewRivalQuarterbackRooms() }
++    state.market?.recordTrainingWeek(year: state.year, clubs: state.clubs)
++    state.recordInstructionWeek()
++    return state
++}
++
++struct Totals: Encodable {
++    var points = 0, allowed = 0, attempts = 0, passingYards = 0, sacks = 0, rushes = 0, rushingYards = 0
++    var returningPlayers = [String: [String: Int]]()
++    mutating func record(_ game: GameRecord, club: GameClub, home: Bool, returning: Set<Int>) {
++        points += home ? game.homePoints : game.awayPoints
++        allowed += home ? game.awayPoints : game.homePoints
++        for person in club.players {
++            guard let line = game.players[person.id] else { continue }
++            attempts += line.attempts
++            passingYards += line.passYards
++            sacks += line.sacksTaken
++            rushes += line.rushes
++            rushingYards += line.rushYards
++            if returning.contains(person.id) {
++                let role: [String: Int]
++                switch person.position {
++                case .qb: role = ["attempts": line.attempts, "passYards": line.passYards, "sacks": line.sacksTaken]
++                case .wr: role = ["targets": line.targets, "catches": line.catches, "receivingYards": line.receivingYards]
++                case .edge: role = ["pressures": line.pressures, "rushOpportunities": line.film?.rushOpportunities ?? 0]
++                default: role = ["targetsAgainst": line.film?.timesTargeted ?? 0, "catchesAgainst": line.film?.catchesAllowed ?? 0]
++                }
++                var counts = returningPlayers[person.name, default: [:]]
++                for (key, value) in role { counts[key, default: 0] += value }
++                returningPlayers[person.name] = counts
++            }
++        }
++    }
++}
++
++struct PairedWeek: Encodable {
++    let week, opponent, actualFor, actualAgainst, draws: Int
++    let staff: String
++    let alternative: String
++    let original, counterfactual: Totals
++}
++
++let args = CommandLine.arguments
++let before = try readCareer(args[1])
++var career = try readCareer(args[2])
++let club = Int(args[3])!, alternateID = Int(args[4])!, draws = Int(args[5])!
++let alternate = before.staffOffice!.candidates.first { $0.id == alternateID }!
++let role = alternate.role
++precondition([StaffRole.offense, .defense].contains(role))
++let incumbent = career.staffMember(role, club: club)!
++let returning = Set((role == .offense ? [Position.qb, .wr] : [.edge, .cb]).compactMap { position in
++    let older = Set(before.clubs[club].players.filter { $0.position == position }.map(\.id))
++    return career.clubs[club].players.filter { older.contains($0.id) }.max {
++        (before.statistics[$0.id]?.snaps ?? 0) < (before.statistics[$1.id]?.snaps ?? 0)
++    }?.id
++})
++let funding = before.staffOffice!.budgets[club] - before.staffOffice!.payroll(at: club)
++    + before.staffMember(role, club: club)!.salary
++precondition(alternate.salary <= funding)
++if role == .offense { precondition(career.staffOffice!.offensiveCaller(at: club)?.id == incumbent.id) }
++var rows: [PairedWeek] = []
++while career.week <= 18 {
++    let week = career.week
++    guard let fixture = career.matchup(for: club) else { try career.advanceWeek(); continue }
++    let entering = try enteringGames(career)
++    let isHome = fixture.home == club
++    let rival = isHome ? fixture.away : fixture.home
++    var alternative = entering
++    let index = alternative.staffOffice!.staffs[club].firstIndex { $0.role == role }!
++    alternative.staffOffice!.staffs[club][index] = alternate
++    alternative.refreshScheme(club)
++    // Equal installation familiarity isolates each caller and his instructions at this real roster.
++    alternative.clubs[club].plan.offensiveFamiliarity = entering.clubs[club].plan.offensiveFamiliarity
++    alternative.clubs[club].plan.defensiveFamiliarity = entering.clubs[club].plan.defensiveFamiliarity
++    let states = [entering, alternative]
++    var results = [Totals(), Totals()]
++    for variant in states.indices {
++        let state = states[variant]
++        let home = state.weeklyPlan(for: fixture.home, against: fixture.away).team
++        let away = state.weeklyPlan(for: fixture.away, against: fixture.home).team
++        for draw in 0..<draws {
++            let seed = UInt64(921_027 + fixture.id * 13_139 + draw * 71)
++            var game = try FootballGame(home: home, away: away, seed: seed)
++            results[variant].record(game.finish(), club: isHome ? home : away, home: isHome, returning: returning)
++        }
++    }
++    try career.advanceWeek()
++    let played = career.schedule.first { $0.id == fixture.id }!
++    rows.append(PairedWeek(week: week, opponent: rival,
++                           actualFor: isHome ? played.homeScore! : played.awayScore!,
++                           actualAgainst: isHome ? played.awayScore! : played.homeScore!, draws: draws,
++                           staff: incumbent.name, alternative: alternate.name,
++                           original: results[0], counterfactual: results[1]))
++}
++precondition(rows.count == 17)
++let encoder = JSONEncoder()
++encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++try encoder.encode(rows).write(to: URL(fileURLWithPath: args[6]), options: .atomic)
+diff --git a/Tools/Experiments/StaffReplacement/receipts/paired-51671-2026-3.json b/Tools/Experiments/StaffReplacement/receipts/paired-51671-2026-3.json
+new file mode 100644
+index 0000000..ceb6550
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/receipts/paired-51671-2026-3.json
+@@ -0,0 +1,869 @@
++[
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 6,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 704,
++      "attempts" : 1041,
++      "passingYards" : 6180,
++      "points" : 546,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 34,
++          "receivingYards" : 279,
++          "targets" : 58
++        },
++        "Leandro Francis" : {
++          "attempts" : 1028,
++          "passYards" : 6127,
++          "sacks" : 40
++        }
++      },
++      "rushes" : 1022,
++      "rushingYards" : 4811,
++      "sacks" : 42
++    },
++    "draws" : 32,
++    "opponent" : 2,
++    "original" : {
++      "allowed" : 822,
++      "attempts" : 1250,
++      "passingYards" : 7965,
++      "points" : 677,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 47,
++          "receivingYards" : 419,
++          "targets" : 78
++        },
++        "Leandro Francis" : {
++          "attempts" : 1230,
++          "passYards" : 7853,
++          "sacks" : 39
++        }
++      },
++      "rushes" : 773,
++      "rushingYards" : 3862,
++      "sacks" : 40
++    },
++    "staff" : "Ellis Berry",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 28,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 601,
++      "attempts" : 918,
++      "passingYards" : 5899,
++      "points" : 677,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 36,
++          "receivingYards" : 364,
++          "targets" : 52
++        },
++        "Leandro Francis" : {
++          "attempts" : 915,
++          "passYards" : 5892,
++          "sacks" : 16
++        }
++      },
++      "rushes" : 1108,
++      "rushingYards" : 5451,
++      "sacks" : 16
++    },
++    "draws" : 32,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 605,
++      "attempts" : 1205,
++      "passingYards" : 8500,
++      "points" : 688,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 55,
++          "receivingYards" : 592,
++          "targets" : 80
++        },
++        "Leandro Francis" : {
++          "attempts" : 1175,
++          "passYards" : 8328,
++          "sacks" : 40
++        }
++      },
++      "rushes" : 746,
++      "rushingYards" : 3482,
++      "sacks" : 43
++    },
++    "staff" : "Ellis Berry",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 30,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 508,
++      "attempts" : 882,
++      "passingYards" : 5967,
++      "points" : 890,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 48,
++          "receivingYards" : 478,
++          "targets" : 68
++        },
++        "Leandro Francis" : {
++          "attempts" : 875,
++          "passYards" : 5907,
++          "sacks" : 14
++        }
++      },
++      "rushes" : 1216,
++      "rushingYards" : 6607,
++      "sacks" : 14
++    },
++    "draws" : 32,
++    "opponent" : 0,
++    "original" : {
++      "allowed" : 774,
++      "attempts" : 1227,
++      "passingYards" : 9118,
++      "points" : 943,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 53,
++          "receivingYards" : 513,
++          "targets" : 88
++        },
++        "Leandro Francis" : {
++          "attempts" : 1219,
++          "passYards" : 9099,
++          "sacks" : 33
++        }
++      },
++      "rushes" : 785,
++      "rushingYards" : 4507,
++      "sacks" : 33
++    },
++    "staff" : "Ellis Berry",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 44,
++    "actualFor" : 23,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 823,
++      "attempts" : 1001,
++      "passingYards" : 6118,
++      "points" : 755,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 40,
++          "receivingYards" : 366,
++          "targets" : 70
++        },
++        "Leandro Francis" : {
++          "attempts" : 981,
++          "passYards" : 6000,
++          "sacks" : 15
++        }
++      },
++      "rushes" : 1147,
++      "rushingYards" : 5498,
++      "sacks" : 15
++    },
++    "draws" : 32,
++    "opponent" : 15,
++    "original" : {
++      "allowed" : 972,
++      "attempts" : 1383,
++      "passingYards" : 8065,
++      "points" : 678,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 56,
++          "receivingYards" : 506,
++          "targets" : 95
++        },
++        "Leandro Francis" : {
++          "attempts" : 1352,
++          "passYards" : 7930,
++          "sacks" : 23
++        }
++      },
++      "rushes" : 684,
++      "rushingYards" : 3392,
++      "sacks" : 24
++    },
++    "staff" : "Ellis Berry",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 6,
++    "actualFor" : 19,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 438,
++      "attempts" : 876,
++      "passingYards" : 5869,
++      "points" : 692,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 18,
++          "receivingYards" : 140,
++          "targets" : 30
++        },
++        "Leandro Francis" : {
++          "attempts" : 858,
++          "passYards" : 5779,
++          "sacks" : 30
++        }
++      },
++      "rushes" : 1097,
++      "rushingYards" : 4784,
++      "sacks" : 31
++    },
++    "draws" : 32,
++    "opponent" : 12,
++    "original" : {
++      "allowed" : 364,
++      "attempts" : 1147,
++      "passingYards" : 7947,
++      "points" : 799,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 28,
++          "receivingYards" : 310,
++          "targets" : 52
++        },
++        "Leandro Francis" : {
++          "attempts" : 1135,
++          "passYards" : 7860,
++          "sacks" : 46
++        }
++      },
++      "rushes" : 842,
++      "rushingYards" : 3621,
++      "sacks" : 46
++    },
++    "staff" : "Ellis Berry",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 30,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 742,
++      "attempts" : 971,
++      "passingYards" : 6992,
++      "points" : 640,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 26,
++          "receivingYards" : 248,
++          "targets" : 35
++        },
++        "Leandro Francis" : {
++          "attempts" : 902,
++          "passYards" : 6522,
++          "sacks" : 21
++        }
++      },
++      "rushes" : 1003,
++      "rushingYards" : 3906,
++      "sacks" : 25
++    },
++    "draws" : 32,
++    "opponent" : 13,
++    "original" : {
++      "allowed" : 685,
++      "attempts" : 1222,
++      "passingYards" : 8783,
++      "points" : 833,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 27,
++          "receivingYards" : 259,
++          "targets" : 43
++        },
++        "Leandro Francis" : {
++          "attempts" : 1184,
++          "passYards" : 8633,
++          "sacks" : 34
++        }
++      },
++      "rushes" : 753,
++      "rushingYards" : 3358,
++      "sacks" : 35
++    },
++    "staff" : "Ellis Berry",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 16,
++    "actualFor" : 24,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 572,
++      "attempts" : 904,
++      "passingYards" : 5810,
++      "points" : 570,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 27,
++          "receivingYards" : 269,
++          "targets" : 49
++        },
++        "Leandro Francis" : {
++          "attempts" : 886,
++          "passYards" : 5711,
++          "sacks" : 26
++        }
++      },
++      "rushes" : 1092,
++      "rushingYards" : 4888,
++      "sacks" : 27
++    },
++    "draws" : 32,
++    "opponent" : 14,
++    "original" : {
++      "allowed" : 670,
++      "attempts" : 1313,
++      "passingYards" : 8794,
++      "points" : 749,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 45,
++          "receivingYards" : 413,
++          "targets" : 71
++        },
++        "Leandro Francis" : {
++          "attempts" : 1246,
++          "passYards" : 8439,
++          "sacks" : 42
++        }
++      },
++      "rushes" : 749,
++      "rushingYards" : 3716,
++      "sacks" : 48
++    },
++    "staff" : "Ellis Berry",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 26,
++    "actualFor" : 38,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 630,
++      "attempts" : 850,
++      "passingYards" : 6125,
++      "points" : 949,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 27,
++          "receivingYards" : 274,
++          "targets" : 37
++        },
++        "Leandro Francis" : {
++          "attempts" : 846,
++          "passYards" : 6087,
++          "sacks" : 11
++        }
++      },
++      "rushes" : 1248,
++      "rushingYards" : 7064,
++      "sacks" : 11
++    },
++    "draws" : 32,
++    "opponent" : 31,
++    "original" : {
++      "allowed" : 629,
++      "attempts" : 1174,
++      "passingYards" : 9158,
++      "points" : 1067,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 48,
++          "receivingYards" : 522,
++          "targets" : 68
++        },
++        "Leandro Francis" : {
++          "attempts" : 1162,
++          "passYards" : 9072,
++          "sacks" : 23
++        }
++      },
++      "rushes" : 877,
++      "rushingYards" : 5178,
++      "sacks" : 27
++    },
++    "staff" : "Ellis Berry",
++    "week" : 8
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 14,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 651,
++      "attempts" : 879,
++      "passingYards" : 6677,
++      "points" : 876,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 22,
++          "receivingYards" : 154,
++          "targets" : 34
++        },
++        "Leandro Francis" : {
++          "attempts" : 879,
++          "passYards" : 6677,
++          "sacks" : 17
++        }
++      },
++      "rushes" : 1150,
++      "rushingYards" : 6209,
++      "sacks" : 17
++    },
++    "draws" : 32,
++    "opponent" : 28,
++    "original" : {
++      "allowed" : 716,
++      "attempts" : 1164,
++      "passingYards" : 8686,
++      "points" : 933,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 29,
++          "receivingYards" : 297,
++          "targets" : 46
++        },
++        "Leandro Francis" : {
++          "attempts" : 1164,
++          "passYards" : 8686,
++          "sacks" : 29
++        }
++      },
++      "rushes" : 889,
++      "rushingYards" : 4922,
++      "sacks" : 29
++    },
++    "staff" : "Ellis Berry",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 29,
++    "actualFor" : 17,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 608,
++      "attempts" : 916,
++      "passingYards" : 7184,
++      "points" : 1101,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 19,
++          "receivingYards" : 216,
++          "targets" : 33
++        },
++        "Leandro Francis" : {
++          "attempts" : 904,
++          "passYards" : 7034,
++          "sacks" : 9
++        }
++      },
++      "rushes" : 1317,
++      "rushingYards" : 7855,
++      "sacks" : 9
++    },
++    "draws" : 32,
++    "opponent" : 29,
++    "original" : {
++      "allowed" : 758,
++      "attempts" : 1302,
++      "passingYards" : 10141,
++      "points" : 1098,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 38,
++          "receivingYards" : 354,
++          "targets" : 65
++        },
++        "Leandro Francis" : {
++          "attempts" : 1291,
++          "passYards" : 10060,
++          "sacks" : 37
++        }
++      },
++      "rushes" : 903,
++      "rushingYards" : 5767,
++      "sacks" : 38
++    },
++    "staff" : "Ellis Berry",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 12,
++    "actualFor" : 38,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 562,
++      "attempts" : 855,
++      "passingYards" : 6950,
++      "points" : 1038,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 20,
++          "receivingYards" : 201,
++          "targets" : 32
++        },
++        "Leandro Francis" : {
++          "attempts" : 819,
++          "passYards" : 6733,
++          "sacks" : 17
++        }
++      },
++      "rushes" : 1346,
++      "rushingYards" : 7287,
++      "sacks" : 22
++    },
++    "draws" : 32,
++    "opponent" : 30,
++    "original" : {
++      "allowed" : 650,
++      "attempts" : 1296,
++      "passingYards" : 9967,
++      "points" : 1033,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 35,
++          "receivingYards" : 263,
++          "targets" : 61
++        },
++        "Leandro Francis" : {
++          "attempts" : 1277,
++          "passYards" : 9861,
++          "sacks" : 31
++        }
++      },
++      "rushes" : 1003,
++      "rushingYards" : 5904,
++      "sacks" : 31
++    },
++    "staff" : "Ellis Berry",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 20,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 693,
++      "attempts" : 926,
++      "passingYards" : 5266,
++      "points" : 496,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 27,
++          "receivingYards" : 300,
++          "targets" : 38
++        },
++        "Leandro Francis" : {
++          "attempts" : 885,
++          "passYards" : 5092,
++          "sacks" : 22
++        }
++      },
++      "rushes" : 926,
++      "rushingYards" : 4054,
++      "sacks" : 24
++    },
++    "draws" : 32,
++    "opponent" : 4,
++    "original" : {
++      "allowed" : 714,
++      "attempts" : 1276,
++      "passingYards" : 7467,
++      "points" : 540,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 35,
++          "receivingYards" : 281,
++          "targets" : 65
++        },
++        "Leandro Francis" : {
++          "attempts" : 1239,
++          "passYards" : 7331,
++          "sacks" : 34
++        }
++      },
++      "rushes" : 681,
++      "rushingYards" : 3166,
++      "sacks" : 34
++    },
++    "staff" : "Ellis Berry",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 21,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 686,
++      "attempts" : 926,
++      "passingYards" : 5842,
++      "points" : 680,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 25,
++          "receivingYards" : 240,
++          "targets" : 35
++        },
++        "Leandro Francis" : {
++          "attempts" : 901,
++          "passYards" : 5703,
++          "sacks" : 32
++        }
++      },
++      "rushes" : 1100,
++      "rushingYards" : 5343,
++      "sacks" : 33
++    },
++    "draws" : 32,
++    "opponent" : 8,
++    "original" : {
++      "allowed" : 752,
++      "attempts" : 1165,
++      "passingYards" : 7376,
++      "points" : 754,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 36,
++          "receivingYards" : 311,
++          "targets" : 50
++        },
++        "Leandro Francis" : {
++          "attempts" : 1165,
++          "passYards" : 7376,
++          "sacks" : 28
++        }
++      },
++      "rushes" : 748,
++      "rushingYards" : 3885,
++      "sacks" : 28
++    },
++    "staff" : "Ellis Berry",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 38,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 502,
++      "attempts" : 888,
++      "passingYards" : 5718,
++      "points" : 656,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 20,
++          "receivingYards" : 253,
++          "targets" : 33
++        },
++        "Leandro Francis" : {
++          "attempts" : 864,
++          "passYards" : 5543,
++          "sacks" : 19
++        }
++      },
++      "rushes" : 1194,
++      "rushingYards" : 5071,
++      "sacks" : 19
++    },
++    "draws" : 32,
++    "opponent" : 18,
++    "original" : {
++      "allowed" : 607,
++      "attempts" : 1233,
++      "passingYards" : 8398,
++      "points" : 820,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 20,
++          "receivingYards" : 197,
++          "targets" : 49
++        },
++        "Leandro Francis" : {
++          "attempts" : 1202,
++          "passYards" : 8260,
++          "sacks" : 32
++        }
++      },
++      "rushes" : 799,
++      "rushingYards" : 3758,
++      "sacks" : 33
++    },
++    "staff" : "Ellis Berry",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 3,
++    "actualFor" : 30,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 784,
++      "attempts" : 992,
++      "passingYards" : 6563,
++      "points" : 718,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 25,
++          "receivingYards" : 230,
++          "targets" : 42
++        },
++        "Leandro Francis" : {
++          "attempts" : 992,
++          "passYards" : 6563,
++          "sacks" : 34
++        }
++      },
++      "rushes" : 1039,
++      "rushingYards" : 4731,
++      "sacks" : 34
++    },
++    "draws" : 32,
++    "opponent" : 2,
++    "original" : {
++      "allowed" : 826,
++      "attempts" : 1333,
++      "passingYards" : 8795,
++      "points" : 696,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 38,
++          "receivingYards" : 376,
++          "targets" : 74
++        },
++        "Leandro Francis" : {
++          "attempts" : 1310,
++          "passYards" : 8695,
++          "sacks" : 45
++        }
++      },
++      "rushes" : 730,
++      "rushingYards" : 3463,
++      "sacks" : 46
++    },
++    "staff" : "Ellis Berry",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 12,
++    "actualFor" : 17,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 547,
++      "attempts" : 858,
++      "passingYards" : 6292,
++      "points" : 616,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 19,
++          "receivingYards" : 281,
++          "targets" : 33
++        },
++        "Leandro Francis" : {
++          "attempts" : 830,
++          "passYards" : 6128,
++          "sacks" : 24
++        }
++      },
++      "rushes" : 1066,
++      "rushingYards" : 4683,
++      "sacks" : 25
++    },
++    "draws" : 32,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 590,
++      "attempts" : 1120,
++      "passingYards" : 8994,
++      "points" : 796,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 16,
++          "receivingYards" : 155,
++          "targets" : 32
++        },
++        "Leandro Francis" : {
++          "attempts" : 1063,
++          "passYards" : 8631,
++          "sacks" : 31
++        }
++      },
++      "rushes" : 797,
++      "rushingYards" : 3675,
++      "sacks" : 34
++    },
++    "staff" : "Ellis Berry",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 47,
++    "alternative" : "Marcel Barrett",
++    "counterfactual" : {
++      "allowed" : 634,
++      "attempts" : 912,
++      "passingYards" : 6069,
++      "points" : 838,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 26,
++          "receivingYards" : 216,
++          "targets" : 35
++        },
++        "Leandro Francis" : {
++          "attempts" : 904,
++          "passYards" : 6028,
++          "sacks" : 16
++        }
++      },
++      "rushes" : 1209,
++      "rushingYards" : 6238,
++      "sacks" : 16
++    },
++    "draws" : 32,
++    "opponent" : 0,
++    "original" : {
++      "allowed" : 642,
++      "attempts" : 1219,
++      "passingYards" : 8612,
++      "points" : 852,
++      "returningPlayers" : {
++        "Cole Tanner" : {
++          "catches" : 35,
++          "receivingYards" : 419,
++          "targets" : 57
++        },
++        "Leandro Francis" : {
++          "attempts" : 1206,
++          "passYards" : 8500,
++          "sacks" : 44
++        }
++      },
++      "rushes" : 821,
++      "rushingYards" : 4329,
++      "sacks" : 44
++    },
++    "staff" : "Ellis Berry",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/receipts/paired-72843-2030-0.json b/Tools/Experiments/StaffReplacement/receipts/paired-72843-2030-0.json
+new file mode 100644
+index 0000000..6c2479c
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/receipts/paired-72843-2030-0.json
+@@ -0,0 +1,793 @@
++[
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 24,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 861,
++      "attempts" : 944,
++      "passingYards" : 7377,
++      "points" : 714,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 42,
++          "rushOpportunities" : 428
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 159,
++          "targetsAgainst" : 220
++        }
++      },
++      "rushes" : 922,
++      "rushingYards" : 3966,
++      "sacks" : 57
++    },
++    "draws" : 32,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 858,
++      "attempts" : 888,
++      "passingYards" : 7637,
++      "points" : 783,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 48,
++          "rushOpportunities" : 422
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 137,
++          "targetsAgainst" : 199
++        }
++      },
++      "rushes" : 1001,
++      "rushingYards" : 4308,
++      "sacks" : 55
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 34,
++    "actualFor" : 27,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 729,
++      "attempts" : 825,
++      "passingYards" : 7576,
++      "points" : 823,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 81,
++          "rushOpportunities" : 526
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 246,
++          "targetsAgainst" : 296
++        }
++      },
++      "rushes" : 980,
++      "rushingYards" : 4215,
++      "sacks" : 31
++    },
++    "draws" : 32,
++    "opponent" : 2,
++    "original" : {
++      "allowed" : 742,
++      "attempts" : 814,
++      "passingYards" : 7431,
++      "points" : 835,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 70,
++          "rushOpportunities" : 487
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 249,
++          "targetsAgainst" : 306
++        }
++      },
++      "rushes" : 982,
++      "rushingYards" : 4527,
++      "sacks" : 37
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 6,
++    "actualFor" : 13,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 483,
++      "attempts" : 930,
++      "passingYards" : 7869,
++      "points" : 761,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 88,
++          "rushOpportunities" : 495
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 188,
++          "targetsAgainst" : 269
++        }
++      },
++      "rushes" : 1170,
++      "rushingYards" : 4193,
++      "sacks" : 35
++    },
++    "draws" : 32,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 429,
++      "attempts" : 906,
++      "passingYards" : 8276,
++      "points" : 763,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 79,
++          "rushOpportunities" : 494
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 179,
++          "targetsAgainst" : 250
++        }
++      },
++      "rushes" : 1144,
++      "rushingYards" : 3998,
++      "sacks" : 39
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 38,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 762,
++      "attempts" : 850,
++      "passingYards" : 7590,
++      "points" : 702,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 17,
++          "rushOpportunities" : 396
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 225,
++          "targetsAgainst" : 286
++        }
++      },
++      "rushes" : 848,
++      "rushingYards" : 2868,
++      "sacks" : 29
++    },
++    "draws" : 32,
++    "opponent" : 4,
++    "original" : {
++      "allowed" : 721,
++      "attempts" : 865,
++      "passingYards" : 7546,
++      "points" : 682,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 23,
++          "rushOpportunities" : 380
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 194,
++          "targetsAgainst" : 265
++        }
++      },
++      "rushes" : 905,
++      "rushingYards" : 3087,
++      "sacks" : 41
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 19,
++    "actualFor" : 13,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 813,
++      "attempts" : 895,
++      "passingYards" : 8162,
++      "points" : 750,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 89,
++          "rushOpportunities" : 547
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 229,
++          "targetsAgainst" : 307
++        }
++      },
++      "rushes" : 990,
++      "rushingYards" : 3674,
++      "sacks" : 43
++    },
++    "draws" : 32,
++    "opponent" : 5,
++    "original" : {
++      "allowed" : 811,
++      "attempts" : 893,
++      "passingYards" : 7591,
++      "points" : 758,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 74,
++          "rushOpportunities" : 525
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 245,
++          "targetsAgainst" : 336
++        }
++      },
++      "rushes" : 1055,
++      "rushingYards" : 4042,
++      "sacks" : 44
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 12,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 656,
++      "attempts" : 947,
++      "passingYards" : 7893,
++      "points" : 679,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 53,
++          "rushOpportunities" : 468
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 107,
++          "targetsAgainst" : 178
++        }
++      },
++      "rushes" : 1100,
++      "rushingYards" : 3633,
++      "sacks" : 51
++    },
++    "draws" : 32,
++    "opponent" : 6,
++    "original" : {
++      "allowed" : 808,
++      "attempts" : 915,
++      "passingYards" : 8557,
++      "points" : 860,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 58,
++          "rushOpportunities" : 497
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 113,
++          "targetsAgainst" : 192
++        }
++      },
++      "rushes" : 1131,
++      "rushingYards" : 3517,
++      "sacks" : 42
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 27,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 834,
++      "attempts" : 866,
++      "passingYards" : 8451,
++      "points" : 1069,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 65,
++          "rushOpportunities" : 480
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 135,
++          "targetsAgainst" : 190
++        }
++      },
++      "rushes" : 1153,
++      "rushingYards" : 5632,
++      "sacks" : 28
++    },
++    "draws" : 32,
++    "opponent" : 7,
++    "original" : {
++      "allowed" : 791,
++      "attempts" : 886,
++      "passingYards" : 8187,
++      "points" : 975,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 72,
++          "rushOpportunities" : 495
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 130,
++          "targetsAgainst" : 191
++        }
++      },
++      "rushes" : 1069,
++      "rushingYards" : 5158,
++      "sacks" : 36
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 17,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 842,
++      "attempts" : 876,
++      "passingYards" : 7672,
++      "points" : 839,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 81,
++          "rushOpportunities" : 503
++        }
++      },
++      "rushes" : 1079,
++      "rushingYards" : 4446,
++      "sacks" : 55
++    },
++    "draws" : 32,
++    "opponent" : 28,
++    "original" : {
++      "allowed" : 843,
++      "attempts" : 918,
++      "passingYards" : 7826,
++      "points" : 856,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 58,
++          "rushOpportunities" : 526
++        }
++      },
++      "rushes" : 1086,
++      "rushingYards" : 4608,
++      "sacks" : 50
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 9
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 42,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 888,
++      "attempts" : 854,
++      "passingYards" : 7881,
++      "points" : 799,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 53,
++          "rushOpportunities" : 359
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 145,
++          "targetsAgainst" : 186
++        }
++      },
++      "rushes" : 985,
++      "rushingYards" : 4292,
++      "sacks" : 33
++    },
++    "draws" : 32,
++    "opponent" : 29,
++    "original" : {
++      "allowed" : 821,
++      "attempts" : 858,
++      "passingYards" : 7772,
++      "points" : 762,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 33,
++          "rushOpportunities" : 346
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 111,
++          "targetsAgainst" : 159
++        }
++      },
++      "rushes" : 1025,
++      "rushingYards" : 4556,
++      "sacks" : 45
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 25,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 753,
++      "attempts" : 854,
++      "passingYards" : 6892,
++      "points" : 662,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 41,
++          "rushOpportunities" : 404
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 138,
++          "targetsAgainst" : 189
++        }
++      },
++      "rushes" : 873,
++      "rushingYards" : 3445,
++      "sacks" : 60
++    },
++    "draws" : 32,
++    "opponent" : 30,
++    "original" : {
++      "allowed" : 755,
++      "attempts" : 839,
++      "passingYards" : 6742,
++      "points" : 578,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 31,
++          "rushOpportunities" : 379
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 148,
++          "targetsAgainst" : 185
++        }
++      },
++      "rushes" : 909,
++      "rushingYards" : 3657,
++      "sacks" : 39
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 29,
++    "actualFor" : 26,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 765,
++      "attempts" : 899,
++      "passingYards" : 7553,
++      "points" : 792,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 64,
++          "rushOpportunities" : 416
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 172,
++          "targetsAgainst" : 222
++        }
++      },
++      "rushes" : 936,
++      "rushingYards" : 3622,
++      "sacks" : 37
++    },
++    "draws" : 32,
++    "opponent" : 31,
++    "original" : {
++      "allowed" : 648,
++      "attempts" : 875,
++      "passingYards" : 7356,
++      "points" : 772,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 56,
++          "rushOpportunities" : 422
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 159,
++          "targetsAgainst" : 215
++        }
++      },
++      "rushes" : 1027,
++      "rushingYards" : 3800,
++      "sacks" : 41
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 14,
++    "actualFor" : 30,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 831,
++      "attempts" : 828,
++      "passingYards" : 8491,
++      "points" : 1122,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 104,
++          "rushOpportunities" : 480
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 156,
++          "targetsAgainst" : 207
++        }
++      },
++      "rushes" : 1217,
++      "rushingYards" : 6152,
++      "sacks" : 22
++    },
++    "draws" : 32,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 792,
++      "attempts" : 831,
++      "passingYards" : 9188,
++      "points" : 1150,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 101,
++          "rushOpportunities" : 462
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 141,
++          "targetsAgainst" : 188
++        }
++      },
++      "rushes" : 1185,
++      "rushingYards" : 6307,
++      "sacks" : 24
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 3,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 899,
++      "attempts" : 955,
++      "passingYards" : 7650,
++      "points" : 673,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 51,
++          "rushOpportunities" : 393
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 163,
++          "targetsAgainst" : 229
++        }
++      },
++      "rushes" : 875,
++      "rushingYards" : 2853,
++      "sacks" : 47
++    },
++    "draws" : 32,
++    "opponent" : 15,
++    "original" : {
++      "allowed" : 702,
++      "attempts" : 893,
++      "passingYards" : 7292,
++      "points" : 637,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 58,
++          "rushOpportunities" : 442
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 153,
++          "targetsAgainst" : 198
++        }
++      },
++      "rushes" : 985,
++      "rushingYards" : 3069,
++      "sacks" : 45
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 16,
++    "actualFor" : 14,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 444,
++      "attempts" : 834,
++      "passingYards" : 6600,
++      "points" : 641,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 64,
++          "rushOpportunities" : 541
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 227,
++          "targetsAgainst" : 332
++        }
++      },
++      "rushes" : 1052,
++      "rushingYards" : 3247,
++      "sacks" : 38
++    },
++    "draws" : 32,
++    "opponent" : 18,
++    "original" : {
++      "allowed" : 398,
++      "attempts" : 851,
++      "passingYards" : 6858,
++      "points" : 622,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 65,
++          "rushOpportunities" : 543
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 220,
++          "targetsAgainst" : 319
++        }
++      },
++      "rushes" : 1095,
++      "rushingYards" : 3210,
++      "sacks" : 41
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 20,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 831,
++      "attempts" : 991,
++      "passingYards" : 7412,
++      "points" : 796,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 45,
++          "rushOpportunities" : 451
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 182,
++          "targetsAgainst" : 256
++        }
++      },
++      "rushes" : 1037,
++      "rushingYards" : 4734,
++      "sacks" : 31
++    },
++    "draws" : 32,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 779,
++      "attempts" : 938,
++      "passingYards" : 7404,
++      "points" : 728,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 43,
++          "rushOpportunities" : 433
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 145,
++          "targetsAgainst" : 196
++        }
++      },
++      "rushes" : 1007,
++      "rushingYards" : 4583,
++      "sacks" : 28
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 34,
++    "actualFor" : 24,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 747,
++      "attempts" : 899,
++      "passingYards" : 6927,
++      "points" : 733,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 79,
++          "rushOpportunities" : 464
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 139,
++          "targetsAgainst" : 193
++        }
++      },
++      "rushes" : 949,
++      "rushingYards" : 4216,
++      "sacks" : 21
++    },
++    "draws" : 32,
++    "opponent" : 2,
++    "original" : {
++      "allowed" : 754,
++      "attempts" : 887,
++      "passingYards" : 6888,
++      "points" : 809,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 72,
++          "rushOpportunities" : 496
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 189,
++          "targetsAgainst" : 232
++        }
++      },
++      "rushes" : 988,
++      "rushingYards" : 4231,
++      "sacks" : 16
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 34,
++    "alternative" : "Grant Graham",
++    "counterfactual" : {
++      "allowed" : 400,
++      "attempts" : 940,
++      "passingYards" : 7505,
++      "points" : 652,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 97,
++          "rushOpportunities" : 498
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 188,
++          "targetsAgainst" : 295
++        }
++      },
++      "rushes" : 1234,
++      "rushingYards" : 4091,
++      "sacks" : 29
++    },
++    "draws" : 32,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 408,
++      "attempts" : 962,
++      "passingYards" : 7403,
++      "points" : 715,
++      "returningPlayers" : {
++        "Beau Ramírez" : {
++          "pressures" : 95,
++          "rushOpportunities" : 509
++        },
++        "José Ramírez" : {
++          "catchesAgainst" : 182,
++          "targetsAgainst" : 281
++        }
++      },
++      "rushes" : 1188,
++      "rushingYards" : 3907,
++      "sacks" : 36
++    },
++    "staff" : "Sebastian Malone",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/receipts/paired-72843-2030-25.json b/Tools/Experiments/StaffReplacement/receipts/paired-72843-2030-25.json
+new file mode 100644
+index 0000000..73a7ce2
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/receipts/paired-72843-2030-25.json
+@@ -0,0 +1,801 @@
++[
++  {
++    "actualAgainst" : 6,
++    "actualFor" : 37,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 666,
++      "attempts" : 1210,
++      "passingYards" : 9027,
++      "points" : 968,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 74,
++          "rushOpportunities" : 613
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 99,
++          "targetsAgainst" : 160
++        }
++      },
++      "rushes" : 868,
++      "rushingYards" : 3160,
++      "sacks" : 34
++    },
++    "draws" : 32,
++    "opponent" : 24,
++    "original" : {
++      "allowed" : 740,
++      "attempts" : 1233,
++      "passingYards" : 9076,
++      "points" : 870,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 81,
++          "rushOpportunities" : 562
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 84,
++          "targetsAgainst" : 135
++        }
++      },
++      "rushes" : 870,
++      "rushingYards" : 3644,
++      "sacks" : 34
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 17,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 664,
++      "attempts" : 1264,
++      "passingYards" : 9430,
++      "points" : 873,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 81,
++          "rushOpportunities" : 446
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 142,
++          "targetsAgainst" : 215
++        }
++      },
++      "rushes" : 924,
++      "rushingYards" : 3718,
++      "sacks" : 34
++    },
++    "draws" : 32,
++    "opponent" : 27,
++    "original" : {
++      "allowed" : 717,
++      "attempts" : 1300,
++      "passingYards" : 9499,
++      "points" : 818,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 92,
++          "rushOpportunities" : 489
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 122,
++          "targetsAgainst" : 192
++        }
++      },
++      "rushes" : 895,
++      "rushingYards" : 3402,
++      "sacks" : 35
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 27,
++    "actualFor" : 3,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 705,
++      "attempts" : 1172,
++      "passingYards" : 8265,
++      "points" : 670,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 69,
++          "rushOpportunities" : 473
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 107,
++          "targetsAgainst" : 139
++        }
++      },
++      "rushes" : 704,
++      "rushingYards" : 2244,
++      "sacks" : 47
++    },
++    "draws" : 32,
++    "opponent" : 26,
++    "original" : {
++      "allowed" : 739,
++      "attempts" : 1271,
++      "passingYards" : 9008,
++      "points" : 683,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 63,
++          "rushOpportunities" : 480
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 107,
++          "targetsAgainst" : 140
++        }
++      },
++      "rushes" : 711,
++      "rushingYards" : 2185,
++      "sacks" : 38
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 13,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 705,
++      "attempts" : 1205,
++      "passingYards" : 8140,
++      "points" : 741,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 38,
++          "rushOpportunities" : 378
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 88,
++          "targetsAgainst" : 141
++        }
++      },
++      "rushes" : 806,
++      "rushingYards" : 3386,
++      "sacks" : 36
++    },
++    "draws" : 32,
++    "opponent" : 29,
++    "original" : {
++      "allowed" : 786,
++      "attempts" : 1177,
++      "passingYards" : 8233,
++      "points" : 727,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 48,
++          "rushOpportunities" : 389
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 83,
++          "targetsAgainst" : 123
++        }
++      },
++      "rushes" : 758,
++      "rushingYards" : 3277,
++      "sacks" : 37
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 20,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 467,
++      "attempts" : 1098,
++      "passingYards" : 7057,
++      "points" : 635,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 40,
++          "rushOpportunities" : 389
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 50,
++          "targetsAgainst" : 81
++        }
++      },
++      "rushes" : 830,
++      "rushingYards" : 2924,
++      "sacks" : 28
++    },
++    "draws" : 32,
++    "opponent" : 30,
++    "original" : {
++      "allowed" : 584,
++      "attempts" : 1133,
++      "passingYards" : 6854,
++      "points" : 516,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 40,
++          "rushOpportunities" : 378
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 63,
++          "targetsAgainst" : 86
++        }
++      },
++      "rushes" : 774,
++      "rushingYards" : 2745,
++      "sacks" : 40
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 13,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 665,
++      "attempts" : 1267,
++      "passingYards" : 8548,
++      "points" : 704,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 32,
++          "rushOpportunities" : 371
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 109,
++          "targetsAgainst" : 155
++        }
++      },
++      "rushes" : 677,
++      "rushingYards" : 1779,
++      "sacks" : 36
++    },
++    "draws" : 32,
++    "opponent" : 31,
++    "original" : {
++      "allowed" : 642,
++      "attempts" : 1124,
++      "passingYards" : 7203,
++      "points" : 570,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 44,
++          "rushOpportunities" : 357
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 96,
++          "targetsAgainst" : 145
++        }
++      },
++      "rushes" : 703,
++      "rushingYards" : 1743,
++      "sacks" : 31
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 27,
++    "actualFor" : 23,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 653,
++      "attempts" : 1283,
++      "passingYards" : 8639,
++      "points" : 721,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 78,
++          "rushOpportunities" : 553
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 92,
++          "targetsAgainst" : 142
++        }
++      },
++      "rushes" : 790,
++      "rushingYards" : 2946,
++      "sacks" : 35
++    },
++    "draws" : 32,
++    "opponent" : 28,
++    "original" : {
++      "allowed" : 702,
++      "attempts" : 1195,
++      "passingYards" : 8465,
++      "points" : 761,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 101,
++          "rushOpportunities" : 559
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 76,
++          "targetsAgainst" : 122
++        }
++      },
++      "rushes" : 848,
++      "rushingYards" : 3000,
++      "sacks" : 27
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 30,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 765,
++      "attempts" : 1282,
++      "passingYards" : 9191,
++      "points" : 818,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 71,
++          "rushOpportunities" : 520
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 58,
++          "targetsAgainst" : 112
++        }
++      },
++      "rushes" : 862,
++      "rushingYards" : 3263,
++      "sacks" : 34
++    },
++    "draws" : 32,
++    "opponent" : 13,
++    "original" : {
++      "allowed" : 771,
++      "attempts" : 1238,
++      "passingYards" : 8379,
++      "points" : 723,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 73,
++          "rushOpportunities" : 520
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 59,
++          "targetsAgainst" : 109
++        }
++      },
++      "rushes" : 843,
++      "rushingYards" : 3154,
++      "sacks" : 35
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 8
++  },
++  {
++    "actualAgainst" : 9,
++    "actualFor" : 15,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 764,
++      "attempts" : 1279,
++      "passingYards" : 9011,
++      "points" : 732,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 57,
++          "rushOpportunities" : 522
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 131,
++          "targetsAgainst" : 184
++        }
++      },
++      "rushes" : 774,
++      "rushingYards" : 2773,
++      "sacks" : 49
++    },
++    "draws" : 32,
++    "opponent" : 12,
++    "original" : {
++      "allowed" : 782,
++      "attempts" : 1211,
++      "passingYards" : 8830,
++      "points" : 804,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 82,
++          "rushOpportunities" : 549
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 133,
++          "targetsAgainst" : 188
++        }
++      },
++      "rushes" : 775,
++      "rushingYards" : 2770,
++      "sacks" : 38
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 20,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 658,
++      "attempts" : 1228,
++      "passingYards" : 7944,
++      "points" : 684,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 70,
++          "rushOpportunities" : 494
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 109,
++          "targetsAgainst" : 160
++        }
++      },
++      "rushes" : 810,
++      "rushingYards" : 2877,
++      "sacks" : 46
++    },
++    "draws" : 32,
++    "opponent" : 15,
++    "original" : {
++      "allowed" : 739,
++      "attempts" : 1259,
++      "passingYards" : 7545,
++      "points" : 597,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 58,
++          "rushOpportunities" : 463
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 134,
++          "targetsAgainst" : 201
++        }
++      },
++      "rushes" : 686,
++      "rushingYards" : 2611,
++      "sacks" : 41
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 37,
++    "actualFor" : 27,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 793,
++      "attempts" : 1205,
++      "passingYards" : 8712,
++      "points" : 883,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 67,
++          "rushOpportunities" : 446
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 102,
++          "targetsAgainst" : 153
++        }
++      },
++      "rushes" : 868,
++      "rushingYards" : 3245,
++      "sacks" : 18
++    },
++    "draws" : 32,
++    "opponent" : 14,
++    "original" : {
++      "allowed" : 928,
++      "attempts" : 1261,
++      "passingYards" : 9426,
++      "points" : 904,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 60,
++          "rushOpportunities" : 435
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 105,
++          "targetsAgainst" : 160
++        }
++      },
++      "rushes" : 792,
++      "rushingYards" : 2896,
++      "sacks" : 14
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 16,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 527,
++      "attempts" : 1187,
++      "passingYards" : 7586,
++      "points" : 600,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 68,
++          "rushOpportunities" : 486
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 120,
++          "targetsAgainst" : 182
++        }
++      },
++      "rushes" : 762,
++      "rushingYards" : 2461,
++      "sacks" : 30
++    },
++    "draws" : 32,
++    "opponent" : 18,
++    "original" : {
++      "allowed" : 528,
++      "attempts" : 1157,
++      "passingYards" : 7773,
++      "points" : 612,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 76,
++          "rushOpportunities" : 525
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 129,
++          "targetsAgainst" : 185
++        }
++      },
++      "rushes" : 730,
++      "rushingYards" : 2176,
++      "sacks" : 32
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 10,
++    "actualFor" : 17,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 352,
++      "attempts" : 1070,
++      "passingYards" : 7267,
++      "points" : 691,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 69,
++          "rushOpportunities" : 451
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 46,
++          "targetsAgainst" : 79
++        }
++      },
++      "rushes" : 857,
++      "rushingYards" : 3026,
++      "sacks" : 44
++    },
++    "draws" : 32,
++    "opponent" : 23,
++    "original" : {
++      "allowed" : 377,
++      "attempts" : 1050,
++      "passingYards" : 7051,
++      "points" : 661,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 73,
++          "rushOpportunities" : 421
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 31,
++          "targetsAgainst" : 56
++        }
++      },
++      "rushes" : 850,
++      "rushingYards" : 2803,
++      "sacks" : 37
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 34,
++    "actualFor" : 37,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 835,
++      "attempts" : 1166,
++      "passingYards" : 10171,
++      "points" : 1120,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 117,
++          "rushOpportunities" : 508
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 111,
++          "targetsAgainst" : 156
++        }
++      },
++      "rushes" : 915,
++      "rushingYards" : 4279,
++      "sacks" : 23
++    },
++    "draws" : 32,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 789,
++      "attempts" : 1146,
++      "passingYards" : 10155,
++      "points" : 1108,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 118,
++          "rushOpportunities" : 514
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 101,
++          "targetsAgainst" : 141
++        }
++      },
++      "rushes" : 927,
++      "rushingYards" : 4421,
++      "sacks" : 20
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 15,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 442,
++      "attempts" : 1117,
++      "passingYards" : 8141,
++      "points" : 910,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 106,
++          "rushOpportunities" : 565
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 90,
++          "targetsAgainst" : 140
++        }
++      },
++      "rushes" : 994,
++      "rushingYards" : 3732,
++      "sacks" : 24
++    },
++    "draws" : 32,
++    "opponent" : 24,
++    "original" : {
++      "allowed" : 468,
++      "attempts" : 1131,
++      "passingYards" : 8659,
++      "points" : 922,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 129,
++          "rushOpportunities" : 540
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 77,
++          "targetsAgainst" : 131
++        }
++      },
++      "rushes" : 969,
++      "rushingYards" : 3754,
++      "sacks" : 24
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 31,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 680,
++      "attempts" : 1285,
++      "passingYards" : 9589,
++      "points" : 777,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 70,
++          "rushOpportunities" : 449
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 109,
++          "targetsAgainst" : 185
++        }
++      },
++      "rushes" : 856,
++      "rushingYards" : 3072,
++      "sacks" : 38
++    },
++    "draws" : 32,
++    "opponent" : 27,
++    "original" : {
++      "allowed" : 746,
++      "attempts" : 1316,
++      "passingYards" : 9473,
++      "points" : 761,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 60,
++          "rushOpportunities" : 472
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 129,
++          "targetsAgainst" : 187
++        }
++      },
++      "rushes" : 800,
++      "rushingYards" : 2816,
++      "sacks" : 46
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 21,
++    "actualFor" : 17,
++    "alternative" : "Sebastian Malone",
++    "counterfactual" : {
++      "allowed" : 662,
++      "attempts" : 1235,
++      "passingYards" : 8593,
++      "points" : 660,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 52,
++          "rushOpportunities" : 483
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 104,
++          "targetsAgainst" : 145
++        }
++      },
++      "rushes" : 738,
++      "rushingYards" : 2058,
++      "sacks" : 43
++    },
++    "draws" : 32,
++    "opponent" : 26,
++    "original" : {
++      "allowed" : 685,
++      "attempts" : 1226,
++      "passingYards" : 8522,
++      "points" : 598,
++      "returningPlayers" : {
++        "Jamal Serrano" : {
++          "pressures" : 51,
++          "rushOpportunities" : 504
++        },
++        "Rashad Ferguson" : {
++          "catchesAgainst" : 99,
++          "targetsAgainst" : 144
++        }
++      },
++      "rushes" : 658,
++      "rushingYards" : 1920,
++      "sacks" : 41
++    },
++    "staff" : "Aaron Cameron",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/receipts/paired-84217-2026-25.json b/Tools/Experiments/StaffReplacement/receipts/paired-84217-2026-25.json
+new file mode 100644
+index 0000000..fcd993c
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/receipts/paired-84217-2026-25.json
+@@ -0,0 +1,869 @@
++[
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 17,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 1089,
++      "attempts" : 1104,
++      "passingYards" : 8952,
++      "points" : 662,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 175,
++          "receivingYards" : 2556,
++          "targets" : 274
++        },
++        "Simon Moore" : {
++          "attempts" : 1086,
++          "passYards" : 8880,
++          "sacks" : 52
++        }
++      },
++      "rushes" : 771,
++      "rushingYards" : 2565,
++      "sacks" : 55
++    },
++    "draws" : 32,
++    "opponent" : 24,
++    "original" : {
++      "allowed" : 1043,
++      "attempts" : 1034,
++      "passingYards" : 7287,
++      "points" : 548,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 166,
++          "receivingYards" : 1936,
++          "targets" : 235
++        },
++        "Simon Moore" : {
++          "attempts" : 1001,
++          "passYards" : 7128,
++          "sacks" : 56
++        }
++      },
++      "rushes" : 870,
++      "rushingYards" : 3396,
++      "sacks" : 59
++    },
++    "staff" : "Keane Robinson",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 26,
++    "actualFor" : 23,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 741,
++      "attempts" : 1014,
++      "passingYards" : 7696,
++      "points" : 626,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 136,
++          "receivingYards" : 1668,
++          "targets" : 218
++        },
++        "Simon Moore" : {
++          "attempts" : 1008,
++          "passYards" : 7644,
++          "sacks" : 57
++        }
++      },
++      "rushes" : 799,
++      "rushingYards" : 2824,
++      "sacks" : 57
++    },
++    "draws" : 32,
++    "opponent" : 27,
++    "original" : {
++      "allowed" : 567,
++      "attempts" : 862,
++      "passingYards" : 6322,
++      "points" : 534,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 111,
++          "receivingYards" : 1319,
++          "targets" : 176
++        },
++        "Simon Moore" : {
++          "attempts" : 848,
++          "passYards" : 6271,
++          "sacks" : 40
++        }
++      },
++      "rushes" : 1006,
++      "rushingYards" : 3420,
++      "sacks" : 40
++    },
++    "staff" : "Keane Robinson",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 16,
++    "actualFor" : 21,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 432,
++      "attempts" : 996,
++      "passingYards" : 7665,
++      "points" : 746,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 175,
++          "receivingYards" : 2324,
++          "targets" : 272
++        },
++        "Simon Moore" : {
++          "attempts" : 993,
++          "passYards" : 7663,
++          "sacks" : 46
++        }
++      },
++      "rushes" : 1127,
++      "rushingYards" : 5064,
++      "sacks" : 46
++    },
++    "draws" : 32,
++    "opponent" : 26,
++    "original" : {
++      "allowed" : 449,
++      "attempts" : 916,
++      "passingYards" : 6359,
++      "points" : 775,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 186,
++          "receivingYards" : 2150,
++          "targets" : 253
++        },
++        "Simon Moore" : {
++          "attempts" : 882,
++          "passYards" : 6125,
++          "sacks" : 29
++        }
++      },
++      "rushes" : 1207,
++      "rushingYards" : 5803,
++      "sacks" : 31
++    },
++    "staff" : "Keane Robinson",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 29,
++    "actualFor" : 30,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 716,
++      "attempts" : 1011,
++      "passingYards" : 8861,
++      "points" : 830,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 98,
++          "receivingYards" : 1279,
++          "targets" : 166
++        },
++        "Simon Moore" : {
++          "attempts" : 1006,
++          "passYards" : 8802,
++          "sacks" : 32
++        }
++      },
++      "rushes" : 937,
++      "rushingYards" : 3554,
++      "sacks" : 32
++    },
++    "draws" : 32,
++    "opponent" : 21,
++    "original" : {
++      "allowed" : 628,
++      "attempts" : 853,
++      "passingYards" : 7284,
++      "points" : 688,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 87,
++          "receivingYards" : 1251,
++          "targets" : 124
++        },
++        "Simon Moore" : {
++          "attempts" : 853,
++          "passYards" : 7284,
++          "sacks" : 32
++        }
++      },
++      "rushes" : 1003,
++      "rushingYards" : 3773,
++      "sacks" : 32
++    },
++    "staff" : "Keane Robinson",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 37,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 532,
++      "attempts" : 971,
++      "passingYards" : 7991,
++      "points" : 841,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 129,
++          "receivingYards" : 1774,
++          "targets" : 186
++        },
++        "Simon Moore" : {
++          "attempts" : 957,
++          "passYards" : 7902,
++          "sacks" : 50
++        }
++      },
++      "rushes" : 1101,
++      "rushingYards" : 4348,
++      "sacks" : 51
++    },
++    "draws" : 32,
++    "opponent" : 20,
++    "original" : {
++      "allowed" : 529,
++      "attempts" : 891,
++      "passingYards" : 6663,
++      "points" : 748,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 95,
++          "receivingYards" : 1118,
++          "targets" : 133
++        },
++        "Simon Moore" : {
++          "attempts" : 891,
++          "passYards" : 6663,
++          "sacks" : 31
++        }
++      },
++      "rushes" : 1232,
++      "rushingYards" : 4915,
++      "sacks" : 31
++    },
++    "staff" : "Keane Robinson",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 20,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 607,
++      "attempts" : 1091,
++      "passingYards" : 8553,
++      "points" : 616,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 149,
++          "receivingYards" : 1865,
++          "targets" : 214
++        },
++        "Simon Moore" : {
++          "attempts" : 1090,
++          "passYards" : 8550,
++          "sacks" : 68
++        }
++      },
++      "rushes" : 971,
++      "rushingYards" : 3061,
++      "sacks" : 69
++    },
++    "draws" : 32,
++    "opponent" : 23,
++    "original" : {
++      "allowed" : 614,
++      "attempts" : 1002,
++      "passingYards" : 6652,
++      "points" : 521,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 133,
++          "receivingYards" : 1517,
++          "targets" : 196
++        },
++        "Simon Moore" : {
++          "attempts" : 1001,
++          "passYards" : 6640,
++          "sacks" : 36
++        }
++      },
++      "rushes" : 979,
++      "rushingYards" : 3026,
++      "sacks" : 36
++    },
++    "staff" : "Keane Robinson",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 19,
++    "actualFor" : 13,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 687,
++      "attempts" : 956,
++      "passingYards" : 7543,
++      "points" : 559,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 157,
++          "receivingYards" : 2384,
++          "targets" : 255
++        },
++        "Simon Moore" : {
++          "attempts" : 953,
++          "passYards" : 7486,
++          "sacks" : 55
++        }
++      },
++      "rushes" : 779,
++      "rushingYards" : 2935,
++      "sacks" : 55
++    },
++    "draws" : 32,
++    "opponent" : 22,
++    "original" : {
++      "allowed" : 647,
++      "attempts" : 922,
++      "passingYards" : 6095,
++      "points" : 386,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 177,
++          "receivingYards" : 1809,
++          "targets" : 252
++        },
++        "Simon Moore" : {
++          "attempts" : 887,
++          "passYards" : 5811,
++          "sacks" : 54
++        }
++      },
++      "rushes" : 874,
++      "rushingYards" : 3051,
++      "sacks" : 56
++    },
++    "staff" : "Keane Robinson",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 10,
++    "actualFor" : 24,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 415,
++      "attempts" : 1043,
++      "passingYards" : 9227,
++      "points" : 987,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 134,
++          "receivingYards" : 1897,
++          "targets" : 218
++        },
++        "Simon Moore" : {
++          "attempts" : 1003,
++          "passYards" : 8906,
++          "sacks" : 38
++        }
++      },
++      "rushes" : 1203,
++      "rushingYards" : 5651,
++      "sacks" : 43
++    },
++    "draws" : 32,
++    "opponent" : 13,
++    "original" : {
++      "allowed" : 398,
++      "attempts" : 874,
++      "passingYards" : 7084,
++      "points" : 855,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 126,
++          "receivingYards" : 1842,
++          "targets" : 179
++        },
++        "Simon Moore" : {
++          "attempts" : 798,
++          "passYards" : 6601,
++          "sacks" : 21
++        }
++      },
++      "rushes" : 1362,
++      "rushingYards" : 6760,
++      "sacks" : 24
++    },
++    "staff" : "Keane Robinson",
++    "week" : 8
++  },
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 31,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 671,
++      "attempts" : 1028,
++      "passingYards" : 8409,
++      "points" : 825,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 126,
++          "receivingYards" : 1918,
++          "targets" : 195
++        },
++        "Simon Moore" : {
++          "attempts" : 1025,
++          "passYards" : 8400,
++          "sacks" : 35
++        }
++      },
++      "rushes" : 867,
++      "rushingYards" : 3843,
++      "sacks" : 35
++    },
++    "draws" : 32,
++    "opponent" : 12,
++    "original" : {
++      "allowed" : 658,
++      "attempts" : 839,
++      "passingYards" : 6804,
++      "points" : 758,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 100,
++          "receivingYards" : 1250,
++          "targets" : 143
++        },
++        "Simon Moore" : {
++          "attempts" : 822,
++          "passYards" : 6705,
++          "sacks" : 40
++        }
++      },
++      "rushes" : 1092,
++      "rushingYards" : 4587,
++      "sacks" : 40
++    },
++    "staff" : "Keane Robinson",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 9,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 617,
++      "attempts" : 985,
++      "passingYards" : 8713,
++      "points" : 793,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 187,
++          "receivingYards" : 2859,
++          "targets" : 246
++        },
++        "Simon Moore" : {
++          "attempts" : 949,
++          "passYards" : 8400,
++          "sacks" : 49
++        }
++      },
++      "rushes" : 914,
++      "rushingYards" : 3778,
++      "sacks" : 51
++    },
++    "draws" : 32,
++    "opponent" : 15,
++    "original" : {
++      "allowed" : 460,
++      "attempts" : 895,
++      "passingYards" : 6860,
++      "points" : 625,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 138,
++          "receivingYards" : 1694,
++          "targets" : 190
++        },
++        "Simon Moore" : {
++          "attempts" : 884,
++          "passYards" : 6780,
++          "sacks" : 28
++        }
++      },
++      "rushes" : 1107,
++      "rushingYards" : 4221,
++      "sacks" : 29
++    },
++    "staff" : "Keane Robinson",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 21,
++    "actualFor" : 25,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 677,
++      "attempts" : 947,
++      "passingYards" : 7896,
++      "points" : 796,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 148,
++          "receivingYards" : 2234,
++          "targets" : 213
++        },
++        "Simon Moore" : {
++          "attempts" : 936,
++          "passYards" : 7774,
++          "sacks" : 55
++        }
++      },
++      "rushes" : 910,
++      "rushingYards" : 3694,
++      "sacks" : 55
++    },
++    "draws" : 32,
++    "opponent" : 14,
++    "original" : {
++      "allowed" : 593,
++      "attempts" : 872,
++      "passingYards" : 6696,
++      "points" : 726,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 128,
++          "receivingYards" : 1585,
++          "targets" : 179
++        },
++        "Simon Moore" : {
++          "attempts" : 870,
++          "passYards" : 6696,
++          "sacks" : 36
++        }
++      },
++      "rushes" : 1117,
++      "rushingYards" : 4629,
++      "sacks" : 36
++    },
++    "staff" : "Keane Robinson",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 15,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 588,
++      "attempts" : 1008,
++      "passingYards" : 8931,
++      "points" : 835,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 112,
++          "receivingYards" : 1599,
++          "targets" : 183
++        },
++        "Simon Moore" : {
++          "attempts" : 975,
++          "passYards" : 8673,
++          "sacks" : 51
++        }
++      },
++      "rushes" : 987,
++      "rushingYards" : 4033,
++      "sacks" : 53
++    },
++    "draws" : 32,
++    "opponent" : 31,
++    "original" : {
++      "allowed" : 516,
++      "attempts" : 813,
++      "passingYards" : 6709,
++      "points" : 763,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 115,
++          "receivingYards" : 1501,
++          "targets" : 161
++        },
++        "Simon Moore" : {
++          "attempts" : 810,
++          "passYards" : 6646,
++          "sacks" : 31
++        }
++      },
++      "rushes" : 1080,
++      "rushingYards" : 4160,
++      "sacks" : 31
++    },
++    "staff" : "Keane Robinson",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 16,
++    "actualFor" : 23,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 772,
++      "attempts" : 1077,
++      "passingYards" : 8822,
++      "points" : 851,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 167,
++          "receivingYards" : 2264,
++          "targets" : 263
++        },
++        "Simon Moore" : {
++          "attempts" : 1076,
++          "passYards" : 8822,
++          "sacks" : 73
++        }
++      },
++      "rushes" : 1045,
++      "rushingYards" : 5423,
++      "sacks" : 73
++    },
++    "draws" : 32,
++    "opponent" : 18,
++    "original" : {
++      "allowed" : 816,
++      "attempts" : 993,
++      "passingYards" : 7387,
++      "points" : 851,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 142,
++          "receivingYards" : 1501,
++          "targets" : 219
++        },
++        "Simon Moore" : {
++          "attempts" : 977,
++          "passYards" : 7295,
++          "sacks" : 49
++        }
++      },
++      "rushes" : 1178,
++      "rushingYards" : 6182,
++      "sacks" : 51
++    },
++    "staff" : "Keane Robinson",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 38,
++    "actualFor" : 19,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 928,
++      "attempts" : 915,
++      "passingYards" : 7845,
++      "points" : 695,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 145,
++          "receivingYards" : 2106,
++          "targets" : 209
++        },
++        "Simon Moore" : {
++          "attempts" : 907,
++          "passYards" : 7774,
++          "sacks" : 41
++        }
++      },
++      "rushes" : 728,
++      "rushingYards" : 3068,
++      "sacks" : 41
++    },
++    "draws" : 32,
++    "opponent" : 8,
++    "original" : {
++      "allowed" : 874,
++      "attempts" : 882,
++      "passingYards" : 6731,
++      "points" : 621,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 134,
++          "receivingYards" : 1489,
++          "targets" : 180
++        },
++        "Simon Moore" : {
++          "attempts" : 870,
++          "passYards" : 6610,
++          "sacks" : 31
++        }
++      },
++      "rushes" : 815,
++      "rushingYards" : 3354,
++      "sacks" : 33
++    },
++    "staff" : "Keane Robinson",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 20,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 1117,
++      "attempts" : 1117,
++      "passingYards" : 8856,
++      "points" : 680,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 184,
++          "receivingYards" : 2650,
++          "targets" : 273
++        },
++        "Simon Moore" : {
++          "attempts" : 1077,
++          "passYards" : 8726,
++          "sacks" : 39
++        }
++      },
++      "rushes" : 819,
++      "rushingYards" : 3026,
++      "sacks" : 42
++    },
++    "draws" : 32,
++    "opponent" : 24,
++    "original" : {
++      "allowed" : 1020,
++      "attempts" : 975,
++      "passingYards" : 7061,
++      "points" : 535,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 175,
++          "receivingYards" : 2151,
++          "targets" : 240
++        },
++        "Simon Moore" : {
++          "attempts" : 969,
++          "passYards" : 7011,
++          "sacks" : 32
++        }
++      },
++      "rushes" : 940,
++      "rushingYards" : 3485,
++      "sacks" : 32
++    },
++    "staff" : "Keane Robinson",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 23,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 522,
++      "attempts" : 993,
++      "passingYards" : 7332,
++      "points" : 594,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 140,
++          "receivingYards" : 1917,
++          "targets" : 211
++        },
++        "Simon Moore" : {
++          "attempts" : 993,
++          "passYards" : 7332,
++          "sacks" : 48
++        }
++      },
++      "rushes" : 902,
++      "rushingYards" : 3366,
++      "sacks" : 48
++    },
++    "draws" : 32,
++    "opponent" : 27,
++    "original" : {
++      "allowed" : 611,
++      "attempts" : 902,
++      "passingYards" : 6741,
++      "points" : 643,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 126,
++          "receivingYards" : 1514,
++          "targets" : 177
++        },
++        "Simon Moore" : {
++          "attempts" : 899,
++          "passYards" : 6714,
++          "sacks" : 40
++        }
++      },
++      "rushes" : 941,
++      "rushingYards" : 3377,
++      "sacks" : 40
++    },
++    "staff" : "Keane Robinson",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 9,
++    "actualFor" : 19,
++    "alternative" : "Sean Evans",
++    "counterfactual" : {
++      "allowed" : 459,
++      "attempts" : 989,
++      "passingYards" : 8136,
++      "points" : 908,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 177,
++          "receivingYards" : 2443,
++          "targets" : 270
++        },
++        "Simon Moore" : {
++          "attempts" : 977,
++          "passYards" : 8060,
++          "sacks" : 41
++        }
++      },
++      "rushes" : 1163,
++      "rushingYards" : 6092,
++      "sacks" : 43
++    },
++    "draws" : 32,
++    "opponent" : 26,
++    "original" : {
++      "allowed" : 501,
++      "attempts" : 917,
++      "passingYards" : 7220,
++      "points" : 844,
++      "returningPlayers" : {
++        "Quentin Palmer" : {
++          "catches" : 171,
++          "receivingYards" : 2108,
++          "targets" : 232
++        },
++        "Simon Moore" : {
++          "attempts" : 908,
++          "passYards" : 7143,
++          "sacks" : 21
++        }
++      },
++      "rushes" : 1234,
++      "rushingYards" : 6334,
++      "sacks" : 21
++    },
++    "staff" : "Keane Robinson",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/receipts/paired-84217-2027-22.json b/Tools/Experiments/StaffReplacement/receipts/paired-84217-2027-22.json
+new file mode 100644
+index 0000000..5600b6b
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/receipts/paired-84217-2027-22.json
+@@ -0,0 +1,869 @@
++[
++  {
++    "actualAgainst" : 26,
++    "actualFor" : 10,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 640,
++      "attempts" : 1271,
++      "passingYards" : 6995,
++      "points" : 542,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 129,
++          "receivingYards" : 1357,
++          "targets" : 194
++        },
++        "Paul Knight" : {
++          "attempts" : 1267,
++          "passYards" : 6979,
++          "sacks" : 39
++        }
++      },
++      "rushes" : 788,
++      "rushingYards" : 3268,
++      "sacks" : 41
++    },
++    "draws" : 32,
++    "opponent" : 23,
++    "original" : {
++      "allowed" : 566,
++      "attempts" : 1263,
++      "passingYards" : 7373,
++      "points" : 652,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 136,
++          "receivingYards" : 1257,
++          "targets" : 189
++        },
++        "Paul Knight" : {
++          "attempts" : 1240,
++          "passYards" : 7314,
++          "sacks" : 56
++        }
++      },
++      "rushes" : 778,
++      "rushingYards" : 3332,
++      "sacks" : 59
++    },
++    "staff" : "Ellis Bates",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 0,
++    "actualFor" : 16,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 520,
++      "attempts" : 1168,
++      "passingYards" : 7332,
++      "points" : 604,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 190,
++          "receivingYards" : 1954,
++          "targets" : 263
++        },
++        "Paul Knight" : {
++          "attempts" : 1131,
++          "passYards" : 7138,
++          "sacks" : 49
++        }
++      },
++      "rushes" : 848,
++      "rushingYards" : 3372,
++      "sacks" : 54
++    },
++    "draws" : 32,
++    "opponent" : 20,
++    "original" : {
++      "allowed" : 542,
++      "attempts" : 1223,
++      "passingYards" : 7410,
++      "points" : 622,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 181,
++          "receivingYards" : 1800,
++          "targets" : 253
++        },
++        "Paul Knight" : {
++          "attempts" : 1217,
++          "passYards" : 7382,
++          "sacks" : 80
++        }
++      },
++      "rushes" : 771,
++      "rushingYards" : 3236,
++      "sacks" : 80
++    },
++    "staff" : "Ellis Bates",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 13,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 521,
++      "attempts" : 1173,
++      "passingYards" : 7295,
++      "points" : 580,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 160,
++          "receivingYards" : 1473,
++          "targets" : 215
++        },
++        "Paul Knight" : {
++          "attempts" : 1130,
++          "passYards" : 7116,
++          "sacks" : 29
++        }
++      },
++      "rushes" : 838,
++      "rushingYards" : 3098,
++      "sacks" : 31
++    },
++    "draws" : 32,
++    "opponent" : 21,
++    "original" : {
++      "allowed" : 511,
++      "attempts" : 1196,
++      "passingYards" : 7834,
++      "points" : 715,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 144,
++          "receivingYards" : 1453,
++          "targets" : 227
++        },
++        "Paul Knight" : {
++          "attempts" : 1137,
++          "passYards" : 7618,
++          "sacks" : 39
++        }
++      },
++      "rushes" : 746,
++      "rushingYards" : 3089,
++      "sacks" : 49
++    },
++    "staff" : "Ellis Bates",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 22,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 767,
++      "attempts" : 1281,
++      "passingYards" : 8131,
++      "points" : 828,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 201,
++          "receivingYards" : 1814,
++          "targets" : 288
++        },
++        "Paul Knight" : {
++          "attempts" : 1279,
++          "passYards" : 8095,
++          "sacks" : 42
++        }
++      },
++      "rushes" : 888,
++      "rushingYards" : 5075,
++      "sacks" : 42
++    },
++    "draws" : 32,
++    "opponent" : 18,
++    "original" : {
++      "allowed" : 791,
++      "attempts" : 1309,
++      "passingYards" : 8714,
++      "points" : 807,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 168,
++          "receivingYards" : 1911,
++          "targets" : 250
++        },
++        "Paul Knight" : {
++          "attempts" : 1284,
++          "passYards" : 8591,
++          "sacks" : 58
++        }
++      },
++      "rushes" : 815,
++      "rushingYards" : 4676,
++      "sacks" : 60
++    },
++    "staff" : "Ellis Bates",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 19,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 598,
++      "attempts" : 1141,
++      "passingYards" : 7459,
++      "points" : 734,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 146,
++          "receivingYards" : 1559,
++          "targets" : 221
++        },
++        "Paul Knight" : {
++          "attempts" : 1140,
++          "passYards" : 7447,
++          "sacks" : 52
++        }
++      },
++      "rushes" : 761,
++      "rushingYards" : 3721,
++      "sacks" : 52
++    },
++    "draws" : 32,
++    "opponent" : 17,
++    "original" : {
++      "allowed" : 690,
++      "attempts" : 1201,
++      "passingYards" : 8421,
++      "points" : 766,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 170,
++          "receivingYards" : 2094,
++          "targets" : 231
++        },
++        "Paul Knight" : {
++          "attempts" : 1185,
++          "passYards" : 8375,
++          "sacks" : 61
++        }
++      },
++      "rushes" : 723,
++      "rushingYards" : 3750,
++      "sacks" : 63
++    },
++    "staff" : "Ellis Bates",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 16,
++    "actualFor" : 21,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 639,
++      "attempts" : 1249,
++      "passingYards" : 7682,
++      "points" : 548,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 144,
++          "receivingYards" : 1434,
++          "targets" : 206
++        },
++        "Paul Knight" : {
++          "attempts" : 1244,
++          "passYards" : 7672,
++          "sacks" : 39
++        }
++      },
++      "rushes" : 690,
++      "rushingYards" : 2425,
++      "sacks" : 39
++    },
++    "draws" : 32,
++    "opponent" : 16,
++    "original" : {
++      "allowed" : 670,
++      "attempts" : 1182,
++      "passingYards" : 7331,
++      "points" : 558,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 137,
++          "receivingYards" : 1363,
++          "targets" : 203
++        },
++        "Paul Knight" : {
++          "attempts" : 1182,
++          "passYards" : 7331,
++          "sacks" : 70
++        }
++      },
++      "rushes" : 652,
++      "rushingYards" : 2545,
++      "sacks" : 70
++    },
++    "staff" : "Ellis Bates",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 49,
++    "actualFor" : 44,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 755,
++      "attempts" : 1221,
++      "passingYards" : 7704,
++      "points" : 607,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 152,
++          "receivingYards" : 1601,
++          "targets" : 202
++        },
++        "Paul Knight" : {
++          "attempts" : 1216,
++          "passYards" : 7674,
++          "sacks" : 54
++        }
++      },
++      "rushes" : 718,
++      "rushingYards" : 2943,
++      "sacks" : 54
++    },
++    "draws" : 32,
++    "opponent" : 19,
++    "original" : {
++      "allowed" : 710,
++      "attempts" : 1181,
++      "passingYards" : 7712,
++      "points" : 723,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 121,
++          "receivingYards" : 1300,
++          "targets" : 184
++        },
++        "Paul Knight" : {
++          "attempts" : 1150,
++          "passYards" : 7591,
++          "sacks" : 51
++        }
++      },
++      "rushes" : 718,
++      "rushingYards" : 3082,
++      "sacks" : 56
++    },
++    "staff" : "Ellis Bates",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 36,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 566,
++      "attempts" : 1253,
++      "passingYards" : 7755,
++      "points" : 575,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 162,
++          "receivingYards" : 1767,
++          "targets" : 224
++        },
++        "Paul Knight" : {
++          "attempts" : 1204,
++          "passYards" : 7418,
++          "sacks" : 30
++        }
++      },
++      "rushes" : 755,
++      "rushingYards" : 2655,
++      "sacks" : 32
++    },
++    "draws" : 32,
++    "opponent" : 6,
++    "original" : {
++      "allowed" : 696,
++      "attempts" : 1256,
++      "passingYards" : 8049,
++      "points" : 621,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 154,
++          "receivingYards" : 1721,
++          "targets" : 215
++        },
++        "Paul Knight" : {
++          "attempts" : 1256,
++          "passYards" : 8049,
++          "sacks" : 53
++        }
++      },
++      "rushes" : 653,
++      "rushingYards" : 2406,
++      "sacks" : 53
++    },
++    "staff" : "Ellis Bates",
++    "week" : 9
++  },
++  {
++    "actualAgainst" : 9,
++    "actualFor" : 6,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 367,
++      "attempts" : 1133,
++      "passingYards" : 6665,
++      "points" : 514,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 89,
++          "receivingYards" : 809,
++          "targets" : 135
++        },
++        "Paul Knight" : {
++          "attempts" : 1133,
++          "passYards" : 6665,
++          "sacks" : 37
++        }
++      },
++      "rushes" : 888,
++      "rushingYards" : 3515,
++      "sacks" : 37
++    },
++    "draws" : 32,
++    "opponent" : 5,
++    "original" : {
++      "allowed" : 473,
++      "attempts" : 1141,
++      "passingYards" : 7413,
++      "points" : 533,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 92,
++          "receivingYards" : 1081,
++          "targets" : 136
++        },
++        "Paul Knight" : {
++          "attempts" : 1141,
++          "passYards" : 7413,
++          "sacks" : 64
++        }
++      },
++      "rushes" : 716,
++      "rushingYards" : 3101,
++      "sacks" : 64
++    },
++    "staff" : "Ellis Bates",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 21,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 555,
++      "attempts" : 1198,
++      "passingYards" : 7199,
++      "points" : 753,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 153,
++          "receivingYards" : 1429,
++          "targets" : 210
++        },
++        "Paul Knight" : {
++          "attempts" : 1181,
++          "passYards" : 7119,
++          "sacks" : 34
++        }
++      },
++      "rushes" : 888,
++      "rushingYards" : 4040,
++      "sacks" : 34
++    },
++    "draws" : 32,
++    "opponent" : 4,
++    "original" : {
++      "allowed" : 631,
++      "attempts" : 1228,
++      "passingYards" : 8129,
++      "points" : 744,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 134,
++          "receivingYards" : 1330,
++          "targets" : 190
++        },
++        "Paul Knight" : {
++          "attempts" : 1178,
++          "passYards" : 7839,
++          "sacks" : 50
++        }
++      },
++      "rushes" : 800,
++      "rushingYards" : 3804,
++      "sacks" : 54
++    },
++    "staff" : "Ellis Bates",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 17,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 575,
++      "attempts" : 1092,
++      "passingYards" : 6676,
++      "points" : 681,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 145,
++          "receivingYards" : 1315,
++          "targets" : 194
++        },
++        "Paul Knight" : {
++          "attempts" : 1047,
++          "passYards" : 6439,
++          "sacks" : 20
++        }
++      },
++      "rushes" : 790,
++      "rushingYards" : 3474,
++      "sacks" : 23
++    },
++    "draws" : 32,
++    "opponent" : 7,
++    "original" : {
++      "allowed" : 546,
++      "attempts" : 1055,
++      "passingYards" : 6843,
++      "points" : 718,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 115,
++          "receivingYards" : 1095,
++          "targets" : 177
++        },
++        "Paul Knight" : {
++          "attempts" : 1027,
++          "passYards" : 6651,
++          "sacks" : 51
++        }
++      },
++      "rushes" : 730,
++      "rushingYards" : 3387,
++      "sacks" : 56
++    },
++    "staff" : "Ellis Bates",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 3,
++    "actualFor" : 30,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 382,
++      "attempts" : 1200,
++      "passingYards" : 7179,
++      "points" : 677,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 139,
++          "receivingYards" : 1301,
++          "targets" : 186
++        },
++        "Paul Knight" : {
++          "attempts" : 1197,
++          "passYards" : 7176,
++          "sacks" : 47
++        }
++      },
++      "rushes" : 947,
++      "rushingYards" : 4114,
++      "sacks" : 47
++    },
++    "draws" : 32,
++    "opponent" : 30,
++    "original" : {
++      "allowed" : 427,
++      "attempts" : 1177,
++      "passingYards" : 7776,
++      "points" : 691,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 120,
++          "receivingYards" : 1449,
++          "targets" : 194
++        },
++        "Paul Knight" : {
++          "attempts" : 1166,
++          "passYards" : 7727,
++          "sacks" : 61
++        }
++      },
++      "rushes" : 839,
++      "rushingYards" : 3467,
++      "sacks" : 61
++    },
++    "staff" : "Ellis Bates",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 23,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 731,
++      "attempts" : 1218,
++      "passingYards" : 6974,
++      "points" : 458,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 152,
++          "receivingYards" : 1449,
++          "targets" : 210
++        },
++        "Paul Knight" : {
++          "attempts" : 1209,
++          "passYards" : 6914,
++          "sacks" : 41
++        }
++      },
++      "rushes" : 680,
++      "rushingYards" : 2319,
++      "sacks" : 41
++    },
++    "draws" : 32,
++    "opponent" : 24,
++    "original" : {
++      "allowed" : 839,
++      "attempts" : 1322,
++      "passingYards" : 8238,
++      "points" : 627,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 148,
++          "receivingYards" : 1421,
++          "targets" : 207
++        },
++        "Paul Knight" : {
++          "attempts" : 1312,
++          "passYards" : 8211,
++          "sacks" : 49
++        }
++      },
++      "rushes" : 674,
++      "rushingYards" : 2567,
++      "sacks" : 50
++    },
++    "staff" : "Ellis Bates",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 24,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 711,
++      "attempts" : 1214,
++      "passingYards" : 7394,
++      "points" : 573,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 153,
++          "receivingYards" : 1637,
++          "targets" : 210
++        },
++        "Paul Knight" : {
++          "attempts" : 1205,
++          "passYards" : 7361,
++          "sacks" : 35
++        }
++      },
++      "rushes" : 759,
++      "rushingYards" : 2435,
++      "sacks" : 38
++    },
++    "draws" : 32,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 746,
++      "attempts" : 1253,
++      "passingYards" : 8399,
++      "points" : 699,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 141,
++          "receivingYards" : 1519,
++          "targets" : 209
++        },
++        "Paul Knight" : {
++          "attempts" : 1188,
++          "passYards" : 7982,
++          "sacks" : 68
++        }
++      },
++      "rushes" : 633,
++      "rushingYards" : 2167,
++      "sacks" : 77
++    },
++    "staff" : "Ellis Bates",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 27,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 517,
++      "attempts" : 1258,
++      "passingYards" : 7449,
++      "points" : 705,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 170,
++          "receivingYards" : 1617,
++          "targets" : 234
++        },
++        "Paul Knight" : {
++          "attempts" : 1203,
++          "passYards" : 7214,
++          "sacks" : 28
++        }
++      },
++      "rushes" : 921,
++      "rushingYards" : 3769,
++      "sacks" : 30
++    },
++    "draws" : 32,
++    "opponent" : 23,
++    "original" : {
++      "allowed" : 600,
++      "attempts" : 1297,
++      "passingYards" : 7814,
++      "points" : 718,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 137,
++          "receivingYards" : 1603,
++          "targets" : 210
++        },
++        "Paul Knight" : {
++          "attempts" : 1283,
++          "passYards" : 7729,
++          "sacks" : 38
++        }
++      },
++      "rushes" : 803,
++      "rushingYards" : 3360,
++      "sacks" : 39
++    },
++    "staff" : "Ellis Bates",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 27,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 587,
++      "attempts" : 1227,
++      "passingYards" : 7155,
++      "points" : 582,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 163,
++          "receivingYards" : 1558,
++          "targets" : 220
++        },
++        "Paul Knight" : {
++          "attempts" : 1192,
++          "passYards" : 6976,
++          "sacks" : 31
++        }
++      },
++      "rushes" : 803,
++      "rushingYards" : 3052,
++      "sacks" : 32
++    },
++    "draws" : 32,
++    "opponent" : 20,
++    "original" : {
++      "allowed" : 684,
++      "attempts" : 1294,
++      "passingYards" : 7887,
++      "points" : 609,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 125,
++          "receivingYards" : 1287,
++          "targets" : 198
++        },
++        "Paul Knight" : {
++          "attempts" : 1289,
++          "passYards" : 7853,
++          "sacks" : 59
++        }
++      },
++      "rushes" : 711,
++      "rushingYards" : 3035,
++      "sacks" : 60
++    },
++    "staff" : "Ellis Bates",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 17,
++    "alternative" : "Cecil Barker",
++    "counterfactual" : {
++      "allowed" : 550,
++      "attempts" : 1182,
++      "passingYards" : 8037,
++      "points" : 703,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 191,
++          "receivingYards" : 1846,
++          "targets" : 243
++        },
++        "Paul Knight" : {
++          "attempts" : 1111,
++          "passYards" : 7634,
++          "sacks" : 18
++        }
++      },
++      "rushes" : 836,
++      "rushingYards" : 3188,
++      "sacks" : 20
++    },
++    "draws" : 32,
++    "opponent" : 21,
++    "original" : {
++      "allowed" : 526,
++      "attempts" : 1224,
++      "passingYards" : 8573,
++      "points" : 753,
++      "returningPlayers" : {
++        "Jacob Curtis" : {
++          "catches" : 152,
++          "receivingYards" : 1622,
++          "targets" : 212
++        },
++        "Paul Knight" : {
++          "attempts" : 1223,
++          "passYards" : 8568,
++          "sacks" : 32
++        }
++      },
++      "rushes" : 807,
++      "rushingYards" : 3127,
++      "sacks" : 32
++    },
++    "staff" : "Ellis Bates",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/receipts/paired-84217-2027-8.json b/Tools/Experiments/StaffReplacement/receipts/paired-84217-2027-8.json
+new file mode 100644
+index 0000000..ece9ea8
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/receipts/paired-84217-2027-8.json
+@@ -0,0 +1,801 @@
++[
++  {
++    "actualAgainst" : 9,
++    "actualFor" : 27,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 472,
++      "attempts" : 894,
++      "passingYards" : 5859,
++      "points" : 903,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 19,
++          "rushOpportunities" : 213
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 2,
++          "targetsAgainst" : 3
++        }
++      },
++      "rushes" : 1324,
++      "rushingYards" : 7535,
++      "sacks" : 25
++    },
++    "draws" : 32,
++    "opponent" : 9,
++    "original" : {
++      "allowed" : 404,
++      "attempts" : 899,
++      "passingYards" : 5876,
++      "points" : 849,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 14,
++          "rushOpportunities" : 180
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 1,
++          "targetsAgainst" : 1
++        }
++      },
++      "rushes" : 1340,
++      "rushingYards" : 7554,
++      "sacks" : 27
++    },
++    "staff" : "Abel Martin",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 6,
++    "actualFor" : 31,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 472,
++      "attempts" : 782,
++      "passingYards" : 5874,
++      "points" : 859,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 25,
++          "rushOpportunities" : 226
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 1,
++          "targetsAgainst" : 2
++        }
++      },
++      "rushes" : 1150,
++      "rushingYards" : 6114,
++      "sacks" : 11
++    },
++    "draws" : 32,
++    "opponent" : 10,
++    "original" : {
++      "allowed" : 472,
++      "attempts" : 774,
++      "passingYards" : 5529,
++      "points" : 864,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 24,
++          "rushOpportunities" : 201
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 1,
++          "targetsAgainst" : 2
++        }
++      },
++      "rushes" : 1146,
++      "rushingYards" : 6145,
++      "sacks" : 12
++    },
++    "staff" : "Abel Martin",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 14,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 997,
++      "attempts" : 924,
++      "passingYards" : 6323,
++      "points" : 819,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 19,
++          "rushOpportunities" : 223
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 2,
++          "targetsAgainst" : 3
++        }
++      },
++      "rushes" : 963,
++      "rushingYards" : 5558,
++      "sacks" : 29
++    },
++    "draws" : 32,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 1004,
++      "attempts" : 929,
++      "passingYards" : 6528,
++      "points" : 831,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 13,
++          "rushOpportunities" : 189
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 1,
++          "targetsAgainst" : 1
++        }
++      },
++      "rushes" : 1003,
++      "rushingYards" : 5982,
++      "sacks" : 27
++    },
++    "staff" : "Abel Martin",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 20,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 671,
++      "attempts" : 791,
++      "passingYards" : 5835,
++      "points" : 928,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 28,
++          "rushOpportunities" : 226
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1191,
++      "rushingYards" : 6904,
++      "sacks" : 53
++    },
++    "draws" : 32,
++    "opponent" : 12,
++    "original" : {
++      "allowed" : 669,
++      "attempts" : 824,
++      "passingYards" : 6306,
++      "points" : 938,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 34,
++          "rushOpportunities" : 225
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1184,
++      "rushingYards" : 6714,
++      "sacks" : 49
++    },
++    "staff" : "Abel Martin",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 3,
++    "actualFor" : 36,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 167,
++      "attempts" : 899,
++      "passingYards" : 6682,
++      "points" : 1054,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 35,
++          "rushOpportunities" : 172
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1522,
++      "rushingYards" : 8737,
++      "sacks" : 44
++    },
++    "draws" : 32,
++    "opponent" : 13,
++    "original" : {
++      "allowed" : 138,
++      "attempts" : 912,
++      "passingYards" : 6831,
++      "points" : 1078,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 19,
++          "rushOpportunities" : 115
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1548,
++      "rushingYards" : 8873,
++      "sacks" : 42
++    },
++    "staff" : "Abel Martin",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 17,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 628,
++      "attempts" : 834,
++      "passingYards" : 5709,
++      "points" : 790,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 9,
++          "rushOpportunities" : 214
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 1,
++          "targetsAgainst" : 3
++        }
++      },
++      "rushes" : 1094,
++      "rushingYards" : 5951,
++      "sacks" : 24
++    },
++    "draws" : 32,
++    "opponent" : 14,
++    "original" : {
++      "allowed" : 619,
++      "attempts" : 911,
++      "passingYards" : 6327,
++      "points" : 804,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 17,
++          "rushOpportunities" : 213
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1157,
++      "rushingYards" : 6029,
++      "sacks" : 24
++    },
++    "staff" : "Abel Martin",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 6,
++    "actualFor" : 24,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 389,
++      "attempts" : 890,
++      "passingYards" : 6083,
++      "points" : 640,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 25,
++          "rushOpportunities" : 164
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 1,
++          "targetsAgainst" : 3
++        }
++      },
++      "rushes" : 1165,
++      "rushingYards" : 4706,
++      "sacks" : 27
++    },
++    "draws" : 32,
++    "opponent" : 15,
++    "original" : {
++      "allowed" : 361,
++      "attempts" : 928,
++      "passingYards" : 5904,
++      "points" : 563,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 14,
++          "rushOpportunities" : 132
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1161,
++      "rushingYards" : 4904,
++      "sacks" : 30
++    },
++    "staff" : "Abel Martin",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 24,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 695,
++      "attempts" : 942,
++      "passingYards" : 6052,
++      "points" : 678,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 7,
++          "rushOpportunities" : 50
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 1,
++          "targetsAgainst" : 1
++        }
++      },
++      "rushes" : 1134,
++      "rushingYards" : 5479,
++      "sacks" : 27
++    },
++    "draws" : 32,
++    "opponent" : 24,
++    "original" : {
++      "allowed" : 738,
++      "attempts" : 997,
++      "passingYards" : 6188,
++      "points" : 642,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 5,
++          "rushOpportunities" : 56
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1021,
++      "rushingYards" : 5157,
++      "sacks" : 31
++    },
++    "staff" : "Abel Martin",
++    "week" : 9
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 28,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 466,
++      "attempts" : 801,
++      "passingYards" : 5645,
++      "points" : 865,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 6,
++          "rushOpportunities" : 59
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1207,
++      "rushingYards" : 6304,
++      "sacks" : 11
++    },
++    "draws" : 32,
++    "opponent" : 25,
++    "original" : {
++      "allowed" : 417,
++      "attempts" : 831,
++      "passingYards" : 5873,
++      "points" : 906,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 3,
++          "rushOpportunities" : 54
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1263,
++      "rushingYards" : 7051,
++      "sacks" : 13
++    },
++    "staff" : "Abel Martin",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 0,
++    "actualFor" : 30,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 376,
++      "attempts" : 822,
++      "passingYards" : 5272,
++      "points" : 972,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 5,
++          "rushOpportunities" : 52
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1386,
++      "rushingYards" : 7702,
++      "sacks" : 24
++    },
++    "draws" : 32,
++    "opponent" : 26,
++    "original" : {
++      "allowed" : 350,
++      "attempts" : 853,
++      "passingYards" : 5484,
++      "points" : 942,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 6,
++          "rushOpportunities" : 63
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1369,
++      "rushingYards" : 7123,
++      "sacks" : 14
++    },
++    "staff" : "Abel Martin",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 3,
++    "actualFor" : 10,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 586,
++      "attempts" : 849,
++      "passingYards" : 5234,
++      "points" : 656,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 8,
++          "rushOpportunities" : 73
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1080,
++      "rushingYards" : 5350,
++      "sacks" : 34
++    },
++    "draws" : 32,
++    "opponent" : 27,
++    "original" : {
++      "allowed" : 598,
++      "attempts" : 835,
++      "passingYards" : 5316,
++      "points" : 654,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 6,
++          "rushOpportunities" : 63
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 1,
++          "targetsAgainst" : 1
++        }
++      },
++      "rushes" : 1030,
++      "rushingYards" : 5243,
++      "sacks" : 35
++    },
++    "staff" : "Abel Martin",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 3,
++    "actualFor" : 16,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 633,
++      "attempts" : 981,
++      "passingYards" : 6803,
++      "points" : 703,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 8,
++          "rushOpportunities" : 58
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1084,
++      "rushingYards" : 4575,
++      "sacks" : 34
++    },
++    "draws" : 32,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 683,
++      "attempts" : 908,
++      "passingYards" : 6116,
++      "points" : 646,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 10,
++          "rushOpportunities" : 60
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1074,
++      "rushingYards" : 4491,
++      "sacks" : 36
++    },
++    "staff" : "Abel Martin",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 14,
++    "actualFor" : 20,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 486,
++      "attempts" : 853,
++      "passingYards" : 5619,
++      "points" : 704,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 4,
++          "rushOpportunities" : 73
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 4,
++          "targetsAgainst" : 4
++        }
++      },
++      "rushes" : 1140,
++      "rushingYards" : 5689,
++      "sacks" : 40
++    },
++    "draws" : 32,
++    "opponent" : 7,
++    "original" : {
++      "allowed" : 562,
++      "attempts" : 839,
++      "passingYards" : 5513,
++      "points" : 738,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 7,
++          "rushOpportunities" : 65
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1118,
++      "rushingYards" : 5677,
++      "sacks" : 36
++    },
++    "staff" : "Abel Martin",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 0,
++    "actualFor" : 33,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 294,
++      "attempts" : 867,
++      "passingYards" : 6080,
++      "points" : 1065,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 5,
++          "rushOpportunities" : 64
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 1,
++          "targetsAgainst" : 1
++        }
++      },
++      "rushes" : 1431,
++      "rushingYards" : 7617,
++      "sacks" : 38
++    },
++    "draws" : 32,
++    "opponent" : 30,
++    "original" : {
++      "allowed" : 238,
++      "attempts" : 828,
++      "passingYards" : 5433,
++      "points" : 1057,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 5,
++          "rushOpportunities" : 55
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1447,
++      "rushingYards" : 7946,
++      "sacks" : 21
++    },
++    "staff" : "Abel Martin",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 6,
++    "actualFor" : 31,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 437,
++      "attempts" : 894,
++      "passingYards" : 5899,
++      "points" : 908,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 11,
++          "rushOpportunities" : 87
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 1
++        }
++      },
++      "rushes" : 1352,
++      "rushingYards" : 7333,
++      "sacks" : 26
++    },
++    "draws" : 32,
++    "opponent" : 9,
++    "original" : {
++      "allowed" : 416,
++      "attempts" : 859,
++      "passingYards" : 5460,
++      "points" : 905,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 6,
++          "rushOpportunities" : 60
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 2,
++          "targetsAgainst" : 2
++        }
++      },
++      "rushes" : 1369,
++      "rushingYards" : 7524,
++      "sacks" : 29
++    },
++    "staff" : "Abel Martin",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 16,
++    "actualFor" : 17,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 510,
++      "attempts" : 820,
++      "passingYards" : 6115,
++      "points" : 797,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 9,
++          "rushOpportunities" : 101
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 2,
++          "targetsAgainst" : 3
++        }
++      },
++      "rushes" : 1062,
++      "rushingYards" : 5287,
++      "sacks" : 21
++    },
++    "draws" : 32,
++    "opponent" : 10,
++    "original" : {
++      "allowed" : 432,
++      "attempts" : 832,
++      "passingYards" : 5930,
++      "points" : 802,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 12,
++          "rushOpportunities" : 95
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 0,
++          "targetsAgainst" : 0
++        }
++      },
++      "rushes" : 1172,
++      "rushingYards" : 5642,
++      "sacks" : 18
++    },
++    "staff" : "Abel Martin",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 35,
++    "actualFor" : 33,
++    "alternative" : "Gregory Liu",
++    "counterfactual" : {
++      "allowed" : 1062,
++      "attempts" : 915,
++      "passingYards" : 5887,
++      "points" : 766,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 5,
++          "rushOpportunities" : 43
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 9,
++          "targetsAgainst" : 10
++        }
++      },
++      "rushes" : 1000,
++      "rushingYards" : 5640,
++      "sacks" : 33
++    },
++    "draws" : 32,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 1018,
++      "attempts" : 898,
++      "passingYards" : 6048,
++      "points" : 778,
++      "returningPlayers" : {
++        "Benjamin Joseph" : {
++          "pressures" : 7,
++          "rushOpportunities" : 56
++        },
++        "Solomon Dawson" : {
++          "catchesAgainst" : 5,
++          "targetsAgainst" : 6
++        }
++      },
++      "rushes" : 1036,
++      "rushingYards" : 5861,
++      "sacks" : 29
++    },
++    "staff" : "Abel Martin",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/summarize.py b/Tools/Experiments/StaffReplacement/summarize.py
+new file mode 100644
+index 0000000..e717189
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/summarize.py
+@@ -0,0 +1,37 @@
++"""Report paired field effects and resample scheduled fixtures as clusters."""
++import argparse
++from collections import Counter
++import json
++from pathlib import Path
++import random
++import statistics
++
++
++def summarize(path):
++    rows = json.loads(path.read_text())
++    draws = rows[0]["draws"]
++    assert len(rows) == 17 and all(row["draws"] == draws for row in rows)
++    def margin(totals):
++        return totals["points"] - totals["allowed"]
++    differences = [(margin(row["counterfactual"]) - margin(row["original"])) / draws for row in rows]
++    rng = random.Random(8761)
++    resampled = sorted(statistics.fmean(rng.choices(differences, k=len(rows))) for _ in range(2000))
++    print(path.name, rows[0]["staff"], "vs", rows[0]["alternative"])
++    print("Alternative margin per game", round(statistics.fmean(differences), 2),
++          "fixture interval", round(resampled[50], 2), round(resampled[1949], 2))
++    for variant in ("original", "counterfactual"):
++        totals, players = Counter(), {}
++        for row in rows:
++            totals.update({key: value for key, value in row[variant].items() if key != "returningPlayers"})
++            for name, counts in row[variant]["returningPlayers"].items():
++                players.setdefault(name, Counter()).update(counts)
++        print(variant, "per team game", {k: round(v / (len(rows) * draws), 2) for k, v in totals.items()})
++        print("Returning players per complete schedule", {p: {k: round(v / draws, 2) for k, v in line.items()}
++                                                          for p, line in players.items()})
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("reports", type=Path, nargs="+")
++    for report in parser.parse_args().reports:
++        summarize(report)
+-- 
+2.51.0.windows.1
+

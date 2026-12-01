@@ -1,0 +1,232 @@
+From 3f9a91b03cd43b9cc6fc964c59a5b5102d933a27 Mon Sep 17 00:00:00 2001
+From: MPags02 <30301995+MPags02@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:54:52 -0600
+Subject: [PATCH] Schedule division series across the season and rotate the
+ home finale
+
+---
+ .../League/RivalryCalendar.swift              | 143 ++++++++++++++++++
+ Sources/PersonnelCore/League/Schedule.swift   |   3 +-
+ Tests/PersonnelCoreTests/ScheduleTests.swift  |  24 ++-
+ 3 files changed, 164 insertions(+), 6 deletions(-)
+ create mode 100644 Sources/PersonnelCore/League/RivalryCalendar.swift
+
+diff --git a/Sources/PersonnelCore/League/RivalryCalendar.swift b/Sources/PersonnelCore/League/RivalryCalendar.swift
+new file mode 100644
+index 0000000..949d80f
+--- /dev/null
++++ b/Sources/PersonnelCore/League/RivalryCalendar.swift
+@@ -0,0 +1,143 @@
++import Foundation
++
++/// Place the two legs of a division rivalry around each club's existing bye.
++private struct CalendarDates {
++    let games: [Fixture]
++    let bye: [Int]
++    // A fixture ID is shared by the two clubs appearing on that date.
++    var slots = Array(repeating: -1, count: 18 * 32)
++
++    init(_ fixtures: [Fixture]) {
++        games = fixtures.sorted { $0.id < $1.id }
++        var bye = Array(repeating: 0, count: 32)
++        for game in games {
++            let start = (game.week - 1) * 32
++            slots[start + game.home] = game.id
++            slots[start + game.away] = game.id
++        }
++        for date in 0..<18 {
++            for team in 0..<32 where slots[date * 32 + team] == -1 { bye[team] = date }
++        }
++        self.bye = bye
++    }
++
++    // The six initial division rounds each have a game for all four members.
++    // Each division can independently close with either leg against any rival.
++    mutating func pickFinales(random: inout RandomSource) {
++        let dates = [0, 1, 2, 15, 16, 17]
++        for division in 0..<8 {
++            let date = dates[random.integer(0...5)]
++            if date == 17 { continue }
++            for club in division * 4..<(division + 1) * 4 {
++                slots.swapAt(date * 32 + club, 17 * 32 + club)
++            }
++        }
++    }
++
++    // Swap a closed alternating cycle of games. A path ending at a bye cannot
++    // move without changing rest dates; leave those fixtures in place.
++    func cycle(from first: Int, to second: Int, club: Int) -> [Int] {
++        var teams = [Int]()
++        var team = club
++        repeat {
++            let firstGame = slots[first * 32 + team]
++            guard firstGame >= 0 else { return [] }
++            let opener = games[firstGame]
++            teams.append(team)
++            let opponent = opener.home == team ? opener.away : opener.home
++            teams.append(opponent)
++            let secondGame = slots[second * 32 + opponent]
++            guard secondGame >= 0 else { return [] }
++            let closer = games[secondGame]
++            team = closer.home == opponent ? closer.away : closer.home
++        } while team != club
++        return teams
++    }
++
++    mutating func exchange(_ teams: [Int], first: Int, second: Int) {
++        for club in teams { slots.swapAt(first * 32 + club, second * 32 + club) }
++    }
++
++    func cost(shortSeriesBudget: Int) -> Int {
++        var penalty = 0
++        var shortSeries = 0
++        var divisionalGames = Array(repeating: 0, count: 18)
++        for club in 0..<32 {
++            var stand = 0, restDisadvantages = 0
++            var previousOpponent = -1, previousDate = -1
++            for date in 0..<18 {
++                let id = slots[date * 32 + club]
++                if id < 0 { continue }
++                let game = games[id]
++                let home = game.home == club
++                let opponent = home ? game.away : game.home
++                stand = home ? max(0, stand) + 1 : min(0, stand) - 1
++                if abs(stand) == 3 { penalty += 1 }
++                if abs(stand) == 4 { penalty += 5 }
++                if abs(stand) >= 5 { penalty += 100 }
++                if bye[opponent] + 1 == date && bye[club] + 1 != date { restDisadvantages += 1 }
++                if home && club / 4 == opponent / 4 {
++                    divisionalGames[date] += 1
++                }
++                if opponent == previousOpponent { penalty += date == previousDate + 1 ? 45 : 4 }
++                if club < opponent && club / 4 == opponent / 4 && date >= 2 {
++                    for offset in 2...min(3, date) {
++                        let earlier = slots[(date - offset) * 32 + club]
++                        if earlier >= 0 && games[earlier].includes(opponent) { shortSeries += 1 }
++                    }
++                }
++                previousOpponent = opponent
++                previousDate = date
++            }
++            if restDisadvantages > 3 { penalty += 35 * (restDisadvantages - 3) }
++        }
++        for count in divisionalGames.prefix(17) {
++            if count == 0 { penalty += 20 }
++            if count > 8 { penalty += (count - 8) * (count - 8) * 5 }
++        }
++        penalty += max(0, shortSeries - shortSeriesBudget) * 6
++        return penalty
++    }
++
++    var fixtures: [Fixture] {
++        var dated = [Fixture]()
++        for date in 0..<18 {
++            var week = [Fixture]()
++            for club in 0..<32 {
++                let id = slots[date * 32 + club]
++                guard id >= 0, games[id].home == club else { continue }
++                let game = games[id]
++                week.append(Fixture(id: id, week: date + 1, home: club, away: game.away))
++            }
++            dated += week.sorted { $0.id < $1.id }
++        }
++        return dated
++    }
++}
++
++enum RivalryCalendar {
++    static func arrange(_ fixtures: [Fixture], year: Int, divisionFinish: [Int]) -> [Fixture] {
++        let seed = divisionFinish.reduce(UInt64(year) ^ 0x716f6f7462616c6c) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
++        var random = RandomSource(seed: seed)
++        var calendar = CalendarDates(fixtures)
++        calendar.pickFinales(random: &random)
++        // Leave room for a handful of quick return legs each season. The published
++        // 2021–26 slates had four to eight pairs meet again within three weeks.
++        let shortSeriesBudget = random.integer(4...9)
++        var cost = calendar.cost(shortSeriesBudget: shortSeriesBudget)
++        for _ in 0..<3600 {
++            let first = random.integer(0...16)
++            let second = (first + random.integer(1...16)) % 17
++            let teams = calendar.cycle(from: first, to: second, club: random.integer(0...31))
++            guard !teams.isEmpty else { continue }
++            calendar.exchange(teams, first: first, second: second)
++            let candidate = calendar.cost(shortSeriesBudget: shortSeriesBudget)
++            if candidate <= cost {
++                cost = candidate
++            } else {
++                calendar.exchange(teams, first: first, second: second)
++            }
++        }
++        return calendar.fixtures
++    }
++}
+diff --git a/Sources/PersonnelCore/League/Schedule.swift b/Sources/PersonnelCore/League/Schedule.swift
+index bfde264..5c1cc76 100644
+--- a/Sources/PersonnelCore/League/Schedule.swift
++++ b/Sources/PersonnelCore/League/Schedule.swift
+@@ -72,7 +72,8 @@ public enum CalendarMaker {
+                 fixtures.append(Fixture(id: fixtures.count, week: week, home: game.0, away: game.1))
+             }
+         }
+-        return ByeWeeks.spread(in: fixtures, year: year, divisionFinish: finish)
++        let withByes = ByeWeeks.spread(in: fixtures, year: year, divisionFinish: finish)
++        return RivalryCalendar.arrange(withByes, year: year, divisionFinish: finish)
+     }
+ }
+ 
+diff --git a/Tests/PersonnelCoreTests/ScheduleTests.swift b/Tests/PersonnelCoreTests/ScheduleTests.swift
+index dc03053..e7e4c9f 100644
+--- a/Tests/PersonnelCoreTests/ScheduleTests.swift
++++ b/Tests/PersonnelCoreTests/ScheduleTests.swift
+@@ -22,6 +22,7 @@ final class ScheduleTests: XCTestCase {
+ 
+     func testByesVaryAcrossSeasonsAndKeepFinalDivisionGames() {
+         var seenByClub = Array(repeating: Set<Int>(), count: 32)
++        var finaleOpponents = Array(repeating: Set<Int>(), count: 32)
+         var profiles = Set<[Int]>()
+         for year in 2026...2057 {
+             let finish = (0..<32).map { index in index / 4 * 4 + (index + index / 4 + year) % 4 }
+@@ -36,7 +37,7 @@ final class ScheduleTests: XCTestCase {
+                 var venueRun = 0
+                 for game in clubGames {
+                     venueRun = game.home == team ? max(0, venueRun) + 1 : min(0, venueRun) - 1
+-                    XCTAssertLessThanOrEqual(abs(venueRun), 5)
++                    XCTAssertLessThanOrEqual(abs(venueRun), 4)
+                 }
+                 let byes = Set(1...18).subtracting(dates)
+                 XCTAssertEqual(dates.count, 17)
+@@ -49,14 +50,27 @@ final class ScheduleTests: XCTestCase {
+             XCTAssertTrue((8...9).contains(idle.filter { $0 > 0 }.count))
+             XCTAssertTrue(idle.allSatisfy { [0, 2, 4, 6].contains($0) })
+             profiles.insert(idle)
+-            for week in 16...18 {
+-                let lateGames = games.filter { $0.week == week }
+-                XCTAssertEqual(lateGames.count, 16)
+-                XCTAssertTrue(lateGames.allSatisfy { $0.home / 4 == $0.away / 4 })
++            let divisional = games.filter { $0.home / 4 == $0.away / 4 }
++            XCTAssertEqual(divisional.count, 96)
++            let finale = divisional.filter { $0.week == 18 }
++            XCTAssertEqual(finale.count, 16)
++            for game in finale {
++                finaleOpponents[game.home].insert(game.away)
++                finaleOpponents[game.away].insert(game.home)
++            }
++            XCTAssertGreaterThan(divisional.filter { (4...15).contains($0.week) }.count, 32)
++            let series = Dictionary(grouping: divisional) { min($0.home, $0.away) * 32 + max($0.home, $0.away) }
++            for meetings in series.values {
++                XCTAssertEqual(meetings.count, 2)
++                XCTAssertNotEqual(meetings.first?.home, meetings.last?.home)
++                if let first = meetings.first, let last = meetings.last {
++                    XCTAssertGreaterThan(last.week - first.week, 1)
++                }
+             }
+         }
+         XCTAssertGreaterThan(profiles.count, 16)
+         XCTAssertTrue(seenByClub.allSatisfy { $0.count >= 5 })
++        XCTAssertTrue(finaleOpponents.allSatisfy { $0.count == 3 })
+     }
+ 
+     func testDifferentDivisionFinishesCanProduceDifferentByeDatesInTheSameYear() {
+-- 
+2.51.0.windows.1
+

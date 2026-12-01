@@ -1,0 +1,5653 @@
+From 3a04633e2503b799948ec3c8bb8907beb125f2d0 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 00:55:55 -0600
+Subject: [PATCH 1/2] Play seven choices to retain or replace the punt
+ coordinator
+
+---
+ .../Experiments/StaffReplacement/PuntStaff.md |  19 +
+ Tools/Experiments/StaffReplacement/main.swift |  13 +-
+ .../punt-receipts/punt-control-51671-1.json   | 835 ++++++++++++++++++
+ .../punt-receipts/punt-control-51671-11.json  | 699 +++++++++++++++
+ .../punt-receipts/punt-control-51671-23.json  | 835 ++++++++++++++++++
+ .../punt-receipts/punt-control-51671-7.json   | 835 ++++++++++++++++++
+ .../punt-receipts/punt-control-72843-2.json   | 699 +++++++++++++++
+ .../punt-receipts/punt-control-72843-4.json   | 835 ++++++++++++++++++
+ .../punt-receipts/punt-control-72843-8.json   | 699 +++++++++++++++
+ .../StaffReplacement/punt_results.py          |  34 +
+ 10 files changed, 5501 insertions(+), 2 deletions(-)
+ create mode 100644 Tools/Experiments/StaffReplacement/PuntStaff.md
+ create mode 100644 Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-1.json
+ create mode 100644 Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-11.json
+ create mode 100644 Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-23.json
+ create mode 100644 Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-7.json
+ create mode 100644 Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-2.json
+ create mode 100644 Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-4.json
+ create mode 100644 Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-8.json
+ create mode 100644 Tools/Experiments/StaffReplacement/punt_results.py
+
+diff --git a/Tools/Experiments/StaffReplacement/PuntStaff.md b/Tools/Experiments/StaffReplacement/PuntStaff.md
+new file mode 100644
+index 0000000..71985b8
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/PuntStaff.md
+@@ -0,0 +1,19 @@
++# Should a club change its special teams coordinator?
++
++Seven clubs made a different decision possible in the same two 2030 reviews. Each incumbent stayed. All alternatives were available and affordable at that review. For the counterfactual, only the special teams coaching instruction changes. Both variants play the actual subsequent 17 matchups with the same weekly rosters, field, opponent and 80 draws per fixture. The analyzed measure subtracts the game's field-position expectation from the actual net on every punt. Fixture differences carry equal weight. [Rival coordinator tenure](https://github.com/MPags02/sunday-personnel/issues/133)
++
++| Club | Actual coach | Available alternative | Net yards/punt change, 95% fixture interval | Margin/game change, 95% fixture interval |
++| --- | --- | --- | --- | --- |
++| Bayou Port, 72843 | Beau Palmer | Benjamin Hernández | +0.79 (+0.47 to +1.14) | +0.29 (−0.18 to +0.86) |
++| Cedar Falls, 72843 | Levi Holland | Benjamin Hernández | +0.27 (−0.03 to +0.56) | +0.16 (−0.54 to +0.87) |
++| Atlantic Reach, 72843 | Benjamin Walden | Francisco Howard | −1.33 (−1.64 to −0.99) | −0.15 (−0.75 to +0.44) |
++| Granite Coast, 51671 | Avery Fuller | Dallas Cameron | +0.48 (+0.14 to +0.86) | −0.39 (−0.76 to +0.02) |
++| Magnolia Forge, 51671 | Tariq Malone | James Ellington | −1.33 (−1.77 to −0.88) | −0.45 (−1.16 to +0.32) |
++| Mill Creek, 51671 | Marcus Joseph | James Ellington | −1.44 (−1.69 to −1.23) | −0.08 (−0.62 to +0.51) |
++| Iron Harbor, 51671 | Jordan Greene | Dallas Cameron | +2.65 (+2.32 to +3.01) | +0.15 (−0.37 to +0.70) |
++
++Bayou's unit ranked last, last and fifth-worst among teams with at least 35 punts in 2028–30. Its two leading punters during 2030 handled 107 combined punts. The incumbent cost $909,000; the alternative cost $777,000. Magnolia had also finished in the bottom eight three years running. Its punter changed again heading into 2031, and the funded $605,000 alternative performed worse than $715,000 incumbent Tariq Malone. Cedar Falls lost Pablo Freeman after three seasons and punted with Ahmad Walden. The interview would therefore cover a different personnel situation. Iron Harbor retained its punter and ranked among the top four in all three years. A reliable present unit can also have an affordable alternative with stronger net field position.
++
++Switching toward distance changed adjusted net favorably in these examples, including the top-ranked control. The model’s field-position incentives and other duties need separate scrutiny before equating a poor rank with a bad coach. All seven score-margin intervals include zero. A single alternative can accept only one job in a given spring.
++
++Use the [ordinary checkout and Week 1 commands](README.md). Both 51671 and 72843 ran for five seasons. The `live` directory after the final advance is at 2031 Week 1. Build the revised `main.swift`. Use the pre-retention 2030 directory and that Week 1 directory with the club, candidate and sample count. In table order the inputs are `72843/8/238`, `72843/2/238`, `72843/4/237`, `51671/7/238`, `51671/11/237`, `51671/23/237` and `51671/1/238`. Use 80 draws for all. The JSONs in `punt-receipts` contain the relative field-position denominator, punting volume, inside-20 count, actual played scores and paired results. Run `punt_results.py` to reproduce the table.
+diff --git a/Tools/Experiments/StaffReplacement/main.swift b/Tools/Experiments/StaffReplacement/main.swift
+index 850d986..6027e37 100644
+--- a/Tools/Experiments/StaffReplacement/main.swift
++++ b/Tools/Experiments/StaffReplacement/main.swift
+@@ -27,6 +27,7 @@ func enteringGames(_ opening: Career) throws -> Career {
+ 
+ struct Totals: Encodable {
+     var points = 0, allowed = 0, attempts = 0, passingYards = 0, sacks = 0, rushes = 0, rushingYards = 0
++    var punts = 0, net = 0, expectedNet = 0, insideTwenty = 0
+     var returningPlayers = [String: [String: Int]]()
+     mutating func record(_ game: GameRecord, club: GameClub, home: Bool, returning: Set<Int>) {
+         points += home ? game.homePoints : game.awayPoints
+@@ -38,12 +39,19 @@ struct Totals: Encodable {
+             sacks += line.sacksTaken
+             rushes += line.rushes
+             rushingYards += line.rushYards
++            if let punt = line.punting {
++                punts += punt.punts
++                net += punt.net
++                expectedNet += punt.expectedNet
++                insideTwenty += punt.insideTwenty
++            }
+             if returning.contains(person.id) {
+                 let role: [String: Int]
+                 switch person.position {
+                 case .qb: role = ["attempts": line.attempts, "passYards": line.passYards, "sacks": line.sacksTaken]
+                 case .wr: role = ["targets": line.targets, "catches": line.catches, "receivingYards": line.receivingYards]
+                 case .edge: role = ["pressures": line.pressures, "rushOpportunities": line.film?.rushOpportunities ?? 0]
++                case .p: role = ["punts": line.punting?.punts ?? 0, "net": line.punting?.net ?? 0, "insideTwenty": line.punting?.insideTwenty ?? 0]
+                 default: role = ["targetsAgainst": line.film?.timesTargeted ?? 0, "catchesAgainst": line.film?.catchesAllowed ?? 0]
+                 }
+                 var counts = returningPlayers[person.name, default: [:]]
+@@ -67,9 +75,10 @@ var career = try readCareer(args[2])
+ let club = Int(args[3])!, alternateID = Int(args[4])!, draws = Int(args[5])!
+ let alternate = before.staffOffice!.candidates.first { $0.id == alternateID }!
+ let role = alternate.role
+-precondition([StaffRole.offense, .defense].contains(role))
++precondition([StaffRole.offense, .defense, .special].contains(role))
+ let incumbent = career.staffMember(role, club: club)!
+-let returning = Set((role == .offense ? [Position.qb, .wr] : [.edge, .cb]).compactMap { position in
++let positions: [Position] = role == .special ? [.p] : (role == .offense ? [.qb, .wr] : [.edge, .cb])
++let returning = Set(positions.compactMap { position in
+     let older = Set(before.clubs[club].players.filter { $0.position == position }.map(\.id))
+     return career.clubs[club].players.filter { older.contains($0.id) }.max {
+         (before.statistics[$0.id]?.snaps ?? 0) < (before.statistics[$1.id]?.snaps ?? 0)
+diff --git a/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-1.json b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-1.json
+new file mode 100644
+index 0000000..f535af0
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-1.json
+@@ -0,0 +1,835 @@
++[
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 10,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1128,
++      "attempts" : 2860,
++      "expectedNet" : 12164,
++      "insideTwenty" : 187,
++      "net" : 15408,
++      "passingYards" : 19949,
++      "points" : 1460,
++      "punts" : 323,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 180,
++          "net" : 14924,
++          "punts" : 314
++        }
++      },
++      "rushes" : 1951,
++      "rushingYards" : 6354,
++      "sacks" : 86
++    },
++    "draws" : 80,
++    "opponent" : 0,
++    "original" : {
++      "allowed" : 1233,
++      "attempts" : 2899,
++      "expectedNet" : 12078,
++      "insideTwenty" : 159,
++      "net" : 14349,
++      "passingYards" : 20442,
++      "points" : 1555,
++      "punts" : 321,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 157,
++          "net" : 14159,
++          "punts" : 316
++        }
++      },
++      "rushes" : 1906,
++      "rushingYards" : 5985,
++      "sacks" : 79
++    },
++    "staff" : "Jordan Greene",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 34,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1355,
++      "attempts" : 2946,
++      "expectedNet" : 11648,
++      "insideTwenty" : 138,
++      "net" : 13289,
++      "passingYards" : 19946,
++      "points" : 1617,
++      "punts" : 309,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 136,
++          "net" : 13009,
++          "punts" : 302
++        }
++      },
++      "rushes" : 2007,
++      "rushingYards" : 7737,
++      "sacks" : 82
++    },
++    "draws" : 80,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 1450,
++      "attempts" : 2994,
++      "expectedNet" : 12429,
++      "insideTwenty" : 141,
++      "net" : 12892,
++      "passingYards" : 19772,
++      "points" : 1492,
++      "punts" : 330,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 136,
++          "net" : 12557,
++          "punts" : 322
++        }
++      },
++      "rushes" : 1930,
++      "rushingYards" : 7120,
++      "sacks" : 72
++    },
++    "staff" : "Jordan Greene",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 18,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1646,
++      "attempts" : 3095,
++      "expectedNet" : 11770,
++      "insideTwenty" : 186,
++      "net" : 14365,
++      "passingYards" : 20103,
++      "points" : 1567,
++      "punts" : 312,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 186,
++          "net" : 14365,
++          "punts" : 312
++        }
++      },
++      "rushes" : 1950,
++      "rushingYards" : 6650,
++      "sacks" : 97
++    },
++    "draws" : 80,
++    "opponent" : 2,
++    "original" : {
++      "allowed" : 1622,
++      "attempts" : 3151,
++      "expectedNet" : 12481,
++      "insideTwenty" : 163,
++      "net" : 14369,
++      "passingYards" : 20885,
++      "points" : 1691,
++      "punts" : 331,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 161,
++          "net" : 14286,
++          "punts" : 329
++        }
++      },
++      "rushes" : 1993,
++      "rushingYards" : 6580,
++      "sacks" : 104
++    },
++    "staff" : "Jordan Greene",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 19,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1389,
++      "attempts" : 3167,
++      "expectedNet" : 14605,
++      "insideTwenty" : 194,
++      "net" : 17776,
++      "passingYards" : 18691,
++      "points" : 1291,
++      "punts" : 387,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 191,
++          "net" : 17381,
++          "punts" : 378
++        }
++      },
++      "rushes" : 1865,
++      "rushingYards" : 6854,
++      "sacks" : 105
++    },
++    "draws" : 80,
++    "opponent" : 5,
++    "original" : {
++      "allowed" : 1385,
++      "attempts" : 3125,
++      "expectedNet" : 14186,
++      "insideTwenty" : 194,
++      "net" : 16425,
++      "passingYards" : 18577,
++      "points" : 1199,
++      "punts" : 377,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 192,
++          "net" : 16153,
++          "punts" : 370
++        }
++      },
++      "rushes" : 1866,
++      "rushingYards" : 6906,
++      "sacks" : 107
++    },
++    "staff" : "Jordan Greene",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 31,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1674,
++      "attempts" : 3260,
++      "expectedNet" : 9815,
++      "insideTwenty" : 149,
++      "net" : 11482,
++      "passingYards" : 18888,
++      "points" : 1680,
++      "punts" : 261,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 149,
++          "net" : 11482,
++          "punts" : 261
++        }
++      },
++      "rushes" : 2063,
++      "rushingYards" : 10333,
++      "sacks" : 66
++    },
++    "draws" : 80,
++    "opponent" : 6,
++    "original" : {
++      "allowed" : 1741,
++      "attempts" : 3345,
++      "expectedNet" : 10288,
++      "insideTwenty" : 134,
++      "net" : 11626,
++      "passingYards" : 19286,
++      "points" : 1699,
++      "punts" : 273,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 134,
++          "net" : 11626,
++          "punts" : 273
++        }
++      },
++      "rushes" : 2037,
++      "rushingYards" : 9956,
++      "sacks" : 79
++    },
++    "staff" : "Jordan Greene",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 17,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1740,
++      "attempts" : 3033,
++      "expectedNet" : 12158,
++      "insideTwenty" : 165,
++      "net" : 14355,
++      "passingYards" : 18169,
++      "points" : 1468,
++      "punts" : 323,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 163,
++          "net" : 14132,
++          "punts" : 318
++        }
++      },
++      "rushes" : 1731,
++      "rushingYards" : 6108,
++      "sacks" : 90
++    },
++    "draws" : 80,
++    "opponent" : 7,
++    "original" : {
++      "allowed" : 1757,
++      "attempts" : 3037,
++      "expectedNet" : 11917,
++      "insideTwenty" : 155,
++      "net" : 13193,
++      "passingYards" : 18361,
++      "points" : 1532,
++      "punts" : 316,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 155,
++          "net" : 13193,
++          "punts" : 316
++        }
++      },
++      "rushes" : 1752,
++      "rushingYards" : 6324,
++      "sacks" : 89
++    },
++    "staff" : "Jordan Greene",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 17,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1300,
++      "attempts" : 3127,
++      "expectedNet" : 14966,
++      "insideTwenty" : 231,
++      "net" : 18800,
++      "passingYards" : 17775,
++      "points" : 1051,
++      "punts" : 397,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 230,
++          "net" : 18700,
++          "punts" : 395
++        }
++      },
++      "rushes" : 1737,
++      "rushingYards" : 4712,
++      "sacks" : 98
++    },
++    "draws" : 80,
++    "opponent" : 4,
++    "original" : {
++      "allowed" : 1421,
++      "attempts" : 3202,
++      "expectedNet" : 14588,
++      "insideTwenty" : 187,
++      "net" : 16876,
++      "passingYards" : 17955,
++      "points" : 1167,
++      "punts" : 387,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 183,
++          "net" : 16530,
++          "punts" : 379
++        }
++      },
++      "rushes" : 1732,
++      "rushingYards" : 5159,
++      "sacks" : 82
++    },
++    "staff" : "Jordan Greene",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 27,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1601,
++      "attempts" : 3297,
++      "expectedNet" : 15632,
++      "insideTwenty" : 238,
++      "net" : 18954,
++      "passingYards" : 19506,
++      "points" : 1311,
++      "punts" : 416,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 236,
++          "net" : 18746,
++          "punts" : 411
++        }
++      },
++      "rushes" : 1801,
++      "rushingYards" : 5026,
++      "sacks" : 99
++    },
++    "draws" : 80,
++    "opponent" : 29,
++    "original" : {
++      "allowed" : 1659,
++      "attempts" : 3287,
++      "expectedNet" : 15057,
++      "insideTwenty" : 205,
++      "net" : 17281,
++      "passingYards" : 19714,
++      "points" : 1365,
++      "punts" : 401,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 203,
++          "net" : 17085,
++          "punts" : 396
++        }
++      },
++      "rushes" : 1769,
++      "rushingYards" : 4819,
++      "sacks" : 88
++    },
++    "staff" : "Jordan Greene",
++    "week" : 8
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 14,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1860,
++      "attempts" : 3248,
++      "expectedNet" : 13327,
++      "insideTwenty" : 184,
++      "net" : 15861,
++      "passingYards" : 19992,
++      "points" : 1207,
++      "punts" : 355,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 182,
++          "net" : 15536,
++          "punts" : 348
++        }
++      },
++      "rushes" : 1638,
++      "rushingYards" : 5302,
++      "sacks" : 126
++    },
++    "draws" : 80,
++    "opponent" : 30,
++    "original" : {
++      "allowed" : 1811,
++      "attempts" : 3260,
++      "expectedNet" : 14391,
++      "insideTwenty" : 181,
++      "net" : 16481,
++      "passingYards" : 19608,
++      "points" : 1227,
++      "punts" : 382,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 180,
++          "net" : 16201,
++          "punts" : 376
++        }
++      },
++      "rushes" : 1724,
++      "rushingYards" : 5454,
++      "sacks" : 97
++    },
++    "staff" : "Jordan Greene",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 22,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 2097,
++      "attempts" : 3342,
++      "expectedNet" : 12013,
++      "insideTwenty" : 164,
++      "net" : 13888,
++      "passingYards" : 19313,
++      "points" : 1371,
++      "punts" : 319,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 164,
++          "net" : 13888,
++          "punts" : 319
++        }
++      },
++      "rushes" : 1746,
++      "rushingYards" : 7214,
++      "sacks" : 115
++    },
++    "draws" : 80,
++    "opponent" : 31,
++    "original" : {
++      "allowed" : 2153,
++      "attempts" : 3306,
++      "expectedNet" : 12898,
++      "insideTwenty" : 167,
++      "net" : 14240,
++      "passingYards" : 19261,
++      "points" : 1285,
++      "punts" : 343,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 167,
++          "net" : 14240,
++          "punts" : 343
++        }
++      },
++      "rushes" : 1706,
++      "rushingYards" : 7181,
++      "sacks" : 127
++    },
++    "staff" : "Jordan Greene",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 16,
++    "actualFor" : 14,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1885,
++      "attempts" : 3303,
++      "expectedNet" : 13904,
++      "insideTwenty" : 183,
++      "net" : 16903,
++      "passingYards" : 19123,
++      "points" : 1286,
++      "punts" : 368,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 181,
++          "net" : 16769,
++          "punts" : 365
++        }
++      },
++      "rushes" : 1712,
++      "rushingYards" : 5753,
++      "sacks" : 89
++    },
++    "draws" : 80,
++    "opponent" : 28,
++    "original" : {
++      "allowed" : 1827,
++      "attempts" : 3347,
++      "expectedNet" : 14600,
++      "insideTwenty" : 168,
++      "net" : 17008,
++      "passingYards" : 19125,
++      "points" : 1284,
++      "punts" : 387,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 168,
++          "net" : 17008,
++          "punts" : 387
++        }
++      },
++      "rushes" : 1753,
++      "rushingYards" : 5874,
++      "sacks" : 85
++    },
++    "staff" : "Jordan Greene",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 28,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1822,
++      "attempts" : 3294,
++      "expectedNet" : 14837,
++      "insideTwenty" : 233,
++      "net" : 18253,
++      "passingYards" : 17996,
++      "points" : 1215,
++      "punts" : 393,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 232,
++          "net" : 18058,
++          "punts" : 389
++        }
++      },
++      "rushes" : 1811,
++      "rushingYards" : 6557,
++      "sacks" : 95
++    },
++    "draws" : 80,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 1838,
++      "attempts" : 3279,
++      "expectedNet" : 15149,
++      "insideTwenty" : 213,
++      "net" : 17477,
++      "passingYards" : 17789,
++      "points" : 1174,
++      "punts" : 403,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 210,
++          "net" : 17243,
++          "punts" : 398
++        }
++      },
++      "rushes" : 1808,
++      "rushingYards" : 6639,
++      "sacks" : 108
++    },
++    "staff" : "Jordan Greene",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 19,
++    "actualFor" : 16,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1443,
++      "attempts" : 2968,
++      "expectedNet" : 12541,
++      "insideTwenty" : 155,
++      "net" : 13929,
++      "passingYards" : 17992,
++      "points" : 1350,
++      "punts" : 333,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 155,
++          "net" : 13929,
++          "punts" : 333
++        }
++      },
++      "rushes" : 1789,
++      "rushingYards" : 5257,
++      "sacks" : 67
++    },
++    "draws" : 80,
++    "opponent" : 13,
++    "original" : {
++      "allowed" : 1398,
++      "attempts" : 2995,
++      "expectedNet" : 13146,
++      "insideTwenty" : 141,
++      "net" : 13519,
++      "passingYards" : 18278,
++      "points" : 1376,
++      "punts" : 349,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 139,
++          "net" : 13228,
++          "punts" : 342
++        }
++      },
++      "rushes" : 1786,
++      "rushingYards" : 5294,
++      "sacks" : 86
++    },
++    "staff" : "Jordan Greene",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 28,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1515,
++      "attempts" : 3022,
++      "expectedNet" : 10180,
++      "insideTwenty" : 168,
++      "net" : 12471,
++      "passingYards" : 17387,
++      "points" : 1557,
++      "punts" : 271,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 166,
++          "net" : 12367,
++          "punts" : 269
++        }
++      },
++      "rushes" : 1849,
++      "rushingYards" : 7952,
++      "sacks" : 61
++    },
++    "draws" : 80,
++    "opponent" : 18,
++    "original" : {
++      "allowed" : 1564,
++      "attempts" : 3026,
++      "expectedNet" : 10192,
++      "insideTwenty" : 167,
++      "net" : 12040,
++      "passingYards" : 17722,
++      "points" : 1623,
++      "punts" : 271,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 167,
++          "net" : 12040,
++          "punts" : 271
++        }
++      },
++      "rushes" : 1842,
++      "rushingYards" : 7661,
++      "sacks" : 56
++    },
++    "staff" : "Jordan Greene",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 23,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1417,
++      "attempts" : 3148,
++      "expectedNet" : 13496,
++      "insideTwenty" : 183,
++      "net" : 16353,
++      "passingYards" : 21014,
++      "points" : 1377,
++      "punts" : 359,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 182,
++          "net" : 16193,
++          "punts" : 355
++        }
++      },
++      "rushes" : 1862,
++      "rushingYards" : 6222,
++      "sacks" : 93
++    },
++    "draws" : 80,
++    "opponent" : 0,
++    "original" : {
++      "allowed" : 1464,
++      "attempts" : 3177,
++      "expectedNet" : 13105,
++      "insideTwenty" : 149,
++      "net" : 14670,
++      "passingYards" : 20780,
++      "points" : 1314,
++      "punts" : 349,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 148,
++          "net" : 14534,
++          "punts" : 346
++        }
++      },
++      "rushes" : 1799,
++      "rushingYards" : 6008,
++      "sacks" : 96
++    },
++    "staff" : "Jordan Greene",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 6,
++    "actualFor" : 13,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1307,
++      "attempts" : 2997,
++      "expectedNet" : 13701,
++      "insideTwenty" : 158,
++      "net" : 15570,
++      "passingYards" : 19550,
++      "points" : 1367,
++      "punts" : 364,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 157,
++          "net" : 15294,
++          "punts" : 358
++        }
++      },
++      "rushes" : 1932,
++      "rushingYards" : 6154,
++      "sacks" : 79
++    },
++    "draws" : 80,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 1306,
++      "attempts" : 3009,
++      "expectedNet" : 13324,
++      "insideTwenty" : 128,
++      "net" : 13880,
++      "passingYards" : 20050,
++      "points" : 1330,
++      "punts" : 354,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 127,
++          "net" : 13626,
++          "punts" : 348
++        }
++      },
++      "rushes" : 1889,
++      "rushingYards" : 6175,
++      "sacks" : 104
++    },
++    "staff" : "Jordan Greene",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 24,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1721,
++      "attempts" : 3216,
++      "expectedNet" : 11984,
++      "insideTwenty" : 188,
++      "net" : 14736,
++      "passingYards" : 21243,
++      "points" : 1656,
++      "punts" : 318,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 188,
++          "net" : 14736,
++          "punts" : 318
++        }
++      },
++      "rushes" : 1966,
++      "rushingYards" : 7450,
++      "sacks" : 95
++    },
++    "draws" : 80,
++    "opponent" : 2,
++    "original" : {
++      "allowed" : 1642,
++      "attempts" : 3163,
++      "expectedNet" : 11448,
++      "insideTwenty" : 148,
++      "net" : 13281,
++      "passingYards" : 20841,
++      "points" : 1681,
++      "punts" : 304,
++      "returningPlayers" : {
++        "Osman Maxwell" : {
++          "insideTwenty" : 146,
++          "net" : 13008,
++          "punts" : 298
++        }
++      },
++      "rushes" : 2070,
++      "rushingYards" : 7869,
++      "sacks" : 93
++    },
++    "staff" : "Jordan Greene",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-11.json b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-11.json
+new file mode 100644
+index 0000000..8839771
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-11.json
+@@ -0,0 +1,699 @@
++[
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 16,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1806,
++      "attempts" : 2911,
++      "expectedNet" : 13314,
++      "insideTwenty" : 145,
++      "net" : 14720,
++      "passingYards" : 20188,
++      "points" : 1830,
++      "punts" : 352,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1709,
++      "rushingYards" : 7530,
++      "sacks" : 194
++    },
++    "draws" : 80,
++    "opponent" : 10,
++    "original" : {
++      "allowed" : 1665,
++      "attempts" : 2953,
++      "expectedNet" : 13741,
++      "insideTwenty" : 170,
++      "net" : 16044,
++      "passingYards" : 20011,
++      "points" : 1771,
++      "punts" : 363,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1720,
++      "rushingYards" : 7460,
++      "sacks" : 207
++    },
++    "staff" : "Tariq Malone",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 22,
++    "actualFor" : 15,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1358,
++      "attempts" : 2872,
++      "expectedNet" : 18050,
++      "insideTwenty" : 170,
++      "net" : 19667,
++      "passingYards" : 16765,
++      "points" : 1287,
++      "punts" : 478,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1635,
++      "rushingYards" : 6676,
++      "sacks" : 245
++    },
++    "draws" : 80,
++    "opponent" : 9,
++    "original" : {
++      "allowed" : 1374,
++      "attempts" : 2841,
++      "expectedNet" : 16924,
++      "insideTwenty" : 196,
++      "net" : 19704,
++      "passingYards" : 17609,
++      "points" : 1311,
++      "punts" : 448,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1624,
++      "rushingYards" : 6676,
++      "sacks" : 238
++    },
++    "staff" : "Tariq Malone",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 33,
++    "actualFor" : 26,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 2342,
++      "attempts" : 2774,
++      "expectedNet" : 15205,
++      "insideTwenty" : 113,
++      "net" : 14619,
++      "passingYards" : 16903,
++      "points" : 1223,
++      "punts" : 403,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1334,
++      "rushingYards" : 6026,
++      "sacks" : 260
++    },
++    "draws" : 80,
++    "opponent" : 8,
++    "original" : {
++      "allowed" : 2274,
++      "attempts" : 2802,
++      "expectedNet" : 14953,
++      "insideTwenty" : 128,
++      "net" : 14864,
++      "passingYards" : 16775,
++      "points" : 1252,
++      "punts" : 397,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1380,
++      "rushingYards" : 6299,
++      "sacks" : 239
++    },
++    "staff" : "Tariq Malone",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 3,
++    "actualFor" : 9,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1644,
++      "attempts" : 2823,
++      "expectedNet" : 12733,
++      "insideTwenty" : 121,
++      "net" : 13034,
++      "passingYards" : 17876,
++      "points" : 1519,
++      "punts" : 338,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1661,
++      "rushingYards" : 7096,
++      "sacks" : 174
++    },
++    "draws" : 80,
++    "opponent" : 15,
++    "original" : {
++      "allowed" : 1561,
++      "attempts" : 2838,
++      "expectedNet" : 13751,
++      "insideTwenty" : 169,
++      "net" : 14822,
++      "passingYards" : 17068,
++      "points" : 1474,
++      "punts" : 367,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1642,
++      "rushingYards" : 7147,
++      "sacks" : 181
++    },
++    "staff" : "Tariq Malone",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 16,
++    "actualFor" : 10,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1623,
++      "attempts" : 2649,
++      "expectedNet" : 13349,
++      "insideTwenty" : 117,
++      "net" : 13738,
++      "passingYards" : 16065,
++      "points" : 1500,
++      "punts" : 353,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1604,
++      "rushingYards" : 8913,
++      "sacks" : 227
++    },
++    "draws" : 80,
++    "opponent" : 12,
++    "original" : {
++      "allowed" : 1720,
++      "attempts" : 2707,
++      "expectedNet" : 14168,
++      "insideTwenty" : 124,
++      "net" : 14532,
++      "passingYards" : 15326,
++      "points" : 1377,
++      "punts" : 376,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1567,
++      "rushingYards" : 8689,
++      "sacks" : 254
++    },
++    "staff" : "Tariq Malone",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 14,
++    "actualFor" : 16,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1587,
++      "attempts" : 2945,
++      "expectedNet" : 14317,
++      "insideTwenty" : 82,
++      "net" : 12981,
++      "passingYards" : 19305,
++      "points" : 1569,
++      "punts" : 379,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1665,
++      "rushingYards" : 6559,
++      "sacks" : 180
++    },
++    "draws" : 80,
++    "opponent" : 13,
++    "original" : {
++      "allowed" : 1592,
++      "attempts" : 2946,
++      "expectedNet" : 13828,
++      "insideTwenty" : 93,
++      "net" : 13069,
++      "passingYards" : 19173,
++      "points" : 1528,
++      "punts" : 367,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1631,
++      "rushingYards" : 6473,
++      "sacks" : 184
++    },
++    "staff" : "Tariq Malone",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 34,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1836,
++      "attempts" : 2680,
++      "expectedNet" : 11484,
++      "insideTwenty" : 133,
++      "net" : 12039,
++      "passingYards" : 18929,
++      "points" : 1819,
++      "punts" : 305,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1643,
++      "rushingYards" : 7288,
++      "sacks" : 198
++    },
++    "draws" : 80,
++    "opponent" : 14,
++    "original" : {
++      "allowed" : 1798,
++      "attempts" : 2660,
++      "expectedNet" : 11653,
++      "insideTwenty" : 158,
++      "net" : 12970,
++      "passingYards" : 18688,
++      "points" : 1843,
++      "punts" : 310,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1544,
++      "rushingYards" : 7153,
++      "sacks" : 206
++    },
++    "staff" : "Tariq Malone",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 22,
++    "actualFor" : 21,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1416,
++      "attempts" : 2966,
++      "expectedNet" : 15927,
++      "insideTwenty" : 133,
++      "net" : 15966,
++      "passingYards" : 19341,
++      "points" : 1669,
++      "punts" : 422,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1919,
++      "rushingYards" : 8299,
++      "sacks" : 212
++    },
++    "draws" : 80,
++    "opponent" : 23,
++    "original" : {
++      "allowed" : 1316,
++      "attempts" : 2906,
++      "expectedNet" : 16449,
++      "insideTwenty" : 134,
++      "net" : 17672,
++      "passingYards" : 18795,
++      "points" : 1650,
++      "punts" : 436,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1955,
++      "rushingYards" : 8554,
++      "sacks" : 203
++    },
++    "staff" : "Tariq Malone",
++    "week" : 8
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 34,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1509,
++      "attempts" : 2822,
++      "expectedNet" : 11658,
++      "insideTwenty" : 115,
++      "net" : 12507,
++      "passingYards" : 18631,
++      "points" : 1718,
++      "punts" : 309,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1732,
++      "rushingYards" : 9255,
++      "sacks" : 206
++    },
++    "draws" : 80,
++    "opponent" : 20,
++    "original" : {
++      "allowed" : 1320,
++      "attempts" : 2752,
++      "expectedNet" : 12186,
++      "insideTwenty" : 133,
++      "net" : 13243,
++      "passingYards" : 18001,
++      "points" : 1782,
++      "punts" : 323,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1823,
++      "rushingYards" : 9241,
++      "sacks" : 188
++    },
++    "staff" : "Tariq Malone",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 13,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1792,
++      "attempts" : 2840,
++      "expectedNet" : 15476,
++      "insideTwenty" : 135,
++      "net" : 15942,
++      "passingYards" : 16293,
++      "points" : 1492,
++      "punts" : 409,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1661,
++      "rushingYards" : 8548,
++      "sacks" : 218
++    },
++    "draws" : 80,
++    "opponent" : 21,
++    "original" : {
++      "allowed" : 1767,
++      "attempts" : 2862,
++      "expectedNet" : 14482,
++      "insideTwenty" : 150,
++      "net" : 15248,
++      "passingYards" : 16719,
++      "points" : 1531,
++      "punts" : 384,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1688,
++      "rushingYards" : 8625,
++      "sacks" : 201
++    },
++    "staff" : "Tariq Malone",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 19,
++    "actualFor" : 13,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1910,
++      "attempts" : 3094,
++      "expectedNet" : 13240,
++      "insideTwenty" : 137,
++      "net" : 13467,
++      "passingYards" : 21840,
++      "points" : 1950,
++      "punts" : 352,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1904,
++      "rushingYards" : 9541,
++      "sacks" : 215
++    },
++    "draws" : 80,
++    "opponent" : 22,
++    "original" : {
++      "allowed" : 1793,
++      "attempts" : 3106,
++      "expectedNet" : 12961,
++      "insideTwenty" : 143,
++      "net" : 13248,
++      "passingYards" : 21378,
++      "points" : 1989,
++      "punts" : 344,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1864,
++      "rushingYards" : 9353,
++      "sacks" : 201
++    },
++    "staff" : "Tariq Malone",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 24,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1166,
++      "attempts" : 2875,
++      "expectedNet" : 13462,
++      "insideTwenty" : 144,
++      "net" : 14523,
++      "passingYards" : 20511,
++      "points" : 1832,
++      "punts" : 357,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1880,
++      "rushingYards" : 8333,
++      "sacks" : 169
++    },
++    "draws" : 80,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 1174,
++      "attempts" : 2802,
++      "expectedNet" : 13011,
++      "insideTwenty" : 137,
++      "net" : 14132,
++      "passingYards" : 20566,
++      "points" : 1838,
++      "punts" : 346,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1919,
++      "rushingYards" : 8759,
++      "sacks" : 164
++    },
++    "staff" : "Tariq Malone",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 14,
++    "actualFor" : 33,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1714,
++      "attempts" : 2923,
++      "expectedNet" : 11391,
++      "insideTwenty" : 109,
++      "net" : 11075,
++      "passingYards" : 20893,
++      "points" : 1897,
++      "punts" : 308,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1793,
++      "rushingYards" : 9116,
++      "sacks" : 184
++    },
++    "draws" : 80,
++    "opponent" : 7,
++    "original" : {
++      "allowed" : 1594,
++      "attempts" : 2928,
++      "expectedNet" : 10762,
++      "insideTwenty" : 106,
++      "net" : 10621,
++      "passingYards" : 20713,
++      "points" : 1898,
++      "punts" : 288,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1918,
++      "rushingYards" : 9398,
++      "sacks" : 170
++    },
++    "staff" : "Tariq Malone",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 21,
++    "actualFor" : 14,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1594,
++      "attempts" : 2989,
++      "expectedNet" : 17734,
++      "insideTwenty" : 175,
++      "net" : 18924,
++      "passingYards" : 17041,
++      "points" : 1046,
++      "punts" : 478,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1628,
++      "rushingYards" : 6206,
++      "sacks" : 304
++    },
++    "draws" : 80,
++    "opponent" : 26,
++    "original" : {
++      "allowed" : 1508,
++      "attempts" : 3022,
++      "expectedNet" : 17275,
++      "insideTwenty" : 181,
++      "net" : 19564,
++      "passingYards" : 18125,
++      "points" : 1127,
++      "punts" : 464,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1627,
++      "rushingYards" : 6474,
++      "sacks" : 295
++    },
++    "staff" : "Tariq Malone",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 21,
++    "actualFor" : 16,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1973,
++      "attempts" : 3107,
++      "expectedNet" : 14532,
++      "insideTwenty" : 113,
++      "net" : 13975,
++      "passingYards" : 20025,
++      "points" : 1674,
++      "punts" : 385,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1661,
++      "rushingYards" : 7594,
++      "sacks" : 201
++    },
++    "draws" : 80,
++    "opponent" : 10,
++    "original" : {
++      "allowed" : 1977,
++      "attempts" : 3100,
++      "expectedNet" : 14223,
++      "insideTwenty" : 120,
++      "net" : 14182,
++      "passingYards" : 19951,
++      "points" : 1590,
++      "punts" : 376,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1714,
++      "rushingYards" : 7711,
++      "sacks" : 207
++    },
++    "staff" : "Tariq Malone",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 6,
++    "actualFor" : 20,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1454,
++      "attempts" : 2902,
++      "expectedNet" : 12250,
++      "insideTwenty" : 108,
++      "net" : 12130,
++      "passingYards" : 21099,
++      "points" : 2077,
++      "punts" : 325,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1845,
++      "rushingYards" : 9164,
++      "sacks" : 173
++    },
++    "draws" : 80,
++    "opponent" : 9,
++    "original" : {
++      "allowed" : 1554,
++      "attempts" : 2870,
++      "expectedNet" : 13466,
++      "insideTwenty" : 135,
++      "net" : 13636,
++      "passingYards" : 19298,
++      "points" : 1941,
++      "punts" : 357,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1817,
++      "rushingYards" : 9377,
++      "sacks" : 172
++    },
++    "staff" : "Tariq Malone",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 27,
++    "actualFor" : 23,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 2177,
++      "attempts" : 2828,
++      "expectedNet" : 12853,
++      "insideTwenty" : 96,
++      "net" : 12804,
++      "passingYards" : 19791,
++      "points" : 1524,
++      "punts" : 340,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1499,
++      "rushingYards" : 6762,
++      "sacks" : 224
++    },
++    "draws" : 80,
++    "opponent" : 8,
++    "original" : {
++      "allowed" : 2156,
++      "attempts" : 2891,
++      "expectedNet" : 12796,
++      "insideTwenty" : 100,
++      "net" : 12977,
++      "passingYards" : 19797,
++      "points" : 1582,
++      "punts" : 339,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1530,
++      "rushingYards" : 6988,
++      "sacks" : 223
++    },
++    "staff" : "Tariq Malone",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-23.json b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-23.json
+new file mode 100644
+index 0000000..8dbd2ff
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-23.json
+@@ -0,0 +1,835 @@
++[
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 12,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1766,
++      "attempts" : 2389,
++      "expectedNet" : 14976,
++      "insideTwenty" : 192,
++      "net" : 16993,
++      "passingYards" : 15839,
++      "points" : 1539,
++      "punts" : 398,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 189,
++          "net" : 16854,
++          "punts" : 395
++        }
++      },
++      "rushes" : 2561,
++      "rushingYards" : 11673,
++      "sacks" : 190
++    },
++    "draws" : 80,
++    "opponent" : 22,
++    "original" : {
++      "allowed" : 1647,
++      "attempts" : 2282,
++      "expectedNet" : 14542,
++      "insideTwenty" : 199,
++      "net" : 17077,
++      "passingYards" : 15289,
++      "points" : 1494,
++      "punts" : 387,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 198,
++          "net" : 17030,
++          "punts" : 386
++        }
++      },
++      "rushes" : 2688,
++      "rushingYards" : 11925,
++      "sacks" : 185
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 22,
++    "actualFor" : 19,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1943,
++      "attempts" : 2188,
++      "expectedNet" : 13687,
++      "insideTwenty" : 184,
++      "net" : 15976,
++      "passingYards" : 13537,
++      "points" : 1378,
++      "punts" : 364,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 181,
++          "net" : 15706,
++          "punts" : 357
++        }
++      },
++      "rushes" : 2275,
++      "rushingYards" : 10627,
++      "sacks" : 135
++    },
++    "draws" : 80,
++    "opponent" : 21,
++    "original" : {
++      "allowed" : 1941,
++      "attempts" : 2142,
++      "expectedNet" : 13548,
++      "insideTwenty" : 198,
++      "net" : 16184,
++      "passingYards" : 13220,
++      "points" : 1375,
++      "punts" : 360,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 198,
++          "net" : 16184,
++          "punts" : 360
++        }
++      },
++      "rushes" : 2323,
++      "rushingYards" : 10690,
++      "sacks" : 150
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 15,
++    "actualFor" : 17,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1473,
++      "attempts" : 2137,
++      "expectedNet" : 13593,
++      "insideTwenty" : 192,
++      "net" : 16265,
++      "passingYards" : 14034,
++      "points" : 1346,
++      "punts" : 361,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 191,
++          "net" : 16169,
++          "punts" : 359
++        }
++      },
++      "rushes" : 2323,
++      "rushingYards" : 10445,
++      "sacks" : 156
++    },
++    "draws" : 80,
++    "opponent" : 20,
++    "original" : {
++      "allowed" : 1494,
++      "attempts" : 2091,
++      "expectedNet" : 12574,
++      "insideTwenty" : 200,
++      "net" : 15370,
++      "passingYards" : 14185,
++      "points" : 1525,
++      "punts" : 335,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 200,
++          "net" : 15321,
++          "punts" : 334
++        }
++      },
++      "rushes" : 2383,
++      "rushingYards" : 11176,
++      "sacks" : 160
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 38,
++    "actualFor" : 13,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 2423,
++      "attempts" : 2388,
++      "expectedNet" : 12709,
++      "insideTwenty" : 173,
++      "net" : 14549,
++      "passingYards" : 17554,
++      "points" : 1727,
++      "punts" : 338,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 173,
++          "net" : 14329,
++          "punts" : 333
++        }
++      },
++      "rushes" : 2445,
++      "rushingYards" : 11049,
++      "sacks" : 141
++    },
++    "draws" : 80,
++    "opponent" : 19,
++    "original" : {
++      "allowed" : 2491,
++      "attempts" : 2408,
++      "expectedNet" : 12079,
++      "insideTwenty" : 183,
++      "net" : 14406,
++      "passingYards" : 17670,
++      "points" : 1736,
++      "punts" : 322,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 181,
++          "net" : 14223,
++          "punts" : 318
++        }
++      },
++      "rushes" : 2427,
++      "rushingYards" : 10626,
++      "sacks" : 132
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 21,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1801,
++      "attempts" : 2124,
++      "expectedNet" : 10703,
++      "insideTwenty" : 159,
++      "net" : 12853,
++      "passingYards" : 14207,
++      "points" : 1647,
++      "punts" : 285,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 159,
++          "net" : 12853,
++          "punts" : 285
++        }
++      },
++      "rushes" : 2277,
++      "rushingYards" : 10116,
++      "sacks" : 117
++    },
++    "draws" : 80,
++    "opponent" : 18,
++    "original" : {
++      "allowed" : 1723,
++      "attempts" : 2064,
++      "expectedNet" : 10824,
++      "insideTwenty" : 174,
++      "net" : 13223,
++      "passingYards" : 13513,
++      "points" : 1570,
++      "punts" : 287,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 173,
++          "net" : 13134,
++          "punts" : 285
++        }
++      },
++      "rushes" : 2250,
++      "rushingYards" : 9950,
++      "sacks" : 106
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 10,
++    "actualFor" : 19,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1122,
++      "attempts" : 2144,
++      "expectedNet" : 16357,
++      "insideTwenty" : 231,
++      "net" : 19800,
++      "passingYards" : 15154,
++      "points" : 1323,
++      "punts" : 434,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 227,
++          "net" : 19407,
++          "punts" : 425
++        }
++      },
++      "rushes" : 2554,
++      "rushingYards" : 8093,
++      "sacks" : 119
++    },
++    "draws" : 80,
++    "opponent" : 17,
++    "original" : {
++      "allowed" : 1240,
++      "attempts" : 2171,
++      "expectedNet" : 16984,
++      "insideTwenty" : 252,
++      "net" : 21078,
++      "passingYards" : 15411,
++      "points" : 1336,
++      "punts" : 451,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 249,
++          "net" : 20879,
++          "punts" : 447
++        }
++      },
++      "rushes" : 2517,
++      "rushingYards" : 7996,
++      "sacks" : 130
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 14,
++    "actualFor" : 17,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1718,
++      "attempts" : 2360,
++      "expectedNet" : 15205,
++      "insideTwenty" : 203,
++      "net" : 17447,
++      "passingYards" : 16377,
++      "points" : 1480,
++      "punts" : 404,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 202,
++          "net" : 17287,
++          "punts" : 401
++        }
++      },
++      "rushes" : 2429,
++      "rushingYards" : 9497,
++      "sacks" : 209
++    },
++    "draws" : 80,
++    "opponent" : 16,
++    "original" : {
++      "allowed" : 1579,
++      "attempts" : 2245,
++      "expectedNet" : 13534,
++      "insideTwenty" : 212,
++      "net" : 16110,
++      "passingYards" : 15632,
++      "points" : 1515,
++      "punts" : 360,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 209,
++          "net" : 15943,
++          "punts" : 356
++        }
++      },
++      "rushes" : 2534,
++      "rushingYards" : 10330,
++      "sacks" : 193
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 21,
++    "actualFor" : 22,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1682,
++      "attempts" : 2243,
++      "expectedNet" : 17051,
++      "insideTwenty" : 213,
++      "net" : 19448,
++      "passingYards" : 13987,
++      "points" : 1261,
++      "punts" : 453,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 212,
++          "net" : 19348,
++          "punts" : 449
++        }
++      },
++      "rushes" : 2394,
++      "rushingYards" : 9632,
++      "sacks" : 230
++    },
++    "draws" : 80,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 1650,
++      "attempts" : 2303,
++      "expectedNet" : 16350,
++      "insideTwenty" : 219,
++      "net" : 19192,
++      "passingYards" : 14562,
++      "points" : 1316,
++      "punts" : 434,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 217,
++          "net" : 19059,
++          "punts" : 431
++        }
++      },
++      "rushes" : 2376,
++      "rushingYards" : 9361,
++      "sacks" : 230
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 8
++  },
++  {
++    "actualAgainst" : 14,
++    "actualFor" : 16,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 2235,
++      "attempts" : 2444,
++      "expectedNet" : 12412,
++      "insideTwenty" : 161,
++      "net" : 13931,
++      "passingYards" : 17689,
++      "points" : 1716,
++      "punts" : 330,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 160,
++          "net" : 13886,
++          "punts" : 329
++        }
++      },
++      "rushes" : 2304,
++      "rushingYards" : 9189,
++      "sacks" : 144
++    },
++    "draws" : 80,
++    "opponent" : 10,
++    "original" : {
++      "allowed" : 2344,
++      "attempts" : 2457,
++      "expectedNet" : 13263,
++      "insideTwenty" : 180,
++      "net" : 15391,
++      "passingYards" : 16815,
++      "points" : 1600,
++      "punts" : 352,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 178,
++          "net" : 15258,
++          "punts" : 349
++        }
++      },
++      "rushes" : 2189,
++      "rushingYards" : 8629,
++      "sacks" : 162
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 18,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1421,
++      "attempts" : 2131,
++      "expectedNet" : 13569,
++      "insideTwenty" : 194,
++      "net" : 15401,
++      "passingYards" : 15178,
++      "points" : 1660,
++      "punts" : 361,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 194,
++          "net" : 15281,
++          "punts" : 358
++        }
++      },
++      "rushes" : 2522,
++      "rushingYards" : 10048,
++      "sacks" : 131
++    },
++    "draws" : 80,
++    "opponent" : 9,
++    "original" : {
++      "allowed" : 1451,
++      "attempts" : 2191,
++      "expectedNet" : 13766,
++      "insideTwenty" : 208,
++      "net" : 16145,
++      "passingYards" : 15198,
++      "points" : 1639,
++      "punts" : 366,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 208,
++          "net" : 16114,
++          "punts" : 365
++        }
++      },
++      "rushes" : 2424,
++      "rushingYards" : 10077,
++      "sacks" : 136
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 19,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 2109,
++      "attempts" : 2089,
++      "expectedNet" : 14338,
++      "insideTwenty" : 175,
++      "net" : 16767,
++      "passingYards" : 13150,
++      "points" : 1190,
++      "punts" : 380,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 175,
++          "net" : 16767,
++          "punts" : 380
++        }
++      },
++      "rushes" : 1928,
++      "rushingYards" : 7856,
++      "sacks" : 191
++    },
++    "draws" : 80,
++    "opponent" : 8,
++    "original" : {
++      "allowed" : 2101,
++      "attempts" : 2086,
++      "expectedNet" : 13805,
++      "insideTwenty" : 192,
++      "net" : 16776,
++      "passingYards" : 13450,
++      "points" : 1206,
++      "punts" : 366,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 192,
++          "net" : 16776,
++          "punts" : 366
++        }
++      },
++      "rushes" : 1937,
++      "rushingYards" : 7751,
++      "sacks" : 190
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 27,
++    "actualFor" : 30,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1903,
++      "attempts" : 2177,
++      "expectedNet" : 12612,
++      "insideTwenty" : 144,
++      "net" : 13339,
++      "passingYards" : 16044,
++      "points" : 1663,
++      "punts" : 335,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 143,
++          "net" : 13220,
++          "punts" : 332
++        }
++      },
++      "rushes" : 2453,
++      "rushingYards" : 11929,
++      "sacks" : 172
++    },
++    "draws" : 80,
++    "opponent" : 31,
++    "original" : {
++      "allowed" : 1901,
++      "attempts" : 2216,
++      "expectedNet" : 12510,
++      "insideTwenty" : 159,
++      "net" : 13594,
++      "passingYards" : 16351,
++      "points" : 1584,
++      "punts" : 333,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 158,
++          "net" : 13413,
++          "punts" : 329
++        }
++      },
++      "rushes" : 2388,
++      "rushingYards" : 11507,
++      "sacks" : 184
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 29,
++    "actualFor" : 17,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1576,
++      "attempts" : 2248,
++      "expectedNet" : 13741,
++      "insideTwenty" : 174,
++      "net" : 16177,
++      "passingYards" : 15672,
++      "points" : 1337,
++      "punts" : 365,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 174,
++          "net" : 16059,
++          "punts" : 362
++        }
++      },
++      "rushes" : 2218,
++      "rushingYards" : 7804,
++      "sacks" : 164
++    },
++    "draws" : 80,
++    "opponent" : 27,
++    "original" : {
++      "allowed" : 1507,
++      "attempts" : 2271,
++      "expectedNet" : 14969,
++      "insideTwenty" : 210,
++      "net" : 18211,
++      "passingYards" : 15861,
++      "points" : 1307,
++      "punts" : 397,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 206,
++          "net" : 17991,
++          "punts" : 392
++        }
++      },
++      "rushes" : 2212,
++      "rushingYards" : 7790,
++      "sacks" : 163
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 9,
++    "actualFor" : 3,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1602,
++      "attempts" : 2081,
++      "expectedNet" : 14248,
++      "insideTwenty" : 193,
++      "net" : 16866,
++      "passingYards" : 13384,
++      "points" : 1259,
++      "punts" : 378,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 192,
++          "net" : 16553,
++          "punts" : 371
++        }
++      },
++      "rushes" : 2140,
++      "rushingYards" : 9250,
++      "sacks" : 177
++    },
++    "draws" : 80,
++    "opponent" : 4,
++    "original" : {
++      "allowed" : 1620,
++      "attempts" : 2112,
++      "expectedNet" : 14629,
++      "insideTwenty" : 220,
++      "net" : 17894,
++      "passingYards" : 13135,
++      "points" : 1222,
++      "punts" : 388,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 218,
++          "net" : 17718,
++          "punts" : 384
++        }
++      },
++      "rushes" : 2060,
++      "rushingYards" : 8742,
++      "sacks" : 176
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 29,
++    "actualFor" : 23,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 2033,
++      "attempts" : 2283,
++      "expectedNet" : 12144,
++      "insideTwenty" : 155,
++      "net" : 13612,
++      "passingYards" : 16669,
++      "points" : 1760,
++      "punts" : 323,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 153,
++          "net" : 13257,
++          "punts" : 316
++        }
++      },
++      "rushes" : 2455,
++      "rushingYards" : 11350,
++      "sacks" : 174
++    },
++    "draws" : 80,
++    "opponent" : 22,
++    "original" : {
++      "allowed" : 2032,
++      "attempts" : 2289,
++      "expectedNet" : 12078,
++      "insideTwenty" : 170,
++      "net" : 14024,
++      "passingYards" : 16873,
++      "points" : 1824,
++      "punts" : 321,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 169,
++          "net" : 13855,
++          "punts" : 317
++        }
++      },
++      "rushes" : 2464,
++      "rushingYards" : 11620,
++      "sacks" : 168
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 17,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1967,
++      "attempts" : 2174,
++      "expectedNet" : 13058,
++      "insideTwenty" : 181,
++      "net" : 15166,
++      "passingYards" : 13274,
++      "points" : 1313,
++      "punts" : 347,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 180,
++          "net" : 15086,
++          "punts" : 345
++        }
++      },
++      "rushes" : 2169,
++      "rushingYards" : 9377,
++      "sacks" : 158
++    },
++    "draws" : 80,
++    "opponent" : 21,
++    "original" : {
++      "allowed" : 1907,
++      "attempts" : 2163,
++      "expectedNet" : 14206,
++      "insideTwenty" : 236,
++      "net" : 17701,
++      "passingYards" : 13394,
++      "points" : 1293,
++      "punts" : 378,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 234,
++          "net" : 17532,
++          "punts" : 374
++        }
++      },
++      "rushes" : 2181,
++      "rushingYards" : 9265,
++      "sacks" : 170
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 16,
++    "actualFor" : 19,
++    "alternative" : "James Ellington",
++    "counterfactual" : {
++      "allowed" : 1575,
++      "attempts" : 2045,
++      "expectedNet" : 12228,
++      "insideTwenty" : 185,
++      "net" : 14554,
++      "passingYards" : 14042,
++      "points" : 1526,
++      "punts" : 324,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 185,
++          "net" : 14554,
++          "punts" : 324
++        }
++      },
++      "rushes" : 2347,
++      "rushingYards" : 10990,
++      "sacks" : 139
++    },
++    "draws" : 80,
++    "opponent" : 20,
++    "original" : {
++      "allowed" : 1605,
++      "attempts" : 2096,
++      "expectedNet" : 12095,
++      "insideTwenty" : 191,
++      "net" : 14761,
++      "passingYards" : 14633,
++      "points" : 1575,
++      "punts" : 321,
++      "returningPlayers" : {
++        "Garrett Freeman" : {
++          "insideTwenty" : 190,
++          "net" : 14711,
++          "punts" : 320
++        }
++      },
++      "rushes" : 2314,
++      "rushingYards" : 11029,
++      "sacks" : 163
++    },
++    "staff" : "Marcus Joseph",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-7.json b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-7.json
+new file mode 100644
+index 0000000..9cb0941
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-51671-7.json
+@@ -0,0 +1,835 @@
++[
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 15,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 2113,
++      "attempts" : 3443,
++      "expectedNet" : 8481,
++      "insideTwenty" : 66,
++      "net" : 7725,
++      "passingYards" : 22734,
++      "points" : 1954,
++      "punts" : 225,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 66,
++          "net" : 7725,
++          "punts" : 225
++        }
++      },
++      "rushes" : 2118,
++      "rushingYards" : 8441,
++      "sacks" : 49
++    },
++    "draws" : 80,
++    "opponent" : 6,
++    "original" : {
++      "allowed" : 2091,
++      "attempts" : 3493,
++      "expectedNet" : 8598,
++      "insideTwenty" : 71,
++      "net" : 7672,
++      "passingYards" : 23648,
++      "points" : 2025,
++      "punts" : 228,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 71,
++          "net" : 7672,
++          "punts" : 228
++        }
++      },
++      "rushes" : 2130,
++      "rushingYards" : 8506,
++      "sacks" : 50
++    },
++    "staff" : "Avery Fuller",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 25,
++    "actualFor" : 20,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1783,
++      "attempts" : 3450,
++      "expectedNet" : 10130,
++      "insideTwenty" : 80,
++      "net" : 10009,
++      "passingYards" : 22167,
++      "points" : 1703,
++      "punts" : 269,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 80,
++          "net" : 10009,
++          "punts" : 269
++        }
++      },
++      "rushes" : 1967,
++      "rushingYards" : 7051,
++      "sacks" : 71
++    },
++    "draws" : 80,
++    "opponent" : 5,
++    "original" : {
++      "allowed" : 1781,
++      "attempts" : 3471,
++      "expectedNet" : 10165,
++      "insideTwenty" : 92,
++      "net" : 9919,
++      "passingYards" : 22220,
++      "points" : 1628,
++      "punts" : 270,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 92,
++          "net" : 9919,
++          "punts" : 270
++        }
++      },
++      "rushes" : 1964,
++      "rushingYards" : 6820,
++      "sacks" : 63
++    },
++    "staff" : "Avery Fuller",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 21,
++    "actualFor" : 27,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1366,
++      "attempts" : 2994,
++      "expectedNet" : 12365,
++      "insideTwenty" : 109,
++      "net" : 12546,
++      "passingYards" : 18538,
++      "points" : 1451,
++      "punts" : 328,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 109,
++          "net" : 12454,
++          "punts" : 325
++        }
++      },
++      "rushes" : 1835,
++      "rushingYards" : 5232,
++      "sacks" : 56
++    },
++    "draws" : 80,
++    "opponent" : 4,
++    "original" : {
++      "allowed" : 1350,
++      "attempts" : 3034,
++      "expectedNet" : 12629,
++      "insideTwenty" : 119,
++      "net" : 12851,
++      "passingYards" : 18928,
++      "points" : 1443,
++      "punts" : 335,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 118,
++          "net" : 12723,
++          "punts" : 332
++        }
++      },
++      "rushes" : 1864,
++      "rushingYards" : 5057,
++      "sacks" : 41
++    },
++    "staff" : "Avery Fuller",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 33,
++    "actualFor" : 14,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1336,
++      "attempts" : 3031,
++      "expectedNet" : 9509,
++      "insideTwenty" : 74,
++      "net" : 8001,
++      "passingYards" : 22023,
++      "points" : 1798,
++      "punts" : 253,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 74,
++          "net" : 8001,
++          "punts" : 253
++        }
++      },
++      "rushes" : 2119,
++      "rushingYards" : 7738,
++      "sacks" : 43
++    },
++    "draws" : 80,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 1510,
++      "attempts" : 3081,
++      "expectedNet" : 9490,
++      "insideTwenty" : 60,
++      "net" : 7365,
++      "passingYards" : 22702,
++      "points" : 1835,
++      "punts" : 253,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 60,
++          "net" : 7365,
++          "punts" : 253
++        }
++      },
++      "rushes" : 2038,
++      "rushingYards" : 7565,
++      "sacks" : 43
++    },
++    "staff" : "Avery Fuller",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 26,
++    "actualFor" : 22,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 2155,
++      "attempts" : 3427,
++      "expectedNet" : 10121,
++      "insideTwenty" : 89,
++      "net" : 10270,
++      "passingYards" : 23842,
++      "points" : 2054,
++      "punts" : 269,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 89,
++          "net" : 10270,
++          "punts" : 269
++        }
++      },
++      "rushes" : 2064,
++      "rushingYards" : 7373,
++      "sacks" : 57
++    },
++    "draws" : 80,
++    "opponent" : 2,
++    "original" : {
++      "allowed" : 2155,
++      "attempts" : 3441,
++      "expectedNet" : 9979,
++      "insideTwenty" : 91,
++      "net" : 9874,
++      "passingYards" : 24365,
++      "points" : 2063,
++      "punts" : 265,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 91,
++          "net" : 9874,
++          "punts" : 265
++        }
++      },
++      "rushes" : 2064,
++      "rushingYards" : 7253,
++      "sacks" : 64
++    },
++    "staff" : "Avery Fuller",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 24,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1572,
++      "attempts" : 3102,
++      "expectedNet" : 9792,
++      "insideTwenty" : 97,
++      "net" : 10031,
++      "passingYards" : 21942,
++      "points" : 1771,
++      "punts" : 260,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 97,
++          "net" : 9914,
++          "punts" : 257
++        }
++      },
++      "rushes" : 1911,
++      "rushingYards" : 6301,
++      "sacks" : 37
++    },
++    "draws" : 80,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 1532,
++      "attempts" : 3095,
++      "expectedNet" : 10610,
++      "insideTwenty" : 96,
++      "net" : 10364,
++      "passingYards" : 21695,
++      "points" : 1757,
++      "punts" : 282,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 96,
++          "net" : 10312,
++          "punts" : 281
++        }
++      },
++      "rushes" : 1926,
++      "rushingYards" : 6468,
++      "sacks" : 39
++    },
++    "staff" : "Avery Fuller",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 23,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1607,
++      "attempts" : 3051,
++      "expectedNet" : 8760,
++      "insideTwenty" : 49,
++      "net" : 7616,
++      "passingYards" : 23261,
++      "points" : 1845,
++      "punts" : 232,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 47,
++          "net" : 7430,
++          "punts" : 226
++        }
++      },
++      "rushes" : 1964,
++      "rushingYards" : 7041,
++      "sacks" : 50
++    },
++    "draws" : 80,
++    "opponent" : 0,
++    "original" : {
++      "allowed" : 1497,
++      "attempts" : 3054,
++      "expectedNet" : 9257,
++      "insideTwenty" : 51,
++      "net" : 8253,
++      "passingYards" : 22916,
++      "points" : 1817,
++      "punts" : 245,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 51,
++          "net" : 8253,
++          "punts" : 245
++        }
++      },
++      "rushes" : 1963,
++      "rushingYards" : 7349,
++      "sacks" : 48
++    },
++    "staff" : "Avery Fuller",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 35,
++    "actualFor" : 31,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 2442,
++      "attempts" : 3367,
++      "expectedNet" : 8607,
++      "insideTwenty" : 87,
++      "net" : 8816,
++      "passingYards" : 24686,
++      "points" : 2225,
++      "punts" : 229,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 87,
++          "net" : 8816,
++          "punts" : 229
++        }
++      },
++      "rushes" : 2057,
++      "rushingYards" : 8972,
++      "sacks" : 56
++    },
++    "draws" : 80,
++    "opponent" : 19,
++    "original" : {
++      "allowed" : 2410,
++      "attempts" : 3361,
++      "expectedNet" : 8297,
++      "insideTwenty" : 82,
++      "net" : 8408,
++      "passingYards" : 24944,
++      "points" : 2263,
++      "punts" : 221,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 82,
++          "net" : 8408,
++          "punts" : 221
++        }
++      },
++      "rushes" : 2052,
++      "rushingYards" : 9171,
++      "sacks" : 59
++    },
++    "staff" : "Avery Fuller",
++    "week" : 8
++  },
++  {
++    "actualAgainst" : 22,
++    "actualFor" : 17,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 2019,
++      "attempts" : 3302,
++      "expectedNet" : 9200,
++      "insideTwenty" : 88,
++      "net" : 9032,
++      "passingYards" : 23260,
++      "points" : 2109,
++      "punts" : 244,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 88,
++          "net" : 9032,
++          "punts" : 244
++        }
++      },
++      "rushes" : 2098,
++      "rushingYards" : 7901,
++      "sacks" : 54
++    },
++    "draws" : 80,
++    "opponent" : 16,
++    "original" : {
++      "allowed" : 1886,
++      "attempts" : 3204,
++      "expectedNet" : 9119,
++      "insideTwenty" : 84,
++      "net" : 8872,
++      "passingYards" : 22440,
++      "points" : 2051,
++      "punts" : 242,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 83,
++          "net" : 8822,
++          "punts" : 241
++        }
++      },
++      "rushes" : 2118,
++      "rushingYards" : 8265,
++      "sacks" : 44
++    },
++    "staff" : "Avery Fuller",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 12,
++    "actualFor" : 15,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 981,
++      "attempts" : 2911,
++      "expectedNet" : 9487,
++      "insideTwenty" : 92,
++      "net" : 10369,
++      "passingYards" : 21840,
++      "points" : 2021,
++      "punts" : 251,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 92,
++          "net" : 10369,
++          "punts" : 251
++        }
++      },
++      "rushes" : 2341,
++      "rushingYards" : 8626,
++      "sacks" : 43
++    },
++    "draws" : 80,
++    "opponent" : 17,
++    "original" : {
++      "allowed" : 938,
++      "attempts" : 2898,
++      "expectedNet" : 9177,
++      "insideTwenty" : 96,
++      "net" : 9789,
++      "passingYards" : 21882,
++      "points" : 2012,
++      "punts" : 243,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 96,
++          "net" : 9789,
++          "punts" : 243
++        }
++      },
++      "rushes" : 2367,
++      "rushingYards" : 8545,
++      "sacks" : 43
++    },
++    "staff" : "Avery Fuller",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 28,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1448,
++      "attempts" : 2890,
++      "expectedNet" : 7173,
++      "insideTwenty" : 75,
++      "net" : 7603,
++      "passingYards" : 20259,
++      "points" : 2222,
++      "punts" : 191,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 75,
++          "net" : 7603,
++          "punts" : 191
++        }
++      },
++      "rushes" : 2242,
++      "rushingYards" : 9574,
++      "sacks" : 24
++    },
++    "draws" : 80,
++    "opponent" : 18,
++    "original" : {
++      "allowed" : 1379,
++      "attempts" : 2816,
++      "expectedNet" : 6893,
++      "insideTwenty" : 69,
++      "net" : 7290,
++      "passingYards" : 19861,
++      "points" : 2276,
++      "punts" : 183,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 69,
++          "net" : 7290,
++          "punts" : 183
++        }
++      },
++      "rushes" : 2247,
++      "rushingYards" : 9554,
++      "sacks" : 23
++    },
++    "staff" : "Avery Fuller",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 25,
++    "actualFor" : 22,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1753,
++      "attempts" : 3103,
++      "expectedNet" : 10797,
++      "insideTwenty" : 69,
++      "net" : 9459,
++      "passingYards" : 20378,
++      "points" : 1716,
++      "punts" : 287,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 68,
++          "net" : 9372,
++          "punts" : 285
++        }
++      },
++      "rushes" : 1902,
++      "rushingYards" : 5586,
++      "sacks" : 49
++    },
++    "draws" : 80,
++    "opponent" : 13,
++    "original" : {
++      "allowed" : 1798,
++      "attempts" : 3047,
++      "expectedNet" : 11424,
++      "insideTwenty" : 62,
++      "net" : 9957,
++      "passingYards" : 20265,
++      "points" : 1739,
++      "punts" : 304,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 62,
++          "net" : 9791,
++          "punts" : 299
++        }
++      },
++      "rushes" : 1903,
++      "rushingYards" : 5380,
++      "sacks" : 43
++    },
++    "staff" : "Avery Fuller",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 33,
++    "actualFor" : 14,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 2019,
++      "attempts" : 3383,
++      "expectedNet" : 11511,
++      "insideTwenty" : 114,
++      "net" : 11896,
++      "passingYards" : 20514,
++      "points" : 1698,
++      "punts" : 305,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 113,
++          "net" : 11871,
++          "punts" : 304
++        }
++      },
++      "rushes" : 1865,
++      "rushingYards" : 6763,
++      "sacks" : 57
++    },
++    "draws" : 80,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 1898,
++      "attempts" : 3372,
++      "expectedNet" : 10849,
++      "insideTwenty" : 112,
++      "net" : 11337,
++      "passingYards" : 20033,
++      "points" : 1594,
++      "punts" : 289,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 111,
++          "net" : 11312,
++          "punts" : 288
++        }
++      },
++      "rushes" : 1896,
++      "rushingYards" : 7038,
++      "sacks" : 54
++    },
++    "staff" : "Avery Fuller",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 27,
++    "actualFor" : 24,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 2205,
++      "attempts" : 3376,
++      "expectedNet" : 9302,
++      "insideTwenty" : 86,
++      "net" : 9039,
++      "passingYards" : 23350,
++      "points" : 2064,
++      "punts" : 248,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 85,
++          "net" : 8979,
++          "punts" : 246
++        }
++      },
++      "rushes" : 2048,
++      "rushingYards" : 7925,
++      "sacks" : 58
++    },
++    "draws" : 80,
++    "opponent" : 22,
++    "original" : {
++      "allowed" : 2200,
++      "attempts" : 3327,
++      "expectedNet" : 9448,
++      "insideTwenty" : 91,
++      "net" : 9252,
++      "passingYards" : 22691,
++      "points" : 2036,
++      "punts" : 251,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 91,
++          "net" : 9230,
++          "punts" : 250
++        }
++      },
++      "rushes" : 2056,
++      "rushingYards" : 8038,
++      "sacks" : 60
++    },
++    "staff" : "Avery Fuller",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 42,
++    "actualFor" : 21,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1943,
++      "attempts" : 3493,
++      "expectedNet" : 10882,
++      "insideTwenty" : 64,
++      "net" : 9436,
++      "passingYards" : 21057,
++      "points" : 1891,
++      "punts" : 289,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 64,
++          "net" : 9436,
++          "punts" : 289
++        }
++      },
++      "rushes" : 2223,
++      "rushingYards" : 8941,
++      "sacks" : 44
++    },
++    "draws" : 80,
++    "opponent" : 6,
++    "original" : {
++      "allowed" : 1847,
++      "attempts" : 3461,
++      "expectedNet" : 10719,
++      "insideTwenty" : 93,
++      "net" : 9155,
++      "passingYards" : 21711,
++      "points" : 1880,
++      "punts" : 286,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 93,
++          "net" : 9094,
++          "punts" : 284
++        }
++      },
++      "rushes" : 2184,
++      "rushingYards" : 8579,
++      "sacks" : 45
++    },
++    "staff" : "Avery Fuller",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 22,
++    "actualFor" : 20,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1901,
++      "attempts" : 3257,
++      "expectedNet" : 11731,
++      "insideTwenty" : 120,
++      "net" : 12244,
++      "passingYards" : 22097,
++      "points" : 1757,
++      "punts" : 312,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 118,
++          "net" : 11935,
++          "punts" : 305
++        }
++      },
++      "rushes" : 1937,
++      "rushingYards" : 7075,
++      "sacks" : 64
++    },
++    "draws" : 80,
++    "opponent" : 5,
++    "original" : {
++      "allowed" : 1836,
++      "attempts" : 3256,
++      "expectedNet" : 10837,
++      "insideTwenty" : 117,
++      "net" : 11214,
++      "passingYards" : 21557,
++      "points" : 1713,
++      "punts" : 288,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 115,
++          "net" : 10932,
++          "punts" : 281
++        }
++      },
++      "rushes" : 1966,
++      "rushingYards" : 7309,
++      "sacks" : 59
++    },
++    "staff" : "Avery Fuller",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 21,
++    "actualFor" : 17,
++    "alternative" : "Dallas Cameron",
++    "counterfactual" : {
++      "allowed" : 1613,
++      "attempts" : 2987,
++      "expectedNet" : 10940,
++      "insideTwenty" : 109,
++      "net" : 11443,
++      "passingYards" : 19282,
++      "points" : 1395,
++      "punts" : 291,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 108,
++          "net" : 11401,
++          "punts" : 290
++        }
++      },
++      "rushes" : 1807,
++      "rushingYards" : 5927,
++      "sacks" : 54
++    },
++    "draws" : 80,
++    "opponent" : 4,
++    "original" : {
++      "allowed" : 1600,
++      "attempts" : 3075,
++      "expectedNet" : 10676,
++      "insideTwenty" : 122,
++      "net" : 10994,
++      "passingYards" : 19593,
++      "points" : 1522,
++      "punts" : 284,
++      "returningPlayers" : {
++        "Bradley Walden" : {
++          "insideTwenty" : 122,
++          "net" : 10942,
++          "punts" : 283
++        }
++      },
++      "rushes" : 1847,
++      "rushingYards" : 6260,
++      "sacks" : 49
++    },
++    "staff" : "Avery Fuller",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-2.json b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-2.json
+new file mode 100644
+index 0000000..cd61e3e
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-2.json
+@@ -0,0 +1,699 @@
++[
++  {
++    "actualAgainst" : 10,
++    "actualFor" : 27,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1024,
++      "attempts" : 2890,
++      "expectedNet" : 11092,
++      "insideTwenty" : 85,
++      "net" : 9641,
++      "passingYards" : 21900,
++      "points" : 2137,
++      "punts" : 295,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2586,
++      "rushingYards" : 10745,
++      "sacks" : 159
++    },
++    "draws" : 80,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 972,
++      "attempts" : 2890,
++      "expectedNet" : 11460,
++      "insideTwenty" : 84,
++      "net" : 10068,
++      "passingYards" : 21737,
++      "points" : 2213,
++      "punts" : 305,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2577,
++      "rushingYards" : 10807,
++      "sacks" : 155
++    },
++    "staff" : "Levi Holland",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 27,
++    "actualFor" : 34,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2131,
++      "attempts" : 2897,
++      "expectedNet" : 8708,
++      "insideTwenty" : 91,
++      "net" : 9331,
++      "passingYards" : 22359,
++      "points" : 1953,
++      "punts" : 231,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1951,
++      "rushingYards" : 8950,
++      "sacks" : 180
++    },
++    "draws" : 80,
++    "opponent" : 0,
++    "original" : {
++      "allowed" : 2083,
++      "attempts" : 2875,
++      "expectedNet" : 9304,
++      "insideTwenty" : 110,
++      "net" : 9890,
++      "passingYards" : 21468,
++      "points" : 1861,
++      "punts" : 247,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1939,
++      "rushingYards" : 8889,
++      "sacks" : 187
++    },
++    "staff" : "Levi Holland",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 7,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2321,
++      "attempts" : 3001,
++      "expectedNet" : 12013,
++      "insideTwenty" : 68,
++      "net" : 10637,
++      "passingYards" : 20570,
++      "points" : 1513,
++      "punts" : 319,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1693,
++      "rushingYards" : 6708,
++      "sacks" : 221
++    },
++    "draws" : 80,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 2313,
++      "attempts" : 3033,
++      "expectedNet" : 11533,
++      "insideTwenty" : 78,
++      "net" : 10020,
++      "passingYards" : 20750,
++      "points" : 1506,
++      "punts" : 306,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1705,
++      "rushingYards" : 6942,
++      "sacks" : 226
++    },
++    "staff" : "Levi Holland",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 3,
++    "actualFor" : 11,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1765,
++      "attempts" : 2957,
++      "expectedNet" : 14933,
++      "insideTwenty" : 129,
++      "net" : 15096,
++      "passingYards" : 22108,
++      "points" : 1639,
++      "punts" : 396,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1986,
++      "rushingYards" : 5115,
++      "sacks" : 228
++    },
++    "draws" : 80,
++    "opponent" : 6,
++    "original" : {
++      "allowed" : 1843,
++      "attempts" : 3029,
++      "expectedNet" : 14299,
++      "insideTwenty" : 125,
++      "net" : 14854,
++      "passingYards" : 22898,
++      "points" : 1565,
++      "punts" : 379,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1925,
++      "rushingYards" : 4894,
++      "sacks" : 240
++    },
++    "staff" : "Levi Holland",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 24,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2135,
++      "attempts" : 3153,
++      "expectedNet" : 8921,
++      "insideTwenty" : 88,
++      "net" : 9514,
++      "passingYards" : 25700,
++      "points" : 1953,
++      "punts" : 239,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2100,
++      "rushingYards" : 7212,
++      "sacks" : 145
++    },
++    "draws" : 80,
++    "opponent" : 7,
++    "original" : {
++      "allowed" : 2028,
++      "attempts" : 3152,
++      "expectedNet" : 9558,
++      "insideTwenty" : 76,
++      "net" : 10121,
++      "passingYards" : 25858,
++      "points" : 2033,
++      "punts" : 255,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2186,
++      "rushingYards" : 7517,
++      "sacks" : 132
++    },
++    "staff" : "Levi Holland",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 22,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1911,
++      "attempts" : 2961,
++      "expectedNet" : 10121,
++      "insideTwenty" : 105,
++      "net" : 11238,
++      "passingYards" : 22401,
++      "points" : 1424,
++      "punts" : 270,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1665,
++      "rushingYards" : 4211,
++      "sacks" : 135
++    },
++    "draws" : 80,
++    "opponent" : 4,
++    "original" : {
++      "allowed" : 1918,
++      "attempts" : 3023,
++      "expectedNet" : 9303,
++      "insideTwenty" : 99,
++      "net" : 10283,
++      "passingYards" : 23673,
++      "points" : 1585,
++      "punts" : 249,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1718,
++      "rushingYards" : 4336,
++      "sacks" : 133
++    },
++    "staff" : "Levi Holland",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 37,
++    "actualFor" : 7,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2400,
++      "attempts" : 3057,
++      "expectedNet" : 12630,
++      "insideTwenty" : 106,
++      "net" : 12928,
++      "passingYards" : 22785,
++      "points" : 1647,
++      "punts" : 335,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1686,
++      "rushingYards" : 4738,
++      "sacks" : 190
++    },
++    "draws" : 80,
++    "opponent" : 5,
++    "original" : {
++      "allowed" : 2397,
++      "attempts" : 3004,
++      "expectedNet" : 12207,
++      "insideTwenty" : 103,
++      "net" : 12282,
++      "passingYards" : 22709,
++      "points" : 1665,
++      "punts" : 324,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1716,
++      "rushingYards" : 5170,
++      "sacks" : 210
++    },
++    "staff" : "Levi Holland",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 13,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1461,
++      "attempts" : 2827,
++      "expectedNet" : 11580,
++      "insideTwenty" : 96,
++      "net" : 12204,
++      "passingYards" : 19450,
++      "points" : 1483,
++      "punts" : 307,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2065,
++      "rushingYards" : 8036,
++      "sacks" : 188
++    },
++    "draws" : 80,
++    "opponent" : 30,
++    "original" : {
++      "allowed" : 1450,
++      "attempts" : 2793,
++      "expectedNet" : 12098,
++      "insideTwenty" : 103,
++      "net" : 12559,
++      "passingYards" : 18261,
++      "points" : 1420,
++      "punts" : 321,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1954,
++      "rushingYards" : 7359,
++      "sacks" : 204
++    },
++    "staff" : "Levi Holland",
++    "week" : 9
++  },
++  {
++    "actualAgainst" : 25,
++    "actualFor" : 29,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1725,
++      "attempts" : 2789,
++      "expectedNet" : 12380,
++      "insideTwenty" : 105,
++      "net" : 13147,
++      "passingYards" : 20923,
++      "points" : 1717,
++      "punts" : 329,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1959,
++      "rushingYards" : 7299,
++      "sacks" : 202
++    },
++    "draws" : 80,
++    "opponent" : 31,
++    "original" : {
++      "allowed" : 1810,
++      "attempts" : 2791,
++      "expectedNet" : 12305,
++      "insideTwenty" : 107,
++      "net" : 12666,
++      "passingYards" : 20400,
++      "points" : 1591,
++      "punts" : 327,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1901,
++      "rushingYards" : 7090,
++      "sacks" : 199
++    },
++    "staff" : "Levi Holland",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 0,
++    "actualFor" : 16,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1482,
++      "attempts" : 2853,
++      "expectedNet" : 12625,
++      "insideTwenty" : 117,
++      "net" : 13623,
++      "passingYards" : 20025,
++      "points" : 1739,
++      "punts" : 335,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2133,
++      "rushingYards" : 9002,
++      "sacks" : 217
++    },
++    "draws" : 80,
++    "opponent" : 28,
++    "original" : {
++      "allowed" : 1503,
++      "attempts" : 2848,
++      "expectedNet" : 13262,
++      "insideTwenty" : 125,
++      "net" : 13938,
++      "passingYards" : 19215,
++      "points" : 1594,
++      "punts" : 352,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2109,
++      "rushingYards" : 8780,
++      "sacks" : 237
++    },
++    "staff" : "Levi Holland",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 28,
++    "actualFor" : 27,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2068,
++      "attempts" : 2911,
++      "expectedNet" : 11194,
++      "insideTwenty" : 70,
++      "net" : 10211,
++      "passingYards" : 21272,
++      "points" : 1778,
++      "punts" : 297,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1930,
++      "rushingYards" : 8347,
++      "sacks" : 196
++    },
++    "draws" : 80,
++    "opponent" : 29,
++    "original" : {
++      "allowed" : 1950,
++      "attempts" : 2803,
++      "expectedNet" : 11306,
++      "insideTwenty" : 78,
++      "net" : 10495,
++      "passingYards" : 20043,
++      "points" : 1696,
++      "punts" : 300,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1895,
++      "rushingYards" : 8099,
++      "sacks" : 182
++    },
++    "staff" : "Levi Holland",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 30,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1726,
++      "attempts" : 2891,
++      "expectedNet" : 10633,
++      "insideTwenty" : 118,
++      "net" : 11783,
++      "passingYards" : 21183,
++      "points" : 1844,
++      "punts" : 282,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2174,
++      "rushingYards" : 7957,
++      "sacks" : 162
++    },
++    "draws" : 80,
++    "opponent" : 9,
++    "original" : {
++      "allowed" : 1753,
++      "attempts" : 3027,
++      "expectedNet" : 10065,
++      "insideTwenty" : 108,
++      "net" : 10993,
++      "passingYards" : 21918,
++      "points" : 1909,
++      "punts" : 267,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2210,
++      "rushingYards" : 8138,
++      "sacks" : 160
++    },
++    "staff" : "Levi Holland",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 35,
++    "actualFor" : 25,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2206,
++      "attempts" : 3066,
++      "expectedNet" : 10559,
++      "insideTwenty" : 79,
++      "net" : 9148,
++      "passingYards" : 24429,
++      "points" : 2051,
++      "punts" : 282,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1957,
++      "rushingYards" : 7758,
++      "sacks" : 196
++    },
++    "draws" : 80,
++    "opponent" : 12,
++    "original" : {
++      "allowed" : 2278,
++      "attempts" : 3064,
++      "expectedNet" : 10371,
++      "insideTwenty" : 82,
++      "net" : 8699,
++      "passingYards" : 24436,
++      "points" : 2036,
++      "punts" : 276,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2021,
++      "rushingYards" : 7969,
++      "sacks" : 203
++    },
++    "staff" : "Levi Holland",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 19,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1646,
++      "attempts" : 2843,
++      "expectedNet" : 11776,
++      "insideTwenty" : 100,
++      "net" : 11288,
++      "passingYards" : 20302,
++      "points" : 1712,
++      "punts" : 312,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2089,
++      "rushingYards" : 7606,
++      "sacks" : 219
++    },
++    "draws" : 80,
++    "opponent" : 17,
++    "original" : {
++      "allowed" : 1592,
++      "attempts" : 2833,
++      "expectedNet" : 12567,
++      "insideTwenty" : 105,
++      "net" : 12139,
++      "passingYards" : 20308,
++      "points" : 1738,
++      "punts" : 334,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2035,
++      "rushingYards" : 7288,
++      "sacks" : 216
++    },
++    "staff" : "Levi Holland",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 10,
++    "actualFor" : 23,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 895,
++      "attempts" : 2917,
++      "expectedNet" : 14148,
++      "insideTwenty" : 92,
++      "net" : 12385,
++      "passingYards" : 19820,
++      "points" : 1665,
++      "punts" : 377,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2460,
++      "rushingYards" : 9244,
++      "sacks" : 181
++    },
++    "draws" : 80,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 1013,
++      "attempts" : 2960,
++      "expectedNet" : 14322,
++      "insideTwenty" : 100,
++      "net" : 12587,
++      "passingYards" : 19693,
++      "points" : 1569,
++      "punts" : 381,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2354,
++      "rushingYards" : 8793,
++      "sacks" : 186
++    },
++    "staff" : "Levi Holland",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 24,
++    "actualFor" : 34,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1953,
++      "attempts" : 2709,
++      "expectedNet" : 8290,
++      "insideTwenty" : 95,
++      "net" : 9091,
++      "passingYards" : 21607,
++      "points" : 1964,
++      "punts" : 221,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1970,
++      "rushingYards" : 9273,
++      "sacks" : 179
++    },
++    "draws" : 80,
++    "opponent" : 0,
++    "original" : {
++      "allowed" : 2020,
++      "attempts" : 2724,
++      "expectedNet" : 8363,
++      "insideTwenty" : 85,
++      "net" : 9016,
++      "passingYards" : 21935,
++      "points" : 2015,
++      "punts" : 223,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1924,
++      "rushingYards" : 9155,
++      "sacks" : 169
++    },
++    "staff" : "Levi Holland",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 23,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1790,
++      "attempts" : 2912,
++      "expectedNet" : 11951,
++      "insideTwenty" : 61,
++      "net" : 9840,
++      "passingYards" : 19771,
++      "points" : 1579,
++      "punts" : 318,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2051,
++      "rushingYards" : 9478,
++      "sacks" : 242
++    },
++    "draws" : 80,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 1772,
++      "attempts" : 2859,
++      "expectedNet" : 12437,
++      "insideTwenty" : 63,
++      "net" : 10358,
++      "passingYards" : 19948,
++      "points" : 1644,
++      "punts" : 331,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2022,
++      "rushingYards" : 9240,
++      "sacks" : 255
++    },
++    "staff" : "Levi Holland",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-4.json b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-4.json
+new file mode 100644
+index 0000000..f1abc2d
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-4.json
+@@ -0,0 +1,835 @@
++[
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 23,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 2220,
++      "attempts" : 2597,
++      "expectedNet" : 10833,
++      "insideTwenty" : 93,
++      "net" : 10113,
++      "passingYards" : 21476,
++      "points" : 1835,
++      "punts" : 289,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 92,
++          "net" : 10040,
++          "punts" : 287
++        }
++      },
++      "rushes" : 2553,
++      "rushingYards" : 8958,
++      "sacks" : 54
++    },
++    "draws" : 80,
++    "opponent" : 5,
++    "original" : {
++      "allowed" : 2181,
++      "attempts" : 2687,
++      "expectedNet" : 11001,
++      "insideTwenty" : 102,
++      "net" : 10908,
++      "passingYards" : 21251,
++      "points" : 1796,
++      "punts" : 293,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 101,
++          "net" : 10869,
++          "punts" : 292
++        }
++      },
++      "rushes" : 2521,
++      "rushingYards" : 8889,
++      "sacks" : 57
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 37,
++    "actualFor" : 34,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1497,
++      "attempts" : 2473,
++      "expectedNet" : 12030,
++      "insideTwenty" : 121,
++      "net" : 11795,
++      "passingYards" : 19322,
++      "points" : 1717,
++      "punts" : 321,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 117,
++          "net" : 11551,
++          "punts" : 316
++        }
++      },
++      "rushes" : 2956,
++      "rushingYards" : 10575,
++      "sacks" : 69
++    },
++    "draws" : 80,
++    "opponent" : 6,
++    "original" : {
++      "allowed" : 1555,
++      "attempts" : 2454,
++      "expectedNet" : 10714,
++      "insideTwenty" : 110,
++      "net" : 10868,
++      "passingYards" : 19518,
++      "points" : 1782,
++      "punts" : 286,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 110,
++          "net" : 10840,
++          "punts" : 285
++        }
++      },
++      "rushes" : 2938,
++      "rushingYards" : 10498,
++      "sacks" : 62
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 21,
++    "actualFor" : 41,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1793,
++      "attempts" : 2467,
++      "expectedNet" : 8636,
++      "insideTwenty" : 93,
++      "net" : 9168,
++      "passingYards" : 21292,
++      "points" : 2203,
++      "punts" : 231,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 93,
++          "net" : 9168,
++          "punts" : 231
++        }
++      },
++      "rushes" : 2967,
++      "rushingYards" : 13016,
++      "sacks" : 34
++    },
++    "draws" : 80,
++    "opponent" : 7,
++    "original" : {
++      "allowed" : 1737,
++      "attempts" : 2456,
++      "expectedNet" : 8159,
++      "insideTwenty" : 80,
++      "net" : 8913,
++      "passingYards" : 20778,
++      "points" : 2151,
++      "punts" : 218,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 80,
++          "net" : 8913,
++          "punts" : 218
++        }
++      },
++      "rushes" : 3051,
++      "rushingYards" : 13411,
++      "sacks" : 36
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 38,
++    "actualFor" : 20,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1775,
++      "attempts" : 2451,
++      "expectedNet" : 8835,
++      "insideTwenty" : 93,
++      "net" : 9275,
++      "passingYards" : 19322,
++      "points" : 1711,
++      "punts" : 236,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 92,
++          "net" : 9125,
++          "punts" : 232
++        }
++      },
++      "rushes" : 2600,
++      "rushingYards" : 11521,
++      "sacks" : 44
++    },
++    "draws" : 80,
++    "opponent" : 0,
++    "original" : {
++      "allowed" : 1757,
++      "attempts" : 2446,
++      "expectedNet" : 9110,
++      "insideTwenty" : 99,
++      "net" : 9856,
++      "passingYards" : 19400,
++      "points" : 1797,
++      "punts" : 243,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 96,
++          "net" : 9583,
++          "punts" : 237
++        }
++      },
++      "rushes" : 2615,
++      "rushingYards" : 11653,
++      "sacks" : 44
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 27,
++    "actualFor" : 30,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1082,
++      "attempts" : 2503,
++      "expectedNet" : 13300,
++      "insideTwenty" : 91,
++      "net" : 11492,
++      "passingYards" : 18445,
++      "points" : 1556,
++      "punts" : 356,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 91,
++          "net" : 11492,
++          "punts" : 356
++        }
++      },
++      "rushes" : 2946,
++      "rushingYards" : 10326,
++      "sacks" : 43
++    },
++    "draws" : 80,
++    "opponent" : 3,
++    "original" : {
++      "allowed" : 1058,
++      "attempts" : 2446,
++      "expectedNet" : 14002,
++      "insideTwenty" : 105,
++      "net" : 12584,
++      "passingYards" : 18419,
++      "points" : 1504,
++      "punts" : 375,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 105,
++          "net" : 12491,
++          "punts" : 372
++        }
++      },
++      "rushes" : 2918,
++      "rushingYards" : 10428,
++      "sacks" : 44
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 22,
++    "actualFor" : 28,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1456,
++      "attempts" : 2097,
++      "expectedNet" : 9080,
++      "insideTwenty" : 110,
++      "net" : 9379,
++      "passingYards" : 18224,
++      "points" : 1945,
++      "punts" : 244,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 110,
++          "net" : 9379,
++          "punts" : 244
++        }
++      },
++      "rushes" : 2652,
++      "rushingYards" : 10948,
++      "sacks" : 28
++    },
++    "draws" : 80,
++    "opponent" : 2,
++    "original" : {
++      "allowed" : 1585,
++      "attempts" : 2146,
++      "expectedNet" : 8969,
++      "insideTwenty" : 106,
++      "net" : 9695,
++      "passingYards" : 18465,
++      "points" : 1918,
++      "punts" : 240,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 106,
++          "net" : 9695,
++          "punts" : 240
++        }
++      },
++      "rushes" : 2597,
++      "rushingYards" : 10569,
++      "sacks" : 27
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 27,
++    "actualFor" : 24,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1874,
++      "attempts" : 2538,
++      "expectedNet" : 9284,
++      "insideTwenty" : 69,
++      "net" : 8536,
++      "passingYards" : 18121,
++      "points" : 1758,
++      "punts" : 248,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 69,
++          "net" : 8536,
++          "punts" : 248
++        }
++      },
++      "rushes" : 2677,
++      "rushingYards" : 12460,
++      "sacks" : 45
++    },
++    "draws" : 80,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 1832,
++      "attempts" : 2456,
++      "expectedNet" : 8932,
++      "insideTwenty" : 69,
++      "net" : 8523,
++      "passingYards" : 18307,
++      "points" : 1814,
++      "punts" : 238,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 69,
++          "net" : 8525,
++          "punts" : 237
++        }
++      },
++      "rushes" : 2700,
++      "rushingYards" : 12428,
++      "sacks" : 47
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 34,
++    "actualFor" : 31,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1574,
++      "attempts" : 2458,
++      "expectedNet" : 9486,
++      "insideTwenty" : 79,
++      "net" : 9343,
++      "passingYards" : 18364,
++      "points" : 1769,
++      "punts" : 253,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 79,
++          "net" : 9343,
++          "punts" : 253
++        }
++      },
++      "rushes" : 2801,
++      "rushingYards" : 12591,
++      "sacks" : 44
++    },
++    "draws" : 80,
++    "opponent" : 16,
++    "original" : {
++      "allowed" : 1667,
++      "attempts" : 2450,
++      "expectedNet" : 9177,
++      "insideTwenty" : 71,
++      "net" : 8989,
++      "passingYards" : 18009,
++      "points" : 1765,
++      "punts" : 244,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 71,
++          "net" : 8989,
++          "punts" : 244
++        }
++      },
++      "rushes" : 2816,
++      "rushingYards" : 12677,
++      "sacks" : 35
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 9
++  },
++  {
++    "actualAgainst" : 15,
++    "actualFor" : 24,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1724,
++      "attempts" : 2300,
++      "expectedNet" : 8035,
++      "insideTwenty" : 86,
++      "net" : 8240,
++      "passingYards" : 18397,
++      "points" : 2016,
++      "punts" : 214,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 85,
++          "net" : 8113,
++          "punts" : 211
++        }
++      },
++      "rushes" : 2743,
++      "rushingYards" : 11919,
++      "sacks" : 44
++    },
++    "draws" : 80,
++    "opponent" : 17,
++    "original" : {
++      "allowed" : 1700,
++      "attempts" : 2344,
++      "expectedNet" : 8273,
++      "insideTwenty" : 82,
++      "net" : 8619,
++      "passingYards" : 17996,
++      "points" : 1861,
++      "punts" : 220,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 82,
++          "net" : 8573,
++          "punts" : 219
++        }
++      },
++      "rushes" : 2757,
++      "rushingYards" : 12296,
++      "sacks" : 55
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 31,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1493,
++      "attempts" : 2419,
++      "expectedNet" : 11993,
++      "insideTwenty" : 104,
++      "net" : 11894,
++      "passingYards" : 17810,
++      "points" : 1514,
++      "punts" : 320,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 104,
++          "net" : 11894,
++          "punts" : 320
++        }
++      },
++      "rushes" : 2595,
++      "rushingYards" : 9734,
++      "sacks" : 43
++    },
++    "draws" : 80,
++    "opponent" : 18,
++    "original" : {
++      "allowed" : 1458,
++      "attempts" : 2443,
++      "expectedNet" : 11848,
++      "insideTwenty" : 133,
++      "net" : 12511,
++      "passingYards" : 18494,
++      "points" : 1606,
++      "punts" : 317,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 133,
++          "net" : 12511,
++          "punts" : 317
++        }
++      },
++      "rushes" : 2578,
++      "rushingYards" : 9875,
++      "sacks" : 44
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 27,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1409,
++      "attempts" : 2349,
++      "expectedNet" : 10017,
++      "insideTwenty" : 88,
++      "net" : 9442,
++      "passingYards" : 20022,
++      "points" : 2336,
++      "punts" : 267,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 88,
++          "net" : 9334,
++          "punts" : 264
++        }
++      },
++      "rushes" : 3138,
++      "rushingYards" : 13180,
++      "sacks" : 22
++    },
++    "draws" : 80,
++    "opponent" : 19,
++    "original" : {
++      "allowed" : 1412,
++      "attempts" : 2335,
++      "expectedNet" : 9834,
++      "insideTwenty" : 83,
++      "net" : 9705,
++      "passingYards" : 20001,
++      "points" : 2225,
++      "punts" : 262,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 83,
++          "net" : 9592,
++          "punts" : 259
++        }
++      },
++      "rushes" : 3113,
++      "rushingYards" : 12981,
++      "sacks" : 22
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 18,
++    "actualFor" : 20,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1942,
++      "attempts" : 2521,
++      "expectedNet" : 8773,
++      "insideTwenty" : 84,
++      "net" : 8925,
++      "passingYards" : 19293,
++      "points" : 1859,
++      "punts" : 234,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 84,
++          "net" : 8925,
++          "punts" : 234
++        }
++      },
++      "rushes" : 2629,
++      "rushingYards" : 11011,
++      "sacks" : 43
++    },
++    "draws" : 80,
++    "opponent" : 15,
++    "original" : {
++      "allowed" : 1899,
++      "attempts" : 2475,
++      "expectedNet" : 8865,
++      "insideTwenty" : 92,
++      "net" : 9345,
++      "passingYards" : 19236,
++      "points" : 1854,
++      "punts" : 237,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 92,
++          "net" : 9345,
++          "punts" : 237
++        }
++      },
++      "rushes" : 2581,
++      "rushingYards" : 11003,
++      "sacks" : 51
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 34,
++    "actualFor" : 53,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 2344,
++      "attempts" : 2266,
++      "expectedNet" : 4698,
++      "insideTwenty" : 60,
++      "net" : 5279,
++      "passingYards" : 20908,
++      "points" : 2800,
++      "punts" : 125,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 59,
++          "net" : 5177,
++          "punts" : 123
++        }
++      },
++      "rushes" : 2864,
++      "rushingYards" : 16364,
++      "sacks" : 26
++    },
++    "draws" : 80,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 2320,
++      "attempts" : 2219,
++      "expectedNet" : 4893,
++      "insideTwenty" : 69,
++      "net" : 5671,
++      "passingYards" : 20572,
++      "points" : 2777,
++      "punts" : 130,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 68,
++          "net" : 5564,
++          "punts" : 128
++        }
++      },
++      "rushes" : 2858,
++      "rushingYards" : 16225,
++      "sacks" : 19
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 6,
++    "actualFor" : 17,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 557,
++      "attempts" : 2296,
++      "expectedNet" : 15642,
++      "insideTwenty" : 197,
++      "net" : 17923,
++      "passingYards" : 15709,
++      "points" : 1380,
++      "punts" : 420,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 197,
++          "net" : 17714,
++          "punts" : 415
++        }
++      },
++      "rushes" : 2962,
++      "rushingYards" : 9877,
++      "sacks" : 72
++    },
++    "draws" : 80,
++    "opponent" : 23,
++    "original" : {
++      "allowed" : 545,
++      "attempts" : 2248,
++      "expectedNet" : 15498,
++      "insideTwenty" : 220,
++      "net" : 18638,
++      "passingYards" : 15406,
++      "points" : 1403,
++      "punts" : 416,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 218,
++          "net" : 18463,
++          "punts" : 412
++        }
++      },
++      "rushes" : 2999,
++      "rushingYards" : 9740,
++      "sacks" : 65
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 24,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1785,
++      "attempts" : 2397,
++      "expectedNet" : 9785,
++      "insideTwenty" : 132,
++      "net" : 11210,
++      "passingYards" : 18004,
++      "points" : 1820,
++      "punts" : 261,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 131,
++          "net" : 11169,
++          "punts" : 260
++        }
++      },
++      "rushes" : 2692,
++      "rushingYards" : 10973,
++      "sacks" : 45
++    },
++    "draws" : 80,
++    "opponent" : 5,
++    "original" : {
++      "allowed" : 1629,
++      "attempts" : 2329,
++      "expectedNet" : 10507,
++      "insideTwenty" : 159,
++      "net" : 12632,
++      "passingYards" : 17190,
++      "points" : 1896,
++      "punts" : 280,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 159,
++          "net" : 12632,
++          "punts" : 280
++        }
++      },
++      "rushes" : 2773,
++      "rushingYards" : 11487,
++      "sacks" : 61
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 13,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1662,
++      "attempts" : 2527,
++      "expectedNet" : 12718,
++      "insideTwenty" : 146,
++      "net" : 13970,
++      "passingYards" : 18186,
++      "points" : 1705,
++      "punts" : 340,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 146,
++          "net" : 13891,
++          "punts" : 338
++        }
++      },
++      "rushes" : 2738,
++      "rushingYards" : 9159,
++      "sacks" : 61
++    },
++    "draws" : 80,
++    "opponent" : 6,
++    "original" : {
++      "allowed" : 1595,
++      "attempts" : 2544,
++      "expectedNet" : 12815,
++      "insideTwenty" : 170,
++      "net" : 14473,
++      "passingYards" : 18048,
++      "points" : 1653,
++      "punts" : 342,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 170,
++          "net" : 14473,
++          "punts" : 342
++        }
++      },
++      "rushes" : 2703,
++      "rushingYards" : 9341,
++      "sacks" : 46
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 17,
++    "actualFor" : 34,
++    "alternative" : "Francisco Howard",
++    "counterfactual" : {
++      "allowed" : 1809,
++      "attempts" : 2431,
++      "expectedNet" : 8303,
++      "insideTwenty" : 99,
++      "net" : 8812,
++      "passingYards" : 18963,
++      "points" : 2151,
++      "punts" : 222,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 99,
++          "net" : 8812,
++          "punts" : 222
++        }
++      },
++      "rushes" : 2829,
++      "rushingYards" : 13206,
++      "sacks" : 48
++    },
++    "draws" : 80,
++    "opponent" : 7,
++    "original" : {
++      "allowed" : 1803,
++      "attempts" : 2448,
++      "expectedNet" : 8833,
++      "insideTwenty" : 94,
++      "net" : 9336,
++      "passingYards" : 19045,
++      "points" : 2212,
++      "punts" : 236,
++      "returningPlayers" : {
++        "Owen Pierce" : {
++          "insideTwenty" : 94,
++          "net" : 9302,
++          "punts" : 235
++        }
++      },
++      "rushes" : 2951,
++      "rushingYards" : 13652,
++      "sacks" : 47
++    },
++    "staff" : "Benjamin Walden",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-8.json b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-8.json
+new file mode 100644
+index 0000000..9e6de97
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/punt-receipts/punt-control-72843-8.json
+@@ -0,0 +1,699 @@
++[
++  {
++    "actualAgainst" : 34,
++    "actualFor" : 38,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2225,
++      "attempts" : 3150,
++      "expectedNet" : 11115,
++      "insideTwenty" : 87,
++      "net" : 10813,
++      "passingYards" : 22742,
++      "points" : 1783,
++      "punts" : 294,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1983,
++      "rushingYards" : 6042,
++      "sacks" : 90
++    },
++    "draws" : 80,
++    "opponent" : 9,
++    "original" : {
++      "allowed" : 2212,
++      "attempts" : 3201,
++      "expectedNet" : 10858,
++      "insideTwenty" : 87,
++      "net" : 10722,
++      "passingYards" : 22722,
++      "points" : 1802,
++      "punts" : 288,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1929,
++      "rushingYards" : 5764,
++      "sacks" : 99
++    },
++    "staff" : "Beau Palmer",
++    "week" : 1
++  },
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 17,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1514,
++      "attempts" : 2773,
++      "expectedNet" : 10656,
++      "insideTwenty" : 84,
++      "net" : 10872,
++      "passingYards" : 20249,
++      "points" : 1861,
++      "punts" : 282,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2212,
++      "rushingYards" : 9061,
++      "sacks" : 106
++    },
++    "draws" : 80,
++    "opponent" : 10,
++    "original" : {
++      "allowed" : 1494,
++      "attempts" : 2767,
++      "expectedNet" : 10850,
++      "insideTwenty" : 79,
++      "net" : 10661,
++      "passingYards" : 20162,
++      "points" : 1892,
++      "punts" : 287,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2197,
++      "rushingYards" : 9287,
++      "sacks" : 98
++    },
++    "staff" : "Beau Palmer",
++    "week" : 2
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 34,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2003,
++      "attempts" : 2922,
++      "expectedNet" : 6930,
++      "insideTwenty" : 66,
++      "net" : 7193,
++      "passingYards" : 26586,
++      "points" : 2947,
++      "punts" : 184,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2499,
++      "rushingYards" : 12473,
++      "sacks" : 56
++    },
++    "draws" : 80,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 1959,
++      "attempts" : 2907,
++      "expectedNet" : 6766,
++      "insideTwenty" : 56,
++      "net" : 6797,
++      "passingYards" : 26867,
++      "points" : 2951,
++      "punts" : 180,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2483,
++      "rushingYards" : 12612,
++      "sacks" : 51
++    },
++    "staff" : "Beau Palmer",
++    "week" : 3
++  },
++  {
++    "actualAgainst" : 26,
++    "actualFor" : 36,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2412,
++      "attempts" : 3119,
++      "expectedNet" : 10967,
++      "insideTwenty" : 91,
++      "net" : 9899,
++      "passingYards" : 23503,
++      "points" : 2083,
++      "punts" : 291,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2053,
++      "rushingYards" : 8317,
++      "sacks" : 133
++    },
++    "draws" : 80,
++    "opponent" : 12,
++    "original" : {
++      "allowed" : 2248,
++      "attempts" : 3102,
++      "expectedNet" : 11219,
++      "insideTwenty" : 99,
++      "net" : 9990,
++      "passingYards" : 23124,
++      "points" : 2053,
++      "punts" : 298,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2107,
++      "rushingYards" : 8259,
++      "sacks" : 126
++    },
++    "staff" : "Beau Palmer",
++    "week" : 4
++  },
++  {
++    "actualAgainst" : 34,
++    "actualFor" : 20,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2175,
++      "attempts" : 3155,
++      "expectedNet" : 10904,
++      "insideTwenty" : 81,
++      "net" : 10535,
++      "passingYards" : 23161,
++      "points" : 2097,
++      "punts" : 288,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2122,
++      "rushingYards" : 8917,
++      "sacks" : 113
++    },
++    "draws" : 80,
++    "opponent" : 13,
++    "original" : {
++      "allowed" : 2210,
++      "attempts" : 3149,
++      "expectedNet" : 10360,
++      "insideTwenty" : 77,
++      "net" : 9755,
++      "passingYards" : 22856,
++      "points" : 2021,
++      "punts" : 274,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2119,
++      "rushingYards" : 8825,
++      "sacks" : 112
++    },
++    "staff" : "Beau Palmer",
++    "week" : 5
++  },
++  {
++    "actualAgainst" : 31,
++    "actualFor" : 24,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2852,
++      "attempts" : 3259,
++      "expectedNet" : 6792,
++      "insideTwenty" : 71,
++      "net" : 6935,
++      "passingYards" : 27981,
++      "points" : 2804,
++      "punts" : 180,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2130,
++      "rushingYards" : 8932,
++      "sacks" : 54
++    },
++    "draws" : 80,
++    "opponent" : 14,
++    "original" : {
++      "allowed" : 2751,
++      "attempts" : 3222,
++      "expectedNet" : 6908,
++      "insideTwenty" : 59,
++      "net" : 6642,
++      "passingYards" : 27486,
++      "points" : 2738,
++      "punts" : 183,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2137,
++      "rushingYards" : 9066,
++      "sacks" : 61
++    },
++    "staff" : "Beau Palmer",
++    "week" : 6
++  },
++  {
++    "actualAgainst" : 26,
++    "actualFor" : 24,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2047,
++      "attempts" : 2961,
++      "expectedNet" : 10604,
++      "insideTwenty" : 75,
++      "net" : 10005,
++      "passingYards" : 20675,
++      "points" : 1639,
++      "punts" : 281,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1878,
++      "rushingYards" : 7522,
++      "sacks" : 119
++    },
++    "draws" : 80,
++    "opponent" : 15,
++    "original" : {
++      "allowed" : 2075,
++      "attempts" : 2960,
++      "expectedNet" : 11113,
++      "insideTwenty" : 85,
++      "net" : 10672,
++      "passingYards" : 20240,
++      "points" : 1580,
++      "punts" : 294,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1902,
++      "rushingYards" : 7343,
++      "sacks" : 141
++    },
++    "staff" : "Beau Palmer",
++    "week" : 7
++  },
++  {
++    "actualAgainst" : 15,
++    "actualFor" : 10,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1832,
++      "attempts" : 3121,
++      "expectedNet" : 12965,
++      "insideTwenty" : 78,
++      "net" : 11987,
++      "passingYards" : 19840,
++      "points" : 1822,
++      "punts" : 343,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2291,
++      "rushingYards" : 9204,
++      "sacks" : 81
++    },
++    "draws" : 80,
++    "opponent" : 20,
++    "original" : {
++      "allowed" : 1950,
++      "attempts" : 3077,
++      "expectedNet" : 12890,
++      "insideTwenty" : 74,
++      "net" : 11459,
++      "passingYards" : 19279,
++      "points" : 1791,
++      "punts" : 341,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2303,
++      "rushingYards" : 9047,
++      "sacks" : 86
++    },
++    "staff" : "Beau Palmer",
++    "week" : 9
++  },
++  {
++    "actualAgainst" : 36,
++    "actualFor" : 31,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2509,
++      "attempts" : 3159,
++      "expectedNet" : 7607,
++      "insideTwenty" : 50,
++      "net" : 6872,
++      "passingYards" : 23932,
++      "points" : 2454,
++      "punts" : 201,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2298,
++      "rushingYards" : 10284,
++      "sacks" : 68
++    },
++    "draws" : 80,
++    "opponent" : 21,
++    "original" : {
++      "allowed" : 2514,
++      "attempts" : 3203,
++      "expectedNet" : 7287,
++      "insideTwenty" : 51,
++      "net" : 6328,
++      "passingYards" : 24565,
++      "points" : 2480,
++      "punts" : 193,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2249,
++      "rushingYards" : 10178,
++      "sacks" : 70
++    },
++    "staff" : "Beau Palmer",
++    "week" : 10
++  },
++  {
++    "actualAgainst" : 25,
++    "actualFor" : 27,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2029,
++      "attempts" : 3008,
++      "expectedNet" : 11689,
++      "insideTwenty" : 95,
++      "net" : 11905,
++      "passingYards" : 20049,
++      "points" : 1922,
++      "punts" : 309,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2112,
++      "rushingYards" : 8925,
++      "sacks" : 114
++    },
++    "draws" : 80,
++    "opponent" : 22,
++    "original" : {
++      "allowed" : 1994,
++      "attempts" : 3012,
++      "expectedNet" : 11086,
++      "insideTwenty" : 88,
++      "net" : 11116,
++      "passingYards" : 20428,
++      "points" : 1898,
++      "punts" : 293,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2108,
++      "rushingYards" : 8936,
++      "sacks" : 114
++    },
++    "staff" : "Beau Palmer",
++    "week" : 11
++  },
++  {
++    "actualAgainst" : 7,
++    "actualFor" : 19,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1090,
++      "attempts" : 2673,
++      "expectedNet" : 12618,
++      "insideTwenty" : 116,
++      "net" : 13354,
++      "passingYards" : 19989,
++      "points" : 1781,
++      "punts" : 334,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2158,
++      "rushingYards" : 7307,
++      "sacks" : 146
++    },
++    "draws" : 80,
++    "opponent" : 23,
++    "original" : {
++      "allowed" : 1083,
++      "attempts" : 2704,
++      "expectedNet" : 12383,
++      "insideTwenty" : 113,
++      "net" : 12941,
++      "passingYards" : 19719,
++      "points" : 1749,
++      "punts" : 328,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2133,
++      "rushingYards" : 7418,
++      "sacks" : 136
++    },
++    "staff" : "Beau Palmer",
++    "week" : 12
++  },
++  {
++    "actualAgainst" : 30,
++    "actualFor" : 7,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2405,
++      "attempts" : 2732,
++      "expectedNet" : 16989,
++      "insideTwenty" : 91,
++      "net" : 14467,
++      "passingYards" : 15356,
++      "points" : 1038,
++      "punts" : 449,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1635,
++      "rushingYards" : 6871,
++      "sacks" : 360
++    },
++    "draws" : 80,
++    "opponent" : 1,
++    "original" : {
++      "allowed" : 2390,
++      "attempts" : 2788,
++      "expectedNet" : 17869,
++      "insideTwenty" : 88,
++      "net" : 14841,
++      "passingYards" : 15310,
++      "points" : 994,
++      "punts" : 473,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1616,
++      "rushingYards" : 6613,
++      "sacks" : 373
++    },
++    "staff" : "Beau Palmer",
++    "week" : 13
++  },
++  {
++    "actualAgainst" : 27,
++    "actualFor" : 17,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2177,
++      "attempts" : 2920,
++      "expectedNet" : 15283,
++      "insideTwenty" : 147,
++      "net" : 16394,
++      "passingYards" : 19621,
++      "points" : 1781,
++      "punts" : 404,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1901,
++      "rushingYards" : 8247,
++      "sacks" : 277
++    },
++    "draws" : 80,
++    "opponent" : 7,
++    "original" : {
++      "allowed" : 2222,
++      "attempts" : 2917,
++      "expectedNet" : 15341,
++      "insideTwenty" : 145,
++      "net" : 16061,
++      "passingYards" : 19916,
++      "points" : 1824,
++      "punts" : 406,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1864,
++      "rushingYards" : 8219,
++      "sacks" : 266
++    },
++    "staff" : "Beau Palmer",
++    "week" : 14
++  },
++  {
++    "actualAgainst" : 46,
++    "actualFor" : 24,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2384,
++      "attempts" : 2983,
++      "expectedNet" : 19073,
++      "insideTwenty" : 125,
++      "net" : 18051,
++      "passingYards" : 18976,
++      "points" : 1249,
++      "punts" : 505,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1682,
++      "rushingYards" : 5756,
++      "sacks" : 391
++    },
++    "draws" : 80,
++    "opponent" : 27,
++    "original" : {
++      "allowed" : 2344,
++      "attempts" : 2894,
++      "expectedNet" : 19323,
++      "insideTwenty" : 107,
++      "net" : 18183,
++      "passingYards" : 18385,
++      "points" : 1223,
++      "punts" : 511,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1684,
++      "rushingYards" : 6089,
++      "sacks" : 359
++    },
++    "staff" : "Beau Palmer",
++    "week" : 15
++  },
++  {
++    "actualAgainst" : 20,
++    "actualFor" : 22,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1884,
++      "attempts" : 3039,
++      "expectedNet" : 18436,
++      "insideTwenty" : 171,
++      "net" : 19866,
++      "passingYards" : 16991,
++      "points" : 1278,
++      "punts" : 488,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1793,
++      "rushingYards" : 6205,
++      "sacks" : 265
++    },
++    "draws" : 80,
++    "opponent" : 9,
++    "original" : {
++      "allowed" : 1908,
++      "attempts" : 3038,
++      "expectedNet" : 18320,
++      "insideTwenty" : 153,
++      "net" : 19005,
++      "passingYards" : 16749,
++      "points" : 1138,
++      "punts" : 485,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1768,
++      "rushingYards" : 5833,
++      "sacks" : 284
++    },
++    "staff" : "Beau Palmer",
++    "week" : 16
++  },
++  {
++    "actualAgainst" : 13,
++    "actualFor" : 6,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 1430,
++      "attempts" : 2658,
++      "expectedNet" : 19438,
++      "insideTwenty" : 161,
++      "net" : 20469,
++      "passingYards" : 15033,
++      "points" : 1021,
++      "punts" : 514,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1714,
++      "rushingYards" : 6476,
++      "sacks" : 383
++    },
++    "draws" : 80,
++    "opponent" : 10,
++    "original" : {
++      "allowed" : 1385,
++      "attempts" : 2625,
++      "expectedNet" : 19156,
++      "insideTwenty" : 144,
++      "net" : 19936,
++      "passingYards" : 15048,
++      "points" : 1013,
++      "punts" : 506,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 1742,
++      "rushingYards" : 6636,
++      "sacks" : 373
++    },
++    "staff" : "Beau Palmer",
++    "week" : 17
++  },
++  {
++    "actualAgainst" : 23,
++    "actualFor" : 38,
++    "alternative" : "Benjamin Hernández",
++    "counterfactual" : {
++      "allowed" : 2227,
++      "attempts" : 2995,
++      "expectedNet" : 12630,
++      "insideTwenty" : 96,
++      "net" : 12830,
++      "passingYards" : 24473,
++      "points" : 2261,
++      "punts" : 334,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2059,
++      "rushingYards" : 9057,
++      "sacks" : 222
++    },
++    "draws" : 80,
++    "opponent" : 11,
++    "original" : {
++      "allowed" : 2107,
++      "attempts" : 2974,
++      "expectedNet" : 12726,
++      "insideTwenty" : 110,
++      "net" : 12736,
++      "passingYards" : 23077,
++      "points" : 1925,
++      "punts" : 337,
++      "returningPlayers" : {
++
++      },
++      "rushes" : 2010,
++      "rushingYards" : 8677,
++      "sacks" : 248
++    },
++    "staff" : "Beau Palmer",
++    "week" : 18
++  }
++]
+\ No newline at end of file
+diff --git a/Tools/Experiments/StaffReplacement/punt_results.py b/Tools/Experiments/StaffReplacement/punt_results.py
+new file mode 100644
+index 0000000..90d79c0
+--- /dev/null
++++ b/Tools/Experiments/StaffReplacement/punt_results.py
+@@ -0,0 +1,34 @@
++"""Summarize changes in adjusted net punting and team score margin with fixture-level intervals."""
++from argparse import ArgumentParser
++import json
++from pathlib import Path
++import random
++import statistics
++
++
++def bootstrap(differences):
++    rng = random.Random(441)
++    samples = sorted(statistics.fmean(rng.choices(differences, k=len(differences))) for _ in range(2000))
++    return tuple(round(value, 2) for value in (statistics.fmean(differences), samples[50], samples[1949]))
++
++
++def summarize(path):
++    weeks = json.loads(path.read_text())
++    assert len(weeks) == 17
++    def punt(line):
++        return (line["net"] - line["expectedNet"]) / line["punts"]
++    def score(line, draws):
++        return (line["points"] - line["allowed"]) / draws
++    field, margin = [], []
++    for week in weeks:
++        a, b = week["original"], week["counterfactual"]
++        field.append(punt(b) - punt(a))
++        margin.append(score(b, week["draws"]) - score(a, week["draws"]))
++    print(path.name, weeks[0]["staff"], weeks[0]["alternative"], "punt yards", bootstrap(field), "margin", bootstrap(margin))
++
++
++if __name__ == "__main__":
++    parser = ArgumentParser(description=__doc__)
++    parser.add_argument("reports", type=Path, nargs="+")
++    for path in parser.parse_args().reports:
++        summarize(path)
+-- 
+2.51.0.windows.1
+
+
+From 8062b71e1c991edb1cd0567a4b6e102e86390fb0 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Tue, 1 Dec 2026 00:56:22 -0600
+Subject: [PATCH 2/2] Identify all three contributors to the Bayou punt sample
+
+---
+ Tools/Experiments/StaffReplacement/PuntStaff.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Tools/Experiments/StaffReplacement/PuntStaff.md b/Tools/Experiments/StaffReplacement/PuntStaff.md
+index 71985b8..0da94d1 100644
+--- a/Tools/Experiments/StaffReplacement/PuntStaff.md
++++ b/Tools/Experiments/StaffReplacement/PuntStaff.md
+@@ -12,7 +12,7 @@ Seven clubs made a different decision possible in the same two 2030 reviews. Eac
+ | Mill Creek, 51671 | Marcus Joseph | James Ellington | −1.44 (−1.69 to −1.23) | −0.08 (−0.62 to +0.51) |
+ | Iron Harbor, 51671 | Jordan Greene | Dallas Cameron | +2.65 (+2.32 to +3.01) | +0.15 (−0.37 to +0.70) |
+ 
+-Bayou's unit ranked last, last and fifth-worst among teams with at least 35 punts in 2028–30. Its two leading punters during 2030 handled 107 combined punts. The incumbent cost $909,000; the alternative cost $777,000. Magnolia had also finished in the bottom eight three years running. Its punter changed again heading into 2031, and the funded $605,000 alternative performed worse than $715,000 incumbent Tariq Malone. Cedar Falls lost Pablo Freeman after three seasons and punted with Ahmad Walden. The interview would therefore cover a different personnel situation. Iron Harbor retained its punter and ranked among the top four in all three years. A reliable present unit can also have an affordable alternative with stronger net field position.
++Bayou's unit ranked last, last and fifth-worst among teams with at least 35 punts in 2028–30. Three players handled its 107 punts in 2030, with 58, 36 and 13 apiece. The incumbent cost $909,000; the alternative cost $777,000. Magnolia had also finished in the bottom eight three years running. Its punter changed again heading into 2031, and the funded $605,000 alternative performed worse than $715,000 incumbent Tariq Malone. Cedar Falls lost Pablo Freeman after three seasons and punted with Ahmad Walden. The interview would therefore cover a different personnel situation. Iron Harbor retained its punter and ranked among the top four in all three years. A reliable present unit can also have an affordable alternative with stronger net field position.
+ 
+ Switching toward distance changed adjusted net favorably in these examples, including the top-ranked control. The model’s field-position incentives and other duties need separate scrutiny before equating a poor rank with a bad coach. All seven score-margin intervals include zero. A single alternative can accept only one job in a given spring.
+ 
+-- 
+2.51.0.windows.1
+

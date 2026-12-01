@@ -58,6 +58,7 @@ draft-and-special-teams/0001-Replay-incoming-draft-offers-from-a-normal-saved-Wi
 draft-and-special-teams/0001-Replay-opposite-tackle-styles-in-games-free-agency-a.patch	71e44578276d73a5711960f6e88c444b1156d9a985c623be3c04e265df2a262c	8
 draft-and-special-teams/0001-Replay-recovered-still-injured-and-re-signed-players.patch	8e21b7986af690b2543ba7cfa393711c80b8d7384e9c7986f4a11e03a06de70e	3
 draft-and-special-teams/0001-Replay-return-production-against-each-real-free-agen.patch	aeae772fa97f1a12aa02faf08d699032587d89c626f4b789e76a1a856561c8bd	4
+draft-and-special-teams/0001-Replay-rivalry-dates-road-trips-and-Week-18-qualific.patch	6f71bcf0c4fe8eda16cb5f7d4100e5c424b32395e4118226a1dae6b9074b16fb	5
 draft-and-special-teams/0001-Replay-six-scouted-prospects-through-their-actual-ro.patch	4c41649114a6e97370e77bd212fc19b44240b5540d6eb47ebf076d14abe4dc37	2
 draft-and-special-teams/0001-Replay-split-return-jobs-through-camp-game-film-and-.patch	3126b859df648aec6ab4a22ee3bd731be2143a7c47298cd768f82f9d6a608347	8
 draft-and-special-teams/0001-Replay-spring-reserve-depth-and-year-end-retirement-.patch	b23b94c4993a31ca355b19de92ca142b3bee259a25dc76bd4cc8a6674036d73f	2
@@ -68,6 +69,7 @@ draft-and-special-teams/0001-Replay-two-injured-teammates-returning-in-either-or
 draft-and-special-teams/0001-Replay-veteran-for-pick-decisions-in-two-rebuilding-.patch	651a0bbf962f62b51bf0be54071ca1fea03bd27ee82fd04be6e5fadc444ca23c	1
 draft-and-special-teams/0001-Reproduce-four-competing-interior-run-defenders-on-o.patch	66d74aace1872f4ab7c8e5dc18fd79892a89dd9bc4edacf6245d56c401d691e4	5
 draft-and-special-teams/0001-Restore-injured-teammates-in-the-GM-s-chosen-depth-o.patch	be4625fe8ba56c2b2923639c98392fb32158074c56a44b39d9178e4318857b72	11
+draft-and-special-teams/0001-Schedule-division-series-across-the-season-and-rotat.patch	66eeb667d086291120fc19d3d3185579abc7313464e8fe2c95e85f218ddc8d31	3
 draft-and-special-teams/0001-Separate-a-rookie-coverage-projection-from-return-on.patch	3151333369623fd44deb707cb50491357b1a1eddf130d9e2a9988d5c34c565ac	2
 draft-and-special-teams/0001-Show-how-certain-the-scout-is-about-each-compared-ro.patch	bf1906a7857410aa3a08ed993efeb63fa9b7d82bd664e0455c4c65a76b7a223f	4
 draft-and-special-teams/0001-Show-new-starter-injuries-on-the-weekly-Office-and-l.patch	4093ea12ff3a31132a58b68d9685d01c3936fb1412107e6a57bede19f74034cf	5
@@ -205,9 +207,11 @@ draft-and-special-teams/two-tight-end-light-box-research.patch	4e1bb0188fff7183f
 draft-and-special-teams/vertical-call-on-placement-pursuit.patch	843bd0a276feb2c4950308b0f6f2fd77893ac329d86ad04767c51ed58b490d66	5
 draft-and-special-teams/weekly.patch	85e079277a1756f3c4c4dab55d9fab523f2401417b7afb5ce1dd3a931789a5fc	11
 draft-and-special-teams/wr-deployment.patch	9737623b3b12ae55cb339d369001e5cdb31b9cbf98c074aa9c14df4732a9472d	3
+roster-and-market/0001-Compare-six-funded-coordinator-decisions-across-the-.patch	195dec37dc0a31248d6a695b055806d27f5c3aa923339dae6e6cf01f30a39a1c	11
 roster-and-market/0001-Credit-completed-game-assignments-to-the-staff-who-c.patch	2e7a1099d68cece845c3679f09bb50c49d63ce36539f8783ef111f752e758647	6
 roster-and-market/0001-Interview-available-coordinators-from-the-staff-that.patch	1cd05a98ef65fe92593d406f0e8c2bb3006241747642b27ff04acaffd51ecc3c	2
 roster-and-market/0001-Offer-longer-funded-contracts-for-veteran-starters.patch	9875aba479d75a497b6caae5938e13eb77d4388aa81a80d999844e8a3385576a	3
+roster-and-market/0001-Play-seven-choices-to-retain-or-replace-the-punt-coo.patch	db834f2951a9201f5dff1cf62497f4c5989e2ff55cfc101a95e055346d8edca3	10
 roster-and-market/0001-Replay-actual-head-searches-and-follow-both-staffs-f.patch	a2a6bc018bc4a570a70f3a51cdcb884cc3e795e6622f1b6cede985e4e17a456e	8
 roster-and-market/0001-Replay-three-funded-player-development-hires-and-sub.patch	094bf6a883ac40b8a26f4e3cf0af0de9505b4d78cc2846bd9d08dc7838f76c08	1
 roster-and-market/0001-Replay-two-veteran-markets-and-regular-seasons.patch	7f6f9b47398d85ba557f6a6827c49fbe3c901f58bc2ff8e84c37c5da53573027	1
@@ -229,6 +233,7 @@ roster-and-market/charted-receiving-and-return-work-trial.patch	d5865212482d86d2
 roster-and-market/club-private-healthy-practice-evidence.patch	2946dd68a6697d41a3e310caca7ac73ddaaab900f896a5375b54289f99ab7236	7
 roster-and-market/coach-keeps-his-calling-choice-after-promotion.patch	a3abf29b1c79cbfd72c5a97474e9dda8f6e301cf9f6517af44016252409467ee	3
 roster-and-market/combined-c4f9f76-against-4034550.patch	6817227ab9e6a270c3b26d648f13a32cfc75f3c7656da7680da78049a9d8e6fd	5
+roster-and-market/complete-special-teams-coordinator-study.patch	346c2c714be631f507aa080761fcf4c958881bcebf5037a4b04b08600afba893	11
 roster-and-market/conditional-receiver-forecast.patch	9143831dc498bd20df5238252c99178e9228399154e96604d771de8a5229c30a	2
 roster-and-market/consider-another-paid-reserve-7ef0cdb.patch	7ce6593104beef6f4a39c87564c2a40d7ede4cb9d78a7c6871118f83080342f5	3
 roster-and-market/credible-prove-it-pay-and-reason-final.patch	fd144e6ef17c753705b2ab73c179b9c5d72eaf3345aed71b126d44eceb834268	2
@@ -679,6 +684,7 @@ simulation/rush-audit.patch	dc2175aa401a7ca58e0d20fcd8d51a4b573f71c33cc3439b977a
 simulation/rushers-travel-from-their-own-alignments.patch	578666b656161d7ef840432216c49c505752b158aaba8c8b0c79c1b45e7b9631	5
 simulation/sack-finish-current-context.patch	0ba595e924ee60c136b9466c18ec2bc9cedf636437c704321ef2d99b6e34c546	21
 simulation/sack-spot-through-the-moving-passer-and-the-rush.patch	88958e3ca1a081d91a86752c1931211122602025b6739fc093dd1aa66b6e79a3	4
+simulation/same-roster-and-linebackers-across-career-rules.patch	92702655be631a75f19e7d01a04d3647b706bfb48d1e6068cf338a132d47530c	1
 simulation/scheduling-and-three-real-starter-injuries.patch	4a61895db15a1de8c3d82b2f5428f6abd17e2a95e769405b54f58d195b6302c1	7
 simulation/scramble-contain-final.patch	0b70a8eeb85c8662d35dee8b6cd3f3e13610ac4aef452f34ecba20e69f87c8ee	5
 simulation/scramble-contain-shipping.patch	04b06dc6979d487c9fdcccae727d5a0700e77c053d78ff5d1706e9311a889767	5
@@ -711,6 +717,7 @@ simulation/trial-two-year-draft-growth-view-on-scouted-skills.patch	be6d6d9bc98d
 simulation/two-club-receiver-and-tackle-development-study.patch	bcf56f434fd7c1bfb660a31687f55d35a3195993c280b0a9d78c9d887023a11e	3
 simulation/two-minute-release.patch	2d54c6688f61d3bd76ec84d7fbac70fe32ef81b8e445216114062891370a6ccf	5
 simulation/two-minute-stoppage-current.patch	cf45595c3f3e0dd85c9b70609a143983e4550c2e87c51005266984985d29ccca	7
+simulation/two-ordinary-new-gms-and-weekly-injury-coverage.patch	e18c4abe2dc2cb7e873f95f6ded3b8933b3c9ba4dd2a27d97a7608df8976ef5f	3
 simulation/two-schemes-distinguished-by-their-teaching.patch	698e00f8d31827019d722bf490d0dafeb75232a2d6dd3e375208d572e521d652	1
 simulation/two-score-decisions-final.patch	2d7bec4b49b74014d46bb66f6e50f093d2dfc1874c09d7ab21312edc3c30ff40	3
 simulation/two-season-nfl-single-player-dime-substitutions.patch	96a84fcccd65497f5f98962073d276773889e40a80ba1b1a85977611afd7cd17	3
