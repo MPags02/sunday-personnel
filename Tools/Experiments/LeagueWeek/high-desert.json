@@ -1,0 +1,178 @@
+[
+  {
+    "year": 2026,
+    "team": "High Desert Owls",
+    "bye": 7,
+    "teamsOnByeByWeek": [
+      [
+        5,
+        4
+      ],
+      [
+        6,
+        2
+      ],
+      [
+        7,
+        6
+      ],
+      [
+        8,
+        2
+      ],
+      [
+        9,
+        4
+      ],
+      [
+        10,
+        4
+      ],
+      [
+        11,
+        2
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        14,
+        4
+      ]
+    ],
+    "injuryReports": {
+      "4": [
+        {
+          "player": "Lance Gordon",
+          "out": 16
+        }
+      ],
+      "5": [
+        {
+          "player": "Seth Williams",
+          "out": 6
+        }
+      ],
+      "9": [
+        {
+          "player": "Ricardo Clay",
+          "out": 2
+        }
+      ],
+      "14": [
+        {
+          "player": "Adrian Quinn",
+          "out": 3
+        }
+      ],
+      "15": [
+        {
+          "player": "Dominic Navarro",
+          "out": 2
+        },
+        {
+          "player": "Calvin Frost",
+          "out": 4
+        },
+        {
+          "player": "Laurence Clemons",
+          "out": 2
+        }
+      ],
+      "17": [
+        {
+          "player": "Manuel Carter",
+          "out": 1
+        }
+      ]
+    },
+    "changedByes": null
+  },
+  {
+    "year": 2027,
+    "team": "High Desert Owls",
+    "bye": 13,
+    "teamsOnByeByWeek": [
+      [
+        6,
+        4
+      ],
+      [
+        7,
+        4
+      ],
+      [
+        8,
+        6
+      ],
+      [
+        9,
+        4
+      ],
+      [
+        10,
+        4
+      ],
+      [
+        11,
+        4
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        14,
+        2
+      ]
+    ],
+    "injuryReports": {
+      "2": [
+        {
+          "player": "Gideon Booker",
+          "out": 3
+        }
+      ],
+      "5": [
+        {
+          "player": "Santiago Tanner",
+          "out": 4
+        }
+      ],
+      "7": [
+        {
+          "player": "Gideon Blackwell",
+          "out": 9
+        },
+        {
+          "player": "Ricardo Clay",
+          "out": 2
+        }
+      ],
+      "8": [
+        {
+          "player": "Gideon Booker",
+          "out": 1
+        }
+      ],
+      "11": [
+        {
+          "player": "Keane Abbott",
+          "out": 4
+        },
+        {
+          "player": "DeAndre Hawkins",
+          "out": 1
+        }
+      ],
+      "17": [
+        {
+          "player": "Laurence Clemons",
+          "out": 35
+        }
+      ]
+    },
+    "changedByes": 26
+  }
+]

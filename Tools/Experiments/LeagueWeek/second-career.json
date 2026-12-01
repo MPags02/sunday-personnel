@@ -1,0 +1,184 @@
+[
+  {
+    "year": 2026,
+    "team": "Laurel City Swifts",
+    "bye": 13,
+    "teamsOnByeByWeek": [
+      [
+        5,
+        4
+      ],
+      [
+        6,
+        4
+      ],
+      [
+        7,
+        6
+      ],
+      [
+        9,
+        6
+      ],
+      [
+        10,
+        4
+      ],
+      [
+        11,
+        4
+      ],
+      [
+        13,
+        2
+      ],
+      [
+        14,
+        2
+      ]
+    ],
+    "injuryReports": {
+      "1": [
+        {
+          "player": "Devon Foster",
+          "out": 3
+        },
+        {
+          "player": "Ian Duarte",
+          "out": 2
+        }
+      ],
+      "5": [
+        {
+          "player": "Patrick Walden",
+          "out": 3
+        }
+      ],
+      "6": [
+        {
+          "player": "Henry Sanders",
+          "out": 5
+        }
+      ],
+      "9": [
+        {
+          "player": "Fernando Chang",
+          "out": 1
+        }
+      ],
+      "10": [
+        {
+          "player": "Luis Cross",
+          "out": 4
+        }
+      ]
+    },
+    "changedByes": null
+  },
+  {
+    "year": 2027,
+    "team": "Laurel City Swifts",
+    "bye": 12,
+    "teamsOnByeByWeek": [
+      [
+        6,
+        4
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        8,
+        4
+      ],
+      [
+        9,
+        2
+      ],
+      [
+        10,
+        6
+      ],
+      [
+        11,
+        6
+      ],
+      [
+        12,
+        2
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        14,
+        2
+      ]
+    ],
+    "injuryReports": {
+      "2": [
+        {
+          "player": "Dallas Liu",
+          "out": 1
+        },
+        {
+          "player": "Devin Patel",
+          "out": 1
+        }
+      ],
+      "4": [
+        {
+          "player": "Gregory Bellamy",
+          "out": 2
+        }
+      ],
+      "5": [
+        {
+          "player": "Osman Little",
+          "out": 3
+        }
+      ],
+      "6": [
+        {
+          "player": "Easton Gilbert",
+          "out": 1
+        }
+      ],
+      "10": [
+        {
+          "player": "Levi Douglas",
+          "out": 1
+        },
+        {
+          "player": "Clifton Howard",
+          "out": 4
+        }
+      ],
+      "11": [
+        {
+          "player": "Easton Gilbert",
+          "out": 2
+        }
+      ],
+      "13": [
+        {
+          "player": "Dallas Liu",
+          "out": 5
+        },
+        {
+          "player": "Patrick Walden",
+          "out": 5
+        }
+      ],
+      "17": [
+        {
+          "player": "Alexander Alvarez",
+          "out": 2
+        }
+      ]
+    },
+    "changedByes": 28
+  }
+]
