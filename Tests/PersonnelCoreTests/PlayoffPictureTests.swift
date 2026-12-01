@@ -2,6 +2,60 @@ import XCTest
 @testable import PersonnelCore
 
 final class PlayoffPictureTests: XCTestCase {
+    func testDivisionClinchHonorsTheDecidedSeriesAndKeepsOpenTiebreaksProjected() {
+        func picture(series: [Int], rematch: Bool = false, third: Bool = false) -> PlayoffPicture {
+            var games: [Fixture] = []
+            func game(_ home: Int, _ away: Int, _ homePoints: Int?, _ awayPoints: Int?) {
+                games.append(Fixture(id: games.count, week: homePoints == nil ? 18 : 17,
+                                     home: home, away: away, homeScore: homePoints, awayScore: awayPoints))
+            }
+            // Make each arm enter the last week with three wins for 0 and two for 1.
+            for winner in series { game(0, 1, winner == 0 ? 24 : 10, winner == 0 ? 10 : 24) }
+            for _ in 0..<(3 - series.filter { $0 == 0 }.count) { game(0, 4, 17, 7) }
+            for _ in 0..<(2 - series.filter { $0 == 1 }.count) { game(1, 5, 20, 3) }
+            if third {
+                game(2, 6, 20, 7)
+                game(2, 7, 24, 7)
+            }
+            if rematch {
+                game(0, 1, nil, nil)
+                game(2, 3, nil, nil)
+            } else {
+                game(0, 3, nil, nil)
+                game(1, 2, nil, nil)
+            }
+            return PlayoffPicture(schedule: games, conference: 0)
+        }
+        XCTAssertEqual(picture(series: [0, 0]).guaranteed(0), .division)
+        XCTAssertNotEqual(picture(series: [0, 1]).guaranteed(0), .division)
+        XCTAssertNotEqual(picture(series: [0], rematch: true).guaranteed(0), .division)
+        XCTAssertNotEqual(picture(series: [0, 0], third: true).guaranteed(0), .division)
+    }
+
+    func testHalfWinsAndAnUnplayedGameInHandChangeTheDivisionCeilingInEachConference() {
+        for offset in [0,16] {
+            func game(_ home: Int, _ away: Int, _ h: Int?, _ a: Int?, week: Int = 17) -> Fixture {
+                Fixture(id: week * 100 + home * 8 + away, week: week, home: offset + home, away: offset + away,
+                        homeScore: h, awayScore: a)
+            }
+            // A win and a tie decide the completed head-to-head series. The rivals are
+            // 2-1-1 and 1-2-1, with one game left apiece and a one-win standings gap.
+            let complete = [game(0,1,13,13,week:1), game(1,0,13,14,week:2),
+                            game(0,4,27,17,week:3), game(0,5,7,21,week:4),
+                            game(1,6,14,13,week:3), game(1,7,13,20,week:4)]
+            let finale = [game(0,3,nil,nil,week:18), game(1,2,nil,nil,week:18)]
+            let field = PlayoffPicture(schedule: complete + finale, conference: offset / 16)
+            XCTAssertEqual(field.guaranteed(offset), .division)
+            // After a staggered bye, the second club has one extra unplayed game. It can
+            // go one win clear without using head-to-head, even with the series settled.
+            let extra = game(1,7,nil,nil,week:16)
+            let beforeMakeup = PlayoffPicture(schedule: Array(complete.dropLast()) + [extra] + finale,
+                                              conference: offset / 16)
+            XCTAssertNotEqual(beforeMakeup.guaranteed(offset), .division)
+            XCTAssertNotEqual(beforeMakeup.guaranteed(offset), .bye)
+        }
+    }
+
     private func completedSchedule() -> [Fixture] {
         var games = CalendarMaker.regularSeason(year: 2026, finish: Array(0..<32))
         var rng = RandomSource(seed: 415)
