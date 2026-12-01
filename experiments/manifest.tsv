@@ -1,4 +1,5 @@
 file	sha256	files_in_diff
+draft-and-special-teams/0001-Check-interior-defenders-early-travel-against-NFL-ha.patch	1e3bd0964dd87ddd0e9c112bc02c8036c6d292a52c4e88b929d9e3688da91ec0	3
 draft-and-special-teams/0001-Compare-actual-field-goals-in-preseason-kicker-decis.patch	6cbbedb8d5506e796279aa048857b632d1e0af0536b77213612cd7c57ddf0e4d	11
 draft-and-special-teams/0001-Compare-draft-clock-reservation-prices-on-the-same-n.patch	355681b74560b27a7b7dbd8de8ac30a66dd6b9252664c98282bf426024290ba8	2
 draft-and-special-teams/0001-Compare-retirement-by-age-in-saved-Windows-season-re.patch	8f4974c6586cd58d4fd13e01b071c355727621158ba92f55b4a4f748bfc39e9c	1
@@ -216,6 +217,7 @@ roster-and-market/midseason-quarterback-reviewed-jobs.patch	66ec5eb7a0ee60041787
 roster-and-market/midseason-receiving-coverage-final.patch	9e7ce440b4ba33cad1e3ee6e9a9419e34680dc01af34c256b56b5d9a73d14722	6
 roster-and-market/midseason-receiving-coverage-on-f6c874b.patch	172565db1d1383b2fcf551f02fa345c1f859f5b433c8150e371d5c2605839d8f	6
 roster-and-market/midseason-receiving-coverage.patch	005017bd98d06b6f5d6647e09d35ab45e72c68ed6207469f35bf4f0be81d89eb	5
+roster-and-market/modern-coach-kickoff-placement.patch	541808ed6e09b661774734c26d4a0b29b2dadd4ceb9557f946a3aafa9d1b307b	7
 roster-and-market/ordinary-kickoff-starting-field-position.patch	270ef1ccef68b62419d7c296ee89befc4f9005e176bda767e1c8a246c81f46ce	8
 roster-and-market/ordinary-order-for-irrelevant-gm-offers-94d324f.patch	84d380e54f6344979658828e9d9196c6d5692efdf6823df920485dcbcc9de149	3
 roster-and-market/overtime-reply-regression.patch	5fca8646ea8c38797de2dea6e2e5a38a9df02989dd7ae53e725977b49ef42968	1

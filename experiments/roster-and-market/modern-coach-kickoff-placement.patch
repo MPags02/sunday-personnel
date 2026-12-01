@@ -1,0 +1,521 @@
+From e1a5043b70c17de1474bf60bcf7fa523894dfa80 Mon Sep 17 00:00:00 2001
+From: MPags02 <paganomichael2@gmail.com>
+Date: Mon, 30 Nov 2026 20:17:26 -0600
+Subject: [PATCH] Model coach kickoff placement, live returns and modern
+ touchback spots
+
+---
+ .../PersonnelCore/Football/FootballGame.swift |  70 +++++++----
+ .../PersonnelCore/Football/GameRecord.swift   |   1 +
+ .../Football/OrdinaryKickoff.swift            | 104 ++++++++++++++++
+ Sources/PersonnelCore/Football/PlayFilm.swift |  20 ++++
+ .../OrdinaryKickoffTests.swift                | 112 ++++++++++++++++++
+ .../SafetyKickAtQuarterTests.swift            |  13 +-
+ Windows/test-kickoff-placement.py             | 100 ++++++++++++++++
+ 7 files changed, 391 insertions(+), 29 deletions(-)
+ create mode 100644 Sources/PersonnelCore/Football/OrdinaryKickoff.swift
+ create mode 100644 Tests/PersonnelCoreTests/OrdinaryKickoffTests.swift
+ create mode 100644 Windows/test-kickoff-placement.py
+
+diff --git a/Sources/PersonnelCore/Football/FootballGame.swift b/Sources/PersonnelCore/Football/FootballGame.swift
+index f215b8b..086acdf 100644
+--- a/Sources/PersonnelCore/Football/FootballGame.swift
++++ b/Sources/PersonnelCore/Football/FootballGame.swift
+@@ -1047,31 +1047,39 @@ public struct FootballGame {
+         }
+         if declared {
+             resolveOnside(kicker: kicker, coverage: coverage, deficit: lead, from: afterSafety ? 20 : 35, event: &event)
+-        } else if let safetyLanding, safetyLanding > 20 {
+-            event.safetyKick?.shortOfZone = true
+-            event.spot = safetyLanding
+-            event.detail = "\(kicker.name)'s safety kick landed short of the receiving zone."
+-            resetSeries(at: max(50, safetyLanding))
+-        } else if safetyLanding.map({ $0 <= 0 }) ??
+-                    (random.unit() < chance(0.56 + (kicker.skills.power - 65) * 0.012 - (specialist.style.risk - 0.5) * 0.25)) {
+-            event.detail = afterSafety ? "\(kicker.name)'s safety kick landed in the end zone for a touchback." : "\(kicker.name) kicked a touchback."
+-            resetSeries(at: event.spot)
+-        } else {
+-            let start = safetyLanding ?? random.integer(1...8)
+-            let blocking = random.unit()
+-            let big = blocking > 0.985 && specialist.skills.speed > 70
+-            let blocks = returning.reduce(0.0) { $0 + $1.skills.technique } / 11
+-            let pursuit = coverage.reduce(0.0) { $0 + $1.skills.speed } / 11
+-            let gain = min(100 - start, max(0, random.integer(10...25) + Int((specialist.skills.speed - 55) / 6 + (blocks - pursuit) / 4) + (big ? random.integer(35...85) : 0)))
+-            event.returnerID = specialist.id
+-            event.returnYards = gain
+-            event.yards = gain
+-            event.spot = start
+-            let kick = afterSafety ? "safety kick" : "kickoff"
+-            event.detail = "\(specialist.name) returned the \(kick) \(gain) yards."
+-            if start + gain == 100 { touchdown(for: side, event: &event) }
+-            else { resetSeries(at: start + gain) }
+-            seconds = max(0, seconds - random.integer(5...12))
++        } else if !afterSafety {
++            let kick = OrdinaryKickoff(kicker: kicker, returner: specialist, blockers: returning, coverage: coverage,
++                staff: rosters[kickingSide].club.plan, quarter: quarter, seconds: seconds, kickingLead: -lead)
++            let result = kick.play(random: &random)
++            event.kickoffPlacement = result.chart
++            if let fielding = result.chart.fieldedAt, let yards = result.yards {
++                finishKickReturn(specialist, from: fielding, yards: yards, safety: false, event: &event)
++            } else if let award = result.chart.awardedSpot {
++                event.spot = award
++                switch result.chart.finish {
++                case .shortOfZone: event.detail = "\(kicker.name)'s kickoff fell short of the landing zone. Ball at the \(award)."
++                case .sideline: event.detail = "\(kicker.name)'s kickoff went out of bounds. Ball at the \(award)."
++                default: event.detail = "\(kicker.name) kicked a touchback to the \(award)."
++                }
++                resetSeries(at: award)
++            }
++        } else if let start = safetyLanding {
++            if start > 20 {
++                event.safetyKick?.shortOfZone = true
++                event.spot = start
++                event.detail = "\(kicker.name)'s safety kick landed short of the receiving zone."
++                resetSeries(at: max(50, start))
++            } else if start <= 0 {
++                event.detail = "\(kicker.name)'s safety kick landed in the end zone for a touchback."
++                resetSeries(at: event.spot)
++            } else {
++                let blocking = random.unit()
++                let big = blocking > 0.985 && specialist.skills.speed > 70
++                let blocks = returning.reduce(0.0) { $0 + $1.skills.technique } / 11
++                let pursuit = coverage.reduce(0.0) { $0 + $1.skills.speed } / 11
++                let gain = min(100 - start, max(0, random.integer(10...25) + Int((specialist.skills.speed - 55) / 6 + (blocks - pursuit) / 4) + (big ? random.integer(35...85) : 0)))
++                finishKickReturn(specialist, from: start, yards: gain, safety: true, event: &event)
++            }
+         }
+         event.twoMinuteWarningClock = Self.twoMinuteWarning(quarter: quarter, playoff: playoff, before: event.seconds,
+                                                             atWhistle: seconds, nextSnap: seconds)
+@@ -1084,6 +1092,18 @@ public struct FootballGame {
+         return event
+     }
+ 
++    private mutating func finishKickReturn(_ returner: Athlete, from start: Int, yards: Int, safety: Bool, event: inout PlayEvent) {
++        event.spot = start
++        event.returnerID = returner.id
++        event.returnYards = yards
++        event.yards = yards
++        let name = safety ? "safety kick" : "kickoff"
++        event.detail = "\(returner.name) returned the \(name) \(yards) yards."
++        if start + yards == 100 { touchdown(for: side, event: &event) }
++        else { resetSeries(at: start + yards) }
++        seconds = max(0, seconds - random.integer(5...12))
++    }
++
+     private mutating func recordInjury(to player: Athlete, side: Int, kicking: Bool, draw: Double, event: inout PlayEvent) {
+         event.injuredID = player.id
+         event.recoveryWeeks = InGameInjury.weeks(draw: draw, treatment: rosters[side].club.plan.recovery ?? 0.65,
+diff --git a/Sources/PersonnelCore/Football/GameRecord.swift b/Sources/PersonnelCore/Football/GameRecord.swift
+index 4264901..5e5d09b 100644
+--- a/Sources/PersonnelCore/Football/GameRecord.swift
++++ b/Sources/PersonnelCore/Football/GameRecord.swift
+@@ -28,6 +28,7 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
+     public var puntChart: PuntChart?
+     public var onside: OnsideKick?
+     public var safetyKick: SafetyKick?
++    public var kickoffPlacement: KickoffPlacement?
+     public var attack: Attack?
+     public var coverage: Coverage?
+     var personnel: ScrimmagePersonnel?
+diff --git a/Sources/PersonnelCore/Football/OrdinaryKickoff.swift b/Sources/PersonnelCore/Football/OrdinaryKickoff.swift
+new file mode 100644
+index 0000000..e601fcf
+--- /dev/null
++++ b/Sources/PersonnelCore/Football/OrdinaryKickoff.swift
+@@ -0,0 +1,104 @@
++import Foundation
++
++/// A normal free kick. Field positions are measured from the receiving team's goal line.
++public struct KickoffPlacement: Codable, Equatable {
++    public enum Call: String, Codable { case landingZone, deep, squib }
++    public enum Finish: String, Codable { case returned, deepTouchback, bouncedTouchback, shortOfZone, sideline }
++
++    public let kickerID: Int
++    public let call: Call
++    public let firstLanding: Int
++    public let finish: Finish
++    public let fieldedAt: Int?
++
++    var awardedSpot: Int? {
++        switch finish {
++        case .deepTouchback: return 35
++        case .bouncedTouchback: return 20
++        case .shortOfZone, .sideline: return 40
++        case .returned: return nil
++        }
++    }
++}
++
++struct OrdinaryKickoff {
++    let kicker, returner: Athlete
++    let protection, pursuit: Double
++    let kickingAggression: Double
++    let quarter, seconds, kickingLead: Int
++
++    init(kicker: Athlete, returner: Athlete, blockers: [Athlete], coverage: [Athlete],
++         staff: StaffPlan, quarter: Int, seconds: Int, kickingLead: Int) {
++        self.kicker = kicker
++        self.returner = returner
++        let block = blockers.reduce(0.0) { $0 + $1.skills.technique } / Double(max(1, blockers.count))
++        let cover = coverage.reduce(0.0) { $0 + $1.skills.technique } / Double(max(1, coverage.count))
++        protection = block - cover
++        pursuit = coverage.reduce(0.0) { $0 + $1.skills.speed } / Double(max(1, coverage.count))
++        kickingAggression = staff.aggression
++        self.quarter = quarter
++        self.seconds = seconds
++        self.kickingLead = kickingLead
++    }
++
++    private var ordinaryGain: Double {
++        23.7 + (returner.skills.speed - pursuit) * 0.15 + protection * 0.12
++    }
++
++    func play(random: inout RandomSource) -> (chart: KickoffPlacement, yards: Int?) {
++        let late = (quarter == 2 || quarter == 4) && seconds <= 25
++        let choice = random.unit()
++        let precision = kicker.skills.technique - 70
++        let specialist = kicker.position == .k || kicker.position == .p
++        // A strong returner or vulnerable coverage makes conceding the 35 more appealing.
++        let targetZone = min(0.985, max(0.37, 1.00 + precision * 0.007 + (kickingAggression - 0.5) * 0.30
++            - (ordinaryGain - 25) * 0.043 - (late ? 0.25 : 0)))
++        let call: KickoffPlacement.Call
++        if late && seconds <= 10 && (quarter == 2 || kickingLead > 0) && choice < 0.12 {
++            call = .squib
++        } else {
++            call = choice < targetZone ? .landingZone : .deep
++        }
++        let aim: Double
++        switch call {
++        case .landingZone: aim = 3.6
++        case .deep: aim = -6 - (kicker.skills.power - 70) * 0.20
++        case .squib: aim = 12
++        }
++        let scatter = max(5, 8.5 - precision * 0.08)
++        let mishit = random.unit() < max(0.010, 0.032 - precision * 0.0006)
++        let shortfall = specialist ? 0.0 : max(5, 13 - (kicker.skills.power - 65) * 0.2)
++        let landing = max(-14, min(39, Int((aim + shortfall + (random.unit() + random.unit() - 1) * scatter
++            + (mishit ? Double(random.integer(13...23)) : 0)).rounded())))
++        func result(_ outcome: KickoffPlacement.Finish, fielding: Int? = nil, yards: Int? = nil) -> (KickoffPlacement, Int?) {
++            (KickoffPlacement(kickerID: kicker.id, call: call, firstLanding: landing, finish: outcome, fieldedAt: fielding), yards)
++        }
++        if landing > 20 { return result(.shortOfZone) }
++        if landing > 0 && random.unit() < max(0.005, 0.021 - precision * 0.00055) {
++            return result(.sideline)
++        }
++        var fielding = landing
++        let bounced = (1...20).contains(landing) && random.unit() < max(0, (call == .squib ? 0.64 : 0.24) - Double(landing) * 0.032)
++        if bounced {
++            fielding = -random.integer(0...13)
++        }
++        if landing <= 0 || bounced {
++            let dead: KickoffPlacement.Finish = bounced ? .bouncedTouchback : .deepTouchback
++            let award = bounced ? 20 : 35
++            let expectedStart = Double(fielding) + ordinaryGain
++            let threshold = 0.65 + (expectedStart - Double(award)) * 0.042 + (returner.style.risk - 0.5) * 0.28
++            if fielding <= -10 || random.unit() >= min(0.96, max(0.015, threshold)) { return result(dead) }
++        }
++        let highCatch = max(0, Double(fielding - 5)) * 0.60
++        let fromEndZone = min(2.5, Double(max(0, -fielding)) * 0.35)
++        var gain = Int((ordinaryGain - highCatch + fromEndZone + (random.unit() + random.unit() - 1) * 14).rounded())
++        let burst = min(0.070, max(0.009, 0.033 + (returner.skills.speed - pursuit) * 0.0011 + protection * 0.001))
++        if random.unit() < burst {
++            gain += random.integer(11...35)
++            if random.unit() < min(0.13, max(0.015, 0.055 + (returner.skills.speed - pursuit) * 0.0035)) {
++                gain = 100 - fielding
++            }
++        }
++        return result(.returned, fielding: fielding, yards: min(100 - fielding, max(1 - fielding, gain)))
++    }
++}
+diff --git a/Sources/PersonnelCore/Football/PlayFilm.swift b/Sources/PersonnelCore/Football/PlayFilm.swift
+index 24e2118..0ab5adb 100644
+--- a/Sources/PersonnelCore/Football/PlayFilm.swift
++++ b/Sources/PersonnelCore/Football/PlayFilm.swift
+@@ -264,6 +264,26 @@ public extension PlayEvent {
+                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
+                 else { film.result = kick }
+                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID)].compactMap { $0 }
++                if let chart = kickoffPlacement {
++                    switch chart.finish {
++                    case .deepTouchback: film.result = "Kickoff · touchback at 35"
++                    case .bouncedTouchback: film.result = "Kickoff · bounced into end zone · touchback at 20"
++                    case .shortOfZone: film.result = "Kickoff · short of landing zone · ball at 40"
++                    case .sideline: film.result = "Kickoff · out of bounds · ball at 40"
++                    case .returned:
++                        if points < 6, let start = chart.fieldedAt, let yards = returnYards {
++                            film.credits.insert(FilmFact(label: "Receiving start", value: yardLine(start + yards)), at: 0)
++                        }
++                    }
++                    if let fact = player("Kicker", chart.kickerID) { film.credits.append(fact) }
++                    let call: String
++                    switch chart.call {
++                    case .landingZone: call = "Target the landing zone"
++                    case .deep: call = "Kick deep"
++                    case .squib: call = "Squib kick"
++                    }
++                    film.chart.append(FilmFact(label: "Kick call", value: call))
++                }
+                 if let restart = safetyKick {
+                     if let specialist = player("Kicker", restart.kickerID) { film.credits.append(specialist) }
+                     if let distance = restart.distance {
+diff --git a/Tests/PersonnelCoreTests/OrdinaryKickoffTests.swift b/Tests/PersonnelCoreTests/OrdinaryKickoffTests.swift
+new file mode 100644
+index 0000000..f1d9fd1
+--- /dev/null
++++ b/Tests/PersonnelCoreTests/OrdinaryKickoffTests.swift
+@@ -0,0 +1,112 @@
++import Foundation
++import XCTest
++@testable import PersonnelCore
++
++final class OrdinaryKickoffTests: XCTestCase {
++    func testARealKickRecordsItsLegalStartAndOnlyALiveReturnGoesInTheBox() throws {
++        let league = Career(seed: 118307)
++        var seen = Set<String>()
++        for seed in 1...3000 {
++            var game = try FootballGame(home: league.clubs[0], away: league.clubs[1], seed: UInt64(seed))
++            let kick = try XCTUnwrap(game.advance())
++            let chart = try XCTUnwrap(kick.kickoffPlacement)
++            guard seen.insert(chart.finish.rawValue).inserted else { continue }
++            XCTAssertNil(kick.onside)
++            XCTAssertNil(kick.safetyKick)
++            XCTAssertTrue(kick.defensiveUnit.contains(chart.kickerID))
++            XCTAssertEqual(Set(kick.offensiveUnit).count, 11)
++            XCTAssertEqual(Set(kick.defensiveUnit).count, 11)
++            let film = kick.film(name: { "Player \($0)" })
++            XCTAssertTrue(film.credits.contains { $0.value == "Player \(chart.kickerID)" })
++            XCTAssertTrue(film.chart.contains { $0.label == "Kick call" })
++            let returns = game.record.players.values.reduce(0) { $0 + ($1.returnBreakdown?.kickoffs.attempts ?? 0) }
++            switch chart.finish {
++            case .returned:
++                let runner = try XCTUnwrap(kick.returnerID)
++                XCTAssertEqual(returns, 1)
++                XCTAssertEqual(game.record.players[runner]?.returnBreakdown?.kickoffs.yards, kick.returnYards)
++                if kick.points == 0 {
++                    let fielding = try XCTUnwrap(chart.fieldedAt)
++                    let yards = try XCTUnwrap(kick.returnYards)
++                    XCTAssertEqual(game.advance()?.spot, fielding + yards)
++                }
++            case .deepTouchback, .bouncedTouchback, .shortOfZone, .sideline:
++                XCTAssertEqual(returns, 0)
++                XCTAssertNil(kick.returnerID)
++                XCTAssertNil(kick.returnYards)
++                let expected = chart.finish == .deepTouchback ? 35 : chart.finish == .bouncedTouchback ? 20 : 40
++                XCTAssertEqual(game.advance()?.spot, expected)
++                XCTAssertTrue(film.result.contains(String(expected)))
++                if chart.finish == .bouncedTouchback { XCTAssertTrue((1...20).contains(chart.firstLanding)) }
++            }
++            let bytes = try JSONEncoder().encode(kick)
++            XCTAssertEqual(try JSONDecoder().decode(PlayEvent.self, from: bytes), kick)
++            var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
++            legacy.removeValue(forKey: "kickoffPlacement")
++            let older = try JSONDecoder().decode(PlayEvent.self, from: JSONSerialization.data(withJSONObject: legacy))
++            XCTAssertNil(older.kickoffPlacement)
++            XCTAssertFalse(older.film(name: { _ in "Player" }).chart.contains { $0.label == "Kick call" })
++            if seen.count == 5 { break }
++        }
++        XCTAssertEqual(seen, ["returned", "deepTouchback", "bouncedTouchback", "shortOfZone", "sideline"])
++    }
++
++    func testLateLeadingKickingTeamCanSquibAfterScoring() throws {
++        let league = Career(seed: 963843)
++        let home = league.clubs[0], away = league.clubs[1]
++        for seed in 1...1600 {
++            var game = try FootballGame(home: home, away: away, seed: UInt64(seed),
++                fourthQuarterSeconds: 14, homeDriveAt: 98, homeTimeouts: 2, homeDeficit: 1)
++            guard let score = game.advance(), score.scoringTeam == home.id, score.points >= 6,
++                  !game.record.final, let kick = game.advance(), kick.kickoffPlacement?.call == .squib else { continue }
++            XCTAssertEqual(kick.kind, .kickoff)
++            XCTAssertEqual(kick.offenseID, away.id)
++            XCTAssertGreaterThan(game.record.homePoints, game.record.awayPoints)
++            XCTAssertNil(kick.onside)
++            XCTAssertNil(kick.safetyKick)
++            XCTAssertTrue(kick.film(name: { "Player \($0)" }).chart.contains { $0.value == "Squib kick" })
++            return
++        }
++        XCTFail("Expected the leading club to call a low kick after a late go-ahead touchdown.")
++    }
++
++    func testTheStaffChangesItsKickForItsCoverageOpponentAndRemainingTime() throws {
++        let league = Career(seed: 963843)
++        let club = league.clubs[0], receiver = league.clubs[1]
++        let coverage = try AvailableRoster(club), unit = try AvailableRoster(receiver)
++        var kicker = coverage.specialist(.k)
++        kicker.skills.technique = 65
++        let deep = unit.kickoffReceivers(wear: [:], kicker: kicker, seed: 1)
++        let blockers = unit.specialTeams(.kickoffReturn, specialist: deep.fielding, partner: deep.partner, wear: [:])
++        let defenders = coverage.specialTeams(.kickoffCoverage, specialist: kicker, wear: [:])
++        func work(speed: Double, aggression: Double, quarter: Int, seconds: Int, lead: Int) -> (zone: Int, low: Int, net: Double) {
++            var back = deep.fielding, plan = club.plan
++            back.skills.speed = speed
++            plan.aggression = aggression
++            let play = OrdinaryKickoff(kicker: kicker, returner: back, blockers: blockers, coverage: defenders,
++                                       staff: plan, quarter: quarter, seconds: seconds, kickingLead: lead)
++            var zone = 0, low = 0, starts = [Int]()
++            for seed in 1...1800 {
++                var draw = RandomSource(seed: UInt64(seed))
++                let result = play.play(random: &draw)
++                if result.chart.call == .landingZone { zone += 1 }
++                if result.chart.call == .squib { low += 1 }
++                if let from = result.chart.fieldedAt, let gain = result.yards, from + gain < 100 {
++                    starts.append(from + gain)
++                }
++            }
++            return (zone, low, Double(starts.reduce(0, +)) / Double(starts.count))
++        }
++        let cautious = work(speed: 80, aggression: 0.15, quarter: 1, seconds: 800, lead: 0)
++        let aggressive = work(speed: 80, aggression: 0.85, quarter: 1, seconds: 800, lead: 0)
++        let dangerous = work(speed: 98, aggression: 0.15, quarter: 1, seconds: 800, lead: 0)
++        let late = work(speed: 80, aggression: 0.15, quarter: 4, seconds: 8, lead: 2)
++        XCTAssertGreaterThan(aggressive.zone, cautious.zone + 120)
++        XCTAssertLessThan(dangerous.zone, cautious.zone - 100)
++        XCTAssertGreaterThan(dangerous.net, cautious.net + 1)
++        XCTAssertEqual(cautious.low, 0)
++        XCTAssertGreaterThan(late.low, 0)
++        XCTAssertLessThan(late.zone, cautious.zone)
++        XCTAssertTrue(OnsideKick.shouldDeclare(quarter: 4, seconds: 8, deficit: 7, timeouts: 0, aggression: 0.15))
++    }
++}
+diff --git a/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift b/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift
+index 7194771..023db99 100644
+--- a/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift
++++ b/Tests/PersonnelCoreTests/SafetyKickAtQuarterTests.swift
+@@ -25,14 +25,18 @@ final class SafetyKickAtQuarterTests: XCTestCase {
+     }
+ 
+     func testLiveGamebookPreservesQuarterRestartAndNormalHalftimeKick() throws {
+-        let universe: UInt64 = 31628
+-        let league = Career(seed: universe)
+-        for (id, period) in [(47, 3), (178, 2)] {
++        // A different kickoff spot changes which offense is backed up at the end of a quarter.
++        let fixtures: [(UInt64, Int, Int)] = [(31628, 47, 3), (31628, 178, 2),
++                                              (73154, 103, 3), (33809, 49, 2)]
++        var witnessed = Set<Int>()
++        for (universe, id, period) in fixtures where !witnessed.contains(period) {
++            let league = Career(seed: universe)
+             let fixture = try XCTUnwrap(league.schedule.first { $0.id == id })
+             let seed = universe &* 0x9e3779b97f4a7c15 &+ UInt64(id)
+             var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away], seed: seed)
+             let book = game.finish()
+-            let index = try XCTUnwrap(book.events.firstIndex { $0.quarter == period && $0.points == 2 && $0.scoringSeconds == 0 })
++            guard let index = book.events.firstIndex(where: { $0.quarter == period && $0.points == 2 && $0.scoringSeconds == 0 }) else { continue }
++            witnessed.insert(period)
+             let score = book.events[index], restart = book.events[index + 1]
+             XCTAssertEqual(score.kind, .sack)
+             XCTAssertEqual(restart.kind, .kickoff)
+@@ -46,5 +50,6 @@ final class SafetyKickAtQuarterTests: XCTestCase {
+                 XCTAssertNil(restart.onside)
+             }
+         }
++        XCTAssertEqual(witnessed, [2, 3])
+     }
+ }
+diff --git a/Windows/test-kickoff-placement.py b/Windows/test-kickoff-placement.py
+new file mode 100644
+index 0000000..d881627
+--- /dev/null
++++ b/Windows/test-kickoff-placement.py
+@@ -0,0 +1,100 @@
++"""Reopen an ordinary Windows season and check the actual kickoff film and next series.
++
++python -B Windows/test-kickoff-placement.py path/to/PersonnelEngine.exe
++Use --source-engine older/PersonnelEngine.exe to check untouched archived film as well.
++"""
++import argparse
++from pathlib import Path
++import runpy
++from tempfile import TemporaryDirectory
++
++support = runpy.run_path(str(Path(__file__).with_name("test-offer-comparison.py")))
++engine = support["engine"]
++read_career = support["read_career"]
++
++
++def start(send, seed):
++    jobs = send("new", seed=seed)
++    send("job", key=jobs["rows"][0]["key"])
++    return jobs["careerID"]
++
++
++def check_season(executable, directory):
++    directory.mkdir()
++    counts = {}
++    seen_weeks = set()
++    with engine(executable, directory) as send:
++        identifier = start(send, 118307)
++        for week in range(1, 19):
++            send("week")
++            send("load", key=identifier)
++            career = read_career(directory / (identifier + ".career"), include_history=False)
++            game = career["latestGame"]
++            if game["playedFixture"]["scheduled"]["week"] != week:
++                continue
++            seen_weeks.add(week)
++            rows = {row["key"]: row for row in send("view", screen="Film")["rows"]}
++            events = game["events"]
++            for index, play in enumerate(events):
++                if play["kind"] != "kickoff" or play.get("onside") or play.get("safetyKick"):
++                    continue
++                chart = play["kickoffPlacement"]
++                assert chart["kickerID"] in play["defensiveUnit"]
++                row = rows[str(play["id"])]
++                assert "Kicker:" in row["detail"], row
++                assert any(entry.startswith("Kick call:") for entry in row["snapChart"]), row
++                finish = chart["finish"]
++                counts[finish] = counts.get(finish, 0) + 1
++                if finish == "returned":
++                    assert play["returnerID"] in play["offensiveUnit"]
++                    assert "Returner:" in row["detail"]
++                    next_spot = chart["fieldedAt"] + play["returnYards"]
++                else:
++                    assert "returnerID" not in play and "returnYards" not in play
++                    next_spot = {"deepTouchback": 35, "bouncedTouchback": 20,
++                                 "sideline": 40, "shortOfZone": 40}[finish]
++                    assert str(next_spot) in row["cells"][2]
++                if play["points"] or index + 1 == len(events):
++                    continue
++                following = events[index + 1]
++                if following["kind"] != "kickoff" and following["offenseID"] == play["offenseID"]:
++                    assert following["spot"] == next_spot, (week, play, following)
++    assert len(seen_weeks) == 17, seen_weeks
++    assert {"returned", "deepTouchback", "bouncedTouchback"}.issubset(counts), counts
++    print(f"{len(seen_weeks)} reopened gamebooks, {sum(counts.values())} kicks", counts)
++
++
++def check_legacy(original, candidate, directory):
++    directory.mkdir()
++    with engine(original, directory) as send:
++        identifier = start(send, 55143)
++        send("week")
++        before = send("view", screen="Film")["rows"]
++    with engine(candidate, directory) as send:
++        send("load", key=identifier)
++        after = send("view", screen="Film")["rows"]
++        assert before == after
++        path = directory / (identifier + ".career")
++        game = read_career(path, include_history=False)["latestGame"]
++        kicks = [play for play in game["events"] if play["kind"] == "kickoff"]
++        assert kicks and all("kickoffPlacement" not in kick for kick in kicks)
++        for _ in range(2):
++            send("week")
++            send("load", key=identifier)
++            game = read_career(path, include_history=False)["latestGame"]
++            if any(play.get("kickoffPlacement") for play in game["events"]):
++                break
++        else:
++            raise AssertionError("The resumed career played no new charted kickoff")
++    print(f"{len(before)} historical film rows preserved, including {len(kicks)} kickoffs")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("engine", type=Path)
++    parser.add_argument("--source-engine", type=Path)
++    args = parser.parse_args()
++    with TemporaryDirectory() as files:
++        check_season(args.engine, Path(files) / "current")
++        if args.source_engine:
++            check_legacy(args.source_engine, args.engine, Path(files) / "earlier")
+-- 
+2.51.0.windows.1
+
