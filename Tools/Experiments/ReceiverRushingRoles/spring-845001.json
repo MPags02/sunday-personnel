@@ -1,0 +1,64 @@
+{
+  "seed": 845001,
+  "common_winter_sha256": "66618c00beaab88319ee5386a7842f412819bac791967a7b944cd1d48ec6658a",
+  "shared_spring_people": 1690,
+  "unchanged_previous_season_stat_lines": 1657,
+  "affected_receivers": 88,
+  "changes": {
+    "hands": 12,
+    "hands/power": 14,
+    "power": 62
+  },
+  "added_practice_by_skill": {
+    "hands": {
+      "n": 26,
+      "min": 0.00874359,
+      "median": 0.016667,
+      "max": 0.1
+    },
+    "power": {
+      "n": 76,
+      "min": 2.185e-05,
+      "median": 0.003911,
+      "max": 0.04143143
+    }
+  },
+  "untargeted_receivers": [
+    {
+      "player": "Thomas Robinson",
+      "id": "1413",
+      "age": 25,
+      "club": 14,
+      "first_routes": 0,
+      "second_routes": 0,
+      "targets": 0,
+      "charted_jet_handoffs": 0,
+      "recorded_blocks": 1,
+      "previous_review": [
+        "2026 season review",
+        "10 regular-season snaps.",
+        "1 run-blocking snaps (0 wide zone)"
+      ],
+      "new_review": [
+        "2026 season review",
+        "Season film · 1 run block"
+      ],
+      "previous_skill_changes": {
+        "power": 0.119002,
+        "speed": 0.100533,
+        "technique": 0.304838,
+        "awareness": 0.412475,
+        "hands": 0.074376,
+        "stamina": 0.088376
+      },
+      "new_skill_changes": {
+        "power": 0.120008,
+        "speed": 0.100533,
+        "technique": 0.304838,
+        "awareness": 0.412475,
+        "hands": 0.074376,
+        "stamina": 0.088376
+      }
+    }
+  ]
+}

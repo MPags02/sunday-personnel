@@ -1,0 +1,66 @@
+{
+  "seed": 6026,
+  "common_winter_sha256": "ada23441a1c5e281c659a4231f089ddbcd21a8970cbc7e41aa86e7195a65e02c",
+  "shared_spring_people": 1698,
+  "unchanged_previous_season_stat_lines": 1663,
+  "affected_receivers": 96,
+  "changes": {
+    "hands": 13,
+    "hands/power": 10,
+    "power": 73
+  },
+  "added_practice_by_skill": {
+    "hands": {
+      "n": 23,
+      "min": 0.01029487,
+      "median": 0.020769,
+      "max": 0.16615385
+    },
+    "power": {
+      "n": 83,
+      "min": 0.00018697,
+      "median": 0.005154,
+      "max": 0.05446981
+    }
+  },
+  "untargeted_receivers": [
+    {
+      "player": "Bryce Ingram",
+      "id": "1213",
+      "age": 32,
+      "club": 12,
+      "first_routes": 0,
+      "second_routes": 1,
+      "targets": 0,
+      "charted_jet_handoffs": 0,
+      "recorded_blocks": 1,
+      "previous_review": [
+        "2026 season review",
+        "1 first- and second-read routes on season film.",
+        "1 run-blocking snaps (0 wide zone)",
+        "Second read · open on 0/1 · no targets"
+      ],
+      "new_review": [
+        "2026 season review",
+        "Season film · 1 second-read route · 1 run block",
+        "Second read · open on 0/1 · no targets"
+      ],
+      "previous_skill_changes": {
+        "power": -2.354202,
+        "speed": -3.565634,
+        "technique": -1.731701,
+        "awareness": 0.086533,
+        "hands": -0.382276,
+        "stamina": -2.077647
+      },
+      "new_skill_changes": {
+        "power": -2.347798,
+        "speed": -3.565634,
+        "technique": -1.731701,
+        "awareness": 0.086533,
+        "hands": -0.382276,
+        "stamina": -2.077647
+      }
+    }
+  ]
+}

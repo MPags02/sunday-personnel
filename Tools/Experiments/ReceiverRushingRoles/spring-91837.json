@@ -1,0 +1,66 @@
+{
+  "seed": 91837,
+  "common_winter_sha256": "6c6e0d746c9d8d361b82e2a34af2937ad73c94c5e2552954a52ed862f012fab8",
+  "shared_spring_people": 1698,
+  "unchanged_previous_season_stat_lines": 1645,
+  "affected_receivers": 81,
+  "changes": {
+    "hands": 11,
+    "hands/power": 6,
+    "power": 64
+  },
+  "added_practice_by_skill": {
+    "hands": {
+      "n": 17,
+      "min": 0.0125641,
+      "median": 0.019487,
+      "max": 0.07327066
+    },
+    "power": {
+      "n": 70,
+      "min": 4.793e-05,
+      "median": 0.003965,
+      "max": 0.04232299
+    }
+  },
+  "untargeted_receivers": [
+    {
+      "player": "Pedro Banks",
+      "id": "413",
+      "age": 34,
+      "club": 4,
+      "first_routes": 2,
+      "second_routes": 0,
+      "targets": 0,
+      "charted_jet_handoffs": 1,
+      "recorded_blocks": 0,
+      "previous_review": [
+        "2026 season review",
+        "2 first-read routes on season film.",
+        "101 of 117 snaps came on special teams.",
+        "1 designed carries (0 wide zone)"
+      ],
+      "new_review": [
+        "2026 season review",
+        "Season film · 2 first-read routes · 1 jet handoff",
+        "101 of 117 snaps came on special teams."
+      ],
+      "previous_skill_changes": {
+        "power": -3.369743,
+        "speed": -4.853294,
+        "technique": -3.056695,
+        "awareness": 0.938354,
+        "hands": -0.695056,
+        "stamina": -2.747438
+      },
+      "new_skill_changes": {
+        "power": -3.369743,
+        "speed": -4.853294,
+        "technique": -3.056695,
+        "awareness": 0.938354,
+        "hands": -0.675825,
+        "stamina": -2.747438
+      }
+    }
+  ]
+}
