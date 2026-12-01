@@ -1,0 +1,61 @@
+{
+  "seed": 88371,
+  "club": "Sun Valley Kestrels",
+  "clock": "On the clock  ·  Round 4, pick 104 overall  ·  Next club pick #136  ·  6 scouting visits left.\n4 years · $0.84M/yr · $1.68M guaranteed",
+  "reports": [
+    {
+      "player": "Mohamed Cobb",
+      "original": {
+        "film": [
+          44,
+          68
+        ],
+        "withWorkout": [
+          55,
+          71
+        ],
+        "filmTakeaway": "Can he reach the defender on a stretch run?",
+        "checkedTakeaway": "Can he reach the defender on a stretch run?"
+      },
+      "candidate": {
+        "film": [
+          37,
+          67
+        ],
+        "withWorkout": [
+          52,
+          71
+        ],
+        "filmTakeaway": "Can he reach the defender on a stretch run?",
+        "checkedTakeaway": "Can he reach the defender on a stretch run?"
+      }
+    },
+    {
+      "player": "Clayton Baptiste",
+      "original": {
+        "film": [
+          60,
+          78
+        ],
+        "withWorkout": [
+          65,
+          79
+        ],
+        "filmTakeaway": "Can he reach the defender on a stretch run?",
+        "checkedTakeaway": "Can he reach the defender on a stretch run?"
+      },
+      "candidate": {
+        "film": [
+          57,
+          78
+        ],
+        "withWorkout": [
+          63,
+          79
+        ],
+        "filmTakeaway": "Can he reach the defender on a stretch run?",
+        "checkedTakeaway": "Can he reach the defender on a stretch run?"
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "source": "0aee44b479cb5993e702fa5e7a544b8853181f22",
+  "base": "44a750b4f1681d856af3788bb999cd9c92c0554f",
+  "zip": "9634D1AE826EFE395A011C49FC97E8E1542158607D61F19527741644A32E984A",
+  "exe": "1CE5C545F621506F41CA34AA2222E785129927E647156457DE16CB38B700250B",
+  "nativePassed": 56,
+  "historical2026BinaryResumed": true,
+  "Windows": [
+    "Season review reached",
+    "All 6 draftees kept their faces from their college cards to the pro roster.",
+    "Rafael Burke returned to C1 after releasing Santiago Taylor. Damon Salazar stayed on the roster.",
+    "All owned picks, camp cutdown, year two, retirement and the read-only archive passed."
+  ],
+  "exactWeeklyGameCalendars": 2,
+  "prospectSkillChecks": 14688,
+  "newHoldoutSeeds": [
+    88501,
+    88524
+  ],
+  "macBuild": "Not run on this Windows host"
+}

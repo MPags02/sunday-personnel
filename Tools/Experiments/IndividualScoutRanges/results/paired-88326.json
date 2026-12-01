@@ -1,0 +1,61 @@
+{
+  "seed": 88326,
+  "club": "Sun Valley Kestrels",
+  "clock": "On the clock  ·  Round 1, pick 7 overall  ·  Next club pick #39  ·  6 scouting visits left.\n4 years · $4.66M/yr · $18.64M guaranteed",
+  "reports": [
+    {
+      "player": "Everett Grant",
+      "original": {
+        "film": [
+          67,
+          89
+        ],
+        "withWorkout": [
+          57,
+          71
+        ],
+        "filmTakeaway": "Keeps the running lane open.",
+        "checkedTakeaway": "Keeps the running lane open."
+      },
+      "candidate": {
+        "film": [
+          61,
+          84
+        ],
+        "withWorkout": [
+          52,
+          68
+        ],
+        "filmTakeaway": "Keeps the running lane open.",
+        "checkedTakeaway": "Keeps the running lane open."
+      }
+    },
+    {
+      "player": "Jeremiah Burns",
+      "original": {
+        "film": [
+          64,
+          80
+        ],
+        "withWorkout": [
+          66,
+          80
+        ],
+        "filmTakeaway": "Keeps the running lane open.",
+        "checkedTakeaway": "Keeps the running lane open."
+      },
+      "candidate": {
+        "film": [
+          61,
+          77
+        ],
+        "withWorkout": [
+          64,
+          79
+        ],
+        "filmTakeaway": "Keeps the running lane open.",
+        "checkedTakeaway": "Keeps the running lane open."
+      }
+    }
+  ]
+}

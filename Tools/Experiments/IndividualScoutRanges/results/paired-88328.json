@@ -1,0 +1,73 @@
+{
+  "seed": 88328,
+  "club": "Blue Ridge Lanterns",
+  "clock": "On the clock  ·  Round 3, pick 80 overall  ·  Next club pick #112  ·  6 scouting visits left.\n4 years · $0.95M/yr · $2.85M guaranteed",
+  "reports": [
+    {
+      "player": "Samir Acosta",
+      "original": {
+        "film": [
+          47,
+          69
+        ],
+        "withWorkout": [
+          40,
+          56
+        ],
+        "filmTakeaway": "Can he reach the defender on a stretch run?",
+        "checkedTakeaway": "Can he reach the defender on a stretch run?"
+      },
+      "candidate": {
+        "film": [
+          42,
+          64
+        ],
+        "withWorkout": [
+          35,
+          53
+        ],
+        "filmTakeaway": "Can arrive late on outside runs.",
+        "checkedTakeaway": "Can arrive late on outside runs."
+      },
+      "identicalRegularSeasonGames": 17,
+      "pro": [
+        "2027 draft · Movement blocker",
+        "Can arrive late on outside runs.",
+        "2027 regular season · 451 run-blocking snaps (179 wide zone)"
+      ]
+    },
+    {
+      "player": "Hugo Boyd",
+      "original": {
+        "film": [
+          38,
+          52
+        ],
+        "withWorkout": [
+          43,
+          55
+        ],
+        "filmTakeaway": "Can arrive late on outside runs.",
+        "checkedTakeaway": "Can arrive late on outside runs."
+      },
+      "candidate": {
+        "film": [
+          35,
+          50
+        ],
+        "withWorkout": [
+          41,
+          53
+        ],
+        "filmTakeaway": "Can arrive late on outside runs.",
+        "checkedTakeaway": "Can arrive late on outside runs."
+      },
+      "identicalRegularSeasonGames": 17,
+      "pro": [
+        "2027 draft · Movement blocker",
+        "Can arrive late on outside runs.",
+        "2027 regular season · 417 run-blocking snaps (199 wide zone)"
+      ]
+    }
+  ]
+}

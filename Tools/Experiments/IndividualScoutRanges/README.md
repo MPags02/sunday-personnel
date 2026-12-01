@@ -28,3 +28,18 @@ swiftc -O -I $products -L $products -lPersonnelCore ranges.swift -o "$study/rang
 & "$study/ranges.exe" "$study/discovery.tsv" 88321 88332
 & "$study/ranges.exe" "$study/holdout.tsv" 88371 88388
 ```
+
+### Position and individual evidence
+
+The original adjustment at `8b7dea0` centered film on typical line movement. It improved the 18 held-out leagues on average but missed too many genuinely quick linemen above the upper limit. The second trial at `0aee44b` lets the range extend in the direction supported by the prospect's own observations. The allowance shrinks with the proportion of the estimate supplied by the public positional baseline. A pure workout, interview, other trait, or other position retains its existing read. It adds no visible rows or labels.
+
+| Independent classes | Sparse line films | Mean bias before / after | Mean absolute error before / after | Actual skill outside interval before / after | Mean interval width before / after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 18 held out of initial fit | 316 | +6.49 / +1.14 | 8.20 / 6.52 | 84 / 31 | 22.8 / 25.2 |
+| 24 untouched until final design | 392 | +6.20 / +0.89 | 8.58 / 6.83 | 105 / 39 | 23.0 / 25.7 |
+
+The 24 untouched classes contained 94 linemen at least 18 points faster than usual for their whole-player grade. Their overall misses stayed at 16, distributed differently: 4 low and 12 high before, 1 low and 15 high after. Their average absolute error rose from 5.19 to 6.12. Among the 33 unusually quick guards, upper misses rose from eight to ten; among the 16 unusually quick tackles, from zero to one. Workouts provide an independent way to distinguish these exceptions. All 120,014 held-out control rows outside the affected source, trait and position combination had identical ranges.
+
+On Blue Ridge’s actual pick 80, Acosta's film range changed from 47–69 to 42–64 and his cross-checked range from 40–56 to 35–53 (actual 35). Boyd’s 92-block film remained misleading, changing from 38–52 to 35–50 and his cross-check from 43–55 to 41–53 (actual 55). Both replays produced identical normal calendars and individual season lines. Two previously filed rookie reports reopened unchanged. On a third scout board, both Sun Valley outliers’ actual movement remained in the filed bands: tackle Mohamed Cobb tested at 65, inside 37–67 on thirteen movement reps and 52–71 after the workout; guard Clayton Baptiste was 76, inside 57–78 then 63–79.
+
+To compare ordinary control and candidate builds, run `ranges.swift` against each native library then run `python compare.py original.tsv candidate.tsv results.json`. Final independent seeds were 88501–88524. `reconcile.py` checks the Windows report pair, all filed visits, every team game score, and the named player's complete season line. `archive.py` opens separate copies of an old season-end file in each Windows engine and checks that its dated draft history still contains the same original measured ranges. `results/qa.json` identifies the source, packaged executable and native test results. Actual private minimum-size UI bounds are retained separately under issue #168.
