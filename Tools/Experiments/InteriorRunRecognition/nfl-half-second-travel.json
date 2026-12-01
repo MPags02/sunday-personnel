@@ -1,0 +1,98 @@
+[
+  {
+    "trackBand": "0.5–1.5",
+    "direction": "away",
+    "plays": 369,
+    "medianTravel": 0.25,
+    "p90Travel": 0.4820011258125305,
+    "nearAtContact": 86
+  },
+  {
+    "trackBand": "0.5–1.5",
+    "direction": "toward",
+    "plays": 442,
+    "medianTravel": 0.2700004577636719,
+    "p90Travel": 0.5389991998672485,
+    "nearAtContact": 149
+  },
+  {
+    "trackBand": "0.5–1.5",
+    "direction": "within 0.1 yd",
+    "plays": 234,
+    "medianTravel": 0.049999237060546875,
+    "p90Travel": 0.09000015258789062,
+    "nearAtContact": 90
+  },
+  {
+    "trackBand": "0–0.5",
+    "direction": "away",
+    "plays": 207,
+    "medianTravel": 0.22999954223632812,
+    "p90Travel": 0.49399909377098083,
+    "nearAtContact": 57
+  },
+  {
+    "trackBand": "0–0.5",
+    "direction": "toward",
+    "plays": 227,
+    "medianTravel": 0.2599983215332031,
+    "p90Travel": 0.5040000677108765,
+    "nearAtContact": 72
+  },
+  {
+    "trackBand": "0–0.5",
+    "direction": "within 0.1 yd",
+    "plays": 119,
+    "medianTravel": 0.05000114440917969,
+    "p90Travel": 0.09000015258789062,
+    "nearAtContact": 56
+  },
+  {
+    "trackBand": "1.5–3",
+    "direction": "away",
+    "plays": 248,
+    "medianTravel": 0.25,
+    "p90Travel": 0.4799995422363281,
+    "nearAtContact": 44
+  },
+  {
+    "trackBand": "1.5–3",
+    "direction": "toward",
+    "plays": 358,
+    "medianTravel": 0.28999900817871094,
+    "p90Travel": 0.529998779296875,
+    "nearAtContact": 139
+  },
+  {
+    "trackBand": "1.5–3",
+    "direction": "within 0.1 yd",
+    "plays": 206,
+    "medianTravel": 0.05000114440917969,
+    "p90Travel": 0.09000015258789062,
+    "nearAtContact": 66
+  },
+  {
+    "trackBand": "3–5",
+    "direction": "away",
+    "plays": 159,
+    "medianTravel": 0.23999977111816406,
+    "p90Travel": 0.4699993133544922,
+    "nearAtContact": 11
+  },
+  {
+    "trackBand": "3–5",
+    "direction": "toward",
+    "plays": 430,
+    "medianTravel": 0.3400001525878906,
+    "p90Travel": 0.5609995126724243,
+    "nearAtContact": 136
+  },
+  {
+    "trackBand": "3–5",
+    "direction": "within 0.1 yd",
+    "plays": 177,
+    "medianTravel": 0.049999237060546875,
+    "p90Travel": 0.09000015258789062,
+    "nearAtContact": 37
+  }
+]

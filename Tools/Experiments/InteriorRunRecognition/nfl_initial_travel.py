@@ -11,6 +11,8 @@ import duckdb
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("directory", type=Path)
+parser.add_argument("--frames", type=int, choices=(3, 5), default=3,
+                    help="Tenths of a second after the snap")
 args = parser.parse_args()
 db = duckdb.connect()
 db.execute("SET threads=2")
@@ -51,10 +53,10 @@ WITH timing AS (
 SELECT CASE WHEN trackYards<=0.5 THEN '0–0.5' WHEN trackYards<=1.5 THEN '0.5–1.5'
             WHEN trackYards<=3 THEN '1.5–3' ELSE '3–5' END trackBand,
        CASE WHEN initialTravel < -0.10 THEN 'away' WHEN initialTravel > 0.10 THEN 'toward' ELSE 'within 0.1 yd' END direction,
-       count(*) AS plays, median(abs(initialTravel)) AS medianTravel,
+       count(*) AS plays, median(abs(initialTravel)) AS medianTravel, quantile_cont(abs(initialTravel),0.9) AS p90Travel,
        count(*) FILTER(WHERE runnerDistance<=1.5) AS nearAtContact
 FROM paired WHERE trackYards<=5 GROUP BY ALL ORDER BY 1,2
 """
-result = db.execute(sql)
+result = db.execute(sql.replace("snap+3", "snap+" + str(args.frames)))
 print(json.dumps([dict(zip((col[0] for col in result.description), row))
                   for row in result.fetchall()], indent=2, ensure_ascii=False))
