@@ -1,0 +1,555 @@
+{
+  "seed": 83751,
+  "opening": {
+    "club": 25,
+    "clubName": "Piedmont Copperwings",
+    "rookie": 3027038,
+    "veteran": 2537,
+    "openingDepth": [
+      [
+        2537,
+        "Kenneth Morgan",
+        32
+      ],
+      [
+        2539,
+        "Franklin Ram\u00edrez",
+        29
+      ],
+      [
+        2538,
+        "Tariq Gordon",
+        22
+      ],
+      [
+        3027038,
+        "Elijah Daniels",
+        24
+      ],
+      [
+        3027058,
+        "Owen Holmes",
+        21
+      ],
+      [
+        3027074,
+        "Kareem Quinn",
+        24
+      ]
+    ],
+    "draftFile": {
+      "takeaway": "No film study yet.",
+      "role": "Zone coverage",
+      "question": "Can he read the quarterback and pass routes between defenders?",
+      "source": "Silver Pines \u00b7 34 charted zone snaps available"
+    }
+  },
+  "rookie": [
+    {
+      "year": 2027,
+      "scheme": "Split safeties",
+      "players": [
+        {
+          "name": "Elijah Daniels",
+          "startingAge": 24,
+          "club": "Piedmont Copperwings",
+          "openingRank": 1,
+          "totalSnaps": 934,
+          "defensiveSnaps": 855,
+          "specialSnaps": 79,
+          "coveredFirstReads": 41,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": {
+            "healthy": 15,
+            "attached": 18
+          },
+          "firstContact": {
+            "contacts": 95,
+            "stops": 72
+          },
+          "springSkills": {
+            "power": 80.16442774955362,
+            "speed": 78.87332081216522,
+            "technique": 93.69106937388406,
+            "awareness": 61.76852767322511,
+            "hands": 66.72776734347102,
+            "stamina": 70.42776734347102
+          },
+          "movement": {
+            "power": 1.164,
+            "speed": 0.873,
+            "technique": 3.691,
+            "awareness": 2.769,
+            "hands": 0.728,
+            "stamina": 1.428
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Coverage technique"
+          ]
+        },
+        {
+          "name": "Kenneth Morgan",
+          "startingAge": 32,
+          "club": "Piedmont Copperwings",
+          "openingRank": 2,
+          "totalSnaps": 1053,
+          "defensiveSnaps": 965,
+          "specialSnaps": 88,
+          "coveredFirstReads": 10,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": {
+            "healthy": 16,
+            "attached": 18
+          },
+          "firstContact": {
+            "contacts": 134,
+            "stops": 101
+          },
+          "springSkills": {
+            "power": 87.96549615913776,
+            "speed": 91.93127014957403,
+            "technique": 69.03416802041203,
+            "awareness": 74.46180020164739,
+            "hands": 72.64227818925346,
+            "stamina": 97.59437095607596
+          },
+          "movement": {
+            "power": -1.351,
+            "speed": -2.034,
+            "technique": -0.243,
+            "awareness": 2.93,
+            "hands": -0.24,
+            "stamina": -0.498
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Play recognition",
+            "Declined \u00b7 Closing speed"
+          ]
+        }
+      ]
+    },
+    {
+      "year": 2028,
+      "scheme": "Split safeties",
+      "players": [
+        {
+          "name": "Elijah Daniels",
+          "startingAge": 25,
+          "club": "Piedmont Copperwings",
+          "openingRank": 1,
+          "totalSnaps": 722,
+          "defensiveSnaps": 668,
+          "specialSnaps": 54,
+          "coveredFirstReads": 37,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": {
+            "healthy": 12,
+            "attached": 18
+          },
+          "firstContact": {
+            "contacts": 83,
+            "stops": 67
+          },
+          "springSkills": {
+            "power": 81.50859564473929,
+            "speed": 79.88144673355447,
+            "technique": 97.83148911184823,
+            "awareness": 65.30358128341334,
+            "hands": 67.56787227796205,
+            "stamina": 71.96787227796206
+          },
+          "movement": {
+            "power": 1.344,
+            "speed": 1.008,
+            "technique": 4.14,
+            "awareness": 3.535,
+            "hands": 0.84,
+            "stamina": 1.54
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Coverage technique"
+          ]
+        },
+        {
+          "name": "Kenneth Morgan",
+          "startingAge": 33,
+          "club": "Piedmont Copperwings",
+          "openingRank": 2,
+          "totalSnaps": 1179,
+          "defensiveSnaps": 1085,
+          "specialSnaps": 94,
+          "coveredFirstReads": 20,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": null,
+          "firstContact": {
+            "contacts": 150,
+            "stops": 97
+          },
+          "springSkills": {
+            "power": 87.05507917840971,
+            "speed": 90.43271574279102,
+            "technique": 69.42060634836953,
+            "awareness": 77.5470343815594,
+            "hands": 72.55643764310803,
+            "stamina": 97.44298822615428
+          },
+          "movement": {
+            "power": -0.91,
+            "speed": -1.499,
+            "technique": 0.386,
+            "awareness": 3.085,
+            "hands": -0.086,
+            "stamina": -0.151
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Play recognition",
+            "Declined \u00b7 Closing speed"
+          ]
+        }
+      ]
+    },
+    {
+      "year": 2029,
+      "scheme": "Split safeties",
+      "players": [
+        {
+          "name": "Elijah Daniels",
+          "startingAge": 26,
+          "club": "Piedmont Copperwings",
+          "openingRank": 1,
+          "totalSnaps": 1007,
+          "defensiveSnaps": 941,
+          "specialSnaps": 66,
+          "coveredFirstReads": 38,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": {
+            "healthy": 16,
+            "attached": 18
+          },
+          "firstContact": {
+            "contacts": 115,
+            "stops": 86
+          },
+          "springSkills": {
+            "power": 81.71548577729801,
+            "speed": 80.03661433297351,
+            "technique": 99.0,
+            "awareness": 68.96736627701718,
+            "hands": 67.69717861081126,
+            "stamina": 72.79717861081127
+          },
+          "movement": {
+            "power": 0.207,
+            "speed": 0.155,
+            "technique": 1.169,
+            "awareness": 3.664,
+            "hands": 0.129,
+            "stamina": 0.829
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Play recognition"
+          ]
+        },
+        {
+          "name": "Kenneth Morgan",
+          "startingAge": 34,
+          "club": "Piedmont Copperwings",
+          "openingRank": 2,
+          "totalSnaps": 1162,
+          "defensiveSnaps": 1083,
+          "specialSnaps": 79,
+          "coveredFirstReads": 13,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": null,
+          "firstContact": {
+            "contacts": 147,
+            "stops": 114
+          },
+          "springSkills": {
+            "power": 84.66838753788781,
+            "speed": 86.9838768740847,
+            "technique": 68.06192372009916,
+            "awareness": 81.10829594571267,
+            "hands": 72.04728729586066,
+            "stamina": 96.07709897987294
+          },
+          "movement": {
+            "power": -2.387,
+            "speed": -3.449,
+            "technique": -1.359,
+            "awareness": 3.561,
+            "hands": -0.509,
+            "stamina": -1.366
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Play recognition",
+            "Declined \u00b7 Closing speed"
+          ]
+        }
+      ]
+    }
+  ],
+  "veteran": [
+    {
+      "year": 2027,
+      "scheme": "Split safeties",
+      "players": [
+        {
+          "name": "Elijah Daniels",
+          "startingAge": 24,
+          "club": "Piedmont Copperwings",
+          "openingRank": 4,
+          "totalSnaps": 381,
+          "defensiveSnaps": 52,
+          "specialSnaps": 329,
+          "coveredFirstReads": 8,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": null,
+          "firstContact": {
+            "contacts": 2,
+            "stops": 2
+          },
+          "springSkills": {
+            "power": 79.52094823174474,
+            "speed": 78.39071117380855,
+            "technique": 91.39077057936184,
+            "awareness": 59.33452767322511,
+            "hands": 66.32559264484047,
+            "stamina": 69.85899264484047
+          },
+          "movement": {
+            "power": 0.521,
+            "speed": 0.391,
+            "technique": 1.391,
+            "awareness": 0.335,
+            "hands": 0.326,
+            "stamina": 0.859
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "No clear change observed"
+          ]
+        },
+        {
+          "name": "Kenneth Morgan",
+          "startingAge": 32,
+          "club": "Piedmont Copperwings",
+          "openingRank": 1,
+          "totalSnaps": 780,
+          "defensiveSnaps": 729,
+          "specialSnaps": 51,
+          "coveredFirstReads": 44,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": {
+            "healthy": 11,
+            "attached": 18
+          },
+          "firstContact": {
+            "contacts": 95,
+            "stops": 78
+          },
+          "springSkills": {
+            "power": 87.93669444108865,
+            "speed": 91.9096688610372,
+            "technique": 68.96216372528926,
+            "awareness": 74.46180020164739,
+            "hands": 72.62427711547276,
+            "stamina": 97.57636988229527
+          },
+          "movement": {
+            "power": -1.38,
+            "speed": -2.055,
+            "technique": -0.315,
+            "awareness": 2.93,
+            "hands": -0.258,
+            "stamina": -0.516
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Play recognition",
+            "Declined \u00b7 Closing speed"
+          ]
+        }
+      ]
+    },
+    {
+      "year": 2028,
+      "scheme": "Split safeties",
+      "players": [
+        {
+          "name": "Elijah Daniels",
+          "startingAge": 25,
+          "club": "Piedmont Copperwings",
+          "openingRank": 3,
+          "totalSnaps": 734,
+          "defensiveSnaps": 383,
+          "specialSnaps": 351,
+          "coveredFirstReads": 36,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": null,
+          "firstContact": {
+            "contacts": 20,
+            "stops": 14
+          },
+          "springSkills": {
+            "power": 80.62739754546702,
+            "speed": 79.22054815910026,
+            "technique": 94.66216053033419,
+            "awareness": 61.904414616746664,
+            "hands": 67.0171234659169,
+            "stamina": 71.25052346591688
+          },
+          "movement": {
+            "power": 1.106,
+            "speed": 0.83,
+            "technique": 3.271,
+            "awareness": 2.57,
+            "hands": 0.692,
+            "stamina": 1.392
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Coverage technique"
+          ]
+        },
+        {
+          "name": "Kenneth Morgan",
+          "startingAge": 33,
+          "club": "Piedmont Copperwings",
+          "openingRank": 1,
+          "totalSnaps": 1000,
+          "defensiveSnaps": 933,
+          "specialSnaps": 67,
+          "coveredFirstReads": 32,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": {
+            "healthy": 15,
+            "attached": 18
+          },
+          "firstContact": {
+            "contacts": 118,
+            "stops": 88
+          },
+          "springSkills": {
+            "power": 87.00043469492631,
+            "speed": 90.39173238017848,
+            "technique": 69.28399513966107,
+            "awareness": 77.5470343815594,
+            "hands": 72.52228484093091,
+            "stamina": 97.40883542397717
+          },
+          "movement": {
+            "power": -0.936,
+            "speed": -1.518,
+            "technique": 0.322,
+            "awareness": 3.085,
+            "hands": -0.102,
+            "stamina": -0.168
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Play recognition",
+            "Declined \u00b7 Closing speed"
+          ]
+        }
+      ]
+    },
+    {
+      "year": 2029,
+      "scheme": "Split safeties",
+      "players": [
+        {
+          "name": "Elijah Daniels",
+          "startingAge": 26,
+          "club": "Piedmont Copperwings",
+          "openingRank": 3,
+          "totalSnaps": 739,
+          "defensiveSnaps": 417,
+          "specialSnaps": 322,
+          "coveredFirstReads": 20,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": null,
+          "firstContact": {
+            "contacts": 39,
+            "stops": 31
+          },
+          "springSkills": {
+            "power": 80.84517663237095,
+            "speed": 79.38388247427821,
+            "technique": 95.69367491426068,
+            "awareness": 64.66003294368385,
+            "hands": 67.15323539523185,
+            "stamina": 72.08663539523184
+          },
+          "movement": {
+            "power": 0.218,
+            "speed": 0.163,
+            "technique": 1.032,
+            "awareness": 2.756,
+            "hands": 0.136,
+            "stamina": 0.836
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Play recognition"
+          ]
+        },
+        {
+          "name": "Kenneth Morgan",
+          "startingAge": 34,
+          "club": "Piedmont Copperwings",
+          "openingRank": 1,
+          "totalSnaps": 1231,
+          "defensiveSnaps": 1137,
+          "specialSnaps": 94,
+          "coveredFirstReads": 47,
+          "coach": "Xavier Carter",
+          "role": "Zone coverage",
+          "healthyPractice": null,
+          "firstContact": {
+            "contacts": 170,
+            "stops": 119
+          },
+          "springSkills": {
+            "power": 84.61374305440441,
+            "speed": 86.94289351147216,
+            "technique": 67.9253125113907,
+            "awareness": 81.10829594571267,
+            "hands": 72.01313449368354,
+            "stamina": 96.04294617769582
+          },
+          "movement": {
+            "power": -2.387,
+            "speed": -3.449,
+            "technique": -1.359,
+            "awareness": 3.561,
+            "hands": -0.509,
+            "stamina": -1.366
+          },
+          "springScreen": "Roster",
+          "observed": [
+            "Improved \u00b7 Play recognition",
+            "Declined \u00b7 Closing speed"
+          ]
+        }
+      ]
+    }
+  ]
+}

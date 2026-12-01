@@ -8,6 +8,14 @@ Football context matters for a transferred player. Roquan Smith described learni
 
 The saved private skill values in this experiment explain the model. Its in-game scouting and coaching screens continue to use their ordinary evidence rules. [Existing potential design discussion](https://github.com/MPags02/sunday-personnel/issues/118)
 
+| Completed season | Daniels' defensive snaps, rookie / veteran at LB1 | Daniels' technique next spring | Daniels' awareness next spring |
+| --- | ---: | ---: | ---: |
+| 2027 | 855 / 52 | 93.69 / 91.39 | 61.77 / 59.33 |
+| 2028 | 668 / 383 | 97.83 / 94.66 | 65.30 / 61.90 |
+| 2029 | 941 / 417 | 99.00 / 95.69 | 68.97 / 64.66 |
+
+Daniels began at 90 technique and 59 awareness. After the first two seasons with the rookie ranked first, Xavier Carter's actual player history said his coverage technique improved. In year three it identified play recognition. Morgan began the period with 93.97 speed and 71.53 awareness. He ended it at 86.98 and 81.11 when ranked behind Daniels. The rookie's promotion still left the veteran 965, 1,085 and 1,083 defensive snaps. In year one Morgan was healthy for 16 weeks on this path and 11 on the path that kept him first. Rank, actual playing time and availability are separate inputs. The numbers compare two complete, related careers and are not independent estimates for every rookie. [Six season files and twelve spring player observations](recorded-springs.json)
+
 ```text
 python cohort.py ENGINE NEW_PARENT_DIRECTORY prepare
 python cohort.py ENGINE SAME_PARENT_DIRECTORY rookie
